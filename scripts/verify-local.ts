@@ -60,12 +60,14 @@ export interface StepResult {
 }
 
 export interface PrDescriptionSummary {
+  closedIssues: number[];
   labels: string[];
   problems: string[];
 }
 
 export interface VerifyLocalReport {
   ok: boolean;
+  verifiedAt: string;
   sha: string;
   branch: string;
   dirty: boolean;
@@ -328,17 +330,19 @@ function runVerifyAppStep(deps: RunnerDeps): StepResult {
 function runPrDescriptionStep(prBodyPath: string, deps: RunnerDeps): { step: StepResult; summary: PrDescriptionSummary } {
   const start = deps.now();
   const body = deps.readFile(prBodyPath);
+  const issues = closedIssues(body);
   const labels = labelsFor(body);
   const problems: string[] = [];
   if (!hasEvidence(body)) problems.push('The Evidence section is empty.');
   problems.push(...testingRecordProblems(body));
-  if (!closedIssues(body).length) problems.push('The description closes no issue: write "Closes #<number>".');
+  if (!issues.length) problems.push('The description closes no issue: write "Closes #<number>".');
   problems.push(...unprovenProblems(body));
   const durationMs = Math.max(0, deps.now() - start);
-  const summary: PrDescriptionSummary = { labels, problems };
+  const summary: PrDescriptionSummary = { closedIssues: issues, labels, problems };
   if (labels.length === 0) {
+    const closesNote = issues.length ? ` (closes ${issues.map((n) => `#${n}`).join(', ')})` : '';
     return {
-      step: { name: 'pr-description', status: 'passed', durationMs, detail: 'PR description record is complete' },
+      step: { name: 'pr-description', status: 'passed', durationMs, detail: `PR description record is complete${closesNote}` },
       summary,
     };
   }
@@ -382,7 +386,7 @@ export function formatMarkdownReport(report: VerifyLocalReport): string {
     `### Local verification (${report.ok ? 'PASS' : 'FAIL'})`,
     '',
     `- Commit: \`${report.sha}\` (branch \`${report.branch}\`${report.dirty ? ', uncommitted changes present' : ', clean working tree'})`,
-    '- Environment: local machine (no hosted CI, no live AI provider)',
+    `- Verified at: \`${report.verifiedAt}\` on local machine (no hosted CI, no live AI provider; independent of GitHub labels/statuses, which may be stale if hosted workflows failed to run)`,
     '',
     '| Step | Status | Duration | Notes |',
     '| --- | --- | --- | --- |',
@@ -390,6 +394,15 @@ export function formatMarkdownReport(report: VerifyLocalReport): string {
   for (const s of report.steps) {
     const note = s.detail ?? (s.error ? s.error.split('\n')[0] : '');
     lines.push(`| \`${s.name}\` | ${s.status} | ${formatDuration(s.durationMs)} | ${note} |`);
+  }
+  if (report.prDescription) {
+    const closes = report.prDescription.closedIssues.length
+      ? report.prDescription.closedIssues.map((n) => `#${n}`).join(', ')
+      : 'none';
+    const labels = report.prDescription.labels.length
+      ? report.prDescription.labels.map((l) => `\`${l}\``).join(', ')
+      : 'none (complete)';
+    lines.push('', `Local PR metadata (evaluated from PR body, independent of GitHub labels): closes ${closes}; missing-record labels: ${labels}.`);
   }
   if (report.protectedPaths && report.protectedPaths.length > 0) {
     lines.push('', `Protected paths touched (${report.protectedPaths.length}): ${report.protectedPaths.map((p) => `\`${p}\``).join(', ')}`);
@@ -505,6 +518,7 @@ export function runLocalVerification(
   const ok = steps.every((s) => s.status !== 'failed');
   const report: VerifyLocalReport = {
     ok,
+    verifiedAt: new Date(deps.now()).toISOString(),
     ...git,
     steps,
     ...(changedFiles ? { changedFiles, protectedPaths, coachPaths } : {}),

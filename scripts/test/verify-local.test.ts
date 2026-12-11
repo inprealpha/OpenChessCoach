@@ -196,13 +196,16 @@ describe('runLocalVerification', () => {
     );
 
     expect(report.ok).toBe(true);
+    expect(report.verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(report.protectedPaths).toEqual(['scripts/verify-local.ts']);
     expect(report.coachPaths).toEqual(['packages/backend/src/coach/service.ts']);
+    expect(report.prDescription?.closedIssues).toEqual([112]);
     expect(report.prDescription?.labels).toEqual([]);
     expect(dirs).toEqual(['/tmp/verify-out']);
     expect(written['/tmp/verify-out/verify-local.json']).toContain('"ok": true');
     const md = written['/tmp/verify-out/verify-local.md'] ?? '';
     expect(md).toContain('### Local verification (PASS)');
+    expect(md).toContain('Local PR metadata (evaluated from PR body, independent of GitHub labels): closes #112; missing-record labels: none (complete).');
     expect(md).toContain('Protected paths touched (1)');
     expect(md).toContain('Coach paths touched (1)');
   });

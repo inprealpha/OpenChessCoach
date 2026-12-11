@@ -262,4 +262,30 @@ describe('runLocalVerification', () => {
     expect(report.prDescription?.labels).toContain('no-spec');
     expect(formatMarkdownReport(report)).toContain('#### Failure details');
   });
+
+  it('retains base-ref protected and Coach path rules even when a PR narrows those lists', () => {
+    const { deps } = makeFakeDeps({
+      files: {
+        '.github/protected-paths.txt': '',
+        '.github/coach-paths.txt': '',
+      },
+      exec: (cmd, args) => {
+        if (cmd === 'git' && args[0] === 'rev-parse') return ok('e'.repeat(40));
+        if (cmd === 'git' && args[0] === 'status') return ok('');
+        if (cmd === 'git' && args[0] === 'diff') {
+          return ok('scripts/pr-description.ts\npackages/backend/src/coach/service.ts\n');
+        }
+        if (cmd === 'git' && args[0] === 'show' && args[1] === 'origin/main:.github/protected-paths.txt') {
+          return ok('scripts/pr-description.ts\n');
+        }
+        if (cmd === 'git' && args[0] === 'show' && args[1] === 'origin/main:.github/coach-paths.txt') {
+          return ok('packages/backend/src/coach/\n');
+        }
+        return ok();
+      },
+    });
+    const report = runLocalVerification({ only: ['paths'], changedSince: 'origin/main' }, deps);
+    expect(report.protectedPaths).toEqual(['scripts/pr-description.ts']);
+    expect(report.coachPaths).toEqual(['packages/backend/src/coach/service.ts']);
+  });
 });

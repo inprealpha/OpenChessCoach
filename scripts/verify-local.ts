@@ -382,6 +382,13 @@ function runPrDescriptionStep(prBodyPath: string, deps: RunnerDeps): { step: Ste
   };
 }
 
+function readPathListWithBase(ref: string, relPath: string, deps: RunnerDeps): string[] {
+  const local = readList(deps.readFile(join(ROOT, relPath)));
+  const base = deps.exec('git', ['show', `${ref}:${relPath}`]);
+  if (base.exitCode !== 0) return local;
+  return [...new Set([...readList(base.stdout), ...local])];
+}
+
 function classifyChangedFiles(
   ref: string,
   deps: RunnerDeps,
@@ -391,8 +398,8 @@ function classifyChangedFiles(
     throw new Error(`Could not diff against ${ref}: ${trimOutput(diff.stdout, diff.stderr)}`);
   }
   const changedFiles = diff.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
-  const protectedList = readList(deps.readFile(join(ROOT, '.github/protected-paths.txt')));
-  const coachList = readList(deps.readFile(join(ROOT, '.github/coach-paths.txt')));
+  const protectedList = readPathListWithBase(ref, '.github/protected-paths.txt', deps);
+  const coachList = readPathListWithBase(ref, '.github/coach-paths.txt', deps);
   return {
     changedFiles,
     protectedPaths: matching(changedFiles, protectedList),

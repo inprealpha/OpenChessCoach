@@ -51,11 +51,21 @@ node scripts/real-coach-check.ts --provider auto
 node scripts/real-coach-check.ts --provider auto --post
 ```
 
-If branch protection still requires a `Verdict` commit status, a **separate agent** (never the agent that wrote the PR) can verify the PR locally and post the status and evidence comment:
+If branch protection or `scripts/pr-description.ts --may-merge` (ADR 0014) still requires a `Verdict` commit status, a **separate agent** (never the agent that wrote the PR) can verify the PR locally and post the status and evidence comment:
 
 ```bash
 node scripts/verdict.ts --post <out-dir> --pr <PR_NUMBER> --sha <HEAD_SHA> --local --judge-agent "<agent-name>"
 ```
+
+### What happens to future merges while ADR 0014 still requires `Verdict`
+
+Merge authority (`scripts/pr-description.ts --may-merge`, ADR 0014) is intentionally unchanged by retiring `.github/workflows/verdict.yml`:
+
+- **Docs, tests, or process-only PRs** (`.github/no-verdict-paths.txt`): if `pr-labels.yml` runs on GitHub, it still posts `"Changes only docs, tests or process files: no Verdict needed"`, which satisfies `--may-merge`'s Verdict check.
+- **App-changing PRs**: no hosted AI Verdict runs automatically. Consequently, `scripts/pr-description.ts --may-merge` exits `1` (`There is no passing Verdict on this commit`) and **blocks agent auto-merge** unless:
+  1. An independent agent (never the PR author) verifies locally and posts a `PASS` Verdict via `node scripts/verdict.ts --post ... --local`, **or**
+  2. The owner reviews the local evidence and merges by hand (ADR 0006), **or**
+  3. In a separate, owner-approved change, ADR 0014 / `scripts/pr-description.ts --may-merge` (and GitHub branch protection) are updated to remove the `Verdict` requirement.
 
 ---
 

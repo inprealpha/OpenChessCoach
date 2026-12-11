@@ -79,7 +79,7 @@ show the change instead. Never ask for, print or pass on a preview's pairing cod
 2. Implement it on a branch, with its tests.
 3. Prove every "Done means" check locally with `npm run verify:local` and the running app (the verify skill). Review only what a run can show: act on a review finding, yours or the `code-review` skill's, only after a run confirms it (ADR 0014).
 4. Open the PR with complete local evidence and testing record (`node scripts/pr-description.ts < body.md`). If GitHub Actions CI is enabled, fix any failure until green.
-5. Do not wait on a hosted AI Verdict (retired in ADR 0013). If branch protection still requires a `Verdict` status, an independent agent (not the PR author) can run the checks locally and post it via `scripts/verdict.ts --local`, or the owner reviews and merges by hand.
+5. Do not wait on a hosted AI Verdict (retired in ADR 0013). Because `scripts/pr-description.ts --may-merge` (ADR 0014) still requires a passing `Verdict` status, app-changing PRs will fail `--may-merge` (blocking agent auto-merge) unless an independent agent (not the PR author) runs the checks locally and posts a `PASS` Verdict via `scripts/verdict.ts --local`, or the owner reviews and merges by hand (docs/tests/process-only PRs in `.github/no-verdict-paths.txt` still get the no-Verdict-needed status when `pr-labels.yml` runs).
 6. The owner merges by hand (ADR 0006), unless the owner approved the merge and every rule in `scripts/pr-description.ts --may-merge` holds: then follow section 8 of the `build-a-feature` skill (ADR 0014).
 
 ## Building a feature

@@ -75,6 +75,11 @@ test('the first click on Try g6 survives leaving the Ask box at phone width', as
   await coachIdle(page);
   const calls = await app.rows<{ brief: string }>('coach_calls');
   expect(JSON.parse(calls.at(-1)!.brief).move).toMatchObject({ uci: 'g7g6', grade: 'Good' });
+  await button('Back to replay').click();
+  await expect(board(page)).toHaveAttribute('data-fen', cluePairs.black[0].fen);
+  await expect(coachPanel(page).locator('.entry:visible')).toHaveCount(0);
+  await coachPanel(page).getByText(/^Earlier/).click();
+  await expect(coachPanel(page).locator('.from-coach:visible').last()).toContainText('g6 is graded Good');
 });
 
 test('a return two days later changes sides; accepting both moves misses the danger', async ({ paired: page, app }) => {

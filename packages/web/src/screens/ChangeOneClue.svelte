@@ -75,7 +75,11 @@
   }
 
   function replay(cursor: number): void {
-    variation.leave();
+    if (variation.active) {
+      variation.leave();
+      coach.settle();
+      explained = undefined;
+    }
     line.goTo(cursor);
   }
 
@@ -106,7 +110,7 @@
     <h1>Change one clue</h1>
     <p class="head-line">Play as {SIDE_NAMES[side]}</p>
     <div class="frame-tools">
-      {#if variation.active}<VariationBar place="header" back="Back to replay" onback={() => variation.leave()} />{/if}
+      {#if variation.active}<VariationBar place="header" back="Back to replay" onback={() => replay(line.cursor)} />{/if}
       <FlipButton onflip={() => (flipped = !flipped)} />
     </div>
   </header>
@@ -130,7 +134,7 @@
     </div>
     <div class="side panel">
       <SheetHandle />
-      {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => variation.leave()} />{/if}
+      {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => replay(line.cursor)} />{/if}
       <div class="panel-body" {@attach sheet.gestures}>
         <div class="row" role="group" aria-label="Compare boards">
           {#each [0, 1] as i (i)}

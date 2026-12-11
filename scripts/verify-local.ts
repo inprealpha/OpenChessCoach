@@ -393,7 +393,7 @@ function classifyChangedFiles(
   ref: string,
   deps: RunnerDeps,
 ): { changedFiles: string[]; protectedPaths: string[]; coachPaths: string[] } {
-  const diff = deps.exec('git', ['diff', '--name-only', `${ref}...HEAD`]);
+  const diff = deps.exec('git', ['diff', '--no-renames', '--name-only', `${ref}...HEAD`]);
   if (diff.exitCode !== 0) {
     throw new Error(`Could not diff against ${ref}: ${trimOutput(diff.stdout, diff.stderr)}`);
   }

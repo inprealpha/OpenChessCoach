@@ -288,4 +288,23 @@ describe('runLocalVerification', () => {
     expect(report.protectedPaths).toEqual(['scripts/pr-description.ts']);
     expect(report.coachPaths).toEqual(['packages/backend/src/coach/service.ts']);
   });
+
+  it('passes --no-renames to git diff so renamed protected/Coach files keep their original paths', () => {
+    const { calls, deps } = makeFakeDeps({
+      files: {
+        '.github/protected-paths.txt': '.github/\n',
+        '.github/coach-paths.txt': '',
+      },
+      exec: (cmd, args) => {
+        if (cmd === 'git' && args[0] === 'rev-parse') return ok('f'.repeat(40));
+        if (cmd === 'git' && args[0] === 'status') return ok('');
+        if (cmd === 'git' && args[0] === 'diff') return ok('.github/old-rule.yml\ndocs/new-rule.yml\n');
+        if (cmd === 'git' && args[0] === 'show') return fail('not found', 128);
+        return ok();
+      },
+    });
+    const report = runLocalVerification({ only: ['paths'], changedSince: 'origin/main' }, deps);
+    expect(calls.some((c) => c.cmd === 'git' && c.args.join(' ') === 'diff --no-renames --name-only origin/main...HEAD')).toBe(true);
+    expect(report.protectedPaths).toEqual(['.github/old-rule.yml']);
+  });
 });

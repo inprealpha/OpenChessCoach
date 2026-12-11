@@ -37,7 +37,7 @@ npm run verify:local -- --changed-since origin/main --deep-lessons
 Other flags:
 - `--only <step1,step2,...>` — run a subset of steps (unselected steps are omitted, never marked passed).
 - `--skip-journeys` — skip Playwright journeys during fast iteration (recorded as `skipped`, never `passed`).
-- `--json` — print the structured JSON report to stdout.
+- `--json` — print the structured JSON report to stdout (use `npm run -s verify:local -- --json` or `node scripts/verify-local.ts --json` so npm does not print a banner before the JSON).
 
 ---
 

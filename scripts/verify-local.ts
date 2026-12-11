@@ -108,7 +108,8 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const NPM_CMD = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 export const USAGE = [
-  'Usage: npm run verify:local -- [options]',
+  'Usage: npm run -s verify:local -- [options]',
+  '   or: node scripts/verify-local.ts [options]',
   '',
   'Runs deterministic local verification with no hosted CI or live AI provider.',
   '',
@@ -118,7 +119,7 @@ export const USAGE = [
   '  --changed-since <ref>   List changed files and protected/Coach path matches against <ref>',
   '  --deep-lessons          Run deep Lesson Engine check on changed moves (requires --changed-since; uses network for tablebase)',
   '  --pr-body <file>        Validate a PR description file locally (evidence, testing record, issue, Done means)',
-  '  --json                  Print the structured JSON report to stdout',
+  '  --json                  Print valid JSON to stdout (use -s with npm run, or invoke node directly)',
   '  --out <dir>             Write verify-local.json and verify-local.md into <dir>',
   '  --help                  Show this help message',
 ].join('\n');

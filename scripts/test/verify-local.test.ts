@@ -7,6 +7,7 @@ import {
   parseArgs,
   runLocalVerification,
   selectedSteps,
+  USAGE,
 } from '../verify-local.ts';
 
 function ok(stdout = ''): CommandResult {
@@ -101,6 +102,10 @@ describe('parseArgs', () => {
     expect(needsShell('node.exe', 'win32')).toBe(false);
     expect(needsShell('npm', 'linux')).toBe(false);
     expect(needsShell('npm.cmd', 'darwin')).toBe(false);
+  });
+  it('documents silent npm or direct node invocation for clean --json stdout', () => {
+    expect(USAGE).toContain('npm run -s verify:local');
+    expect(USAGE).toContain('node scripts/verify-local.ts');
   });
 });
 

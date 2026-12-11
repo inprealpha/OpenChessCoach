@@ -76,12 +76,12 @@ export class MaiaTemptingMoves implements TemptingMovesPort {
   }
 
   suggest(req: TemptingMovesRequest): Promise<TemptingMoves> {
-    const run = this.queue.then(async () => ({ moves: await this.run(req) }));
+    const run = this.queue.then(() => this.run(req));
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  private async run(req: TemptingMovesRequest): Promise<string[]> {
+  private async run(req: TemptingMovesRequest): Promise<TemptingMoves> {
     req.signal?.throwIfAborted();
     const fens = gamePositions(req.startFen, req.moves);
     const fen = fens.at(-1)!;
@@ -93,11 +93,16 @@ export class MaiaTemptingMoves implements TemptingMovesPort {
     });
     const scores = out.logits_move!.data as Float32Array;
     const black = turnOf(fen) === 'black';
-    return legalMoves(fen)
+    const legal = legalMoves(fen)
       .map((uci) => ({ uci, score: scores[maiaMoveIndex(uci, black)]! }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, req.count ?? 3)
-      .map((m) => m.uci);
+      .sort((a, b) => b.score - a.score);
+    // Compare probabilities, not ranks or raw logits: the whole distribution can shift.
+    const weights = legal.map(({ score }) => Math.exp(score - legal[0]!.score));
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    return {
+      moves: legal.slice(0, req.count ?? 3).map((m) => m.uci),
+      probabilities: new Map(legal.map(({ uci }, i) => [uci, weights[i]! / total])),
+    };
   }
 
   async close(): Promise<void> {

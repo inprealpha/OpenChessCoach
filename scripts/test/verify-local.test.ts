@@ -166,6 +166,40 @@ describe('runLocalVerification', () => {
     expect(calls.some((c) => c.args.join(' ') === 'packages/backend/src/coachctl/main.ts cleanup --run run-fail-9')).toBe(true);
   });
 
+  it('fails verify-app when coachctl cleanup exits non-zero or skips stopping the run', () => {
+    const failedCleanup = makeFakeDeps({
+      exec: (cmd, args) => {
+        if (cmd === 'git' && args[0] === 'rev-parse') return ok('c'.repeat(40));
+        if (cmd === 'git' && args[0] === 'status') return ok('');
+        if (args[0] === 'packages/backend/src/verify/launch.ts') return ok(JSON.stringify({ ok: true, runId: 'run-clean-1' }));
+        if (args[0] === 'packages/backend/src/coachctl/main.ts' && args[1] === 'doctor') return ok(JSON.stringify({ healthy: true, checks: [] }));
+        if (args[0] === 'packages/backend/src/coachctl/main.ts' && args[1] === 'cleanup') return fail('permission denied', 1);
+        return ok();
+      },
+    });
+    const r1 = runLocalVerification({ only: ['verify-app'] }, failedCleanup.deps);
+    expect(r1.ok).toBe(false);
+    expect(r1.steps[0]?.status).toBe('failed');
+    expect(r1.steps[0]?.error).toContain('coachctl cleanup failed');
+
+    const skippedCleanup = makeFakeDeps({
+      exec: (cmd, args) => {
+        if (cmd === 'git' && args[0] === 'rev-parse') return ok('c'.repeat(40));
+        if (cmd === 'git' && args[0] === 'status') return ok('');
+        if (args[0] === 'packages/backend/src/verify/launch.ts') return ok(JSON.stringify({ ok: true, runId: 'run-clean-2' }));
+        if (args[0] === 'packages/backend/src/coachctl/main.ts' && args[1] === 'doctor') return ok(JSON.stringify({ healthy: true, checks: [] }));
+        if (args[0] === 'packages/backend/src/coachctl/main.ts' && args[1] === 'cleanup') {
+          return ok(JSON.stringify({ ok: true, runs: [{ runId: 'run-clean-2', skipped: 'pid 123 is not this run\'s process' }] }));
+        }
+        return ok();
+      },
+    });
+    const r2 = runLocalVerification({ only: ['verify-app'] }, skippedCleanup.deps);
+    expect(r2.ok).toBe(false);
+    expect(r2.steps[0]?.status).toBe('failed');
+    expect(r2.steps[0]?.error).toContain('coachctl cleanup skipped stopping');
+  });
+
   it('validates PR descriptions and classifies protected/Coach paths locally, writing report files with --out', () => {
     const validPrBody = [
       '## What changed',

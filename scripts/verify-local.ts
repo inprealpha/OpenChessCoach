@@ -297,40 +297,59 @@ function runVerifyAppStep(deps: RunnerDeps): StepResult {
     };
   }
 
+  let doctorError: string | undefined;
+  let checkCount = 0;
   try {
     const doctor = deps.exec(process.execPath, ['packages/backend/src/coachctl/main.ts', 'doctor', '--run', runId]);
     if (doctor.exitCode !== 0) {
-      return {
-        name: 'verify-app',
-        status: 'failed',
-        durationMs: Math.max(0, deps.now() - start),
-        error: `coachctl doctor failed for ${runId}: ${trimOutput(doctor.stdout, doctor.stderr)}`,
-      };
-    }
-    let checkCount = 0;
-    try {
-      const parsed = JSON.parse(doctor.stdout.trim()) as { healthy?: boolean; checks?: unknown[] };
-      if (!parsed.healthy) {
-        return {
-          name: 'verify-app',
-          status: 'failed',
-          durationMs: Math.max(0, deps.now() - start),
-          error: `coachctl doctor reported unhealthy for ${runId}.`,
-        };
+      doctorError = `coachctl doctor failed for ${runId}: ${trimOutput(doctor.stdout, doctor.stderr)}`;
+    } else {
+      try {
+        const parsed = JSON.parse(doctor.stdout.trim()) as { healthy?: boolean; checks?: unknown[] };
+        if (!parsed.healthy) {
+          doctorError = `coachctl doctor reported unhealthy for ${runId}.`;
+        } else {
+          checkCount = Array.isArray(parsed.checks) ? parsed.checks.length : 0;
+        }
+      } catch {
+        // doctor exited 0; continue
       }
-      checkCount = Array.isArray(parsed.checks) ? parsed.checks.length : 0;
-    } catch {
-      // doctor exited 0; continue
     }
-    return {
-      name: 'verify-app',
-      status: 'passed',
-      durationMs: Math.max(0, deps.now() - start),
-      detail: checkCount ? `${runId}: doctor healthy (${checkCount} checks), cleaned up` : `${runId}: doctor healthy, cleaned up`,
-    };
   } finally {
-    deps.exec(process.execPath, ['packages/backend/src/coachctl/main.ts', 'cleanup', '--run', runId]);
+    const cleanup = deps.exec(process.execPath, ['packages/backend/src/coachctl/main.ts', 'cleanup', '--run', runId]);
+    let cleanupError: string | undefined;
+    if (cleanup.exitCode !== 0) {
+      cleanupError = `coachctl cleanup failed for ${runId}: ${trimOutput(cleanup.stdout, cleanup.stderr)}`;
+    } else {
+      try {
+        const parsed = JSON.parse(cleanup.stdout.trim()) as { ok?: boolean; runs?: { runId?: string; skipped?: string }[] };
+        if (parsed.ok === false) {
+          cleanupError = `coachctl cleanup reported ok: false for ${runId}.`;
+        } else {
+          const skipped = parsed.runs?.find((r) => Boolean(r.skipped));
+          if (skipped?.skipped) {
+            cleanupError = `coachctl cleanup skipped stopping ${runId}: ${skipped.skipped}`;
+          }
+        }
+      } catch {
+        // cleanup exited 0 without JSON
+      }
+    }
+    if (cleanupError) {
+      doctorError = doctorError ? `${doctorError}\n${cleanupError}` : cleanupError;
+    }
   }
+
+  const durationMs = Math.max(0, deps.now() - start);
+  if (doctorError) {
+    return { name: 'verify-app', status: 'failed', durationMs, error: doctorError };
+  }
+  return {
+    name: 'verify-app',
+    status: 'passed',
+    durationMs,
+    detail: checkCount ? `${runId}: doctor healthy (${checkCount} checks), cleaned up` : `${runId}: doctor healthy, cleaned up`,
+  };
 }
 
 function runPrDescriptionStep(prBodyPath: string, deps: RunnerDeps): { step: StepResult; summary: PrDescriptionSummary } {

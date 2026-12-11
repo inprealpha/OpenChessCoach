@@ -15,9 +15,9 @@ describe('path lists', () => {
     expect(matching(files, protectedList)).toEqual(files.slice(0, 7));
   });
 
-  it('protects the sandbox setup, which runs on every agent machine, and judges it without a Verdict', () => {
+  it('protects the sandbox setup and local verification runner, and judges them without a Verdict', () => {
     const noVerdictList = readList(readFileSync(new URL('../../.github/no-verdict-paths.txt', import.meta.url), 'utf8'));
-    const files = ['scripts/sandbox/prepare.sh', 'scripts/sandbox/fetch-model.ts', 'scripts/sandbox/instabox.sh', '.claude/skills/sandbox/SKILL.md'];
+    const files = ['scripts/sandbox/prepare.sh', 'scripts/sandbox/fetch-model.ts', 'scripts/sandbox/instabox.sh', '.claude/skills/sandbox/SKILL.md', 'scripts/verify-local.ts'];
     expect(matching(files, protectedList)).toEqual(files);
     expect(needingVerdict(files, noVerdictList)).toEqual([]);
   });

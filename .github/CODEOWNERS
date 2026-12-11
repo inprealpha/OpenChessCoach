@@ -32,6 +32,7 @@
 /scripts/before-after.ts @inprealpha
 /scripts/pr-description.ts @inprealpha
 /scripts/wait-ci.ts @inprealpha
+/scripts/verify-local.ts @inprealpha
 /scripts/sandbox/ @inprealpha
 /.claude/skills/verify/ @inprealpha
 /.claude/skills/real-coach-check/ @inprealpha

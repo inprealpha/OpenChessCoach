@@ -32,7 +32,8 @@
   const shown = $derived(variation.active ? variation.line : line);
   const fen = $derived(revealed ? shown.fen : twin.fen);
   const last = $derived(revealed ? shown.lastMove : undefined);
-  const askedMove = $derived(variation.active ? last : last ?? line.moves[0]);
+  const replayMove = $derived(line.lastMove ?? line.moves[0]);
+  const askedMove = $derived(variation.active ? last : replayMove);
   let coach = $state(new CoachThread());
   let explained = $state<string>();
   let variationMark = 0;
@@ -77,11 +78,11 @@
   }
 
   function replay(to: number | Step): void {
-    const before = line.cursor;
+    const before = replayMove;
     if (typeof to === 'number') line.goTo(to);
     else stepLine(line, to);
-    if (variation.active || before !== line.cursor) {
-      coach.settle(before === line.cursor ? variationMark : 0, { includeStreaming: true });
+    if (variation.active || before !== replayMove) {
+      coach.settle(before === replayMove ? variationMark : 0, { includeStreaming: true });
       variation.leave();
       explained = undefined;
     }

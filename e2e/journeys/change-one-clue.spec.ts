@@ -48,6 +48,11 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await button('Try g6 instead').click();
     await button('Back to replay').click();
     await expect(coachPanel(page).locator('.log > .from-coach')).toContainText('Nf6 is graded Blunder');
+    await button('Next move').click();
+    await expect(square(page, 'f6')).toHaveAccessibleName(/black knight/);
+    await expect(coachPanel(page).locator('.log > .from-coach')).toContainText('Nf6 is graded Blunder');
+    await button('Qxf7#').click();
+    await expect(coachPanel(page).locator('.log > .entry')).toHaveCount(0);
     await button(first === safe.fen ? /^Board A/ : /^Board B/).click();
     await expect(coachPanel(page).locator('.entry')).toHaveCount(0);
     await expect(board(page)).toHaveAttribute('data-fen', safe.fen);

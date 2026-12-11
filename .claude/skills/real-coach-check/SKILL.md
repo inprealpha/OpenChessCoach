@@ -1,17 +1,17 @@
 ---
 name: real-coach-check
-description: Check a PR that touches the Coach against the real Coach and post the "real Coach" status on its head commit. The Verdict job tries it first in GitHub Actions (optional in branch protection); when GitHub couldn't run it, run and post it locally from any machine with OpenCode, Claude Code, Codex, or Pi available.
+description: Optionally check a PR that touches the Coach against a local real Coach (such as local Ollama via OpenCode or Pi, or another local CLI) and optionally post the "real Coach" status. Deterministic Coach protocol checks run without live AI via `npm run verify:local` (`node scripts/real-coach-check.ts --fake`).
 ---
 
-# Real-Coach check
+# Real-Coach check (optional local check)
 
-CI uses the fake Coach, so a PR that touches the Coach (any path in `.github/coach-paths.txt`) gets
-the `touches-coach` label and a `real Coach` status. The Verdict job (`.github/workflows/verdict.yml`,
-ADR 0013) tries the real-Coach check first in GitHub Actions (walking `CI_PROVIDER_ORDER`, including
-free Zero-Data-Retention OpenCode models when no subscription secret is saved). Because GitHub-hosted
-runners share egress IPs, `real Coach` is optional in GitHub branch protection — when GitHub can't
-run it, agents are reminded to run and post it locally from their own machine using whatever provider
-is available (**OpenCode**, **Claude Code**, **Codex**, or **Pi**).
+`npm run verify:local` always verifies the Coach protocol deterministically using the fake Coach
+(`node scripts/real-coach-check.ts --fake`), with no live AI or hosted CI dependency. Hosted GitHub
+Actions AI checks (`.github/workflows/verdict.yml`) have been retired (ADR 0013).
+
+When you have a local model (e.g. Ollama via **OpenCode** or **Pi**) or a local CLI login and want
+an extra structural check against a real model on a PR that touches `.github/coach-paths.txt`, run
+this check locally:
 
 Each run makes 15 small Coach calls; on Claude it uses the latest Haiku (`haiku` alias), and on
 unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek-v4.1-flash-free`,

@@ -18,11 +18,13 @@ its runtime. Run each check once per commit:
 
 - **While working:** only what you touched: `npx vitest run <test file>`,
   `npx playwright test e2e/journeys/<file>`, and `npm run typecheck`.
-- **Once, before pushing:** the full gate, then let CI run it again on the PR:
+- **Once, before pushing:** the full local verification gate (`npm run verify:local`), which runs with zero hosted CI and zero live AI:
 
   ```bash
-  npm run typecheck && npm run lint && npm test && npm run build -w @chess-coach/web && npm run test:journeys
+  npm run verify:local
   ```
+
+  It runs `typecheck`, `lint`, `check:paths`, `data/lessons/` freshness, `build`, `npm test`, `node scripts/real-coach-check.ts --fake`, `npm run test:journeys`, and a disposable `npm run verify` + `coachctl doctor` + `coachctl cleanup` pass. Add `--changed-since origin/main --pr-body <file> --out <dir>` to also check protected/Coach paths, validate the PR description locally, and save `verify-local.md` for the PR's Evidence section.
 
 - **Not again** after a change to docs or comments only, or on a commit a subagent already ran the
   gate on.
@@ -171,19 +173,11 @@ on GitHub, so a link to a folder or a page doesn't count.
    never moves: `![Board after 1. e4](https://github.com/<owner>/<repo>/raw/<sha>/board-e4-desktop.png)`.
    Put the phone pictures in one `<details>` block after the desktop ones.
 
-If you touched a path in `.github/coach-paths.txt`, the fake Coach is not enough: the PR also needs
-the real-Coach check. The Verdict job runs it when the PR is marked ready for review, and the desktop
-can run it too (`.claude/skills/real-coach-check/SKILL.md`). Say so in the PR.
+If you touched a path in `.github/coach-paths.txt`, `npm run verify:local` already runs the deterministic Coach protocol check (`node scripts/real-coach-check.ts --fake`). If you also have a local real-Coach provider configured (such as Ollama via OpenCode or Pi), you may optionally run `.claude/skills/real-coach-check/SKILL.md` locally and note it in the PR.
 
-### Draft first, then the Verdict
+### Local verification instead of hosted AI Verdict
 
-Open the PR as a draft (`gh pr create --draft`) and keep fixing on it until your own review, this
-skill's evidence and CI are all done. Then mark it ready (`gh pr ready`): that starts the Verdict
-(ADR 0013), a judge that didn't write the PR and checks it in its own copy of the app. It costs the
-owner's Claude limits, so mark the PR ready once, on the final commit. A push afterwards leaves the
-new commit without a Verdict; when you've fixed what a `FAIL` found, comment `/verdict` once. A PR
-opened as ready rather than as a draft never starts the judge by itself: comment `/verdict` once,
-on the final commit.
+Hosted GitHub Actions AI Verdict (`.github/workflows/verdict.yml`) has been retired (ADR 0013) so verification never depends on cloud AI subscriptions or hosted CI machines. Run `npm run verify:local` on your final commit, validate your PR body with `node scripts/pr-description.ts < body.md`, and open the PR with complete local evidence. If branch protection still requires a `Verdict` status, a separate agent (never the PR author) can verify locally and post it via `scripts/verdict.ts --post <dir> --pr <n> --sha <sha> --local --judge-agent <name>`, or the owner reviews and merges by hand.
 
 ## 5. Cleanup
 

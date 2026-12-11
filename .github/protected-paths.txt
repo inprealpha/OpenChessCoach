@@ -42,6 +42,7 @@ scripts/check-ci-providers.ts
 scripts/before-after.ts
 scripts/pr-description.ts
 scripts/wait-ci.ts
+scripts/verify-local.ts
 
 # Sandbox setup: runs on every agent machine
 scripts/sandbox/

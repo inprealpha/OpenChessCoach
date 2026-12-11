@@ -1,5 +1,5 @@
 <!-- A PR merges on evidence from the running app, not on a claim that it is done (ADR 0006).
-Open it as a draft; mark it ready for review on the final commit, which starts the Verdict (ADR 0013). -->
+Run `npm run verify:local` and attach the evidence below; hosted AI Verdict is retired (ADR 0013). -->
 
 ## What changed
 
@@ -25,9 +25,9 @@ A PR without these gets the no-testing-record label. -->
 Made with
 
 Tested with:
-- [ ] Automated tests: `npm test` and the Player journeys
+- [ ] Automated tests: `npm run verify:local` (`npm test`, fake-Coach protocol check, Player journeys, and verify-mode doctor)
 - [ ] Verify mode with the fake Coach, driven by the agent (`coachctl`, Playwright)
-- [ ] The real Coach (via GitHub Actions, or run locally with OpenCode, Claude Code, Codex, or Pi via `node scripts/real-coach-check.ts --provider auto --post`)
+- [ ] Optional local real-Coach check (`node scripts/real-coach-check.ts --provider auto [--post]`, when a local provider is configured)
 - [ ] Used by hand in the running app (where: desktop browser, phone, InstaBox preview)
 
 Not tested:

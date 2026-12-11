@@ -28,4 +28,5 @@ scripts/before-after.ts
 scripts/glossary-lint.ts
 scripts/pr-description.ts
 scripts/wait-ci.ts
+scripts/verify-local.ts
 scripts/sandbox/

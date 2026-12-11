@@ -3,6 +3,7 @@ import {
   ALL_STEPS,
   type CommandResult,
   formatMarkdownReport,
+  needsShell,
   parseArgs,
   runLocalVerification,
   selectedSteps,
@@ -93,6 +94,13 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['--deep-lessons'])).toThrow(/requires --changed-since/);
     expect(() => parseArgs(['--changed-since'])).toThrow(/Missing git ref/);
     expect(() => parseArgs(['--pr-body'])).toThrow(/Missing file path/);
+  });
+  it('enables shell execution only for Windows .cmd/.bat shims', () => {
+    expect(needsShell('npm.cmd', 'win32')).toBe(true);
+    expect(needsShell('script.BAT', 'win32')).toBe(true);
+    expect(needsShell('node.exe', 'win32')).toBe(false);
+    expect(needsShell('npm', 'linux')).toBe(false);
+    expect(needsShell('npm.cmd', 'darwin')).toBe(false);
   });
 });
 

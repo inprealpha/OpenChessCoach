@@ -180,12 +180,18 @@ export function selectedSteps(opts: VerifyLocalOptions): CoreStepName[] {
   return opts.only ? [...opts.only] : [...ALL_STEPS];
 }
 
+/** Returns true when Node requires a shell to execute a Windows batch shim such as npm.cmd. */
+export function needsShell(cmd: string, platform: NodeJS.Platform = process.platform): boolean {
+  return platform === 'win32' && /\.(cmd|bat)$/i.test(cmd);
+}
+
 function defaultExec(cmd: string, args: readonly string[]): CommandResult {
   try {
     const stdout = execFileSync(cmd, [...args], {
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
+      shell: needsShell(cmd),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     return { stdout, stderr: '', exitCode: 0 };

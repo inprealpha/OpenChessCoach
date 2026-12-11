@@ -1,4 +1,4 @@
-import { board, coachIdle, coachPanel, expect, fenOf, play, square, test } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, engineGate, expect, fenOf, play, square, test } from '../fixtures/app.ts';
 import { cluePairs } from '../../packages/shared/src/content/change-one-clue.ts';
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
@@ -45,6 +45,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await coachIdle(page);
     const [call] = await app.rows<{ brief: string }>('coach_calls');
     expect(JSON.parse(call!.brief)).toMatchObject({ job: 'why', fen: danger.fen, playerSide: 'black', move: { uci: 'g8f6' } });
+    await button('Try g6 instead').click();
+    await button('Back to replay').click();
+    await expect(coachPanel(page).locator('.log > .from-coach')).toContainText('Nf6 is graded Blunder');
     await button(first === safe.fen ? /^Board A/ : /^Board B/).click();
     await expect(coachPanel(page).locator('.entry')).toHaveCount(0);
     await expect(board(page)).toHaveAttribute('data-fen', safe.fen);
@@ -55,6 +58,28 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await button('Try as White').click();
     await expect(page.getByText(/from g1 to f3/)).toBeVisible();
     await expect(page.getByText(/Danger spotted/)).toHaveCount(0);
+  });
+
+  test(`Back to replay puts a late g6 reply under Earlier at ${viewport.width}px`, async ({ paired: page, app }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`${app.url}/#/change-one-clue`);
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    for (const name of ['Fails', 'Next board', 'Works', 'Compare answers', 'Try g6 instead']) await button(name).click();
+    const gate = engineGate(app);
+    gate.hold();
+    try {
+      await button('Ask the Coach why').click();
+      await expect(coachPanel(page).locator('[aria-busy="true"]')).toBeVisible();
+      await button('Back to replay').click();
+      await expect(board(page)).toHaveAttribute('data-fen', cluePairs.black[0].fen);
+    } finally {
+      gate.release();
+    }
+    await coachIdle(page);
+    await expect(coachPanel(page).locator('.log > .entry')).toHaveCount(0);
+    await expect(square(page, 'c4')).toHaveClass(/highlight/);
+    await coachPanel(page).getByText(/^Earlier/).click();
+    await expect(coachPanel(page).locator('.earlier .from-coach')).toContainText('g6 is graded Good');
   });
 }
 

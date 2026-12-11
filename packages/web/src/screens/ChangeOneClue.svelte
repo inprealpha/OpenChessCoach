@@ -35,6 +35,7 @@
   const askedMove = $derived(variation.active ? last : last ?? line.moves[0]);
   let coach = $state(new CoachThread());
   let explained = $state<string>();
+  let variationMark = 0;
 
   function show(board: Index): void {
     index = board;
@@ -70,21 +71,25 @@
 
   function explore(uci: string): void {
     const to = variation.gameStep(uci, line.moves, line.cursor);
-    if (to === null) variation.play(uci, { cursor: line.cursor, fen: line.fen });
-    else replay(to);
+    if (to !== null) return replay(to);
+    if (!variation.active) variationMark = coach.mark();
+    variation.play(uci, { cursor: line.cursor, fen: line.fen });
   }
 
-  function replay(cursor: number): void {
-    if (variation.active) {
+  function replay(to: number | Step): void {
+    const before = line.cursor;
+    if (typeof to === 'number') line.goTo(to);
+    else stepLine(line, to);
+    if (variation.active || before !== line.cursor) {
+      coach.settle(before === line.cursor ? variationMark : 0, { includeStreaming: true });
       variation.leave();
-      coach.settle();
       explained = undefined;
     }
-    line.goTo(cursor);
   }
 
   function step(where: Step): void {
-    stepLine(shown, where);
+    if (variation.active) stepLine(variation.line, where);
+    else replay(where);
   }
 
   async function why(question: string): Promise<void> {

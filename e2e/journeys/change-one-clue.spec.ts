@@ -58,6 +58,25 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   });
 }
 
+test('the first click on Try g6 survives leaving the Ask box at phone width', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${app.url}/#/change-one-clue`);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  for (const name of ['Fails', 'Next board', 'Works', 'Compare answers', 'Ask the Coach why', 'Qxf7#', 'Ask the Coach why']) {
+    await button(name).click();
+    if (name === 'Ask the Coach why') await coachIdle(page);
+  }
+  await expect(page.getByRole('textbox', { name: 'Your Why Question' })).toBeFocused();
+  const defence = button('Try g6 instead');
+  await expect(defence).toBeInViewport({ ratio: 1 });
+  await defence.click();
+  await expect(square(page, 'g6')).toHaveAccessibleName(/black pawn/);
+  await button('Ask the Coach why').click();
+  await coachIdle(page);
+  const calls = await app.rows<{ brief: string }>('coach_calls');
+  expect(JSON.parse(calls.at(-1)!.brief).move).toMatchObject({ uci: 'g7g6', grade: 'Good' });
+});
+
 test('a return two days later changes sides; accepting both moves misses the danger', async ({ paired: page, app }) => {
   const start = Date.now();
   await page.clock.setFixedTime(start);

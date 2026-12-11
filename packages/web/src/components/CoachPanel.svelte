@@ -250,7 +250,8 @@
     /* Docked at the foot of a phone's screen: two lines of the answer, more while typing, and the
        sheet's room when it is pulled up. */
     .log { max-height: 3rem; }
-    .coach:focus-within .log { max-height: 9rem; }
+    /* Keep the log steady through the click that blurs Ask, just like the board. */
+    .coach:focus-within .log, .coach:has(.typing) .log { max-height: 9rem; }
     :global(.sheet-full) .log { max-height: 26dvh; }
     /* Full-height taps, as every phone button is, but no more than one row. */
     .log-actions { display: flex; justify-content: flex-end; gap: 1rem; margin-top: -0.35rem; }

@@ -3,6 +3,7 @@
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
+import type { ConceptKnowledge } from './concepts.ts';
 import type { Analysis } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { Threat } from './threat.ts';
@@ -299,6 +300,9 @@ export interface RequestMap {
     res: PlayerProfile;
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
+
+  /** Evidence of which Course concepts the Player understands, needs to improve, or hasn't demonstrated yet. */
+  'concepts.get': { req: Record<string, never>; res: ConceptKnowledge };
 
   'games.importPgn': { req: { pgn: string; playerSide?: Side }; res: { game: GameSummary; duplicate: boolean } };
   /** Imports the sample game, for a Player with no games yet to try a Review on; once only. */

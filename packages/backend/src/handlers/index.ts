@@ -8,6 +8,7 @@ import type { EngineConfig } from '../server.ts';
 import type { TemptingMovesService } from '../tempting-moves/service.ts';
 import type { TunnelManager } from '../tunnel.ts';
 import { coachHandlers } from './coach.ts';
+import { conceptHandlers } from './concepts.ts';
 import { engineHandlers } from './engine.ts';
 import { gameHandlers } from './games.ts';
 import { lessonHandlers } from './lessons.ts';
@@ -61,6 +62,7 @@ export type HandlerMap<K extends RequestType = RequestType> = { [P in K]: Handle
 export const handlers: HandlerMap = {
   ...systemHandlers,
   ...profileHandlers,
+  ...conceptHandlers,
   ...gameHandlers,
   ...lessonHandlers,
   ...coachHandlers,

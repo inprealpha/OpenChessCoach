@@ -212,6 +212,25 @@ export const MIGRATIONS: string[] = [
   UPDATE settings SET value = json_set(value, '$.why', 'opus') WHERE key = 'models' AND json_valid(value) AND lower(json_extract(value, '$.why')) LIKE '%sonnet%';
   UPDATE settings SET value = json_set(value, '$."lesson-turn"', 'opus') WHERE key = 'models' AND json_valid(value) AND lower(json_extract(value, '$."lesson-turn"')) LIKE '%sonnet%';
   `,
+  // Concept observations extracted deterministically from counted Reviews, plus which Reviews have
+  // been indexed so rereading concept knowledge needs no rescan. Both cascade when a Review is dropped.
+  `
+  CREATE TABLE IF NOT EXISTS game_concept_observations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL REFERENCES reviews(game_id) ON DELETE CASCADE,
+    ply INTEGER NOT NULL,
+    concept_id TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK (outcome IN ('demonstrated', 'missed')),
+    summary TEXT NOT NULL,
+    observed_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS game_concept_observations_game ON game_concept_observations (game_id);
+  CREATE INDEX IF NOT EXISTS game_concept_observations_concept ON game_concept_observations (concept_id);
+  CREATE TABLE IF NOT EXISTS concept_indexed_reviews (
+    game_id INTEGER PRIMARY KEY REFERENCES reviews(game_id) ON DELETE CASCADE,
+    indexed_at TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -234,6 +253,8 @@ export const READABLE_TABLES = [
   'coach_questions',
   'coach_tempting',
   'rating_pools',
+  'game_concept_observations',
+  'concept_indexed_reviews',
 ] as const;
 
 export type Db = DatabaseSync;

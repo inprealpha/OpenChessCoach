@@ -46,10 +46,10 @@ export class CoachThread {
   /**
    * Puts messages away, behind "Earlier", with the board's arrows: for when the board leaves what
    * they were about (Back to the game, from the `mark` taken as the variation began), or the Player
-   * dismisses the answer (all of them). A reply still arriving lands where it is read.
+   * dismisses the answer (all of them). A reply still arriving stays in view by default.
    */
-  settle(from = 0, { includePending = false } = {}): void {
-    this.entries = this.entries.map((e) => (e.id >= from && (includePending || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
+  settle(from = 0, { includeStreaming = false } = {}): void {
+    this.entries = this.entries.map((e) => (e.id >= from && (includeStreaming || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
     this.clearAnnotations();
   }
 
@@ -104,7 +104,7 @@ export class CoachThread {
         if (status !== undefined) update((current) => ({ ...current, status }));
         if (text) update((current) => ({ ...current, text: current.text + text, status: '' }));
       });
-      update((current) => ({ ...current, text: reply.text, streaming: false, note: reply.note, engineQuestions: reply.engineQuestions }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, note: reply.note, engineQuestions: reply.engineQuestions }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;
@@ -112,7 +112,7 @@ export class CoachThread {
       return reply;
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
-      update((current) => ({ ...current, text: message, streaming: false, error: true }));
+      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true }));
       if (said) this.entries = this.entries.filter((e) => e.id !== said.id);
       if (call === this.calls) this.failed = true;
       return undefined;

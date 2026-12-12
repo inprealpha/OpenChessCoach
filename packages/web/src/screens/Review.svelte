@@ -181,7 +181,7 @@
     flipped = false;
     goto(ply);
     // The last answer belongs to the original move, even if it's still arriving.
-    coach.settle(0, { includePending: true });
+    coach.settle(0, { includeStreaming: true });
     variationMark = coach.mark();
     tabBeforeVariation = tab;
     tab = 'moves';

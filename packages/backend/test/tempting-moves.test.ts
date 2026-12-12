@@ -88,7 +88,9 @@ describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model',
     const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 4);
     const different: string[] = [];
     for (const p of fixture.positions) {
-      const { moves } = await maia.suggest({ startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating });
+      const { moves, probabilities } = await maia.suggest({ startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating });
+      expect([...probabilities!.keys()].slice(0, 3)).toEqual(moves);
+      expect([...probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 8);
       if (moves.join(' ') !== p.top3) different.push(`${p.id}: ${moves.join(' ')} instead of ${p.top3}`);
     }
     const position = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'], opponentRating: 800 };

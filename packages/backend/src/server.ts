@@ -113,6 +113,10 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     pairing,
     coach,
     desktopEngine,
+    // Multithreaded search can change the pair and its ranking across restarts.
+    comparisonEngine: options.engine.singleThread || options.engineStarter
+      ? desktopEngine
+      : new EngineService(() => createNodeEngine(1), desktopEngine.settings),
     verify: options.verify,
     version: options.version,
     engine: options.engine,

@@ -116,6 +116,18 @@ export class TemptingMovesService {
     await maia?.close?.();
   }
 
+  /** Practice must never start a remote guess, even if the local model fails mid-request. */
+  async suggestMaia(req: TemptingMovesRequest): Promise<TemptingMoves | undefined> {
+    try {
+      const maia = await this.ready();
+      if (maia) return await maia.suggest(req);
+    } catch (err) {
+      if (req.signal?.aborted) throw err;
+      this.switchOff(err);
+    }
+    return undefined;
+  }
+
   /** Maia-3, loaded on first use once its model file is ready; undefined until then. */
   private ready(): Promise<TemptingMovesPort> | undefined {
     if (!this.local || this.broken || this.local.downloader.state().model !== 'ready') return undefined;

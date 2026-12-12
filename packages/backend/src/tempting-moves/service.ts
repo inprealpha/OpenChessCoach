@@ -56,8 +56,15 @@ export class TemptingMovesService {
 
   async suggest(req: TemptingMovesRequest): Promise<TemptingMovesResult> {
     const started = Date.now();
-    const maia = await this.suggestMaia(req);
-    if (maia) return { ...maia, source: 'maia', ms: Date.now() - started };
+    const maia = this.ready();
+    if (maia) {
+      try {
+        return { ...(await (await maia).suggest(req)), source: 'maia', ms: Date.now() - started };
+      } catch (err) {
+        if (req.signal?.aborted) throw err;
+        this.switchOff(err);
+      }
+    }
     try {
       return { ...(await this.fallback.suggest(req)), source: this.fallback.name, ms: Date.now() - started };
     } catch (err) {
@@ -65,18 +72,6 @@ export class TemptingMovesService {
       this.log(`Tempting moves from ${this.fallback.name} failed: ${err instanceof Error ? err.message : String(err)}`);
       return { moves: [], source: this.fallback.name, ms: Date.now() - started };
     }
-  }
-
-  /** Practice must never start a remote guess, even if the local model fails mid-request. */
-  async suggestMaia(req: TemptingMovesRequest): Promise<TemptingMoves | undefined> {
-    try {
-      const maia = await this.ready();
-      if (maia) return await maia.suggest(req);
-    } catch (err) {
-      if (req.signal?.aborted) throw err;
-      this.switchOff(err);
-    }
-    return undefined;
   }
 
   /** Whether the next answer would come from this desktop's Maia-3 (or the fake), not a Claude call. */
@@ -95,6 +90,18 @@ export class TemptingMovesService {
     await this.local?.downloader.stop();
     const maia = await this.maia?.catch(() => undefined);
     await maia?.close?.();
+  }
+
+  /** Practice must never start a remote guess, even if the local model fails mid-request. */
+  async suggestMaia(req: TemptingMovesRequest): Promise<TemptingMoves | undefined> {
+    try {
+      const maia = await this.ready();
+      if (maia) return await maia.suggest(req);
+    } catch (err) {
+      if (req.signal?.aborted) throw err;
+      this.switchOff(err);
+    }
+    return undefined;
   }
 
   /** Maia-3, loaded on first use once its model file is ready; undefined until then. */

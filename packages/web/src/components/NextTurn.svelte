@@ -18,7 +18,7 @@
   let failed = $state(false);
 
   export function showingComparison(): boolean {
-    return !!result && 'lines' in result;
+    return pending || (!!result && 'lines' in result);
   }
 
   async function compare(): Promise<void> {
@@ -37,7 +37,9 @@
   }
 </script>
 
-{#if result && 'lines' in result}
+{#if pending}
+  <p role="status">{checking}</p>
+{:else if result && 'lines' in result}
   <section aria-label="Next turn">
     <p role="status">{result.kind === 'ranked' ? 'Both are sound. The first looks easier to follow up.' : 'Too close to call. Try either line.'}</p>
     {#each result.lines as line, i (line.move)}
@@ -53,16 +55,15 @@
 {:else}
   {@render children()}
   <div class="compare">
-    <button type="button" class="secondary" disabled={pending || api.state !== 'online'} onclick={compare}>
-      {pending ? 'Checking replies…' : 'Compare next turns'}
+    <button type="button" class="secondary" disabled={api.state !== 'online'} onclick={compare}>
+      Compare next turns
     </button>
     <p class="muted" role="status">
       {#if api.state !== 'online'}Connect to your desktop to compare lines.
       {:else if failed}The comparison didn’t finish. Try again.
       {:else if result?.kind === 'unavailable'}The move predictor isn’t ready on your desktop yet.
       {:else if result?.kind === 'insufficient'}The Engine couldn’t confirm two sound lines to compare here.
-      {:else if pending}{checking}
-      {:else}Which line looks easier? Takes a few seconds.{/if}
+      {:else}Takes a few seconds.{/if}
     </p>
   </div>
 {/if}

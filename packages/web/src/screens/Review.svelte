@@ -366,10 +366,13 @@
     'I rushed. What did I miss?',
   ];
 
-  function revealQuestions(list: HTMLDetailsElement): void {
+  async function revealQuestions(list: HTMLDetailsElement): Promise<void> {
     const body = list.closest<HTMLElement>('.panel-body');
     const first = list.querySelector('button');
     if (!list.open || !body || !first) return;
+    // Keep a collapsible panel open when leaving the Ask box restores the board.
+    body.parentElement?.querySelector<HTMLButtonElement>('.sheet-handle[aria-expanded="false"]')?.click();
+    await tick();
     reveal(body, list, 'nearest');
     // If the panel can't fit both the heading and a choice, start at the first choice.
     reveal(body, first, 'start');

@@ -365,7 +365,11 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   const prompt = paired.getByText('Ask about this move', { exact: true });
   await expect(prompt).toBeVisible({ timeout: 90_000 });
+  const ask = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await ask.fill('My draft');
   await prompt.click();
+  // Wait for the board to settle after the Ask box loses focus.
+  await expect(ask).not.toHaveClass(/\btyping\b/);
   const first = paired.getByRole('button', { name: 'Did I attack too soon?' });
   await expect.poll(() => first.evaluate((button) => {
     const r = button.getBoundingClientRect();
@@ -374,7 +378,12 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   await first.click();
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Did I attack too soon?');
-  await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport({ ratio: 1 });
+  await expect(ask).toBeInViewport({ ratio: 1 });
+  const read = paired.getByRole('button', { name: 'Read all' });
+  if (await read.isVisible()) await read.click();
+  await paired.getByRole('button', { name: /^(Put the answer away|Done)$/ }).click();
+  await expect(ask).toHaveValue('My draft');
+  await expect(first).toBeInViewport();
 });
 
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {

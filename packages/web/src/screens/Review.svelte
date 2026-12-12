@@ -39,7 +39,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { reveal } from '../lib/reveal.ts';
-  import { foldFromNextVisit, foldOpen, renameFold } from '../lib/folds.ts';
+  import { choiceOf, foldFromNextVisit, foldOpen, rememberChoice, renameFold } from '../lib/folds.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
@@ -121,8 +121,11 @@
         line.goTo(0);
         const reply = await api.request('review.get', { gameId: id });
         review = reply.review;
-        if (review) phase = 'done';
-        else {
+        practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
+        if (review) {
+          phase = 'done';
+          practising = practiseFirst && defences.length > 0;
+        } else {
           // Started on this device before the Player left the screen: follow it rather than offer
           // Start. Started by a request this device no longer holds, before a reload or in a tab
           // since closed: the desktop is still making it, and asking for it joins it.
@@ -146,7 +149,14 @@
   function start(): void {
     if (!game || run) return;
     if (practiseFirst && variation.active) backToGame();
+    rememberChoice(`review-first-${game.id}`, practiseFirst ? 'practice' : 'review');
     void follow(startReview(game.id, line.moves.length));
+  }
+
+  function finishPractice(): void {
+    if (practiseFirst) rememberChoice(`review-first-${gameId}`, 'review');
+    practiseFirst = false;
+    practising = false;
   }
 
   /** Shows a Review being made until it is done, then opens its first key moment. */
@@ -177,7 +187,7 @@
 
   /** Even the reply played in the game stays a variation: stepping on mustn't reveal the continuation. */
   function playAgainst(ply: number, uci: string): void {
-    practising = false;
+    finishPractice();
     flipped = false;
     goto(ply);
     // The last answer belongs to the original move, even if it's still arriving.
@@ -511,7 +521,7 @@
 </script>
 
 {#if practising && review && game}
-  <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={() => (practising = false)} />
+  <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">
     <h1>Switch sides</h1>
@@ -520,7 +530,7 @@
       {:else if run.phase === 'grading'}Grading move {run.progress.done} of {run.progress.total}…
       {:else}The Coach is preparing your Review. The answers will stay hidden.{/if}
     </p>
-    <button type="button" class="secondary" onclick={() => (practiseFirst = false)}>Skip practice</button>
+    <button type="button" class="secondary" onclick={finishPractice}>Skip practice</button>
   </section>
 {:else}
 <section class="screen board-screen review" class:sheet-full={sheet.shown}>

@@ -4,6 +4,7 @@ import { transaction, type Db } from '../db.ts';
 import { countGames, deleteGame, getGame, importedThrough, importPgn, importSample, importSiteGame, listGames, playingGames, saveEngineGame, setImportedThrough, setPlayerSide, setPlaying } from '../games.ts';
 import { fetchGamesSince, type SiteGame } from '../imports/sites.ts';
 import { dropReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
+import { compareReview } from '../compare-review.ts';
 import { checkReply } from '../check-reply.ts';
 import type { HandlerMap } from './index.ts';
 
@@ -19,6 +20,7 @@ export const gameHandlers: HandlerMap<
   | 'games.syncOffline'
   | 'review.start'
   | 'review.get'
+  | 'review.compare'
   | 'review.reply'
 > = {
   'games.importPgn': async (req, { app }) => {
@@ -156,6 +158,8 @@ export const gameHandlers: HandlerMap<
     const review = getReview(app.db, gameId);
     return { review, beingMade: !review && reviewInProgress(app.db, gameId) };
   },
+
+  'review.compare': async (req, { app, signal }) => compareReview(app, Number(req.gameId), signal),
 
   'review.reply': async (req, { app, signal }) => checkReply(app, req, signal),
 };

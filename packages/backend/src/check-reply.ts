@@ -1,6 +1,6 @@
 import { outcomeOfLine, playUci } from '@chess-coach/shared/chess';
 import { gradeMove, negateScore } from '@chess-coach/shared/grader';
-import type { CheckedReply, RequestBody, ResponseBody } from '@chess-coach/shared/protocol';
+import type { CheckedReply, Review, RequestBody, ResponseBody } from '@chess-coach/shared/protocol';
 import { AppError } from './errors.ts';
 import { gamePitch } from './game-pitch.ts';
 import { getGame } from './games.ts';
@@ -29,23 +29,34 @@ export async function checkReply(
     startFen: game.startFen, moves: game.moves.slice(0, ply), ...maia, count: 2, signal,
   });
   const alternative = prediction?.moves.find((move) => move !== best.uci) ?? second.uci;
-  const moves = review.moves.slice(0, ply);
-  const replies = await Promise.all([...new Set([best.uci, alternative, attempt.uci])].map(async (move): Promise<CheckedReply> => {
-    const played = playUci(fen, move)!;
-    const end = outcomeOfLine(game.startFen, [...moves, played]);
-    const givesMate = end?.reason === 'checkmate';
-    let score = reply.candidates.find((c) => c.uci === move)?.score;
-    if (!score && move === reply.uci) score = reply.playedScore;
-    if (!score) {
-      if (end) score = givesMate ? { mate: 1 } : { cp: 0 };
-      else {
-        const [line] = (await desktopEngine.analyse(played.fenAfter, 1, signal)).lines;
-        if (!line) throw new AppError('engine-unavailable', 'The Engine couldn’t check this reply.');
-        score = negateScore(line.score);
-      }
-    }
-    const { grade } = gradeMove({ best: best.score, played: score, isTopMove: move === best.uci, givesMate });
-    return { uci: move, san: played.san, score, grade };
-  }));
+  const replies = await Promise.all([...new Set([best.uci, alternative, attempt.uci])].map((move) =>
+    checkReviewMove(desktopEngine, game.startFen, review, ply, move, signal),
+  ));
   return { replies, maiaFirst: prediction?.moves[0] ?? null };
+}
+
+/** Check a legal alternative at a zero-based index against the saved Engine lines. */
+export async function checkReviewMove(
+  desktopEngine: AppContext['desktopEngine'], startFen: string, review: Review,
+  index: number, move: string, signal: AbortSignal,
+): Promise<CheckedReply> {
+  const reply = review.moves[index]!;
+  const best = reply.candidates[0]!;
+  const fen = reply.fenBefore;
+  const moves = review.moves.slice(0, index);
+  const played = playUci(fen, move)!;
+  const end = outcomeOfLine(startFen, [...moves, played]);
+  const givesMate = end?.reason === 'checkmate';
+  let score = reply.candidates.find((c) => c.uci === move)?.score;
+  if (!score && move === reply.uci) score = reply.playedScore;
+  if (!score) {
+    if (end) score = givesMate ? { mate: 1 } : { cp: 0 };
+    else {
+      const [line] = (await desktopEngine.analyse(played.fenAfter, 1, signal)).lines;
+      if (!line) throw new AppError('engine-unavailable', 'The Engine couldn’t check this reply.');
+      score = negateScore(line.score);
+    }
+  }
+  const { grade } = gradeMove({ best: best.score, played: score, isTopMove: move === best.uci, givesMate });
+  return { uci: move, san: played.san, score, grade };
 }

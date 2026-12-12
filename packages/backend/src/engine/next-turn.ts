@@ -1,7 +1,7 @@
 // A comparison on the free Board, never a change to a Move Grade. A likely reply can
 // add a test of the line but never replace the Engine's strongest resistance.
 import { candidatesFrom, gradeFromAnalyses } from '@chess-coach/shared/analysis';
-import { isValidFen, outcomeOfLine, playLine, playUci, type PlayedMove } from '@chess-coach/shared/chess';
+import { isValidFen, legalMoves, outcomeOfLine, playLine, playUci, type PlayedMove } from '@chess-coach/shared/chess';
 import { gradeMove, negateScore, type MoveGrade } from '@chess-coach/shared/grader';
 import type { NextTurnComparison, NextTurnLine, RequestBody } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
@@ -63,6 +63,10 @@ export async function compareNextTurn(
     // A deeper refutation takes precedence over apparent ease at the root.
     if (!strongest || strongest.score.mate !== undefined ||
       !sound(gradeMove({ best, played: negateScore(strongest.score), isTopMove: false, givesMate: false }).grade)) return insufficient;
+    // The Engine sees only the FEN. A third occurrence can beat or tie its best reply.
+    if (strongest.score.cp <= 0 && legalMoves(first.fenAfter).some((move) =>
+      outcomeOfLine(startFen, [...path, playUci(first.fenAfter, move)!])?.reason === 'repetition',
+    )) return insufficient;
     const plausible = (await policy(path))?.keys().next().value;
     if (!plausible) return unavailable;
     const line = { move: uci, reply: strongest.uci, lower: 1, upper: 0 };

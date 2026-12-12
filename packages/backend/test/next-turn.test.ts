@@ -115,6 +115,24 @@ describe('comparing next turns', () => {
     expect(model.localPolicy).not.toHaveBeenCalled();
   });
 
+  it('withholds a line when a reply outside both forecasts can draw by repetition', async () => {
+    const { set, predictions, model, analyse } = example();
+    const run = (moves: string[]) => {
+      set(moves, { f3g1: 120, d2d4: 115 });
+      for (const first of ['f3g1', 'd2d4']) {
+        const path = [...moves, first];
+        set(path, { e7e5: -115 });
+        set([...path, 'e7e5'], { b1c3: 120 });
+        predictions.set(path.join(''), new Map([['e7e5', 1]]));
+        predictions.set([...path, 'e7e5'].slice(-7).join(''), new Map([['b1c3', 1]]));
+      }
+      return compareNextTurn({ ...start, moves }, { analyse }, model, 1500, signal);
+    };
+    // After Ng1, Black can play Ng8 instead of e5 and end the game on the third visit.
+    expect(await run(['g1f3', 'g8f6'])).toMatchObject({ kind: 'unclear' });
+    expect(await run(['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6'])).toEqual({ kind: 'insufficient' });
+  });
+
   it('also rejects a refutation discovered on the next turn', async () => {
     const { run, set } = example();
     set(['e2e4', 'c7c5'], { g1f3: -250 });

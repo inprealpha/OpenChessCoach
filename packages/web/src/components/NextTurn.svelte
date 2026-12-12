@@ -12,60 +12,60 @@
     children: Snippet;
   } = $props();
 
-  let pending = $state(false);
-  let checking = $state('');
-  let result = $state<NextTurnComparison | null>(null);
-  let failed = $state(false);
+  type Feedback = NextTurnComparison | { kind: 'failed' } | { kind: 'checking'; message: string };
+  let result = $state<Feedback | null>(null);
 
   export function showingComparison(): boolean {
-    return pending || (!!result && 'lines' in result);
+    return result !== null;
   }
 
   async function compare(): Promise<void> {
-    pending = true;
-    checking = 'Finding two sound moves on your desktop…';
-    failed = false;
+    result = { kind: 'checking', message: 'Finding two sound moves on your desktop…' };
     try {
       result = await api.request('engine.nextTurn', { startFen, moves }, undefined, (done, total) => {
-        checking = `Checking replies for line ${done + 1} of ${total}…`;
+        result = { kind: 'checking', message: `Checking replies for line ${done + 1} of ${total}…` };
       });
     } catch {
-      failed = true;
-    } finally {
-      pending = false;
+      result = { kind: 'failed' };
     }
   }
 </script>
 
-{#if pending}
-  <p role="status">{checking}</p>
-{:else if result && 'lines' in result}
+{#if result}
   <section aria-label="Next turn">
-    <p role="status">{result.kind === 'ranked' ? 'Both are sound. The first looks easier to follow up.' : 'Too close to call. Try either line.'}</p>
-    {#each result.lines as line, i (line.move)}
-      {@const pair = [line.move, line.reply]}
-      <button class="secondary line" type="button" onclick={() => ontry(pair)}>
-        <strong>{numberedMoves(fen, pair).map((m) => m.label).join(' ')}</strong>
-        <span>{result.kind === 'unclear' ? 'Try this line' : i === 0 ? 'Practical choice' : 'Practise this line'}</span>
-      </button>
-    {/each}
-    <p class="muted">{result.sample ? 'Preview with sample moves. Pick a line to play on.' : 'Maia estimates how often a natural follow-up is Best or Good after strong and likely replies.'}</p>
-    <button type="button" class="secondary" onclick={() => (result = null)}>Back to Engine lines</button>
+    <p role="status">
+      {#if result.kind === 'checking'}{result.message}
+      {:else if result.kind === 'failed'}The comparison didn’t finish. Try again.
+      {:else if result.kind === 'unavailable'}The move predictor isn’t ready on your desktop yet.
+      {:else if result.kind === 'insufficient'}The Engine couldn’t confirm two sound lines to compare here.
+      {:else if result.kind === 'ranked'}Both are sound. The first looks easier to follow up.
+      {:else}Too close to call. Try either line.{/if}
+    </p>
+    {#if 'lines' in result}
+      {#each result.lines as line, i (line.move)}
+        {@const pair = [line.move, line.reply]}
+        <button class="secondary line" type="button" onclick={() => ontry(pair)}>
+          <strong>{numberedMoves(fen, pair).map((m) => m.label).join(' ')}</strong>
+          <span>{result.kind === 'unclear' ? 'Try this line' : i === 0 ? 'Practical choice' : 'Practise this line'}</span>
+        </button>
+      {/each}
+      <p class="muted">{result.sample ? 'Preview with sample moves. Pick a line to play on.' : 'Maia estimates the share of Best or Good moves.'}</p>
+    {/if}
+    {#if result.kind !== 'checking'}
+      <button type="button" class="secondary" onclick={() => (result = null)}>Back to Engine lines</button>
+    {/if}
   </section>
 {:else}
+  {#if api.state !== 'online'}
+    <p class="muted" role="status">Connect to your desktop to compare lines.</p>
+  {/if}
   {@render children()}
-  <div class="compare">
-    <button type="button" class="secondary" disabled={api.state !== 'online'} onclick={compare}>
-      Compare next turns
-    </button>
-    <p class="muted" role="status">
-      {#if api.state !== 'online'}Connect to your desktop to compare lines.
-      {:else if failed}The comparison didn’t finish. Try again.
-      {:else if result?.kind === 'unavailable'}The move predictor isn’t ready on your desktop yet.
-      {:else if result?.kind === 'insufficient'}The Engine couldn’t confirm two sound lines to compare here.
-      {:else}Takes a few seconds.{/if}
-    </p>
-  </div>
+  {#if api.state === 'online'}
+    <div class="compare">
+      <button type="button" class="secondary" onclick={compare}>Compare next turns</button>
+      <p class="muted">Takes a few seconds.</p>
+    </div>
+  {/if}
 {/if}
 
 <style>

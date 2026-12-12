@@ -1,13 +1,18 @@
 import { INITIAL_FEN, playLine } from '../../packages/shared/src/chess.ts';
 import { board, expect, play, test } from '../fixtures/app.ts';
 
-test('comparison progress stays above the phone Ask box while waiting', async ({ paired, app }) => {
+test('every comparison response fits above the phone Ask box without scrolling', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 390, height: 844 });
+  let respond: ((body: object) => void) | undefined;
+  let disconnect: () => Promise<void>;
+  let offline = false;
   await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    if (offline) return ws.close();
+    disconnect = () => ws.close();
     const server = ws.connectToServer();
     ws.onMessage((message) => {
       const { type, id, v } = JSON.parse(String(message)) as { type: string; id: string; v: number };
-      if (type === 'engine.nextTurn') ws.send(JSON.stringify({ v, id, type: 'progress', done: 0, total: 2 }));
+      if (type === 'engine.nextTurn') respond = (body) => ws.send(JSON.stringify({ v, id, ...body }));
       else server.send(message);
     });
   });
@@ -15,10 +20,38 @@ test('comparison progress stays above the phone Ask box while waiting', async ({
   await paired.reload();
   await paired.getByRole('tab', { name: 'Lines' }).click();
   await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(1);
-  await paired.getByRole('button', { name: 'Compare next turns' }).click();
-  await expect(paired.getByText('Checking replies for line 1 of 2…')).toBeInViewport({ ratio: 1 });
-  await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
-  await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
+  const feedback = paired.getByRole('region', { name: 'Next turn' });
+  const fits = async (text: string) => {
+    await expect(feedback.getByRole('status')).toContainText(text);
+    await expect(feedback).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
+  };
+  const lines = [
+    { move: 'e2e4', reply: 'e7e5', lower: 0.6, upper: 0.8 },
+    { move: 'd2d4', reply: 'd7d5', lower: 0.1, upper: 0.3 },
+  ];
+  for (const [kind, text] of [
+    ['unavailable', 'isn’t ready'], ['insufficient', 'couldn’t confirm'], ['failed', 'didn’t finish'],
+    ['unclear', 'Too close'], ['ranked', 'Both are sound'],
+  ] as const) {
+    respond = undefined;
+    await paired.getByRole('button', { name: 'Compare next turns' }).click();
+    await expect.poll(() => !!respond).toBe(true);
+    await fits('Finding two sound moves');
+    for (const done of [0, 1]) {
+      respond!({ type: 'progress', done, total: 2 });
+      await fits(`Checking replies for line ${done + 1} of 2`);
+    }
+    if (kind === 'failed') respond!({ type: 'error', ok: false, code: 'engine-unavailable', message: 'Test error' });
+    else respond!({ type: 'result', ok: true, data: kind === 'ranked' || kind === 'unclear' ? { kind, lines, sample: false } : { kind } });
+    await fits(text);
+    await feedback.getByRole('button', { name: 'Back to Engine lines' }).click();
+    await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(1);
+  }
+  offline = true;
+  await disconnect!();
+  await expect(paired.getByText('Connect to your desktop to compare lines.')).toBeInViewport({ ratio: 1 });
 });
 
 for (const width of [1280, 390]) {

@@ -82,19 +82,10 @@ export class TemptingMovesService {
 
   /** A full move distribution for the Board. Never fall back to a paid guess, even on load failure. */
   async localPolicy(req: TemptingMovesRequest): Promise<ReadonlyMap<string, number> | undefined> {
-    try {
-      const model = await this.ready();
-      if (model) return (await model.suggest(req)).probabilities;
-      if (this.fallback.name === 'fake') {
-        const { moves } = await this.fallback.suggest(req);
-        const sample = moves.length ? moves : legalMoves(gamePositions(req.startFen, req.moves).at(-1)!).slice(0, 3);
-        return new Map(sample.map((move) => [move, 1 / sample.length]));
-      }
-    } catch (err) {
-      if (req.signal?.aborted) throw err;
-      this.switchOff(err);
-    }
-    return undefined;
+    if (this.local || this.fallback.name !== 'fake') return (await this.suggestMaia(req))?.probabilities;
+    const { moves } = await this.fallback.suggest(req);
+    const sample = moves.length ? moves : legalMoves(gamePositions(req.startFen, req.moves).at(-1)!).slice(0, 3);
+    return new Map(sample.map((move) => [move, 1 / sample.length]));
   }
 
   status(): TemptingMovesStatus {
@@ -108,6 +99,18 @@ export class TemptingMovesService {
     await this.local?.downloader.stop();
     const maia = await this.maia?.catch(() => undefined);
     await maia?.close?.();
+  }
+
+  /** Practice must never start a remote guess, even if the local model fails mid-request. */
+  async suggestMaia(req: TemptingMovesRequest): Promise<TemptingMoves | undefined> {
+    try {
+      const maia = await this.ready();
+      if (maia) return await maia.suggest(req);
+    } catch (err) {
+      if (req.signal?.aborted) throw err;
+      this.switchOff(err);
+    }
+    return undefined;
   }
 
   /** Maia-3, loaded on first use once its model file is ready; undefined until then. */

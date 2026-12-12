@@ -280,12 +280,12 @@ describe('choosing where the tempting moves come from', () => {
     expect(service.status()).toMatchObject({ source: 'opus', model: 'failed', detail: expect.stringContaining('the runtime crashed') });
   });
 
-  it('never asks Opus for a Board comparison, even if local inference breaks', async () => {
+  it('never starts a remote guess for practice, even if Maia fails on that request', async () => {
+    const maia = side('maia', new Error('the runtime crashed'));
     const opus = side('opus', ['d2d4']);
-    const maia = side('maia', new Error('model failed'));
     const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
-    expect(await service.localPolicy(req)).toBeUndefined();
-    expect(await service.localPolicy(req)).toBeUndefined();
+    expect(await service.suggestMaia(req)).toBeUndefined();
+    expect(await service.suggestMaia(req)).toBeUndefined();
     expect(maia.calls).toBe(1);
     expect(opus.calls).toBe(0);
   });

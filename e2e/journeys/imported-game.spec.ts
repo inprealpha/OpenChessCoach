@@ -789,6 +789,33 @@ async function expectVariationFits(page: Page, width: number): Promise<void> {
 test.describe('touch Review', () => {
   test.use({ viewport: { width: 375, height: 635 }, hasTouch: true, isMobile: true });
 
+  test('Read all returns to the same place in the moment with the draft intact', async ({ paired, app }) => {
+    // Get a docked answer on a wide screen, then turn the phone upright to read it.
+    await paired.setViewportSize({ width: 844, height: 390 });
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.getByRole('button', { name: 'Start the Review' }).tap();
+    await expect(paired.getByRole('button', { name: /^Show moment/ }).first()).toBeVisible({ timeout: 90_000 });
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).tap();
+    await coachIdle(paired);
+    await paired.setViewportSize({ width: 375, height: 635 });
+    const draft = paired.getByLabel('Your Why Question');
+    await draft.fill('My draft');
+    const panel = paired.locator('.panel-body');
+    const position = await panel.evaluate((el) => {
+      el.scrollTop = el.clientHeight;
+      return el.scrollTop;
+    });
+    expect(position).toBeGreaterThan(0);
+    await paired.getByRole('button', { name: 'Read all' }).tap();
+    await expect(panel).toBeHidden();
+    await paired.getByRole('button', { name: 'Done', exact: true }).tap();
+    await expect(draft).toHaveValue('My draft');
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate((el) => el.scrollTop)).toBe(position);
+    // A heading and its first action both fit above Earlier.
+    expect(await panel.evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(88);
+  });
+
   test('the board still takes a variation while reading a Coach answer on a short phone', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/review/1`);
     await paired.getByRole('button', { name: 'Start the Review' }).tap();

@@ -235,6 +235,10 @@
   @media (max-width: 820px) {
     .coach { gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: 10px 10px 0 0; }
     .log { max-height: 3rem; }
+    /* A folded conversation takes one tap row, leaving room for the control above it. */
+    .coach:has(.earlier:only-child:not([open])) { gap: 0; padding-top: 0; }
+    .earlier:only-child:not([open]) summary { line-height: var(--tap); }
+    .log:has(> .earlier:only-child:not([open])) { max-height: var(--tap); }
     :global(.side.panel) > .coach.reading { flex: 1 1 auto; min-height: 0; }
     .reading header { align-items: center; height: var(--tap); flex: none; }
     .reading .log-wrap, .reading .log { flex: 1 1 auto; max-height: none; }

@@ -224,7 +224,13 @@ move's green.
   The controls beside Ask still step through individual moves.
 - The panel is one card (`.side.panel` in `app.css`): sections inside it are ruled off, not cards
   of their own, and the Coach's name and "Coach ready" show only while it works or can't.
-- The graph sits under the board on desktop; a strip on a phone.
+- On desktops at least 1200 × 700, a graded Review opens in **Analysis**. The board and
+  move controls sit on the left. The move list, graph and key moments share the middle.
+  The Coach, saved Engine lines and Ask box sit on the right. Each Engine line plays its
+  first move from the position shown. Hide the lines while exploring a variation or practising.
+- **Focus** keeps the simpler two-column layout with the graph under the board. The device
+  remembers the layout and column size. Smaller windows use the compact layout without
+  changing that choice. The graph sits in Moves on phones.
 - The board is free to move: any move starts a variation, "Back to the game" returns.
 - The Ask box is docked at the panel's foot and asks about the move on the board.
 

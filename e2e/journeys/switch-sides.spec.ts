@@ -1,0 +1,60 @@
+import { board, coachIdle, coachPanel, expect, fenOf, play, test } from '../fixtures/app.ts';
+
+for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+  test(`switch sides without spoilers, then play on and ask why at ${width}px`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.getByLabel(/Switch sides first/).check();
+    await paired.getByRole('button', { name: 'Start the Review' }).click();
+    const practice = board(paired, 'Switch sides board');
+    await expect(practice).toHaveAttribute('data-orientation', 'black', { timeout: 90_000 });
+    const saved = await app.rows('reviews');
+    const game = await app.rows('games');
+    const calls = await app.rows('coach_calls');
+    const start = await fenOf(paired);
+    expect(start).toBe('r1bq1rk1/ppp2Bpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 b - - 0 11');
+    await expect(practice).toBeInViewport({ ratio: 1 });
+    await expect(paired.locator('line[data-kind], .wc-bar, .graph, .moves, .coach, .stream')).toHaveCount(0);
+    await play(paired, 'a7a6');
+    await expect(paired.locator('body')).not.toContainText(/Rxf7|Kxf7|65%/);
+    await expect(practice).toHaveAttribute('data-fen', start);
+
+    await play(paired, 'g8f7');
+    const best = paired.getByRole('button', { name: 'Play on after Rxf7' });
+    await expect(best).toBeInViewport();
+    await expect(paired.getByRole('listitem').filter({ hasText: 'Rxf7' })).toContainText(/Best.*65%/);
+    await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/52%.*Your reply/);
+    await paired.getByRole('button', { name: 'Try again' }).click();
+    await expect(best).toHaveCount(0);
+    await play(paired, 'f8f7');
+    await expect(paired.getByText('You found the Engine’s first choice.')).toBeVisible();
+    await best.click();
+    const review = board(paired, 'Review board');
+    await expect(review).toHaveAttribute('data-orientation', 'white');
+    await expect(review).toHaveAttribute('data-fen', /r1bq2k1\/ppp2rpp.* w - - 0 12/);
+    expect(await app.rows('coach_calls')).toEqual(calls);
+    await coachPanel(paired).getByRole('button', { name: 'Ask the Coach why' }).click();
+    await coachIdle(paired);
+    const why = (await app.rows<{ job: string; brief: string }>('coach_calls')).at(-1);
+    expect(why?.job).toBe('why');
+    expect(JSON.parse(why!.brief).move.uci).toBe('f8f7');
+    await paired.getByRole('button', { name: 'Back to the game' }).click();
+    await expect(review).toHaveAttribute('data-fen', start);
+
+    await paired.reload();
+    await paired.getByRole('button', { name: 'Switch sides', exact: true }).click();
+    await paired.getByRole('button', { name: 'Next moment' }).click();
+    await expect(practice).not.toHaveAttribute('data-fen', start);
+    await paired.getByRole('button', { name: 'Back to Review' }).click();
+    await paired.getByRole('button', { name: 'Switch sides', exact: true }).click();
+    app.app.context.temptingMoves.suggestMaia = async () => ({ moves: ['g8f7', 'f8f7'] });
+    await play(paired, 'g8f7');
+    await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/Mistake.*Maia’s prediction/);
+    await paired.getByRole('button', { name: 'Play on after Kxf7' }).click();
+    await expect(review).toHaveAttribute('data-fen', /r1bq1r2\/ppp2kpp.* w - - 0 12/);
+    await play(paired, 'd4d5');
+    await expect(paired.getByRole('list', { name: /Variation from move/ }).getByRole('button')).toHaveCount(2);
+    expect(await app.rows('games')).toEqual(game);
+    expect(await app.rows('reviews')).toEqual(saved);
+  });
+}

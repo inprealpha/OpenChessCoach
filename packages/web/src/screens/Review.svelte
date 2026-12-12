@@ -23,6 +23,7 @@
   import SheetHandle from '../components/SheetHandle.svelte';
   import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
+  import SwitchSides from '../components/SwitchSides.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import PanelTabs from '../components/PanelTabs.svelte';
@@ -57,6 +58,10 @@
   /** The Review being made, which goes on if the Player leaves this screen. */
   let run = $state<ReviewRun | null>(null);
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
+  let practiseFirst = $state(false);
+  let practising = $state(false);
+  // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
+  const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
   let error = $state('');
   let selected = $state<number | null>(null);
   /** The key moment whose explanation is open on the board: the position before it, with the Coach's arrows. */
@@ -138,6 +143,7 @@
 
   function start(): void {
     if (!game || run) return;
+    if (practiseFirst && variation.active) backToGame();
     void follow(startReview(game.id, line.moves.length));
   }
 
@@ -152,7 +158,8 @@
       review = made;
       phase = 'done';
       const first = review.moments[0];
-      if (first) jump(first);
+      if (practiseFirst && defences.length) practising = true;
+      else if (first) jump(first);
     } catch (err) {
       if (run !== r) return;
       error = droppedConnection(err)
@@ -164,6 +171,18 @@
     } finally {
       if (run === r) run = null;
     }
+  }
+
+  /** Even the reply played in the game stays a variation: stepping on mustn't reveal the continuation. */
+  function playAgainst(ply: number, uci: string): void {
+    practising = false;
+    flipped = false;
+    goto(ply);
+    coach.clearAnnotations();
+    variationMark = coach.mark();
+    tabBeforeVariation = tab;
+    tab = 'moves';
+    variation.play(uci, { cursor: ply, fen: line.fen });
   }
 
   /** Opens a key moment's explanation on the board, or closes it when it is already open. */
@@ -484,10 +503,23 @@
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
 
   $effect(() => {
-    threats.follow(threatSetting.on ? boardFen : null);
+    threats.follow(!practising && threatSetting.on ? boardFen : null);
   });
 </script>
 
+{#if practising && review && game}
+  <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={() => (practising = false)} />
+{:else if practiseFirst && phase === 'running' && run}
+  <section class="screen">
+    <h1>Switch sides</h1>
+    <p role="status">
+      {#if run.interrupted}The Review will continue when your desktop reconnects.
+      {:else if run.phase === 'grading'}Grading move {run.progress.done} of {run.progress.total}…
+      {:else}The Coach is preparing your Review. The answers will stay hidden.{/if}
+    </p>
+    <button type="button" class="secondary" onclick={() => (practiseFirst = false)}>Skip practice</button>
+  </section>
+{:else}
 <section class="screen board-screen review" class:sheet-full={sheet.shown}>
   <header class="frame-head">
     <h1>Review</h1>
@@ -543,6 +575,7 @@
           {#if phase === 'ready'}
             <div class="card">
               <p>The Engine grades every move, then the Coach sums up the game and explains the moments that mattered most.</p>
+              <label class="practice"><input type="checkbox" bind:checked={practiseFirst} /> Switch sides first to find your opponent’s best reply before reading the Review.</label>
               <button type="button" onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
             </div>
           {:else if phase === 'running' && run?.interrupted}
@@ -575,6 +608,14 @@
             <div id="panel-moments" role="tabpanel" aria-labelledby="tab-moments" hidden={tab !== 'moments'} class="tab-panel rows">
               <section aria-label="Key moments">
                 <h2 class="visually-hidden">Key moments</h2>
+                {#if defences.length && !variation.active}
+                  <div class="practice">
+                    <button type="button" class="secondary" onclick={() => (practising = true)}>Switch sides</button>
+                    <span class="muted small">Find your opponent’s best reply.</span>
+                  </div>
+                {:else if practiseFirst && !defences.length}
+                  <p class="muted small">No key moment has two replies to compare.</p>
+                {/if}
                 {#if review.moments.length === 0}
                   <p class="muted none">{noMoments(game)}</p>
                 {/if}
@@ -704,12 +745,15 @@
     <p><a href="#/">Back to the menu</a></p>
   {/if}
 </section>
+{/if}
 
 <style>
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
+  .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); margin: 0.5rem 0; }
+  .practice button { flex-shrink: 0; }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }

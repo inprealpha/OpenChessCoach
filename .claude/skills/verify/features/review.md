@@ -10,6 +10,13 @@ call.
 
 ## Sub-features
 
+- Switch sides: check `Switch sides first` before starting, or choose `Switch sides` on a saved
+  Review's Moments tab. Only moments with at least two graded replies qualify. In game 1, play
+  Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
+  with Rxf7's 65% for Black. Play on after either as White, ask why, and go back without changing
+  the game. `e2e/journeys/switch-sides.spec.ts` covers desktop and phone. Verify mode has no
+  local Maia prediction; the second Engine line stands in, never a remote guess.
+
 - `Start the Review`: grading progress as the desktop reports each position analysed, then the
   overview streams ("The Coach is writing an overview of the game…", from the moment the desktop
   starts on it), then the key moments ("The Coach is explaining the key moments…", from the moment

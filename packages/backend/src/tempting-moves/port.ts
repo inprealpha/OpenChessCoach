@@ -19,6 +19,8 @@ export interface TemptingMovesRequest {
 export interface TemptingMoves {
   /** Legal moves in UCI (castling as e1g1), most tempting first, at most `count`. */
   moves: string[];
+  /** Maia-3 only: probabilities over all legal moves, before taking the top few. */
+  probabilities?: ReadonlyMap<string, number>;
   /** What a Claude call cost (the Opus side), for the Coach call log. */
   usage?: CoachUsage;
 }

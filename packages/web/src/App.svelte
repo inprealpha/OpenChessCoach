@@ -13,6 +13,7 @@
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
   import Learn from './screens/Learn.svelte';
+  import ChangeOneClue from './screens/ChangeOneClue.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
@@ -51,6 +52,7 @@
     profile: 'Player Profile',
     settings: 'Settings',
     learn: 'Learn',
+    'change-one-clue': 'Change one clue',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
@@ -123,6 +125,8 @@
     <Settings />
   {:else if route.name === 'learn'}
     <Learn />
+  {:else if route.name === 'change-one-clue'}
+    <ChangeOneClue />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}

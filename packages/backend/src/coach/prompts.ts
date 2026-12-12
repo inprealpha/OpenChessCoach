@@ -183,7 +183,11 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
 };
 
 export function userPrompt(brief: Brief): string {
-  return `${JOB_INSTRUCTIONS[brief.job]}\n\nBrief:\n${JSON.stringify(brief)}`;
+  const move = brief.candidates.find((c) => c.withinReach);
+  const cue = move
+    ? `\nIn answering, teach how to spot ${move.san} next time in one short sentence. Use its "does" or "result" to explain what to notice and why it works. ${move === brief.candidates[0] ? 'Weave this into the best move explanation.' : 'It is a sound option, not the best move.'} Never mention models, likelihood or points, or claim what anyone thinks.`
+    : '';
+  return `${JOB_INSTRUCTIONS[brief.job]}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */

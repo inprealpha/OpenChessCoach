@@ -1,8 +1,8 @@
 # Main menu and navigation
 
 The main menu is a clear starting point: a `Continue` card (the Engine Game in progress, or the
-suggested next Lesson), then three big choices, `Learn` (`#/learn`, which offers Lessons and
-Puzzles), `Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
+suggested next Lesson), then three big choices, `Learn` (`#/learn`, which offers Lessons,
+Puzzles and Change one clue), `Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
 `#/games`). While the Player has no
 games, a prompt to import them sits above the choices; once they have games it goes away and
 `Import more` sits inside Review your games. Settings and the Player Profile are icons in the top
@@ -49,8 +49,13 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
 - The header (banner), on every screen once paired: links `Player Profile` (`#/profile`) and
   `Settings` (`#/settings`), icons with `aria-current="page"` on their own screen. Below 400px wide
   the `Connection` status shows its dot only; its words stay for screen readers.
-- The Learn screen: the navigation `Learn` with `Lessons` and `Puzzles`, then "Your next Lesson:
+- The Learn screen: the navigation `Learn` with `Lessons`, `Puzzles` and `Change one clue`, then "Your next Lesson:
   <name>", a link to the same Lesson as the catalogue's `Your next Lesson` (`lesson.md`).
+- Change one clue (`#/change-one-clue`, `change-one-clue.spec.ts`): pick Works or Fails on both
+  boards. No highlights, hints or Coach calls before Compare answers. Reject both: danger spotted
+  but safe move missed. Replay the queen capture: mate with the bishop on c4, king takes the queen
+  with it on b5. Try another move, return, ask why, then switch boards: no stale answer. Two days
+  after the first completed pair, Learn offers the other side if not yet practised on this device.
 - First run's `Start with the Lessons` opens the Lessons (`#/lessons`).
 
 ## Drive

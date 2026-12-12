@@ -10,6 +10,10 @@ call.
 
 ## Sub-features
 
+- Key moments can teach [a move within reach](why-question.md) from the game's history and
+  the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
+  candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
+
 - `Start the Review`: grading progress as the desktop reports each position analysed, then the
   overview streams ("The Coach is writing an overview of the game…", from the moment the desktop
   starts on it), then the key moments ("The Coach is explaining the key moments…", from the moment

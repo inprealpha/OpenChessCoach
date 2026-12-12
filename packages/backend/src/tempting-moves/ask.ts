@@ -7,6 +7,7 @@ import type { Candidate } from '@chess-coach/shared/analysis';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import type { CoachJob } from '@chess-coach/shared/protocol';
 import type { EngineService } from '../engine/service.ts';
+import { DEFAULT_RATING } from './port.ts';
 import type { TemptingMovesResult, TemptingMovesService } from './service.ts';
 
 /**
@@ -25,7 +26,9 @@ export interface Guess {
   fen: string;
   playerSide?: Side | undefined;
   /** The Player's rating on the Lichess blitz scale (see rating.ts). */
-  rating: number;
+  rating: number | undefined;
+  /** Why Questions inside Lessons and puzzles stay on the exercise. */
+  practice?: boolean;
   /** The opponent's, when a game's record gives it (#33). */
   opponentRating?: number | undefined;
   /** The game up to the position: its first position and its moves in UCI. */
@@ -44,15 +47,17 @@ export function guessTempting(job: CoachJob, guess: Guess): Promise<TemptingMove
   if (guess.playerSide && turnOf(guess.fen) !== guess.playerSide) return undefined;
   if (job === 'hint' && !guess.service.isLocal()) return undefined;
   const { startFen, moves } = guess.history;
+  const rating = guess.rating ?? DEFAULT_RATING;
+  const compare = job !== 'hint' && !guess.practice && guess.rating !== undefined;
   const out = guess.service.suggest({
     startFen,
     moves,
-    rating: guess.rating,
+    rating,
     // Without the game's record, the opponent's rating isn't known: Players mostly meet opponents near their own.
-    opponentRating: guess.opponentRating ?? guess.rating,
+    opponentRating: guess.opponentRating ?? rating,
     count: TEMPTING_COUNT,
     ...(guess.signal ? { signal: guess.signal } : {}),
-  });
+  }, compare);
   // A request the Engine then refuses never reads the guess: don't let it fail unseen.
   out.catch(() => undefined);
   return out;
@@ -91,6 +96,7 @@ export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesRe
   return {
     ...ask,
     ...(tempting.length ? { tempting } : {}),
+    ...(result.source === 'maia' && result.moreLikely ? { moreLikely: result.moreLikely } : {}),
     temptingFrom: { source: result.source, moves: result.moves, ms: result.ms, ...(result.usage ? { usage: result.usage } : {}) },
   };
 }

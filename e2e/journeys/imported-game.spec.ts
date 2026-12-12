@@ -1009,9 +1009,12 @@ test('a Review with no key moments says so in a way that fits how the game ended
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Sam' })).toBeVisible();
   await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
+  await paired.getByLabel(/Switch sides first/).check();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   const region = paired.getByRole('region', { name: 'Key moments' });
   await expect(region).toBeVisible({ timeout: 90_000 });
+  await expect(region).toContainText('No key moment has two replies to compare.');
+  await expect(region.getByRole('button', { name: 'Switch sides' })).toHaveCount(0);
   await expect(region.getByRole('listitem')).toHaveCount(0);
   // Resigned at move 2, in an equal position: a short game, never "decided".
   await expect(region).toContainText(

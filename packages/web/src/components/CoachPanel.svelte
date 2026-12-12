@@ -10,6 +10,8 @@
 
   interface Props {
     thread: CoachThread;
+    /** A board that temporarily leaves the screen can keep the Player's unsent question. */
+    question?: string;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
     whyLabel?: string;
@@ -17,8 +19,10 @@
     actions?: Snippet;
     /** What the Coach is for, shown until it has said something, so the panel never looks broken. */
     empty?: string;
-    /** Why the Ask box takes no question right now, said in the box: it stays in its place, closed. */
+    /** Why the Ask box takes no question right now. */
     closed?: string;
+    /** A shorter prompt when the reason won't fit between the step buttons. */
+    closedPlaceholder?: string;
     /** The screen's step buttons (StepButtons, by half): the thumb bar puts them either side of the Ask box. */
     steps?: Snippet<['back' | 'on']>;
     /** The conversation takes the panel's room above the Ask box, rather than a few lines: the Board's Coach tab. */
@@ -29,9 +33,8 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, steps, fill = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, tab }: Props = $props();
 
-  let question = $state('');
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
@@ -187,7 +190,8 @@
         id="why-input"
         bind:this={whyInput}
         bind:value={question}
-        placeholder={closed ?? placeholder}
+        placeholder={closed ? closedPlaceholder ?? closed : placeholder}
+        title={closed}
         disabled={!available || Boolean(closed)}
         maxlength={MAX_QUESTION_LENGTH}
         autocomplete="off"

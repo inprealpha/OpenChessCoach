@@ -603,6 +603,13 @@ describe('the Coach-move guard', () => {
     for (const r of brief.replies ?? []) expect(allowed.has(r.uci)).toBe(true);
   });
 
+  it('uses Engine grades when the Coach marks losing alternatives as good or best', () => {
+    const defence = buildBrief({ ask: { job: 'why', fen: m.fenAfter, recentMoves: [], candidates: ask.replies! }, profile });
+    expect(defence.candidates.map((c) => [c.san, c.grade])).toEqual([['Rxf7', 'Best'], ['Kxf7', 'Mistake'], ['Kh8', 'Blunder']]);
+    const raw = reply({ arrows: [{ uci: 'f8f7', brush: 'blue' }, { uci: 'g8f7', brush: 'blue' }, { uci: 'g8h8', brush: 'green' }] });
+    expect(guardReply(defence, raw).arrows.map((a) => a.brush)).toEqual(['green', 'red', 'red']);
+  });
+
   it('strips a legal move the Engine never suggested, and an illegal one', () => {
     const notSuggested = 'h2h3';
     expect(allowedMoves(brief).has(notSuggested)).toBe(false);
@@ -730,7 +737,7 @@ describe('the Coach-move guard', () => {
     const out = guardReply(why([nxe5]), reply({ moves: ['f3e5', ...lineMoves, 'd8h4'], arrows }));
     expect(out.moves).toEqual(['f3e5', ...lineMoves]);
     // The board shows the position before the line: Bxf7+ would read as a move to play now, and Kd8 isn't legal there.
-    expect(out.arrows).toEqual([{ from: 'f3', to: 'e5', brush: 'blue' }]);
+    expect(out.arrows).toEqual([{ from: 'f3', to: 'e5', brush: 'red' }]);
     // 4… Qh4 is legal after 4. Nxe5 but not in the Engine's line.
     expect(out.stripped).toEqual(["move d8h4 is not in the Engine's output", ...lineMoves.map((uci) => `arrow ${uci} is not in the Engine's output`)]);
     // Without the question, the same line gets nothing past the guard.

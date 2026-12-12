@@ -1142,7 +1142,7 @@ test('a Why Question about a move the Engine didn’t list gets that move graded
   await coachIdle(paired);
   // The fake Coach answers about it from the brief's facts, and the guard lets its arrow through.
   await expect(paired.getByLabel('Coach conversation')).toContainText("You asked about Nxe5: it is graded Inaccuracy. It takes Black's pawn on e5");
-  await expect(paired.getByRole('img', { name: 'Arrow f3 to e5 (other good move)' })).toBeVisible();
+  await expect(paired.getByRole('img', { name: 'Arrow f3 to e5 (went wrong)' })).toBeVisible();
   const [call] = await app.rows<{ brief: string; stripped: string }>('coach_calls');
   const brief = JSON.parse(call?.brief ?? '{}') as { candidates: { san: string; asked?: true }[] };
   expect(brief.candidates.filter((c) => c.asked)).toEqual([expect.objectContaining({ san: 'Nxe5', uci: 'f3e5', grade: 'Inaccuracy' })]);

@@ -32,7 +32,8 @@ Rules you must follow:
   Never invent a move, a line or an evaluation.
 - Write moves in SAN exactly as the brief writes them.
 - When the brief has winningChances, they are winningChances.side's (the Player's when that is
-  playerSide). Say how the move changed them with exactly its numbers, as the screen shows them
+  playerSide). In a Why Question or Review moment, leave the numbers out unless asked.
+  When giving them, use exactly the numbers the screen shows
   (for example "your winning chances went from 48% to 35%"). Never work out a percentage yourself.
   Never quote an "evaluation" number: the brief's are from the side to move, while the screen shows
   them from White's side, so the two would disagree. Say winning chances or the Move Grade instead.
@@ -91,8 +92,9 @@ Rules you must follow:
   "move" field writes it, with its number ("24… Nxf2"), never in other words; "better" moves by
   their SAN alone. Say how well a side played only from its Move Grade counts and its moves here,
   never from your own reading of the game.
-- Pitch the explanation at the Player's level: "beginner" needs very plain words and no jargon,
-  "casual" can handle common terms, "club" can handle concrete lines.
+- Use everyday words at every level. Adjust how far you go into the chess, not how plainly
+  you speak. For a beginner, name the pieces and say what happens. A casual player can follow
+  the key reply. For a club player, show a short line when it makes the difference clear.
 - When the brief has ownGame: false, the Player didn't play this game (a friend's, say): playerSide
   is the side the Review follows, and "the Player's move" here means that side's move. Name both
   sides by colour ("White's move", "Black's winning chances went from 48% to 35%"), never "you" or
@@ -108,7 +110,7 @@ Rules you must follow:
   Engine's lines show); user (say you); AI or computer (say the Engine); tactic (say what happens:
   a fork, a pin, a skewer); problem (say what goes wrong after the move); target (say a pawn or
   piece to attack).
-- Stay well under maxWords words: aim for about three quarters of it. Shorter is better.
+- maxWords is a limit, not a goal. Stop when you've answered.
 - If hideMoves is true, describe the idea only. Do not name, hint at the notation of, or
   show any move.
 
@@ -171,11 +173,11 @@ and for a line, "lastMove": what the line's last move does, as "move" says it fo
 }
 
 const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
-  why: 'Answer the Player\'s Why Question about this move or position: the main reason first, then the alternatives that help explain it and why they are worse. If there is a summary, this is a follow-up: answer only the new question.',
+  why: 'Answer the question directly. If the Player has a plan, show where it works or breaks down. If they ask how to spot something, point to the piece or square to look at first. On a follow-up, answer only the new question. Go deeper when asked.',
   'review-overview':
     'This is the overview that opens a Review of the Player\'s finished game, before its key moments. In three or four sentences, say how the Player played overall, where it went wrong, how well the opponent played, and which moves stood out on both sides. Don\'t walk through the key moments one by one: the Review does that next. No arrows and no highlights: the moves are all over the game. Add a note only for a pattern across the whole game, such as losing track of loose pieces in the middlegame.',
   'review-moment':
-    'This is one key moment of a Review of the Player\'s finished game. Say the main reason the Player\'s move was wrong, what the better move was, and why it is better.',
+    'This is one key moment of a Review. Show what went wrong and why the better move works. Start with what happens on the board, not the Move Grade.',
   'lesson-turn':
     'This is one decision in a Lesson: an opening, a Theme such as a fork or a pin, a basic endgame, or a way of thinking during a game, such as a blunder check, a plan or the opening principles (lesson.opening names it). The Player chose "move" (and may have typed their reasoning as "question"). Say why the move is good or bad, mention how often players at their level choose each option (the popularity list, when there is one), what the opponent\'s options are next (the replies), and what complications it creates. Outside an opening Lesson, name the idea the position shows. Use the Lesson notes. End by inviting them to continue, or to retry if the Move Grade is Inaccuracy or worse; when lesson.isLessonMove is false, follow its rule instead.',
   hint: 'Give a Hint in one or two short sentences: point the Player towards the idea behind the Engine\'s best move without naming or showing any move. If a tempting move is graded Mistake or Blunder, one of those sentences may warn about that trap in words, still without naming or hinting at the move.',
@@ -183,11 +185,14 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
 };
 
 export function userPrompt(brief: Brief): string {
+  const style = brief.job === 'why' || brief.job === 'review-moment'
+    ? '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
+    : '';
   const move = brief.candidates.find((c) => c.withinReach);
   const cue = move
     ? `\nIn answering, teach how to spot ${move.san} next time in one short sentence. Use its "does" or "result" to explain what to notice and why it works. ${move === brief.candidates[0] ? 'Weave this into the best move explanation.' : 'It is a sound option, not the best move.'} Never mention models, likelihood or points, or claim what anyone thinks.`
     : '';
-  return `${JOB_INSTRUCTIONS[brief.job]}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
+  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */

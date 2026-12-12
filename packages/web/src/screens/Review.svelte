@@ -601,9 +601,8 @@
         <div class="panel-body" {@attach sheet.gestures}>
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
-            <div class="card">
-              <p>The Engine grades every move, then the Coach sums up the game and explains the moments that mattered most.</p>
-              <label class="practice"><input type="checkbox" bind:checked={practiseFirst} /> Switch sides first to find your opponent’s best reply before reading the Review.</label>
+            <div class="card start">
+              <label class="practice"><input type="checkbox" bind:checked={practiseFirst} /> Switch sides first</label>
               <button type="button" onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
             </div>
           {:else if phase === 'running' && run?.interrupted}
@@ -760,7 +759,7 @@
           bind:question={questionDraft}
           onwhy={why}
           placeholder={askedMove ? `Ask why about ${moveLabel(askedMove.fenBefore, askedMove.san)}` : 'Ask why about this move'}
-          closed={askedMove ? undefined : 'Step to a move to ask why about it'}
+          closed={askedMove ? undefined : 'Select a move'}
         >
           {#snippet steps(part: 'back' | 'on')}
             <!-- Steps from the position on the board: an open key moment shows the one before its move. -->
@@ -786,7 +785,9 @@
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
-  .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); margin: 0.5rem 0; }
+  .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+  .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
+  div.practice { margin: 0.5rem 0; }
   .practice button { flex-shrink: 0; }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }

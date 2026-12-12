@@ -5,7 +5,10 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await paired.setViewportSize({ width, height });
     const engine = engineGate(app);
     await paired.goto(`${app.url}/#/review/1`);
-    await paired.getByLabel(/Switch sides first/).check();
+    const ask = paired.getByRole('textbox', { name: 'Your Why Question' });
+    await expect(ask).toBeDisabled();
+    await expect(ask).toHaveAttribute('placeholder', 'Select a move');
+    await paired.getByRole('checkbox', { name: 'Switch sides first', exact: true }).check();
     const skip = paired.getByRole('button', { name: 'Skip practice' });
     engine.hold();
     try {

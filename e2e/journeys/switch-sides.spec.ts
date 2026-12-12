@@ -58,6 +58,9 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await best.click();
     const review = board(paired, 'Review board');
     await expect(review).toHaveAttribute('data-orientation', 'white');
+    await expect(paired.locator('.moves [data-ply]')).toHaveCount(21);
+    await expect(paired.locator('.moves .variation')).toContainText('Rxf7');
+    await expect(paired.locator('.graph')).toHaveCount(0);
     await expect(review).toHaveAttribute('data-fen', /r1bq2k1\/ppp2rpp.* w - - 0 12/);
     expect(await app.rows('coach_calls')).toEqual(calls);
     await coachPanel(paired).getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -67,6 +70,8 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     expect(JSON.parse(why!.brief).move.uci).toBe('f8f7');
     await paired.getByRole('button', { name: 'Back to the game' }).click();
     await expect(review).toHaveAttribute('data-fen', start);
+    await paired.getByRole('tab', { name: 'Moves' }).click();
+    await expect(paired.locator('.moves [data-ply="23"]')).toContainText('Bg5');
 
     await paired.reload();
     await paired.getByRole('button', { name: 'Switch sides', exact: true }).click();
@@ -78,6 +83,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await play(paired, 'g8f7');
     await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/Mistake.*Maia’s prediction/);
     await paired.getByRole('button', { name: 'Play on after Kxf7' }).click();
+    await expect(paired.locator('.moves [data-ply]')).toHaveCount(21);
     await expect(review).toHaveAttribute('data-fen', /r1bq1r2\/ppp2kpp.* w - - 0 12/);
     await play(paired, 'd4d5');
     await expect(paired.getByRole('list', { name: /Variation from move/ }).getByRole('button')).toHaveCount(2);

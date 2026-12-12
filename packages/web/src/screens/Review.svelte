@@ -196,6 +196,12 @@
     tabBeforeVariation = tab;
     tab = 'moves';
     variation.play(uci, { cursor: ply, fen: line.fen });
+    practising = true;
+  }
+
+  function leaveVariation(): void {
+    practising = false;
+    variation.leave();
   }
 
   /** Opens a key moment's explanation on the board, or closes it when it is already open. */
@@ -204,7 +210,7 @@
     allArrows = false;
     selected = m.ply;
     const exploring = variation.active;
-    variation.leave();
+    leaveVariation();
     if (momentOpen && open === m.ply && !exploring) {
       open = null;
       expanded = null;
@@ -223,7 +229,7 @@
     // The move plays on the board, so a phone's board comes back full size to show it.
     sheet.full = false;
     if (!(momentOpen && open === m.ply) || variation.active) {
-      variation.leave();
+      leaveVariation();
       coach.clearAnnotations();
       selected = m.ply;
       open = m.ply;
@@ -332,7 +338,7 @@
   function goto(cursor: number): void {
     const from = line.cursor;
     const exploring = variation.active;
-    variation.leave();
+    leaveVariation();
     line.goTo(cursor);
     open = null;
     // The Coach's arrows belong to the move it was asked about.
@@ -381,7 +387,7 @@
 
   /** Drops the variation: the board shows the game where the Player left it, an open key moment too. */
   function backToGame(): void {
-    variation.leave();
+    leaveVariation();
     // The Coach's answers about the variation are put away behind "Earlier", with their arrows; what
     // was said about the game before it stays, and a reply still arriving lands.
     coach.settle(variationMark);
@@ -516,11 +522,11 @@
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
 
   $effect(() => {
-    threats.follow(!practising && !preparingPractice && threatSetting.on ? boardFen : null);
+    threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
 
-{#if practising && review && game}
+{#if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">
@@ -700,11 +706,14 @@
               </section>
             </div>
             <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden={tab !== 'moves'} class="tab-panel">
-              {#if narrow.on}
+              {#if narrow.on && !practising}
                 <WinningChancesGraph moves={review.moves} cursor={variation.from ?? shownIndex} ongoto={goto} />
               {/if}
               <!-- Drawn when shown, so it opens scrolled to the current move. -->
-              {#if tab === 'moves'}<MoveList moves={line.moves} {grades} cursor={variation.from ?? line.cursor} ongoto={pickMove} variation={shownVariation} />{/if}
+              {#if tab === 'moves'}
+                {@const moves = practising && variation.from !== null ? line.moves.slice(0, variation.from) : line.moves}
+                <MoveList {moves} {grades} cursor={variation.from ?? line.cursor} ongoto={pickMove} variation={shownVariation} />
+              {/if}
             </div>
             {#if overview}
               <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden={tab !== 'overview'} class="tab-panel">

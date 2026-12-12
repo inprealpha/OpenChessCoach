@@ -555,7 +555,19 @@
   $effect(() => {
     threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
+  // When the browser bars return, keep the comparison above the controls. Leave a
+  // Player who has scrolled down into the explanation at their reading position.
+  function fitComparison(): void {
+    if (!narrow.on || !momentOpen || tab !== 'moments' || variation.active) return;
+    const row = document.querySelector<HTMLElement>('.moment.expanded .row');
+    const body = row?.closest<HTMLElement>('.panel-body');
+    if (row && body && row.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom) {
+      reveal(body, row, 'start');
+    }
+  }
 </script>
+
+<svelte:window onresize={fitComparison} />
 {#if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}

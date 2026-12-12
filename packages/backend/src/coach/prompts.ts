@@ -155,7 +155,8 @@ and for a line, "lastMove": what the line's last move does, as "move" says it fo
   after a mistake, the position at the end of the Engine's best reply line, to see what it wins;
   for the Engine's best move, the position after its line, to see why it holds;
   for a move the Player asked about, the Engine's answer to it a move or two further on;
-  a natural-looking move the Player might try instead, to see why it fails.
+  when commonTrap matters and its consequence is unclear, ask with "line" containing its SAN
+  from fen to check the best reply. Reuse a clear reply already in the brief.
 - An answer with "questionsLeft": 0 is your last. A refused question says why; fix it or move on.
 - The Engine's answers count as part of the brief: you may use their moves and facts, and never a
   fact you work out yourself. A line you send is your question, not the Engine's line: never say
@@ -192,7 +193,10 @@ export function userPrompt(brief: Brief): string {
   const cue = move
     ? `\nIn answering, teach how to spot ${move.san} next time in one short sentence. Use its "does" or "result" to explain what to notice and why it works. ${move === brief.candidates[0] ? 'Weave this into the best move explanation.' : 'It is a sound option, not the best move.'} Never mention models, likelihood or points, or claim what anyone thinks.`
     : '';
-  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
+  const trap = brief.commonTrap
+    ? `\nAnswer the Player's question first. If relevant, use ${brief.commonTrap} as the one tempting mistake to explain. Use its own facts to show the appeal, the reply or consequence, and what to check before choosing the better move. Skip any step the facts don't support. Give one concrete board cue. Don't infer intent, quote frequencies or claim everyone plays it.`
+    : '';
+  return `${JOB_INSTRUCTIONS[brief.job]}${style}${trap || cue}\n\nBrief:\n${JSON.stringify(brief)}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */

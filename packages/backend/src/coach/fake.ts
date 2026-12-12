@@ -102,8 +102,9 @@ function chunks(text: string): string[] {
   return out;
 }
 
-/** The fake Coach's one question: what the Engine plays after its best move, so a reply names a move only the Engine's answer has. */
+/** The fake Coach's one question: what the Engine plays after the trap or its best move, so a reply names a move only the Engine's answer has. */
 function defaultQuestions(brief: Brief): EngineQuestion[] {
+  if (brief.commonTrap) return [{ line: [brief.commonTrap] }];
   const best = brief.candidates[0];
   return best ? [{ line: [best.san] }] : [];
 }
@@ -216,9 +217,9 @@ export function templateReply(brief: Brief): CoachRawReply {
   // tempting move that fails, as a move many players would reach for here.
   if (brief.job === 'why' || brief.job === 'review-moment') {
     const trap = [...brief.candidates.filter((c) => c.tempting), ...(brief.tempting ?? [])].find(
-      (t) => t.uci !== brief.move?.uci && t.grade !== 'Best' && t.grade !== 'Good',
+      (t) => brief.commonTrap ? t.san === brief.commonTrap : t.uci !== brief.move?.uci && t.grade !== 'Best' && t.grade !== 'Good',
     );
-    if (brief.move?.tempting) text += ` Many players would reach for ${brief.move.san} here.`;
+    if (brief.move?.tempting && (!brief.commonTrap || brief.commonTrap === brief.move.san)) text += ` Many players would reach for ${brief.move.san} here.`;
     else if (trap) {
       text += ` Many players would reach for ${trap.san} here, but it is graded ${trap.grade}.`;
       if (trap.does) text += ` It ${trap.does}.`;

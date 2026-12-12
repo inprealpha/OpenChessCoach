@@ -1321,7 +1321,7 @@ test('the thumb bar: the board edge to edge on a phone, its tools in the header 
   expect((await box('First position')).x + (await box('First position')).width).toBeLessThanOrEqual(previous.x);
 });
 
-test('wide Review keeps the index and Coach on opposite sides of a stable board', async ({ paired, app }) => {
+test('wide Review keeps moves, moments and Engine lines beside a stable board', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 1280, height: 800 });
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
@@ -1330,9 +1330,25 @@ test('wide Review keeps the index and Coach on opposite sides of a stable board'
   const board = paired.getByRole('group', { name: 'Review board' });
   const start = (await board.boundingBox())!;
   const index = (await moments.first().boundingBox())!;
-  expect(index.x + index.width).toBeLessThan(start.x);
-  const notes = paired.getByRole('heading', { name: 'Coach notes' });
-  expect((await notes.boundingBox())!.x).toBeGreaterThan(start.x + start.width);
+  expect(index.x).toBeGreaterThan(start.x + start.width);
+  const notes = paired.getByRole('region', { name: 'Engine lines' });
+  expect((await notes.boundingBox())!.x).toBeGreaterThan(index.x + index.width);
+  const record = paired.getByRole('complementary', { name: 'Game record' });
+  await expect(record.getByRole('list', { name: 'Moves' })).toBeVisible();
+  const candidate = notes.getByRole('button', { name: 'Play axb4 from Engine lines, 48%' });
+  await expect(candidate).toBeInViewport({ ratio: 1 });
+  await candidate.click();
+  await expect(record.locator('.variation')).toContainText('axb4');
+  await paired.getByRole('button', { name: 'Back to the game' }).click();
+  const input = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await input.fill('Why this move?');
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(record).toBeHidden();
+  await expect(input).toHaveValue('Why this move?');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(input).toHaveValue('Why this move?');
+  await input.clear();
+  await expect(moments.first()).toHaveAttribute('aria-pressed', 'true');
   await showTab(paired, 'Moves');
   await paired.getByRole('navigation', { name: 'Jump to a key moment' }).getByRole('button', { name: /12. Bg5/ }).click();
   await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
@@ -1346,4 +1362,11 @@ test('wide Review keeps the index and Coach on opposite sides of a stable board'
   await expect(notes).toBeHidden();
   await expect(board).toBeInViewport({ ratio: 1 });
   await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await paired.setViewportSize({ width: 1440, height: 900 });
+  await paired.getByLabel('Panel size').selectOption('Coach');
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await paired.reload();
+  await expect(paired.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(paired.getByLabel('Panel size')).toHaveValue('Coach');
 });

@@ -60,6 +60,7 @@
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
   let practising = $state(false);
+  const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
   const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
   let error = $state('');
@@ -503,7 +504,7 @@
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
 
   $effect(() => {
-    threats.follow(!practising && threatSetting.on ? boardFen : null);
+    threats.follow(!practising && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
 
@@ -526,8 +527,10 @@
     {#if game}<p class="head-line" data-testid="review-summary">{summaryOf(game)}</p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
     {#if game}
       <div class="frame-tools">
-        {#if variation.active}<VariationBar place="header" back="Back to the game" onback={backToGame} />{/if}
-        <ThreatButton view={threats} />
+        {#if !preparingPractice}
+          {#if variation.active}<VariationBar place="header" back="Back to the game" onback={backToGame} />{/if}
+          <ThreatButton view={threats} />
+        {/if}
         <FlipButton onflip={() => (flipped = !flipped)} />
       </div>
     {/if}
@@ -538,6 +541,9 @@
       <div class="board-col">
         <div class="board-and-bar">
           <SheetStrip />
+          {#if preparingPractice}
+            <Board label="Review board" fen={game.startFen} {orientation} movable="none" refusal="Start the Review to practise your opponent’s reply." />
+          {:else}
           <div class="with-bar">
             <WinningChancesBar
               score={position?.score ?? null}
@@ -560,6 +566,7 @@
               />
             {/key}
           </div>
+          {/if}
         </div>
         <!-- The game's graph steps aside while the Player tries a variation: its cursor is the game's,
              not the line on the board. -->
@@ -569,7 +576,7 @@
       </div>
       <div class="side panel">
         <SheetHandle />
-        {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
+        {#if variation.active && !preparingPractice}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
         <div class="panel-body" {@attach sheet.gestures}>
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
@@ -719,10 +726,11 @@
                 </section>
               </div>
             {/if}
-          {:else}
+          {:else if !preparingPractice}
             <MoveList moves={line.moves} {grades} cursor={variation.from ?? line.cursor} ongoto={pickMove} variation={shownVariation} />
           {/if}
         </div>
+        {#if !preparingPractice}
         <CoachPanel
           thread={coach}
           onwhy={why}
@@ -734,6 +742,7 @@
             <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
           {/snippet}
         </CoachPanel>
+        {/if}
       </div>
     </div>
   {:else if !error && api.state === 'offline'}

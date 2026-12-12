@@ -5,6 +5,8 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/review/1`);
     await paired.getByLabel(/Switch sides first/).check();
+    await expect(paired.locator('body')).not.toContainText(/Rxf7|Kxf7/);
+    await expect(paired.locator('.moves, .coach, .wc-bar')).toHaveCount(0);
     await paired.getByRole('button', { name: 'Start the Review' }).click();
     const practice = board(paired, 'Switch sides board');
     await expect(practice).toHaveAttribute('data-orientation', 'black', { timeout: 90_000 });

@@ -224,6 +224,9 @@ move's green.
   The controls beside Ask still step through individual moves.
 - The panel is one card (`.side.panel` in `app.css`): sections inside it are ruled off, not cards
   of their own, and the Coach's name and "Coach ready" show only while it works or can't.
+- On wide desktops (at least 1200 × 700), a graded Review with key moments gives the game
+  index, board and Coach notes separate columns. The question field gets a full row above
+  the move controls. On smaller desktops the index and notes share a scrollable panel.
 - The graph sits under the board on desktop; a strip on a phone.
 - The board is free to move: any move starts a variation, "Back to the game" returns.
 - The Ask box is docked at the panel's foot and asks about the move on the board.

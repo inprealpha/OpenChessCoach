@@ -1247,9 +1247,36 @@ test('the thumb bar: the board edge to edge on a phone, its tools in the header 
     // ⏮ and ⏭ step aside on a phone; Home and End still jump.
     await expect(paired.getByRole('button', { name: 'First position' })).toBeHidden();
   }
-  // A desktop keeps them all, at the foot of the panel beside the board.
+  // Before grading, a desktop keeps them all, at the foot of the panel beside the board.
   await paired.setViewportSize({ width: 1280, height: 800 });
   await expect(paired.getByRole('button', { name: 'First position' })).toBeVisible();
   const previous = await stepsBesideAsk();
   expect((await box('First position')).x + (await box('First position')).width).toBeLessThanOrEqual(previous.x);
+});
+
+test('wide Review keeps the index and Coach on opposite sides of a stable board', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const moments = paired.getByRole('region', { name: 'Key moments' }).getByRole('button', { name: /^Show moment/ });
+  await expect(moments).toHaveCount(4, { timeout: 90_000 });
+  const board = paired.getByRole('group', { name: 'Review board' });
+  const start = (await board.boundingBox())!;
+  const index = (await moments.first().boundingBox())!;
+  expect(index.x + index.width).toBeLessThan(start.x);
+  const notes = paired.getByRole('heading', { name: 'Coach notes' });
+  expect((await notes.boundingBox())!.x).toBeGreaterThan(start.x + start.width);
+  await showTab(paired, 'Moves');
+  await paired.getByRole('navigation', { name: 'Jump to a key moment' }).getByRole('button', { name: /12. Bg5/ }).click();
+  await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(moments.nth(1)).toBeFocused();
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bg5');
+  await expect(moments.last()).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('button', { name: 'Next move', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await board.boundingBox()).toEqual(start);
+  await paired.setViewportSize({ width: 1024, height: 768 });
+  await expect(notes).toBeHidden();
+  await expect(board).toBeInViewport({ ratio: 1 });
+  await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
 });

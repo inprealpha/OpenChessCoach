@@ -253,4 +253,12 @@
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
     }
   }
+  @media (min-width: 1200px) and (min-height: 700px) {
+    :global(body:has(.review .study)) .top {
+      background: #103f35; padding-inline: 1.5rem; color: white;
+    }
+    :global(body:has(.review .study)) .top :is(.brand, .conn, .icon) { color: inherit; }
+    :global(body:has(.review .study)) .top .icon:hover { background: #ffffff20; }
+    :global(body:has(.review .study)) .top .conn.online::before { color: #90d8a4; }
+  }
 </style>

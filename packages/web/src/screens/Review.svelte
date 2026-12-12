@@ -190,6 +190,13 @@
     jump(target);
   }
 
+  async function showFromIndex(m: KeyMoment): Promise<void> {
+    pickTab('moments');
+    if (!momentOpen || open !== m.ply || variation.active) jump(m);
+    await tick();
+    document.querySelector<HTMLButtonElement>(`.moment[data-ply="${m.ply}"] .row`)?.focus();
+  }
+
   /** A key moment's better move, played on the board as a variation from the position before it. */
   function tryBetter(m: KeyMoment, uci: string): void {
     if (!(momentOpen && open === m.ply) || variation.active) {
@@ -490,6 +497,15 @@
   });
 </script>
 
+{#snippet momentLabel(m: KeyMoment, testId?: string)}
+  {@const chances = chancesOf(m)}
+  <strong class="san">{moveLabel(m.fenBefore, m.san)}</strong>
+  <GradeBadge grade={m.grade} />
+  {#if chances}
+    <span class="change" style:--after={`${chances.after.percent}%`} data-testid={testId}>{chances.before.short} → {chances.after.short}{#if evals}<span class="eval muted">{` ${chances.before.evaluation} → ${chances.after.evaluation}`}</span>{/if}</span>
+  {/if}
+{/snippet}
+
 <section class="screen board-screen review">
   <header class="frame-head">
     <h1>Review</h1>
@@ -531,7 +547,25 @@
   </header>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if game}
-    <div class="board-layout">
+    <div class="board-layout" class:study={review && review.moments.length > 0}>
+      {#if review && review.moments.length}
+        <aside class="game-index">
+          <span class="eyebrow">{game.date?.slice(0, 10) || 'Game review'}</span>
+          <h2>{game.opening?.split(':')[0] || 'Your game'}</h2>
+          <p class="muted">{SIDE_NAMES[game.playerSide]} vs {game.playerSide === 'white' ? game.black : game.white} · {outcome(game)}</p>
+          {#if game.opening?.includes(':')}<p class="muted">{game.opening.split(':').slice(1).join(':')}</p>{/if}
+        </aside>
+        {#if tab !== 'moments'}
+          <nav class="shortcuts" aria-label="Jump to a key moment">
+            <h2 class="index-title">Key moments</h2>
+            {#each review.moments as m (m.ply)}
+              <button type="button" class="row" onclick={() => showFromIndex(m)}>
+                {@render momentLabel(m)}
+              </button>
+            {/each}
+          </nav>
+        {/if}
+      {/if}
       <div class="board-col">
         <div class="board-and-bar">
           <div class="with-bar">
@@ -600,13 +634,13 @@
               tabs={tabs.map((t) => ({ id: t, name: names[t], ...(t === 'overview' && overviewNew ? { label: 'Overview, not read yet', dot: true } : {}) }))}
             />
             <div id="panel-moments" role="tabpanel" aria-labelledby="tab-moments" hidden={tab !== 'moments'} class="tab-panel rows">
-              <section aria-label="Key moments">
-                <h2 class="visually-hidden">Key moments</h2>
+              <section aria-label="Key moments" class="index-list">
+                <h2 class="index-title">Key moments</h2>
                 {#if review.moments.length === 0}
                   <p class="muted none">{noMoments(game)}</p>
                 {/if}
                 <ol class="moments">
-                  {#each review.moments as m (m.ply)}
+                  {#each review.moments as m, i (m.ply)}
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
                     {@const isOpen = expanded === m.ply}
@@ -618,11 +652,7 @@
                     {@const option = (o: KeyMoment['betterOptions'][number]) => `${o.san} ${score(o)}`}
                     <li class="moment" class:compare={narrow.on && isOpen && best && !variation.active} class:active={selected === m.ply} class:expanded={isOpen} data-ply={m.ply}>
                       <button type="button" class="row" onclick={() => jump(m)} aria-pressed={momentOpen && open === m.ply} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
-                        <strong class="san">{label}</strong>
-                        <GradeBadge grade={m.grade} />
-                        {#if chances}
-                          <span class="change" data-testid="chances-change">{chances.before.short} → {chances.after.short}{#if evals}<span class="eval muted">{` ${chances.before.evaluation} → ${chances.after.evaluation}`}</span>{/if}</span>
-                        {/if}
+                        {@render momentLabel(m, 'chances-change')}
                       </button>
                       <!-- The row's numbers in words, for a screen reader. -->
                       {#if chances}
@@ -640,6 +670,10 @@
                           </button>
                         {/if}
                         <div class="detail">
+                          <div class="note-title">
+                            <span class="eyebrow">Moment {i + 1} of {review.moments.length}</span>
+                            <h2>Coach notes</h2>
+                          </div>
                           {#if tried?.ply === m.ply}
                             {@const t = variation.line.moves[0]}
                             {@const g = variation.grades[0]}
@@ -675,7 +709,7 @@
                     </li>
                   {/each}
                 </ol>
-                <p class="muted small explore-hint">Move a piece on the board to try your own idea. Back to the game returns here.</p>
+                <p class="muted small explore-hint"><strong>Choose a key moment</strong>Move a piece on the board to try your own idea. Back to the game returns here.</p>
               </section>
             </div>
             <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden={tab !== 'moves'} class="tab-panel">
@@ -745,6 +779,7 @@
 </section>
 
 <style>
+  .game-index, .shortcuts, .note-title, .index-title, .explore-hint strong { display: none; }
   .game-info {
     display: flex; align-items: center; gap: 0.35rem; min-height: var(--tap);
     background: none; color: var(--muted); padding: 0 0.25rem;
@@ -845,5 +880,103 @@
     .frame-head:has(.pager) h1 { position: absolute; width: 1px; clip-path: inset(50%); }
     .moment.compare { padding-inline: 0.4rem; gap: 0.25rem; }
     .moment.compare .row, .alternative { padding-inline: 0.35rem; }
+  }
+  /* At study width the board stays centred between the game index and the Coach.
+     The expanded detail belongs to its list item in reading order. Its containing
+     block is the full-width panel body, so it scrolls over the right column only. */
+  @media (min-width: 1200px) and (min-height: 700px) {
+    .review:has(.study) {
+      --rail: clamp(14rem, 19vw, 18rem);
+      --middle: min(var(--board-max) + 2rem, 44vw);
+      --notes: calc(100% - var(--rail) - var(--middle) - 2rem);
+      --square-light: #eef0d8; --square-dark: #89aa9c;
+      max-width: 94rem; padding-inline: 1.5rem;
+    }
+    .review:has(.study) .frame-head {
+      margin-left: calc(var(--rail) + 1rem); width: var(--middle);
+    }
+    .review:has(.study) .head-line { display: none; }
+    .review .board-layout.study {
+      grid-template-columns: var(--rail) var(--middle) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr); position: relative;
+    }
+    .study .board-col { grid-area: 1 / 2; min-width: 0; z-index: 1; }
+    .game-index { display: block; grid-area: 1 / 1; margin-top: -2.75rem; height: 10.5rem; overflow: auto; }
+    .eyebrow { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; color: var(--accent); }
+    .game-index h2, .note-title h2 { font: bold 2rem/1.1 Georgia, serif; margin: 0.5rem 0; }
+    .game-index p { margin: 0.5rem 0; font-size: 0.9rem; line-height: 1.5; }
+    .shortcuts {
+      grid-area: 1 / 1; margin-top: calc(5rem + 50px); overflow: auto;
+      padding-inline: 3px; display: flex; flex-direction: column; gap: 0.55rem;
+    }
+    .shortcuts .row { flex: none; }
+    .study .side.panel > :global(.coach) { flex-shrink: 0; }
+    .study .side.panel { grid-area: 1 / 3; min-width: 0; border-radius: 16px; }
+    .study .panel-body { --panel-pad: 1.1rem; }
+    .study .side.panel:has(.rows:not([hidden])) {
+      grid-column: 1 / -1; background: none; border: none; overflow: visible;
+      pointer-events: none;
+    }
+    .study .side.panel:has(.rows:not([hidden])) > :global(.coach),
+    .study .side.panel:has(.rows:not([hidden])) > :global(.variation-bar) {
+      width: var(--notes); margin-left: auto; pointer-events: auto;
+    }
+    .study .side.panel:has(.rows:not([hidden])) > :global(.coach) { border-radius: 0 0 16px 16px; }
+    .study .side.panel:has(.rows:not([hidden])) > :global(.variation-bar) {
+      position: absolute; top: -2.85rem; right: 0; border-radius: 10px;
+    }
+    .study :global(.thumb-row) { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .study :global(.thumb-row form) { grid-column: 1 / -1; grid-row: 1; }
+    .study :global(.thumb-row .step) { background: var(--bg); color: var(--accent); }
+    .study :global(.thumb-row .step:hover) { background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
+    .study :global(.tabs .new-dot) { background: #ffe5b8; }
+    .study .side.panel > .panel-body:has(.rows:not([hidden])) {
+      flex-basis: 0; overflow: visible; padding: 0; gap: 0;
+    }
+    .study .panel-body > :global(.tabs) {
+      background: #103f35; padding: 5px; border-radius: 15px 15px 0 0; border: none;
+    }
+    .study .panel-body > :global(.tabs button) { flex: 1; color: white; border: 0; font-weight: 600; border-radius: 10px; }
+    .study .panel-body > :global(.tabs button.on) { background: #ffe5b8; color: #103f35; }
+    .study .panel-body:has(.rows:not([hidden])) > :global(.tabs) {
+      width: var(--notes); margin: 0 0 0 auto; height: 50px; pointer-events: auto;
+    }
+    .study .panel-body:has(.rows:not([hidden])) > [role="note"] {
+      position: absolute; top: 7.25rem; left: 0; width: var(--rail); pointer-events: auto;
+    }
+    .study .panel-body:has([role="note"]) .index-list {
+      margin-top: 8rem; height: calc(var(--frame-h) - 8rem - 50px);
+    }
+    .study .rows:not([hidden]) { flex: 1; min-height: 0; }
+    .study .index-list {
+      width: var(--rail); margin-top: 5rem; overflow: auto; pointer-events: auto;
+      flex: none; height: calc(var(--frame-h) - 5rem - 50px);
+      padding: 0 3px 0.5rem;
+    }
+    .study .index-title { display: block; font-size: 1rem; margin: 0 0 0.75rem; }
+    .study .moments { margin: 0; gap: 0.55rem; }
+    .study .moment { background: none; box-shadow: none; border: none; }
+    .study .row { padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; justify-content: space-between; }
+    .study .row:hover { border-color: var(--accent); }
+    .study .row .san { font: bold 1.25rem Georgia, serif; }
+    .study .row .change { width: 100%; font-size: 0.85rem; font-weight: 500; }
+    .study .row .change::before {
+      content: ''; display: block; margin: 0 0 0.45rem; height: 4px; border-radius: 2px;
+      background: linear-gradient(to right, currentColor var(--after), color-mix(in srgb, currentColor 16%, transparent) var(--after));
+    }
+    .study .expanded .row { background: #12493d; color: white; }
+    .study .expanded :global(.eval) { color: #d9f4e8; }
+    .study .detail, .study .explore-hint {
+      position: absolute; inset: 50px 0 0 auto; width: var(--notes); margin: 0;
+      background: var(--panel); padding: 1.25rem; overflow: auto; pointer-events: auto;
+    }
+    .study .index-list:has(.expanded) .explore-hint { display: none; }
+    .study .explore-hint strong {
+      display: block; color: var(--text); font: bold 1.7rem Georgia, serif; margin-bottom: 0.75rem;
+    }
+    .study .note-title { display: block; margin-bottom: 1rem; }
+    .study .explanation { line-height: 1.6; }
+    .study .better { margin-block: 1rem; }
+    .study .better .try { min-height: 44px; color: var(--accent-text); background: var(--accent); }
   }
 </style>

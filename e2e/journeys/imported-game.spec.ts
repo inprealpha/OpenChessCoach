@@ -503,7 +503,7 @@ test.describe('a Review’s overview', () => {
 
   test('turned off in Settings, a Review is its key moments only, with no overview call, and stays so when turned on again', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/settings`);
-    const toggle = paired.getByRole('checkbox', { name: 'Open each Review with the Coach’s overview of the whole game' });
+    const toggle = paired.getByRole('checkbox', { name: 'Start each Review with a game summary' });
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
     await expect(paired.getByRole('region', { name: 'Reviews' }).getByRole('status')).toHaveText('Saved.');

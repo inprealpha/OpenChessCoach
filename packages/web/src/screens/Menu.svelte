@@ -77,9 +77,9 @@
   }
 
   const choices = [
-    { href: '#/learn', title: 'Learn', text: 'Lessons on Themes, endgames, openings and how to think during a game, and Puzzles to practise them.', offline: true },
-    { href: '#/engine-game', title: 'Play a game', text: 'An Engine Game at your strength, with Live Coaching and Hints.', offline: true },
-    { href: '#/games', title: 'Review your games', text: 'The Coach walks you through the key moments of the games you played.', offline: false },
+    { href: '#/learn', title: 'Learn', text: 'Lessons and Puzzles', offline: true },
+    { href: '#/engine-game', title: 'Play a game', text: 'Choose the Engine’s strength', offline: true },
+    { href: '#/games', title: 'Review your games', offline: false },
   ];
 
   const progress = lessonProgress();
@@ -90,7 +90,7 @@
 <section class="screen menu">
   <h1 class="visually-hidden">Main menu</h1>
   {#if offline}
-    <p class="card muted" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work; Coach features are greyed out.</p>
+    <p class="card muted" role="note">Your desktop can’t be reached. The Coach is offline.</p>
   {/if}
   <nav aria-label="Main menu">
     <!-- One card that follows the Player: the game they left, or their next Lesson. -->
@@ -117,7 +117,7 @@
         <li class="card choice">
           <a class="main" href={c.href}>
             <h2>{c.title}</h2>
-            <span class="muted">{c.text}</span>
+            {#if c.text}<span class="muted">{c.text}</span>{/if}
           </a>
           {#if offline}
             <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
@@ -133,14 +133,13 @@
       <section class="card import" aria-labelledby="import-heading">
         <div>
           <h2 id="import-heading">Import your games</h2>
-          <p>Bring in the games you played on Lichess or chess.com, or paste a PGN, and get a Review of their key moments.</p>
+          <p>Lichess, chess.com or PGN</p>
           {#if offline}<p class="needs small">Needs your desktop</p>{/if}
         </div>
-        <a class="button" class:disabled={offline} {...importLink}>Import your games</a>
+        <a class="button" class:disabled={offline} {...importLink}>Import <span class="visually-hidden">your games</span></a>
         {#if games === 'none'}
           <div class="sample">
             <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
-            <span class="muted small">No games at hand? See a Review of a real game first.</span>
             {#if sampleError}<p class="error small" role="alert">{sampleError}</p>{/if}
           </div>
         {/if}
@@ -175,7 +174,6 @@
   .choice { display: flex; flex-direction: column; gap: 0.6rem; padding: 0 0 1.1rem; }
   .choice:hover { border-color: var(--accent); }
   .main { display: flex; flex-direction: column; flex: 1; gap: 0.2rem; padding: 1.1rem 1.25rem 0; text-decoration: none; color: var(--text); }
-  @media (min-width: 761px) { .main { min-height: 7.5rem; } }
   .main h2 { font-size: 1.25rem; }
   .choice > p, .more { margin: 0 1.25rem; }
   .more { align-self: flex-start; }

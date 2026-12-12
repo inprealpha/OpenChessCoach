@@ -183,12 +183,11 @@
 
 <section class="screen first-run">
   <h1>Welcome to your chess Coach</h1>
-  <p>The Engine judges every move; the Coach explains why in plain language.</p>
+  <p>The Engine grades your moves. The Coach explains why.</p>
   {#if step === 'phone' && phone.info}
     <section class="card phone-step" aria-labelledby="phone-step-title">
       <p class="muted small step">Step 1 of 2</p>
       <h2 id="phone-step-title">Play on your phone</h2>
-      <p>Most people play chess on their phone, and you can too. This desktop does the Coach’s work, and your phone connects to it over your Wi-Fi, or through the internet when the Wi-Fi way is blocked.</p>
       <PhonePairing info={phone.info} />
       <div class="next">
         {#if phone.info.phone.paired}
@@ -206,7 +205,6 @@
         <h2 class="about" tabindex="-1" bind:this={aboutHeading}>About you</h2>
       </div>
     {/if}
-    <p>Tell the Coach a little about yourself.</p>
 
     <fieldset class="card">
       <legend>Your level</legend>
@@ -221,7 +219,7 @@
 
     <fieldset class="card" bind:this={account}>
       <legend>Your online account (optional)</legend>
-      <p class="muted small">The app reads your rating so “players at your level” uses a real number.</p>
+      <p class="muted small">Use your rating for Lesson suggestions.</p>
       <div class="row">
         <label>
           Site
@@ -274,10 +272,7 @@
     </fieldset>
 
     <div class="card suggest">
-      <p>
-        <strong>Where to begin:</strong> the Lessons take you from your first moves to the end of intermediate level, one choice of move at a time.
-        {#if firstLesson}At your level, the first Lesson is {firstLesson.name}.{/if}
-      </p>
+      {#if firstLesson}<p>Suggested Lesson: <strong>{firstLesson.name}</strong></p>{/if}
       <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
       <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
     </div>
@@ -311,7 +306,6 @@
   .phone-step h2, h2.about { font-size: 1.3rem; margin: 0.1rem 0 0.4rem; }
   h2.about { margin-bottom: 0; }
   h2.about:focus { outline: none; }
-  .phone-step > p:not(.step) { margin: 0 0 0.9rem; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
   .next p { margin: 0; }
 </style>

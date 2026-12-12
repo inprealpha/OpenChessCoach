@@ -336,7 +336,7 @@
 
     <form class="card" onsubmit={importUser} aria-label="Import by username">
       <h2>Fetch your games</h2>
-      <p class="muted small">Only finished games are imported. The first time brings your whole history, which can take a few minutes; after that, only new games.</p>
+      <p class="muted small">First import: all finished games (may take a few minutes). Then only new games.</p>
       <div class="row">
         <select bind:value={site} onchange={typedAccount} aria-label="Site">
           <option value="lichess">Lichess</option>
@@ -362,9 +362,11 @@
   {#if games.length === 0}
     {#if listFrom === 'desktop'}<p class="muted">No games yet. Import one above or play an Engine Game.</p>{/if}
   {:else}
-    <p class="muted small">
-      {#if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}Showing your one game.{:else}Showing all {total.toLocaleString()} games.{/if}
-    </p>
+    {#if total > 1}
+      <p class="muted small">
+        {#if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else}Showing all {total.toLocaleString()} games.{/if}
+      </p>
+    {/if}
     <table aria-label="Game list">
       <thead><tr><th class="wide-only">Date</th><th>Opponent</th><th>Result</th><th class="wide-only">Opening</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>

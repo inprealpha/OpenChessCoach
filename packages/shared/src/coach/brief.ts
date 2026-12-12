@@ -2,7 +2,7 @@
 import type { Candidate } from '../analysis.ts';
 import { otherSide, outcomeOf, playUci, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
-import { formatScore, gradeMove, MOVE_GRADES, type MoveGrade } from '../grader.ts';
+import { formatScore, gradeMove, isBadGrade, MOVE_GRADES, type MoveGrade } from '../grader.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
 import type { CoachJob, GradeCounts, PlayerLevel, PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
@@ -93,6 +93,8 @@ export interface Brief {
    * candidates are. The tempting moves among the candidates and the move are marked `tempting`.
    */
   tempting?: BriefCandidate[];
+  /** SAN of one Engine-checked mistake, selected in Maia order before the brief loses that order. */
+  commonTrap?: string;
   replies?: BriefCandidate[];
   /**
    * What `by`, the side not to move in `fen`, would play if it were their move: a forcing move the
@@ -290,6 +292,22 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
   if (slice) brief.profile = slice;
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (summary?.trim()) brief.summary = clip(summary.trim(), MAX_SUMMARY);
+  // Engine order and prediction order differ. Walk the graded predictions in their original
+  // order, including the played move, which can be absent from both lists in the brief.
+  if (ask.temptingFrom?.source === 'maia' && (ask.job === 'why' || ask.job === 'review-moment')
+      && !ask.lesson && !ask.lessonFocus && !ask.hideWinningChances && !brief.summary) {
+    for (const { uci } of tempting) {
+      const played = brief.move?.uci === uci;
+      const option = played ? brief.move : [...candidates, ...temptingOthers].find((c) => c.uci === uci);
+      if (!option || !isBadGrade(option.grade)) continue;
+      // Stay with the actual error. A beginner only needs a second choice when it is the correction.
+      if (!played && brief.move && (brief.level === 'beginner' || isBadGrade(brief.move.grade))) continue;
+      if (!option.result && !(played ? brief.replies?.length : 'line' in option && option.line)) continue;
+      brief.commonTrap = option.san;
+      for (const c of candidates) delete c.withinReach;
+      break;
+    }
+  }
   return fitToBudget(brief);
 }
 
@@ -501,7 +519,7 @@ function clip(text: string, max: number): string {
  */
 export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   // Don't ask for a teaching cue if we might have to cut its supporting facts.
-  (b) => { b.candidates.forEach((c) => delete c.withinReach); },
+  (b) => { delete b.commonTrap; b.candidates.forEach((c) => delete c.withinReach); },
   // The facts about the weaker alternatives go first: the best moves, the move and the moves the Player asked about matter most.
   (b) => { b.candidates.slice(2).forEach((c) => { if (!c.asked) delete c.does; }); b.replies?.slice(1).forEach((r) => delete r.does); },
   (b) => { b.candidates.slice(1).forEach((c) => { if (!c.asked) { delete c.does; delete c.result; } }); },

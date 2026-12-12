@@ -1,9 +1,11 @@
+import { practicePlan } from '../practice.ts';
 import { AppError } from '../errors.ts';
 import { fetchRating } from '../imports/sites.ts';
 import { deleteCoachNote, getProfile, updateProfile, type ProfilePatch } from '../profile.ts';
 import type { HandlerMap } from './index.ts';
 
-export const profileHandlers: HandlerMap<'profile.get' | 'profile.update' | 'profile.deleteNote'> = {
+export const profileHandlers: HandlerMap<'profile.practice' | 'profile.get' | 'profile.update' | 'profile.deleteNote'> = {
+  'profile.practice': async (_req, { app }) => practicePlan(app.db),
   'profile.get': async (_req, { app }) => getProfile(app.db),
 
   'profile.update': async (req, { app, signal, connected }) => {

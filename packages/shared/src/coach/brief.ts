@@ -66,6 +66,7 @@ export interface BriefCandidate {
  * there is deliberately no field for the Coach's own evaluation (ADR 0002).
  */
 export interface Brief {
+  practiceCue?: string;
   job: CoachJob;
   /** Who the explanation is pitched at: the Player Profile's level, or a game's rating's band (#33). */
   level: PlayerLevel;
@@ -195,7 +196,7 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
         c.uci === ask.move?.uci || (cheap && i > 0) ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score, { moves: hideMoves }),
       );
   // Only teach an existing Engine choice with a concrete reason. Never add a move from Maia.
-  if ((ask.job === 'why' || ask.job === 'review-moment') && !ask.lessonFocus && !ask.hideWinningChances) {
+  if ((ask.job === 'why' || ask.job === 'review-moment') && !ask.lessonFocus && !ask.hideWinningChances && !ask.practiceCue) {
     for (const uci of ask.moreLikely ?? []) {
       const c = candidates.find((candidate) => candidate.uci === uci);
       if (c && c.uci !== ask.move?.uci && (c.grade === 'Best' || c.grade === 'Good') && (c.does || c.result)) {
@@ -285,6 +286,7 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
       ...(keepBack ? {} : { keyIdea: clip(keyIdea, MAX_KEY_IDEA) }),
     };
   }
+  if (ask.job === 'review-moment' && ask.practiceCue && brief.ownGame !== false) brief.practiceCue = ask.practiceCue;
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
   const slice = profileSlice(profile, ask.opening ?? ask.lesson?.opening);
   if (slice) brief.profile = slice;
@@ -500,6 +502,7 @@ function clip(text: string, max: number): string {
  * is what keeps the Coach on the Lesson's point, and the worst case fits with it whole (see the tests).
  */
 export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
+  (b) => { delete b.practiceCue; },
   // Don't ask for a teaching cue if we might have to cut its supporting facts.
   (b) => { b.candidates.forEach((c) => delete c.withinReach); },
   // The facts about the weaker alternatives go first: the best moves, the move and the moves the Player asked about matter most.

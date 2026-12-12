@@ -129,7 +129,17 @@
         practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
         if (review) {
           phase = 'done';
-          practising = practiseFirst && defences.length > 0;
+          // A practice plan links to a specific decision, even outside the key moments.
+          const ply = Number(router.route.query.ply);
+          const target = review.moves.find((m) => m.ply === ply && m.side === detail.playerSide);
+          if (target) {
+            const moment = review.moments.find((m) => m.ply === ply);
+            if (moment) jump(moment, true);
+            else {
+              tab = 'moves';
+              goto(ply);
+            }
+          } else practising = practiseFirst && defences.length > 0;
         } else {
           // Started on this device before the Player left the screen: follow it rather than offer
           // Start. Started by a request this device no longer holds, before a reload or in a tab

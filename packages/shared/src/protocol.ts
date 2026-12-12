@@ -301,6 +301,7 @@ export interface RequestMap {
   /** The Player put off pairing a phone: ask again in a few days, or with `never`, not again. */
   'pairing.remindLater': { req: { never?: boolean }; res: PhoneStatus };
 
+  'profile.practice': { req: Record<string, never>; res: import('./practice.ts').PracticePlan | null };
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
     req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string } | null };

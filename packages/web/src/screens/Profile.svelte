@@ -1,6 +1,7 @@
 <script lang="ts">
   // The Player Profile: level, rating, strengths, weaknesses, Goals, Lesson progress and Coach notes.
   import { tick } from 'svelte';
+  import PracticePlan from '../components/PracticePlan.svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { MOVE_GRADES } from '@chess-coach/shared/grader';
   import { decisionsMade } from '@chess-coach/shared/content/course';
@@ -127,6 +128,7 @@
       <!-- Says why the buttons below are greyed out. -->
       <p class="card muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
+    {#if !editing}<PracticePlan progress={p.lessons} />{/if}
     <section class="card" aria-label="Level, account and Goals">
       {#if editing}
         <label>

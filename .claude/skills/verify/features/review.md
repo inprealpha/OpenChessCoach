@@ -55,6 +55,10 @@ call.
   (see `board-and-engine.md`): Tab reaches the picked tab only, and once the keyboard brought the
   focus there, ← → Home End move between the tabs; after a tab is clicked, ← → still step the
   board.
+- In a key moment on the Player's own side, opening “What did you have in mind?” makes no call.
+  Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
+  its `question` and `move` against the choice and the open moment. Stepping away or trying a
+  variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
 - Opening a key moment's row on a phone pulls the sheet up to read it. Its better move's button,
   "Try axb4 48%" (its name is what it shows), lets the sheet down, plays the move as a variation and keeps the moment open with
   "Trying 11. axb4 … instead of Bxf7+ · 48%"; `Back to the game` returns to the moment and puts the

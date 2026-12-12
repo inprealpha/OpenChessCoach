@@ -857,6 +857,22 @@ test('on a phone, scrolling a moment and asking the Coach leave the board playab
   await expect(moment).toBeVisible({ timeout: 90_000 });
   if ((await moment.getAttribute('aria-expanded')) !== 'true') await moment.click();
 
+  // Browser bars changing height must leave the move and grade clear of the sticky tabs.
+  for (const height of [812, 635]) {
+    await paired.setViewportSize({ width: 375, height });
+    await expect(moment).toBeInViewport({ ratio: 1 });
+    const tabs = (await panel.getByRole('tablist').boundingBox())!;
+    expect((await moment.boundingBox())!.y).toBeGreaterThanOrEqual(tabs.y + tabs.height - 1);
+  }
+
+  const info = paired.getByRole('button', { name: /Game details/ });
+  await info.click();
+  const details = paired.locator('#game-details');
+  await expect(details).toContainText('Italian Game');
+  await expect(details).toBeInViewport({ ratio: 1 });
+  await paired.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+
   for (const [width, height] of [[320, 568], [375, 635], [375, 812], [390, 844], [402, 714], [430, 760], [440, 790]] as const) {
     await paired.setViewportSize({ width, height });
     const position = await board.boundingBox();

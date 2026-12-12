@@ -288,6 +288,11 @@ test.describe('on a phone', () => {
     for (const name of ['Learn', 'Play a game', 'Review your games']) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
+    for (const description of ['Lessons and Puzzles', 'Play the Engine with Live Coaching', 'Explore key moments with the Coach']) {
+      await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    const importMore = menu(paired).getByRole('link', { name: 'Import more' });
+    expect((await importMore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await paired.getByRole('banner').getByRole('link', { name: 'Board' }).tap();
     await square(paired, 'e2').tap();
     await square(paired, 'e4').tap();

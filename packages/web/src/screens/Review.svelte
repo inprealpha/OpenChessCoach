@@ -485,9 +485,21 @@
   <header class="frame-head">
     <h1>Review</h1>
     {#if game}
-      <p class="head-line" data-testid="review-summary" title={summaryOf(game)}>
-        {narrow.on ? `${SIDE_NAMES[game.playerSide]} · ${outcome(game)}` : summaryOf(game)}
-      </p>
+      {#if narrow.on}
+        <button class="head-line game-info" type="button" popovertarget="game-details" data-testid="review-summary">
+          <span>{SIDE_NAMES[game.playerSide]} · {outcome(game)}</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" /><path d="M8 7v5M8 4v1.5" stroke-width="1.6" />
+          </svg>
+          <span class="visually-hidden">Game details</span>
+        </button>
+        <div id="game-details" popover="auto">
+          <strong>Game details</strong>
+          <p>{summaryOf(game)}</p>
+        </div>
+      {:else}
+        <p class="head-line" data-testid="review-summary" title={summaryOf(game)}>{summaryOf(game)}</p>
+      {/if}
     {:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
     {#if game}
       <div class="frame-tools">
@@ -701,6 +713,20 @@
 </section>
 
 <style>
+  .game-info {
+    display: flex; align-items: center; gap: 0.35rem; min-height: var(--tap);
+    background: none; color: var(--muted); padding: 0 0.25rem;
+  }
+  .game-info span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .game-info svg { flex: none; }
+  #game-details {
+    inset: calc(env(safe-area-inset-top) + var(--tap)) 0 auto; margin: 0 auto;
+    width: min(24rem, 94vw); padding: 1rem; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 15%); overflow-wrap: anywhere;
+  }
+  #game-details p { margin: 0.4rem 0 0; line-height: 1.5; }
+
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
@@ -745,9 +771,13 @@
   progress { width: 100%; }
   .panel-body > .card { margin-top: 0.6rem; }
   @media (max-width: 820px) {
-    .better .try { min-height: var(--tap); }
-  }
-  @media (max-width: 820px) {
+    .moment.expanded { background: var(--panel); }
+    .moment.active { box-shadow: none; }
+    .moment.active .row { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+    .row { font-size: 1rem; }
+    .row .change { font-size: 0.875rem; }
+    .detail { padding-top: 0.35rem; }
+    .better .try { min-height: var(--tap); color: var(--accent); }
     .more-arrows { min-height: var(--tap); margin-top: 0; }
     .more summary { line-height: var(--tap); }
     .explanation { font-size: 0.95rem; line-height: 1.45; }

@@ -204,7 +204,9 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
   body:has(.board-screen > .board-layout) { --app-head: var(--tap); }
   .board-screen:has(> .board-layout) {
     display: flex; flex-direction: column;
-    height: var(--visible-height, 100dvh); padding-bottom: 0;
+    height: var(--visible-height, 100dvh);
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    padding-inline: calc(0.75rem + env(safe-area-inset-left)) calc(0.75rem + env(safe-area-inset-right));
   }
   .board-screen:has(> .board-layout) > * { flex: none; }
   .board-screen:has(> .board-layout) .frame-head {
@@ -252,12 +254,21 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
   }
   .board-screen .side.panel > .panel-body:has(> .tabs) { gap: 0.35rem; }
   /* A Coach reply or Earlier can leave less than one tap target below sticky tabs. */
-  .review .panel-body { container-type: size; }
+  .review .panel-body { container-type: size; overflow-anchor: none; }
+  .review .side.panel > .panel-body:has(> .tabs) { gap: 0; }
   @container (height < 7rem) {
     .review .panel-body > .tabs { position: static; }
   }
-  .thumb-row:has(form) > .step { border-radius: 50%; background: var(--bg); padding-inline: 0; }
+  .thumb-row:has(form) > .step {
+    border-radius: 10px; background: var(--bg); padding-inline: 0; color: var(--accent);
+  }
+  .thumb-row :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .thumb-row button:active:not(:disabled) { filter: brightness(0.9); }
   .thumb-row input { width: 0; }
+  .thumb-row form > :is(button, input) { border-radius: 10px; }
+  .thumb-row form > input { background: var(--bg); color: var(--text); }
+  .thumb-row form > input::placeholder { color: var(--muted); opacity: 1; }
+  .thumb-row form > button { font-weight: 600; }
 }
 /* Turn the phone sideways: keep both halves in view, rather than stacking
    the controls a full screen below the position. */
@@ -299,5 +310,16 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Keep the board and grade colours independent of the study surfaces. */
+@media (prefers-color-scheme: light) {
+  :root:has(.menu.screen), :root:has(.board-screen) {
+    --bg: #f6f5ef;
+    --text: #192d29;
+    --accent: #17634e;
+    --muted: #50635c;
+    --line: #d6ded8;
   }
 }

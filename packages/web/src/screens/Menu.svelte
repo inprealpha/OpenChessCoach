@@ -77,15 +77,24 @@
   }
 
   const choices = [
-    { href: '#/learn', title: 'Learn', text: 'Lessons on Themes, endgames, openings and how to think during a game, and Puzzles to practise them.', offline: true },
-    { href: '#/engine-game', title: 'Play a game', text: 'An Engine Game at your strength, with Live Coaching and Hints.', offline: true },
-    { href: '#/games', title: 'Review your games', text: 'The Coach walks you through the key moments of the games you played.', offline: false },
+    { href: '#/learn', title: 'Learn', text: 'Lessons and Puzzles',
+      icon: 'M3 5Q7 3 12 6Q17 3 21 5V20Q17 18 12 21Q7 18 3 20ZM12 6V21', offline: true },
+    { href: '#/engine-game', title: 'Play a game', text: 'Play the Engine with Live Coaching',
+      icon: 'M5 4H19V8Q19 14 12 16Q5 14 5 8ZM5 6H2Q2 12 7 12M19 6H22Q22 12 17 12M12 16V20M7 21H17', offline: true },
+    { href: '#/games', title: 'Review your games', text: 'Explore key moments with the Coach',
+      icon: 'M3 3V21H21M7 16V12M12 16V6M17 16V9', offline: false },
   ];
 
   const progress = lessonProgress();
   /** The Player's next Lesson: the one they left unfinished, else the next one for their level. */
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
 </script>
+
+{#snippet knight()}
+  <div class="knight" aria-hidden="true">
+    <svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><path d="M24 101h81l5 10H18zM31 95c1-22 30-27 28-50L35 67l-12-1-8-12 23-32 1-16 14 11C89 12 110 40 104 95h-9Q99 40 60 26Q92 44 85 95Z" fill-rule="evenodd"/><circle cx="43" cy="34" r="3.5" fill="#12493d"/></svg>
+  </div>
+{/snippet}
 
 <section class="screen menu">
   <h1 class="visually-hidden">Main menu</h1>
@@ -96,6 +105,7 @@
     <!-- One card that follows the Player: the game they left, or their next Lesson. -->
     {#if inProgress}
       <section class="card continue-card" aria-labelledby="continue-heading">
+        {@render knight()}
         <div>
           <h2 id="continue-heading">Continue</h2>
           <p class="muted">Your Engine Game: move {inProgress.moveNumber}, you play {SIDE_NAMES[inProgress.playerSide]}.</p>
@@ -104,6 +114,7 @@
       </section>
     {:else if nextLesson}
       <section class="card continue-card" aria-labelledby="continue-heading">
+        {@render knight()}
         <div>
           <h2 id="continue-heading">{nextLesson.why === 'unfinished' ? 'Continue' : 'Your next Lesson'}</h2>
           <p class="muted">{nextLesson.lesson.name}</p>
@@ -114,8 +125,9 @@
 
     <ul class="choices">
       {#each choices as c (c.href)}
-        <li class="card choice">
+        <li class="choice">
           <a class="main" href={c.href}>
+            <svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d={c.icon} /></svg>
             <h2>{c.title}</h2>
             <span class="muted">{c.text}</span>
           </a>
@@ -123,7 +135,7 @@
             <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
           {/if}
           {#if c.href === '#/games' && games === 'own'}
-            <a class="button secondary more" class:disabled={offline} {...importLink}>Import more</a>
+            <a class="button more" class:disabled={offline} {...importLink}>Import more</a>
           {/if}
         </li>
       {/each}
@@ -166,43 +178,74 @@
     display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px;
     padding: 0.6rem 1.1rem; text-decoration: none; font-weight: 600; text-align: center;
   }
-  .button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; padding: 0.4rem 0.9rem; }
-  .button:hover { filter: brightness(1.08); }
+  .button:hover { filter: brightness(0.94); }
   .button.disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
-  .button.secondary:hover { border-color: var(--accent); }
-  .choices { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 760px) { .choices { grid-template-columns: 1fr; } }
-  .choice { display: flex; flex-direction: column; gap: 0.6rem; padding: 0 0 1.1rem; }
-  .choice:hover { border-color: var(--accent); }
-  .main { display: flex; flex-direction: column; flex: 1; gap: 0.2rem; padding: 1.1rem 1.25rem 0; text-decoration: none; color: var(--text); }
-  @media (min-width: 761px) { .main { min-height: 7.5rem; } }
-  .main h2 { font-size: 1.25rem; }
-  .choice > p, .more { margin: 0 1.25rem; }
-  .more { align-self: flex-start; }
+  .choices {
+    list-style: none; padding: 0; margin: 0; display: grid; gap: 2rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .choice { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+  .main {
+    display: grid; grid-template-columns: 1.6rem 1fr 1rem; gap: 0.2rem 0.8rem;
+    padding: 1rem 0 0.5rem; text-decoration: none; color: var(--text);
+  }
+  .main svg { grid-row: 1 / 3; color: var(--accent); margin-top: 0.15rem; }
+  .main h2 { font-size: 1.35rem; margin: 0; }
+  .main:hover h2 { color: var(--accent); text-decoration: underline; }
+  .main .muted { grid-area: 2 / 2 / 3 / 4; }
+  .main::after {
+    content: ''; grid-area: 1 / 3; align-self: center; width: 0.4rem; height: 0.4rem;
+    border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg);
+  }
+  .choice > p, .more { margin: 0 0 0 2.4rem; }
+  .more { display: inline-flex; align-items: center; color: var(--accent); background: none; padding: 0; }
+  .more:hover { text-decoration: underline; }
   .small { font-size: 0.85rem; }
   .works::before { content: '● '; color: #2e9b47; }
   .needs::before { content: '● '; color: #c27c00; }
   .continue-card {
-    display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center; justify-content: space-between;
-    border: 2px solid var(--accent); padding: 1rem 1.25rem;
+    position: relative; overflow: hidden; background: #12493d; color: white;
+    border: none; border-radius: 1rem; padding: clamp(1.25rem, 4vw, 2.75rem);
   }
-  .continue-card p { margin: 0; }
-  .continue-card h2 { font-size: 1.2rem; }
+  .knight {
+    position: absolute; inset: 0 0 0 auto; width: 32%; display: grid; place-items: center;
+    background: repeating-conic-gradient(#ffffff0d 0 25%, transparent 0 50%) right bottom / clamp(4rem, 9vw, 7rem) clamp(4rem, 9vw, 7rem);
+    color: #ffe5b8; pointer-events: none;
+  }
+  .knight svg { width: min(100%, 15rem); max-height: 96%; }
+  .continue-card h2 {
+    color: #c1e5d4; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
+  }
+  .continue-card p {
+    color: inherit; font: bold clamp(1.75rem, 4vw, 3rem)/1.08 Georgia, serif;
+    max-width: 68%; margin: 0.6rem 0 1.25rem; text-wrap: balance; overflow-wrap: anywhere;
+  }
+  .continue-card .button {
+    position: relative; background: white; color: #12493d; min-height: var(--tap); border-radius: 10px;
+  }
+  .continue-card .button:focus-visible { outline: 3px solid #ffe5b8; outline-offset: 3px; }
   .import > .sample { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
   .sample .error { flex-basis: 100%; margin: 0; }
-  @media (max-width: 560px) {
-    .menu { padding-block: 0.75rem; }
-    nav, .choices { gap: 0.65rem; }
-    .continue-card, .import { padding: 0.9rem; gap: 0.65rem; }
-    .continue-card .button { width: 100%; }
-    .choice { padding-bottom: 0; gap: 0; }
-    .main { flex-direction: row; align-items: center; justify-content: space-between; padding: 1rem; }
-    .main h2 { font-size: 1.1rem; margin: 0; }
-    .main::after {
-      content: ''; width: 0.5rem; height: 0.5rem; border: solid var(--accent);
-      border-width: 2px 2px 0 0; transform: rotate(45deg);
-    }
-    .main .muted { display: none; }
-    .choice > p, .more { margin: 0 1rem 0.75rem; }
+  @media (min-width: 761px) {
+    .menu { max-width: 66rem; padding-top: clamp(1.5rem, 6vh, 3.5rem); }
+  }
+  @media (max-width: 760px) {
+    .menu { padding: 1rem; }
+    nav { gap: 0.75rem; }
+    .choices { grid-template-columns: 1fr; gap: 0; }
+    .choice { padding-bottom: 0; }
+    .main { padding-block: 1.2rem; }
+    .choice:has(.more) .main { padding-bottom: 0; }
+    .more { margin-bottom: 0.5rem; }
+    .main h2 { font-size: 1.125rem; }
+    .main .muted { font-size: 0.85rem; }
+    .import { padding: 0.9rem; gap: 0.65rem; }
+  }
+  @media (max-width: 760px) and (max-height: 680px), (max-width: 359px) {
+    .menu { padding: 0.75rem; }
+    .continue-card { padding: 1rem; }
+    .continue-card p { font-size: 1.5rem; margin-block: 0.35rem 0.8rem; }
+    .main { padding-block: 0.75rem; }
+    .main .muted { font-size: 0.8125rem; }
   }
 </style>

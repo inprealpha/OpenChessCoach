@@ -70,6 +70,7 @@
   @media (max-width: 820px) {
     .tabs { padding-inline: 0; gap: 0; }
     .tabs button { flex: 1; min-height: var(--tap); padding-inline: 0.25rem; }
-    .tabs button.on { color: var(--accent); border-bottom-width: 3px; }
+    .tabs button.on { color: var(--accent); border-bottom-width: 3px;
+      background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
   }
 </style>

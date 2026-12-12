@@ -136,18 +136,21 @@
           <path d="M3.5 12h17M12 3.5v17" />
           <path d="M3.5 3.5h8.5v8.5H3.5zM12 12h8.5v8.5H12z" fill="currentColor" stroke="none" opacity="0.35" />
         </svg>
+        <span class="destination">Board</span>
       </a>
       <a href="#/profile" class="icon" onclick={closeMenu} aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5" />
         </svg>
+        <span class="destination">Player Profile</span>
       </a>
       <a href="#/settings" class="icon" onclick={closeMenu} aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
+        <span class="destination">Settings</span>
       </a>
     {/if}
   </div>
@@ -219,18 +222,27 @@
   .conn.online::before { content: '● '; color: #2e9b47; }
   .conn.offline::before { content: '● '; color: #c27c00; }
   .conn.unpaired::before { content: '● '; color: #a12020; }
-  .navigation { display: none; }
+  .navigation, .destination { display: none; }
   @media (max-width: 820px) {
     .brand { display: flex; align-items: center; min-height: var(--tap); }
     :global(body:has(.board-screen > .board-layout)) .navigation {
       display: grid; place-items: center; width: var(--tap); height: var(--app-head);
-      position: absolute; inset: 0 auto auto 0; z-index: 10;
+      position: absolute; inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left); z-index: 10;
       background: transparent; color: var(--text); padding: 0;
     }
     :global(body:has(.board-screen > .board-layout)) .top {
-      position: absolute; inset: var(--app-head) 0 auto; z-index: 30;
+      position: absolute; inset: calc(var(--app-head) + env(safe-area-inset-top)) env(safe-area-inset-right) auto env(safe-area-inset-left); z-index: 30;
       box-shadow: 0 6px 12px rgb(0 0 0 / 12%);
     }
+    :global(body:has(.board-screen > .board-layout)) .top.open {
+      height: auto; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem;
+      padding-block: 0.25rem 0.75rem; border-radius: 0 0 14px 14px;
+    }
+    .top.open .end { display: contents; }
+    .top.open .conn { grid-area: 1 / 2; margin: 0; }
+    .top.open .conn-text { position: static; clip: auto; }
+    .top.open .icon { grid-column: 1 / -1; justify-content: flex-start; gap: 0.8rem; text-decoration: none; color: var(--text); }
+    .top.open .destination { display: inline; }
     :global(body:has(.board-screen > .board-layout)) .top:not(.open) { visibility: hidden; }
     :global(body:has(.board-screen > .board-layout)) .top:not(.open) .conn {
       position: absolute; visibility: visible; pointer-events: none;

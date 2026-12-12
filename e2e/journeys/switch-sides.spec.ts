@@ -1,4 +1,34 @@
-import { board, coachIdle, coachPanel, engineGate, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, engineGate, expect, fenOf, play, square, test } from '../fixtures/app.ts';
+
+test.describe('Switch sides on a short phone', () => {
+  test.use({ viewport: { width: 375, height: 635 }, hasTouch: true, isMobile: true });
+
+  test('starting blind leaves an open variation, then the replies scroll without moving the board', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/review/1`);
+    await play(paired, 'd2d4');
+    const back = paired.getByRole('button', { name: 'Back to the game' });
+    await expect(back).toBeVisible();
+    await paired.getByLabel('Switch sides first').check();
+    await expect(back).toHaveCount(0);
+    await expect(paired.locator('.moves, .coach, .wc-bar')).toHaveCount(0);
+    await paired.getByRole('button', { name: 'Start the Review' }).tap();
+    const practice = board(paired, 'Switch sides board');
+    await expect(practice).toBeInViewport({ ratio: 1, timeout: 90_000 });
+    const position = await practice.boundingBox();
+    expect(position!.width).toBeGreaterThanOrEqual(340);
+    await square(paired, 'g8').tap();
+    await square(paired, 'f7').tap();
+    const retry = paired.getByRole('button', { name: 'Try again' });
+    await retry.scrollIntoViewIfNeeded();
+    expect(await paired.locator('.panel-body').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await practice.boundingBox()).toEqual(position);
+    await retry.tap();
+    await square(paired, 'f8').tap();
+    await square(paired, 'f7').tap();
+    await paired.getByRole('button', { name: 'Play on after Rxf7' }).tap();
+    await expect(paired.getByLabel('Your Why Question')).toHaveAttribute('placeholder', 'Why 11… Rxf7?');
+  });
+});
 
 for (const [width, height] of [[1280, 800], [390, 844]] as const) {
   test(`switch sides stays blind while rejoining a running Review at ${width}px`, async ({ paired, app }) => {

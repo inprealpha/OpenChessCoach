@@ -4,12 +4,9 @@
   import type { KeyMoment, ResponseBody } from '@chess-coach/shared/protocol';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
   import { api, ApiError } from '../lib/api.svelte.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import Board from './Board.svelte';
   import FlipButton from './FlipButton.svelte';
   import GradeBadge from './GradeBadge.svelte';
-  import SheetHandle from './SheetHandle.svelte';
-  import SheetStrip from './SheetStrip.svelte';
 
   let { gameId, moments, moves, onplay, onback }: {
     gameId: number;
@@ -48,11 +45,10 @@
     result = undefined;
     error = '';
     flipped = false;
-    sheet.full = false;
   }
 </script>
 
-<section class="screen board-screen" class:sheet-full={sheet.shown}>
+<section class="screen board-screen">
   <header class="frame-head">
     <h1>Switch sides</h1>
     <p class="head-line"><span class="visually-hidden">Moment </span>{index + 1} of {moments.length}</p>
@@ -64,7 +60,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <Board
           label="Switch sides board"
           fen={attempt?.fenAfter ?? reply.fenBefore}
@@ -77,8 +72,7 @@
       </div>
     </div>
     <div class="side panel">
-      <SheetHandle />
-      <div class="panel-body" {@attach sheet.gestures}>
+      <div class="panel-body">
         <p class="muted">After your move <strong>{moveLabel(moment.fenBefore, moment.san)}</strong></p>
         {#if result && attempt}
           <h2 role="status">{result.replies[0]?.uci === attempt.uci ? 'You found the Engine’s first choice.' : 'How does your reply compare?'}</h2>

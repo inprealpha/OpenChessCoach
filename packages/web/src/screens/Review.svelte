@@ -41,6 +41,7 @@
   import { reveal } from '../lib/reveal.ts';
   import { choiceOf, foldFromNextVisit, foldOpen, rememberChoice, renameFold } from '../lib/folds.ts';
   import { gradeMark } from '../lib/grades.ts';
+  import { askAbout } from '../lib/ask.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
@@ -151,7 +152,6 @@
 
   function start(): void {
     if (!game || run) return;
-    if (practiseFirst && variation.active) backToGame();
     rememberChoice(`review-first-${game.id}`, practiseFirst ? 'practice' : 'review');
     void follow(startReview(game.id, line.moves.length));
   }
@@ -528,7 +528,6 @@
     threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
-
 {#if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
@@ -542,6 +541,7 @@
     <button type="button" class="secondary" onclick={finishPractice}>Skip practice</button>
   </section>
 {:else}
+
 <section class="screen board-screen review" class:sheet-full={sheet.shown}>
   <header class="frame-head">
     <h1>Review</h1>
@@ -560,11 +560,11 @@
   {#if game}
     <div class="board-layout">
       <div class="board-col">
+        {#if preparingPractice}
+          <Board label="Review board" fen={game.startFen} {orientation} movable="none" refusal="Start the Review to practise your opponent’s reply." />
+        {:else}
         <div class="board-and-bar">
           <SheetStrip />
-          {#if preparingPractice}
-            <Board label="Review board" fen={game.startFen} {orientation} movable="none" refusal="Start the Review to practise your opponent’s reply." />
-          {:else}
           <div class="with-bar">
             <WinningChancesBar
               score={position?.score ?? null}
@@ -587,8 +587,8 @@
               />
             {/key}
           </div>
-          {/if}
         </div>
+        {/if}
         <!-- The game's graph steps aside while the Player tries a variation: its cursor is the game's,
              not the line on the board. -->
         {#if review && !narrow.on && !variation.active}
@@ -597,12 +597,15 @@
       </div>
       <div class="side panel">
         <SheetHandle />
-        {#if variation.active && !preparingPractice}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
+        {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
         <div class="panel-body" {@attach sheet.gestures}>
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card start">
-              <label class="practice"><input type="checkbox" bind:checked={practiseFirst} /> Switch sides first</label>
+              <label class="practice">
+                <input type="checkbox" bind:checked={practiseFirst} onchange={(e) => { if (e.currentTarget.checked && variation.active) backToGame(); }} />
+                Switch sides first
+              </label>
               <button type="button" onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
             </div>
           {:else if phase === 'running' && run?.interrupted}
@@ -757,9 +760,10 @@
         <CoachPanel
           thread={coach}
           bind:question={questionDraft}
+          closedPlaceholder="Select a move"
           onwhy={why}
-          placeholder={askedMove ? `Ask why about ${moveLabel(askedMove.fenBefore, askedMove.san)}` : 'Ask why about this move'}
-          closed={askedMove ? undefined : 'Select a move'}
+          placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
+          closed={askedMove ? undefined : narrow.on ? 'Choose a move' : 'Step to a move to ask why about it'}
         >
           {#snippet steps(part: 'back' | 'on')}
             <!-- Steps from the position on the board: an open key moment shows the one before its move. -->
@@ -785,10 +789,6 @@
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
-  .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
-  .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
-  div.practice { margin: 0.5rem 0; }
-  .practice button { flex-shrink: 0; }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }
@@ -828,6 +828,10 @@
   .card > p:first-child { margin-top: 0; }
   progress { width: 100%; }
   .panel-body > .card { margin-top: 0.6rem; }
+  .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+  .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
+  div.practice { margin: 0.5rem 0; }
+  .practice button { flex-shrink: 0; }
   @media (max-width: 820px) {
     .better .try { min-height: var(--tap); }
   }

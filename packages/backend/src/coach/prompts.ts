@@ -185,8 +185,11 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
 };
 
 export function userPrompt(brief: Brief): string {
+  const practice = brief.practiceCue
+    ? '\nTie practiceCue to one concrete consequence only if the Engine facts support it. Never infer intent or a lasting weakness.'
+    : '';
   const style = brief.job === 'why' || brief.job === 'review-moment'
-    ? '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
+    ? practice + '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
     : '';
   const move = brief.candidates.find((c) => c.withinReach);
   const cue = move

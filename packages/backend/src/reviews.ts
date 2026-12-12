@@ -2,7 +2,9 @@
 // Coach's overview of the whole game (unless Settings turn it off) and the Coach's explanation of
 // each key moment. A saved Review is reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { turnOf } from '@chess-coach/shared/chess';
+import { PRACTICE_TOPICS, topicAt } from '@chess-coach/shared/practice';
+import { practicePlan } from './practice.ts';
+import { INITIAL_FEN, turnOf } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 import { pickKeyMoments } from '@chess-coach/shared/key-moments';
@@ -213,6 +215,11 @@ async function makeReview(
     // A note the Player Profile already has is no note: the last key moment may still write one.
     note = reply.note && isNewNote(db, reply.note) ? reply.note : null;
   }
+  // One reminder at most. A saved Review is never rewritten as the plan changes.
+  const plan = counts && moments.length ? practicePlan(db) : null;
+  const reminder = plan && plan.cleanSince < 2 ? moments.find((m) =>
+    m.candidates.length > 1 && topicAt(graded[m.ply - 2]?.san ?? null, m.ply, game.startFen === INITIAL_FEN) === plan.topic,
+  ) : undefined;
   const out: KeyMoment[] = [];
   const started = clock.now().getTime();
   for (const [index, m] of moments.entries()) {
@@ -220,7 +227,7 @@ async function makeReview(
     // tempting moves and, with Think deeper on, the Engine's answers can take a while.
     delta('', index);
     // The moves many players would reach for at the moment (ADR 0011), from the game's own moves.
-    const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, ...maia, history: { startFen: game.startFen, moves: game.moves.slice(0, m.ply - 1) }, ...(signal ? { signal } : {}) });
+    const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, ...maia, practice: m === reminder, history: { startFen: game.startFen, moves: game.moves.slice(0, m.ply - 1) }, ...(signal ? { signal } : {}) });
     // What the opponent threatened before the move: the brief keeps it only when the Engine's best
     // reply to the move is that threat, so the Coach can say the move left it on.
     const threat = await engine.threat(m.fenBefore);
@@ -228,6 +235,7 @@ async function makeReview(
     const ask = await withTempting(
       {
         job: 'review-moment',
+        ...(plan && m === reminder ? { practiceCue: PRACTICE_TOPICS[plan.topic].cue } : {}),
         fen: m.fenBefore,
         recentMoves: graded.slice(0, m.ply - 1).map((g) => g.san),
         playerSide: game.playerSide,

@@ -3,7 +3,7 @@
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
-import type { Analysis } from './engine.ts';
+import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { Threat } from './threat.ts';
 
@@ -131,6 +131,14 @@ export interface Review {
   moments: KeyMoment[];
   /** Graded moves for the whole game, so rereading needs no Engine run. */
   moves: GradedMove[];
+}
+
+/** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
+export interface CheckedReply {
+  uci: string;
+  san: string;
+  score: Score;
+  grade: MoveGrade;
 }
 
 /**
@@ -338,6 +346,11 @@ export interface RequestMap {
   'review.start': { req: { gameId: number }; res: Review };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
+  'review.reply': {
+    req: { gameId: number; ply: number; uci: string };
+    /** Engine's best first, then a comparison, then the attempt if different from both. */
+    res: { replies: CheckedReply[]; maiaFirst: string | null };
+  };
 
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };

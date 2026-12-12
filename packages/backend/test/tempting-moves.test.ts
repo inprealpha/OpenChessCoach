@@ -255,16 +255,6 @@ describe('choosing where the tempting moves come from', () => {
     return d;
   }
 
-  it('never asks Opus for a Board comparison, even if local inference breaks', async () => {
-    const opus = side('opus', ['d2d4']);
-    const maia = side('maia', new Error('model failed'));
-    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
-    expect(await service.localPolicy(req)).toBeUndefined();
-    expect(await service.localPolicy(req)).toBeUndefined();
-    expect(maia.calls).toBe(1);
-    expect(opus.calls).toBe(0);
-  });
-
   it('asks Opus until the model is downloaded, then Maia-3, with no restart', async () => {
     const { asset, data } = fakeAsset();
     const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data).fetch, retryDelaysMs: [] });
@@ -288,6 +278,16 @@ describe('choosing where the tempting moves come from', () => {
     expect(await service.suggest(req)).toMatchObject({ moves: ['d2d4'], source: 'opus' });
     expect(maia.calls).toBe(1);
     expect(service.status()).toMatchObject({ source: 'opus', model: 'failed', detail: expect.stringContaining('the runtime crashed') });
+  });
+
+  it('never asks Opus for a Board comparison, even if local inference breaks', async () => {
+    const opus = side('opus', ['d2d4']);
+    const maia = side('maia', new Error('model failed'));
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
+    expect(await service.localPolicy(req)).toBeUndefined();
+    expect(await service.localPolicy(req)).toBeUndefined();
+    expect(maia.calls).toBe(1);
+    expect(opus.calls).toBe(0);
   });
 
   it('falls back to Opus when the model file fails to load', async () => {

@@ -847,6 +847,14 @@ test('on a phone, scrolling a moment and asking the Coach leave the board playab
     expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
     await paired.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(panel).toBeVisible();
+    // A folded conversation must still leave a full target clear of the tabs.
+    await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    const available = await panel.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const tabs = el.querySelector('[role="tablist"]')!.getBoundingClientRect();
+      return box.bottom - Math.max(box.top, tabs.bottom);
+    });
+    expect(available).toBeGreaterThanOrEqual(44);
   }
 
   const wide = (await board.boundingBox())!.width;

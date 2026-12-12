@@ -248,6 +248,11 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
   .board-screen .side.panel > .coach { margin-inline: 0; box-shadow: none; border-radius: 0; }
   .board-screen .side.panel:has(> .coach.reading) > .panel-body { display: none; }
   .board-screen .side.panel > .panel-body:has(> .tabs) { gap: 0.35rem; }
+  /* A Coach reply or Earlier can leave less than one tap target below sticky tabs. */
+  .review .panel-body { container-type: size; }
+  @container (height < 7rem) {
+    .review .panel-body > .tabs { position: static; }
+  }
   .thumb-row:has(form) > .step { border-radius: 50%; background: var(--bg); padding-inline: 0; }
   .thumb-row input { width: 0; }
 }

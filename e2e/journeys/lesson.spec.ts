@@ -895,13 +895,12 @@ test('Back to a Lesson the Player had started reopens its intro at the top, not 
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();
   await expect(paired.getByText(/^Decision 1 of/)).toBeVisible();
   // Scrolled down the first decision, then off to the Lessons.
-  const y = await paired.evaluate(async () => {
-    scrollTo(0, document.documentElement.scrollHeight);
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-    return scrollY;
+  const y = await paired.locator('.panel-body').evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
   });
-  expect(y).toBeGreaterThan(200);
+  expect(y).toBeGreaterThan(0);
+  expect(await paired.evaluate(() => scrollY)).toBe(0);
   await paired.evaluate(() => (location.hash = '#/lessons'));
   await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
   await paired.goBack();

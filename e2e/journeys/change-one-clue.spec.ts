@@ -45,12 +45,15 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await coachIdle(page);
     const [call] = await app.rows<{ brief: string }>('coach_calls');
     expect(JSON.parse(call!.brief)).toMatchObject({ job: 'why', fen: danger.fen, playerSide: 'black', move: { uci: 'g8f6' } });
+    if (viewport.width === 390) await button('Done').click();
     await button('Try g6 instead').click();
     await button('Back to replay').click();
-    await expect(coachPanel(page).locator('.log > .from-coach')).toContainText('Nf6 is graded Blunder');
+    const reply = coachPanel(page).locator('.from-coach');
+    if (viewport.width === 390) await coachPanel(page).getByText(/^Earlier/).click();
+    await expect(reply).toContainText('Nf6 is graded Blunder');
     await button('Next move').click();
     await expect(square(page, 'f6')).toHaveAccessibleName(/black knight/);
-    await expect(coachPanel(page).locator('.log > .from-coach')).toContainText('Nf6 is graded Blunder');
+    await expect(reply).toContainText('Nf6 is graded Blunder');
     await button('Qxf7#').click();
     await expect(coachPanel(page).locator('.log > .entry')).toHaveCount(0);
     await button(first === safe.fen ? /^Board A/ : /^Board B/).click();

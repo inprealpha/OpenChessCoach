@@ -13,8 +13,8 @@ in the top right of every screen.
 - Welcome screen ("Welcome to your chess Coach"): on a desktop with no phone paired, first the
   phone (`phone.md`), then ("Step 2 of 2") level, optional site username, Goals. Each level names
   the online band it stands for ("Online: rated under 1400.", "1400 to 1799", "1800 and above").
-  "Where to begin" names the first Lesson for the level picked ("At your level, the first Lesson
-  is Attack and defence." for a beginner, "Candidate moves and thinking ahead" for casual or club),
+  "Suggested Lesson" names the first Lesson for the level picked ("Attack and defence"
+  for a beginner, "Candidate moves and thinking ahead" for casual or club),
   from `suggestNext` in `packages/shared/src/content/course.ts`, which goes by the Player's band: a
   linked rating's band wins over the level picked.
 - `Start with the Lessons` (opens the Lessons, `#/lessons`, at their top) or `Skip to the main menu`.
@@ -33,7 +33,7 @@ in the top right of every screen.
   the desktop can't be called back. Other refusals show beside Save, such as "Not saved: your
   desktop can’t be reached right now. Save again once it’s back."; the desktop saves nothing
   from a connection that has closed, so a save the app gave up on never lands later.
-- Profile: the form's checkbox `Pitch each Review at the game’s rating`, next to `Level` and off by
+- Profile: the form's checkbox `Use your rating from each game`, next to `Level` and off by
   default (#33). With it on, the Profile reads "(Reviews follow the game’s rating when it has
   one)" beside the level, and a game whose record gives the reviewed side a rating (games from
   Lichess and chess.com) has its Review and Why Questions pitched at that rating's band, with
@@ -53,8 +53,8 @@ in the top right of every screen.
   <Reviews | Why Questions | Lessons | Hints | Live Coaching>`, with options `Fastest, latest Haiku`,
   `Balanced, latest Sonnet` and `Strongest, latest Opus` (values `haiku`, `sonnet`, `opus`). A
   Review's overview has no select of its own: it runs on the model for Reviews in every preset.
-- Settings → the region `Reviews`: the checkbox `Open each Review with the Coach’s overview of the
-  whole game`, on by default (see `review.md`).
+- Settings → the region `Reviews`: the checkbox `Start each Review with a game summary`, on by
+  default (see `review.md`).
 
 ## Drive
 

@@ -1,27 +1,19 @@
 <script lang="ts">
   // Learn: the Lessons and the Puzzles that practise them, one choice on the main menu, with the
   // Player's next Lesson a click away.
-  import { suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
-  import { TRACKS } from '@chess-coach/shared/content/lessons';
+  import { suggestNext } from '@chess-coach/shared/content/course';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { clueDue } from '../lib/clue-practice.ts';
 
-  /** The tracks as the Lessons screen names them: "Themes, Endgames, Openings and How to think during a game". */
-  const trackNames = TRACKS.map((t) => TRACK_NAMES[t].name);
-  const tracks = `${trackNames.slice(0, -1).join(', ')} and ${trackNames.at(-1)}`;
   const entries = [
-    {
-      href: '#/lessons',
-      title: 'Lessons',
-      text: `From your first moves to the end of intermediate level, in four tracks: ${tracks}. Choose moves and the Coach explains each choice.`,
-    },
-    { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
+    { href: '#/lessons', title: 'Lessons', text: 'The Coach explains your moves.' },
+    { href: '#/puzzles', title: 'Puzzles', text: 'Find the best move.' },
     {
       href: '#/change-one-clue',
       title: 'Change one clue',
-      text: clueDue() ? 'Time to try a new pair. Can you spot when the same move works?' : 'Two boards, one move. Decide when it works, then replay the difference.',
+      text: clueDue() ? 'Time to try a new pair.' : 'Which board is the move safe on?',
     },
   ];
 

@@ -137,15 +137,14 @@
         </label>
         <label class="check">
           <input type="checkbox" bind:checked={levelFromGames} aria-describedby="profile-game-level" />
-          Pitch each Review at the game’s rating
+          Use your rating from each game
         </label>
         <p class="muted small" id="profile-game-level">
-          Lichess and chess.com games record the players’ ratings. With this on, new Reviews of those games, and your Why Questions about them,
-          follow the game’s rating instead of your level.
+          Applies to new Reviews and Why Questions when available.
         </p>
         <fieldset class="account">
           <legend>Your online account</legend>
-          <p class="muted small">The app reads your rating so “players at your level” uses a real number, and fills in your username when you import your games.</p>
+          <p class="muted small">Link your rating and fill in your username automatically on import.</p>
           <div class="row">
             <label>
               Site
@@ -202,10 +201,19 @@
     </section>
 
     <section class="card" aria-label="Strengths and weaknesses">
-      <h2>Strengths</h2>
-      {#if p.strengths.length}<ul>{#each p.strengths as s (s)}<li>{s}</li>{/each}</ul>{:else}<p class="muted">Play and review a few games to see your strengths.</p>{/if}
-      <h2>Weaknesses</h2>
-      {#if p.weaknesses.length}<ul>{#each p.weaknesses as s (s)}<li>{s}</li>{/each}</ul>{:else}<p class="muted">Play and review a few games to see what to work on.</p>{/if}
+      {#if !p.strengths.length && !p.weaknesses.length}
+        <h2>Strengths and weaknesses</h2>
+        <p class="muted">Review a few games to see your patterns.</p>
+      {:else}
+        {#if p.strengths.length}
+          <h2>Strengths</h2>
+          <ul>{#each p.strengths as s (s)}<li>{s}</li>{/each}</ul>
+        {/if}
+        {#if p.weaknesses.length}
+          <h2>Weaknesses</h2>
+          <ul>{#each p.weaknesses as s (s)}<li>{s}</li>{/each}</ul>
+        {/if}
+      {/if}
     </section>
 
     <section class="card" aria-label="Lesson progress">
@@ -262,7 +270,6 @@
 
     <section class="card" aria-label="Coach notes">
       <h2>Coach notes</h2>
-      <p class="muted small">Short notes the Coach added when it noticed something new. Delete any that are wrong.</p>
       {#if p.notes.length}
         <ul class="notes">
           {#each p.notes as n (n.id)}

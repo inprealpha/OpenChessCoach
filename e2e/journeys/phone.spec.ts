@@ -66,7 +66,7 @@ test.describe('a fresh install', () => {
 
     // The phone starts at the Player's questions: it never asks for a phone.
     const phone = await phoneScans(browser, app);
-    await expect(phone.getByText('Tell the Coach a little about yourself.')).toBeVisible();
+    await expect(phone.getByRole('group', { name: 'Your level' })).toBeVisible();
     await expect(phone.getByRole('region', { name: 'Play on your phone' })).toHaveCount(0);
     await expect(phone.getByText('Step 2 of 2')).toHaveCount(0);
 

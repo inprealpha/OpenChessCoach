@@ -283,6 +283,21 @@ test('Settings offer the source code, as the AGPL of the Maia-3 model asks (ADR 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test('each Learn choice fits its title and a single line of help', async ({ paired }) => {
+    await choice(paired, 'Learn').getByRole('link').click();
+    const learn = paired.getByRole('navigation', { name: 'Learn' });
+    await expect(learn.getByRole('heading')).toHaveText(['Lessons', 'Puzzles', 'Change one clue']);
+    for (const link of await learn.getByRole('link').all()) {
+      await expect(link).toBeInViewport();
+      const lines = await link.locator('span').evaluate((text) => {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return range.getClientRects().length;
+      });
+      expect(lines).toBe(1);
+    }
+  });
+
   test('the icons and the three choices fit without scrolling sideways', async ({ paired }) => {
     const banner = paired.getByRole('banner');
     await expect(banner.getByRole('link', { name: 'Settings' })).toBeInViewport();
@@ -329,7 +344,7 @@ test('Back returns to the place the Player left a screen at, even when they left
 
 test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coach backends and updates presets and Think deeper notice', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/settings`);
-  const backendCard = paired.getByRole('group', { name: 'Coach backend' });
+  const backendCard = paired.getByRole('group', { name: 'Coach provider' });
   await expect(backendCard).toBeVisible();
   await expect(backendCard.getByRole('radio', { name: /^Claude/ })).toBeChecked();
 
@@ -340,13 +355,13 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coa
   await expect(qualityCard).toContainText('Codex default');
   await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
   await expect(qualityCard.getByRole('radio', { name: /^Thrifty/ })).toHaveCount(0);
-  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('Codex does not support Think deeper Engine questions yet');
+  await expect(paired.getByTestId('think-deeper-unsupported')).toHaveText('Codex doesn’t support Think deeper.');
 
   // Switch to OpenCode: presets update to OpenCode default/free Zen copy and Think deeper shows unsupported notice.
   await backendCard.getByRole('radio', { name: /^OpenCode/ }).check();
   await expect(qualityCard).toContainText('OpenCode default');
   await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
-  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('OpenCode does not support Think deeper Engine questions yet');
+  await expect(paired.getByTestId('think-deeper-unsupported')).toHaveText('OpenCode doesn’t support Think deeper.');
 
   // Switch to Pi: Pi supports Think deeper, so the unsupported notice disappears and Pi default shows.
   await backendCard.getByRole('radio', { name: /^Pi/ }).check();
@@ -359,5 +374,5 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coa
   const providerRow = rows.find((r) => r.key === 'coachProvider');
   expect(JSON.parse(providerRow?.value ?? 'null')).toBe('pi');
   await paired.reload();
-  await expect(paired.getByRole('group', { name: 'Coach backend' }).getByRole('radio', { name: /^Pi/ })).toBeChecked();
+  await expect(backendCard.getByRole('radio', { name: /^Pi/ })).toBeChecked();
 });

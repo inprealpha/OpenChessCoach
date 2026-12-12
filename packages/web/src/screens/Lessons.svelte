@@ -3,7 +3,7 @@
   // the course order, with each Lesson's progress from the Player Profile. Nothing is locked: the
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
+  import { LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '@chess-coach/shared/content/course';
   import { bandFor, BANDS, COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
@@ -42,18 +42,6 @@
     return [...opening, ...(started ? [] : [`${l.decisions} decisions`])].join(' · ');
   }
 
-  /** One line on why this Lesson comes next. */
-  function because(s: Suggestion): string {
-    const { lesson: l } = s;
-    if (s.why === 'unfinished') {
-      const p = progress.list.find((x) => x.lessonId === l.id);
-      return `You started this Lesson and have made ${decisionsMade(p?.step ?? 0, l.decisions)} of its ${l.decisions} decisions.`;
-    }
-    if (s.why === 'first') return band !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
-    if (s.why === 'ready') return 'You have done the Lessons it builds on.';
-    return 'It comes next in the order of the Lessons.';
-  }
-
   /** Brings a track's heading into view and gives it the focus, so the keyboard carries on from there. */
   function jump(track: Track): void {
     const heading = document.getElementById(`track-${track}`);
@@ -70,10 +58,6 @@
 
 <section class="screen">
   <h1>Lessons</h1>
-  <p class="muted intro">
-    From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the Coach
-    explains it.
-  </p>
 
   <div class="top">
     <section class="card next" aria-labelledby="next-heading">
@@ -83,13 +67,18 @@
         <h3>{s.name}</h3>
         <p class="muted small">{TRACK_NAMES[s.track].name} · {LEVEL_NAMES[s.level]}{s.kind === 'opening' ? ` · ${about(s)}` : ''}</p>
         {#if s.goal}<p>{s.goal}</p>{/if}
-        <p class="why">{because(suggestion)}</p>
-        {#if ratedBeginner && s.level === 'beginner' && suggestion.why !== 'unfinished'}
+        {#if suggestion.why === 'unfinished'}
+          <p><strong>{status(s)}</strong></p>
+        {:else if ratedBeginner && s.level === 'beginner'}
           <p class="small">Your rating on {ratedOn} is {BANDS.beginner.label}, so the beginner Lessons come first.</p>
+        {:else if suggestion.why === 'first' && band !== 'beginner' && s.level !== 'beginner'}
+          <p class="small">Beginner Lessons are optional at your level.</p>
+        {:else if suggestion.why === 'ready'}
+          <p class="small">You’ve finished the Lessons this builds on.</p>
         {/if}
-        <a class="button" href={`#/lesson/${s.id}`}>{suggestion.why === 'unfinished' ? 'Resume' : 'Start'} {s.name}</a>
+        <a class="button" href={`#/lesson/${s.id}`}>{suggestion.why === 'unfinished' ? 'Resume' : 'Start'} <span class="visually-hidden">{s.name}</span></a>
       {:else}
-        <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
+        <p>All Lessons complete. Try <a href="#/puzzles">Puzzles</a>.</p>
       {/if}
     </section>
 
@@ -136,7 +125,6 @@
 </section>
 
 <style>
-  .intro { max-width: 46rem; margin-top: -0.5rem; }
   .small { font-size: 0.85rem; }
   h2 { font-size: 1.15rem; margin: 0 0 0.3rem; }
   h3 { font-size: 1rem; margin: 0.9rem 0 0.5rem; }
@@ -148,7 +136,6 @@
   .next h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0; }
   .next h3 { font-size: 1.25rem; margin: 0; }
   .next p { margin: 0; }
-  .next .why { font-weight: 600; }
   .button {
     display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px; margin-top: 0.4rem;
     padding: 0.6rem 1.1rem; text-decoration: none; font-weight: 600; text-align: center;

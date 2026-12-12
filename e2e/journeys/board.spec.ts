@@ -1172,7 +1172,7 @@ test('Think deeper is on by default (#32): the Coach asks the Engine while it an
   const box = deeper.getByRole('checkbox', { name: 'Let the Coach check its explanations with the Engine' });
   await expect(box).toBeChecked();
   // The cost is said, and how to avoid it.
-  await expect(deeper).toContainText('use a little more of your Claude limits. Turn it off for quicker answers.');
+  await expect(deeper).toContainText('Turn this off for faster answers and lower Claude usage.');
 
   await paired.goto(`${app.url}/#/board`);
   for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);

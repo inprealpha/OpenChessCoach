@@ -390,7 +390,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
   await expect(suggested).toContainText(`${TRACK_NAMES[first.track].name} · ${LEVEL_NAMES[first.level]}`);
   await expect(suggested).toContainText(first.goal);
-  await expect(suggested).toContainText('Start here.');
+  await expect(suggested).toContainText('Beginner Lessons are optional at your level.');
   await expect(suggested).not.toContainText('so the beginner Lessons come first');
   await expect(suggested.getByRole('link', { name: `Start ${first.name}` })).toHaveAttribute('href', `#/lesson/${first.id}`);
 
@@ -425,7 +425,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   saveProgress(app, first.id, steps.length - 1, false);
   await paired.goto(`${app.url}/#/lessons`);
   // The catalogue counts decisions from the index, as the Lesson cards do.
-  await expect(suggested).toContainText(`You started this Lesson and have made ${steps.length - 1} of its ${first.decisions} decisions.`);
+  await expect(suggested).toContainText(`${steps.length - 1} of ${first.decisions} decisions`);
   await suggested.getByRole('link', { name: `Resume ${first.name}` }).click();
   await paired.getByRole('button', { name: 'Resume the Lesson' }).click();
   await play(paired, steps[steps.length - 1]!.node.main, `${first.name} Lesson board`);
@@ -447,7 +447,8 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: then.name })).toBeVisible();
   const why = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.why;
   expect(why === 'ready' || why === 'next').toBe(true);
-  await expect(suggested).toContainText(why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
+  if (why === 'ready') await expect(suggested).toContainText('You’ve finished the Lessons this builds on.');
+  await expect(suggested.getByRole('link', { name: `Start ${then.name}` })).toHaveAttribute('href', `#/lesson/${then.id}`);
   await expect(paired.getByRole('link', { name: `${first.name}: Complete` })).toBeVisible();
   await expect(jumps.filter({ hasText: TRACK_NAMES[first.track].name })).toContainText(`1 of ${index.filter((l) => l.track === first.track).length} complete`);
 });
@@ -455,7 +456,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
 test('once every Lesson is complete, the catalogue says so', async ({ paired, app }) => {
   for (const l of index) saveProgress(app, l.id, l.decisions, true);
   await paired.goto(`${app.url}/#/lessons`);
-  await expect(paired.getByRole('region', { name: 'Your next Lesson' })).toContainText('You have done every Lesson.');
+  await expect(paired.getByRole('region', { name: 'Your next Lesson' })).toContainText('All Lessons complete.');
   await expect(paired.getByRole('link', { name: `${index[0]!.name}: Complete` })).toBeVisible();
 });
 
@@ -950,8 +951,8 @@ test('a casual Player whose linked rating is under 1400 is suggested the beginne
   await paired.reload();
   const suggested = paired.getByRole('region', { name: 'Your next Lesson' });
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
-  await expect(suggested).toContainText('Start here.');
-  await expect(suggested).not.toContainText('skip the beginner Lessons');
+  await expect(suggested.getByRole('link', { name: `Start ${first.name}` })).toBeVisible();
+  await expect(suggested).not.toContainText('Beginner Lessons are optional');
   // It says why, as the Player Profile still says Casual.
   await expect(suggested).toContainText(`Your rating on Lichess is ${BANDS.beginner.label}, so the beginner Lessons come first.`);
 });

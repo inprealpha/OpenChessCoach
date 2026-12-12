@@ -359,6 +359,24 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   expect(JSON.parse((await whyCalls()).at(-1)!.brief)).toMatchObject({ question: questions[0], move: { san: 'Bg5' } });
 });
 
+test('opening Review questions on a short phone reveals a tappable choice below the tabs', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const prompt = paired.getByText('Ask about this move', { exact: true });
+  await expect(prompt).toBeVisible({ timeout: 90_000 });
+  await prompt.click();
+  const first = paired.getByRole('button', { name: 'Did I attack too soon?' });
+  await expect.poll(() => first.evaluate((button) => {
+    const r = button.getBoundingClientRect();
+    return [r.top + 2, r.bottom - 2].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === button);
+  })).toBe(true);
+  await first.click();
+  await coachIdle(paired);
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Did I attack too soon?');
+  await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport({ ratio: 1 });
+});
+
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   await paired.getByRole('link', { name: /^Review: ikatsca/ }).click();

@@ -366,6 +366,15 @@
     'I rushed. What did I miss?',
   ];
 
+  function revealQuestions(list: HTMLDetailsElement): void {
+    const body = list.closest<HTMLElement>('.panel-body');
+    const first = list.querySelector('button');
+    if (!list.open || !body || !first) return;
+    reveal(body, list, 'nearest');
+    // If the panel can't fit both the heading and a choice, start at the first choice.
+    reveal(body, first, 'start');
+  }
+
   // A linked account can identify another player's game, or a Review following the other side.
   const reviewingOwnSide = $derived.by(() => {
     if (!game || game.source === 'sample' || !profile.profile) return false;
@@ -625,7 +634,7 @@
                             </p>
                           {/if}
                           {#if reviewingOwnSide && openMoment?.ply === m.ply && !variation.active}
-                            <details class="reflection" ontoggle={(e) => { if (e.currentTarget.open) sheet.pullUp(); }}>
+                            <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
                               <summary>Ask about this move</summary>
                               {#each reflections as question (question)}
                                 <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}

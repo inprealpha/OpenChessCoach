@@ -14,6 +14,7 @@
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
+  import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, KeyMoment, OverviewMove, Review } from '@chess-coach/shared/protocol';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -359,6 +360,32 @@
     if (at !== null) void tick().then(() => revealMoment(at));
   }
 
+  const reflections = [
+    'Did I attack too soon?',
+    'How could I spot their reply?',
+    'I rushed. What did I miss?',
+  ];
+
+  async function revealQuestions(list: HTMLDetailsElement): Promise<void> {
+    const body = list.closest<HTMLElement>('.panel-body');
+    const first = list.querySelector('button');
+    if (!list.open || !body || !first) return;
+    // Keep a collapsible panel open when leaving the Ask box restores the board.
+    body.parentElement?.querySelector<HTMLButtonElement>('.sheet-handle[aria-expanded="false"]')?.click();
+    await tick();
+    reveal(body, list, 'nearest');
+    // If the panel can't fit both the heading and a choice, start at the first choice.
+    reveal(body, first, 'start');
+  }
+
+  // A linked account can identify another player's game, or a Review following the other side.
+  const reviewingOwnSide = $derived.by(() => {
+    if (!game || game.source === 'sample' || !profile.profile) return false;
+    const account = profile.profile.ratingSource;
+    if (!account || game.source !== account.site) return true;
+    return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
+  });
+
   async function why(question: string): Promise<void> {
     if (variation.active && game) {
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
@@ -609,6 +636,15 @@
                               instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
                             </p>
                           {/if}
+                          {#if reviewingOwnSide && openMoment?.ply === m.ply && !variation.active}
+                            <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
+                              <summary>Ask about this move</summary>
+                              {#each reflections as question (question)}
+                                <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}
+                                  onclick={() => why(question)}>{question}</button>
+                              {/each}
+                            </details>
+                          {/if}
                           <p class="explanation">{m.explanation}</p>
                           {#if m.betterOptions.length}
                             {@const [best, ...others] = m.betterOptions}
@@ -729,6 +765,9 @@
   .small { font-size: 0.85rem; margin: 0.3rem 0; }
   .eval { font-size: 0.8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
   .explanation { margin: 0 0 0.45rem; }
+  .reflection { margin-bottom: 0.45rem; }
+  .reflection summary { cursor: pointer; color: var(--accent); font-weight: 600; line-height: var(--tap); }
+  .reflection button { display: block; width: 100%; text-align: left; margin: 0.35rem 0; }
   /* Better: the best move as a button that tries it on the board, the others one tap away. */
   .better { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin-bottom: 0; }
   .better .try { padding: 0.15rem 0.6rem; min-height: 2rem; font-weight: 600; border-color: var(--accent); border-radius: 6px; font-variant-numeric: tabular-nums; }

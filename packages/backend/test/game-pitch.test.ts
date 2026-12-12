@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
+import { SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
 import { gameRatings, ownersGame, pgnHeaders, poolOf } from '../src/game-pitch.ts';
 import { updateProfile } from '../src/profile.ts';
 import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
@@ -107,6 +108,28 @@ describe('a Review pitched at the game’s rating', () => {
     for (const b of briefs(app, 'review-moment')) expect(b).toMatchObject({ level: 'beginner', rating: 1320 });
     expect(requests.length).toBeGreaterThan(0);
     for (const r of requests) expect(r).toMatchObject({ rating: 1320, opponentRating: 1410 });
+  });
+
+  it.each([[600, 'beginner'], [2600, 'club']] as const)('keeps Review questions plain but pitches the chess at %i', async (rating, level) => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    await c.request('profile.update', { levelFromGames: true });
+    const pgn = lichessPgn('them', 'me', '1500', String(rating));
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
+    const review = await c.request('review.start', { gameId: game.id });
+    const move = review.moves[5]!;
+    const question = 'How could I spot their reply?';
+    await c.request('coach.ask', {
+      job: 'why', gameId: game.id, playerSide: 'black', question,
+      fen: move.fenBefore, moveUci: move.uci, recentMoves: review.moves.slice(0, 5).map((m) => m.san),
+    });
+    const [why] = briefs(app, 'why');
+    expect(why).toMatchObject({ level, rating, question, move: { san: 'Nf6' } });
+    expect(why?.replies?.[0]?.san).toBe('Qxf7#');
+    expect(SYSTEM_PROMPT).toContain('everyday words at every level');
+    expect(userPrompt(why!)).toContain('Answer the question directly');
+    expect(userPrompt(why!)).toContain('Aim for 30 words unless asked for detail');
+    expect(userPrompt(briefs(app, 'review-moment')[0]!)).toContain('Aim for 30 words unless asked for detail');
   });
 
   it("pitches a Why Question about the game as its Review, and no other", async () => {

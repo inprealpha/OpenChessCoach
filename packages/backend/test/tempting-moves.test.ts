@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import { afterEach, describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playSan, playUci } from '@chess-coach/shared/chess';
+import { cluePairs } from '@chess-coach/shared/content/change-one-clue';
 import { BRIEF_BUDGET, briefSize, buildBrief, type Brief, type BriefCandidate } from '@chess-coach/shared/coach/brief';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { userPrompt } from '../src/coach/prompts.ts';
@@ -68,6 +69,18 @@ describe("Maia-3's input and output", () => {
 // Python. It runs when the model file is on this desktop: MAIA_MODEL, or the app's downloaded copy.
 const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
 describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model', () => {
+  it('suggests the knight move on both sides of each Change one clue pair at 800 blitz', async () => {
+    const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 1);
+    try {
+      for (const { setup, knight } of Object.values(cluePairs).flat()) {
+        const result = await maia.suggest({ startFen: INITIAL_FEN, moves: setup, rating: 800, opponentRating: 800 });
+        expect(result.moves).toContain(knight);
+      }
+    } finally {
+      await maia.close();
+    }
+  });
+
   it('gives the same top three, in the same order, as Python in all 408 positions', async () => {
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/maia3-parity.json', import.meta.url), 'utf8')) as {
       positions: { id: string; moves: string; rating: number; opponentRating: number; top3: string }[];

@@ -230,6 +230,7 @@
       position: absolute; inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left); z-index: 10;
       background: transparent; color: var(--text); padding: 0;
     }
+    :global(body:has(.review > .board-layout)) .navigation { color: white; }
     :global(body:has(.board-screen > .board-layout)) .top {
       position: absolute; inset: calc(var(--app-head) + env(safe-area-inset-top)) env(safe-area-inset-right) auto env(safe-area-inset-left); z-index: 30;
       box-shadow: 0 6px 12px rgb(0 0 0 / 12%);

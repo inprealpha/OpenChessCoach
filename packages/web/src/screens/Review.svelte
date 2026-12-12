@@ -181,6 +181,15 @@
     void tick().then(() => revealMoment(m.ply));
   }
 
+  // A moment is a teaching position. The steps beside Ask still move one ply at a time.
+  const momentIndex = $derived(review?.moments.findIndex((m) => m.ply === openMoment?.ply) ?? -1);
+  function stepMoment(direction: number): void {
+    const target = review?.moments[momentIndex + direction];
+    if (!target) return;
+    pickTab('moments');
+    jump(target);
+  }
+
   /** A key moment's better move, played on the board as a variation from the position before it. */
   function tryBetter(m: KeyMoment, uci: string): void {
     if (!(momentOpen && open === m.ply) || variation.active) {
@@ -497,6 +506,17 @@
           <strong>Game details</strong>
           <p>{summaryOf(game)}</p>
         </div>
+        {#if review && review.moments.length > 1 && !variation.active && tab === 'moments'}
+          <div class="pager" role="group" aria-label="Key moment navigation">
+            <button type="button" aria-label="Previous key moment" disabled={momentIndex <= 0} onclick={() => stepMoment(-1)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <span aria-live="polite">{momentIndex < 0 ? 'Start' : `${momentIndex + 1} / ${review.moments.length}`}</span>
+            <button type="button" aria-label="Next key moment" disabled={momentIndex === review.moments.length - 1} onclick={() => stepMoment(1)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        {/if}
       {:else}
         <p class="head-line" data-testid="review-summary" title={summaryOf(game)}>{summaryOf(game)}</p>
       {/if}
@@ -590,7 +610,13 @@
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
                     {@const isOpen = expanded === m.ply}
-                    <li class="moment" class:active={selected === m.ply} class:expanded={isOpen} data-ply={m.ply}>
+                    {@const [best, ...others] = m.betterOptions}
+                    {@const score = (o: KeyMoment['betterOptions'][number]) => {
+                      const c = chances?.options.get(o.uci);
+                      return c ? `${c.short}${evals ? ` (${c.evaluation})` : ''}` : `(${o.score})`;
+                    }}
+                    {@const option = (o: KeyMoment['betterOptions'][number]) => `${o.san} ${score(o)}`}
+                    <li class="moment" class:compare={narrow.on && isOpen && best && !variation.active} class:active={selected === m.ply} class:expanded={isOpen} data-ply={m.ply}>
                       <button type="button" class="row" onclick={() => jump(m)} aria-pressed={momentOpen && open === m.ply} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
                         <strong class="san">{label}</strong>
                         <GradeBadge grade={m.grade} />
@@ -604,6 +630,15 @@
                         <p class="visually-hidden" data-testid="chances-after">After {label}: {chances.after.text}</p>
                       {/if}
                       {#if isOpen}
+                        {#if narrow.on && best && !variation.active}
+                          <button class="alternative" type="button" onclick={() => tryBetter(m, best.uci)}
+                            aria-label={`Try ${option(best)}`}>
+                            <strong>Try {best.san}
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7" /></svg>
+                            </strong>
+                            <span>Best move · {score(best)}</span>
+                          </button>
+                        {/if}
                         <div class="detail">
                           {#if tried?.ply === m.ply}
                             {@const t = variation.line.moves[0]}
@@ -618,15 +653,12 @@
                           {/if}
                           <p class="explanation">{m.explanation}</p>
                           {#if m.betterOptions.length}
-                            {@const [best, ...others] = m.betterOptions}
-                            {@const option = (o: (typeof m.betterOptions)[number]) => {
-                              const c = chances?.options.get(o.uci);
-                              return c ? `${o.san} ${c.short}${evals ? ` (${c.evaluation})` : ''}` : `${o.san} (${o.score})`;
-                            }}
                             <div class="better small">
-                              <span class="muted">Better</span>
-                              <!-- The fix, on the board: a variation from the position before the move. -->
-                              <button type="button" class="secondary try" onclick={() => tryBetter(m, best!.uci)} >Try {option(best!)}</button>
+                              {#if !narrow.on || variation.active}
+                                <span class="muted">Better</span>
+                                <!-- The fix, on the board: a variation from the position before the move. -->
+                                <button type="button" class="secondary try" onclick={() => tryBetter(m, best!.uci)} >Try {option(best!)}</button>
+                              {/if}
                               {#if others.length}
                                 <details class="more">
                                   <summary>More moves</summary>
@@ -771,7 +803,33 @@
   progress { width: 100%; }
   .panel-body > .card { margin-top: 0.6rem; }
   @media (max-width: 820px) {
+    .review.board-screen:has(> .board-layout) .frame-head { background: #103f35; color: white; }
+    .review .frame-head .game-info { color: #f4eedc; }
+    .frame-head:has(.pager) .game-info { flex: 0 0 var(--tap); justify-content: center; }
+    .frame-head:has(.pager) .game-info span:first-child { display: none; }
+    .pager { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
+    .pager span { color: #ffe5b8; white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .pager button { background: none; padding: 0; width: var(--tap); height: var(--tap); flex: none; color: white; }
+    .pager svg, .alternative svg { width: 1.15rem; height: 1.15rem; stroke: currentColor; fill: none; stroke-width: 2; vertical-align: middle; }
     .moment.expanded { background: var(--panel); }
+    .moment.compare {
+      display: grid; grid-template-columns: 1.12fr 1fr; gap: 0.25rem 0.5rem;
+      padding: 0.5rem var(--panel-pad) 0;
+    }
+    .moment.compare .row, .alternative {
+      display: flex; align-content: center; flex-wrap: wrap; align-items: center;
+      text-align: left; min-width: 0; gap: 0.25rem; padding: 0.5rem 0.6rem;
+      border-radius: 12px; border: 1px solid var(--line);
+    }
+    .compare .row .san, .alternative strong { width: 100%; font: bold 1.3rem/1.1 Georgia, serif; }
+    .compare .row .change { margin-left: 0; font-size: 0.75rem; }
+    .compare .row :global(.grade) { font-size: 0.7rem; padding-inline: 0.25rem; }
+    .alternative { background: #125743; color: white; border-color: transparent; }
+    .alternative span { color: #d9f4e8; font-size: 0.8rem; font-weight: 600; }
+    .compare .detail { grid-column: 1 / -1; padding-inline: 0; }
+    .moment.compare .more { margin: 0; color: var(--accent); }
+    .moment.compare .more summary { color: inherit; font-weight: 600; }
+
     .moment.active { box-shadow: none; }
     .moment.active .row { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
     .row { font-size: 1rem; }
@@ -780,6 +838,12 @@
     .better .try { min-height: var(--tap); color: var(--accent); }
     .more-arrows { min-height: var(--tap); margin-top: 0; }
     .more summary { line-height: var(--tap); }
-    .explanation { font-size: 0.95rem; line-height: 1.45; }
+    .explanation { font-size: 1rem; line-height: 1.5; }
+  }
+  @media (max-width: 365px) {
+    .review .frame-head:has(.pager) { gap: 0; }
+    .frame-head:has(.pager) h1 { position: absolute; width: 1px; clip-path: inset(50%); }
+    .moment.compare { padding-inline: 0.4rem; gap: 0.25rem; }
+    .moment.compare .row, .alternative { padding-inline: 0.35rem; }
   }
 </style>

@@ -127,9 +127,9 @@
       {#each choices as c (c.href)}
         <li class="choice">
           <a class="main" href={c.href}>
-            <svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d={c.icon} /></svg>
             <h2>{c.title}</h2>
             <span class="muted">{c.text}</span>
+            <svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d={c.icon} /></svg>
           </a>
           {#if offline}
             <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
@@ -189,7 +189,7 @@
     display: grid; grid-template-columns: 1.6rem 1fr 1rem; gap: 0.2rem 0.8rem;
     padding: 1rem 0 0.5rem; text-decoration: none; color: var(--text);
   }
-  .main svg { grid-row: 1 / 3; color: var(--accent); margin-top: 0.15rem; }
+  .main svg { grid-area: 1 / 1 / 3 / 2; color: var(--accent); margin-top: 0.15rem; }
   .main h2 { font-size: 1.35rem; margin: 0; }
   .main:hover h2 { color: var(--accent); text-decoration: underline; }
   .main .muted { grid-area: 2 / 2 / 3 / 4; }

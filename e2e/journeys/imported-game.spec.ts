@@ -865,6 +865,15 @@ test('on a phone, scrolling a moment and asking the Coach leave the board playab
     expect((await moment.boundingBox())!.y).toBeGreaterThanOrEqual(tabs.y + tabs.height - 1);
   }
 
+  const pager = paired.getByRole('group', { name: 'Key moment navigation' });
+  await expect(pager).toContainText('1 / 4');
+  await pager.getByRole('button', { name: 'Next key moment' }).click();
+  await expect(pager).toContainText('2 / 4');
+  await expect(paired.getByRole('button', { name: /^Show moment: move 12/ })).toHaveAttribute('aria-expanded', 'true');
+  await pager.getByRole('button', { name: 'Previous key moment' }).click();
+  await expect(moment).toHaveAttribute('aria-expanded', 'true');
+  await expect(paired.getByRole('button', { name: 'Try axb4 48%' })).toBeInViewport({ ratio: 1 });
+
   const info = paired.getByRole('button', { name: /Game details/ });
   await info.click();
   const details = paired.locator('#game-details');

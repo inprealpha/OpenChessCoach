@@ -459,8 +459,8 @@
     height: 100%;
     pointer-events: none;
   }
-  .light { background: #f0d9b5; }
-  .dark { background: #b58863; }
+  .light { background: var(--square-light, #f0d9b5); }
+  .dark { background: var(--square-dark, #b58863); }
   .last.light { background: #cdd26a; }
   .last.dark { background: #aaa23a; }
   .selected { box-shadow: inset 0 0 0 4px rgb(20 85 30 / 70%); }

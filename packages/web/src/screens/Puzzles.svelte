@@ -495,14 +495,14 @@
   @media (max-width: 820px) {
     /* The progress line leaves the set's name to the heading, so the heading shows it whole: two lines fit in the
        header line's 44 px, where one would cut a long name short. */
-    .frame-head > h1 { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .frame-head > h1 { white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     .picker { column-gap: 0.75rem; align-items: center; margin-bottom: 0; }
     .picker summary { line-height: var(--tap); }
     .picker nav { max-height: 55dvh; overflow-y: auto; }
     .picker .sets a { min-height: var(--tap); align-content: center; }
     /* The count takes what the choice leaves. It breaks only between its phrases, so a wide font or a long count takes
        a second line, which still fits the choice's 44 px row. */
-    #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.25; }
+    #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.4; }
     #puzzle-progress .phrase { white-space: nowrap; }
     .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }

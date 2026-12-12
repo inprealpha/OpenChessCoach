@@ -12,10 +12,12 @@ const sound = (grade: MoveGrade) => grade === 'Best' || grade === 'Good';
 // Even disjoint ranges a few percentage points apart are too close to call.
 const MIN_GAP = 0.1;
 
-function compareRanges(a: NextTurnLine, b: NextTurnLine, sample: boolean): NextTurnComparison {
-  if (a.lower - b.upper >= MIN_GAP) return { kind: 'ranked', lines: [a, b], sample };
-  if (b.lower - a.upper >= MIN_GAP) return { kind: 'ranked', lines: [b, a], sample };
-  return { kind: 'unclear', lines: [a, b], sample };
+function compareRanges(a: NextTurnLine, b: NextTurnLine, sample: boolean, rating: number): NextTurnComparison {
+  // A gap like 0.5 - 0.4 rounds just below 0.1 in binary floating point.
+  const ahead = (x: NextTurnLine, y: NextTurnLine) => x.lower - y.upper >= MIN_GAP - Number.EPSILON;
+  if (ahead(a, b)) return { kind: 'ranked', lines: [a, b], sample, rating };
+  if (ahead(b, a)) return { kind: 'ranked', lines: [b, a], sample, rating };
+  return { kind: 'unclear', lines: [a, b], sample, rating };
 }
 
 export async function compareNextTurn(
@@ -114,5 +116,5 @@ export async function compareNextTurn(
     }
     lines.push(line);
   }
-  return compareRanges(lines[0]!, lines[1]!, source === 'fake');
+  return compareRanges(lines[0]!, lines[1]!, source === 'fake', rating);
 }

@@ -282,7 +282,7 @@ export interface NextTurnLine {
 export type NextTurnComparison =
   | { kind: 'unavailable' | 'insufficient' }
   | { kind: 'repetition'; at: 'board' | 'line' }
-  | { kind: 'ranked' | 'unclear'; lines: [NextTurnLine, NextTurnLine]; sample: boolean };
+  | { kind: 'ranked' | 'unclear'; lines: [NextTurnLine, NextTurnLine]; sample: boolean; rating: number };
 
 // ---------- Requests ----------
 

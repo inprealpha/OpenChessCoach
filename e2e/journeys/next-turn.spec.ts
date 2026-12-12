@@ -34,7 +34,7 @@ test('every comparison response fits above the phone Ask box without scrolling',
   for (const [kind, text, at] of [
     ['unavailable', 'aren’t ready'], ['insufficient', 'two good moves'], ['failed', 'Try again'],
     ['repetition', 'come up three times', 'board'], ['repetition', 'draw by repetition', 'line'],
-    ['unclear', 'Too close'], ['ranked', 'Pick a line'],
+    ['unclear', 'Too close'], ['ranked', 'Estimate for 1500 Lichess blitz'],
   ] as const) {
     respond = undefined;
     await paired.getByRole('button', { name: 'Compare next turns' }).click();
@@ -45,7 +45,7 @@ test('every comparison response fits above the phone Ask box without scrolling',
       await fits(`Checking move ${done + 1} of 2`);
     }
     if (kind === 'failed') respond!({ type: 'error', ok: false, code: 'engine-unavailable', message: 'Test error' });
-    else respond!({ type: 'result', ok: true, data: kind === 'ranked' || kind === 'unclear' ? { kind, lines, sample: false } : { kind, at } });
+    else respond!({ type: 'result', ok: true, data: kind === 'ranked' || kind === 'unclear' ? { kind, lines, sample: false, rating: 1500 } : { kind, at } });
     await fits(text);
     if (kind === 'unclear') {
       await expect(feedback.getByRole('button', { name: '1. e4 e5', exact: true })).toBeVisible();
@@ -85,8 +85,11 @@ for (const width of [1280, 390]) {
     await expect(best).toBeVisible();
     await compare.click();
     const result = paired.getByRole('region', { name: 'Next turn' });
-    await expect(result.getByRole('button', { name: /Nf3 Nf6 Easier to play/ })).toBeVisible();
+    await expect(result.getByRole('button', { name: /Nf3 Nf6 Easier next move/ })).toBeVisible();
     await expect(result.getByText(/sample moves/)).toBeVisible();
+    await expect(result).not.toContainText('Lichess blitz');
+    await expect(result).toBeInViewport({ ratio: 1 });
+    expect(await app.rows('coach_calls')).toHaveLength(0);
     await expect(best).toHaveCount(0);
     await result.getByRole('button', { name: 'Back to Engine lines' }).click();
     await expect(best).toBeVisible();

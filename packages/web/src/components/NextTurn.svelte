@@ -40,7 +40,7 @@
       {:else if result.kind === 'insufficient'}Couldn’t find two good moves to compare.
       {:else if result.kind === 'repetition'}
         {result.at === 'board' ? 'Draw. This position has come up three times.' : 'One line can end in a draw by repetition.'}
-      {:else if result.kind === 'ranked'}Pick a line to play your next move.
+      {:else if result.kind === 'ranked'}{result.sample ? 'Preview with sample moves' : `Estimate for ${result.rating} Lichess blitz`}
       {:else}Too close to call. Try either line.{/if}
     </p>
     {#if 'lines' in result}
@@ -48,10 +48,10 @@
         {@const pair = [line.move, line.reply]}
         <button class="secondary line" type="button" onclick={() => ontry(pair)}>
           <strong>{numberedMoves(fen, pair).map((m) => m.label).join(' ')}</strong>
-          {#if result.kind === 'ranked'}<span>{i === 0 ? 'Easier to play' : 'For practice'}</span>{/if}
+          {#if result.kind === 'ranked'}<span>{i === 0 ? 'Easier next move' : 'For practice'}</span>{/if}
         </button>
       {/each}
-      {#if result.sample}<p class="muted">Preview with sample moves</p>{/if}
+      {#if result.sample && result.kind === 'unclear'}<p class="muted">Preview with sample moves</p>{/if}
     {/if}
     {#if result.kind !== 'checking'}
       <button type="button" class="secondary" onclick={() => (result = null)}>Back to Engine lines</button>

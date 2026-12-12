@@ -81,6 +81,7 @@ describe('comparing next turns', () => {
     expect(result.kind).toBe('ranked');
     if (!('lines' in result)) throw new Error('Missing lines');
     expect(result.sample).toBe(false);
+    expect(result.rating).toBe(1420);
     expect(result.lines[0]).toMatchObject({ move: 'e2e4', reply: 'e7e5', lower: 0.75 });
     expect(result.lines[0].upper).toBeCloseTo(0.79);
     expect(result.lines[1].upper).toBeCloseTo(0.2);
@@ -90,6 +91,23 @@ describe('comparing next turns', () => {
       for (const reply of ['e7e5', 'c7c5']) {
         expect(analyse).toHaveBeenCalledWith(position(first, reply, 'h2h3'), 1, signal);
         expect(model.localPolicy).toHaveBeenCalledWith({ ...start, moves: [first, reply], rating: 1420, opponentRating: 1420, signal });
+      }
+    }
+  });
+
+  it('ranks a ten-point gap in either order but keeps smaller gaps unranked', async () => {
+    const { run, predictions } = example();
+    for (const better of ['e2e4', 'd2d4']) {
+      for (const gap of [0.099, 0.1]) {
+        for (const first of ['e2e4', 'd2d4']) {
+          const good = first === better ? 0.5 : 0.5 - gap;
+          for (const reply of ['e7e5', 'c7c5']) {
+            predictions.set(first + reply, new Map([['a2a3', 1 - good], ['g1f3', good]]));
+          }
+        }
+        const result = await run();
+        expect(result.kind).toBe(gap === 0.1 ? 'ranked' : 'unclear');
+        if (result.kind === 'ranked') expect(result.lines[0].move).toBe(better);
       }
     }
   });

@@ -268,6 +268,8 @@ test('the Winning Chances bar stands beside the board, and above it on a phone',
 
 /** The sizes the Board's panel is checked at (#52): a desktop, and phones from the iPhone 13 in Safari up. */
 const PANEL_SIZES = [
+  { width: 375, height: 635 },
+  { width: 375, height: 812 },
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
   { width: 402, height: 714 },
@@ -306,6 +308,13 @@ test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone s
     await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(0);
     expect(await onScreen(paired, lines.getByRole('listitem').first()), `top line at ${size.width}×${size.height}`).toBe(true);
 
+    if (size.width <= 820) {
+      const targets = await lines.getByRole('listitem').getByRole('button').evaluateAll((buttons) =>
+        buttons.map((button) => Math.min(button.clientWidth, button.clientHeight)),
+      );
+      expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
+    }
+
     // Coach: the conversation, with the Ask box docked under every tab.
     await paired.getByRole('tab', { name: 'Coach' }).click();
     await expect(paired.getByRole('tabpanel', { name: 'Coach' })).toContainText('Ask the Coach why');
@@ -330,7 +339,7 @@ test('on the Coach tab of a phone, the set-up form and the New board question ke
     await play(paired, 'e2e4');
     await paired.getByRole('tab', { name: 'Coach' }).click();
     await paired.getByRole('button', { name: 'Set up a position' }).click();
-    // The form scrolls inside the panel's sheet, as on the other tabs: its Set up button is reachable, never under the Ask box.
+    // The form scrolls inside the panel, as on the other tabs: its Set up button is reachable, never under the Ask box.
     const submit = paired.getByRole('button', { name: 'Set up', exact: true });
     await submit.scrollIntoViewIfNeeded();
     expect(await onScreen(paired, submit)).toBe(true);

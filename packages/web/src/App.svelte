@@ -42,6 +42,40 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
+  let menuOpen = $state(false);
+  let navigation: HTMLElement;
+  let menuButton: HTMLButtonElement;
+  $effect(() => {
+    void router.route;
+    menuOpen = false;
+  });
+
+  function outside(event: Event): void {
+    if (menuOpen && !navigation.contains(event.target as Node) && !menuButton.contains(event.target as Node)) menuOpen = false;
+  }
+
+  function escape(event: KeyboardEvent): void {
+    if (menuOpen && event.key === 'Escape') {
+      menuOpen = false;
+      menuButton.focus();
+    }
+  }
+
+  // Safari resizes the visual viewport, not dvh, when the keyboard opens.
+  $effect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const resize = () => {
+      const root = document.documentElement;
+      if (viewport.scale === 1 && viewport.height < root.clientHeight - 100) {
+        root.style.setProperty('--visible-height', `${viewport.height}px`);
+      } else root.style.removeProperty('--visible-height');
+    };
+    resize();
+    viewport.addEventListener('resize', resize);
+    return () => viewport.removeEventListener('resize', resize);
+  });
+
   const route = $derived(router.route);
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
@@ -77,7 +111,14 @@
   });
 </script>
 
-<header class="top">
+<svelte:window onpointerdown={outside} onfocusin={outside} onkeydown={escape} />
+<button class="navigation" type="button" aria-label="Navigation" aria-expanded={menuOpen} aria-controls="navigation"
+  bind:this={menuButton} onclick={() => (menuOpen = !menuOpen)}>
+  <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d={menuOpen ? 'M5 5l14 14M19 5L5 19' : 'M3 5h18M3 12h18M3 19h18'} />
+  </svg>
+</button>
+<header id="navigation" class="top" class:open={menuOpen} bind:this={navigation}>
   <a href="#/" class="brand">OpenChessCoach</a>
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
@@ -174,4 +215,25 @@
   .conn.online::before { content: '● '; color: #2e9b47; }
   .conn.offline::before { content: '● '; color: #c27c00; }
   .conn.unpaired::before { content: '● '; color: #a12020; }
+  .navigation { display: none; }
+  @media (max-width: 820px) {
+    .brand { display: flex; align-items: center; min-height: var(--tap); }
+    :global(body:has(.board-screen > .board-layout)) .navigation {
+      display: grid; place-items: center; width: var(--tap); height: var(--app-head);
+      position: absolute; inset: 0 auto auto 0; z-index: 10;
+      background: transparent; color: var(--text); padding: 0;
+    }
+    :global(body:has(.board-screen > .board-layout)) .top {
+      position: absolute; inset: var(--app-head) 0 auto; z-index: 30;
+      box-shadow: 0 6px 12px rgb(0 0 0 / 12%);
+    }
+    :global(body:has(.board-screen > .board-layout)) .top:not(.open) { visibility: hidden; }
+    :global(body:has(.board-screen > .board-layout)) .top:not(.open) .conn {
+      position: absolute; visibility: visible; pointer-events: none;
+      left: 1.85rem; bottom: calc(100% + 1.6rem); font-size: 0.65rem;
+    }
+    :global(body:has(.board-screen > .board-layout)) .top:not(.open) .conn-text {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+    }
+  }
 </style>

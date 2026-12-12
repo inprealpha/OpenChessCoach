@@ -4,7 +4,7 @@
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
-import { connection, expect, phoneLater, play, resign, test } from '../fixtures/app.ts';
+import { connection, expect, phoneLater, play, resign, square, test } from '../fixtures/app.ts';
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 const choice = (page: Page, name: string) => menu(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
@@ -281,7 +281,29 @@ test('Settings offer the source code, as the AGPL of the Maia-3 model asks (ADR 
 });
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('from the smallest menu I can play, turn sideways and navigate back', async ({ paired }) => {
+    await paired.setViewportSize({ width: 320, height: 568 });
+    for (const name of ['Learn', 'Play a game', 'Review your games']) {
+      await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
+    }
+    await paired.getByRole('banner').getByRole('link', { name: 'Board' }).tap();
+    await square(paired, 'e2').tap();
+    await square(paired, 'e4').tap();
+    await expect(paired.getByRole('list', { name: 'Moves' })).toContainText('e4');
+    await paired.setViewportSize({ width: 812, height: 375 });
+    await expect(paired.getByRole('group', { name: 'Chess board' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
+    const nav = paired.getByRole('button', { name: 'Navigation' });
+    await nav.tap();
+    await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await paired.keyboard.press('Escape');
+    await expect(nav).toBeFocused();
+    await nav.tap();
+    await paired.getByRole('link', { name: 'OpenChessCoach' }).tap();
+    await expect(menu(paired)).toBeVisible();
+  });
 
   test('the icons and the three choices fit without scrolling sideways', async ({ paired }) => {
     const banner = paired.getByRole('banner');

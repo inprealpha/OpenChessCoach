@@ -94,9 +94,12 @@ test('the first click on Try g6 survives leaving the Ask box at phone width', as
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   for (const name of ['Fails', 'Next board', 'Works', 'Compare answers', 'Ask the Coach why', 'Qxf7#', 'Ask the Coach why']) {
     await button(name).click();
-    if (name === 'Ask the Coach why') await coachIdle(page);
+    if (name === 'Ask the Coach why') {
+      await coachIdle(page);
+      await button('Done').click();
+    }
   }
-  await expect(page.getByRole('textbox', { name: 'Your Why Question' })).toBeFocused();
+  await page.getByRole('textbox', { name: 'Your Why Question' }).focus();
   const defence = button('Try g6 instead');
   await expect(defence).toBeInViewport({ ratio: 1 });
   await defence.click();

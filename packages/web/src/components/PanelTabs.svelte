@@ -65,9 +65,11 @@
   .tabs:focus { outline: none; }
   .tabs button { background: none; color: var(--muted); border-radius: 0; padding: 0.45rem 0.75rem; min-height: 2.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .tabs button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
-  /* Something not read yet: a dot on its tab, not a row that costs a phone's sheet a line. */
+  /* Something not read yet: a dot on its tab, not a row that costs a phone a line. */
   .new-dot { display: inline-block; width: 0.45rem; height: 0.45rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); vertical-align: 0.15rem; }
   @media (max-width: 820px) {
-    .tabs button { min-height: var(--tap); }
+    .tabs { padding-inline: 0; gap: 0; }
+    .tabs button { flex: 1; min-height: var(--tap); padding-inline: 0.25rem; }
+    .tabs button.on { color: var(--accent); border-bottom-width: 3px; }
   }
 </style>

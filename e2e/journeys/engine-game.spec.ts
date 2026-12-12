@@ -401,7 +401,7 @@ for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] a
 
 // A finished game reopened shows its whole card too (the Verdict's note on #72): after a reload, and
 // coming back to it with Back, Forward and the main menu. The move list once scrolled the panel to the
-// last move as the screen opened, which hid the result under the sheet's top edge.
+// last move as the screen opened, which hid the result under the panel's top edge.
 for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] as const) {
   test(`on a phone at ${width}×${height}, a finished game reopened shows its whole end-of-game card`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
@@ -875,9 +875,9 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/Move taken back|g4 is graded/)).toHaveCount(0);
   });
 
-  // Safari's visible area on current iPhones too: a short sheet must still show the choice, not the move list under it.
+  // Safari's visible area on current iPhones too: a short panel must still show the choice, not the move list under it.
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
-    test(`on an iPhone at ${width}×${height}, the choice to take a Mistake back shows in the resting sheet`, async ({ paired, app }) => {
+    test(`on an iPhone at ${width}×${height}, the choice to take a Mistake back shows in the panel`, async ({ paired, app }) => {
       await paired.setViewportSize({ width, height });
       // A few moves in, so the move list under the choice has rows to scroll to.
       await startGame(paired, app.url);

@@ -190,4 +190,19 @@
   .continue-card h2 { font-size: 1.2rem; }
   .import > .sample { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
   .sample .error { flex-basis: 100%; margin: 0; }
+  @media (max-width: 560px) {
+    .menu { padding-block: 0.75rem; }
+    nav, .choices { gap: 0.65rem; }
+    .continue-card, .import { padding: 0.9rem; gap: 0.65rem; }
+    .continue-card .button { width: 100%; }
+    .choice { padding-bottom: 0; gap: 0; }
+    .main { flex-direction: row; align-items: center; justify-content: space-between; padding: 1rem; }
+    .main h2 { font-size: 1.1rem; margin: 0; }
+    .main::after {
+      content: ''; width: 0.5rem; height: 0.5rem; border: solid var(--accent);
+      border-width: 2px 2px 0 0; transform: rotate(45deg);
+    }
+    .main .muted { display: none; }
+    .choice > p, .more { margin: 0 1rem 0.75rem; }
+  }
 </style>

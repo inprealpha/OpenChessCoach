@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { INITIAL_FEN } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, test } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, square, storedOnDevice, test } from '../fixtures/app.ts';
 
 const PGNS = readFileSync(new URL('../../packages/shared/test/fixtures/lichess-games.pgn', import.meta.url), 'utf8')
   .trim()
@@ -777,8 +777,8 @@ test('the board never scrolls away: on a phone it stays at the top while the pan
   await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport();
 });
 
-/** A variation with the sheet up: no page wider than the screen, Back to the game and the header line's tools whole. */
-async function expectBarBesideStripFits(page: Page, width: number): Promise<void> {
+/** A phone variation: no page wider than the screen, Back to the game and the header line's tools whole. */
+async function expectVariationFits(page: Page, width: number): Promise<void> {
   await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])).toEqual([width, width]);
   const back = page.getByRole('button', { name: 'Back to the game' });
   expect((await back.boundingBox())!.width).toBeGreaterThan(80);
@@ -786,7 +786,27 @@ async function expectBarBesideStripFits(page: Page, width: number): Promise<void
   await expect(page.getByRole('button', { name: 'Show threat' })).toBeInViewport({ ratio: 1 });
 }
 
-test('on an iPhone, a variation with the sheet pulled up keeps the page the screen’s width', async ({ paired, app }) => {
+test.describe('touch Review', () => {
+  test.use({ viewport: { width: 375, height: 635 }, hasTouch: true, isMobile: true });
+
+  test('the board still takes a variation while reading a Coach answer on a short phone', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.getByRole('button', { name: 'Start the Review' }).tap();
+    await expect(paired.getByRole('button', { name: /^Show moment/ }).first()).toBeVisible({ timeout: 90_000 });
+    const original = await fenOf(paired);
+    await paired.getByLabel('Your Why Question').fill('Why this move?');
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).tap();
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Bxf7+ is graded');
+    await square(paired, 'a3').tap();
+    await square(paired, 'b4').tap();
+    await expectVariationFits(paired, 375);
+    expect(await fenOf(paired)).not.toBe(original);
+    await paired.getByRole('button', { name: 'Back to the game' }).tap();
+    await expect.poll(() => fenOf(paired)).toBe(original);
+  });
+});
+
+test('on an iPhone, trying a move keeps the page the screen’s width', async ({ paired, app }) => {
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/review/1`);
@@ -796,65 +816,45 @@ test('on an iPhone, a variation with the sheet pulled up keeps the page the scre
     await expect(show).toBeVisible({ timeout: 90_000 });
     if ((await show.getAttribute('aria-expanded')) !== 'true') await show.click();
     await first.getByRole('button', { name: 'Try axb4 48%' }).click();
-    const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down)$/ });
-    await expect(handle).toHaveAttribute('aria-expanded', 'false');
-    await handle.click();
-    await expect(handle).toHaveAttribute('aria-expanded', 'true');
-    await expectBarBesideStripFits(paired, width);
+    await expectVariationFits(paired, width);
     await paired.getByRole('button', { name: 'Back to the game' }).click();
   }
 });
 
-test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up, the board is a strip a tap brings back', async ({ paired, app }) => {
-  // Safari's visible area on current iPhones, from the 402 px of a 16 Pro to the 440 px of a 16 Pro Max:
-  // the page never pans sideways or scrolls behind the panel.
-  for (const [width, height] of [[402, 714], [430, 760], [440, 790]] as const) {
+test('on a phone, scrolling a moment and asking the Coach leave the board playable', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const board = paired.getByRole('group', { name: 'Review board' });
+  const panel = paired.locator('.panel-body');
+  const moment = paired.getByRole('button', { name: /^Show moment/ }).first();
+  await expect(moment).toBeVisible({ timeout: 90_000 });
+  if ((await moment.getAttribute('aria-expanded')) !== 'true') await moment.click();
+
+  for (const [width, height] of [[320, 568], [375, 635], [375, 812], [390, 844], [402, 714], [430, 760], [440, 790]] as const) {
     await paired.setViewportSize({ width, height });
-    await paired.goto(`${app.url}/#/review/1`);
-    if (width === 402) await paired.getByRole('button', { name: 'Start the Review' }).click();
-    await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
-    const size = await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
-    expect(size, `at ${width}×${height}`).toEqual([width, height]);
-    await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    const position = await board.boundingBox();
+    expect(position!.width).toBeGreaterThanOrEqual(Math.min(width - 12, 352));
+    await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Bxf7+ is graded');
+    await expect(board).toBeInViewport({ ratio: 1 });
+    expect(await board.boundingBox()).toEqual(position);
+    await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
+    for (const name of ['Previous move', 'Next move', 'Done']) {
+      await expect(paired.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
+    await paired.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(panel).toBeVisible();
   }
 
-  const board = paired.getByRole('group', { name: 'Review board' });
-  const panel = paired.locator('.side.panel');
-  // The grab handle: its name says what a tap does, its state whether the sheet is up.
-  const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down)$/ });
   const wide = (await board.boundingBox())!.width;
-  const low = (await panel.boundingBox())!.height;
-  await expect(handle).toHaveAttribute('aria-expanded', 'false');
-  await expect(handle).toHaveAccessibleName('Pull the panel up');
-
-  // Pulled up: the board is a strip, still whole on screen, and the panel takes the height.
-  await handle.click();
-  await expect(handle).toHaveAttribute('aria-expanded', 'true');
-  await expect(handle).toHaveAccessibleName('Let the panel down');
-  await expect.poll(async () => (await board.boundingBox())!.width).toBeLessThan(wide * 0.6);
-  expect((await panel.boundingBox())!.height).toBeGreaterThan(low + 150);
-  await expect(board).toBeInViewport({ ratio: 1 });
-  await expect(paired.getByRole('button', { name: 'Next move' })).toBeInViewport({ ratio: 1 });
-  await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport({ ratio: 1 });
-
-  // A tap on the strip brings the board back full size.
-  await paired.getByRole('button', { name: 'Show the board full size' }).click();
-  await expect(handle).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(async () => (await board.boundingBox())!.width).toBe(wide);
-
-  // Scrolling the panel down pulls it up first.
-  const rows = paired.getByRole('region', { name: 'Key moments' });
-  await rows.hover();
-  await paired.mouse.wheel(0, 200);
-  await expect(handle).toHaveAttribute('aria-expanded', 'true');
-
-  // The better move tries itself on the board, which comes back full size to show it.
   const first = paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first();
   const show = first.getByRole('button', { name: /^Show moment/ });
   if ((await show.getAttribute('aria-expanded')) !== 'true') await show.click();
   await expect(show).toHaveAttribute('aria-expanded', 'true');
   await first.getByRole('button', { name: 'Try axb4 48%' }).click();
-  await expect(handle).toHaveAttribute('aria-expanded', 'false');
   await expect(paired.getByRole('button', { name: 'Back to the game' })).toBeVisible();
   await expect.poll(async () => (await board.boundingBox())!.width).toBe(wide);
   // The moment stays open on its tab and says what the board shows; the way back sits on the header line's row.
@@ -865,13 +865,12 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
   const heading = (await paired.getByRole('heading', { name: 'Review', level: 1 }).boundingBox())!;
   expect(Math.abs(back.y + back.height / 2 - (heading.y + heading.height / 2))).toBeLessThan(8);
 
-  // A Why Question about it pulls the sheet up so its answer has room above the Ask box.
+  // The answer replaces the moment, not the board or the way back.
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
-  await expect(handle).toHaveAttribute('aria-expanded', 'true');
   const conversation = paired.getByLabel('Coach conversation');
   await expect(conversation).not.toBeEmpty();
-  // With the strip, Back to the game stays whole rather than squeeze or run off the screen.
-  await expectBarBesideStripFits(paired, 440);
+  await expect(paired.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+  await expectVariationFits(paired, 440);
   // Back to the game: the moment is back, and the answer about the variation is put away.
   await paired.getByRole('button', { name: 'Back to the game' }).click();
   await expect(paired.getByRole('tab', { name: 'Moments' })).toHaveAttribute('aria-selected', 'true');

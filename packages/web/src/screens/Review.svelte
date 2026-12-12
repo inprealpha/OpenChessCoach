@@ -5,8 +5,7 @@
   // The board frame (docs/design/interface-guidelines.md): the header line says whose side the
   // Player had and how it ended, the board stays in view, and the panel is one card with three tabs,
   // Moments (one line per key moment, the open one expanded), Moves and Overview, with the Ask box
-  // docked at its foot. On a phone the panel is a sheet under the board: pulled up, the board
-  // shrinks to a strip beside its bar, and a tap on the strip brings it back.
+  // docked at its foot. On a phone the panel scrolls under the board.
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { tick, untrack } from 'svelte';
   import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
@@ -20,8 +19,6 @@
   import FlipButton from '../components/FlipButton.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import MoveList from '../components/MoveList.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -40,11 +37,11 @@
   import { reveal } from '../lib/reveal.ts';
   import { foldFromNextVisit, foldOpen, renameFold } from '../lib/folds.ts';
   import { gradeMark } from '../lib/grades.ts';
+  import { askAbout } from '../lib/ask.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
 
   type Tab = 'moments' | 'moves' | 'overview';
 
@@ -167,7 +164,7 @@
   }
 
   /** Opens a key moment's explanation on the board, or closes it when it is already open. */
-  function jump(m: KeyMoment, byPlayer = false): void {
+  function jump(m: KeyMoment): void {
     coach.clearAnnotations();
     allArrows = false;
     selected = m.ply;
@@ -181,15 +178,11 @@
     open = m.ply;
     expanded = m.ply;
     line.goTo(m.ply);
-    // Reading a moment needs the height: on a phone the sheet comes up, the board a strip beside it.
-    if (byPlayer) sheet.pullUp();
     void tick().then(() => revealMoment(m.ply));
   }
 
   /** A key moment's better move, played on the board as a variation from the position before it. */
   function tryBetter(m: KeyMoment, uci: string): void {
-    // The move plays on the board, so a phone's board comes back full size to show it.
-    sheet.full = false;
     if (!(momentOpen && open === m.ply) || variation.active) {
       variation.leave();
       coach.clearAnnotations();
@@ -217,7 +210,7 @@
 
   /**
    * The Trying line, once it shows: its moment's row goes to the panel's top, so the line reads
-   * under the tabs in a phone's short sheet, whatever moved the panel while the move was played.
+   * under the tabs in a phone's short panel, whatever moved the panel while the move was played.
    */
   function keepTryingInView(el: HTMLElement): void {
     requestAnimationFrame(() => {
@@ -488,10 +481,14 @@
   });
 </script>
 
-<section class="screen board-screen review" class:sheet-full={sheet.shown}>
+<section class="screen board-screen review">
   <header class="frame-head">
     <h1>Review</h1>
-    {#if game}<p class="head-line" data-testid="review-summary">{summaryOf(game)}</p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
+    {#if game}
+      <p class="head-line" data-testid="review-summary" title={summaryOf(game)}>
+        {narrow.on ? `${SIDE_NAMES[game.playerSide]} · ${outcome(game)}` : summaryOf(game)}
+      </p>
+    {:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
     {#if game}
       <div class="frame-tools">
         {#if variation.active}<VariationBar place="header" back="Back to the game" onback={backToGame} />{/if}
@@ -505,7 +502,6 @@
     <div class="board-layout">
       <div class="board-col">
         <div class="board-and-bar">
-          <SheetStrip />
           <div class="with-bar">
             <WinningChancesBar
               score={position?.score ?? null}
@@ -536,9 +532,8 @@
         {/if}
       </div>
       <div class="side panel">
-        <SheetHandle />
         {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
-        <div class="panel-body" {@attach sheet.gestures}>
+        <div class="panel-body">
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card">
@@ -584,7 +579,7 @@
                     {@const label = moveLabel(m.fenBefore, m.san)}
                     {@const isOpen = expanded === m.ply}
                     <li class="moment" class:active={selected === m.ply} class:expanded={isOpen} data-ply={m.ply}>
-                      <button type="button" class="row" onclick={() => jump(m, true)} aria-pressed={momentOpen && open === m.ply} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
+                      <button type="button" class="row" onclick={() => jump(m)} aria-pressed={momentOpen && open === m.ply} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
                         <strong class="san">{label}</strong>
                         <GradeBadge grade={m.grade} />
                         {#if chances}
@@ -602,7 +597,7 @@
                             {@const t = variation.line.moves[0]}
                             {@const g = variation.grades[0]}
                             {@const c = chances?.options.get(tried.uci)}
-                            <!-- What the board shows now, first, so it reads in a short sheet. -->
+                            <!-- What the board shows now, first, so it reads in a short panel. -->
                             <p class="trying" role="status" {@attach keepTryingInView}>
                               <strong>Trying {t ? moveLabel(t.fenBefore, t.san) : ''}</strong>
                               {#if g}<GradeBadge grade={g} />{/if}
@@ -685,8 +680,8 @@
         <CoachPanel
           thread={coach}
           onwhy={why}
-          placeholder={askedMove ? `Ask why about ${moveLabel(askedMove.fenBefore, askedMove.san)}` : 'Ask why about this move'}
-          closed={askedMove ? undefined : 'Step to a move to ask why about it'}
+          placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
+          closed={askedMove ? undefined : narrow.on ? 'Choose a move' : 'Step to a move to ask why about it'}
         >
           {#snippet steps(part: 'back' | 'on')}
             <!-- Steps from the position on the board: an open key moment shows the one before its move. -->
@@ -709,7 +704,7 @@
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
-  .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
+  .review { --under-board: 9.75rem; }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }
@@ -751,5 +746,10 @@
   .panel-body > .card { margin-top: 0.6rem; }
   @media (max-width: 820px) {
     .better .try { min-height: var(--tap); }
+  }
+  @media (max-width: 820px) {
+    .more-arrows { min-height: var(--tap); margin-top: 0; }
+    .more summary { line-height: var(--tap); }
+    .explanation { font-size: 0.95rem; line-height: 1.45; }
   }
 </style>

@@ -302,6 +302,15 @@ test('an endgame Lesson ends with a position to play out against the Engine', as
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', playOut.fen);
 });
 
+test('on a short phone, Play it out keeps the position while reaching its actions', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await paired.goto(`${app.url}/#/play-out/queen-mate`);
+  await paired.getByRole('button', { name: 'Show the best move' }).click();
+  await expect(paired.getByRole('group', { name: 'Play-out board' })).toBeInViewport({ ratio: 1 });
+  await paired.getByRole('button', { name: 'Start again' }).click();
+  expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([375, 635]);
+});
+
 test('a play-out that loses the pawn says the pawn is gone, not that the game is drawn', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/play-out/king-and-pawn`);
   const boardName = 'Play-out board';

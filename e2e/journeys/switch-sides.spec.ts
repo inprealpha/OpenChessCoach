@@ -1,31 +1,46 @@
 import { board, coachIdle, coachPanel, engineGate, expect, fenOf, play, test } from '../fixtures/app.ts';
 
-test('switch sides stays blind after leaving and rejoining a running Review', async ({ paired, app }) => {
-  const engine = engineGate(app);
-  await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByLabel(/Switch sides first/).check();
-  const skip = paired.getByRole('button', { name: 'Skip practice' });
-  engine.hold();
-  try {
-    await paired.getByRole('button', { name: 'Start the Review' }).click();
-    await expect(skip).toBeVisible();
-    await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-    await expect(paired.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
-    await paired.goBack();
-    await expect(skip).toBeVisible();
-    await paired.reload();
-    await expect(skip).toBeVisible();
-    await expect(paired.locator('.moves, .coach, .stream')).toHaveCount(0);
-  } finally {
-    engine.release();
-  }
-  await expect(board(paired, 'Switch sides board')).toBeVisible({ timeout: 90_000 });
-  await paired.getByRole('button', { name: 'Back to Review' }).click();
-  await paired.reload();
-  await expect(paired.getByRole('button', { name: 'Switch sides', exact: true })).toBeVisible();
-});
-
 for (const [width, height] of [[1280, 800], [390, 844]] as const) {
+  test(`switch sides stays blind while rejoining a running Review at ${width}px`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    const engine = engineGate(app);
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.getByLabel(/Switch sides first/).check();
+    const skip = paired.getByRole('button', { name: 'Skip practice' });
+    engine.hold();
+    try {
+      await paired.getByRole('button', { name: 'Start the Review' }).click();
+      await expect(skip).toBeVisible();
+      await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
+      await expect(paired.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+      await paired.goBack();
+      await expect(skip).toBeVisible();
+      // The game has arrived, but we don't yet know whether its Review is still running.
+      let releaseReview: (() => void) | undefined;
+      await paired.routeWebSocket(/\/ws\b/, (ws) => {
+        const server = ws.connectToServer();
+        ws.onMessage((m) => {
+          const msg = JSON.parse(String(m)) as { type: string };
+          if (msg.type === 'review.get' && !releaseReview) releaseReview = () => server.send(m);
+          else server.send(m);
+        });
+      });
+      await paired.reload();
+      await expect.poll(() => !!releaseReview).toBe(true);
+      await expect(paired.locator('.moves, .coach, .wc-bar, .graph, .stream')).toHaveCount(0);
+      await expect(paired.locator('body')).not.toContainText(/Rxf7|Bg5/);
+      releaseReview!();
+      await expect(skip).toBeVisible();
+      await expect(paired.locator('.moves, .coach, .stream')).toHaveCount(0);
+    } finally {
+      engine.release();
+    }
+    await expect(board(paired, 'Switch sides board')).toBeVisible({ timeout: 90_000 });
+    await paired.getByRole('button', { name: 'Back to Review' }).click();
+    await paired.reload();
+    await expect(paired.getByRole('button', { name: 'Switch sides', exact: true })).toBeVisible();
+  });
+
   test(`switch sides without spoilers, then play on and ask why at ${width}px`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/review/1`);

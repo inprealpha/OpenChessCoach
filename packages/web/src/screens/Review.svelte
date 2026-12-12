@@ -107,19 +107,22 @@
   async function load(id: number): Promise<void> {
     phase = 'loading';
     error = '';
+    game = null;
     kept = null;
     run = null;
     for (;;) {
       try {
         if (api.state !== 'online') kept = (await keptGames())?.games.find((g) => g.id === id) ?? null;
         await api.whenOnline();
-        game = await api.request('games.get', { gameId: id });
+        // Don't expose the game line until we know whether to resume blind practice.
+        const detail = await api.request('games.get', { gameId: id });
+        const reply = await api.request('review.get', { gameId: id });
+        game = detail;
         // A game reviewed before the overview had its own tab was seen under the old fold's name.
         renameFold(`review-overview-${id}`, seenKey(id));
         overviewNew = foldOpen(seenKey(id), true);
         line.reset(game.startFen, game.moves);
         line.goTo(0);
-        const reply = await api.request('review.get', { gameId: id });
         review = reply.review;
         practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
         if (review) {

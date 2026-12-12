@@ -301,6 +301,9 @@ test.describe('on a phone', () => {
     await paired.keyboard.press('Escape');
     await expect(nav).toBeFocused();
     await nav.tap();
+    await paired.getByRole('banner').getByRole('link', { name: 'Board' }).tap();
+    await expect(nav).toHaveAttribute('aria-expanded', 'false');
+    await nav.tap();
     await paired.getByRole('link', { name: 'OpenChessCoach' }).tap();
     await expect(menu(paired)).toBeVisible();
   });

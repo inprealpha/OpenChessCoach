@@ -60,3 +60,46 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     expect(await app.rows('reviews')).toEqual(saved);
   });
 }
+
+test('switch sides keeps a Review draft and folds a late answer behind Earlier when playing on', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const enter = paired.getByRole('button', { name: 'Switch sides', exact: true });
+  await expect(enter).toBeVisible({ timeout: 90_000 });
+  const draft = paired.getByRole('textbox', { name: 'Your Why Question' });
+  const log = paired.getByLabel('Coach conversation');
+  const ask = paired.getByRole('button', { name: 'Ask the Coach why' });
+  const answer = app.coach.ask.bind(app.coach);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  app.coach.ask = async (call, onText) => {
+    await held;
+    return answer(call, onText);
+  };
+
+  try {
+    await ask.click();
+    await expect(log.locator('[aria-busy="true"]')).toHaveCount(1);
+    await draft.fill('Could I have waited?');
+    await enter.click();
+    await paired.getByRole('button', { name: 'Back to Review' }).click();
+    await expect(draft).toHaveValue('Could I have waited?');
+    await expect(log.locator(':scope > .entry')).toContainText(['Bxf7+']);
+
+    await enter.click();
+    await play(paired, 'g8f7');
+    await paired.getByRole('button', { name: 'Play on after Rxf7' }).click();
+    await expect(log.locator('details [aria-busy="true"]')).toHaveCount(1);
+    await expect(log.locator(':scope > .entry')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await coachIdle(paired);
+  await expect(log.locator('details .from-coach')).toContainText('Bxf7+');
+  await expect(log.locator(':scope > .entry')).toHaveCount(0);
+  await expect(paired.locator('line[data-kind="coach"]')).toHaveCount(0);
+  await draft.clear();
+  await ask.click();
+  await coachIdle(paired);
+  await expect(log.locator(':scope > .from-coach')).toContainText('Rxf7');
+});

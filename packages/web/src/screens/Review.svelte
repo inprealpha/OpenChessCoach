@@ -85,6 +85,7 @@
   let overviewNew = $state(true);
   const line = new Line();
   const coach = new CoachThread();
+  let questionDraft = $state('');
   /** The Player's own moves from a position of the game, graded by the browser's Engine; the game's line never changes. */
   const variation = new Variation();
 
@@ -179,7 +180,8 @@
     practising = false;
     flipped = false;
     goto(ply);
-    coach.clearAnnotations();
+    // The last answer belongs to the original move, even if it's still arriving.
+    coach.settle(0, { includePending: true });
     variationMark = coach.mark();
     tabBeforeVariation = tab;
     tab = 'moves';
@@ -733,6 +735,7 @@
         {#if !preparingPractice}
         <CoachPanel
           thread={coach}
+          bind:question={questionDraft}
           onwhy={why}
           placeholder={askedMove ? `Ask why about ${moveLabel(askedMove.fenBefore, askedMove.san)}` : 'Ask why about this move'}
           closed={askedMove ? undefined : 'Step to a move to ask why about it'}

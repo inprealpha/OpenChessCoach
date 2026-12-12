@@ -48,8 +48,8 @@ export class CoachThread {
    * they were about (Back to the game, from the `mark` taken as the variation began), or the Player
    * dismisses the answer (all of them). A reply still arriving lands where it is read.
    */
-  settle(from = 0): void {
-    this.entries = this.entries.map((e) => (e.id >= from && !e.streaming && !e.putAway ? { ...e, putAway: true } : e));
+  settle(from = 0, { includePending = false } = {}): void {
+    this.entries = this.entries.map((e) => (e.id >= from && (includePending || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
     this.clearAnnotations();
   }
 
@@ -104,7 +104,7 @@ export class CoachThread {
         if (status !== undefined) update((current) => ({ ...current, status }));
         if (text) update((current) => ({ ...current, text: current.text + text, status: '' }));
       });
-      update(() => ({ ...entry, text: reply.text, streaming: false, note: reply.note, engineQuestions: reply.engineQuestions }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, note: reply.note, engineQuestions: reply.engineQuestions }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;
@@ -112,7 +112,7 @@ export class CoachThread {
       return reply;
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
-      update(() => ({ ...entry, text: message, streaming: false, error: true }));
+      update((current) => ({ ...current, text: message, streaming: false, error: true }));
       if (said) this.entries = this.entries.filter((e) => e.id !== said.id);
       if (call === this.calls) this.failed = true;
       return undefined;

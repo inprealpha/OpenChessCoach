@@ -10,6 +10,8 @@
 
   interface Props {
     thread: CoachThread;
+    /** A board that temporarily leaves the screen can keep the Player's unsent question. */
+    question?: string;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
     whyLabel?: string;
@@ -29,9 +31,8 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, steps, fill = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, steps, fill = false, tab }: Props = $props();
 
-  let question = $state('');
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);

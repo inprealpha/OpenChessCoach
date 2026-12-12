@@ -50,17 +50,26 @@ export interface PlayerRating {
 }
 
 /** The Player's rating on the Lichess blitz scale Maia-3 learned, by the rules above. */
-export function maiaRating({ rating, site, pool, blitz }: PlayerRating): number {
+export function maiaRating(player: PlayerRating): number {
+  return knownMaiaRating(player) ?? DEFAULT_RATING;
+}
+
+/** A default is fine for guessing tempting moves, but isn't a baseline for a comparison. */
+function knownMaiaRating({ rating, site, pool, blitz }: PlayerRating): number | undefined {
   if (blitz && Number.isFinite(blitz)) return site === 'chesscom' ? convert(CHESSCOM_BLITZ_TO_LICHESS_BLITZ, blitz) : Math.round(blitz);
-  if (!rating || !Number.isFinite(rating)) return DEFAULT_RATING;
+  if (!rating || !Number.isFinite(rating)) return undefined;
   if (site === 'lichess' && (pool === 'rapid' || pool === 'blitz')) return Math.round(rating);
   if (site === 'chesscom' && pool === 'chess_rapid') return convert(CHESSCOM_RAPID_TO_LICHESS_BLITZ, rating);
-  return DEFAULT_RATING;
+  return undefined;
 }
 
 /** The Player's rating for Maia-3, from the Player Profile and the pools the desktop recorded. */
 export function playerMaiaRating(db: Db): number {
+  return knownPlayerMaiaRating(db) ?? DEFAULT_RATING;
+}
+
+export function knownPlayerMaiaRating(db: Db): number | undefined {
   const profile = getProfile(db);
   const pools = db.prepare('SELECT pool, blitz FROM rating_pools WHERE id = 1').get() as { pool: string | null; blitz: number | null } | undefined;
-  return maiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
+  return knownMaiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
 }

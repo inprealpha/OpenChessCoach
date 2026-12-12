@@ -94,3 +94,9 @@ $C db get coach_questions                      # each question, the Engine's ans
   "Many players would reach for … here, but it is graded …" (`board.spec.ts`). Each call's tempting
   moves are in `coach_tempting` (`source` fake, the moves, and `usage` for an Opus guess). Live
   Coaching and Lesson turns get none; a Hint gets them only from Maia-3 (`tempting-moves.test.ts`).
+- **A move within reach.** With a known rating and local Maia-3, a Why Question can mark one
+  unplayed Best or Good candidate with a concrete fact as `withinReach`. Its probability among
+  legal moves rose by at least two percentage points at +300, holding the opponent fixed. The
+  Coach teaches a cue in the same answer, without quoting predictions. In `board.spec.ts` the
+  recorded 800 vs 1100 comparison after 1. e4 e5 leads to Nf3 after the Player tries Qh5.
+  Plain verify mode uses fixed guesses with no comparison.

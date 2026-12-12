@@ -17,6 +17,7 @@
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import EngineLines from '../components/EngineLines.svelte';
+  import NextTurn from '../components/NextTurn.svelte';
   import { BOARD_SIDE, type LinePreview } from '@chess-coach/shared/engine-lines';
   import PanelTabs from '../components/PanelTabs.svelte';
   import MoveList from '../components/MoveList.svelte';
@@ -49,6 +50,10 @@
   const variation = new Variation();
   /** The position on the board: the line's, or the variation's. */
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
+  const path = $derived([
+    ...line.moves.slice(0, variation.from ?? line.cursor),
+    ...(variation.active ? variation.line.moves.slice(0, variation.line.cursor) : []),
+  ].map((m) => m.uci));
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   let orientation = $state<Side>('white');
   /** The side the Player last turned the board to, which New board keeps; a set-up turns it on its own. */
@@ -477,7 +482,21 @@
           </form>
         {/if}
         <div id="panel-lines" role="tabpanel" aria-labelledby="tab-lines" hidden={tab !== 'lines'} class="tab-panel">
-          {#if tab === 'lines'}<EngineLines {analysis} fen={boardFen} onpreview={(p) => (preview = p)} onplay={playLine} />{/if}
+          {#if tab === 'lines'}
+            {#snippet lines()}
+              <EngineLines {analysis} fen={boardFen} onpreview={(p) => (preview = p)} onplay={playLine} />
+            {/snippet}
+            {#if result}
+              {@render lines()}
+            {:else}
+              <!-- A late comparison belongs only to this position and its history. -->
+              {#key path}
+                <NextTurn startFen={line.startFen} moves={path} fen={boardFen} ontry={(moves) => { playLine(moves); pickTab('moves'); }}>
+                  {@render lines()}
+                </NextTurn>
+              {/key}
+            {/if}
+          {/if}
         </div>
         <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden={tab !== 'moves'} class="tab-panel">
           <!-- Drawn when shown, so it opens scrolled to the current move. -->

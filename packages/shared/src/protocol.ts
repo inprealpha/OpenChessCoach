@@ -271,6 +271,18 @@ export interface EngineGameRecord {
   finishedAt: string;
 }
 
+export interface NextTurnLine {
+  move: string;
+  reply: string;
+  /** Bounds on the predicted share of Best or Good moves after the replies checked. */
+  lower: number;
+  upper: number;
+}
+
+export type NextTurnComparison =
+  | { kind: 'unavailable' | 'insufficient' }
+  | { kind: 'ranked' | 'unclear'; lines: [NextTurnLine, NextTurnLine]; sample: boolean };
+
 // ---------- Requests ----------
 
 export interface RequestMap {
@@ -349,6 +361,7 @@ export interface RequestMap {
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */
   'engine.analyse': { req: { fen: string }; res: Analysis };
+  'engine.nextTurn': { req: { startFen: string; moves: string[] }; res: NextTurnComparison };
   /** The desktop Engine's Move Grade for one move, with its candidates and the replies to it. */
   'engine.grade': { req: { fen: string; uci: string; ply?: number }; res: { move: GradedMove; replies: Candidate[] } };
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */

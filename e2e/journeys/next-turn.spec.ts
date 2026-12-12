@@ -1,0 +1,35 @@
+import { INITIAL_FEN, playLine } from '../../packages/shared/src/chess.ts';
+import { board, expect, play, test } from '../fixtures/app.ts';
+
+for (const width of [1280, 390]) {
+  test(`compare next turns and practise a line without losing the game at ${width}px`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await paired.goto(`${app.url}/#/board`);
+    for (const move of ['e2e4', 'e7e5', 'a2a3']) await play(paired, move);
+    await paired.getByRole('button', { name: 'Previous move' }).click();
+    const lines = paired.getByRole('tab', { name: 'Lines' });
+    await lines.click();
+    const compare = paired.getByRole('button', { name: 'Compare next turns' });
+    await compare.click();
+    const result = paired.getByRole('region', { name: 'Next turn' });
+    await expect(result.getByRole('button', { name: /Nf3 Nf6 Practical choice/ })).toBeVisible();
+    await expect(result.getByText(/sample moves/)).toBeVisible();
+    const practice = result.getByRole('button', { name: /Nc3 Nc6 Practise this line/ });
+    await practice.click();
+    const path = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'b1c3', 'b8c6']);
+    const chess = board(paired, 'Chess board');
+    await expect(chess).toHaveAttribute('data-fen', path[3]!.fenAfter);
+    await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
+    await expect(paired.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true');
+    await paired.getByRole('button', { name: 'Back to the main line' }).click();
+    await expect(chess).toHaveAttribute('data-fen', path[1]!.fenAfter);
+    await expect(paired.getByRole('button', { name: /^Move 2\. a3/ })).toBeVisible();
+
+    await lines.click();
+    await compare.click();
+    await expect(result).toBeVisible();
+    await paired.getByRole('button', { name: 'Previous move' }).click();
+    await expect(result).toHaveCount(0);
+    await expect(compare).toBeEnabled();
+  });
+}

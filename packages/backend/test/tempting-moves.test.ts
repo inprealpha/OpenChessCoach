@@ -73,7 +73,9 @@ describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model',
     const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 4);
     const different: string[] = [];
     for (const p of fixture.positions) {
-      const { moves } = await maia.suggest({ startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating });
+      const { moves, probabilities } = await maia.suggest({ startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating });
+      expect([...probabilities!.keys()].slice(0, 3)).toEqual(moves);
+      expect([...probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 8);
       if (moves.join(' ') !== p.top3) different.push(`${p.id}: ${moves.join(' ')} instead of ${p.top3}`);
     }
     await maia.close();
@@ -252,6 +254,16 @@ describe('choosing where the tempting moves come from', () => {
     await d.attempt();
     return d;
   }
+
+  it('never asks Opus for a Board comparison, even if local inference breaks', async () => {
+    const opus = side('opus', ['d2d4']);
+    const maia = side('maia', new Error('model failed'));
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
+    expect(await service.localPolicy(req)).toBeUndefined();
+    expect(await service.localPolicy(req)).toBeUndefined();
+    expect(maia.calls).toBe(1);
+    expect(opus.calls).toBe(0);
+  });
 
   it('asks Opus until the model is downloaded, then Maia-3, with no restart', async () => {
     const { asset, data } = fakeAsset();

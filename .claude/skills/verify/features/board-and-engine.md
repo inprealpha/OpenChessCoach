@@ -7,6 +7,11 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 
 ## Sub-features
 
+- On the Lines tab, Compare next turns checks the desktop Engine’s top two sound moves, strong
+  and likely replies, then how often a natural follow-up is Best or Good. Overlapping ranges
+  stay unranked. Try either line: Moves opens with both moves played, without revealing the
+  next Engine move. In verify mode use 1. e4 e5 for the sample comparison (`next-turn.spec.ts`).
+
 - Move by clicking two squares or dragging; promotion asks for a piece. The king clicked (or
   dragged) onto its own rook castles, as on Lichess (`board.spec.ts`, "the king castles when …").
 - Illegal moves are refused, with the reason under the board when it is about the Player's own

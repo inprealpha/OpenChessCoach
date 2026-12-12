@@ -5,7 +5,7 @@
   import type { Snippet } from 'svelte';
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
+  import { narrow } from '../lib/narrow.svelte.ts';
   import type { CoachThread, Entry } from '../lib/coach.svelte.ts';
 
   interface Props {
@@ -56,7 +56,11 @@
 
   /** The latest exchange answers the Player's own question. */
   const answered = $derived(latest[0]?.from === 'player');
-  /** The log at rest shows less than the latest message: there is more to read with the sheet up. */
+  // A question or an explicit "Read all" borrows the panel, never the board. A new
+  // message (e.g. a Lesson's next prompt) releases it without losing the scroll position.
+  let reading = $state<number>();
+  const lastId = $derived(latest.at(-1)?.id);
+  const readingReply = $derived(narrow.on && !fill && reading !== undefined && reading === lastId);
   let cut = $state(false);
   $effect(() => {
     const el = log;
@@ -67,9 +71,9 @@
       const shown = [...el.children].filter((c) => !c.matches('details.earlier'));
       const first = shown[0]?.getBoundingClientRect();
       const last = shown.at(-1)?.getBoundingClientRect();
-      cut = !sheet.full && Boolean(first && last) && last!.bottom - first!.top > el.clientHeight + 2;
+      cut = !readingReply && !fill && Boolean(first && last) && last!.bottom - first!.top > el.clientHeight + 2;
     };
-    void sheet.full;
+    void readingReply;
     void thread.entries[thread.entries.length - 1]?.text;
     measure();
     const watch = new ResizeObserver(measure);
@@ -100,46 +104,40 @@
     const asked = question.trim();
     const calls = thread.calls;
     question = '';
-    // The answer comes right above the Ask box: on a phone the panel's sheet comes up to give it room.
-    sheet.pullUp();
-    await onwhy(asked);
+    if (narrow.on) whyInput?.blur();
+    const reply = onwhy(asked);
+    if (narrow.on && !fill) reading = lastId;
+    await reply;
     // The button was disabled while the Coach answered, which drops the focus: the box takes it back.
     // Not on a touch screen, where a focused box opens the on-screen keyboard over the board.
     if (document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
     // Not answered (the desktop refused it, or the Coach couldn't be reached): give it back to edit.
     if (asked && thread.calls > calls && thread.failed && !question) question = asked;
   }
-
-  // While the Player types, a phone's board shrinks to stay in view above the keyboard (app.css).
-  // It grows back a moment after the box loses the focus, so a tap that took the focus away still
-  // lands on the button it was aimed at, not on whatever the growing board moved under it.
-  let typing = $state(false);
-  let stopping: ReturnType<typeof setTimeout> | undefined;
-  function startTyping(): void {
-    clearTimeout(stopping);
-    typing = true;
-  }
-  function stopTyping(): void {
-    clearTimeout(stopping);
-    stopping = setTimeout(() => (typing = false), 400);
-  }
-  $effect(() => () => clearTimeout(stopping));
 </script>
 
 <section
   class="coach"
   class:unavailable={!available}
   class:fill
+  class:reading={readingReply}
   aria-label="Coach"
   id={tab?.panel}
   role={tab?.selected ? 'tabpanel' : undefined}
   aria-labelledby={tab?.selected}
 >
-  <header class:idle={available && !thread.busy}>
+  <header class:idle={available && !thread.busy && !readingReply}>
     <h2>Coach</h2>
-    <span class="status" role="status">
-      {#if !available}Coach unavailable{:else if thread.busy}Answering…{:else}Coach ready{/if}
-    </span>
+    {#if readingReply}
+      <button type="button" class="done" disabled={thread.busy} onclick={() => {
+        reading = undefined;
+        if (answered) thread.settle();
+      }}>Done</button>
+    {:else}
+      <span class="status" role="status">
+        {#if !available}Coach unavailable{:else if thread.busy}Answering…{:else}Coach ready{/if}
+      </span>
+    {/if}
   </header>
   {#if !available}
     <p class="reason">{api.coach.reason ?? 'The Coach is unavailable.'}</p>
@@ -167,18 +165,10 @@
       {/if}
       {#each latest as entry (entry.id)}{@render message(entry)}{/each}
     </div>
-    {#if sheet.on && !thread.busy && cut}
-      <!-- A phone's docked log shows two lines at rest: the cut text itself is the button that pulls
-           the sheet up for the rest, marked Read all at its end, so it costs the sheet no row. -->
-      <button type="button" class="read-all" onclick={() => sheet.pullUp()}><span>Read all</span></button>
+    {#if narrow.on && !thread.busy && cut}
+      <button type="button" class="read-all" onclick={() => (reading = lastId)}><span>Read all</span></button>
     {/if}
   </div>
-  {#if sheet.on && sheet.full && !thread.busy && answered}
-    <!-- Pulled up, the answer takes the sheet's room: one tap puts it away behind "Earlier". -->
-    <div class="log-actions">
-      <button type="button" class="link" onclick={() => thread.settle()}>Put the answer away</button>
-    </div>
-  {/if}
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
   {#if onwhy || steps}
   <div class="thumb-row">
@@ -196,9 +186,6 @@
         maxlength={MAX_QUESTION_LENGTH}
         autocomplete="off"
         aria-describedby="why-chars-left"
-        class:typing
-        onfocus={startTyping}
-        onblur={stopTyping}
       />
       <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
       <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={whyLabel}
@@ -251,15 +238,17 @@
      and the box and its button share one row. */
   @media (max-width: 820px) {
     .coach { gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: 10px 10px 0 0; }
-    /* Docked at the foot of a phone's screen: two lines of the answer, more while typing, and the
-       sheet's room when it is pulled up. */
     .log { max-height: 3rem; }
-    /* Keep the log steady through the click that blurs Ask, just like the board. */
-    .coach:focus-within .log, .coach:has(.typing) .log { max-height: 9rem; }
-    :global(.sheet-full) .log { max-height: 26dvh; }
-    /* Full-height taps, as every phone button is, but no more than one row. */
-    .log-actions { display: flex; justify-content: flex-end; gap: 1rem; margin-top: -0.35rem; }
-    .log-actions button { min-height: var(--tap, 2.75rem); padding: 0 0.2rem; background: none; border: 0; color: var(--muted); font-size: 0.85rem; text-decoration: underline; }
+    /* A folded conversation takes one tap row, leaving room for the control above it. */
+    .coach:has(.earlier:only-child:not([open])) { gap: 0; padding-top: 0; }
+    .earlier:only-child:not([open]) summary { line-height: var(--tap); }
+    .log:has(> .earlier:only-child:not([open])) { max-height: var(--tap); }
+    :global(.side.panel) > .coach.reading { flex: 1 1 auto; min-height: 0; }
+    .reading header { align-items: center; height: var(--tap); flex: none; }
+    .reading .log-wrap, .reading .log { flex: 1 1 auto; max-height: none; }
+    .done { color: var(--accent); background: none; font-weight: 600; }
+    .thumb-row input { min-height: var(--tap); }
+    .entry { overflow-wrap: anywhere; }
     /* Over the whole cut text, a tap anywhere on it reads the rest; the words sit at its end on a fade. */
     .read-all {
       position: absolute; inset: 0; min-height: 0 !important; padding: 0; margin: 0;

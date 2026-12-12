@@ -42,6 +42,44 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
+  let menuOpen = $state(false);
+  let navigation: HTMLElement;
+  let menuButton: HTMLButtonElement;
+  function closeMenu(): void {
+    menuOpen = false;
+  }
+
+  $effect(() => {
+    void router.route;
+    closeMenu();
+  });
+
+  function outside(event: Event): void {
+    if (menuOpen && !navigation.contains(event.target as Node) && !menuButton.contains(event.target as Node)) menuOpen = false;
+  }
+
+  function escape(event: KeyboardEvent): void {
+    if (menuOpen && event.key === 'Escape') {
+      menuOpen = false;
+      menuButton.focus();
+    }
+  }
+
+  // Safari resizes the visual viewport, not dvh, when the keyboard opens.
+  $effect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const resize = () => {
+      const root = document.documentElement;
+      if (viewport.scale === 1 && viewport.height < root.clientHeight - 100) {
+        root.style.setProperty('--visible-height', `${viewport.height}px`);
+      } else root.style.removeProperty('--visible-height');
+    };
+    resize();
+    viewport.addEventListener('resize', resize);
+    return () => viewport.removeEventListener('resize', resize);
+  });
+
   const route = $derived(router.route);
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
@@ -77,32 +115,42 @@
   });
 </script>
 
-<header class="top">
-  <a href="#/" class="brand">OpenChessCoach</a>
+<svelte:window onpointerdown={outside} onfocusin={outside} onkeydown={escape} />
+<button class="navigation" type="button" aria-label="Navigation" aria-expanded={menuOpen} aria-controls="navigation"
+  bind:this={menuButton} onclick={() => (menuOpen = !menuOpen)}>
+  <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d={menuOpen ? 'M5 5l14 14M19 5L5 19' : 'M3 5h18M3 12h18M3 19h18'} />
+  </svg>
+</button>
+<header id="navigation" class="top" class:open={menuOpen} bind:this={navigation}>
+  <a href="#/" class="brand" onclick={closeMenu}>OpenChessCoach</a>
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
     </span>
     {#if api.state !== 'unpaired'}
       <!-- The Board, Settings and the Player Profile, on every screen once the device is paired. -->
-      <a href="#/board" class="icon" aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}>
+      <a href="#/board" class="icon" onclick={closeMenu} aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
           <rect x="3.5" y="3.5" width="17" height="17" rx="1.5" />
           <path d="M3.5 12h17M12 3.5v17" />
           <path d="M3.5 3.5h8.5v8.5H3.5zM12 12h8.5v8.5H12z" fill="currentColor" stroke="none" opacity="0.35" />
         </svg>
+        <span class="destination">Board</span>
       </a>
-      <a href="#/profile" class="icon" aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}>
+      <a href="#/profile" class="icon" onclick={closeMenu} aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5" />
         </svg>
+        <span class="destination">Player Profile</span>
       </a>
-      <a href="#/settings" class="icon" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}>
+      <a href="#/settings" class="icon" onclick={closeMenu} aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
+        <span class="destination">Settings</span>
       </a>
     {/if}
   </div>
@@ -174,4 +222,35 @@
   .conn.online::before { content: '● '; color: #2e9b47; }
   .conn.offline::before { content: '● '; color: #c27c00; }
   .conn.unpaired::before { content: '● '; color: #a12020; }
+  .navigation, .destination { display: none; }
+  @media (max-width: 820px) {
+    .brand { display: flex; align-items: center; min-height: var(--tap); }
+    :global(body:has(.board-screen > .board-layout)) .navigation {
+      display: grid; place-items: center; width: var(--tap); height: var(--app-head);
+      position: absolute; inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left); z-index: 10;
+      background: transparent; color: var(--text); padding: 0;
+    }
+    :global(body:has(.review > .board-layout)) .navigation { color: white; }
+    :global(body:has(.board-screen > .board-layout)) .top {
+      position: absolute; inset: calc(var(--app-head) + env(safe-area-inset-top)) env(safe-area-inset-right) auto env(safe-area-inset-left); z-index: 30;
+      box-shadow: 0 6px 12px rgb(0 0 0 / 12%);
+    }
+    :global(body:has(.board-screen > .board-layout)) .top.open {
+      height: auto; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem;
+      padding-block: 0.25rem 0.75rem; border-radius: 0 0 14px 14px;
+    }
+    .top.open .end { display: contents; }
+    .top.open .conn { grid-area: 1 / 2; margin: 0; }
+    .top.open .conn-text { position: static; clip: auto; }
+    .top.open .icon { grid-column: 1 / -1; justify-content: flex-start; gap: 0.8rem; text-decoration: none; color: var(--text); }
+    .top.open .destination { display: inline; }
+    :global(body:has(.board-screen > .board-layout)) .top:not(.open) { visibility: hidden; }
+    :global(body:has(.board-screen > .board-layout)) .top:not(.open) .conn {
+      position: absolute; visibility: visible; pointer-events: none;
+      left: 1.85rem; bottom: calc(100% + 1.6rem); font-size: 0.65rem;
+    }
+    :global(body:has(.board-screen > .board-layout)) .top:not(.open) .conn-text {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+    }
+  }
 </style>

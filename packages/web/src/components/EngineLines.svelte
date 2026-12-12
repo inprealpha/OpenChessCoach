@@ -143,7 +143,7 @@
       {#if views.length > 1}
         <button type="button" class="secondary more" aria-expanded={more} onclick={toggle}>{more ? 'Fewer lines' : `More lines (${views.length - 1})`}</button>
       {/if}
-      <!-- Under the lines, so a phone's short sheet shows the top line first. -->
+      <!-- Under the lines, so a phone's short panel shows the top line first. -->
       <p class="note muted"><span>White’s winning chances</span> · <span class="depth">Depth {analysis?.depth}</span></p>
       <p class="hint muted"><span class="by-hover">Point at a move to see it on the board; click to try the line.</span><span class="by-touch">Tap a move to try the line on the board.</span></p>
     </div>
@@ -185,7 +185,7 @@
     /* One row per line: a long line scrolls sideways, every move whole and in reach. */
     .moves { flex: 1 1 auto; gap: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
     .moves::-webkit-scrollbar { display: none; }
-    .move { min-height: var(--tap); padding-inline: 0.3rem; }
+    .move { flex: none; min-width: var(--tap); min-height: var(--tap); padding-inline: 0.3rem; }
     li { align-items: center; padding: 0; gap: 0.3rem; }
   }
 </style>

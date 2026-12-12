@@ -7,6 +7,7 @@
   // press Analyze. Once the game is over its board is free: a move on it starts a variation. Back
   // to the game drops either.
   import { tick } from 'svelte';
+  import { narrow } from '../lib/narrow.svelte.ts';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
@@ -19,9 +20,6 @@
   import GameEnd from '../components/GameEnd.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import ThreatButton from '../components/ThreatButton.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import ThumbBar from '../components/ThumbBar.svelte';
@@ -651,18 +649,18 @@
   }
 </script>
 
-<section class="screen board-screen engine-game" class:sheet-full={sheet.shown} bind:this={screen}>
-  <header class="frame-head">
-    <h1>Engine Game</h1>
+<section class="screen board-screen engine-game" bind:this={screen}>
+  <header class="frame-head stacked">
+    <h1 aria-label="Engine Game">{narrow.on && game ? 'Game' : 'Engine Game'}</h1>
     {#if game}
-      <p class="head-line">You play {SIDE_NAMES[game.playerSide]} · Engine strength: {LEVELS.find((l) => l.value === game?.strength)?.name}</p>
+      <p class="head-line">{#if narrow.on}{SIDE_NAMES[game.playerSide]}{:else}You play {SIDE_NAMES[game.playerSide]} · Engine strength: {LEVELS.find((l) => l.value === game?.strength)?.name}{/if}</p>
       <div class="frame-tools">
         {#if finished && variation.active}<VariationBar place="header" back="Back to the game" onback={leaveLine} />{/if}
         <!-- Hint and Show threat are about the position to play from, so they go while the Player looks away from it. -->
         {#if !finished && !away}
           <button
             type="button"
-            class="secondary"
+            class="secondary hint"
             onclick={hint}
             disabled={!playerToMove || coach.busy}
             title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button
@@ -672,7 +670,7 @@
         <FlipButton onflip={() => (flipped = !flipped)} />
         {#if !finished}
           <!-- What ends or abandons the game sits behind a menu, away from Hint; each still asks first. -->
-          <MenuButton text="⋯ Game" label="Game options" bind:this={gameMenu}>
+          <MenuButton text={narrow.on ? '⋯' : '⋯ Game'} label="Game options" bind:this={gameMenu}>
             <button type="button" role="menuitem" onclick={offerDraw} disabled={thinking || awaitingChoice}>Offer a draw</button>
             <button type="button" role="menuitem" class="danger" onclick={askResign}>Resign</button>
             <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
@@ -702,7 +700,6 @@
     <div class="board-layout">
       <div class="board-col">
         <div class="board-and-bar">
-          <SheetStrip />
           <div class="with-bar">
             <WinningChancesBar score={unanalyzed ? null : (position?.score ?? null)} pov={position?.pov ?? 'white'} {orientation} waiting={unanalyzed ? 'press Analyze to see them' : undefined} />
             <Board
@@ -721,7 +718,6 @@
         </div>
       </div>
       <div class="side panel">
-        <SheetHandle />
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the game" onback={leaveLine} />{/if}
         {#if away}
           <!-- At the panel's top while the board is away from the game's latest position, at every
@@ -741,7 +737,7 @@
             </div>
           </div>
         {/if}
-        <div class="panel-body" {@attach sheet.gestures}>
+        <div class="panel-body">
           {#if confirmingResign && !finished}
             <ConfirmDialog
               id="resign"
@@ -869,6 +865,7 @@
   .away-bar p { margin: 0; }
   .away-actions { display: flex; gap: 0.4rem; }
   @media (max-width: 820px) {
+    .hint { max-width: 5.25rem; line-height: 1.1; }
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */
     .away-bar { flex-wrap: nowrap; padding: 0.3rem 0.5rem; }
     .away-bar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -877,7 +874,7 @@
     /* The end-of-game card whole in the first screen, down to a 390×664 iPhone in Safari, with room
        to spare when a wider font wraps the result and the summary onto two lines each: its lines
        closer together, and on a short phone the board smaller. Tap targets keep their size. */
-    .engine-game:has(.game-status.ended) { --phone-reserve: 22rem; }
+    .engine-game:has(.game-status.ended) { --panel-room: 15rem; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
   }

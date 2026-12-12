@@ -43,7 +43,7 @@ async function exit(code: number): Promise<never> {
 
 const argv = process.argv.slice(2);
 const name = argv[0];
-const { flags, positional } = parseArgs(argv.slice(1), ['help', 'dry-run', 'all', 'resign', 'limit', 'unavailable', 'clear', 'ready', 'full-page', 'json']);
+const { flags, positional } = parseArgs(argv.slice(1), ['help', 'compare', 'dry-run', 'all', 'resign', 'limit', 'unavailable', 'clear', 'ready', 'full-page', 'json']);
 
 if (!name || name === '--help' || name === 'help') {
   process.stdout.write(HELP);

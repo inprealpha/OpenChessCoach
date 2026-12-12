@@ -342,6 +342,7 @@ async function review(flags: Flags): Promise<Result> {
   const gameId = Number(str(flags, 'game'));
   if (!gameId) throw new CtlError('No game given.', 'Pass --game <id>. List games with: coachctl db get games');
   return withClient(t, async (c) => {
+    if (flags.compare) return { ok: true, ...await c.request('review.compare', { gameId }) };
     const existing = (await c.request('review.get', { gameId })).review;
     if (existing) return { ok: true, reopened: true, coachCalls: 0, overview: overviewOf(existing.overview), moments: summarise(existing.moments) };
     const parts = new Set<ReviewPart>();
@@ -582,10 +583,13 @@ ${TARGET_HELP}`,
     run: importPgn,
   },
   review: {
-    help: `Usage: coachctl review --game <id>
+    help: `Usage: coachctl review --game <id> [--compare]
 
 Starts the Review: the desktop's Engine grades every move, then the Coach explains each key
 moment. A saved Review is reopened with no Coach call (coachCalls: 0).
+--compare reads a saved Review only. Compare up to 24 evenly spaced decisions with local
+Maia's first choice at the Player's rating. Strengths and weaknesses list plies where one
+choice was Best/Good and the other Mistake/Blunder. Probabilities are model estimates.
 ${TARGET_HELP}`,
     run: review,
   },

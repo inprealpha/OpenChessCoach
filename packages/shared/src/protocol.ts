@@ -346,6 +346,21 @@ export interface RequestMap {
   'review.start': { req: { gameId: number }; res: Review };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
+  'review.compare': {
+    req: { gameId: number };
+    res: { unavailable: 'rating' | 'maia' | 'review' | 'other-player' } | {
+      maiaBlitzRating: number;
+      eligible: number;
+      matched: number;
+      strengths: number[];
+      weaknesses: number[];
+      positions: {
+        ply: number;
+        played: { san: string; grade: MoveGrade; probability: number };
+        predicted: { san: string; grade: MoveGrade; probability: number };
+      }[];
+    };
+  };
   'review.reply': {
     req: { gameId: number; ply: number; uci: string };
     /** Engine's best first, then a comparison, then the attempt if different from both. */

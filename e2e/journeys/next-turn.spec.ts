@@ -31,27 +31,45 @@ test('every comparison response fits above the phone Ask box without scrolling',
     { move: 'e2e4', reply: 'e7e5', lower: 0.6, upper: 0.8 },
     { move: 'd2d4', reply: 'd7d5', lower: 0.1, upper: 0.3 },
   ];
-  for (const [kind, text] of [
-    ['unavailable', 'isn’t ready'], ['insufficient', 'couldn’t confirm'], ['failed', 'didn’t finish'],
-    ['unclear', 'Too close'], ['ranked', 'Both are sound'],
+  for (const [kind, text, at] of [
+    ['unavailable', 'aren’t ready'], ['insufficient', 'two good moves'], ['failed', 'Try again'],
+    ['repetition', 'come up three times', 'board'], ['repetition', 'draw by repetition', 'line'],
+    ['unclear', 'Too close'], ['ranked', 'Pick a line'],
   ] as const) {
     respond = undefined;
     await paired.getByRole('button', { name: 'Compare next turns' }).click();
     await expect.poll(() => !!respond).toBe(true);
-    await fits('Finding two sound moves');
+    await fits('Finding two moves');
     for (const done of [0, 1]) {
       respond!({ type: 'progress', done, total: 2 });
-      await fits(`Checking replies for line ${done + 1} of 2`);
+      await fits(`Checking move ${done + 1} of 2`);
     }
     if (kind === 'failed') respond!({ type: 'error', ok: false, code: 'engine-unavailable', message: 'Test error' });
-    else respond!({ type: 'result', ok: true, data: kind === 'ranked' || kind === 'unclear' ? { kind, lines, sample: false } : { kind } });
+    else respond!({ type: 'result', ok: true, data: kind === 'ranked' || kind === 'unclear' ? { kind, lines, sample: false } : { kind, at } });
     await fits(text);
+    if (kind === 'unclear') {
+      await expect(feedback.getByRole('button', { name: '1. e4 e5', exact: true })).toBeVisible();
+      await expect(feedback.getByRole('button', { name: '1. d4 d5', exact: true })).toBeVisible();
+    }
     await feedback.getByRole('button', { name: 'Back to Engine lines' }).click();
     await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(1);
   }
   offline = true;
   await disconnect!();
-  await expect(paired.getByText('Connect to your desktop to compare lines.')).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByText('Connect to your desktop to compare moves.')).toBeInViewport({ ratio: 1 });
+});
+
+test('a third visit to the same position explains the draw on the phone', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await paired.goto(`${app.url}/#/board`);
+  const cycle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+  for (const move of ['e2e4', 'e7e5', ...cycle, ...cycle]) await play(paired, move);
+  await paired.getByRole('tab', { name: 'Lines' }).click();
+  await paired.getByRole('button', { name: 'Compare next turns' }).click();
+  const result = paired.getByRole('region', { name: 'Next turn' });
+  await expect(result).toContainText('Draw. This position has come up three times.');
+  await expect(result).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
 });
 
 for (const width of [1280, 390]) {
@@ -67,13 +85,13 @@ for (const width of [1280, 390]) {
     await expect(best).toBeVisible();
     await compare.click();
     const result = paired.getByRole('region', { name: 'Next turn' });
-    await expect(result.getByRole('button', { name: /Nf3 Nf6 Practical choice/ })).toBeVisible();
+    await expect(result.getByRole('button', { name: /Nf3 Nf6 Easier to play/ })).toBeVisible();
     await expect(result.getByText(/sample moves/)).toBeVisible();
     await expect(best).toHaveCount(0);
     await result.getByRole('button', { name: 'Back to Engine lines' }).click();
     await expect(best).toBeVisible();
     await compare.click();
-    const practice = result.getByRole('button', { name: /Nc3 Nc6 Practise this line/ });
+    const practice = result.getByRole('button', { name: /Nc3 Nc6 For practice/ });
     await practice.click();
     const path = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'b1c3', 'b8c6']);
     const chess = board(paired, 'Chess board');

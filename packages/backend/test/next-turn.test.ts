@@ -130,7 +130,9 @@ describe('comparing next turns', () => {
     };
     // After Ng1, Black can play Ng8 instead of e5 and end the game on the third visit.
     expect(await run(['g1f3', 'g8f6'])).toMatchObject({ kind: 'unclear' });
-    expect(await run(['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6'])).toEqual({ kind: 'insufficient' });
+    const cycle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+    expect(await run([...cycle, 'g1f3', 'g8f6'])).toEqual({ kind: 'repetition', at: 'line' });
+    expect(await run([...cycle, ...cycle])).toEqual({ kind: 'repetition', at: 'board' });
   });
 
   it('also rejects a refutation discovered on the next turn', async () => {

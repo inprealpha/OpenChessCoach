@@ -33,7 +33,15 @@ export async function compareNextTurn(
   if (history.length !== moves.length) throw new AppError('bad-request', 'The moves do not lead to a legal position.');
   const insufficient = { kind: 'insufficient' } as const;
   const unavailable = { kind: 'unavailable' } as const;
-  if (outcomeOfLine(startFen, history)) return insufficient;
+  const end = (path: PlayedMove[]): NextTurnComparison | undefined => {
+    const outcome = outcomeOfLine(startFen, path);
+    if (!outcome) return;
+    return outcome.reason === 'repetition'
+      ? { kind: 'repetition', at: path.length === history.length ? 'board' : 'line' }
+      : insufficient;
+  };
+  const boardEnd = end(history);
+  if (boardEnd) return boardEnd;
   const source = model.status().source;
   if (source === 'opus') return unavailable;
   const fen = history.at(-1)?.fenAfter ?? startFen;
@@ -57,7 +65,8 @@ export async function compareNextTurn(
     progress?.(lines.length, 2);
     const first = playUci(fen, uci)!;
     const path = [...history, first];
-    if (outcomeOfLine(startFen, path)) return insufficient;
+    const firstEnd = end(path);
+    if (firstEnd) return firstEnd;
     const response = await analyse(first.fenAfter);
     const strongest = candidatesFrom(response)[0];
     // A deeper refutation takes precedence over apparent ease at the root.
@@ -66,14 +75,16 @@ export async function compareNextTurn(
     // The Engine sees only the FEN. A third occurrence can beat or tie its best reply.
     if (strongest.score.cp <= 0 && legalMoves(first.fenAfter).some((move) =>
       outcomeOfLine(startFen, [...path, playUci(first.fenAfter, move)!])?.reason === 'repetition',
-    )) return insufficient;
+    )) return { kind: 'repetition', at: 'line' };
     const plausible = (await policy(path))?.keys().next().value;
     if (!plausible) return unavailable;
     const line = { move: uci, reply: strongest.uci, lower: 1, upper: 0 };
     for (const reply of new Set([strongest.uci, plausible])) {
       const second = playUci(first.fenAfter, reply);
-      if (!second || outcomeOfLine(startFen, [...path, second])) return insufficient;
+      if (!second) return insufficient;
       const nextPath = [...path, second];
+      const replyEnd = end(nextPath);
+      if (replyEnd) return replyEnd;
       const weights = await policy(nextPath);
       if (!weights?.size) return unavailable;
       const next = await analyse(second.fenAfter);

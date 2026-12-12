@@ -78,6 +78,7 @@
   let confirmingNew = $state(false);
   let newButton = $state<HTMLButtonElement>();
   let analysis = $state<Analysis | null>(null);
+  let nextTurn = $state<ReturnType<typeof NextTurn>>();
   let graded = $state<(GradedMove | undefined)[]>([]);
   /** Counts new boards: each gets a fresh Board, so its start position shows at once rather than sliding. */
   let boards = $state(0);
@@ -130,7 +131,9 @@
    * Coach's, never both, so at most one green arrow shows (guidelines, Arrows and marks). None over
    * a previewed line, which isn't the position they belong to.
    */
-  const shownArrows = $derived(preview ? [] : [...threatArrows(threats.threat), ...(tab === 'lines' ? bestLineArrow(boardFen, analysis) : coach.arrows)]);
+  // The browser's best move need not be one of the desktop comparison's two choices.
+  const lineArrows = $derived(nextTurn?.showingComparison() ? [] : bestLineArrow(boardFen, analysis));
+  const shownArrows = $derived(preview ? [] : [...threatArrows(threats.threat), ...(tab === 'lines' ? lineArrows : coach.arrows)]);
 
   /** What ends the game in the position shown: the free board has nobody else to say so. */
   const result = $derived.by(() => {
@@ -491,7 +494,7 @@
             {:else}
               <!-- A late comparison belongs only to this position and its history. -->
               {#key path}
-                <NextTurn startFen={line.startFen} moves={path} fen={boardFen} ontry={(moves) => { playLine(moves); pickTab('moves'); }}>
+                <NextTurn bind:this={nextTurn} startFen={line.startFen} moves={path} fen={boardFen} ontry={(moves) => { playLine(moves); pickTab('moves'); }}>
                   {@render lines()}
                 </NextTurn>
               {/key}

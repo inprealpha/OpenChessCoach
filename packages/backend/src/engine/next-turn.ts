@@ -24,6 +24,7 @@ export async function compareNextTurn(
   model: Pick<TemptingMovesService, 'localPolicy' | 'status'>,
   rating: number,
   signal: AbortSignal,
+  progress?: (done: number, total: number) => void,
 ): Promise<NextTurnComparison> {
   if (typeof startFen !== 'string' || !isValidFen(startFen) || !Array.isArray(moves) || moves.length > 512 || !moves.every((m) => typeof m === 'string')) {
     throw new AppError('bad-request', 'The position or moves are not valid.');
@@ -36,7 +37,7 @@ export async function compareNextTurn(
   const source = model.status().source;
   if (source === 'opus') return unavailable;
   const fen = history.at(-1)?.fenAfter ?? startFen;
-  const analyse = (position: string) => engine.analyse(position, undefined, signal);
+  const analyse = (position: string, multiPv?: number) => engine.analyse(position, multiPv, signal);
   const root = await analyse(fen);
   const best = root.lines[0]?.score;
   if (!best || best.mate !== undefined) return insufficient;
@@ -53,6 +54,7 @@ export async function compareNextTurn(
 
   const lines: NextTurnLine[] = [];
   for (const { uci } of choices.slice(0, 2)) {
+    progress?.(lines.length, 2);
     const first = playUci(fen, uci)!;
     const path = [...history, first];
     if (outcomeOfLine(startFen, path)) return insufficient;
@@ -85,7 +87,7 @@ export async function compareNextTurn(
         if (!checked.has(move)) {
           if (extra) continue;
           extra = true;
-          after = await analyse(playUci(second.fenAfter, move)!.fenAfter);
+          after = await analyse(playUci(second.fenAfter, move)!.fenAfter, 1);
         }
         const { grade } = gradeFromAnalyses(1, move, next, after, { startFen, moves: nextPath });
         if (sound(grade)) good += weight;

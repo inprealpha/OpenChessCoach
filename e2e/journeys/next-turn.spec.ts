@@ -10,16 +10,22 @@ for (const width of [1280, 390]) {
     const lines = paired.getByRole('tab', { name: 'Lines' });
     await lines.click();
     const compare = paired.getByRole('button', { name: 'Compare next turns' });
+    const best = paired.getByRole('img', { name: /^Engine’s best:/ });
+    await expect(best).toBeVisible();
     await compare.click();
     const result = paired.getByRole('region', { name: 'Next turn' });
     await expect(result.getByRole('button', { name: /Nf3 Nf6 Practical choice/ })).toBeVisible();
     await expect(result.getByText(/sample moves/)).toBeVisible();
+    await expect(best).toHaveCount(0);
+    await result.getByRole('button', { name: 'Back to Engine lines' }).click();
+    await expect(best).toBeVisible();
+    await compare.click();
     const practice = result.getByRole('button', { name: /Nc3 Nc6 Practise this line/ });
     await practice.click();
     const path = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'b1c3', 'b8c6']);
     const chess = board(paired, 'Chess board');
     await expect(chess).toHaveAttribute('data-fen', path[3]!.fenAfter);
-    await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
+    await expect(best).toHaveCount(0);
     await expect(paired.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true');
     await paired.getByRole('button', { name: 'Back to the main line' }).click();
     await expect(chess).toHaveAttribute('data-fen', path[1]!.fenAfter);
@@ -31,5 +37,6 @@ for (const width of [1280, 390]) {
     await paired.getByRole('button', { name: 'Previous move' }).click();
     await expect(result).toHaveCount(0);
     await expect(compare).toBeEnabled();
+    await expect(best).toHaveAccessibleName('Engine’s best: 1… e6');
   });
 }

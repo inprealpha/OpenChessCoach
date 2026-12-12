@@ -1,7 +1,13 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { Analysis } from '@chess-coach/shared/engine';
+import { systemClock } from '../src/clock.ts';
+import { FakeCoach } from '../src/coach/fake.ts';
 import { compareNextTurn } from '../src/engine/next-turn.ts';
+import { startApp } from '../src/server.ts';
 import type { TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 
@@ -43,6 +49,32 @@ function example() {
 }
 
 describe('comparing next turns', () => {
+  it('keeps the Evans Gambit pair stable with normal desktop settings, cold and cached', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'next-turn-'));
+    const app = await startApp({
+      dataDir, host: '127.0.0.1', port: 0, webRoot: '', verify: false,
+      clock: systemClock, coach: new FakeCoach(), version: 'test',
+      engine: { depth: 14, multiPv: 5, singleThread: false },
+    });
+    try {
+      const { comparisonEngine, desktopEngine, temptingMoves } = app.context;
+      expect(comparisonEngine).not.toBe(desktopEngine);
+      const moves = 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4 c2c3 b4a5 d2d4 e5d4 e1g1'.split(' ');
+      const progress = vi.fn();
+      const run = () => compareNextTurn({ ...start, moves }, comparisonEngine, temptingMoves, 1500, signal, progress);
+      const first = await run();
+      expect(first).toMatchObject({ lines: expect.arrayContaining([
+        expect.objectContaining({ move: 'g8e7', reply: 'c3d4' }),
+        expect.objectContaining({ move: 'g8f6', reply: 'e4e5' }),
+      ]) });
+      expect(progress.mock.calls).toEqual([[0, 2], [1, 2]]);
+      expect(await run()).toEqual(first);
+    } finally {
+      await app.close();
+      rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it('checks both replies, sums Best and Good, grades one extra move and leaves the rest unknown', async () => {
     const { run, model, analyse } = example();
     const result = await run();
@@ -56,6 +88,7 @@ describe('comparing next turns', () => {
     expect(model.localPolicy).toHaveBeenCalledTimes(6);
     for (const first of ['e2e4', 'd2d4']) {
       for (const reply of ['e7e5', 'c7c5']) {
+        expect(analyse).toHaveBeenCalledWith(position(first, reply, 'h2h3'), 1, signal);
         expect(model.localPolicy).toHaveBeenCalledWith({ ...start, moves: [first, reply], rating: 1420, opponentRating: 1420, signal });
       }
     }

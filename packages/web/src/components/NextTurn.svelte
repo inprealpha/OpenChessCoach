@@ -13,14 +13,22 @@
   } = $props();
 
   let pending = $state(false);
+  let checking = $state('');
   let result = $state<NextTurnComparison | null>(null);
   let failed = $state(false);
 
+  export function showingComparison(): boolean {
+    return !!result && 'lines' in result;
+  }
+
   async function compare(): Promise<void> {
     pending = true;
+    checking = 'Finding two sound moves on your desktop…';
     failed = false;
     try {
-      result = await api.request('engine.nextTurn', { startFen, moves });
+      result = await api.request('engine.nextTurn', { startFen, moves }, undefined, (done, total) => {
+        checking = `Checking replies for line ${done + 1} of ${total}…`;
+      });
     } catch {
       failed = true;
     } finally {
@@ -53,8 +61,8 @@
       {:else if failed}The comparison didn’t finish. Try again.
       {:else if result?.kind === 'unavailable'}The move predictor isn’t ready on your desktop yet.
       {:else if result?.kind === 'insufficient'}The Engine couldn’t confirm two sound lines to compare here.
-      {:else if pending}Checking what you could play after each reply.
-      {:else}Which line looks easier?{/if}
+      {:else if pending}{checking}
+      {:else}Which line looks easier? Takes a few seconds.{/if}
     </p>
   </div>
 {/if}

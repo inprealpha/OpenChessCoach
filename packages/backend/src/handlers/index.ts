@@ -21,6 +21,7 @@ export interface AppContext {
   coach: CoachService;
   /** The desktop's Engine, for Reviews, Lesson turns and every Coach brief (ADR 0007). */
   desktopEngine: EngineService;
+  comparisonEngine: EngineService;
   verify: boolean;
   version: string;
   engine: EngineConfig;

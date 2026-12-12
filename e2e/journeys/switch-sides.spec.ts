@@ -83,6 +83,9 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     const why = (await app.rows<{ job: string; brief: string }>('coach_calls')).at(-1);
     expect(why?.job).toBe('why');
     expect(JSON.parse(why!.brief).move.uci).toBe('f8f7');
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Kxf7 is graded Mistake');
+    await expect(paired.getByRole('img', { name: 'Arrow g8 to f7 (went wrong)' })).toBeVisible();
+    await expect(paired.getByText('other good move', { exact: true })).toHaveCount(0);
     await paired.getByRole('button', { name: 'Back to the game' }).click();
     await expect(review).toHaveAttribute('data-fen', start);
     await paired.getByRole('tab', { name: 'Moves' }).click();

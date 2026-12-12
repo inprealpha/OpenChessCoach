@@ -12,6 +12,8 @@ import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './p
 
 export interface TemptingMovesResult extends TemptingMoves {
   source: TemptingMovesPort['name'];
+  /** Higher-level top moves ordered by their increase in probability, not their strength. */
+  moreLikely?: string[];
   /** How long the guess took, for the Coach call log. */
   ms: number;
 }
@@ -55,12 +57,17 @@ export class TemptingMovesService {
     this.local?.downloader.start();
   }
 
-  async suggest(req: TemptingMovesRequest): Promise<TemptingMovesResult> {
+  async suggest(req: TemptingMovesRequest, compare = false): Promise<TemptingMovesResult> {
     const started = Date.now();
     const maia = this.ready();
     if (maia) {
       try {
-        return { ...(await (await maia).suggest(req)), source: 'maia', ms: Date.now() - started };
+        const model = await maia;
+        const { moves, probabilities } = await model.suggest(req);
+        const moreLikely = compare && probabilities && req.rating
+          ? await this.compare(model, probabilities, { ...req, rating: req.rating + 300, opponentRating: req.opponentRating ?? req.rating })
+          : [];
+        return { moves, source: 'maia', ms: Date.now() - started, ...(moreLikely.length ? { moreLikely } : {}) };
       } catch (err) {
         if (req.signal?.aborted) throw err;
         this.switchOff(err);
@@ -72,6 +79,23 @@ export class TemptingMovesService {
       if (req.signal?.aborted) throw err;
       this.log(`Tempting moves from ${this.fallback.name} failed: ${err instanceof Error ? err.message : String(err)}`);
       return { moves: [], source: this.fallback.name, ms: Date.now() - started };
+    }
+  }
+
+  private async compare(model: TemptingMovesPort, baseline: ReadonlyMap<string, number>, higher: TemptingMovesRequest): Promise<string[]> {
+    try {
+      const { moves, probabilities } = await model.suggest(higher);
+      if (!probabilities) return [];
+      return moves
+        .map((uci) => ({ uci, gain: probabilities.get(uci)! - baseline.get(uci)! }))
+        .filter(({ gain }) => gain >= 0.02) // Ignore shifts under two percentage points.
+        .sort((a, b) => b.gain - a.gain)
+        .map(({ uci }) => uci);
+    } catch (err) {
+      if (higher.signal?.aborted) throw err;
+      // Never lose the first prediction or ask Opus for a rating comparison.
+      this.log('Maia-3 comparison unavailable; keeping the original tempting moves.');
+      return [];
     }
   }
 

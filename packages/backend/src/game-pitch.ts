@@ -11,8 +11,7 @@ import type { GameDetail, PlayerProfile, RatingSite } from '@chess-coach/shared/
 import { sideOf } from '@chess-coach/shared/pgn';
 import type { Db } from './db.ts';
 import { getProfile } from './profile.ts';
-import { DEFAULT_RATING } from './tempting-moves/port.ts';
-import { maiaRating, playerMaiaRating } from './tempting-moves/rating.ts';
+import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 
 /** What a game's record says about its players' ratings: each side's, the site and the rating pool. */
 export interface GameRatings {
@@ -109,7 +108,7 @@ export interface GamePitchFor {
   /** Undefined when the Player Profile's level and rating apply, and the owner played the game. */
   pitch?: GamePitch;
   /** The rating of the side the Review follows, and of its opponent, for Maia-3. */
-  maia: { rating: number; opponentRating?: number };
+  maia: { rating: number | undefined; opponentRating?: number };
 }
 
 /** The pitch for a game whose Review follows `side`: its Player's side, or the side a Why Question names. */
@@ -130,6 +129,6 @@ export function gamePitch(db: Db, game: Pick<GameDetail, 'source' | 'pgn' | 'whi
     ...(Object.keys(pitch).length ? { pitch } : {}),
     maia: maia !== undefined
       ? { rating: maia, ...(opponentMaia !== undefined ? { opponentRating: opponentMaia } : {}) }
-      : { rating: rating !== undefined && !own ? DEFAULT_RATING : playerMaiaRating(db) },
+      : { rating: rating !== undefined && !own ? undefined : knownPlayerMaiaRating(db) },
   };
 }

@@ -10,6 +10,10 @@ call.
 
 ## Sub-features
 
+- Key moments can teach [a move within reach](why-question.md) from the game's history and
+  the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
+  candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
+
 - `Start the Review`: grading progress as the desktop reports each position analysed, then the
   overview streams ("The Coach is writing an overview of the game…", from the moment the desktop
   starts on it), then the key moments ("The Coach is explaining the key moments…", from the moment
@@ -55,6 +59,10 @@ call.
   (see `board-and-engine.md`): Tab reaches the picked tab only, and once the keyboard brought the
   focus there, ← → Home End move between the tabs; after a tab is clicked, ← → still step the
   board.
+- In a key moment on the Player's own side, opening “Ask about this move” makes no call.
+  Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
+  its `question` and `move` against the choice and the open moment. Stepping away or trying a
+  variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
 - Opening a key moment's row on a phone pulls the sheet up to read it. Its better move's button,
   "Try axb4 48%" (its name is what it shows), lets the sheet down, plays the move as a variation and keeps the moment open with
   "Trying 11. axb4 … instead of Bxf7+ · 48%"; `Back to the game` returns to the moment and puts the

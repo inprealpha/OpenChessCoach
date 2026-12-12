@@ -135,6 +135,8 @@ export interface CoachAsk {
    * after it. Only the desktop sets them.
    */
   tempting?: Candidate[];
+  /** Local Maia's top moves that gain probability at +300, largest gain first. Not Engine facts. */
+  moreLikely?: readonly string[];
   /** Where the tempting moves came from and what that cost, for the call log; never in the brief. */
   temptingFrom?: { source: 'maia' | 'opus' | 'fake'; moves: string[]; ms: number; usage?: CoachUsage };
   /** The Player's question or typed answer. */

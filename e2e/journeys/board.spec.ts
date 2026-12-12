@@ -9,6 +9,7 @@ import { parseSinglePgn } from '../../packages/shared/src/pgn.ts';
 import { engineLineView } from '../../packages/shared/src/engine-lines.ts';
 import { game, PGN_FIXTURES } from '../../packages/shared/test/golden.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
+import { updateProfile } from '../../packages/backend/src/profile.ts';
 import { startVerifyInstance, VERIFY_ENGINE } from '../../packages/backend/src/verify/instance.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, play, square, test } from '../fixtures/app.ts';
 
@@ -1067,6 +1068,25 @@ test('a Why Question is answered with Engine moves only, and the brief is record
   // Every arrow on the board comes from the Engine's candidates or the move itself.
   const arrows = paired.getByRole('img', { name: /^Arrow / });
   await expect(arrows.first()).toBeVisible();
+});
+
+test('a Why Question teaches one sound move within reach in the same answer', async ({ paired, app }) => {
+  updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Player', rating: 800, pool: 'blitz' } });
+  // Recorded local Maia-3 result after 1. e4 e5: Nf3 rises from 46% to 57% at 1100.
+  app.app.context.temptingMoves.suggest = async (req, compare) => {
+    expect(req.rating).toBe(800);
+    expect(compare).toBe(true);
+    return { source: 'maia', ms: 0, moves: ['g1f3', 'd1h5', 'f1c4'], moreLikely: ['g1f3'] };
+  };
+  await paired.goto(`${app.url}/#/board`);
+  for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
+  await paired.getByRole('button', { name: /Move 2\. Qh5, / }).waitFor();
+  await paired.getByLabel('Your Why Question').fill('What should I notice?');
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Nf3: it brings the knight out from its starting square');
+  await coachIdle(paired);
+  expect(await app.rows('coach_calls')).toHaveLength(1);
+  expect(app.coach.lastBrief?.candidates.filter((c) => c.withinReach).map((c) => c.san)).toEqual(['Nf3']);
 });
 
 test('a Why Question still on its way when the Player starts a New board is dropped, and the next one is answered', async ({ paired, app }) => {

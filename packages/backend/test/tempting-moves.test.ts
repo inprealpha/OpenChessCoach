@@ -8,16 +8,19 @@ import { join } from 'node:path';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import { afterEach, describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playSan, playUci } from '@chess-coach/shared/chess';
+import { cluePairs } from '@chess-coach/shared/content/change-one-clue';
 import { BRIEF_BUDGET, briefSize, buildBrief, type Brief, type BriefCandidate } from '@chess-coach/shared/coach/brief';
 import { guardReply } from '@chess-coach/shared/coach/guard';
+import { userPrompt } from '../src/coach/prompts.ts';
+import { updateProfile } from '../src/profile.ts';
 import { defaultDataDir } from '../src/paths.ts';
 import { MAIA3_5M, ModelDownloader, type ModelAsset } from '../src/tempting-moves/download.ts';
 import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
 import { MAIA_WIDTH, MaiaTemptingMoves, maiaInput, maiaMoveIndex, gamePositions } from '../src/tempting-moves/maia.ts';
 import { instinctPrompt, legalOnly, OPUS_OUTPUT_TOKENS, OpusTemptingMoves } from '../src/tempting-moves/opus.ts';
-import type { TemptingMovesPort } from '../src/tempting-moves/port.ts';
+import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
-import { historyFromSans } from '../src/tempting-moves/ask.ts';
+import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
 import { maiaRating, playerMaiaRating } from '../src/tempting-moves/rating.ts';
 import { client, instance, rows } from './helpers.ts';
 
@@ -66,6 +69,18 @@ describe("Maia-3's input and output", () => {
 // Python. It runs when the model file is on this desktop: MAIA_MODEL, or the app's downloaded copy.
 const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
 describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model', () => {
+  it('suggests the knight move on both sides of each Change one clue pair at 800 blitz', async () => {
+    const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 1);
+    try {
+      for (const { setup, knight } of Object.values(cluePairs).flat()) {
+        const result = await maia.suggest({ startFen: INITIAL_FEN, moves: setup, rating: 800, opponentRating: 800 });
+        expect(result.moves).toContain(knight);
+      }
+    } finally {
+      await maia.close();
+    }
+  });
+
   it('gives the same top three, in the same order, as Python in all 408 positions', async () => {
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/maia3-parity.json', import.meta.url), 'utf8')) as {
       positions: { id: string; moves: string; rating: number; opponentRating: number; top3: string }[];
@@ -78,7 +93,13 @@ describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model',
       expect([...probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 8);
       if (moves.join(' ') !== p.top3) different.push(`${p.id}: ${moves.join(' ')} instead of ${p.top3}`);
     }
+    const position = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'], opponentRating: 800 };
+    const a = await maia.suggest({ ...position, rating: 800 });
+    const b = await maia.suggest({ ...position, rating: 1100 });
     await maia.close();
+    expect([...a.probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1);
+    expect(a.probabilities!.get('g1f3')).toBeCloseTo(0.465);
+    expect(b.probabilities!.get('g1f3')).toBeCloseTo(0.569);
     expect(fixture.positions).toHaveLength(408);
     expect(different).toEqual([]);
   }, 600_000);
@@ -254,6 +275,87 @@ describe('choosing where the tempting moves come from', () => {
     await d.attempt();
     return d;
   }
+
+  it('compares a fixed history and opponent at +300, using probability gain even without a rank change', async () => {
+    const requests: TemptingMovesRequest[] = [];
+    const maia: TemptingMovesPort = {
+      name: 'maia',
+      async suggest(r) {
+        requests.push(r);
+        const higher = r.rating === 1100;
+        return {
+          moves: ['g1f3', 'f1c4', 'b1c3'],
+          probabilities: new Map([['g1f3', higher ? 0.45 : 0.4], ['f1c4', higher ? 0.3 : 0.2], ['b1c3', higher ? 0.11 : 0.1]]),
+        };
+      },
+    };
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: side('opus', []) });
+    const history = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'] };
+    const guess = { service, history, fen: gamePositions(history.startFen, history.moves).at(-1)!, rating: 800, opponentRating: 960 };
+    expect((await guessTempting('review-moment', guess))?.moreLikely).toEqual(['f1c4', 'g1f3']);
+    expect(requests).toEqual([800, 1100].map((rating) => ({ ...history, rating, opponentRating: 960, count: 3 })));
+    requests.length = 0;
+    await guessTempting('hint', guess);
+    await guessTempting('why', { ...guess, practice: true });
+    await guessTempting('why', { ...guess, rating: undefined });
+    await guessTempting('why', { ...guess, playerSide: 'black' });
+    await guessTempting('live', guess);
+    await guessTempting('lesson-turn', guess);
+    expect(requests.map((r) => r.rating)).toEqual([800, 800, 1500]);
+  });
+
+  it('keeps the first prediction when the second fails and never pays for a second guess', async () => {
+    const opus = side('opus', ['d2d4']);
+    const maia: TemptingMovesPort = {
+      name: 'maia',
+      async suggest(r) {
+        if (r.rating !== 800) throw new Error('comparison unavailable');
+        return { moves: ['e2e4'], probabilities: new Map([['e2e4', 0.5]]) };
+      },
+    };
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
+    const result = await service.suggest({ ...req, rating: 800 }, true);
+    expect(result).toMatchObject({ moves: ['e2e4'], source: 'maia' });
+    expect(result.moreLikely).toBeUndefined();
+    expect(opus.calls).toBe(0);
+    await new TemptingMovesService({ fallback: opus }).suggest({ ...req, rating: 800 }, true);
+    expect(opus.calls).toBe(1);
+  });
+
+  it('teaches the Engine-backed move in the same Why answer without grading extra moves', async () => {
+    const maia: TemptingMovesPort = {
+      name: 'maia',
+      async suggest(r) {
+        const higher = r.rating === 1100;
+        return {
+          moves: higher ? ['a2a3', 'g1f3'] : ['g1f3'],
+          probabilities: new Map([['a2a3', higher ? 0.5 : 0.05], ['g1f3', higher ? 0.45 : 0.3]]),
+        };
+      },
+    };
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: side('opus', []) });
+    const app = await instance({ temptingMoves: service });
+    const c = await client(app);
+    const ask = { job: 'why' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e5']).at(-1)!, recentMoves: ['e4', 'e5'], moveUci: 'd1h5' };
+    const forged = { ...ask, moreLikely: ['g1f3'] };
+    await c.request('coach.ask', forged);
+    expect(userPrompt(app.coach.lastBrief!)).not.toContain('teach how to spot');
+    updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Player', rating: 800, pool: 'blitz' } });
+    const engine = app.app.context.desktopEngine;
+    engine.gradeAsked = async () => { throw new Error('unexpected extra search'); };
+    const reply = await c.request('coach.ask', ask);
+    expect(app.coach.briefs).toHaveLength(2);
+    const brief = app.coach.lastBrief!;
+    expect(brief.candidates.filter((x) => x.withinReach)).toEqual([expect.objectContaining({ san: 'Nf3', grade: 'Best', tempting: true })]);
+    expect(brief.move).toMatchObject({ san: 'Qh5', grade: 'Inaccuracy' });
+    expect(userPrompt(brief)).toContain('teach how to spot Nf3');
+    expect(userPrompt(brief)).not.toMatch(/a2a3|probabilities|1100/);
+    expect(reply.text).toContain('Nf3: it brings the knight out');
+    expect(reply.stripped).toBe(0);
+    const named = await c.request('coach.ask', { ...ask, question: 'Why not Nf3?' });
+    expect(named.text).toContain('You asked about Nf3: it is graded Best');
+    expect(named.text.match(/brings the knight out/g)).toHaveLength(1);
+  });
 
   it('asks Opus until the model is downloaded, then Maia-3, with no restart', async () => {
     const { asset, data } = fakeAsset();
@@ -440,6 +542,23 @@ describe("the game Maia-3 reads, from a client's moves", () => {
 const QH5 = { job: 'why' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e5', 'd1h5', 'b8c6']).at(-1)!, recentMoves: ['e4', 'e5', 'Qh5', 'Nc6'], playerSide: 'white' as const };
 
 describe('the tempting moves in the brief', () => {
+  it('skips unsound, unexplained and already played moves, teaching at most one Good alternative', () => {
+    const candidate = (uci: string, cp: number) => ({ uci, san: uci, score: { cp }, pv: [uci] });
+    const candidates = [candidate('g1f3', 20), candidate('b1c3', -5), candidate('f1c4', -10), candidate('d1h5', -150), candidate('d2d4', 0)];
+    const ask = {
+      job: 'review-moment' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e5']).at(-1)!, recentMoves: ['e4', 'e5'], candidates,
+      move: { uci: 'g1f3', san: 'Nf3', grade: 'Best' as const, playedScore: { cp: 20 } },
+      moreLikely: ['d1h5', 'd2d4', 'g1f3', 'f1c4', 'b1c3'],
+    };
+    const profile = { level: 'casual' as const, rating: 800, goals: [], weaknesses: [], notes: [] };
+    const brief = buildBrief({ ask, profile });
+    expect(brief.candidates.filter((x) => x.withinReach)).toEqual([expect.objectContaining({ san: 'Bc4', grade: 'Good' })]);
+    expect(userPrompt(brief)).toContain('a sound option, not the best');
+    for (const change of [{ moreLikely: ['d1h5', 'd2d4', 'g1f3'] }, { job: 'hint' as const }, { hideWinningChances: true }]) {
+      expect(buildBrief({ ask: { ...ask, ...change }, profile }).candidates.some((x) => x.withinReach)).toBe(false);
+    }
+  });
+
   it('are graded by the Engine, marked on its candidates and listed after them when it didn\'t list them', async () => {
     const app = await instance();
     const c = await client(app);

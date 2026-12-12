@@ -57,6 +57,8 @@ export interface BriefCandidate {
   asked?: true;
   /** Many players at the Player's level would reach for this move here (ADR 0011). */
   tempting?: true;
+  /** One sound candidate to teach, more likely at +300 on Maia's scale. */
+  withinReach?: true;
 }
 
 /**
@@ -192,6 +194,16 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
     : briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, (c, i) =>
         c.uci === ask.move?.uci || (cheap && i > 0) ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score, { moves: hideMoves }),
       );
+  // Only teach an existing Engine choice with a concrete reason. Never add a move from Maia.
+  if ((ask.job === 'why' || ask.job === 'review-moment') && !ask.lessonFocus && !ask.hideWinningChances) {
+    for (const uci of ask.moreLikely ?? []) {
+      const c = candidates.find((candidate) => candidate.uci === uci);
+      if (c && c.uci !== ask.move?.uci && (c.grade === 'Best' || c.grade === 'Good') && (c.does || c.result)) {
+        c.withinReach = true;
+        break;
+      }
+    }
+  }
   // The moves the Player's question names: marked among the candidates, or added after them,
   // graded against the Engine's best move as the candidates are.
   const asked = keepBack ? [] : (ask.asked ?? []);
@@ -488,6 +500,8 @@ function clip(text: string, max: number): string {
  * is what keeps the Coach on the Lesson's point, and the worst case fits with it whole (see the tests).
  */
 export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
+  // Don't ask for a teaching cue if we might have to cut its supporting facts.
+  (b) => { b.candidates.forEach((c) => delete c.withinReach); },
   // The facts about the weaker alternatives go first: the best moves, the move and the moves the Player asked about matter most.
   (b) => { b.candidates.slice(2).forEach((c) => { if (!c.asked) delete c.does; }); b.replies?.slice(1).forEach((r) => delete r.does); },
   (b) => { b.candidates.slice(1).forEach((c) => { if (!c.asked) { delete c.does; delete c.result; } }); },

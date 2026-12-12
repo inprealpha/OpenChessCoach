@@ -322,6 +322,70 @@ async function expectGraphMarks(page: Page): Promise<void> {
   for (const mark of await marks.all()) await expect(mark).toHaveAttribute('data-grade', 'Mistake');
 }
 
+test('a Player can tell the Coach what they were thinking at the open Review moment', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const prompt = paired.getByText('Ask about this move', { exact: true });
+  await expect(prompt).toBeVisible({ timeout: 90_000 });
+  const whyCalls = async () => (await app.rows<{ job: string; brief: string }>('coach_calls')).filter((c) => c.job === 'why');
+  const draft = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await draft.fill('Could I have waited?');
+  await prompt.click();
+  expect(await whyCalls()).toHaveLength(0);
+  const questions = [
+    'Did I attack too soon?',
+    'How could I spot their reply?',
+    'I rushed. What did I miss?',
+  ] as const;
+  for (const [index, question] of questions.entries()) {
+    await paired.getByRole('button', { name: question }).click();
+    await coachIdle(paired);
+    const calls = await whyCalls();
+    expect(calls).toHaveLength(index + 1);
+    expect(JSON.parse(calls[index]!.brief)).toMatchObject({ question, move: { san: 'Bxf7+', grade: 'Mistake' } });
+    await expect(paired.getByLabel('Coach conversation')).toContainText(question);
+  }
+  await expect(draft).toHaveValue('Could I have waited?');
+  await paired.getByRole('button', { name: 'Try axb4 48%' }).click();
+  await expect(prompt).toHaveCount(0);
+  await paired.getByRole('button', { name: 'Back to the game' }).click();
+  await expect(prompt).toBeVisible();
+  await paired.getByRole('button', { name: 'Next move' }).click();
+  await expect(prompt).toHaveCount(0);
+  await paired.getByRole('button', { name: /^Show moment: move 12\. Bg5/ }).click();
+  await prompt.click();
+  await paired.getByRole('button', { name: questions[0] }).click();
+  await coachIdle(paired);
+  expect(JSON.parse((await whyCalls()).at(-1)!.brief)).toMatchObject({ question: questions[0], move: { san: 'Bg5' } });
+});
+
+test('opening Review questions on a short phone reveals a tappable choice below the tabs', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const prompt = paired.getByText('Ask about this move', { exact: true });
+  await expect(prompt).toBeVisible({ timeout: 90_000 });
+  const ask = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await ask.fill('My draft');
+  await prompt.click();
+  // Wait for the board to settle after the Ask box loses focus.
+  await expect(ask).not.toHaveClass(/\btyping\b/);
+  const first = paired.getByRole('button', { name: 'Did I attack too soon?' });
+  await expect.poll(() => first.evaluate((button) => {
+    const r = button.getBoundingClientRect();
+    return [r.top + 2, r.bottom - 2].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === button);
+  })).toBe(true);
+  await first.click();
+  await coachIdle(paired);
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Did I attack too soon?');
+  await expect(ask).toBeInViewport({ ratio: 1 });
+  const read = paired.getByRole('button', { name: 'Read all' });
+  if (await read.isVisible()) await read.click();
+  await paired.getByRole('button', { name: /^(Put the answer away|Done)$/ }).click();
+  await expect(ask).toHaveValue('My draft');
+  await expect(first).toBeInViewport();
+});
+
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   await paired.getByRole('link', { name: /^Review: ikatsca/ }).click();

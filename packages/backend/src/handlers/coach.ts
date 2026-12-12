@@ -5,7 +5,7 @@ import { gamePitch, type GamePitchFor } from '../game-pitch.ts';
 import { findGame } from '../games.ts';
 import { withReviewScores } from '../reviews.ts';
 import { guessTempting, historyFromSans, withTempting } from '../tempting-moves/ask.ts';
-import { playerMaiaRating } from '../tempting-moves/rating.ts';
+import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import type { Side } from '@chess-coach/shared/chess';
 import type { Db } from '../db.ts';
 import type { HandlerMap } from './index.ts';
@@ -31,6 +31,7 @@ export const coachHandlers: HandlerMap<'coach.ask'> = {
       fen: req.fen,
       playerSide,
       ...maia,
+      practice: req.lessonFocus !== undefined || req.hideWinningChances === true,
       history: historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []),
       signal,
     });
@@ -46,5 +47,5 @@ export const coachHandlers: HandlerMap<'coach.ask'> = {
  */
 function pitchOf(db: Db, gameId: unknown, side: Side | undefined): GamePitchFor {
   const game = typeof gameId === 'number' ? findGame(db, gameId) : undefined;
-  return game ? gamePitch(db, game, side) : { maia: { rating: playerMaiaRating(db) } };
+  return game ? gamePitch(db, game, side) : { maia: { rating: knownPlayerMaiaRating(db) } };
 }

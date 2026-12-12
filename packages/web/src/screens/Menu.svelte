@@ -79,7 +79,7 @@
   const choices = [
     { href: '#/learn', title: 'Learn', text: 'Lessons and Puzzles', offline: true },
     { href: '#/engine-game', title: 'Play a game', text: 'Choose the Engine’s strength', offline: true },
-    { href: '#/games', title: 'Review your games', text: 'Key moves explained by the Coach', offline: false },
+    { href: '#/games', title: 'Review your games', offline: false },
   ];
 
   const progress = lessonProgress();
@@ -117,7 +117,7 @@
         <li class="card choice">
           <a class="main" href={c.href}>
             <h2>{c.title}</h2>
-            <span class="muted">{c.text}</span>
+            {#if c.text}<span class="muted">{c.text}</span>{/if}
           </a>
           {#if offline}
             <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>

@@ -8,8 +8,8 @@
   import { clueDue } from '../lib/clue-practice.ts';
 
   const entries = [
-    { href: '#/lessons', title: 'Lessons', text: 'The Coach explains your moves.' },
-    { href: '#/puzzles', title: 'Puzzles', text: 'Find the best move.' },
+    { href: '#/lessons', title: 'Lessons' },
+    { href: '#/puzzles', title: 'Puzzles' },
     {
       href: '#/change-one-clue',
       title: 'Change one clue',
@@ -29,7 +29,7 @@
         <li>
           <a class="card entry" href={e.href}>
             <h2>{e.title}</h2>
-            <span class="muted">{e.text}</span>
+            {#if e.text}<span class="muted">{e.text}</span>{/if}
           </a>
         </li>
       {/each}
@@ -45,8 +45,8 @@
 <style>
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 760px) { ul { grid-template-columns: 1fr; } }
-  .entry { display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none; color: var(--text); height: 100%; padding: 1.1rem 1.25rem; }
+  .entry { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; text-decoration: none; color: var(--text); height: 100%; padding: 1.1rem 1.25rem; }
   .entry:hover { border-color: var(--accent); }
-  h2 { font-size: 1.25rem; margin: 0 0 0.3rem; }
+  h2 { font-size: 1.25rem; margin: 0; }
   .next { margin: 1rem 0 0; }
 </style>

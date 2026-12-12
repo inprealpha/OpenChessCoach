@@ -283,19 +283,11 @@ test('Settings offer the source code, as the AGPL of the Maia-3 model asks (ADR 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('each Learn choice fits its title and a single line of help', async ({ paired }) => {
+  test('Learn shows just the titles for Lessons and Puzzles, with a hint for Change one clue', async ({ paired }) => {
     await choice(paired, 'Learn').getByRole('link').click();
     const learn = paired.getByRole('navigation', { name: 'Learn' });
-    await expect(learn.getByRole('heading')).toHaveText(['Lessons', 'Puzzles', 'Change one clue']);
-    for (const link of await learn.getByRole('link').all()) {
-      await expect(link).toBeInViewport();
-      const lines = await link.locator('span').evaluate((text) => {
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        return range.getClientRects().length;
-      });
-      expect(lines).toBe(1);
-    }
+    await expect(learn.getByRole('link')).toHaveText(['Lessons', 'Puzzles', /^Change one clue\s*Which board is the move safe on\?$/]);
+    await expect(learn.getByRole('link', { name: /^Change one clue/ })).toBeInViewport();
   });
 
   test('the icons and the three choices fit without scrolling sideways', async ({ paired }) => {

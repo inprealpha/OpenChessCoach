@@ -1363,7 +1363,12 @@ test('wide Review keeps moves, moments and Engine lines beside a stable board', 
   await expect(board).toBeInViewport({ ratio: 1 });
   await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
   await paired.setViewportSize({ width: 1440, height: 900 });
-  await paired.getByLabel('Panel size').selectOption('Coach');
+  const size = paired.getByLabel('Panel size');
+  const balanced = (await board.boundingBox())!.width;
+  await size.selectOption('Board');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeGreaterThan(balanced);
+  await size.selectOption('Coach');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeLessThan(balanced);
   await paired.getByRole('button', { name: 'Focus', exact: true }).click();
   await paired.reload();
   await expect(paired.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');

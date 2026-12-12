@@ -1111,8 +1111,8 @@
     grid-template-rows: minmax(0, 1fr) var(--moments);
     gap: var(--gap); font-variant-numeric: tabular-nums;
   }
-  .study[data-width="Coach"] { --board: min(40%, var(--board-max) - 2rem); }
-  .study[data-width="Board"] { --board: 51%; }
+  .review .board-layout.study[data-width="Coach"] { --board: min(40%, var(--board-max) - 2rem); }
+  .review .board-layout.study[data-width="Board"] { --board: 51%; }
   .study .board-col { grid-area: 1 / 1 / -1; }
   .transport { display: flex; gap: 4px; padding: 0.5rem 0 0 2rem; }
   .transport :global(button) { flex: 1; display: grid; place-items: center; background: var(--panel); min-height: 40px; }

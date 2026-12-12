@@ -361,9 +361,9 @@
   }
 
   const reflections = [
-    'I wanted to attack. What needed my attention first?',
-    'I missed their reply. How could I have spotted it?',
-    'I rushed. What’s one quick check I can do next time?',
+    'Did I attack too soon?',
+    'How could I spot their reply?',
+    'I rushed. What did I miss?',
   ];
 
   // A linked account can identify another player's game, or a Review following the other side.
@@ -626,8 +626,7 @@
                           {/if}
                           {#if reviewingOwnSide && openMoment?.ply === m.ply && !variation.active}
                             <details class="reflection" ontoggle={(e) => { if (e.currentTarget.open) sheet.pullUp(); }}>
-                              <summary>What did you have in mind?</summary>
-                              <p class="small muted">Pick a question to ask the Coach, or type your own below.</p>
+                              <summary>Ask about this move</summary>
                               {#each reflections as question (question)}
                                 <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}
                                   onclick={() => why(question)}>{question}</button>

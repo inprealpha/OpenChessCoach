@@ -48,7 +48,7 @@ test.describe('a Player with no games', () => {
     await expect(page.getByRole('note')).toHaveText('A sample game: it doesn’t count towards your Player Profile.');
     await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('region', { name: 'Key moments' }).getByRole('listitem')).toHaveCount(4);
-    await expect(page.getByText('What did you have in mind?')).toHaveCount(0);
+    await expect(page.getByText('Ask about this move', { exact: true })).toHaveCount(0);
     const games = await app.rows<{ id: number; player_side: string; source: string }>('games');
     expect(games).toEqual([expect.objectContaining({ player_side: 'white', source: 'sample' })]);
     // Not the Player's game: its Move Grades stay out of the Player Profile.

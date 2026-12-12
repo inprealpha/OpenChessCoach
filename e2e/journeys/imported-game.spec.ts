@@ -325,7 +325,7 @@ async function expectGraphMarks(page: Page): Promise<void> {
 test('a Player can tell the Coach what they were thinking at the open Review moment', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
-  const prompt = paired.getByText('What did you have in mind?');
+  const prompt = paired.getByText('Ask about this move', { exact: true });
   await expect(prompt).toBeVisible({ timeout: 90_000 });
   const whyCalls = async () => (await app.rows<{ job: string; brief: string }>('coach_calls')).filter((c) => c.job === 'why');
   const draft = paired.getByRole('textbox', { name: 'Your Why Question' });
@@ -333,9 +333,9 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   await prompt.click();
   expect(await whyCalls()).toHaveLength(0);
   const questions = [
-    'I wanted to attack. What needed my attention first?',
-    'I missed their reply. How could I have spotted it?',
-    'I rushed. What’s one quick check I can do next time?',
+    'Did I attack too soon?',
+    'How could I spot their reply?',
+    'I rushed. What did I miss?',
   ] as const;
   for (const [index, question] of questions.entries()) {
     await paired.getByRole('button', { name: question }).click();

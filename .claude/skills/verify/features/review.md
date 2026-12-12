@@ -59,7 +59,7 @@ call.
   (see `board-and-engine.md`): Tab reaches the picked tab only, and once the keyboard brought the
   focus there, ← → Home End move between the tabs; after a tab is clicked, ← → still step the
   board.
-- In a key moment on the Player's own side, opening “What did you have in mind?” makes no call.
+- In a key moment on the Player's own side, opening “Ask about this move” makes no call.
   Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
   its `question` and `move` against the choice and the open moment. Stepping away or trying a
   variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).

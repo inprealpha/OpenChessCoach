@@ -1,6 +1,7 @@
 <script lang="ts">
   // Learn: the Lessons and the Puzzles that practise them, one choice on the main menu, with the
   // Player's next Lesson a click away.
+  import PracticePlan from '../components/PracticePlan.svelte';
   import { suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -31,6 +32,7 @@
 
 <section class="screen learn">
   <h1>Learn</h1>
+  <PracticePlan progress={progress.list} learn />
   <nav aria-label="Learn">
     <ul>
       {#each entries as e (e.href)}

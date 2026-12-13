@@ -99,6 +99,8 @@ export interface GamePitch {
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine (ADR 0002). */
 export interface CoachAsk {
+  /** Selected by the desktop from previous Reviews, never supplied by the client. */
+  practiceCue?: string;
   job: CoachJob;
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;

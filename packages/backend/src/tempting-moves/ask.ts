@@ -27,7 +27,7 @@ export interface Guess {
   playerSide?: Side | undefined;
   /** The Player's rating on the Lichess blitz scale (see rating.ts). */
   rating: number | undefined;
-  /** Why Questions inside Lessons and puzzles stay on the exercise. */
+  /** A Lesson, Puzzle or personal practice cue already has a focus. Skip the +300 pass. */
   practice?: boolean;
   /** The opponent's, when a game's record gives it (#33). */
   opponentRating?: number | undefined;

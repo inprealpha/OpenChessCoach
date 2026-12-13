@@ -10,7 +10,7 @@
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { tick, untrack } from 'svelte';
   import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-  import type { MoveGrade } from '@chess-coach/shared/grader';
+  import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
@@ -24,6 +24,7 @@
   import SheetHandle from '../components/SheetHandle.svelte';
   import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
+  import PractiseDecision from '../components/PractiseDecision.svelte';
   import SwitchSides from '../components/SwitchSides.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -62,6 +63,7 @@
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
   let practising = $state(false);
+  let exercise = $state<Review['moves'][number]>();
   const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
   const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
@@ -128,8 +130,24 @@
         review = reply.review;
         practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
         if (review) {
+          // A practice plan links to a specific decision, even outside the key moments.
+          const { ply: link, try: trial } = router.route.query;
+          const ply = Number(trial ?? link);
+          const target = review.moves.find((m) => m.ply === ply && m.side === detail.playerSide);
+          if (target && trial && isBadGrade(target.grade) && target.candidates.length > 1) {
+            exercise = target;
+          } else if (target && link) {
+            const moment = review.moments.find((m) => m.ply === ply);
+            // The phone sheet resets when mounted. Open it only once the panel exists.
+            await tick();
+            if (moment) jump(moment, true);
+            else {
+              tab = 'moves';
+              goto(ply);
+              sheet.pullUp();
+            }
+          } else practising = practiseFirst && defences.length > 0;
           phase = 'done';
-          practising = practiseFirst && defences.length > 0;
         } else {
           // Started on this device before the Player left the screen: follow it rather than offer
           // Start. Started by a request this device no longer holds, before a reload or in a tab
@@ -552,10 +570,19 @@
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
 
   $effect(() => {
-    threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
+    // Wait for the saved position and practice mode before asking about any threats.
+    const show = phase !== 'loading' && !exercise && (!practising || variation.active) && !preparingPractice;
+    threats.follow(show && threatSetting.on ? boardFen : null);
   });
 </script>
-{#if practising && !variation.active && review && game}
+{#if exercise && review}
+  <PractiseDecision
+    move={exercise}
+    previous={review.moves[exercise.ply - 2]}
+    reply={review.moves[exercise.ply]?.candidates[0]?.san}
+    reviewUrl={`#/review/${gameId}?ply=${exercise.ply}`}
+  />
+{:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">

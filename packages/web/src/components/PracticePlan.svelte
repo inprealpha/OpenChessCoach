@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { PRACTICE_TOPICS, type PracticePlan } from '@chess-coach/shared/practice';
+  import { CLEAN_GAMES, PRACTICE_TOPICS, type PracticePlan } from '@chess-coach/shared/practice';
   import type { LessonProgress } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
 
-  let { progress }: { progress: LessonProgress[] } = $props();
+  let { progress, learn = false }: { progress: LessonProgress[]; learn?: boolean } = $props();
   let plan = $state<PracticePlan | null>(null);
   // Optional, read-only and independent of the profile form. Discard late replies on reconnect.
   $effect(() => {
@@ -22,9 +22,9 @@
   {@const topic = PRACTICE_TOPICS[plan.topic]}
   {@const lesson = lessonCatalogue.find((l) => l.id === topic.lesson)}
   {@const previous = progress.find((l) => l.lessonId === topic.lesson)}
-  {@const done = plan.cleanSince >= 2}
+  {@const done = plan.cleanSince >= CLEAN_GAMES}
   {@const example = plan.example}
-  <section class="card practice" aria-label="Your practice plan">
+  <section class="card practice" class:learn aria-label="Your practice plan">
     <div class="label">{done ? 'Progress' : plan.gamesWithMisses > 1 ? 'Practice focus' : 'Try this next'}</div>
     <h2>{topic.title}</h2>
     {#if done}
@@ -42,16 +42,23 @@
       </p>
     {/if}
     <div class="actions">
-      {#if lesson && !done}
+      {#if learn && !done}
+        <a class="button start" href={`#/review/${example.gameId}?try=${example.ply}`}>Try this position</a>
+      {:else if lesson && !done}
         <a class="button start" href={`#/lesson/${lesson.id}`}>{previous?.completed ? 'Revisit' : previous ? 'Resume' : 'Start'} {lesson.name}</a>
       {/if}
-      <a href={`#/review/${example.gameId}?ply=${example.ply}`}>Review {example.san}</a>
+      {#if learn && !done && lesson}
+        <a href={`#/lesson/${lesson.id}`}>{previous?.completed ? 'Revisit' : previous ? 'Resume' : 'Start'} {lesson.name}</a>
+      {:else}
+        <a href={`#/review/${example.gameId}?ply=${example.ply}`}>Review {example.san}</a>
+      {/if}
     </div>
   </section>
 {/if}
 
 <style>
   .practice { border-inline-start: 4px solid var(--accent); padding-block: 1rem; }
+  .learn { margin-bottom: 1rem; }
   .label { color: var(--accent); font-size: .85rem; font-weight: 650; }
   h2 { font-size: 1.2rem; margin: .2rem 0 .45rem; }
   p { margin: .45rem 0; max-width: 62ch; }

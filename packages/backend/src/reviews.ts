@@ -2,9 +2,8 @@
 // Coach's overview of the whole game (unless Settings turn it off) and the Coach's explanation of
 // each key moment. A saved Review is reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { PRACTICE_TOPICS, topicAt } from '@chess-coach/shared/practice';
-import { practicePlan } from './practice.ts';
-import { INITIAL_FEN, turnOf } from '@chess-coach/shared/chess';
+import { CLEAN_GAMES, PRACTICE_TOPICS, topicAt } from '@chess-coach/shared/practice';
+import { turnOf } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 import { pickKeyMoments } from '@chess-coach/shared/key-moments';
@@ -14,6 +13,7 @@ import { scoreAfterPly } from '@chess-coach/shared/position-score';
 import type { KeyMoment, Review, ReviewOverview, ReviewPart } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
+import { practicePlan } from './practice.ts';
 import { gamePitch } from './game-pitch.ts';
 import { getGame } from './games.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
@@ -216,9 +216,9 @@ async function makeReview(
     note = reply.note && isNewNote(db, reply.note) ? reply.note : null;
   }
   // One reminder at most. A saved Review is never rewritten as the plan changes.
-  const plan = counts && moments.length ? practicePlan(db) : null;
-  const reminder = plan && plan.cleanSince < 2 ? moments.find((m) =>
-    m.candidates.length > 1 && topicAt(graded[m.ply - 2]?.san ?? null, m.ply, game.startFen === INITIAL_FEN) === plan.topic,
+  const plan = counts && moments.length ? practicePlan(db, game.id) : null;
+  const reminder = plan && plan.cleanSince < CLEAN_GAMES ? moments.find((m) =>
+    m.candidates.length > 1 && topicAt(graded[m.ply - 2]?.san ?? null, m.ply, game.startFen) === plan.topic,
   ) : undefined;
   const out: KeyMoment[] = [];
   const started = clock.now().getTime();

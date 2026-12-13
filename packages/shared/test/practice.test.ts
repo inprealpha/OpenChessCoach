@@ -1,15 +1,16 @@
 import { expect, it } from 'vitest';
+import { INITIAL_FEN } from '../src/chess.ts';
 import { choosePractice, practiceEvidence, topicAt, type Decision } from '../src/practice.ts';
 
 const decision = (gameId: number, grade: Decision['grade'], previous = 'Nxd4'): Decision =>
-  ({ gameId, ply: 7, san: 'Nc3', grade, standardStart: true, previous });
+  ({ gameId, ply: 7, san: 'Nc3', grade, startFen: INITIAL_FEN, previous });
 
 it('labels the decision before seeing the choice and gives check precedence', () => {
-  expect(topicAt('Qxd4+', 7, true)).toBe('check');
-  expect(topicAt('Qxd4', 7, true)).toBe('capture');
-  expect(topicAt(null, 1, true)).toBe('opening');
-  expect(topicAt('Nf3', 2, false)).toBeUndefined();
-  expect(topicAt('Nf3', 21, true)).toBeUndefined();
+  expect(topicAt('Qxd4+', 7, INITIAL_FEN)).toBe('check');
+  expect(topicAt('Qxd4', 7, INITIAL_FEN)).toBe('capture');
+  expect(topicAt(null, 1, INITIAL_FEN)).toBe('opening');
+  expect(topicAt('Nf3', 2, '8/8/8/8/8/8/8/K5k1 w - - 0 20')).toBeUndefined();
+  expect(topicAt('Nf3', 21, INITIAL_FEN)).toBeUndefined();
   expect(choosePractice(practiceEvidence([decision(1, 'Best')]))).toBeNull();
 });
 

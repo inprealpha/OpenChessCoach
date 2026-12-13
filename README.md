@@ -29,6 +29,10 @@ anything first: see [Install with npm](#already-have-nodejs-npx).
 - **Review your own games** from Lichess, chess.com or a PGN: every move gets a Move Grade, a graph
   shows where the game turned, and the Coach sums up the whole game, then walks you through the
   key moments.
+- **Practise decisions from your games.** After a Review, open Learn or Player Profile.
+  When a practice focus appears, use **Try this position** in Learn to choose between two moves
+  before seeing the grades. The exercise uses saved Engine lines and makes no Coach call.
+  Later reviewed games update your focus. See [how the plan works](docs/research/personal-coaching.md).
 - **Play the Engine** at your strength, with Live Coaching and Hints.
 - **Learn** from your first moves to the end of intermediate level: 64 Lessons on Themes such as
   forks and pins, endgames, openings, and how to think during a game, with the next Lesson

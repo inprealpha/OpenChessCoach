@@ -4,7 +4,7 @@ A useful practice plan answers three questions. What should I look for next time
 
 ## The first loop
 
-An imported game contains eight decisions after an opponent's capture. The Engine grades two as Mistakes. Player Profile offers a Blunder check Lesson and opens the Review at Bxf7+. The Player can see the original position. In a later game, the Coach gets a short reminder at the first matching key moment. After two subsequent relevant Reviews without a Mistake or Blunder, another topic can take priority.
+An imported game contains eight decisions after an opponent's capture. The Engine grades two as Mistakes. Player Profile offers a Blunder check Lesson and opens the Review at Bxf7+. In Learn, **Try this position** asks the Player to choose between two moves from the saved Review. They can play either on the board or select it by name. The grades, the move from the game and the Engine’s reply stay hidden until the choice. Trying a third move gives a prompt to choose one of the two, never an invented grade. The Player can see the original position. In a later game, the Coach gets a short reminder at the first matching key moment. After two later reviewed games with a relevant decision and no Mistake or Blunder in that context, another topic can take priority.
 
 “After a capture” describes when the decision happened. The Player may have seen the threat and miscalculated, or missed it entirely. The Coach should ask about their reasoning before drawing conclusions. A player who makes a different Good move still succeeds.
 
@@ -16,7 +16,7 @@ An imported game contains eight decisions after an opponent's capture. The Engin
 | Explain | [Review](../../packages/backend/src/reviews.ts) gives one existing Coach call a reminder alongside the board facts. | Test concise explanations against guided questions on the same examples. |
 | Check again | Recompute after the next counted Review. | Measure recall and success on previously unseen positions separately. |
 
-**Scope of the evidence.** Use the eight most recently saved counted Reviews, ordered by Review time and then game ID. This is study order. Importing an old game today says little about improvement since yesterday. Exclude decisions with fewer than two saved candidates. Classify by the opponent's check, then a capture, then the first ten moves from the standard start. Count only Mistakes and Blunders as misses. No qualifying miss means no recommendation. Prefer more games with misses, then a more recent miss among relevant Reviews, then a higher fraction of misses. Two subsequent relevant Reviews with no miss retire a topic until another miss. These are adjustable teaching rules, with no claim of statistical significance or mastery.
+**Scope of the evidence.** Use up to eight counted Reviews in game order, newest first. The order follows the game list, using the recorded date, import time when undated, and game ID for ties. The exact sequence of undated or same-day games can be uncertain. A Review reminder draws only on games earlier in this order. Backfilling a dated older game cannot provide evidence of improvement after a more recent error. Exclude decisions with fewer than two saved candidates. Classify by the opponent's check, then a capture, then the first ten moves from the standard start. Count only Mistakes and Blunders as misses. No qualifying miss means no recommendation. Prefer more games with misses, then a more recent miss among relevant Reviews, then a higher fraction of misses. Two subsequent relevant games with no miss retire a topic until another miss. Two games can contain the same position. Replaying the exercise itself never counts. These are adjustable teaching rules, with no claim of statistical significance or mastery.
 
 Deletion and side changes remove the underlying evidence. Reopening a Review never records an extra attempt. The read-only `profile.practice` endpoint returns just the chosen summary and a move reference. It creates no permanent diagnosis or training dataset.
 
@@ -24,7 +24,8 @@ Deletion and side changes remove the underlying evidence. Reopening a Review nev
 
 | Player action | Work allowed in this version |
 | --- | --- |
-| Open Player Profile | One small paired request alongside the profile load. No model, search or remote service. An unavailable plan leaves the rest of the profile usable. |
+| Open Learn or Player Profile | One small paired request alongside the usual page load. No model, search or remote service. An unavailable plan leaves the rest of the profile usable. |
+| Try the position | Read one saved game and Review. Use its actual move, first candidate and first saved reply, with no fresh analysis, write or model call. |
 | Start a Review | Reuse the existing grades and usual desktop settings (depth 14, five lines in normal mode, depth 10 in verify mode). Read the plan once if eligible. No additional search or Coach job. |
 | Reach a matching moment | One plain-language cue in the existing 3,500-character brief. Drop it first if space runs out. Keep the ordinary prediction and skip the +300 pass here. Other moments follow the existing policy. |
 | Ask for more detail | Existing Think deeper limits still apply. Up to two answered Engine questions per Review moment or three per Why Question. A tool turn can cost time and tokens. |

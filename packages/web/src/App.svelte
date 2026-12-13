@@ -138,7 +138,7 @@
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
   {:else if route.name === 'review'}
-    {#key route.params[0]}<Review gameId={Number(route.params[0])} />{/key}
+    {#key JSON.stringify([route.params[0], route.query.ply, route.query.try])}<Review gameId={Number(route.params[0])} />{/key}
   {:else if route.name === 'engine-game'}
     <EngineGame />
   {:else}

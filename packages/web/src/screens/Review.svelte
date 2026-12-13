@@ -130,7 +130,6 @@
         review = reply.review;
         practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
         if (review) {
-          phase = 'done';
           // A practice plan links to a specific decision, even outside the key moments.
           const { ply: link, try: trial } = router.route.query;
           const ply = Number(trial ?? link);
@@ -148,6 +147,7 @@
               sheet.pullUp();
             }
           } else practising = practiseFirst && defences.length > 0;
+          phase = 'done';
         } else {
           // Started on this device before the Player left the screen: follow it rather than offer
           // Start. Started by a request this device no longer holds, before a reload or in a tab
@@ -570,7 +570,9 @@
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
 
   $effect(() => {
-    threats.follow(!exercise && (!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
+    // Wait for the saved position and practice mode before asking about any threats.
+    const show = phase !== 'loading' && !exercise && (!practising || variation.active) && !preparingPractice;
+    threats.follow(show && threatSetting.on ? boardFen : null);
   });
 </script>
 {#if exercise && review}

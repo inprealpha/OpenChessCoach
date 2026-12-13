@@ -43,6 +43,16 @@ test('a second link into the same Review opens its own decision on a small phone
 test('Learn lets the Player try a saved decision before revealing its Review', async ({ paired, app }) => {
   const review = await saveReview(app);
   const calls = await app.rows('coach_calls');
+  // Even with Show threat remembered, loading a hidden position must not start a search.
+  const searches: string[] = [];
+  paired.on('websocket', (ws) => ws.on('framesent', ({ payload }) => {
+    if (typeof payload === 'string' && /"(engine\.\w+|review\.start)"/.test(payload)) searches.push(payload);
+  }));
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.reload();
+  await paired.getByRole('button', { name: 'Show threat' }).click();
+  await expect.poll(() => searches.length).toBe(1);
+  searches.length = 0;
   await paired.goto(`${app.url}/#/learn`);
   const plan = paired.getByRole('region', { name: 'Your practice plan' });
   await plan.getByRole('link', { name: 'Try this position' }).click();
@@ -76,8 +86,11 @@ test('Learn lets the Player try a saved decision before revealing its Review', a
   await expect(paired.locator('body')).not.toContainText(/Rxf7|Mistake|Best/);
   await play(paired, 'a3b4', 'Practice board');
   await expect(paired.getByRole('heading', { name: 'You found the stronger move.' })).toBeVisible();
+  expect(searches).toEqual([]);
   await paired.getByRole('link', { name: 'See the Review' }).click();
   await expect(paired.locator('.moment.expanded')).toHaveAttribute('data-ply', '21');
   await expect(paired.getByRole('button', { name: /Show moment: move .*Bxf7/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => searches.length).toBe(1);
+  expect(searches[0]).toContain(review.moves[20]!.fenBefore);
   expect(await app.rows('coach_calls')).toEqual(calls);
 });

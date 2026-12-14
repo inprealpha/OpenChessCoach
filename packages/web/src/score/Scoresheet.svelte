@@ -50,7 +50,7 @@
     oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
-    questionStep: Visit<boolean>; onreason?: () => void; replayed: boolean;
+    questionStep: Visit<boolean>; onreason?: (source: string) => void; replayed: boolean;
     expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
     onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
   } = $props();
@@ -392,7 +392,7 @@
     <button type="button" role="menuitem" onclick={() => onnotes('moments')}>Review notes</button>
     <button type="button" role="menuitem" onclick={() => onnotes('moves')}>Full move list</button>
     {#if review.overview}<button type="button" role="menuitem" onclick={() => onnotes('overview')}>Game summary</button>{/if}
-    {#if onreason}<button type="button" role="menuitem" onclick={onreason}>Test my reasoning</button>{/if}
+    {#if onreason}<button type="button" role="menuitem" onclick={() => onreason?.('')}>Test my reasoning</button>{/if}
     {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
     {#if onplan}<button type="button" role="menuitem" onclick={onplan}>Test a plan</button>{/if}
     {#if !own}
@@ -590,7 +590,7 @@
     {#if review.moves[0]}<button type="button" onclick={() => pick(1)}>First move</button>{/if}
   {/if}
   {#if onreason && focus?.san.endsWith('+')}
-    <button type="button" class="tool compare test-question" onclick={onreason}>Test this check <Icon name="right" size={16} /></button>
+    <button type="button" class="tool compare test-question" onclick={() => onreason?.('.folio .test-question')}>Test this check <Icon name="right" size={16} /></button>
   {/if}
   <button type="button" class="secondary notes" onclick={() => onnotes('moments', '.folio .notes')}>Review notes and practice</button>
 {/snippet}
@@ -725,7 +725,7 @@
   {/if}
   {#if !warning}<p class="branch-note">{openNote}</p>{/if}
   {#if testCheck && onreason}
-    <button type="button" class="tool compare test-question" onclick={onreason}>Test this check <Icon name="right" size={16} /></button>
+    <button type="button" class="tool compare test-question" onclick={() => onreason?.('.folio .test-question')}>Test this check <Icon name="right" size={16} /></button>
   {/if}
   {#if sameMove}
     {#if sameMove.detail}<p>{sameMove.detail}</p>{/if}
@@ -817,7 +817,7 @@
               {#if shortcut}
                 {@render whyFirstButton()}
               {:else if testCheck && onreason && !warning}
-                <button type="button" class="tool compare test-question" onclick={onreason}>Test this check</button>
+                <button type="button" class="tool compare test-question" onclick={() => onreason?.('.folio .test-question')}>Test this check</button>
               {:else if own && compareAt}
                 <button type="button" class="tool compare" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
               {/if}

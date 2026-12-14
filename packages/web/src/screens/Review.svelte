@@ -742,9 +742,9 @@
     };
   }
 
-  function practise(initial?: Prompt): void {
+  function practise(initial?: Prompt, source = '.test-question'): void {
     if (!questions?.prompts.length) return;
-    visit({ kind: 'reason', choice: questions, initial }, questionStep.shown ? '.folio .ask' : '.test-question');
+    visit({ kind: 'reason', choice: questions, initial }, questionStep.shown ? '.folio .ask' : source);
   }
 
   async function skipQuestion() {
@@ -904,7 +904,7 @@
   {#if questions?.suggested}
     {@const suggested = questions.suggested}
     <div class="suggested" class:in-score={score} role="group" aria-label="Coach’s question">
-      <button class="test-question" onclick={() => practise(suggested)}>
+      <button class="test-question" onclick={() => practise(suggested, '.suggested .test-question')}>
         <span><small>{score ? 'Try it on the board' : 'Coach’s question'}</small>{questionLabel(suggested.question)}</span>
         {#if score}<Icon name="right" size={17} />{/if}
       </button>
@@ -944,7 +944,7 @@
     {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
     onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
     bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
-    {coach} {questionStep} onreason={questions?.prompts.length ? () => practise() : undefined}
+    {coach} {questionStep} onreason={questions?.prompts.length ? (source) => practise(undefined, source) : undefined}
     replayed={!!(variation.active && decision && decision === (variation.from ?? 0) + variation.line.cursor)}
   >
     {#snippet diagram(answers, onwarning, onplay)}

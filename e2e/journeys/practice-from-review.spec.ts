@@ -24,6 +24,33 @@ async function keep(page: Page) {
   await expect(button(page, 'Forget this record')).toBeVisible();
 }
 
+test('keyboard returns distinguish Review options from a question below the fold', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 980, height: 600 });
+  await enter(page, app);
+  const start = await fenOf(page);
+  const options = button(page, 'Review options');
+  await why(page).fill('Which piece has to move?');
+  await options.press('Enter');
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).press('Enter');
+  await back(page).press('Enter');
+  await expect(options).toBeFocused();
+  for (const phone of [false, true]) {
+    if (phone) {
+      await page.setViewportSize({ width: 393, height: 659 });
+      await button(page, /Your knight is under attack/).press('Enter');
+    }
+    const ask = button(page, 'Test this check');
+    await ask.press('Enter');
+    await expect(button(page, 'The king had to move.')).toBeVisible();
+    await page.goBack();
+    await expect(ask).toBeFocused();
+    await expect(ask).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toHaveAttribute('data-fen', start);
+    if (!phone) await expect(why(page)).toHaveValue('Which piece has to move?');
+  }
+});
+
 test('one saved question, opposite answers in two finished games and a separate return on a fresh board', async ({ paired: page, app }) => {
   await page.clock.setFixedTime(new Date(2026, 10, 9, 18));
   await enter(page, app);

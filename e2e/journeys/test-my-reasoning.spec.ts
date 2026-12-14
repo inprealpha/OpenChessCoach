@@ -5,7 +5,7 @@ import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
 import { importSample, importSiteGame } from '../../packages/backend/src/games.ts';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { board, coachIdle, connection, expect, fenOf, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, connection, expect, fenOf, launchAfterRefusal, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { card, idsFor } from '../../packages/web/src/reasoning/positions.ts';
 import { readRecord, today } from '../../packages/web/src/reasoning/practice.ts';
 
@@ -663,8 +663,13 @@ test('a new pairing clears the question and prevents the old tab from showing it
   await button(page, 'Show me').click();
   await keep(page);
   await button(page, 'Back').click();
+  const saved = await storedOnDevice(page, key);
   const fresh = await page.context().newPage();
   await fresh.goto(app.url + '/#pair=' + app.code);
+  await expect(fresh.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  expect(await storedOnDevice(fresh, key)).toEqual(saved);
+  await fresh.goto('about:blank');
+  await launchAfterRefusal(fresh, app);
   await expect(fresh.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
   expect(await storedOnDevice(fresh, key)).toBeNull();
   if (await button(page, 'Record').isVisible()) await button(page, 'Record').click();

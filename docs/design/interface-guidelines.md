@@ -75,7 +75,11 @@ the **Review** menu gives access to board tools and all three sections.
 - Give the board the available width after reserving space for the first decision. A Review
   in Focus uses a narrow left and bottom margin for coordinates. At 393 × 659 CSS pixels the
   target is a 352 px board, two 44 px score rows, the comparison and two 44 px actions. Keep
-  the current-position meter at the top and the two after-move percentages together.
+  the current-position meter at the top. Name the side beside the two after-move percentages.
+- Make the entire caption a disclosure button. In a Review, tapping the description opens
+  the explanation in place of the score. Keep a playable board above it (304 px at 393 × 659,
+  full available width on a tall phone). Long text can scroll between **Less** and the two
+  actions. Keep the full sheet available separately through the moment count.
 - The header line keeps the screen's name whole, cuts its context short, and shows Flip board and
   Show threat as icons (their names stay). Every tool is at least 44 px square.
 - The thumb bar sits at the bottom of the screen: ◀ Ask box ▶, above the keyboard while typing,
@@ -175,6 +179,8 @@ first choice can share the green arrow.
 
 - Keep each arrow’s accessible name. For the played move and the best alternative, the Review
   comparison serves as the visible legend. Show the full colour key when additional arrows appear.
+- Hide the previous move’s grade when Focus illustrates a decision on its starting position.
+  Restore the grade when stepping through the game.
 - The played move's arrow is drawn last, so another arrow never hides it.
 - A threat is dashed as well as red, so it differs from a Blunder's red without relying on colour.
 - The Blunder pause draws the move that punishes the blunder (red, dashed), so the reason is on the
@@ -222,8 +228,10 @@ first choice can share the green arrow.
 
 ### Review
 
-[Phone, selected moment](https://doop.design/i/xMNmY5f2sU.png?scale=2) ·
+[Phone, selected moment](https://doop.design/i/T0sy4TYAmI.png?scale=2) ·
+[Open explanation](https://doop.design/i/wYy4y4cY7R.png?scale=2) ·
 [Phone, variation](https://doop.design/i/B6_R_PlbAU.png?scale=2) ·
+[Read the reply](https://doop.design/i/MEW0exMWR3.png?scale=2) ·
 [Keyboard open](https://doop.design/i/z56Men8VOJ.png?scale=2) ·
 [Desktop, selected moment](https://doop.design/i/jn0h2bjQWk.png?scale=2) ·
 [Desktop, variation](https://doop.design/i/5QSGWjrx_F.png?scale=2)

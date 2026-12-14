@@ -2,17 +2,22 @@
   // Align the played line and the temporary one by half-move. The shared cell is the last
   // move they have in common. Once it leaves the window, the two tracks run in parallel.
   import { moveLabel, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
-  import { moveCaption } from '../lib/review-score.ts';
+  import { moveCaption, replyCaption } from '../lib/review-score.ts';
   import { ending } from '../lib/plan.ts';
   import StudyIcon from './StudyIcon.svelte';
+  import ReviewNote from './ReviewNote.svelte';
 
-  let { game, from, moves, cursor, fen, rest, ongoto, onplay, onback, onask, canAsk }: {
+  let { game, from, moves, cursor, fen, rest, compact, noteOpen, ontoggle, best, ongoto, onplay, onback, onask, canAsk }: {
     game: readonly PlayedMove[];
     from: number;
     moves: readonly PlayedMove[];
     cursor: number;
     fen: string;
     rest: readonly PlayedMove[];
+    compact: boolean;
+    noteOpen: boolean;
+    ontoggle: () => void;
+    best: boolean;
     ongoto: (cursor: number) => void;
     onplay: (uci: string) => void;
     onback: (event: MouseEvent) => void;
@@ -27,62 +32,86 @@
   const side = $derived(SIDE_NAMES[turnOf(fen)]);
   const result = $derived(ending(outcomeOfLine(game[0]?.fenBefore ?? moves[0]?.fenBefore ?? fen,
     [...game.slice(0, from), ...moves.slice(0, cursor)])));
+  const title = $derived(last ? moveLabel(last.fenBefore, last.san) : 'Start of your line');
+  const caption = $derived(result || (next ? moveCaption(next) : cursor === 0 ? 'Back where the lines split.' : 'Your move is on the board.'));
 </script>
 
-<section aria-label="Compare your line with the game" class="branch">
+{#snippet continuation()}
+  {#if next}
+    <div class="saved">
+      <strong>Engine line</strong>
+      <p>
+        {#each rest as move, i (i)}
+          <span>{i === 0 || turnOf(move.fenBefore) === 'white' ? moveLabel(move.fenBefore, move.san) : move.san}</span>
+        {/each}
+      </p>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet hint()}
+  <p class="hint">{result ? 'Step back to try a different move.' : 'Move a piece to try a different continuation.'} Back to game takes you to the position you left.</p>
+{/snippet}
+
+<section aria-label="Compare your line with the game" class="branch" class:compact class:reading-note={noteOpen}>
   <h2>Your line <span>{result ? 'Game over' : side + ' to move'}</span></h2>
 
-  <div class="tracks">
-    <div class="labels">
-      <strong>Game</strong>
-      <strong>Yours</strong>
-    </div>
-    {#each columns as step (step)}
-      {@const original = game[from + step - 1]}
-      {@const own = moves[step - 1]}
-      {@const suggestion = !own && step === cursor + 1 ? next : undefined}
-      {@const at = original ?? own ?? suggestion}
-      <div class="column" class:shared={step === 0}>
-        <div class="number">{at ? moveLabel(at.fenBefore, '') : ''}</div>
-        {#if step === 0}
-          <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d="M50 50 H95 L110 25 H150" />
-            <path class="path" d="M50 50 H95 L110 75 H150" />
-          </svg>
-          <button type="button" aria-current={cursor === 0 ? 'step' : undefined}
-            aria-label={shared ? `Return to the fork after ${moveLabel(shared.fenBefore, shared.san)}` : 'Return to the starting position'}
-            onclick={() => ongoto(0)}><span>{shared?.san ?? 'Start'}</span></button>
-        {:else}
-          <div class="original"><span>{original?.san ?? '—'}</span></div>
-          {#if own}
-            <button type="button" aria-current={cursor === step ? 'step' : undefined}
-              aria-label={`See your line after ${moveLabel(own.fenBefore, own.san)}`}
-              onclick={() => ongoto(step)}><span>{own.san}</span></button>
-          {:else if suggestion}
-            <div class="suggestion" title="Next in the saved Engine line"><span>{suggestion.san}</span></div>
+  {#if !noteOpen}
+    <div class="tracks">
+      <div class="labels">
+        <strong>Game</strong>
+        <strong>Yours</strong>
+      </div>
+      {#each columns as step (step)}
+        {@const original = game[from + step - 1]}
+        {@const own = moves[step - 1]}
+        {@const suggestion = !own && step === cursor + 1 ? next : undefined}
+        {@const at = original ?? own ?? suggestion}
+        <div class="column" class:shared={step === 0}>
+          <div class="number">{at ? moveLabel(at.fenBefore, '') : ''}</div>
+          {#if step === 0}
+            <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path d="M50 50 H95 L110 25 H150" />
+              <path class="path" d="M50 50 H95 L110 75 H150" />
+            </svg>
+            <button type="button" aria-current={cursor === 0 ? 'step' : undefined}
+              aria-label={shared ? `Return to the fork after ${moveLabel(shared.fenBefore, shared.san)}` : 'Return to the starting position'}
+              onclick={() => ongoto(0)}><span>{shared?.san ?? 'Start'}</span></button>
           {:else}
-            <div class="empty"><span>{step === cursor + 1 || step === cursor + 2 && next ? '…' : ''}</span></div>
+            <div class="original"><span>{original?.san ?? '—'}</span></div>
+            {#if own}
+              <button type="button" aria-current={cursor === step ? 'step' : undefined}
+                aria-label={`See your line after ${moveLabel(own.fenBefore, own.san)}`}
+                onclick={() => ongoto(step)}><span>{own.san}</span></button>
+            {:else if suggestion}
+              <div class="suggestion" title="Next in the saved Engine line"><span>{suggestion.san}</span></div>
+            {:else}
+              <div class="empty"><span>{step === cursor + 1 || step === cursor + 2 && next ? '…' : ''}</span></div>
+            {/if}
           {/if}
-        {/if}
-      </div>
-    {/each}
-  </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
 
-  <div class="comment">
-    {#if last}<h3>{moveLabel(last.fenBefore, last.san)}</h3>{/if}
-    <p>{result || (next ? moveCaption(next) : cursor === 0 ? 'Back where the lines split.' : 'Your move is on the board.')}</p>
-    {#if next}
-      <div class="saved">
-        <strong>Engine line</strong>
-        <p>
-          {#each rest as move, i (i)}
-            <span>{i === 0 || turnOf(move.fenBefore) === 'white' ? moveLabel(move.fenBefore, move.san) : move.san}</span>
-          {/each}
-        </p>
-      </div>
-    {/if}
-    <p class="hint">{result ? 'Step back to try a different move.' : 'Move a piece to try a different continuation.'} Back to game takes you to the position you left.</p>
-  </div>
+  {#if compact}
+    <ReviewNote {caption} {title} grade={cursor === 1 && best ? 'Best' : undefined} open={noteOpen} {ontoggle}>
+      {#if next}
+        {replyCaption(next, rest[1])}
+        {@render continuation()}
+      {:else}
+        <p>{caption}</p>
+        {@render hint()}
+      {/if}
+    </ReviewNote>
+  {:else}
+    <div class="comment">
+      {#if last}<h3>{title}</h3>{/if}
+      <p>{caption}</p>
+      {@render continuation()}
+      {@render hint()}
+    </div>
+  {/if}
 
   <div class="actions">
     <button type="button" class="secondary" aria-label="Back to the game" onclick={onback}>Back to game</button>
@@ -156,6 +185,15 @@
     h3, .hint, .saved { display: none; }
     .comment { font-size: 1rem; padding-block: 0.35rem; }
   }
+  .compact h2 { padding-block: 0.25rem; margin-bottom: 0.25rem; }
+  .reading-note { display: flex; flex-direction: column; height: 100cqh; padding-bottom: 0.35rem; margin-bottom: 0; }
+  .reading-note h2 { margin-bottom: 0; flex: none; }
+  .reading-note .saved { display: block; margin-block: 0.8rem 0; border-color: var(--line); border-bottom: 0; }
+  .reading-note .saved strong { border: 0; padding-block: 0.5rem 0.25rem; }
+  .reading-note .saved p { padding-block: 0; gap: 0.25rem 0.5rem; font-weight: 500; }
+  .reading-note .saved p span:first-child { font-weight: 750; }
+  .reading-note .hint { display: block; margin-top: 0.8rem; }
+  .reading-note .actions { flex: none; }
   @container (max-width: 25rem) {
     .column span { padding-inline: 0.125rem; font-size: 0.925rem; }
     .labels { padding-left: 0.25rem; }

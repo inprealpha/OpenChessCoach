@@ -24,10 +24,11 @@
   import LayoutChoice from '../components/LayoutChoice.svelte';
   import ReviewLines from '../components/ReviewLines.svelte';
   import ReviewComparison from '../components/ReviewComparison.svelte';
+  import ReviewNote from '../components/ReviewNote.svelte';
   import ReviewPlayer from '../components/ReviewPlayer.svelte';
   import ReviewScore from '../components/ReviewScore.svelte';
   import VariationScore from '../components/VariationScore.svelte';
-  import { continuation, moveCaption } from '../lib/review-score.ts';
+  import { continuation, reviewCaption } from '../lib/review-score.ts';
   import { DesktopLayout } from '../lib/desktop-layout.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -693,10 +694,25 @@
   const featured = $derived(reading && tab === 'moments' && openMoment ? openMoment : undefined);
   const branch = $derived(reading && !sheet.shown && variation.active && (tab === 'moves' || Boolean(featured)));
   const compact = $derived(sheet.on && !sheet.shown && Boolean(featured || branch));
+  // A tap on the caption opens just the explanation. Unlike pulling up the whole
+  // sheet, it leaves a playable board and both actions in reach.
+  let noteOpen = $state(false);
+  function toggleNote(): void {
+    noteOpen = !noteOpen;
+  }
+  $effect(() => {
+    // An explanation belongs to this board, tab and presentation only.
+    void boardFen;
+    void tab;
+    void compact;
+    void branch;
+    noteOpen = false;
+  });
   // Coming back from the notes or another tab keeps the selected score against the board.
   $effect(() => {
     if (!compact) return;
     const ply = featured?.ply;
+    void noteOpen;
     void tick().then(() => {
       if (ply) revealMoment(ply);
       else if (panel && tab === 'moves') {
@@ -719,8 +735,9 @@
     const best = playUci(m.fenBefore, option.uci);
     const estimate = chances.options.get(option.uci);
     if (!best || !estimate) return;
-    const reply = continuation(review.moves[m.ply - 1], line.moves.slice(0, m.ply - 1), [best])[0];
-    return { played, response: line.moves[m.ply], after: chances.after, best, reply, estimate };
+    const [reply, answer] = continuation(review.moves[m.ply - 1], line.moves.slice(0, m.ply - 1), [best]);
+    const caption = reviewCaption(best, reply, answer);
+    return { played, response: line.moves[m.ply], after: chances.after, best, reply, estimate, caption };
   });
   const rest = $derived(branch && variation.from !== null
     ? continuation(review?.moves[variation.from], line.moves.slice(0, variation.from), variation.line.moves.slice(0, variation.line.cursor))
@@ -833,6 +850,8 @@
   {#if branch && variation.from !== null}
     <VariationScore game={line.moves} from={variation.from} moves={variation.line.moves}
       cursor={variation.line.cursor} fen={boardFen} {rest}
+      {compact} {noteOpen} ontoggle={toggleNote}
+      best={review?.moves[variation.from]?.candidates[0]?.uci === variation.line.moves[0]?.uci}
       ongoto={showVariationMove} onplay={explore} onback={leaveDiagram} onask={startQuestion} canAsk={api.coachReady} />
   {/if}
 {/snippet}
@@ -857,7 +876,7 @@
   </section>
 {:else}
 
-<section class="screen board-screen review" class:analysis class:reading class:compact class:reviewed={review} class:sheet-full={sheet.shown}>
+<section class="screen board-screen review" class:analysis class:reading class:compact class:reading-note={compact && noteOpen} class:reviewed={review} class:sheet-full={sheet.shown}>
   <div class="question-header">
     <strong>{askedMove ? `Ask about ${moveLabel(askedMove.fenBefore, askedMove.san)}` : 'Ask the Coach'}</strong>
     <button type="button" aria-label="Close question" onclick={endQuestion}>
@@ -965,7 +984,7 @@
                 lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
                 arrows={shownArrows}
                 highlights={coach.highlights}
-                gradeMark={mark}
+                gradeMark={reading && openMoment && !variation.active ? undefined : mark}
                 label="Review board"
                 onmove={explore}
               />
@@ -1028,7 +1047,7 @@
       <div class="side panel">
         <SheetHandle />
         {#if variation.active && !branch}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
-        <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+        <div class="panel-body" bind:this={panel} {@attach noteOpen ? undefined : sheet.gestures}>
           {#if phase === 'ready'}
             <div class="card start">
               <div class="intro">
@@ -1084,27 +1103,37 @@
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
                     {@const isOpen = expanded === m.ply}
-                    {@const [best, ...others] = m.betterOptions}
+                    {@const best = m.betterOptions[0]}
                     {@const estimate = (option: (typeof m.betterOptions)[number]) => {
                       const c = chances?.options.get(option.uci);
                       return c ? c.short + (evals ? ' (' + c.evaluation + ')' : '') : '(' + option.score + ')';
                     }}
                     {@const current = featured?.ply === m.ply && !sheet.shown}
+                    {@const others = current && branch ? m.betterOptions.filter((option) => option.uci !== variation.line.moves[0]?.uci) : m.betterOptions.slice(1)}
                     <li class="moment" class:active={selected === m.ply} class:expanded={isOpen} class:current data-ply={m.ply}>
                       {#if current}
                         {#if branch}
                           {@render variationDiagram()}
                         {:else}
-                          <ReviewScore moves={line.moves} ply={m.ply} ongoto={goto} />
+                          {#if !noteOpen}
+                            <ReviewScore moves={line.moves} ply={m.ply} ongoto={goto} />
+                          {/if}
                           {#if !narrow.on}
                             <div class="trend">
                               <strong>White’s winning chances</strong>
                               <WinningChancesGraph moves={review.moves} cursor={shownIndex} ongoto={goto} compact />
                             </div>
                           {/if}
-                          {#if comparisonRows}
+                          {#if compact}
+                            {#snippet comparison()}
+                              {#if comparisonRows}<ReviewComparison {...comparisonRows} />{/if}
+                            {/snippet}
+                            <ReviewNote caption={comparisonRows?.caption ?? m.explanation} title={label} grade={m.grade}
+                              open={noteOpen} ontoggle={toggleNote} comparison={comparisonRows ? comparison : undefined}>
+                              {m.explanation}
+                            </ReviewNote>
+                          {:else if comparisonRows}
                             <ReviewComparison {...comparisonRows} />
-                            <p class="cue">{moveCaption(comparisonRows.best)}</p>
                           {/if}
                         {/if}
                       {/if}
@@ -1132,7 +1161,7 @@
                         <p class="visually-hidden" data-testid="chances-after">After {label}: {chances.after.text}</p>
                       {/if}
                       {#if isOpen}
-                        {#if current}
+                        {#if current && (!compact || branch)}
                           <p class="explanation">{m.explanation}</p>
                         {/if}
                         {#if current && !branch}
@@ -1149,7 +1178,7 @@
                               </button>
                             {/if}
                           </div>
-                        {:else if best}
+                        {:else if best && !current}
                           <button type="button" class="best" onclick={() => tryBetter(m, best.uci)}>
                             <span>Try {best.san}</span><span class="estimate">{' ' + estimate(best)}</span>
                             <StudyIcon name="arrow" />
@@ -1557,7 +1586,6 @@
   .current .row .san { font-size: 1.4rem; font-weight: 750; letter-spacing: -0.04em; }
   .current .row .change { margin-left: auto; width: auto; }
   .current .explanation { font-size: 1rem; line-height: 1.45; margin-bottom: 0.7rem; }
-  .current .cue { display: none; }
   .current .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
   .current .actions button {
     display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 1rem;
@@ -1702,8 +1730,11 @@
     .compact .side.panel :global(.tabs) { position: static; padding-right: 0.5rem; }
     .compact .side.panel .panel-body { scroll-padding-top: 0; }
     .compact .current .row, .compact .current .explanation, .compact .current .detail { order: 1; }
-    .compact .current .cue { display: block; margin: 0.22rem 0.2rem; font-size: 1rem; line-height: 1.25; }
     .compact .current .actions { margin-bottom: 0.3rem; }
+    .reading-note .side.panel { container-type: size; }
+    .reading-note .moment.current { height: 100cqh; padding-bottom: 0; }
+    .reading-note .current :is(.row, .detail, .trying, .explanation) { display: none; }
+    .reading-note .current .actions { flex: none; }
     .compact .current .actions:first-child { margin-top: 0.5rem; }
     .compact #panel-moves { padding-top: 0; }
     .reading .current .row .san { font-size: 1.125rem; }
@@ -1714,10 +1745,11 @@
     .reading.compact .board-col {
       /* Account for the real browser viewport, including expanded Safari toolbars.
          The same square and score stay put when the two tracks replace the comparison. */
-      --reserve: calc(3 * var(--tap) + 10.95rem + var(--inset-t) + var(--inset-b));
+      --reserve: calc(3 * var(--tap) + 10.9375rem + var(--note-space, 0px) + var(--inset-t) + var(--inset-b));
       --board-max: min(var(--board-cap), max(8rem, calc(var(--view-h) - var(--reserve))));
       padding-bottom: 0;
     }
+    .reading-note .board-col { --note-space: 3rem; }
     .reading .board-and-bar > .with-bar { padding-top: 1px; }
     .reading.sheet-full:has(:global(.coach input.typing)) .board-and-bar:has(.keyboard-score) {
       --board-max: min(57vw, max(5rem, calc(var(--view-h) - 8rem - var(--inset-t) - var(--inset-b))));
@@ -1733,7 +1765,6 @@
     .reading .frame-head:has(.frame-tools) h1 { margin-left: 0; }
     .reading .browse .count.toggle { font-size: 0.85rem; padding-inline: 0.4rem; gap: 0.3rem; }
     .reading .browse:has(.toggle) { margin-inline: 0; }
-    .compact .current .cue { font-size: 0.925rem; }
   }
   @media (max-width: 328px) {
     .reading .browse .count.toggle span { display: none; }

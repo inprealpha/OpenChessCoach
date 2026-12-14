@@ -23,7 +23,7 @@
     <span class="score" title={chances.text}>
       {#if chances.mate}{chances.short}
       {:else}
-        <span>{chances.short}</span>
+        <span class="number">{#if !stacked}<span class="side">{side}&nbsp;</span>{/if}{chances.short}</span>
         <span class="track" aria-hidden="true"><span style:width={chances.percent + '%'}></span></span>
       {/if}
     </span>
@@ -49,7 +49,8 @@
   .entry + .entry { border-top: 1px solid var(--line); }
   .move, .score { font-weight: 650; }
   .score { display: flex; align-items: center; gap: 0.7rem; }
-  .score > :first-child { flex: none; min-width: 2.4em; }
+  .number { flex: none; min-width: 2.4em; }
+  .side { display: none; }
   .track { flex: 1 1 auto; background: color-mix(in srgb, var(--text) 16%, var(--bg)); height: 0.62rem; }
   .track > span { display: block; height: 100%; background: var(--accent); }
   .played .track > span { background: var(--branch); }
@@ -61,6 +62,7 @@
       padding-inline: 0.5rem 0.3rem;
     }
     .score { gap: 0.45rem; }
+    .side { display: inline; margin-right: 0.1rem; }
     .move { font-weight: 550; }
   }
   @container (max-width: 25rem) {

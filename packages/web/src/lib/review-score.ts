@@ -65,3 +65,25 @@ export function moveCaption(move: PlayedMove): string {
   if (m.captured) return `${subject} can take the ${m.captured} on ${m.capturedAt}${m.capturedAt !== m.to ? ' en passant' : ''}.`;
   return `${subject} can move the ${m.role} to ${m.to}.`;
 }
+
+/** A short, conditional example is more useful beside the board than repeating the SAN.
+ * Quote a recapture only when the saved line takes the piece that just captured. */
+export function reviewCaption(best: PlayedMove, reply?: PlayedMove, answer?: PlayedMove): string {
+  if (reply && answer) {
+    const [first, second, third] = readLine(best.fenBefore, [best.uci, reply.uci, answer.uci]);
+    if (first?.captured && !first.promotion && second?.captured && third?.capturedAt === second.to) {
+      const response = second.side === 'black' ? '…' + second.san : second.san;
+      const follow = third.side === 'black' ? '…' + third.san : third.san;
+      return `Take the ${first.captured}. If ${response}, play ${follow}.`;
+    }
+  }
+  return moveCaption(best);
+}
+
+export function replyCaption(reply: PlayedMove, answer?: PlayedMove): string {
+  const caption = moveCaption(reply);
+  if (!answer) return caption;
+  const [move, response] = readLine(reply.fenBefore, [reply.uci, answer.uci]);
+  if (!move?.captured || response?.capturedAt !== move.to) return caption;
+  return `${caption} ${SIDE_NAMES[response.side]} can take back with ${response.san}.`;
+}

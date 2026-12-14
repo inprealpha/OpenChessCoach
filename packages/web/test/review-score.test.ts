@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
-import { continuation, moveCaption, scoreTurns } from '../src/lib/review-score.ts';
+import { continuation, moveCaption, replyCaption, reviewCaption, scoreTurns } from '../src/lib/review-score.ts';
 
 describe('the Review scoresheet', () => {
   const moves = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'd2d3', 'f8c5', 'c2c3']);
@@ -43,6 +43,17 @@ describe('the next step in a saved line', () => {
     const last = history.at(-1)!;
     expect(continuation({ fenBefore: last.fenBefore, candidates: [{ uci: last.uci, pv: [last.uci, ...pv] }] },
       history.slice(0, -1), [last])).toEqual([]);
+  });
+
+  it('names a recapture only when that is what the saved continuation shows', () => {
+    const [best, reply, answer] = playLine('r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11',
+      ['a3b4', 'e4f3', 'd1f3']);
+    expect(reviewCaption(best!, reply, answer)).toBe('Take the bishop. If …exf3, play Qxf3.');
+    expect(replyCaption(reply!, answer)).toBe('Black can take the knight on f3. White can take back with Qxf3.');
+    const other = playUci(reply!.fenAfter, 'g2g3')!;
+    expect(reviewCaption(best!, reply, other)).toBe('White can take the bishop on b4.');
+    expect(reviewCaption(best!, reply)).toBe(moveCaption(best!));
+    expect(replyCaption(reply!, other)).toBe(moveCaption(reply!));
   });
 
   it('labels the actual captured piece and square, including en passant', () => {

@@ -831,8 +831,8 @@ test('a Review shows one number per position, and an open key moment shows its p
   await expect(board.getByRole('img', { name: 'Best on e4' })).toBeVisible();
   await expect(threat).toHaveCount(1);
 
-  // Opening 11. Bxf7+ shows that same position, and everything follows it: the bar, the graph's
-  // cursor and the symbol. Only the Coach's arrows are drawn, not the threat.
+  // Opening 11. Bxf7+ keeps the same position and chances. Focus leaves the previous
+  // move’s grade and threat off the board so that only this decision is annotated.
   await showTab(paired, 'Moments');
   await expect(moment('11. Bxf7+').getByTestId('chances-before')).toHaveText('Before: White’s winning chances: 48%');
   const show = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
@@ -840,8 +840,7 @@ test('a Review shows one number per position, and an open key moment shows its p
   await expect(show).toHaveAttribute('aria-pressed', 'true');
   await expect(coachArrows.first()).toBeVisible();
   await expectShown('10… dxe4', '48%');
-  await expect(symbols).toHaveCount(1);
-  await expect(board.getByRole('img', { name: 'Best on e4' })).toBeVisible();
+  await expect(symbols).toHaveCount(0);
   await expect(threat).toHaveCount(0);
 
   // Closing it shows the position after the move again.

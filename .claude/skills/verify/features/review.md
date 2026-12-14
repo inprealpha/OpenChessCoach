@@ -79,6 +79,12 @@ call.
   Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
   its `question` and `move` against the choice and the open moment. Stepping away or trying a
   variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
+- At 393×659 open 11. Bxf7+. Tap the short description anywhere, including the far end or
+  the arrow. The full saved explanation replaces the score, the board stays playable at
+  304 px and both actions remain visible. Scroll a long note without losing the position.
+  **Less** restores the 352 px board and score. At 390×844 the same action leaves both boards
+  350 px wide. Try **axb4** and open its description to read the stored Engine line. Advancing
+  to **…exf3** closes the description. There is no additional Coach call.
 - In a phone's selected moment, the moment count opens the full notes. **Ask why** focuses
   the field without sending a question. The small board and comparison stay above a short
   software keyboard. Tapping the board strip returns to the full board.
@@ -155,8 +161,8 @@ call.
 - Move Grade symbols on the board: stepping to a graded move (either side's) draws its symbol in
   the corner of the square it landed on, an image named like `Mistake on f7`: `?!` Inaccuracy, `?`
   Mistake, `??` Blunder, a star for Best, in the Move Grade's badge colors. Good moves and the
-  start position get none. An open key moment shows the position before its move, so the symbol
-  is the one of the move that reached that position, as is the graph's current point.
+  start position get none. Focus hides the previous move’s symbol when it illustrates an
+  upcoming decision. The graph and bar still describe the position on the board.
 - The Winning Chances graph, under the board: the figure `Winning Chances graph` plots White's
   Winning Chances for every position of the game (the start, then after each move), as on Lichess,
   from the Review's own graded moves: no Coach call and no Engine run, so a saved Review shows it on
@@ -253,7 +259,7 @@ Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
   after 12. Bg5 (the Engine's fourth line) the bar, the graph's current point and the moment's
   `After 12. Bg5: White’s winning chances: 19%` all read 19%. With Threat on, `Move 10… dxe4`
   shows `Best on e4`, the graph at `10… dxe4` (48%) and one threat arrow; opening
-  `Show moment: move 11. Bxf7+, Mistake` keeps that symbol, graph point and bar, shows the Coach's
+  `Show moment: move 11. Bxf7+, Mistake` hides that symbol, keeps the graph point and bar, shows the Coach's
   arrows and no threat arrow; closing it shows `Mistake on f7` and `11. Bxf7+` (35%).
 - With Threat on, after `Move 9… d5` of game 1 the arrow names Black's dxc4 or dxe4, exactly what
   `engine.threat` answers for that position (`imported-game.spec.ts`).

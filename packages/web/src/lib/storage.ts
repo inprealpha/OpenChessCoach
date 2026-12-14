@@ -21,7 +21,8 @@ async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => I
     const tx = db.transaction(STORE, mode);
     const req = fn(tx.objectStore(STORE));
     tx.oncomplete = () => resolve(req.result);
-    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB error'));
+    // A commit can abort even after every individual request succeeded.
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('IndexedDB error'));
   });
 }
 
@@ -61,16 +62,36 @@ export async function loadToken(): Promise<string | null> {
   return (await store.get<string>('token')) ?? null;
 }
 
-export async function saveToken(token: string | null): Promise<void> {
-  safeLocal(() => (token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY)));
+export async function saveToken(token: string): Promise<void> {
+  safeLocal(() => localStorage.setItem(TOKEN_KEY, token));
   try {
     await run('readwrite', (s) => {
-      if (token) s.put(token, 'token');
-      else s.delete('token');
+      s.put(token, 'token');
       return s.delete(PRACTICE_KEY);
     });
   } catch {
     // As for other cached data, pairing still works without IndexedDB.
+  }
+}
+
+/** A sleeping tab can hear that its pairing was revoked after another tab
+ * has already paired again. Only retire the rejected pairing and its answers. */
+export async function clearToken(rejected: string): Promise<void> {
+  safeLocal(() => {
+    if (localStorage.getItem(TOKEN_KEY) === rejected) localStorage.removeItem(TOKEN_KEY);
+  });
+  try {
+    await run('readwrite', (s) => {
+      const device = s.get('token');
+      device.onsuccess = () => {
+        if (device.result !== rejected) return;
+        s.delete('token');
+        s.delete(PRACTICE_KEY);
+      };
+      return device;
+    });
+  } catch {
+    // A storage failure cannot keep this tab paired.
   }
 }
 
@@ -100,7 +121,10 @@ export async function openPractice(paired: string | null) {
       const device = kv.get('token');
       const current = kv.get(PRACTICE_KEY);
       current.onsuccess = () => {
-        if (device.result !== paired || (next && revision(current.result) !== next.expected)) {
+        // A replacement pairing may have reached only localStorage if its
+        // IndexedDB write failed. Already-open tabs must also check the mirror.
+        const mirror = safeLocal(() => localStorage.getItem(TOKEN_KEY));
+        if (device.result !== paired || (mirror && mirror !== paired) || (next && revision(current.result) !== next.expected)) {
           tx.abort();
           return;
         }

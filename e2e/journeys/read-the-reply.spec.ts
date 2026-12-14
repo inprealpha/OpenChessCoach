@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { board, expect, fenOf, play, square, storedOnDevice, test } from '../fixtures/app.ts';
+import { board, connection, expect, fenOf, play, square, storedOnDevice, test } from '../fixtures/app.ts';
 import { exercise, firstPosition, openings, witness } from '../../packages/web/src/reply/positions.ts';
 import { readRecord, returns } from '../../packages/web/src/reply/practice.ts';
 
@@ -204,6 +204,68 @@ test('the app menu preserves the open board, a new pairing clears the record', a
   await begin(other, app.url);
   await other.getByRole('button', { name: 'Record' }).click();
   await expect(other.getByText('0 answers')).toBeVisible();
+  await other.close();
+});
+
+test('an old tab refused after a reset cannot erase the new pairing or its answers', async ({ paired: page, app }) => {
+  const old = await page.context().newPage();
+  // Keep the browser's connection timeout from running while the old tab sleeps.
+  await old.clock.install();
+  await old.clock.pauseAt(new Date(Date.now() + 1000));
+  let wake = () => {};
+  const asleep = new Promise<void>(resolve => wake = resolve);
+  await old.route('**/api/session', async route => {
+    await asleep;
+    await route.continue();
+  });
+  const checking = old.waitForRequest('**/api/session');
+  await old.goto(app.url);
+  await checking;
+
+  await page.goto(app.url + '/#/settings');
+  const pairing = page.getByRole('region', { name: 'Pairing' });
+  await pairing.getByRole('button', { name: 'Reset pairing' }).click();
+  await pairing.getByRole('button', { name: 'Yes, reset pairing' }).click();
+  await expect(pairing.getByRole('status')).toContainText('Pairing reset.');
+  await begin(page, app.url);
+  await occupied(page);
+  await keep(page);
+  const before = await saved(page);
+  expect(before?.entries[0]?.answer?.attempt).toBe('b1b2');
+
+  wake();
+  await expect(connection(old)).toHaveText(/Not paired/);
+  expect(await saved(page)).toEqual(before);
+  expect(await page.evaluate(() => !!localStorage.getItem('chess-coach.token'))).toBe(true);
+  await page.reload();
+  await button(page, 'Record').click();
+  await expect(page.getByText('1 answer', { exact: true })).toBeVisible();
+  await old.close();
+});
+
+test('a pairing commit abort still connects and keeps old answers out of both tabs', async ({ paired: page, app }) => {
+  await begin(page, app.url);
+  await occupied(page);
+  await keep(page);
+  const other = await page.context().newPage();
+  await other.addInitScript(() => {
+    // Abort after all individual requests succeeded. No request error fires.
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (key) {
+      const request = remove.call(this, key);
+      if (key === 'reply-practice') request.onsuccess = () => this.transaction.abort();
+      return request;
+    };
+  });
+  await other.goto(app.url + '/#pair=' + app.code);
+  await expect(connection(other)).toHaveText(/Desktop connected/);
+  await begin(other, app.url);
+  await button(other, 'Record').click();
+  await expect(other.getByText(/Saving is unavailable/)).toBeVisible();
+  await expect(other.getByText('0 answers')).toBeVisible();
+  await button(page, 'Record').click();
+  await expect(page.getByRole('alert')).toContainText('pairing may have changed');
+  await expect(page.getByText('First answers', { exact: true })).toHaveCount(0);
   await other.close();
 });
 

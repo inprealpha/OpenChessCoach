@@ -13,7 +13,7 @@ import {
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
-import { loadToken, openPractice, saveToken, store } from './storage.ts';
+import { clearToken, loadToken, openPractice, saveToken, store } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
 
 export type ConnectionState = 'starting' | 'online' | 'offline' | 'unpaired';
@@ -69,7 +69,7 @@ class Api {
   private nextId = 1;
   private retryMs = 500;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
-  private connecting = false;
+  private connecting: string | null = null;
   private onlineWaiters: (() => void)[] = [];
   /** When the desktop last sent anything, and when the app last checked on it without an answer yet. */
   private heard = 0;
@@ -93,11 +93,10 @@ class Api {
     });
     window.addEventListener('online', () => this.wake());
     const pairCode = takePairCode();
-    if (pairCode) {
-      await this.pair(pairCode);
-    } else {
-      this.token = await loadToken();
-    }
+    if (pairCode) await this.pair(pairCode);
+    // Only startup can restore an existing pairing. A failed attempt in an
+    // unpaired tab must never borrow a different tab's new token.
+    if (!this.token) this.token = await loadToken();
     if (!this.token) {
       this.state = 'unpaired';
       return;
@@ -116,7 +115,6 @@ class Api {
       const body = (await res.json()) as { token?: string; error?: string };
       if (!res.ok || !body.token) {
         this.pairError = body.error ?? 'Pairing failed.';
-        this.token = await loadToken();
         return false;
       }
       this.token = body.token;
@@ -125,7 +123,6 @@ class Api {
       return true;
     } catch {
       this.pairError = 'Your desktop can’t be reached. Check that the coach is running and you are on the same Wi-Fi.';
-      this.token = await loadToken();
       return false;
     }
   }
@@ -152,22 +149,25 @@ class Api {
 
   private async connect(): Promise<void> {
     // wake() may call in while a retry is already on its way.
-    if (this.connecting) return;
+    const token = this.token;
+    if (!token || this.connecting === token) return;
     clearTimeout(this.retryTimer);
     let res: Response;
-    this.connecting = true;
+    this.connecting = token;
     // A sleeping desktop may never answer at all. (Not AbortSignal.timeout: Safari has it only from 16.)
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), CONNECT_MS);
     try {
-      res = await fetch('/api/session', { headers: { authorization: `Bearer ${this.token}` }, cache: 'no-store', signal: abort.signal });
+      res = await fetch('/api/session', { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: abort.signal });
     } catch {
-      this.goOffline();
+      if (token === this.token) this.goOffline();
       return;
     } finally {
       clearTimeout(timer);
-      this.connecting = false;
+      if (this.connecting === token) this.connecting = null;
     }
+    // A response for an earlier pairing says nothing about this tab's new one.
+    if (token !== this.token) return;
     if (res.status === 401) {
       await this.unpair();
       return;
@@ -177,7 +177,7 @@ class Api {
       return;
     }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(this.token ?? '')}`);
+    const ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
     this.ws = ws;
     ws.onopen = async () => {
       this.retryMs = 500;
@@ -261,8 +261,10 @@ class Api {
   }
 
   private async unpair(): Promise<void> {
+    const rejected = this.token;
     this.token = null;
-    await saveToken(null);
+    if (rejected) await clearToken(rejected);
+    if (this.token) return;
     this.state = 'unpaired';
     this.coach = { state: 'unavailable', reason: 'This device is not paired.' };
   }

@@ -912,6 +912,42 @@ test('on an iPhone, trying a move keeps the page the screen’s width', async ({
   }
 });
 
+test('phone Review keeps the position, move list and saved lines in sync', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const choose = paired.getByRole('button', { name: 'Choose a key moment' });
+  await expect(choose).toBeVisible({ timeout: 90_000 });
+  await choose.click();
+  await paired.getByRole('button', { name: /12\. Bg5.*35% → 19%/ }).click();
+  const caption = paired.locator('.position-label');
+  await expect(caption).toContainText('Before 12. Bg5');
+  await paired.getByRole('button', { name: 'Previous key moment' }).click();
+  await expect(caption).toContainText('White to move · Before 11. Bxf7+');
+  await showTab(paired, 'Moves');
+  await expect(paired.locator('.moves .current')).toContainText('dxe4');
+  const lines = paired.getByRole('tab', { name: 'Lines' });
+  await lines.click();
+  const best = paired.getByRole('button', { name: 'Play axb4 from Engine lines, 48%' });
+  await expect(best).toBeInViewport({ ratio: 1 });
+  expect((await best.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const board = paired.getByRole('group', { name: 'Review board' });
+  const fen = await board.getAttribute('data-fen');
+  await best.click();
+  await expect(lines).toHaveCount(0);
+  await expect(caption).toContainText('Black to move · Your line');
+  await expect(paired.locator('.moves .variation')).toContainText('axb4');
+  await paired.getByRole('button', { name: 'Back to the game' }).click();
+  await expect(board).toHaveAttribute('data-fen', fen!);
+  await expect(best).toBeInViewport({ ratio: 1 });
+  await paired.getByRole('button', { name: 'Next move', exact: true }).click();
+  await expect(caption).toContainText('After 11. Bxf7+');
+  await expect(best).toHaveCount(0);
+  await paired.setViewportSize({ width: 1024, height: 768 });
+  await expect(lines).toHaveCount(0);
+  await expect(paired.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true');
+});
+
 test('on a phone, scrolling a moment and asking the Coach leave the board playable', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();

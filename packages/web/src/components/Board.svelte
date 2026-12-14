@@ -21,6 +21,8 @@
     /** A Move Grade to draw on the square its move landed on (nothing for Good). */
     gradeMark?: GradeMark | undefined;
     label?: string;
+    /** Short description of the position being reviewed, beside the arrow legend. */
+    positionLabel?: string;
     /** Why a board that takes no moves (`movable="none"`) refuses one, said when the Player picks up a piece. */
     refusal?: string;
     onmove?: (uci: string) => void;
@@ -35,6 +37,7 @@
     highlights = [],
     gradeMark = undefined,
     label = 'Chess board',
+    positionLabel = '',
     refusal = '',
     onmove,
   }: Props = $props();
@@ -405,7 +408,10 @@
       <button type="button" class="cancel" onclick={() => (promotion = null)}>Cancel</button>
     </div>
   {/if}
-  <div class="under">
+  <div class="under" class:captioned={positionLabel && !message}>
+    {#if positionLabel && !message}
+      <span class="position-label">{SIDE_NAMES[toMove]}<span> to move</span> · {positionLabel}</span>
+    {/if}
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">
         {#each legend as kind (kind)}
@@ -538,6 +544,13 @@
     align-items: baseline;
     gap: 0.1rem 1rem;
   }
+  .under.captioned { align-items: center; gap: 0.2rem 0.55rem; padding: 0 0.25rem; }
+  .position-label { font-size: 0.75rem; font-weight: 600; line-height: 1.35; }
+  .captioned:has(.legend li:nth-child(3)) .position-label span { display: none; }
+  @media (max-width: 365px) {
+    .captioned:has(.legend) .position-label span { display: none; }
+  }
+  .captioned .board-status:empty { display: none; }
   .board-status {
     margin: 0;
     font-size: 0.9rem;

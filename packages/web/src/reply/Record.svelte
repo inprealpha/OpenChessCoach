@@ -112,7 +112,8 @@
             <small>{new Date(answer.at).toLocaleDateString()} · {forecasts[answer.predicted]} · {attemptLabel(q, answer)}</small>
           </summary>
           <p>{answer.after ? 'You looked at the position after the capture first.' : 'You answered before seeing the capture.'}
-            {#if answer.attempt}You tried {attemptLabel(q, answer)}.{/if}
+            {#if answer.attempt === 'mate'}{q.first.result === 'mate' ? 'You saw mate after the check.' : 'You saw no escape.'}
+            {:else if answer.attempt}You tried {attemptLabel(q, answer)}.{/if}
             {#if read.demonstrated}Your prediction and your reason both worked.{/if}
           </p>
           {#if answer.hint}

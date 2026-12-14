@@ -1,8 +1,8 @@
 // The desktop replays the game itself. No Engine facts come from a phone.
 import { gradeFromAnalyses, type GradedMove } from '@chess-coach/shared/analysis';
 import { outcomeOfLine, playLine, playUci, positionKey, type PlayedMove } from '@chess-coach/shared/chess';
-import type { Analysis } from '@chess-coach/shared/engine';
-import { GRADE_THRESHOLDS, winningChances } from '@chess-coach/shared/grader';
+import type { Analysis, Score } from '@chess-coach/shared/engine';
+import { GRADE_THRESHOLDS, gradeMove, negateScore, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
 import type { PracticeAnswer, PracticeAttempt, PracticeMove } from '@chess-coach/shared/protocol';
 import { iso } from './clock.ts';
 import { one } from './db.ts';
@@ -24,6 +24,26 @@ function legal(fen: string, uci: string): PlayedMove {
 function savedAnalysis(fen: string, move: GradedMove | undefined): Analysis | undefined {
   if (move?.fenBefore !== fen || !move.candidates.length) return undefined;
   return { fen, depth: 0, lines: move.candidates.map(({ pv, score }) => ({ pv, score, depth: 0 })) };
+}
+
+const sound = (g: MoveGrade) => g === 'Best' || g === 'Good';
+
+/**
+ * Would using the reply search change which side of the record's boundary
+ * either decision lands on? Compare the first move with its strongest rival.
+ * A revised move must hold up against both. Keep the original grades on screen.
+ */
+export function searchesDisagree(first: GradedMove, revised: GradedMove | null, reply: Score): boolean {
+  const updated = negateScore(reply);
+  if ((reply.mate ?? 0) > 0 && (first.playedScore.mate ?? 0) >= 0) return true;
+  if (Math.abs(winningChances(first.playedScore) - winningChances(updated)) >= GRADE_THRESHOLDS.Mistake) return true;
+  const rival = first.candidates.find((c) => c.uci !== first.uci)?.score;
+  const holds = (played: Score, best: Score) =>
+    sound(gradeMove({ best, played, isTopMove: false, givesMate: false }).grade);
+  if (sound(first.grade) !== (!rival || holds(updated, rival))) return true;
+  if (!revised || revised.san.endsWith('#')) return false;
+  const stillSound = holds(revised.playedScore, updated) && (!rival || holds(revised.playedScore, rival));
+  return sound(revised.grade) !== stillSound;
 }
 
 /**
@@ -95,19 +115,12 @@ export async function checkTurn(
   const reply = replyMove && replies ? await grade(replyMove, replies, afterFirst) : null;
   const revised = finalMove.uci === first.uci ? null : await grade(finalMove, root, history);
 
-  // The next board is a separate search, with the opposite point of view.
-  // A mate overlooked at the root or a Mistake-sized difference is reason
-  // to show both pieces of evidence and leave this comparison out of counts.
   // Show the same reply when stepping forward and when grading the
   // Player's prediction. A root line can suggest a reply that the
   // separate search already rules out, even with similar root scores.
   const counter = reply?.candidates[0];
   if (counter) first.line = [first.uci, ...counter.pv];
-  const response = counter?.score;
-  const disagreement = !!response && (
-    ((response.mate ?? 0) > 0 && (first.playedScore.mate ?? 0) >= 0) ||
-    Math.abs(winningChances(first.playedScore) + winningChances(response)) >= GRADE_THRESHOLDS.Mistake
-  );
+  const disagreement = !!counter && searchesDisagree(first, revised, counter.score);
 
   // A paired device may have finished this turn, changed sides, or deleted
   // the game while the Engine was thinking. No await between check and write.

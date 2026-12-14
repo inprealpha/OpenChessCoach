@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
-import { playLine, positionKey } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
 import type { PracticeAttempt, PracticeTurn } from '@chess-coach/shared/protocol';
+import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
+import { searchesDisagree } from '../src/practice-check.ts';
 import { getGame } from '../src/games.ts';
 import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 import { client, instance, rows } from './helpers.ts';
@@ -195,6 +197,23 @@ it('checks the linked account and side again before grading an offered site game
   await c.request('games.setSide', { gameId: game.id, playerSide: game.playerSide === 'white' ? 'black' : 'white' });
   expect((await c.request('practice.next', {})).turn?.gameId).not.toBe(game.id);
   expect(rows(app, 'SELECT * FROM practice_turns')).toEqual([]);
+});
+
+it('leaves a small shift out of the record when it crosses the line for either decision', () => {
+  // A ten-centipawn change can be enough to switch between Good and Inaccuracy.
+  const root = { fen: INITIAL_FEN, depth: 14, lines: [
+    { score: { cp: 60 }, pv: ['d2d4'], depth: 14 },
+    { score: { cp: 10 }, pv: ['e2e4'], depth: 14 },
+  ] };
+  const d4 = gradeFromAnalyses(1, 'd2d4', root, undefined);
+  const e4 = gradeFromAnalyses(1, 'e2e4', root, undefined);
+  expect(e4.grade).toBe('Good');
+  expect(searchesDisagree(e4, d4, { cp: -8 })).toBe(false);
+  expect(searchesDisagree(e4, d4, { cp: 0 })).toBe(true);
+  expect(searchesDisagree(d4, e4, { cp: -70 })).toBe(true);
+  expect(searchesDisagree(d4, null, { cp: -70 })).toBe(false);
+  // Even dropping the top move a little below its rival can leave both sound.
+  expect(searchesDisagree(d4, e4, { cp: -2 })).toBe(false);
 });
 
 it('excludes a misleading comparison when the next search finds mate after a nominal Best', async () => {

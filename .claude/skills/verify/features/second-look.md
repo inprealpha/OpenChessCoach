@@ -35,5 +35,5 @@ The backend tests exercise the reviewed case with local forecasts, near ties, a 
 
 - The desktop considers up to twelve recent games and positions from ply 9 through 160. With a saved Review the desktop can use its grades and up to four predictions if the local model is already warm. With neither it prefers a choice after a capture. The Review and the game remain intact.
 - One move suffices for a turn ending the game or for a later try. A later position matches a check, a capture without check or another move in a different game that has not been opened for Second look. The record describes these choices. It does not measure improvement in later games.
-- If two Engine searches strongly disagree, the Player can still play through them. The comparison stays out of the counts. Sample games stay out too.
+- If the search after the first move uncovers mate, changes a result across Best or Good or shifts by a Mistake-sized amount, the Player can still play through them. The comparison stays out of the counts. Sample games stay out too.
 - Deleting the game or changing the side removes its turns. An open position can be offered again. The desktop refuses a second submission of the same position once it has a result.

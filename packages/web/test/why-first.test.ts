@@ -137,6 +137,9 @@ test('change just the rook reply, withhold the capture, and recompute the check 
   assert.ok(!first.answer && !other.answer);
   assert.match(answer(proof, first), /pawn on f7 blocks the rook on f8/);
   assert.match(answer(proof, later), /rook on f7.*queen on f3.*gxf3/);
+  assert.equal(answer(proof, later, later.answer),
+    'Black’s rook took White’s queen on f3. If White plays gxf3, it’s a queen for a rook.');
+  assert.equal(answer({ ...proof, retakes: [] }, later, later.answer), 'Black’s rook took White’s queen on f3.');
   assert.match(answer(proof, other), /king on f7 blocks the rook on f8.*Qxf3\+ gives check/);
   const miss = playUci(later.position.fenAfter, 'd8d4')!;
   assert.match(answer(proof, later, miss), /played Qxd4.*Reset.*try taking on f3/);
@@ -164,6 +167,7 @@ test('an absent recapture asks the opposite question without playing the answer'
   assert.equal(first.answer?.san, 'exd5');
   assert.match(first.question, /White take back on d5/);
   assert.match(answer(p, first), /White’s pawn on e4 can take the queen on d5/);
+  assert.equal(answer(p, first, first.answer), 'White’s pawn took Black’s queen on d5.');
   assert.equal(wait.answer, undefined);
   assert.match(answer(p, wait), /No White piece can take on d5/);
   assert.equal(trade(p), undefined);

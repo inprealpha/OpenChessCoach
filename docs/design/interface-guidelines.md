@@ -166,6 +166,9 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
   keep the list available to screen readers. Label the two replies by their source.
 - Draw the played arrow last. If the recorded move was also the Engine's first choice, use one
   best arrow and identify both roles. A Move Grade is independent of arrow colour.
+- Use an open arrowhead for the played move. Give the solid best arrow an ink outline so its
+  shaft and tip remain visible on dark squares. Mark the last move with two opposite corners
+  on each square, leaving the rank and file clear.
 - Coordinates are at least 11 px with 4.5:1 contrast against their square, and sit in the corner
   away from the piece.
 
@@ -210,6 +213,13 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
 
 ## Screen recipes
 
+### First run
+
+After the Player chooses a level, [name the suggested Lesson and show both ways to
+start](https://doop.design/c/vDAxpNHVfJ?frame=L2MYQOEV8m). Keep the optional account and
+Goals fields below those buttons. Either button saves any entries. On a [narrow phone](https://doop.design/c/vDAxpNHVfJ?frame=ngYYhPkiI1)
+let both labels wrap within the same row.
+
 ### Review
 
 #### Scoresheet
@@ -227,7 +237,9 @@ first. With no moments, start at the game's initial position.
   the move and its result even when the board shows the position before the move.
 - **Phone.** Put the move strip and **Played** and **Best** choices below the board. Tapping a
   key moment or its dot shows the decision before that move. Tapping another move in the strip
-  shows its result. Keep [**Ask why**, the moment controls and **Try a plan**](https://doop.design/c/vDAxpNHVfJ?frame=wlHTpxPX-O)
+  shows its result. Label the selected move [**Before**](https://doop.design/c/vDAxpNHVfJ?frame=xyioIOoHw1)
+  or [**After**](https://doop.design/c/vDAxpNHVfJ?frame=AEzGPaVviv). Name the side for both
+  percentages. Keep [**Ask why**, the moment controls and **Try a plan**](https://doop.design/c/vDAxpNHVfJ?frame=wlHTpxPX-O)
   at the foot. **Try a plan** starts from the position on the board with the answers hidden.
 - **Reading.** Make the entire description a single button, including the words and chevron.
   Open **Move details** with the same position and orientation. Keep all 64 squares visible
@@ -238,7 +250,9 @@ first. With no moments, start at the game's initial position.
   and let the entire row scroll into view when space is tight.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
   Show a possible continuation for each choice. Offer a comparison of move orders only when
-  the legal moves support it. Label replies from different searches **Review line** and
+  the legal moves support it. If the short note explains an exchange, place the question
+  beside it. [Report the actual capture](https://doop.design/c/vDAxpNHVfJ?frame=DOZNXHtJHx)
+  and make the cost conditional on the possible reply. Label replies from different searches **Review line** and
   **Coach’s check**. Underline the replies that differ. Use a filled highlight for the
   [move on the board](https://doop.design/c/vDAxpNHVfJ?frame=GLukPVdajV).
   [Keep the first different move in view](https://doop.design/c/vDAxpNHVfJ?frame=XywU7oehp_)

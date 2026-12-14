@@ -172,7 +172,7 @@
           updated = await api.request('profile.update', { rating: { site, username: username.trim() } });
         } catch (err) {
           if (!(err instanceof ApiError) || err.code === 'offline') throw err;
-          // Far down the form, the buttons would seem to do nothing: bring the box and the reason into view.
+          // Bring the optional field and its error into view together.
           ratingError = err.message;
           await tick();
           usernameBox?.focus({ preventScroll: true });
@@ -238,6 +238,23 @@
       {/each}
     </fieldset>
 
+    <div class="card suggest">
+      {#if firstLesson}
+        <p class="lesson" aria-live="polite">
+          <span class="meta">Start here</span>
+          <strong><span class="visually-hidden">At your level, the first Lesson is</span> {firstLesson.name}.</strong>
+        </p>
+      {/if}
+      {#if api.state !== 'online'}
+        <p class="muted" role="note">Connect to your desktop to save your answers and continue.</p>
+      {/if}
+      <div class="actions">
+        <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
+        <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
+      </div>
+    </div>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+
     <fieldset class="card account" bind:this={account} aria-label="Your online account (optional)">
       <legend>Your online account <span class="meta">Optional</span></legend>
       <p class="muted">The Coach uses your rating to compare your moves with other players at your level.</p>
@@ -300,23 +317,6 @@
         </div>
       {/if}
     </fieldset>
-
-    <div class="card suggest">
-      {#if firstLesson}
-        <p class="lesson" aria-live="polite">
-          <span class="meta">Start here</span>
-          <strong><span class="visually-hidden">At your level, the first Lesson is</span> {firstLesson.name}.</strong>
-        </p>
-      {/if}
-      {#if api.state !== 'online'}
-        <p class="muted" role="note">Connect to your desktop to save your answers and continue.</p>
-      {/if}
-      <div class="actions">
-        <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
-        <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
-      </div>
-    </div>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
   {:else}
     <p class="muted">Loading…</p>
   {/if}
@@ -371,7 +371,7 @@
   button.link { background: none; color: var(--accent); border-radius: 0; padding: 0; }
   button.link:hover { text-decoration: underline; }
   .first-run .suggest { padding-top: 12px; border-top: 2px solid var(--text); display: grid; gap: 12px; }
-  .goals:has(.ideas) + .suggest { margin-top: -12px; }
+  .first-run label.option:last-child { border-bottom: none; padding-bottom: 0; }
   .lesson strong { text-align: right; font-weight: 635; letter-spacing: -.025em; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .actions button { padding-inline: 6px; font-size: clamp(14px, 3.8vw, 16px); line-height: 1.2; }
@@ -387,6 +387,6 @@
     .first-run { padding-inline: 12px; }
     legend, h2 { font-size: 1.125rem; }
     .login { grid-template-columns: 7.35rem minmax(0, 1fr); }
-    .actions { grid-template-columns: 1fr; }
+    .actions button { padding-inline: 10px; text-wrap: balance; }
   }
 </style>

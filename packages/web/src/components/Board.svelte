@@ -462,8 +462,15 @@
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.9" markerHeight="2.9" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
+          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.9" markerHeight="2.9" orient="auto-start-reverse" overflow="visible">
+            {#if kind === 'played'}
+              <path d="M0 0L10 5 0 10 M3 5H10" fill="none" stroke="var(--arrow-played)" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" />
+            {:else if kind === 'best'}
+              <!-- Leave a gap at the base for the shaft to meet the head. -->
+              <path d="M0 3.3V0L10 5 0 10V6.7" fill="var(--arrow-best)" stroke="var(--arrow-played)" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke fill" />
+            {:else}
+              <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
+            {/if}
           </marker>
         {/each}
       </defs>
@@ -478,19 +485,23 @@
         {@const side = sideStep(a)}
         {@const ox = (-(t.y - s.y) / len) * side}
         {@const oy = ((t.x - s.x) / len) * side}
+        {@const x1 = s.x + ((t.x - s.x) / len) * 0.25 + ox}
+        {@const y1 = s.y + ((t.y - s.y) / len) * 0.25 + oy}
+        {@const x2 = t.x - ((t.x - s.x) / len) * 0.46 + ox}
+        {@const y2 = t.y - ((t.y - s.y) / len) * 0.46 + oy}
+        {#if a.kind === 'best'}
+          <path d={`M${x1} ${y1}L${x2} ${y2}`} aria-hidden="true" stroke="var(--arrow-played)" stroke-width="0.172" stroke-linecap="round" />
+        {/if}
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ((t.x - s.x) / len) * 0.25 + ox}
-          y1={s.y + ((t.y - s.y) / len) * 0.25 + oy}
-          x2={t.x - ((t.x - s.x) / len) * 0.46 + ox}
-          y2={t.y - ((t.y - s.y) / len) * 0.46 + oy}
+          {x1} {y1} {x2} {y2}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
-          stroke-width="0.105"
+          stroke-width={a.kind === 'played' ? 0.09 : 0.105}
           stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
           stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
-          opacity="0.95"
+          opacity={a.kind === 'best' ? 1 : 0.95}
           marker-end={`url(#${headId(a.kind)})`}
         />
       {/each}
@@ -593,6 +604,18 @@
   .dark { background: var(--dark-square); }
   .last.light { background: #e0b6a5; }
   .last.dark { background: #b28778; }
+  /* Opposite the rank and file, also visible without the square tint. */
+  .last::before {
+    --mark: linear-gradient(var(--arrow-played) 0 0);
+    content: '';
+    position: absolute;
+    inset: 4%;
+    pointer-events: none;
+    background:
+      var(--mark) left bottom / 20% 5.5%, var(--mark) left bottom / 5.5% 20%,
+      var(--mark) right top / 20% 5.5%, var(--mark) right top / 5.5% 20%;
+    background-repeat: no-repeat;
+  }
   .selected { box-shadow: inset 0 0 0 4px rgb(20 85 30 / 70%); }
   .dest::after {
     content: '';
@@ -613,7 +636,7 @@
   .coord {
     position: absolute;
     z-index: 1;
-    font-size: clamp(7px, 2.65cqw, var(--coord-size, 11px));
+    font-size: clamp(7px, 3.125cqw, var(--coord-size, 11px));
     font-weight: 495;
     line-height: 1;
     color: #100f0d;

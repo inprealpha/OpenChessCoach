@@ -111,6 +111,14 @@ export function answer(p: WhyFirst, trial: Trial, tried?: PlayedMove): string {
   const retake = move === p.capture || (move.uci === p.capture.uci && move.fenBefore === p.capture.fenBefore)
     ? p.retakes[0] && playUci(move.fenAfter, p.retakes[0]) : undefined;
   const victim = taken(move)!;
+  if (tried) {
+    const fact = `${side}’s ${actor.role} took ${who(victim)}’s ${victim.role} on ${square}.`;
+    // The board stops here. A legal reply is only an example, and a
+    // promotion would change the material beyond this exchange.
+    return retake && retake.uci.length === 4
+      ? `${fact} If ${who(victim)} plays ${retake.san}, it’s a ${victim.role} for a ${actor.role}.`
+      : fact;
+  }
   const message = `${side}’s ${actor.role} on ${actor.square} can take the ${victim.role} on ${square}.`;
   return retake ? message + ` ${SIDE_NAMES[turnOf(move.fenAfter)]} can take back with ${retake.san}.` : message;
 }
@@ -135,13 +143,16 @@ export function trade(p: WhyFirst, personal = true) {
   const counter = taken(second);
   const give = taken(first);
   const owner = personal ? 'your' : who(b) + '’s';
+  const threat = `${personal ? 'Your' : owner} ${b.role} is under attack.`;
+  const advice = `Take the ${a.role} first`;
   const played = !p.replyPlayed ? `If ${who(of(second)!)} replies ${second.san}, ` : give && counter && to(first) === to(second)
     ? `${first.san.endsWith('+') ? 'After the check, the' : 'The'} ${of(second)!.role} takes ${owner} ${counter.role}. `
     : `After ${first.san} ${second.san}, `;
   return {
     played: played + `${played.endsWith(', ') ? 'the' : 'The'} ${hit.role} on ${hit.square} still attacks ${owner} ${b.role} on ${b.square}.`,
     better: `${personal ? 'Take' : who(b) + ' can take'} the ${a.role} on ${a.square} first. If ${who(a)} takes the ${b.role} with ${moveLabel(reply.fenBefore, reply.san)}, ${moveLabel(retake.fenBefore, retake.san)} takes back.`,
-    short: `${personal ? 'Your' : owner} ${b.role} is under attack. Take the ${a.role} first to get a piece in return.`,
+    short: `${threat} ${advice} to get a piece in return.`,
+    threat, advice,
     branch: `${who(a)} can still take ${owner} ${b.role}. After the recapture, can they take ${owner} ${p.target.role}?`,
   };
 }

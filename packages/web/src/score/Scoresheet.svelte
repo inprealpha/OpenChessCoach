@@ -70,8 +70,9 @@
   const mate = $derived(moment && mateNote(review.moves, current));
   const timing = $derived(!mate && !flag && moment ? (whyFirst(review.moves, current) ?? whyFirst(review.moves, current, { reply: 'played' })) : undefined);
   const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
+  const exchange = $derived(timing && focus?.side === side ? trade(timing, reviewingOwnSide) : undefined);
   const example: Note | undefined = $derived(moment && focus?.side === side
-    ? mate ?? (flag ? undefined : (timing && trade(timing, reviewingOwnSide)) ?? contrast(choices, reviewingOwnSide) ??
+    ? mate ?? (flag ? undefined : exchange ?? contrast(choices, reviewingOwnSide) ??
       replyNote(choices, { startFen: game.startFen, moves: review.moves.slice(0, current - 1) }, reviewingOwnSide))
     : undefined);
   let comparing = $state(false);
@@ -387,9 +388,13 @@
 {#snippet reading(chance: ReturnType<typeof winningChancesFor>)}
   {#if short.current}
     <b class:mate={!!chance.mate}>{value(chance)}</b>
-    {#if !chance.mate}<small>for {player}</small>{/if}
+    {#if !chance.mate}<small>{player} to win</small>{/if}
   {:else}
-    <small>{chance.mate ? 'Forced mate' : `${player} chances`}</small>
+    <small>
+      {#if chance.mate}Forced mate{:else}
+        <span>{player}’s winning chances</span><span>{player} to win</span>
+      {/if}
+    </small>
     <b class:mate={!!chance.mate}>{value(chance)}</b>
   {/if}
 {/snippet}
@@ -638,15 +643,22 @@
         {/if}
         {#if !question}
           {#if phone && !full}
+            {@const shortcut = !own && before && !warning && timing?.now.length === 3 && first && exchange}
             {#if own}
               {@render branchMoves()}
             {:else}
               <Ribbon {review} {current} {shownIndex} onstep={step} onpick={(ply) => pick(ply, review.moments.some((m) => m.ply === ply))} />
               {@render pair()}
             {/if}
-            <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
-              <span class:warning={!!warning}>{openNote}</span><Icon name="right" size={16} />
-            </button>
+            <div class="summary">
+              <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
+                <span class:warning={!!warning}>
+                  {#if shortcut}{shortcut.threat} <small>{shortcut.advice}.</small>{:else}{openNote}{/if}
+                </span>
+                <Icon name="right" size={16} />
+              </button>
+              {#if shortcut}{@render whyFirstButton()}{/if}
+            </div>
           {:else}
             <div class="detail" id="score-details" role="region" aria-label={own ? 'Your line in detail' : 'Move details'} tabindex="-1" bind:this={details}>
               {#if warning}<p class="warning">{warning}</p>{/if}
@@ -865,15 +877,38 @@
     .choice strong { display: block; font-variant-numeric: proportional-nums; font-size: calc(22px + var(--room) * .04); font-weight: 785; letter-spacing: -.052em; white-space: nowrap; }
     .choice strong.long { font-size: 17px; }
     .choice .name:has(.long) { gap: 4px; }
-    .choice small { display: block; font: 500 calc(10px + var(--room) * .007)/1.2 var(--mono); text-transform: uppercase; letter-spacing: .086em; margin: calc(2px + var(--room) * .024) 0 1px; }
+    .pair { container: reading-label / inline-size; }
+    .choice small { display: block; font: 500 min(2.7cqw, 11px)/1.2 var(--mono); text-transform: uppercase; letter-spacing: .04em; margin: calc(2px + var(--room) * .024) 0 1px; }
+    .choice small span + span { display: none; }
+    @container reading-label (max-width: 346px) {
+      .choice small { font-size: 10px; }
+      .choice small span:first-child { display: none; }
+      .choice small span + span { display: inline; }
+    }
     .choice b { font-weight: 510; font-size: calc(20px + var(--room) * .039); letter-spacing: -.03em; }
     .choice b.mate { font-size: 16px; }
     .choice.best { padding-left: 19px; border-left: 1px solid var(--line); }
     .choice.best .name { color: var(--accent); }
     .choice:hover, .caption:hover { background: color-mix(in srgb, var(--inset) 45%, transparent); }
-    .caption { text-align: left; align-items: center; padding-inline: var(--edge) 9px; flex: 1; min-height: var(--summary); width: 100%; font-size: calc(15px + var(--room) * .014); font-weight: 510; letter-spacing: -.024em; line-height: 1.235; gap: 4px; }
+    .summary { display: flex; align-items: center; flex: 1; min-height: var(--summary); container: annotation / inline-size; }
+    .caption { text-align: left; align-items: center; padding-inline: var(--edge) 9px; flex: 1; align-self: stretch; min-width: 0; font-size: calc(15px + var(--room) * .014); font-weight: 510; letter-spacing: -.024em; line-height: 1.235; gap: 4px; }
     .caption span { flex: 1; overflow: hidden; display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .caption :global(svg) { color: var(--muted); }
+    .caption small { display: block; font: inherit; }
+    .summary .compare {
+      width: auto; padding: 0 var(--edge) 0 12px; border: 0; border-left: 1px solid var(--line);
+      font-size: 14px; font-weight: 650; color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
+    }
+    .summary .compare :global(svg) { display: none; }
+    /* Added height can enlarge the other controls. The two sentences
+       beside the comparison still need one line each. */
+    @container annotation (min-width: 375px) {
+      .caption span:has(small) { font-size: min(1em, 4cqw); }
+    }
+    @container annotation (max-width: 374px) {
+      .caption small { display: none; }
+      .summary .compare { padding-inline: 10px; }
+    }
     .start { display: flex; align-items: center; min-height: var(--pair); padding-inline: var(--edge); border-block: 1px solid var(--line); }
     .detail { padding: 0 var(--edge); }
     .replies { margin-inline: var(--edge); }

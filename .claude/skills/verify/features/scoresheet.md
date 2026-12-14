@@ -10,7 +10,9 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 - At 1280 × 800 the selected move in **Game moves** is 11. Bxf7+ (Mistake). Its dot on the
   graph marks White's 35% **after** the move. The board starts **before** the move with the
   bishop on c4 and White to play. Check the arrows to f7 and b4 against the played move and
-  the Engine's best move, 11. axb4 (48%). **After** puts the bishop on f7. **Before** returns it.
+  the Engine's best move, 11. axb4 (48%). The arrow to f7 has an open head. The solid
+  arrow to b4 has a dark edge across both dark squares. **After** puts the bishop on f7
+  with corner marks on c4 and f7. **Before** returns it.
 - Select 11… Rxf7 in the list. Check for a white bishop on f7. Press → once to see the black
   rook there. Tab leaves the list in one step. Flip with F and check the percentages still
   name White. **Play through moves** stops when the Player picks up a piece or starts typing.
@@ -21,7 +23,11 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 
 ## Tap the description on a phone
 
-1. Start at the first moment at 393 × 659. Tap the words “Your knight is under attack” below
+1. Start at the first moment at 393 × 659. Check **Before 11. Bxf7+?** against the bishop
+   on c4, White to play and White’s winning chances below both choices. Tap **Played** to
+   see **After 11. Bxf7+?**, the bishop on f7 and Black to play. Tap again to return.
+   At 375 × 812 confirm “Take the bishop first.” fits on the second line beside the
+   comparison. Return to 393 × 659. Tap the words “Your knight is under attack” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
    opens **Move details** with 48% → 35% and the explanation about the pawn on e4.
    Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
@@ -45,10 +51,12 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 
 ## Try a different order or reply
 
-- At 11. Bxf7+ choose **Why axb4 first?** in the details. Check the highlight on Qxf3
+- At 11. Bxf7+ choose **Why axb4 first?** beside the description on the phone. Press Escape,
+  check the button has focus and open it again from **Move details**. Check the highlight on Qxf3
   against the white queen on f3. The underlined replies Rxf7 and Kxf7 show where the
   lines differ. Try …Rxf3 on the Timing board. Check the highlight moves to 13… Rxf3.
-  White can take back with gxf3. **Compare first** → **Show why** identifies the pawn on f7
+  Check the black rook is on f3 and the white pawn still on g2. The note reports the capture
+  and says that *if* White plays gxf3, it is a queen for a rook. **Compare first** → **Show why** identifies the pawn on f7
   blocking the rook. **Change reply** → **Show why** identifies the king there instead.
   **Play from here** carries the displayed position into a variation. On a phone, check
   that Kxf7 and 13. Qxf3+ are both visible. Continue with …Kg8 and Be3. Use Home, End

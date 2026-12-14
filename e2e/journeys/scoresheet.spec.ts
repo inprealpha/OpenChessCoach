@@ -47,7 +47,8 @@ async function compare(page: Page) {
   await play(page, 'f7f3');
   await expect(current).toHaveText('13… Rxf3');
   await expect(square(page, 'f3')).toHaveAccessibleName(/black rook/);
-  await expect(page.getByText(/take back with gxf3/)).toBeVisible();
+  await expect(page.getByText(/rook took White’s queen on f3\. If White plays gxf3, it’s a queen for a rook/)).toBeVisible();
+  await expect(square(page, 'g2')).toHaveAccessibleName(/white pawn/);
   await btn(page, 'Compare first').click();
   await expect(current).toHaveText('Qxf3');
   await play(page, 'd8d4');
@@ -232,6 +233,46 @@ test('switch views before an ordinary move, at the start, and while composing a 
 
 test.describe('reading and playing in a mobile browser', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
+
+  test('the ribbon identifies the position and the note links straight to the move order', async ({ paired: page, app }) => {
+    await start(page, app);
+    const move = page.getByRole('navigation', { name: 'Game moves' }).locator('[aria-current="step"]');
+    await expect(move).toHaveText('Before 11. Bxf7+?');
+    await expect(move).toHaveAccessibleName(/Before this move/);
+    await expect(square(page, 'c4')).toHaveAccessibleName(/white bishop/);
+    const labels = page.getByText('White’s winning chances', { exact: true });
+    await expect(labels).toHaveCount(2);
+    for (const label of await labels.all()) await expect(label).toBeInViewport({ ratio: 1 });
+    const arrows = board(page).locator('svg.overlay');
+    await expect(arrows.locator('marker[id$="-played"] path')).toHaveAttribute('fill', 'none');
+    await expect(arrows.locator('marker[id$="-best"] path')).toHaveAttribute('stroke', /arrow-played/);
+    const width = (item: Locator) => item.evaluate(el => Number(el.getAttribute('stroke-width')));
+    expect(await width(arrows.locator(':scope > path[aria-hidden]'))).toBeGreaterThan(await width(arrows.locator('[data-kind="best"]')));
+
+    const why = btn(page, 'Why axb4 first?');
+    await inside(why);
+    await why.tap();
+    await btn(page, 'Show the move').tap();
+    await expect(square(page, 'f3')).toHaveAccessibleName(/black rook/);
+    await expect(page.getByText(/If White plays gxf3, it’s a queen for a rook/)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(why).toBeFocused();
+    await expect(note(page)).toHaveCount(0);
+    expect(await fenOf(page)).toBe(first);
+
+    await btn(page, /^Show after 11/).tap();
+    await expect(move).toHaveText('After 11. Bxf7+?');
+    await expect(square(page, 'f7')).toHaveAccessibleName(/white bishop/);
+    for (const name of ['c4', 'f7']) {
+      expect(await square(page, name).evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toContain('linear-gradient');
+    }
+    await btn(page, /^Show before 11/).tap();
+    await inside(why);
+    await fits(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await inside(why);
+    await expect(caption(page).getByText('Take the bishop first.')).toBeInViewport({ ratio: 1 });
+  });
 
   test('the entire description opens more detail, leaving the same board playable', async ({ paired: page, app }) => {
     await start(page, app);

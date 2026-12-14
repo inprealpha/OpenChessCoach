@@ -25,7 +25,15 @@ export function arrangeStrip(list: HTMLElement, selector: string, moveFocus = fa
     if (button === anchor) list.scrollLeft = 0; // Measure its in-flow position before it sticks.
     const follows = anchor && (anchor.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
     const inset = follows ? anchor.offsetWidth + gap : 0;
-    list.scrollLeft = button.offsetLeft - (list.clientWidth - button.offsetWidth - inset) / 2;
+    let start = button.offsetLeft - (list.clientWidth - button.offsetWidth - inset) / 2;
+    // When the very next turn is also a key moment, keep its dot and
+    // whole label in reach alongside the wider Before/After label.
+    const next = button.nextElementSibling?.nextElementSibling;
+    if (next instanceof HTMLButtonElement && next.classList.contains('moment')) {
+      const edge = next.offsetLeft + next.offsetWidth + 1 - list.clientWidth;
+      if (edge <= button.offsetLeft) start = Math.max(start, edge);
+    }
+    list.scrollLeft = start;
   }
 
   function reveal() {

@@ -19,7 +19,10 @@ On the phone Scoresheet both are under `Review options`.
   linked rating's band wins over the level picked.
 - On a 320 px phone, enter a Goal, open `+ More ideas` and choose `+ Learn the Caro-Kann Defence`.
   `Add a Goal` focuses Goal 3. Removing it should keep the two previous Goals.
-- `Start with the Lessons` (opens the Lessons, `#/lessons`, at their top) or `Skip to the main menu`.
+- At 320 × 568, 393 × 659 and 1280 × 800 both buttons fit below the levels, ahead of the optional fields.
+  Without entering an account or Goal, choose `Start with the Lessons` to open `#/lessons` at
+  the top. Repeat on another empty run, fill the optional fields and use the same buttons
+  to save them and open Lessons or `Skip to the main menu`.
 - An unknown username (or a site that is limiting requests) shows its error inside the group `Your
   online account (optional)`, under the `Username` box, which takes the focus with
   `aria-invalid="true"`; the error says the Player can set Site to None instead. Onboarding waits.

@@ -4,10 +4,11 @@
 // them: Move Grades, lines and the explainability layer's facts, so the Coach still never works
 // the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
-import { outcomeOf, playSan, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
+import { legalMoves, outcomeOf, playSan, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
 import { negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
+import { readLine } from './explain.ts';
 
 /** The Coach jobs that may ask the Engine. Hints and Live Coaching must stay short; Lessons have their own notes. */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
@@ -49,14 +50,20 @@ export interface PlacedQuestion {
   last?: { fen: string; uci: string; san: string };
 }
 
+/** Rules of the position, independent of how many moves the Engine ranked. */
+interface BoardFacts {
+  /** All legal moves, king moves, and (with a last move) captures of the piece that just moved. */
+  legal?: { total: number; king: number; takeLast?: number; kingTakeLast?: number };
+  /** The game is over in the position: then there are no candidates. */
+  over?: string;
+}
+
 /** The Engine's answer, worded like a brief so the Coach reads it the same way. */
-export interface EngineAnswer {
+export interface EngineAnswer extends BoardFacts {
   /** The position asked about, as moves from the brief's position. */
   after: string;
   fen: string;
   sideToMove: Side;
-  /** The game is over in the position: then there are no candidates. */
-  over?: string;
   /**
    * What the last move of the line does, as the brief says what the Player's move does: read off
    * the board, and along the Engine's best line after it for "result". A candidate's facts are
@@ -66,7 +73,7 @@ export interface EngineAnswer {
   /** The Engine's best moves there, each graded against its best, with its line and facts. */
   candidates: BriefCandidate[];
   /** The move asked about: its Move Grade against the Engine's best move there, its line, its facts and the Engine's replies to it. */
-  move?: BriefCandidate & { replies: BriefCandidate[] };
+  move?: BriefCandidate & BoardFacts & { replies: BriefCandidate[] };
   /** How many more questions this answer may ask. */
   questionsLeft: number;
 }
@@ -111,6 +118,18 @@ export function placeQuestion(fen: string, question: EngineQuestion): PlacedQues
   return { ...placed, move: { uci: move.uci, san: move.san } };
 }
 
+/** Count the moves without adding any of them to the Engine's output for the move guard. */
+function boardFacts(fen: string, lastUci?: string): BoardFacts {
+  const over = outcomeOf(fen);
+  if (over) return { over: over.reason === 'checkmate' && over.winner ? `${SIDE_NAMES[over.winner]} has given mate` : `the game is drawn (${over.reason})` };
+  const moves = legalMoves(fen).flatMap((uci) => readLine(fen, [uci]));
+  const legal = { total: moves.length, king: moves.filter((m) => m.role === 'king').length };
+  if (!lastUci) return { legal };
+  // Count where a piece was taken, including en passant, even if the taker lands elsewhere.
+  const captures = moves.filter((m) => m.capturedAt === lastUci.slice(2, 4));
+  return { legal: { ...legal, takeLast: captures.length, kingTakeLast: captures.filter((m) => m.role === 'king').length } };
+}
+
 /**
  * The answer to a placed question from the Engine's lines in its position (`candidates`, best
  * first) and, for a move, `asked`: the move as the desktop grades a move a Why Question names (a
@@ -129,6 +148,7 @@ export function engineAnswer(
     after: placed.line.length ? placed.line.join(' ') : 'the brief’s position',
     fen,
     sideToMove: turnOf(fen),
+    ...boardFacts(fen, placed.last?.uci),
     candidates: [],
     questionsLeft,
   };
@@ -137,18 +157,14 @@ export function engineAnswer(
     const best = candidates[0];
     answer.lastMove = { san: placed.last.san, ...explained(placed.last.fen, placed.last.uci, best?.pv ?? [], best && negateScore(best.score)) };
   }
-  const over = outcomeOf(fen);
-  if (over) {
-    answer.over = over.reason === 'checkmate' && over.winner ? `${SIDE_NAMES[over.winner]} has given mate` : `the game is drawn (${over.reason})`;
-    return answer;
-  }
+  if (answer.over) return answer;
   const facts = (from: string) => (c: Candidate) => explained(from, c.uci, c.pv.slice(1), c.score);
   answer.candidates = briefCandidates(fen, candidates, ANSWER_CANDIDATES, facts(fen));
   const [graded] = asked ? briefCandidates(fen, [asked.move], 1, facts(fen), candidates[0]) : [];
   const after = graded && playUci(fen, graded.uci);
   if (graded && after && asked) {
     const replies = briefCandidates(after.fenAfter, asked.replies, ANSWER_REPLIES, (r) => explained(after.fenAfter, r.uci, r.pv.slice(1)));
-    answer.move = { ...graded, replies };
+    answer.move = { ...graded, ...boardFacts(after.fenAfter, graded.uci), replies };
   }
   return answer;
 }

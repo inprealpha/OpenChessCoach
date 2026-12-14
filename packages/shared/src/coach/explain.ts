@@ -291,7 +291,7 @@ function takesOn(line: readonly LinePly[], square: string, limit: number): strin
 
 /** One fact about a move, naming the pieces and squares involved. */
 export type MoveFact =
-  | { kind: 'takes'; piece: PieceAt }
+  | { kind: 'takes'; piece: PieceAt; enPassantTo?: string }
   | { kind: 'castles'; wing: 'king' | 'queen' }
   | { kind: 'promotes'; role: Role }
   | { kind: 'check' }
@@ -355,7 +355,10 @@ function ownFacts(fen: string, move: LinePly): MoveFact[] {
     facts.push({ kind: 'answers-check', how, checker, ...(also ? { also } : {}) });
   }
   if (move.san.startsWith('O-O')) facts.push({ kind: 'castles', wing: move.san.startsWith('O-O-O') ? 'queen' : 'king' });
-  else if (move.captured) facts.push({ kind: 'takes', piece: { side: otherSide(move.side), role: move.captured, square: move.to } });
+  else if (move.captured && move.capturedAt) {
+    const piece = { side: otherSide(move.side), role: move.captured, square: move.capturedAt };
+    facts.push({ kind: 'takes', piece, ...(move.capturedAt !== move.to ? { enPassantTo: move.to } : {}) });
+  }
   if (move.promotion) facts.push({ kind: 'promotes', role: move.promotion });
   if (move.san.endsWith('#')) facts.push({ kind: 'checkmate' });
   else if (move.san.endsWith('+')) facts.push({ kind: 'check' });
@@ -438,7 +441,7 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
 export function describeFact(f: MoveFact): string {
   switch (f.kind) {
     case 'takes':
-      return `takes ${named(f.piece)}`;
+      return `takes ${named(f.piece)}${f.enPassantTo ? ` en passant, landing on ${f.enPassantTo}` : ''}`;
     case 'castles':
       return f.wing === 'king' ? 'castles' : 'castles on the queen side';
     case 'promotes':
@@ -497,15 +500,24 @@ function behindKing(move: LinePly): { king: PieceAt; behind: PieceAt } | undefin
   return undefined;
 }
 
-/** The other side's pieces that attack the moved piece where it landed but can't take it, each with the piece that pins it to its king. */
+/** Pieces that can't take the moved piece because they're pinned to their king, and what pins them. */
 function pinnedAttackers(move: LinePly): { piece: PieceAt; by: PieceAt }[] {
   const pos = positionFromFen(move.fenAfter);
   const to = parseSquare(move.to) as number;
   const king = pos.board.kingOf(pos.turn);
   const out: { piece: PieceAt; by: PieceAt }[] = [];
-  if (king === undefined) return out;
+  // A played move's FEN keeps an en passant square only if someone can take there. In
+  // that case a pin is beside the point, just as when another piece can take normally.
+  if (king === undefined || pos.epSquare !== undefined) return out;
   const { blockers } = pos.ctx();
-  for (const from of pos.kingAttackers(to, pos.turn, pos.board.occupied)) {
+  let attackers = pos.kingAttackers(to, pos.turn, pos.board.occupied);
+  const start = parseSquare(move.from) as number;
+  if (move.role === 'pawn' && Math.abs(to - start) === 16) {
+    // A pinned pawn would take on the square passed over, not on the pawn's new square.
+    const ep = pos.kingAttackers((start + to) / 2, pos.turn, pos.board.occupied).intersect(pos.board.pawn);
+    attackers = attackers.union(ep);
+  }
+  for (const from of attackers) {
     const piece = pos.board.get(from);
     if (!piece || piece.role === 'king' || !blockers.has(from) || pos.isLegal({ from, to })) continue;
     // The pinner: a piece of the mover's that would attack the king were the pinned piece gone.

@@ -149,6 +149,26 @@ describe('pieces that can be taken', () => {
 });
 
 describe('what a move does', () => {
+  it.each([
+    ['k7/8/8/3pP3/4K3/8/8/8 w - d6 0 1', 'e5d6', 'black', 'd5', 'd6'],
+    ['8/8/8/4k3/3Pp3/8/8/K7 b - d3 0 1', 'e4d3', 'white', 'd4', 'd3'],
+  ])('taking a checker en passant names its square and the landing square (%s)', (fen, move, side, square, landing) => {
+    const piece = { side, role: 'pawn', square };
+    expect(moveFacts(fen, move, [])).toEqual([
+      { kind: 'answers-check', how: 'takes', checker: piece },
+      { kind: 'takes', piece, enPassantTo: landing },
+    ]);
+    const does = explained(fen, move, []).does;
+    expect(does).toContain('answers the check');
+    expect(does).toContain(`pawn on ${square} en passant, landing on ${landing}`);
+    expect(does?.match(/pawn on/g)).toHaveLength(1);
+    expect(does).not.toContain(`pawn on ${landing}`);
+  });
+
+  it('the same move onto an occupied square takes the pawn there', () => {
+    expect(explained('k7/8/3p4/4P3/4K3/8/8/8 w - - 0 1', 'e5d6', []).does).toBe("takes Black's pawn on d6");
+  });
+
   it('a blunder that leaves a piece to be taken, when the line takes it, says the moved piece was its guard', () => {
     // Puzzle aSgS1: Qa6 steps off the c-file and leaves the bishop on c1, which the queen guarded, to the rook on c8.
     const p = puzzle('aSgS1');
@@ -274,8 +294,11 @@ describe('what a move does', () => {
           if (f.kind === 'skewer') [f.king, f.behind].forEach(check);
           if (f.kind === 'pinned-attackers') f.pins.flatMap((p) => [p.piece, p.by]).forEach(check);
           if (f.kind === 'blocks') f.pieces.forEach(check);
-          // The checker stood where it says before the move; the move may take it.
-          if (f.kind === 'answers-check') expect(boardOf(m.fenBefore).get(f.checker.square), `${g.site} ${m.ply}. ${m.san}`).toBe(`${f.checker.side} ${f.checker.role}`);
+          // A checker or captured piece stood there before the move.
+          if (f.kind === 'answers-check' || f.kind === 'takes') {
+            const p = f.kind === 'takes' ? f.piece : f.checker;
+            expect(boardOf(m.fenBefore).get(p.square), `${g.site} ${m.ply}. ${m.san}`).toBe(`${p.side} ${p.role}`);
+          }
         }
       });
     }

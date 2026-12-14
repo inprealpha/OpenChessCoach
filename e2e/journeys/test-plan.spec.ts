@@ -7,6 +7,41 @@ const open = (page: Page) => button(page, 'Test a plan from here').click();
 const show = (page: Page) => button(page, 'Show the Engine’s move');
 const run = (page: Page) => button(page, 'Test the plan').click();
 
+test('the example has one playable line between the steps, even on a short phone', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/plan`);
+  const idea = page.getByRole('group', { name: 'The idea' });
+  const moves = idea.getByRole('button');
+  await expect(moves).toHaveText(['Nxd5', 'Nxd5', 'Bxd8', 'Kxd8']);
+  const positions = playLine(await fenOf(page), ['c3d5', 'f6d5', 'g5d8', 'e8d8']);
+  for (const [width, height] of [[1280, 800], [393, 659], [375, 548], [773, 320], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const control of [board(page), button(page, 'See the next move'), button(page, 'Test now'), idea]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    const targets = await page.locator('.thumb-bar button:visible').evaluateAll((buttons) =>
+      buttons.map((b) => {
+        const { left, right, width, height } = b.getBoundingClientRect();
+        return { left, right, width, height };
+      }),
+    );
+    expect(targets).toHaveLength(width > 820 ? 8 : 6);
+    for (const [i, target] of targets.entries()) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      if (i) expect(target.left).toBeGreaterThanOrEqual(targets[i - 1]!.right);
+    }
+  }
+  for (const i of [1, 0, 2, 3]) {
+    await moves.nth(i).click();
+    expect(await fenOf(page)).toBe(positions[i]!.fenAfter);
+    await expect(moves.nth(i)).toHaveAttribute('aria-current', 'step');
+  }
+  await button(page, 'Undo last move').click();
+  await expect(idea).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Your plan' }).getByRole('button')).toHaveCount(3);
+  expect(await app.rows('coach_calls')).toEqual([]);
+});
+
 for (const width of [1280, 390]) {
   test(`test a plan from Learn at ${width}px, try the second reply and replay both exchanges`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });

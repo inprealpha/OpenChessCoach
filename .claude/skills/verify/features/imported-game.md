@@ -9,7 +9,11 @@ chess.com by username: the whole history the first time, then only games newer t
 
 ## Sub-features
 
-- With games on the connected desktop, [Second look](second-look.md) opens a decision even before a Review has been made. Changing sides or deleting a game with completed turns asks before removing those turns. Cancelling leaves them in place.
+- The game list links to the [Scoresheet](scoresheet.md) at `#/review/<gameId>?view=score`.
+  On a phone a saved Review's link reads `Open` with the accessible name beginning `Open Review`.
+  At widths up to 960 px, the forms follow the list unless the Player came through an import link.
+  With more than three games online, `Fetch` and `Paste a PGN` jump to the respective fields.
+- With games on the connected desktop, `Practise` under [Second look](second-look.md) opens a decision even before a Review has been made. Changing sides or deleting a game with completed turns asks before removing those turns. Cancelling leaves them in place.
 
 - The form `Import a PGN`: textarea `PGN`, `Import PGN`. The Player's side comes from the names in
   the PGN: the Player Profile's username or any username their games were fetched for
@@ -55,7 +59,7 @@ chess.com by username: the whole history the first time, then only games newer t
   such as `2020.02.30`) shows the date `Unknown` and the link `Review: <opponent>, date unknown`;
   `games.date_known` is 0 for it.
   The Result column gives the Player's result and side: `Won with White`, `Lost with Black`,
-  `Drew with White`. Below 600px wide the Date and Opening columns fold under the opponent's name,
+  `Drew with White`. At 660 px and below the Date and Opening columns fold under the opponent's name,
   so the list never scrolls sideways (320px and up).
   Back from a Review, the list shows as many games as before, scrolled where it was; opened by
   `Import more` instead, it starts at the username, however the Review was left.

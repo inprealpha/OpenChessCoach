@@ -34,6 +34,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
+  import { narrow } from '../lib/narrow.svelte.ts';
   import { saveFinishedEngineGame } from '../lib/offline.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -111,12 +112,23 @@
   let screen = $state<HTMLElement>();
 
   const finished = $derived(Boolean(game?.result));
+  const strengthName = $derived((LEVELS.find((level) => level.value === game?.strength) ?? LEVELS[1]).name);
   /** The Player turned the board; the Winning Chances bar turns with it. */
   let flipped = $state(false);
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
   const playerToMove = $derived(game !== null && !finished && !thinking && !awaitingChoice && turnOf(line.fen) === game.playerSide);
   /** Away from the game's latest position during play: looking back, or trying the Player's own line from there. */
   const away = $derived(!finished && (look.active || variation.active));
+  // Put the existing switch within reach on a phone. A take-back
+  // decision still gets the whole row, with no steps.
+  const switchInBar = $derived(narrow.on && !finished && !away && !awaitingChoice);
+  const coachIntro = $derived.by(() => {
+    if (!game || away || (narrow.on && line.moves.length)) return undefined;
+    if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
+    return narrow.on
+      ? 'The Coach flags Mistakes and Blunders. Press Hint for a nudge.'
+      : 'The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.';
+  });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
   /** How far the game's moves are shown: a finished game's step, or during play the position looked at. */
@@ -651,18 +663,31 @@
   }
 </script>
 
+{#snippet liveSwitch()}
+  {#if game}
+    <label class="toggle">
+      <input type="checkbox" checked={game.live} onchange={toggleLive} aria-label="Live Coaching in this game" />
+      {switchInBar ? 'Live Coaching' : 'Live Coaching in this game'}
+    </label>
+  {/if}
+{/snippet}
+
 <section class="screen board-screen engine-game" class:sheet-full={sheet.shown} bind:this={screen}>
   <header class="frame-head">
     <h1>Engine Game</h1>
     {#if game}
-      <p class="head-line">You play {SIDE_NAMES[game.playerSide]} · Engine strength: {LEVELS.find((l) => l.value === game?.strength)?.name}</p>
+      {#if !narrow.on}
+        <p class="head-line">You play {SIDE_NAMES[game.playerSide]} · <span>Engine strength: {strengthName}</span></p>
+      {:else if finished && !variation.active}
+        <p class="head-line">{SIDE_NAMES[game.playerSide]} · {strengthName}</p>
+      {/if}
       <div class="frame-tools">
         {#if finished && variation.active}<VariationBar place="header" back="Back to the game" onback={leaveLine} />{/if}
         <!-- Hint and Show threat are about the position to play from, so they go while the Player looks away from it. -->
         {#if !finished && !away}
           <button
             type="button"
-            class="secondary"
+            class="secondary hint"
             onclick={hint}
             disabled={!playerToMove || coach.busy}
             title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button
@@ -720,7 +745,7 @@
           </div>
         </div>
       </div>
-      <div class="side panel">
+      <div class="side panel" class:opening={switchInBar && !line.moves.length} class:playing={switchInBar}>
         <SheetHandle />
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the game" onback={leaveLine} />{/if}
         {#if away}
@@ -768,8 +793,6 @@
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} />
-              {:else if thinking}
-                <p>The Engine is thinking…</p>
               {:else if awaitingChoice}
                 <p>Take the move back, or carry on?</p>
                 <!-- First in the panel, so on a phone the choice and its reason show right under the board. -->
@@ -780,7 +803,14 @@
                   </div>
                 {/if}
               {:else}
-                <p>Your move ({SIDE_NAMES[game.playerSide]}).</p>
+                <p class="turn">
+                  <strong>{thinking ? 'The Engine is thinking…' : 'Your move'}</strong>
+                  {#if narrow.on}
+                    <span class="setting">
+                      <span class="visually-hidden">You play</span> {SIDE_NAMES[game.playerSide]} · <span class="visually-hidden">Engine strength</span> {strengthName}
+                    </span>
+                  {/if}
+                </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
             </div>
@@ -791,15 +821,13 @@
                 {#if saved === 'queued'}
                   <p class="muted queued">Saved on this device.</p>
                 {:else if saved}
-                  <a class="button" href={`#/review/${saved.id}`}>Review this game</a>
+                  <a class="button" href={`#/review/${saved.id}?view=score`}>Review this game</a>
                 {/if}
                 <button type="button" class="secondary" onclick={askNewGame}>New game</button>
               </div>
             {/if}
           </div>
-          {#if !finished && !away}
-            <label class="toggle"><input type="checkbox" checked={game.live} onchange={toggleLive} /> Live Coaching in this game</label>
-          {/if}
+          {#if !finished && !away && !switchInBar}{@render liveSwitch()}{/if}
           <!-- At the game's latest position the panel stays on the game's status: its choice to take a
                move back above all during play, and once it is over the end-of-game card, whole, also
                when the finished game is reopened. Steps away from it keep their move in view. -->
@@ -824,13 +852,12 @@
         {#if !finished}
           <CoachPanel
             thread={shownCoach}
-            empty={away ? undefined : game.live
-              ? 'The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.'
-              : 'Live Coaching is off in this game. Press Hint for a nudge.'}
-            steps={awaitingChoice ? undefined : steps}
+            empty={coachIntro}
+            steps={awaitingChoice || narrow.on ? undefined : steps}
           />
-        {:else}
-          <ThumbBar {steps} />
+        {/if}
+        {#if finished || (narrow.on && !awaitingChoice)}
+          <ThumbBar {steps} children={switchInBar ? liveSwitch : undefined} />
         {/if}
       </div>
     </div>
@@ -840,7 +867,20 @@
 <style>
   .setup { display: flex; flex-direction: column; gap: 0.7rem; max-width: 420px; }
   fieldset { display: flex; flex-wrap: wrap; gap: 0.8rem; border: 1px solid var(--line); border-radius: 8px; }
-  .toggle { display: flex; gap: 0.4rem; align-items: center; }
+  .toggle { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+  .toggle input { margin: 0; accent-color: var(--primary); width: 1.1rem; height: 1.1rem; }
+  .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
+  .turn strong { font-size: 1.25rem; letter-spacing: -0.045em; line-height: 1.2; }
+  .setting { font: 500 0.72rem/1.3 var(--mono); color: var(--muted); letter-spacing: 0.025em; text-transform: uppercase; }
+  /* Leave room for two graded moves side by side on a small laptop. */
+  .engine-game :global(.moves button) { flex-wrap: wrap; }
+  @media (min-width: 821px) {
+    .engine-game { --board-max: min(var(--board-cap), calc(var(--frame-h) - 3rem), calc(100vw - 27rem)); }
+    .engine-game .head-line { white-space: normal; line-height: 1.2; }
+    .head-line span { white-space: nowrap; }
+    .turn strong { font-size: 1.6rem; }
+    .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
+  }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -869,6 +909,34 @@
   .away-bar p { margin: 0; }
   .away-actions { display: flex; gap: 0.4rem; }
   @media (max-width: 820px) {
+    .engine-game { --phone-reserve: 18.5rem; }
+    .engine-game .frame-head { padding-left: 0.125rem; }
+    .engine-game .frame-head h1 { flex: none; font-size: 1.1rem; }
+    .engine-game .frame-head .frame-tools { margin-left: auto; }
+    .frame-tools .hint, .engine-game :global(.menu-button > button) {
+      background: transparent; border: 0; padding-inline: 0.3rem; font-size: 0.93rem;
+    }
+    .frame-tools .hint { color: var(--accent); }
+    .engine-game .board-layout > .side.panel { --panel-pad: 1rem; border-radius: 0; box-shadow: none; }
+    .engine-game .playing .panel-body > .card.game-status { padding-block: 0; border: 0; }
+    .engine-game .side.playing > .panel-body { gap: 0.5rem; padding-block: 0.25rem 0.5rem; }
+    .engine-game .playing > :global(.coach) { padding-block: 0; border: 0; background: transparent; }
+    .engine-game .side.opening > .panel-body { flex: none; }
+    .engine-game .side.opening > :global(.coach) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    /* The collapsed sheet can show four whole lines before the first
+       move, or two beside a move list. Read all opens the full thread. */
+    .engine-game:not(.sheet-full) .side :global(.log) { max-height: 2.5rem; gap: 0; }
+    .engine-game:not(.sheet-full) .side :global(.entry) { line-height: 1.25rem; }
+    .engine-game:not(.sheet-full) .opening :global(.log) { max-height: 5rem; }
+    .opening :global(.empty) { font-size: 1rem; line-height: 1.3; color: var(--text); }
+    .playing .toggle { font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
+    .playing .toggle input { width: 1.1rem; height: 1.1rem; }
+    .engine-game :global(.wc-bar) { height: 0.94rem; }
+    .engine-game:has(.opening :global(.log > *)) { --phone-reserve: 20.5rem; }
+    .engine-game:has(.playing:not(.opening) :global(.log > *)) { --phone-reserve: 22rem; }
+    .engine-game:has(.playing :global(.coach.unavailable)) { --phone-reserve: 23rem; }
+    .engine-game:has(.away-bar) { --phone-reserve: 22.5rem; }
+    .engine-game .panel > :global(.thumb-bar) { flex: none; }
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */
     .away-bar { flex-wrap: nowrap; padding: 0.3rem 0.5rem; }
     .away-bar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -880,5 +948,48 @@
     .engine-game:has(.game-status.ended) { --phone-reserve: 22rem; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
+  }
+  @media (min-height: 740px) and (max-width: 820px) and (max-aspect-ratio: 1/2) {
+    .engine-game .board-layout > .side.opening { --panel-pad: 1.25rem; }
+    .engine-game .side.opening > .panel-body { padding-block: 1rem 0.8rem; }
+    .opening .turn strong { font-size: 1.45rem; }
+    .opening :global(.empty) { font-size: 1.075rem; line-height: 1.4; }
+  }
+  @media (max-width: 445px) {
+    .frame-tools .hint { max-width: 4.85rem; line-height: 1.15; padding-block: 0; }
+    .engine-game :global(.threat-button) { max-width: 3.4rem; padding: 0; line-height: 1.15; }
+    .engine-game :global(.threat-button .t-icon) { margin: auto; }
+  }
+  @media (max-width: 379px) {
+    .engine-game .frame-head { padding-left: 0; }
+    .engine-game .frame-head:not(:has(.head-line)) { gap: 0.2rem; }
+    .engine-game .frame-head h1 { font-size: 0.97rem; }
+    .engine-game .frame-head .frame-tools { gap: 0; }
+    .frame-tools .hint, .engine-game :global(.menu-button > button), .engine-game :global(.threat-button) {
+      padding-inline: 0.1rem; font-size: 0.8rem; line-height: 1.15; max-width: 3.6rem;
+    }
+    .frame-tools .hint { max-width: 3.75rem; font-size: 0.76rem; }
+    .engine-game :global(.threat-button) { max-width: var(--tap); }
+    .turn strong { font-size: 1.13rem; }
+    .opening :global(.empty) { font-size: 0.925rem; }
+    .engine-game :global(.moves button) { gap: 0.2rem; padding-inline: 0.2rem; }
+  }
+  @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
+    .engine-game .board-layout {
+      --height: calc(100dvh - var(--app-head) - 3.35rem);
+      --board-max: min(42vw, calc(var(--height) - 2rem));
+      height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
+    }
+    .engine-game .board-col { margin: 0; border-bottom: 0; }
+    .engine-game .board-layout > .side.panel { --panel-pad: 0.75rem; gap: 0; padding-top: 0; min-height: 0; }
+    .engine-game .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .engine-game .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 55%; overflow-y: auto; }
+  }
+  @media (min-width: 821px) and (max-height: 559px) {
+    .engine-game .side.panel > .panel-body { padding-block: 0.35rem; gap: 0.25rem; }
+    .engine-game .panel-body > .card.game-status { padding-block: 0.1rem 0.25rem; }
+    .turn strong { font-size: 1.2rem; }
+    .engine-game .side.panel > :global(.coach) { padding-block: 0.25rem; }
+    .engine-game :global(.log) { gap: 0; font-size: 0.9rem; }
   }
 </style>

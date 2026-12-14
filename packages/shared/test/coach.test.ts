@@ -439,6 +439,26 @@ describe('the Coach brief', () => {
     expect(brief.winningChances).toEqual({ side: 'white', before: winningChancesFor(before.score, before.pov, 'white').short, after: winningChancesFor(after.score, after.pov, 'white').short });
   });
 
+  it('counts mate from the position shown in a Review’s Why Question, keeping the full candidate line', () => {
+    // Qxg6 Qg1+ Rxg1 e4 Qg4# is mate in three from the start and two after Qxg6.
+    const ask = longGameAsk(56, 'wab4h6cl');
+    const after = scoreAfterPly(game('wab4h6cl').moves, 57);
+    if (!after) throw new Error('fixture too short');
+    const brief = buildBrief({ ask: { ...ask, job: 'why', positionAfter: after }, profile });
+    expect(brief.candidates[0]).toMatchObject({ san: 'Qxg6', evaluation: 'M3' });
+    expect(brief.winningChances?.after).toBe('White mates in 2');
+    expect(brief.move?.evaluationAfter).toBe('M2');
+  });
+
+  it('uses the board for an already delivered mate and keeps the move’s own score when no position score is available', () => {
+    const mate = buildBrief({ ask: { ...longGameAsk(44, 'c1n2u39k'), job: 'why' }, profile });
+    expect(mate.winningChances?.after).toBe('White has checkmated');
+    expect(mate.move?.evaluationAfter).toBe('M0');
+    const unfinished = buildBrief({ ask: { ...longGameAsk(56, 'wab4h6cl'), job: 'why' }, profile });
+    expect(unfinished.winningChances?.after).toBeUndefined();
+    expect(unfinished.move?.evaluationAfter).toBe('M3');
+  });
+
   it('carries White’s Winning Chances for a Black move on the Board, whose bar names White’s (#52)', () => {
     // 1… e5 in the golden Italian Game: Black's move, asked about on the Board, which sends no playerSide.
     const g = game('i425hmuv');
@@ -446,7 +466,10 @@ describe('the Coach brief', () => {
     expect(m.side).toBe('black');
     const ask: CoachAsk = { job: 'why', fen: m.fenBefore, recentMoves: ['e4'], move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore }, candidates: m.candidates, replies: g.moves[2]!.candidates };
     const best = m.candidates[0]!;
-    const white = buildBrief({ ask: { ...ask, chancesSide: 'white' }, profile }).winningChances;
+    const brief = buildBrief({ ask: { ...ask, chancesSide: 'white' }, profile });
+    const white = brief.winningChances;
+    // White's best reply is +0.55, so the after-position is -0.55 for Black, the mover.
+    expect(brief.move?.evaluationAfter).toBe('-0.55');
     expect(white?.side).toBe('white');
     expect(white?.before).toBe(winningChancesFor(best.score, 'black', 'white').short);
     // The Player's side is not changed by it: the brief speaks to the Player as before.

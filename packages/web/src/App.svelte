@@ -8,6 +8,7 @@
   import { router } from './lib/router.svelte.ts';
   import SecondLook from './screens/SecondLook.svelte';
   import Pair from './screens/Pair.svelte';
+  import Piece from './components/Piece.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
   import FirstRun from './screens/FirstRun.svelte';
@@ -86,7 +87,7 @@
 </script>
 
 <header class="top">
-  <a href="#/" class="brand">OpenChessCoach</a>
+  <a href="#/" class="brand"><span><Piece role="rook" /></span>OpenChessCoach</a>
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
@@ -163,6 +164,8 @@
 </main>
 
 <style>
+  /* The scoresheet carries its own compact header, including the main navigation. */
+  :global(body:has(.folio, .timing)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;
@@ -170,11 +173,12 @@
     align-items: center;
     padding: 0.5rem 0.9rem;
     gap: 0.5rem;
-    border-bottom: 1px solid var(--line);
-    background: var(--panel);
+    border-bottom: 1px solid var(--text);
+    background: var(--bg);
   }
   .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
-  .brand { font-weight: 700; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 760; letter-spacing: -.055em; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand span { width: 29px; height: 29px; flex: none; }
   .end { display: flex; flex-shrink: 0; align-items: center; gap: 0.35rem; }
   .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.4rem; white-space: nowrap; }
   /* On a phone the dot alone says it; the words stay for screen readers. With the words, the three
@@ -182,10 +186,16 @@
   @media (max-width: 560px) {
     .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
-  .icon { display: inline-flex; padding: 0.35rem; border-radius: 8px; color: var(--muted); }
+  .icon { display: inline-flex; padding: 0.45rem; border-radius: 7px; color: var(--text); }
   @media (max-width: 820px) { .icon { min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; } }
   /* Three 44 px icons still fit a 320 px phone beside the name. */
-  @media (max-width: 360px) { .top { padding-inline: 0.5rem; } .end { gap: 0; } .conn { margin-right: 0; } }
+  @media (max-width: 360px) { .top { padding-inline: 0.5rem; } .end { gap: 0; } .conn { margin-right: 0; } .brand { font-size: 15px; gap: 2px; } .brand span { width: 20px; height: 20px; } }
+  @media (min-width: 361px) and (max-width: 455px) {
+    .top { padding-inline: 12px 6px; gap: 5px; }
+    .brand { font-size: 18px; }
+    .brand span { width: 25px; height: 25px; }
+    .end { gap: 2px; }
+  }
   .icon:hover, .icon[aria-current='page'] { color: var(--accent); background: var(--bg); }
   .conn.online::before { content: '● '; color: #2e9b47; }
   .conn.offline::before { content: '● '; color: #c27c00; }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { INITIAL_FEN } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, test } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, openReviewNotes, test } from '../fixtures/app.ts';
 
 const PGNS = readFileSync(new URL('../../packages/shared/test/fixtures/lichess-games.pgn', import.meta.url), 'utf8')
   .trim()
@@ -390,6 +390,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await paired.goto(`${app.url}/#/games`);
   await paired.getByRole('link', { name: /^Review: ikatsca/ }).click();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await openReviewNotes(paired);
   const moments = paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem');
   await expect(moments.first()).toBeVisible({ timeout: 90_000 });
   const count = await moments.count();
@@ -1014,6 +1015,7 @@ test('a Review with no key moments says so in a way that fits how the game ended
   await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
   await paired.getByLabel(/Switch sides first/).check();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await openReviewNotes(paired);
   const region = paired.getByRole('region', { name: 'Key moments' });
   await expect(region).toBeVisible({ timeout: 90_000 });
   await expect(region).toContainText('No key moment has two replies to compare.');
@@ -1113,6 +1115,7 @@ test('a double click on "Start the Review" starts one Review and shows no error'
     b.click();
     b.click();
   });
+  await openReviewNotes(page);
   const moments = page.getByRole('region', { name: 'Key moments' }).getByRole('listitem');
   await expect(moments.first()).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);

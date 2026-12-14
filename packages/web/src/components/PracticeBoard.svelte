@@ -50,6 +50,7 @@
   const insight = $derived(answer && compare(answer, history));
   const first = $derived(line.moves[0]);
   const reply = $derived(line.moves[1]);
+  const phase = $derived(!first ? 'Move' : !reply ? 'Reply' : 'Decide');
   const shown = $derived(variation.active ? variation.line : line);
   const last = $derived(shown.lastMove);
   const reached = $derived(last ?? (!variation.active ? previous : undefined));
@@ -150,13 +151,15 @@
   <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/snippet}
 
-<section class="screen board-screen second" class:sheet-full={sheet.shown}>
+<section class="screen board-screen second" class:sheet-full={sheet.shown} class:playing={!answer}>
   <header class="frame-head">
     <h1>Second look</h1>
-    <p class="head-line">{end ? 'Game over' : SIDE_NAMES[turnOf(shown.fen)]}<span class="wide">{end ? '' : ' to move'}</span></p>
+    {#if first}
+      <p class="head-line">{end ? 'Game over' : SIDE_NAMES[turnOf(shown.fen)]}<span class="wide">{end ? '' : ' to move'}</span></p>
+    {/if}
     <div class="frame-tools">
       {#if variation.active}
-        <button type="button" class="secondary" onclick={() => { variation.leave(); focus(); }}>Back to choices</button>
+        <button type="button" class="secondary" aria-label="Back to choices" onclick={() => { variation.leave(); focus(); }}><span class="wide">Back to</span><span class="short" aria-hidden="true">←</span> Choices</button>
       {:else}
         <a class="button secondary" href="#/games" aria-label="Back to games"><span class="wide">Back to</span><span class="short" aria-hidden="true">←</span> Games</a>
       {/if}
@@ -188,9 +191,9 @@
         {:else if !answer}
           <div aria-live="polite" class="prompt">
             {#if !first}
-              <h2>What would you play as {us}?</h2>
-              <p>{sample ? 'Sample game. ' : ''}{them} just played <strong>{moveLabel(previous.fenBefore, previous.san)}</strong>.</p>
-              <p class="muted">{solo ? 'One move this time. The Engine will check it.' : 'Play a move, try the reply that worries you, then decide whether to change your move.'}</p>
+              <p class="position"><strong>{us} to play</strong> <span>after {moveLabel(previous.fenBefore, previous.san)}</span></p>
+              <h2 class="question">What would you play?</h2>
+              <p>{sample ? 'Sample game. ' : ''}{solo ? 'One move this time. The Engine will check it.' : 'Move a piece. Try the reply that worries you, then decide whether to change your move.'}</p>
             {:else if !reply}
               <h2>Play as {them}.</h2>
               <p>You played <strong>{first.san}</strong>. Which reply would you least like to face?</p>
@@ -263,6 +266,14 @@
       </div>
       {#if answer}
         <CoachPanel thread={coach} onwhy={why} placeholder={askAbout(last, narrow.on)} {steps} />
+      {:else if !solo && !pending}
+        <ThumbBar {steps}>
+          <ol class="phase" aria-label="Second look steps">
+            {#each ['Move', 'Reply', 'Decide'] as name (name)}
+              <li aria-current={phase === name ? 'step' : undefined}>{name}</li>
+            {/each}
+          </ol>
+        </ThumbBar>
       {:else}
         <ThumbBar {steps} />
       {/if}
@@ -273,7 +284,27 @@
 <style>
   h2, p { margin: 0; }
   h2 { font-size: 1.14rem; line-height: 1.25; }
-  .prompt { display: grid; align-content: start; gap: 0.75rem; }
+  .frame-tools a {
+    display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--tap);
+    padding-inline: 0.45rem; text-decoration: none; font-weight: 600; font-size: 0.93rem;
+  }
+  .frame-tools a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .prompt { display: grid; align-content: start; gap: 0.5rem; font-size: 1rem; line-height: 1.33; }
+  .prompt h2:not(.question), .position strong { font-size: 1.25rem; letter-spacing: -0.045em; line-height: 1.2; }
+  .position { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1em 0.5em; }
+  .position span { color: var(--muted); }
+  .prompt .question { font-size: 1em; font-weight: 610; letter-spacing: -0.025em; }
+  .question + p { margin-top: -0.15em; text-wrap: pretty; }
+  .phase {
+    display: flex; align-items: center; list-style: none; padding: 0; margin: 0;
+    font: 500 0.75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.025em; color: var(--muted);
+  }
+  .phase li[aria-current] { color: var(--text); font-weight: 700; }
+  .phase li + li::before {
+    content: ''; display: inline-block; width: 0.32em; height: 0.32em; color: var(--muted);
+    border: solid; border-width: 1px 1px 0 0; transform: rotate(45deg);
+    margin: 0 1.15em 0.14em 0.9em;
+  }
   .actions, .result { display: flex; align-items: center; gap: 0.4rem; }
   .actions { flex-wrap: wrap; }
   .actions button { flex: 1 1 auto; }
@@ -300,6 +331,16 @@
   .small { font-size: 0.9rem; }
   @media (max-width: 820px) {
     .second { --phone-reserve: 23.2rem; }
+    .second.playing { --phone-reserve: 19.2rem; }
+    .second .frame-head { padding-left: 0.25rem; }
+    .second .frame-head h1 { flex: none; font-size: 1.1rem; }
+    .second .frame-tools { margin-left: auto; }
+    .second .board-layout > .side.panel {
+      --panel-pad: 1rem; box-shadow: none; border-radius: 0;
+    }
+    .second.playing .side.panel > .panel-body { padding-top: 0.25rem; }
+    .phase { font-size: 0.7rem; }
+    .prompt button { font-size: 0.93rem; border-radius: 0.85rem; }
     .short { display: inline; }
     .wide { display: none; }
     .panel-body { gap: 0.5rem; }
@@ -310,16 +351,32 @@
   @media (min-width: 821px) {
     .second { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 25rem)); }
     .second .side.panel > :global(.coach), .second .side.panel > :global(.thumb-bar) { flex-shrink: 0; }
+    .second.playing .side.panel > .panel-body { padding: 1.5rem 1.25rem; }
+    .prompt { gap: 0.85rem; font-size: 1.1rem; }
+    .prompt h2:not(.question), .position strong { font-size: 1.6rem; }
+    .prompt button { min-height: var(--tap); }
+  }
+  @media (min-height: 740px) and (max-width: 820px) and (max-aspect-ratio: 1/2) {
+    .second.playing .side.panel > .panel-body { padding: 1rem 1.25rem; }
+    .prompt { font-size: 1.075rem; line-height: 1.4; gap: 0.8rem; }
+    .prompt h2:not(.question), .position strong { font-size: 1.45rem; }
+  }
+  @media (max-width: 360px), (max-height: 589px) {
+    .prompt { font-size: 0.925rem; gap: 0.38rem; }
+    .prompt h2:not(.question), .position strong { font-size: 1.15rem; }
+    .second .frame-tools > button { padding-inline: 0.25rem; }
+    .phase li + li::before { margin-inline: 0.65em 0.85em; }
   }
   @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
     .second .board-layout {
-      --height: max(12rem, calc(100dvh - var(--app-head) - 3.35rem));
+      --height: calc(100dvh - var(--app-head) - 3.35rem);
       --board-max: min(42vw, var(--height));
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }
     .second .board-col { margin: 0; border-bottom: 0; }
-    .second .board-layout > .side.panel { gap: 0; padding-top: 0; min-height: 0; }
+    .second .board-layout > .side.panel { --panel-pad: 0.7rem; gap: 0; padding-top: 0; min-height: 0; }
     .second .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .second .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 70%; overflow-y: auto; }
+    .second .side.panel > :global(.thumb-bar) { flex: none; }
   }
 </style>

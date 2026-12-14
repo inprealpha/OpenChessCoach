@@ -2,7 +2,7 @@
 
 The Player chooses a move from a finished game, tries the reply they fear and decides whether to change. The desktop then checks each decision. This works without a saved Review.
 
-**Reached from** Main menu → Review your games → Second look (`#/second-look`). Requires a connection to the desktop that holds the games. With no suitable turn, the screen explains how to get another.
+**Reached from** Main menu → Review your games → **Practise** under Second look (`#/second-look`). Requires a connection to the desktop that holds the games. With no suitable turn, the screen explains how to get another.
 
 ## Drive
 

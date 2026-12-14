@@ -55,6 +55,15 @@ export async function phoneLater(page: Page): Promise<void> {
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
 }
 
+/** The full saved notes, reached from the compact Review. */
+export async function openReviewNotes(page: Page): Promise<void> {
+  const options = page.getByRole('button', { name: 'Review options' });
+  await expect(options).toBeVisible({ timeout: 90_000 });
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Review notes' }).click();
+  await expect(page.getByRole('button', { name: 'Scoresheet' })).toBeVisible();
+}
+
 export function board(page: Page, name?: string): Locator {
   return name ? page.getByRole('group', { name }) : page.locator('.board[role="group"]');
 }

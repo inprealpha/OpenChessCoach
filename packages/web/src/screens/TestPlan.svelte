@@ -116,6 +116,7 @@
   let changing = $state('');
   let error = $state('');
   let pending = $state('');
+  const showingExample = $derived(guided && !changing && !pending && !result);
   let panel = $state<HTMLDivElement>();
   const coach = new CoachThread();
   let attempt = 0;
@@ -288,8 +289,8 @@
 {/snippet}
 
 {#snippet moves(line: Line, offset: number, name: string, end = line.moves.length)}
-  <div class="run" role="group" aria-label={name}>
-    <strong>{name}</strong>
+  <div class="run" class:example={showingExample} role="group" aria-label={name}>
+    {#if !showingExample}<strong>{name}</strong>{/if}
     {#each line.moves.slice(offset, end) as m, i (i)}
       {@const ply = offset + i + 1}
       <button type="button" class="secondary" class:target={!revealed && challenge && ply === split + 1} class:mine={revealed && !variation.active && ply === split + 1 && guess?.uci === m.uci}
@@ -300,15 +301,15 @@
   </div>
 {/snippet}
 
-<section class="screen board-screen plan" class:sheet-full={sheet.shown}>
+<section class="screen board-screen plan" class:sheet-full={sheet.shown} class:guided={showingExample}>
   <header class="frame-head">
     <h1>Test a plan</h1>
-    <p class="head-line">{over ? 'Game over' : currentSide}<span class="wide">{over ? '' : ' to move'}</span></p>
+    <p class="head-line">{over ? 'Game over' : `${currentSide} to play`}</p>
     <div class="frame-tools">
       {#if variation.active}
-        <button type="button" class="secondary" onclick={() => go(active, active.cursor)}>Back to the plan</button>
+        <button type="button" class="secondary return" aria-label="Back to the plan" onclick={() => go(active, active.cursor)}><span class="wide">Back to the</span><span class="short" aria-hidden="true">←</span> Plan</button>
       {:else}
-        <button type="button" class="secondary" onclick={onback} aria-label={`Back to ${back}`}><span class="wide">Back to</span><span class="short" aria-hidden="true">←</span> {back}</button>
+        <button type="button" class="secondary return" onclick={onback} aria-label={`Back to ${back}`}><span class="wide">Back to</span><span class="short" aria-hidden="true">←</span> {back}</button>
       {/if}
       <FlipButton onflip={() => (flipped = !flipped)} />
     </div>
@@ -344,7 +345,7 @@
           <div aria-live="polite">
             {#if guided}
               <h2>Can White really win the queen?</h2>
-              <p>White takes a pawn, then the queen. Black takes the bishop back. Step through the idea and see if Black can do better.</p>
+              <p>White sees a way to take the queen for a bishop and a knight. Can Black do better?</p>
             {:else if !plan.moves.length}
               <h2>Play your move as {currentSide}.</h2>
               <p>Then play the reply you want to test. Keep going for up to three moves each. The Engine waits until you’re ready.</p>
@@ -361,14 +362,14 @@
           {#if plan.moves.length}
             <div class="actions">
               {#if guided && !plan.atEnd}
-                <button type="button" onclick={() => step('next')}>See the next move</button>
+                <button type="button" onclick={() => step('next')} aria-label="See the next move">Next move <span aria-hidden="true">→</span></button>
                 <button type="button" class="secondary" onclick={run}>Test now</button>
               {:else}
                 <button type="button" onclick={run}>Test the plan</button>
                 <button type="button" class="secondary" onclick={() => { guided = false; plan.takeBack(); focusBoard(); }}>Undo last move</button>
               {/if}
             </div>
-            {@render moves(plan, 0, guided ? 'The idea' : 'Your plan')}
+            {#if !guided}{@render moves(plan, 0, 'Your plan')}{/if}
           {/if}
         {:else if !revealed && challenge}
           {#if plan.cursor !== split}
@@ -474,6 +475,8 @@
       </div>
       {#if revealed}
         <CoachPanel thread={coach} onwhy={why} placeholder={askAbout(last, narrow.on)} {steps} />
+      {:else if showingExample}
+        <ThumbBar {steps}>{@render moves(plan, 0, 'The idea')}</ThumbBar>
       {:else}
         <ThumbBar {steps} />
       {/if}
@@ -485,23 +488,50 @@
   /* There is no graph or bar below this board. Leave space beside it for
      the buttons on a small laptop and keep the Ask row out of the scroll. */
   @media (min-width: 821px) {
-    .plan { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 25rem)); }
+    .plan { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 28rem)); }
     .plan .side.panel > :global(.coach), .plan .side.panel > :global(.thumb-bar) { flex-shrink: 0; }
+    .plan.guided .side.panel > .panel-body { padding: 1.5rem 1.25rem; gap: 1.25rem; }
+    .guided h2 { font-size: 1.6rem; }
+    .guided h2 + p { margin-top: 0.7rem; font-size: 1.1rem; }
   }
   h2, p { margin: 0; }
   h2 { font-size: 1.16rem; }
   h2 + p { margin-top: 0.35rem; }
   .actions, .run { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; }
   .actions button { flex: 1 0 auto; }
+  .guided .actions { gap: 0.6rem; }
+  .guided .actions button { flex: 1 1 0; min-height: var(--tap); border-radius: 0.85rem; }
+  .guided .actions span { margin-left: 0.35rem; }
   .run strong { min-width: 4.2rem; }
   .run button { min-width: var(--tap); padding: 0.4rem; font-weight: 600; }
   .run button[aria-current] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px; }
+  .run.example { gap: 0; flex-wrap: nowrap; }
+  .run.example button {
+    min-height: var(--tap); padding: 0 0.3rem; border: 0;
+    color: var(--text); font-size: 0.93rem; border-radius: 0.5rem;
+  }
+  .run.example button:hover { background: var(--inset); }
+  .run.example button[aria-current] {
+    color: var(--primary-text); background: var(--primary); box-shadow: none;
+  }
   .short { display: none; }
   .target { color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
   .mine { text-decoration: underline; text-underline-offset: 0.3em; }
   .summary { display: grid; justify-items: start; gap: 0.5rem; border-top: var(--hair) solid var(--line); padding-top: 0.75rem; }
   .summary p { font-size: 0.92em; }
   @media (max-width: 820px) {
+    .plan .frame-head { padding-left: 0.25rem; }
+    .plan .frame-head h1 { flex: none; font-size: 1.1rem; }
+    .plan .frame-head > .head-line { font-size: 0.875rem; }
+    .plan .frame-tools .return {
+      font-size: 0.93rem; color: var(--accent); padding-inline: 0.3rem; border: 0;
+    }
+    .return:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+    .plan .board-layout > .side.panel { --panel-pad: 1rem; box-shadow: none; border-radius: 0; }
+    .plan.guided .side.panel > .panel-body { padding-top: 0.25rem; gap: 0.65rem; }
+    .guided h2 { font-size: 1.25rem; letter-spacing: -0.045em; }
+    .guided h2 + p { margin-top: 0.47rem; font-size: 1rem; line-height: 1.28; }
+    .guided .actions button { font-size: 0.93rem; }
     .actions button { padding-inline: 0.6rem; }
     .wide { display: none; }
     .short { display: inline; }
@@ -510,16 +540,41 @@
     .panel-body { gap: 0.55rem; }
     .actions button { flex: 1 1 0; line-height: 1.2; }
     .plan { --phone-reserve: 22.75rem; }
+    .plan.guided { --phone-reserve: 19.75rem; }
+  }
+  @media (min-height: 740px) and (max-width: 820px) and (max-aspect-ratio: 1/2) {
+    .plan.guided .side.panel > .panel-body { padding: 1rem 1.25rem; gap: 1.25rem; }
+    .guided h2 { font-size: min(5.8vw, 1.45rem); }
+    .guided h2 + p { font-size: 1.075rem; line-height: 1.4; margin-top: 0.8rem; }
+    .guided .actions button { min-height: 3rem; font-size: 1rem; }
+  }
+  @media (max-width: 360px) {
+    .plan .frame-head { gap: 0.3rem; }
+    .plan .frame-head > .head-line { font-size: 0.8rem; }
+    .plan .frame-tools > button { padding-inline: 0.25rem; }
+  }
+  @media (max-width: 360px), (max-height: 589px) {
+    .guided h2 { font-size: 1.15rem; }
+    .guided h2 + p { font-size: 0.925rem; margin-top: 0.35rem; }
+    .plan.guided .side.panel > .panel-body { gap: 0.5rem; }
+    .run.example button { font-size: 0.875rem; padding-inline: 0.15rem; }
   }
   @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
     .plan .board-layout {
-      --height: max(12rem, calc(100dvh - var(--app-head) - 3.35rem));
-      --board-max: min(42vw, var(--height));
+      --height: calc(100dvh - var(--app-head) - 3.35rem);
+      --board-max: min(42vw, var(--height), calc(100vw - 20.5rem));
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }
     .plan .board-col { margin: 0; border-bottom: 0; }
-    .plan .board-layout > .side.panel { gap: 0; padding-top: 0; min-height: 0; }
-    .plan .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .plan .board-layout > .side.panel { --panel-pad: 0.7rem; gap: 0; padding-top: 0; min-height: 0; }
+    .plan .side.panel > .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-block: 0.125rem; gap: 0.25rem; }
+    .plan:not(.guided) h2 + p { margin-top: 0.15rem; line-height: 1.25; }
+    .run strong { min-width: 3rem; }
     .plan .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 70%; overflow-y: auto; }
+    .plan .side.panel > :global(.thumb-bar) { flex: none; }
+  }
+  @media (min-width: 821px) and (max-height: 559px) {
+    .plan .side.panel > .panel-body, .plan.guided .side.panel > .panel-body { padding-block: 0.35rem; gap: 0.35rem; }
+    .plan:not(.guided) h2 + p { margin-top: 0.15rem; line-height: 1.25; }
   }
 </style>

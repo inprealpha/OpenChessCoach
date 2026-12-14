@@ -31,6 +31,8 @@ export interface AskOptions {
   deadlineMs?: number;
   /** With the Engine, answer once more from the brief alone when the deadline stops the call. */
   retryWithoutEngine?: boolean;
+  /** Only the Engine checks from the successful attempt at explaining this Review moment. */
+  onReviewChecks?: (calls: readonly EngineCall[]) => void;
   /**
    * Return the reply's Player Profile note without saving it, for a caller that saves it later: a
    * Review saves its one note together with the Review, so a Review that fails leaves none.
@@ -169,6 +171,7 @@ export class CoachService {
     this.log(ask, model, brief, raw, guarded.stripped, tool?.calls);
     const note = guarded.note && !options.holdNote ? addCoachNote(this.db, this.clock, guarded.note) : guarded.note;
     if (ask.threadId) this.remember(ask.threadId, ask.question, guarded.text);
+    if (ask.job === 'review-moment' && tool?.questions && !signal?.aborted) options.onReviewChecks?.(tool.calls);
     return {
       text: guarded.text,
       moves: guarded.moves,

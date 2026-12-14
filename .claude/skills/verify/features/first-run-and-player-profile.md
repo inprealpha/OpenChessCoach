@@ -5,18 +5,20 @@ and saves Goals. The Player Profile collects Move Grade counts by opening, Puzzl
 Coach's notes, and the Player can edit or delete any of it.
 
 **Reached from:** the first visit after pairing on an empty install (`npm run verify -- --seed
-empty`); later the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`),
-in the top right of every screen.
+empty`). Later use the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`).
+On the phone Scoresheet both are under `Review options`.
 
 ## Sub-features
 
 - Welcome screen ("Welcome to your chess Coach"): on a desktop with no phone paired, first the
   phone (`phone.md`), then ("Step 2 of 2") level, optional site username, Goals. Each level names
   the online band it stands for ("Online: rated under 1400.", "1400 to 1799", "1800 and above").
-  "Where to begin" names the first Lesson for the level picked ("At your level, the first Lesson
+  "Start here" names the first Lesson for the level picked ("At your level, the first Lesson
   is Attack and defence." for a beginner, "Candidate moves and thinking ahead" for casual or club),
   from `suggestNext` in `packages/shared/src/content/course.ts`, which goes by the Player's band: a
   linked rating's band wins over the level picked.
+- On a 320 px phone, enter a Goal, open `+ More ideas` and choose `+ Learn the Caro-Kann Defence`.
+  `Add a Goal` focuses Goal 3. Removing it should keep the two previous Goals.
 - `Start with the Lessons` (opens the Lessons, `#/lessons`, at their top) or `Skip to the main menu`.
 - An unknown username (or a site that is limiting requests) shows its error inside the group `Your
   online account (optional)`, under the `Username` box, which takes the focus with
@@ -45,8 +47,9 @@ in the top right of every screen.
   names as their accessible names, so every column fits a 320px phone), Coach notes with
   `Delete note: <text>`.
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
-- Settings → the group `Coach quality`: radios `Thrifty`, `Balanced` and `Best (recommended)`, each
-  with a line on what it costs in Claude limits. `Best` is the default, and an install that saved
+- With Claude selected, `Coach quality` lists `Thrifty`, `Balanced` and `Best (recommended)` with
+  their relative usage. Open `Advanced` to see each preset’s models and cost in Claude limits.
+  `Best` is the default, and an install that saved
   `sonnet` for Reviews, Why Questions or Lessons moved to `opus` once (0.5.0). The choice is not stored: it is read from the
   per-job models, and when they match no preset a checked, disabled `Custom` radio shows. Choosing a
   preset writes every job's model. `Advanced` (a disclosure) holds one select per job, `Model for

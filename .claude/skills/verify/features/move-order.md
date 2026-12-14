@@ -1,7 +1,8 @@
 # Move order
 
 Open Learn → Move order (`#/move-order`), or a saved Review of the Player’s own game →
-Moments → Check move order. Run `npm run test:journeys -- move-order.spec` after the web build.
+Review options → Review notes → Moments → Check move order.
+Run `npm run test:journeys -- move-order.spec` after the web build.
 
 ## Learn
 
@@ -11,7 +12,7 @@ Moments → Check move order. Run `npm run test:journeys -- move-order.spec` aft
 2. Try Bg7. White could finish with Nf3. Choose **Try again** and take the bishop with
    the queen from d8. The queen stays on g5 and the knight is still on g1.
 3. Select **Try Nf3 first**. The board shows Nf3, Bg7, Bg5. Play d8 to g5 again.
-   The move is still legal. Follow the orange arrow by playing f3 to g5, or press
+   The move is still legal. Follow the green reply arrow by playing f3 to g5, or press
    **Play the recapture**. The white knight replaces the queen.
 4. **Compare both plans** shows the positions after the same three moves in the two
    orders. Switch between **Bishop first** and **Knight first**. Piece placement, turn,

@@ -9,15 +9,16 @@
   // shrinks to a strip beside its bar, and a tap on the strip brings it back.
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { onDestroy, tick, untrack } from 'svelte';
-  import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { checkMoveOrder, moveOrderCandidates, type MoveOrder as Order } from '@chess-coach/shared/move-order';
-  import { scoreAfterPly } from '@chess-coach/shared/position-score';
+  import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, KeyMoment, OverviewMove, Review } from '@chess-coach/shared/protocol';
   import TestPlan from './TestPlan.svelte';
+  import Scoresheet from '../score/Scoresheet.svelte';
   import { PlanVisit } from '../lib/plan-visit.svelte.ts';
   import { planStart } from '../lib/plan.ts';
   import Board from '../components/Board.svelte';
@@ -72,6 +73,13 @@
   let practiseFirst = $state(false);
   const plans = new PlanVisit();
   const planning = $derived(plans.shown);
+  let desk = $state<ReturnType<typeof Scoresheet>>();
+  // The button and the browser Back gesture both return through the hash.
+  let wasPlanning = false;
+  $effect(() => {
+    if (wasPlanning && !planning) desk?.focusPlan();
+    wasPlanning = !!planning;
+  });
   let practising = $state(false);
   const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
@@ -82,11 +90,8 @@
   let disposed = false;
   onDestroy(() => { disposed = true; });
   let error = $state('');
-  let selected = $state<number | null>(null);
   /** The key moment whose explanation is open on the board: the position before it, with the Coach's arrows. */
   let open = $state<number | null>(null);
-  /** The key moment whose row is expanded in the panel: the last one the Player opened. */
-  let expanded = $state<number | null>(null);
   /** The panel's tab. */
   let tab = $state<Tab>('moments');
   /** A key moment's better move the Player is trying on the board, from that moment's position. */
@@ -95,15 +100,20 @@
   let allArrows = $state(false);
   /** The panel's tab when the Player started a variation, which Back to the game returns to. */
   let tabBeforeVariation: Tab = 'moments';
-  /** Where the Coach's messages about the variation begin: Back to the game puts those away. */
-  let variationMark = 0;
   /** The side at the bottom of the board: the Player's, until they flip it. */
   let flipped = $state(false);
   /** Whether the overview is new to the Player: the first visit to this game's Review. */
   let overviewNew = $state(true);
   const line = new Line();
   const coach = new CoachThread();
-  let questionDraft = $state('');
+  // Two presentations of this same Review. Changing between them preserves
+  // the game, analysis, draft question and open variation.
+  // Older or partial Reviews may end before the recorded game. Keep every
+  // move reachable through Review notes when a score row would be missing.
+  const complete = $derived(!!game && !!review && review.moves.length === game.moves.length);
+  const score = $derived(router.route.query.view === 'score' && !practising && complete);
+  let beforeMove = $state(false);
+  const drafts = $state<Record<string, string>>({});
   let comparison = $state.raw<Comparison | 'example'>();
   let panel = $state<HTMLElement>();
   let scrollTop = 0;
@@ -166,6 +176,7 @@
         if (review) {
           phase = 'done';
           practising = practiseFirst && defences.length > 0;
+          if (score && review.moments[0]) jump(review.moments[0]);
         } else {
           // Started on this device before the Player left the screen: follow it rather than offer
           // Start. Started by a request this device no longer holds, before a reload or in a tab
@@ -248,13 +259,17 @@
     finishPractice();
     flipped = false;
     goto(ply);
-    // The last answer belongs to the original move, even if it's still arriving.
-    coach.settle(0, { includeStreaming: true });
-    variationMark = coach.mark();
+    leavePosition();
     tabBeforeVariation = tab;
     tab = 'moves';
     variation.play(uci, { cursor: ply, fen: line.fen });
     practising = true;
+  }
+
+  // A reply about the position we left belongs behind Earlier, even if it
+  // is still arriving. Its arrows and estimates must not follow the board.
+  function leavePosition(): void {
+    coach.settle(0, { includeStreaming: true });
   }
 
   function leaveVariation(): void {
@@ -264,18 +279,16 @@
 
   /** Opens a key moment's explanation on the board, or closes it when it is already open. */
   function jump(m: KeyMoment, byPlayer = false): void {
-    coach.clearAnnotations();
+    beforeMove = false;
+    leavePosition();
     allArrows = false;
-    selected = m.ply;
     const exploring = variation.active;
     leaveVariation();
     if (momentOpen && open === m.ply && !exploring) {
       open = null;
-      expanded = null;
       return;
     }
     open = m.ply;
-    expanded = m.ply;
     line.goTo(m.ply);
     // Reading a moment needs the height: on a phone the sheet comes up, the board a strip beside it.
     if (byPlayer) sheet.pullUp();
@@ -287,13 +300,8 @@
     // The move plays on the board, so a phone's board comes back full size to show it.
     sheet.full = false;
     if (!(momentOpen && open === m.ply) || variation.active) {
-      // A direct switch to another option leaves the last answer with the line it described.
-      if (variation.active) coach.settle(variationMark, { includeStreaming: true });
-      else coach.clearAnnotations();
       leaveVariation();
-      selected = m.ply;
       open = m.ply;
-      expanded = m.ply;
       line.goTo(m.ply);
     }
     trying = { ply: m.ply, uci };
@@ -395,15 +403,55 @@
     return 'None of your moves was graded Inaccuracy or worse while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach why about any of them.';
   }
 
-  function goto(cursor: number): void {
-    const from = line.cursor;
-    const exploring = variation.active;
+  function select(ply: number, before: boolean): void {
+    if (!review) return;
+    if (variation.active) backToGame();
+    const moment = before && review.moments.find((m) => m.ply === ply);
+    if (moment) {
+      if (!momentOpen || open !== ply) jump(moment);
+      return;
+    }
+    goto(ply, before);
+  }
+
+  function notes(t: Tab): void {
+    pickTab(t);
+    sheet.full = false;
+    router.go(`review/${gameId}`);
+    if (open) void tick().then(() => revealMoment(open!));
+  }
+
+  function scoresheet(): void {
+    sheet.full = false;
+    router.go(`review/${gameId}?view=score`);
+  }
+
+  // Opening a saved line branches from BEFORE the selected move, even when
+  // the board shows the resulting position. Back retains both that position
+  // and the player's choice of Before or After.
+  function tryLine(path: string[]): void {
+    const from = Math.max(0, line.cursor - 1);
+    const fen = line.moves[from]?.fenBefore;
+    if (!fen || variation.active) return;
+    const history = { startFen: line.startFen, moves: line.moves.slice(0, from) };
+    for (const uci of path) {
+      if (!variation.play(uci, { cursor: from, fen, history })) {
+        variation.leave();
+        return;
+      }
+    }
+    leavePosition();
+    tabBeforeVariation = tab;
+    tab = 'moves';
+  }
+
+  function goto(cursor: number, before = false): void {
+    const from = draftKey;
     leaveVariation();
     line.goTo(cursor);
     open = null;
-    // The Coach's arrows belong to the move it was asked about.
-    if (line.cursor !== from || exploring) coach.clearAnnotations();
-    selected = review?.moments.some((m) => m.ply === line.cursor) ? line.cursor : null;
+    beforeMove = before && line.cursor > 0;
+    if (draftKey !== from) leavePosition();
   }
 
   /**
@@ -417,16 +465,17 @@
       // Playing the moment's own move closes it and replaces the board below. A keyboard move
       // should still leave focus on its destination so the next arrow stays on the board.
       const restore = momentFen && document.activeElement?.matches('[data-square]:focus-visible');
+      if (variation.active) backToGame();
       goto(to);
       if (restore) void tick().then(() => board?.focusSquare(uci.slice(2, 4)));
     } else {
       const starting = !variation.active;
-      if (!variation.play(uci, { cursor: shownIndex, fen: boardFen })) return;
-      coach.clearAnnotations();
+      const history = { startFen: line.startFen, moves: line.moves.slice(0, shownIndex) };
+      if (!variation.play(uci, { cursor: shownIndex, fen: boardFen, history })) return;
+      leavePosition();
       // A new variation shows in the move list, so the panel turns to it; Back to the game turns it back.
       // A better move tried from its key moment stays with the moment, which says what is tried.
       if (starting) {
-        variationMark = coach.mark();
         tabBeforeVariation = tab;
         if (!keepTab) tab = 'moves';
       }
@@ -447,15 +496,13 @@
     const before = variation.line.cursor;
     if (typeof to === 'number') variation.line.goTo(to);
     else stepLine(variation.line, to);
-    if (variation.line.cursor !== before) coach.clearAnnotations();
+    if (variation.line.cursor !== before) leavePosition();
   }
 
   /** Drops the variation: the board shows the game where the Player left it, an open key moment too. */
   function backToGame(): void {
     leaveVariation();
-    // The Coach's answers about the variation are put away behind "Earlier", with their arrows; what
-    // was said about the game before it stays, and a reply still arriving lands.
-    coach.settle(variationMark);
+    leavePosition();
     tab = tabBeforeVariation;
     // The key moment the variation started from comes back into view.
     const at = open;
@@ -528,10 +575,16 @@
     const after = review ? scoreAfterPly(review.moves, m.ply) : null;
     if (!graded || !before || !after || !game) return null;
     const side = game.playerSide;
+    const options = new Map(graded.candidates.map((c) => {
+      const position = c.score.mate && playUci(graded.fenBefore, c.uci);
+      const { score, pov } = position ? scoreAfterCandidate(graded.side, position.fenAfter, c.score) :
+        { score: c.score, pov: graded.side };
+      return [c.uci, winningChancesFor(score, pov, side)] as const;
+    }));
     return {
       before: winningChancesFor(before.score, before.pov, side),
       after: winningChancesFor(after.score, after.pov, side),
-      options: new Map(graded.candidates.map((c) => [c.uci, winningChancesFor(c.score, graded.side, side)])),
+      options,
     };
   }
 
@@ -581,9 +634,21 @@
   const tried = $derived(
     trying && variation.active && variation.from === trying.ply - 1 && variation.line.moves[0]?.uci === trying.uci ? trying : null,
   );
-  const momentFen = $derived(openMoment ? openMoment.fenBefore : null);
+  const momentFen = $derived(openMoment?.fenBefore ?? (beforeMove ? line.lastMove?.fenBefore : null));
   /** An open key moment shows the position before its move; any other cursor, the position after it. */
   const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);
+  // The same move can follow different replies. Keep each question with
+  // its exact path, including the distinction between Before and After.
+  const draftKey = $derived(variation.active
+    ? `line ${variation.from} ${variation.line.sansUntilCursor().join(' ')}`
+    : `${momentFen ? 'before' : 'after'} ${line.cursor}`);
+  const restoreDraft = $derived.by(() => {
+    const key = draftKey;
+    return (text: string) => {
+      if (!drafts[key]) drafts[key] = text;
+    };
+  });
+  const livePlan = $derived(planStart(line, variation, shownIndex));
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.moves[shownIndex - 1], grades[shownIndex - 1]));
   /**
@@ -635,14 +700,39 @@
     </p>
     <button type="button" class="secondary" onclick={finishPractice}>Skip practice</button>
   </section>
+{:else if score && game && review}
+  <Scoresheet bind:this={desk} {reviewingOwnSide} {game} {review} {line} {variation} {orientation} {boardFen} {shownIndex}
+    onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={explore} onreturn={backToGame}
+    onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => practising = true : undefined}
+    onplan={plans.action(livePlan)?.run}
+    {coach}
+  >
+    {#snippet diagram(answers, onwarning)}
+      {#key momentFen}
+        <Board bind:this={board} fen={boardFen} {orientation} movable={livePlan ? 'both' : 'none'}
+          lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+          arrows={coach.arrows.length ? shownArrows : momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : answers}
+          highlights={coach.highlights} gradeMark={momentFen && !variation.active ? undefined : mark}
+          label="Review board" {onwarning} onmove={explore} />
+      {/key}
+    {/snippet}
+    {#snippet conversation()}
+      <CoachPanel thread={coach} closedPlaceholder="Choose a move"
+        bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
+        onrestore={restoreDraft}
+        onwhy={why} placeholder={askAbout(askedMove, narrow.on)}
+        closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
+    {/snippet}
+  </Scoresheet>
 {:else}
 
 <section class="screen board-screen review" class:sheet-full={sheet.shown}>
   <header class="frame-head">
     <h1>Review</h1>
-    {#if game}<p class="head-line" data-testid="review-summary">{summaryOf(game)}</p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
+    {#if game}<p class="head-line" data-testid="review-summary">{summaryOf(game)}{#if beforeMove && line.lastMove && !variation.active} · Before {moveLabel(line.lastMove.fenBefore, line.lastMove.san)}{/if}</p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
     {#if game}
       <div class="frame-tools">
+        {#if complete && !practising}<button type="button" class="secondary sheet-view" onclick={scoresheet}>Scoresheet</button>{/if}
         {#if !preparingPractice}
           {#if variation.active}<VariationBar place="header" back="Back to the game" onback={backToGame} />{/if}
           <ThreatButton view={threats} />
@@ -727,7 +817,7 @@
             {@const names = { moments: 'Moments', moves: 'Moves', overview: 'Overview' }}
             <PanelTabs
               label="Review"
-              action={practising ? undefined : plans.action(planStart(line, variation, shownIndex))}
+              action={practising ? undefined : plans.action(livePlan)}
               current={tab}
               onpick={pickTab}
               tabs={tabs.map((t) => ({ id: t, name: names[t], ...(t === 'overview' && overviewNew ? { label: 'Overview, not read yet', dot: true } : {}) }))}
@@ -776,9 +866,9 @@
                   {#each review.moments as m (m.ply)}
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
-                    {@const isOpen = expanded === m.ply}
-                    <li class="moment" class:active={selected === m.ply} class:expanded={isOpen} data-ply={m.ply}>
-                      <button type="button" class="row" onclick={() => jump(m, true)} aria-pressed={momentOpen && open === m.ply} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
+                    {@const isOpen = openMoment?.ply === m.ply}
+                    <li class="moment" class:active={line.cursor === m.ply} class:expanded={isOpen} data-ply={m.ply}>
+                      <button type="button" class="row" onclick={() => jump(m, true)} aria-pressed={isOpen} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
                         <strong class="san">{label}</strong>
                         <GradeBadge grade={m.grade} />
                         {#if chances}
@@ -895,7 +985,8 @@
         {#if !preparingPractice}
         <CoachPanel
           thread={coach}
-          bind:question={questionDraft}
+          bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
+          onrestore={restoreDraft}
           closedPlaceholder="Select a move"
           onwhy={why}
           placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
@@ -921,6 +1012,7 @@
 {/if}
 
 <style>
+  .sheet-view { font-size: 13px; padding-inline: 8px; }
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */

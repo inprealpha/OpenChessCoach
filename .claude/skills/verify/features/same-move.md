@@ -1,7 +1,8 @@
 # Would you still play it?
 
 Open Learn → `Would you still play it?` (`#/same-move`) on a paired device with an empty library.
-For the Player’s own moves, choose the same button in the Moments tab of a saved Review.
+For the Player’s own moves open a saved Review → **Review options** → **Review notes**.
+Choose the same button on the Moments tab.
 `e2e/journeys/same-move.spec.ts` drives both routes with the real local Engine at 1280 × 800
 and 390 × 844. No account or Coach request is needed for this exercise.
 

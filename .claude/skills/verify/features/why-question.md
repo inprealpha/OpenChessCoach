@@ -6,7 +6,9 @@ explains; any move the Coach shows that the Engine never suggested is stripped (
 ADR 0004).
 
 **Reached from:** the region `Coach` beside the Board, a Review, a Lesson or a Puzzle. Select a
-move, then `Ask the Coach why`, or type a question.
+move, then `Ask the Coach why`, or type a question. On the phone [Scoresheet](scoresheet.md),
+tap the speech bubble or `Ask why` in the expanded description. Check that `Open Ask box` puts
+focus in `Your Why Question` and that `Close question` returns to the same position.
 
 ## Drive
 
@@ -60,11 +62,11 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
 
 ## Think deeper
 
-Settings → `Think deeper` → `Let the Coach check its explanations with the Engine` (off by
-default; the note under it says answers take longer and use more of the Player's Claude limits).
-With it on, a Why Question's Coach call gets one tool: questions to the desktop's Engine about the
-position after a line of moves from the brief's position, and optionally one move there, at most 3
-per answer (ADR 0010). Hints, Live Coaching and Lesson turns never get it.
+Settings → `Think deeper` → `Let the Coach check its explanations with the Engine` is on by
+default. Where the Coach backend supports it, the Coach can ask the desktop's Engine about a
+line from the brief's position and optionally one move there. The limit is three questions per
+Why Question and two per Review moment (ADR 0010). Hints, Live Coaching and Lesson turns never
+get this tool. A saved check can supply the second reply in [Scoresheet](scoresheet.md).
 
 ```bash
 $C settings --think-deeper on                 # or in the browser: Settings, tick Think deeper

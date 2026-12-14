@@ -17,6 +17,12 @@ async function blind(page: Page) {
   await expect(page.getByText(/Best|Good|Mistake|Inaccuracy|Blunder/)).toHaveCount(0);
 }
 
+async function phase(page: Page, name: string) {
+  const steps = page.getByRole('list', { name: 'Second look steps' });
+  await expect(steps).toBeInViewport({ ratio: 1 });
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(name);
+}
+
 async function importGame(page: Page, game: string, name: string) {
   await page.getByLabel('PGN', { exact: true }).fill(`[White "Player"]\n[Black "${name}"]\n[Result "1-0"]\n\n${game} 1-0`);
   await button(page, 'Import PGN').click();
@@ -31,22 +37,27 @@ for (const width of [1280, 390]) {
     await enter(page, app);
     await expect(board(page)).toHaveAccessibleName('Second look board');
     await expect(page.getByText(/5… exd4/)).toBeVisible();
+    await expect(page.getByText('White to play', { exact: true })).toBeVisible();
+    await phase(page, 'Move');
     const start = await fenOf(page);
     await blind(page);
     await play(page, 'd1d4');
     await expect(page.getByRole('heading', { name: 'Play as Black.' })).toBeVisible();
+    await phase(page, 'Reply');
     await blind(page);
     await page.keyboard.press('ArrowLeft');
     expect(await fenOf(page)).toBe(start);
     await button(page, 'Back to the reply').click();
     await play(page, 'a7a6');
     await expect(button(page, 'Keep Qxd4')).toBeInViewport({ ratio: 1 });
+    await phase(page, 'Decide');
     await button(page, 'Change my move').click();
     expect(await fenOf(page)).toBe(start);
     await blind(page);
     expect(await app.rows('practice_turns')).toEqual([]);
     await play(page, 'c3d4');
     await expect(page.getByText('The change helped.')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Second look steps' })).toHaveCount(0);
     await expect(page.getByText(/Bxd4 takes your queen.*same move takes your pawn/)).toBeInViewport({ ratio: 1 });
     await expect(choices(page)).toBeInViewport({ ratio: 1 });
     await expect(choices(page)).toContainText('First move Qxd4');
@@ -93,7 +104,13 @@ test('small phones can reach the reply, change and return controls in either ori
     const size = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth]);
     expect(size[0]).toBe(size[1]);
   }
-  await fits();
+  for (const [width, height] of [[393, 659], [375, 548], [773, 320], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    await fits();
+    await phase(page, 'Move');
+    await expect(page.getByText(/Try the reply that worries you/)).toBeInViewport({ ratio: 1 });
+    await expect(button(page, 'Flip board')).toBeInViewport({ ratio: 1 });
+  }
   await play(page, 'd1d4');
   await page.setViewportSize({ width: 568, height: 320 });
   await fits();
@@ -127,6 +144,7 @@ test('keeping a good move shows three different kinds of evidence and a later so
   await importGame(page, '1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. e3', 'Return');
   await enter(page, app);
   await expect(page.getByText(/One move this time/)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Second look steps' })).toHaveCount(0);
   await expect(page.getByText(/5… exd5/)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/One move this time/)).toBeVisible();

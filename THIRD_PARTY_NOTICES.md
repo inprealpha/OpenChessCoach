@@ -60,6 +60,18 @@ The piece set (`packages/web/public/pieces/`, and the knight in the app icon) is
 Colin M.L. Burnett, as distributed with Lichess (<https://github.com/lichess-org/lila>),
 licensed GPL-2.0-or-later.
 
+The Ivory board uses a new local chess piece atlas (`packages/web/public/pieces/ivory.png`),
+created for this project with OpenAI image generation. It requires no font or network access.
+
+## Type
+
+The app bundles Latin WOFF2 files from Fontsource. Both faces are under the SIL Open Font License 1.1.
+
+- [Inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors,
+  from `@fontsource-variable/inter@5.3.2` ([license](packages/web/public/fonts/inter-LICENSE.txt)).
+- [IBM Plex Mono](https://github.com/IBM/plex), © 2017 IBM Corp.,
+  from `@fontsource/ibm-plex-mono@5.3.2` ([license](packages/web/public/fonts/plex-mono-LICENSE.txt)).
+
 ## Data
 
 | Data | Where | Source | Licence |

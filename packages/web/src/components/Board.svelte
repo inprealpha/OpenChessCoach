@@ -8,6 +8,7 @@
   import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
+  import Piece from './Piece.svelte';
   import GradeSymbol from './GradeSymbol.svelte';
 
   interface Props {
@@ -24,6 +25,8 @@
     label?: string;
     /** Why a board that takes no moves (`movable="none"`) refuses one, said when the Player picks up a piece. */
     refusal?: string;
+    /** A compact screen can give the board's warning room in its caption. */
+    onwarning?: (text: string) => void;
     onmove?: (uci: string) => void;
   }
 
@@ -37,6 +40,7 @@
     gradeMark = undefined,
     label = 'Chess board',
     refusal = '',
+    onwarning,
     onmove,
   }: Props = $props();
 
@@ -46,6 +50,7 @@
 
   let selected = $state<string | null>(null);
   let message = $state('');
+  $effect(() => { onwarning?.(message); });
   let promotion = $state<{ from: string; to: string } | null>(null);
   let drag = $state<{ from: string; piece: BoardPiece; x: number; y: number; moved: boolean } | null>(null);
   let boardEl: HTMLDivElement | undefined = $state();
@@ -121,7 +126,7 @@
     for (const sq of new Set([...before.pieces.keys(), ...pieces.keys()])) {
       const [was, now] = [before.pieces.get(sq), pieces.get(sq)];
       if (was?.color === now?.color && was?.role === now?.role) continue;
-      for (const slide of boardEl.querySelector(`[data-square="${sq}"] img`)?.getAnimations() ?? []) slide.cancel();
+      for (const slide of boardEl.querySelector(`[data-square="${sq}"] .piece`)?.getAnimations() ?? []) slide.cancel();
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!oneMoveApart(before, shown)) return;
@@ -129,10 +134,10 @@
       if (skip?.from === from && skip.to === to) continue;
       const a = untrack(() => center(from));
       const b = untrack(() => center(to));
-      boardEl.querySelector(`[data-square="${to}"] img`)?.animate(
+      boardEl.querySelector(`[data-square="${to}"] .piece`)?.animate(
         [
-          { transform: `translate(${(a.x - b.x) * 100}%, ${(a.y - b.y) * 100}%)`, zIndex: 1 },
-          { transform: 'none', zIndex: 1 },
+          { transform: `translate(${(a.x - b.x) * 100}%, ${(a.y - b.y) * 100}%)`, zIndex: 2 },
+          { transform: 'none', zIndex: 2 },
         ],
         { duration: SLIDE_MS, easing: 'ease' },
       );
@@ -326,7 +331,7 @@
         selected = sq;
         return;
       }
-      if (sq === selected && !pointer) selected = null;
+      if (sq === selected) selected = null;
       else attempt(selected, sq);
       return;
     }
@@ -441,7 +446,7 @@
                 onpointerdown={(e) => pointerDown(e, sq)}
               >
                 {#if p && !(drag?.moved && drag.from === sq)}
-                  <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
+                  <Piece role={p.role} color={p.color} />
                 {/if}
                 {#if col === 0}<span class="coord rank" aria-hidden="true">{sq[1]}</span>{/if}
                 {#if row === 7}<span class="coord file" aria-hidden="true">{sq[0]}</span>{/if}
@@ -457,7 +462,7 @@
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse">
+          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.9" markerHeight="2.9" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
           </marker>
         {/each}
@@ -476,16 +481,16 @@
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ox}
-          y1={s.y + oy}
-          x2={t.x - ((t.x - s.x) / len) * 0.35 + ox}
-          y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
+          x1={s.x + ((t.x - s.x) / len) * 0.25 + ox}
+          y1={s.y + ((t.y - s.y) / len) * 0.25 + oy}
+          x2={t.x - ((t.x - s.x) / len) * 0.46 + ox}
+          y2={t.y - ((t.y - s.y) / len) * 0.46 + oy}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
-          stroke-width="0.16"
+          stroke-width="0.105"
           stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
           stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
-          opacity={a.kind === 'played' ? 0.85 : 0.8}
+          opacity="0.95"
           marker-end={`url(#${headId(a.kind)})`}
         />
       {/each}
@@ -494,20 +499,16 @@
     {#if gradeMark}<GradeSymbol mark={gradeMark} {orientation} />{/if}
 
     {#if drag?.moved}
-      <img
-        class="ghost"
-        src={`/pieces/${drag.piece.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[drag.piece.role]}.svg`}
-        alt=""
-        style:left={`${drag.x}px`}
-        style:top={`${drag.y}px`}
-      />
+      <span class="ghost" style:left={`${drag.x}px`} style:top={`${drag.y}px`}>
+        <Piece role={drag.piece.role} color={drag.piece.color} />
+      </span>
     {/if}
   </div>
 
   <dialog class="promotion" bind:this={chooser} aria-label="Choose a piece to promote to" oncancel={() => promote()}>
-    {#each [['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as [code, name] (code)}
-      <button type="button" onclick={(e) => promote(code as string, e.detail > 0)} aria-label={`Promote to ${name}`}>
-        <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name as string]}.svg`} alt="" />
+    {#each ([['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as const) as [code, name] (code)}
+      <button type="button" onclick={(e) => promote(code, e.detail > 0)} aria-label={`Promote to ${name}`}>
+        <Piece role={name} color={toMove} />
       </button>
     {/each}
     <button type="button" class="cancel" onclick={(e) => promote(undefined, e.detail > 0)}>Cancel</button>
@@ -525,7 +526,7 @@
       {:else if destinations.length}{selected} selected. Enter or Space plays. Esc cancels.
       {:else}No legal moves from {selected}. Esc cancels.{/if}
     </span>
-    <p class="board-status" role="status" aria-live="polite">
+    <p class="board-status" class:feedback={!!message} role="status" aria-live="polite">
       {message}
       {#if selected}
         <span class="visually-hidden">{squareName(selected)} selected. {destinations.length ? `You can move to ${destinations.join(', ')}.` : 'No legal moves.'}</span>
@@ -544,12 +545,12 @@
   }
   .board {
     anchor-name: --board;
+    container-type: inline-size;
+    isolation: isolate;
     position: relative;
     width: 100%;
     aspect-ratio: 1;
-    border-radius: 4px;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
     touch-action: none;
     user-select: none;
   }
@@ -578,15 +579,20 @@
     align-items: center;
     justify-content: center;
   }
-  .sq img {
-    width: 100%;
-    height: 100%;
+  /* One light across the whole surface. A separate layer keeps the hues of
+     the pieces and arrows consistent on either side of the board. */
+  .squares::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--board-light);
     pointer-events: none;
   }
-  .light { background: #f0d9b5; }
-  .dark { background: #b58863; }
-  .last.light { background: #cdd26a; }
-  .last.dark { background: #aaa23a; }
+  .sq :global(.piece) { position: relative; z-index: 1; }
+  .light { background: var(--light-square); }
+  .dark { background: var(--dark-square); }
+  .last.light { background: #e0b6a5; }
+  .last.dark { background: #b28778; }
   .selected { box-shadow: inset 0 0 0 4px rgb(20 85 30 / 70%); }
   .dest::after {
     content: '';
@@ -603,20 +609,20 @@
   .sq.check:focus-visible { outline-color: var(--text); }
   .keys { display: none; color: var(--muted); font-size: 0.8rem; }
   .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
-  /* Coordinates at 11 px with at least 4.5:1 contrast on their square, above the piece. */
+  /* Allow for the foot of the rook on small boards. */
   .coord {
     position: absolute;
     z-index: 1;
-    font-size: var(--coord-size, 11px);
-    font-weight: 700;
+    font-size: clamp(7px, 2.65cqw, var(--coord-size, 11px));
+    font-weight: 495;
     line-height: 1;
+    color: #100f0d;
     pointer-events: none;
   }
-  .light .coord { color: #7a5230; }
-  .dark .coord { color: #2f1f10; }
-  .coord.rank { top: 2px; left: 3px; }
-  .coord.file { bottom: 2px; right: 3px; }
+  .coord.rank { top: .54cqw; left: .54cqw; }
+  .coord.file { bottom: .54cqw; right: .54cqw; }
   .overlay {
+    z-index: 3;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -658,7 +664,6 @@
     color: #222;
   }
   .promotion .cancel { width: auto; padding: 0 0.75rem; }
-  .promotion img { width: 100%; height: 100%; }
   /* One line under the board: the legend of the arrows on it, and why a move was refused. */
   .under {
     min-height: 1.4em;
@@ -680,8 +685,9 @@
   /* On a phone the line under the board is as short as its words: every pixel is the panel's. */
   @media (max-width: 820px) {
     .legend { gap: 0 0.5rem; font-size: 0.68rem; line-height: 1.2; }
-    /* One legend line's height, kept while there are no arrows, so the panel under it doesn't jump. */
-    .under { min-height: calc(0.68rem * 1.2); margin-top: 0.1rem; }
+    /* Keep the board anchored and give an unused legend line back to the panel. */
+    .under { min-height: 0; margin-top: 0; }
+    .under:has(.legend, .feedback) { margin-top: 0.1rem; }
     .board-status { font-size: 0.8rem; line-height: 1.2; }
     .keys { font-size: 0.68rem; line-height: 1.2; }
   }

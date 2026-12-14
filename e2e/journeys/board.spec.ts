@@ -663,7 +663,7 @@ test('a pawn reaching the last rank offers four full-size pieces and a readable 
   for (const size of [{ width: 1200, height: 900 }, { width: 390, height: 844 }]) {
     await paired.setViewportSize(size);
     for (const name of ['queen', 'rook', 'bishop', 'knight']) {
-      const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('img').boundingBox();
+      const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('.piece').boundingBox();
       expect(piece?.width, `${name} at ${size.width}px`).toBeGreaterThanOrEqual(48);
       expect(piece?.height, `${name} is square at ${size.width}px`).toBe(piece?.width);
     }
@@ -841,7 +841,7 @@ test('en passant slides only the capturing pawn, and a promotion made by draggin
 async function drawnAway(page: Page, sq: string): Promise<number> {
   return square(page, sq).evaluate((el) => {
     const s = el.getBoundingClientRect();
-    const p = el.querySelector('img')?.getBoundingClientRect() ?? s;
+    const p = el.querySelector('.piece')?.getBoundingClientRect() ?? s;
     return Math.round(Math.hypot(p.x - s.x, p.y - s.y) / s.width);
   });
 }

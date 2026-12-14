@@ -84,6 +84,47 @@ async function compare(page: Page) {
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
 
+test('keyboard returns reveal the launcher inside the scrollable notes and restore a move’s source square', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await start(page, app);
+  const draft = page.getByLabel('Your Why Question');
+  await draft.fill('Does the rook have to take?');
+  const back = btn(page, 'Back to Review');
+  const notes = btn(page, 'Review notes and practice');
+  for (const phone of [false, true]) {
+    if (phone) {
+      await page.setViewportSize({ width: 393, height: 659 });
+      await caption(page).press('Enter');
+    }
+    await notes.press('Enter');
+    await back.press('Enter');
+    await expect(notes).toBeFocused();
+    await expect(notes).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    if (phone) await btn(page, 'Done').press('Enter');
+    else {
+      await expect(draft).toHaveValue('Does the rook have to take?');
+      const played = btn(page, /^Try .*Bxf7\+, played/);
+      await played.press('Enter');
+      await expect(btn(page, 'Your line, 11… Rxf7')).toBeVisible({ timeout: 18_000 });
+      await back.press('Enter');
+      await expect(played).toBeFocused();
+      await expect(played).toBeInViewport({ ratio: 1 });
+    }
+    const source = square(page, 'a3');
+    await source.press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await expect(btn(page, 'Your line, 11… exf3')).toBeVisible({ timeout: 18_000 });
+    await back.press('Enter');
+    await expect(source).toBeFocused();
+    await expect(board(page)).toHaveAttribute('data-fen', first);
+    await page.keyboard.press('ArrowRight');
+    await expect(square(page, 'b3')).toBeFocused();
+  }
+});
+
 test('the scoresheet lines up the position, both moves and the Engine replies with the game', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);

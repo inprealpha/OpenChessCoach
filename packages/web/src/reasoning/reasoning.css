@@ -64,8 +64,14 @@
 .tr-list .tr-row { width: 100%; border-top: var(--rule); }
 .tr-list .tr-row:first-child { border-top: var(--inkrule); }
 .tr-list li.tr-row { padding-block: 12px; }
-.tr-list li.tr-row b { display: block; white-space: nowrap; }
-.tr-list li.tr-row span { text-align: right; }
+.tr-list .tr-when b { display: block; white-space: nowrap; }
+.tr-list .tr-row .tr-when { flex: none; text-align: left; }
+.tr-list .tr-when + span { margin-left: auto; text-align: right; font-weight: 475; }
+.tr-list .tr-visit .tr-row { padding-block: 12px; }
+.tr-list .tr-visit + .tr-visit .tr-row { border-color: var(--line); }
+.tr-list .tr-visit svg { flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; }
+.tr-list .tr-aside { color: var(--muted); margin-left: auto; font-size: 14px; font-weight: 510; }
+.tr-line span { color: var(--muted); margin-right: 8px; }
 .tr-actions { margin-top: auto; padding: 4px 8px 8px; display: flex; gap: 8px; }
 .tr-actions button {
   background: var(--inset); color: var(--text); text-align: center; border-radius: var(--corner);

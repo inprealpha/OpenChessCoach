@@ -238,6 +238,12 @@ function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove
     case 'exceptKing':
       claim = `${kingTake!.san} was the only legal move.`;
       text = `Is there a legal reply besides ${kingTake!.san}?`;
+      // A king retreat may be legal and still leave a free capture
+      // unused. Contrast only the capture actually made in this game.
+      if (example && !answers[1] && !takes(example) && played[0]?.uci === kingTake!.uci) {
+        why = `${example.san} gets out of check. In the game, ${kingTake!.san} also took ${target}.`;
+        break;
+      }
       why = answers[1] ? `${example!.san} and ${answers[1].san} both answer the check.`
         : example ? `${example.san} also answers the check.` : `${kingTake!.san} is the only legal reply.`;
       break;

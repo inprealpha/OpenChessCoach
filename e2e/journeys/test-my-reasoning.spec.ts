@@ -68,6 +68,22 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await button(page, 'Test my reasoning').press('Enter');
   await expect(page).toHaveTitle('Test my reasoning · OpenChessCoach');
   for (const claim of questions) await expect(button(page, claim)).toBeVisible();
+  // A Player can have an idea we didn't list. Picking up a piece or
+  // explicitly choosing to play both sides must not invent an answer.
+  await play(page, 'f8f7');
+  await expect(board(page)).toHaveAttribute('data-fen', line[21]!.fenAfter);
+  await expect(page.getByText(/This line won’t go in your record/)).toBeVisible();
+  await play(page, 'f3g5');
+  await button(page, 'Take back').click();
+  await expect(board(page)).toHaveAttribute('data-fen', line[21]!.fenAfter);
+  await button(page, 'Back to questions').click();
+  await button(page, /Something else.*Play both sides/).press('Enter');
+  await expect(button(page, 'Take back')).toBeDisabled();
+  await play(page, 'g8f7');
+  await expect(square(page, 'f7')).toHaveAccessibleName(/black king/);
+  await button(page, 'Back to questions').click();
+  await expect(board(page)).toHaveAttribute('data-fen', line[20]!.fenAfter);
+  expect(await record(page)).toBeUndefined();
   await expect(page.locator('.tr-study')).not.toContainText('Rxf7');
   await button(page, questions[0]!).press('Enter');
   await expect(board(page)).toHaveAttribute('data-fen', line[20]!.fenAfter);
@@ -132,7 +148,7 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await expect(button(page, 'Test my reasoning')).toHaveCount(0);
   await moves.getByRole('button', { name: 'Move 5. d4, Best' }).click();
   await button(page, 'Test my reasoning').click();
-  await expect(page.locator('.tr-row')).toHaveCount(1);
+  await expect(page.locator('.tr-row')).toHaveText([questions[3]!, /Something else.*Play both sides/]);
   await button(page, questions[3]!).click();
   await play(page, 'd1d4');
   await expect(page.getByText('You showed the move')).toBeVisible();
@@ -317,6 +333,18 @@ test('the record needs consent, distinguishes first answers and reserves unseen 
   await expect(page.getByText('Opened without an answer')).toBeVisible();
   await expect(button(page, 'Try a fresh board')).toHaveCount(0);
   expect((await record(page))?.visits.at(-1)).toEqual({ id: fresh.id, day: today(date(12)) });
+  const beforeReplay = await storedOnDevice(page, key);
+  await button(page, /Try again.*Opened without an answer/).press('Enter');
+  expect((await currentBoard(page)).id).toBe(fresh.id);
+  await expect(page.getByText(/You’ve opened this board before/)).toBeVisible();
+  await button(page, 'Show me').click();
+  await expect(page.getByText('Answer shown')).toBeVisible();
+  await button(page, 'Record').click();
+  await expect(page.getByText('Opened without an answer')).toBeVisible();
+  await button(page, /Try again.*Asked for help/).first().click();
+  await button(page, 'No such move').click();
+  await expect(button(page, 'No such move')).toHaveCount(0);
+  expect(await storedOnDevice(page, key)).toEqual(beforeReplay);
   await page.clock.setFixedTime(date(13));
   await page.reload();
   await button(page, 'Try a fresh board').click();

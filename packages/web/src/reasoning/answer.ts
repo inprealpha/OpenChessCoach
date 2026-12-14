@@ -5,7 +5,7 @@ export function squares(move: PlayedMove) {
   return { from: move.uci.slice(0, 2), to: move.uci.slice(2, 4) };
 }
 
-const shortCaption = { 'Your move': 'Yours', 'One way': 'Example', 'In the game': 'Game' };
+const shortCaption = { 'Your move': 'Yours', 'One way': 'Legal reply', 'In the game': 'Game' };
 
 interface Step {
   move: PlayedMove;

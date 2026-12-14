@@ -460,7 +460,8 @@
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse">
+          <marker id={headId(kind)} class:outlined={outside && (kind === 'best' || kind === 'played')}
+            viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
           </marker>
         {/each}
@@ -477,13 +478,17 @@
         {@const side = sideStep(a)}
         {@const ox = (-(t.y - s.y) / len) * side}
         {@const oy = ((t.x - s.x) / len) * side}
+        {@const x1 = s.x + ((t.x - s.x) / len) * start + ox}
+        {@const y1 = s.y + ((t.y - s.y) / len) * start + oy}
+        {@const x2 = t.x - ((t.x - s.x) / len) * 0.35 + ox}
+        {@const y2 = t.y - ((t.y - s.y) / len) * 0.35 + oy}
+        {#if outside && (a.kind === 'played' || a.kind === 'best')}
+          <line aria-hidden="true" {x1} {y1} {x2} {y2} stroke="var(--cream)" stroke-width="0.13" stroke-linecap="round" />
+        {/if}
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ((t.x - s.x) / len) * start + ox}
-          y1={s.y + ((t.y - s.y) / len) * start + oy}
-          x2={t.x - ((t.x - s.x) / len) * 0.35 + ox}
-          y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
+          {x1} {y1} {x2} {y2}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
           stroke-width={outside ? 0.08 : 0.16}
@@ -492,6 +497,9 @@
           opacity={outside ? 1 : a.kind === 'played' ? 0.85 : 0.9}
           marker-end={`url(#${headId(a.kind)})`}
         />
+        {#if outside && a.kind === 'best'}
+          <circle aria-hidden="true" cx={x1} cy={y1} r="0.074" fill="var(--cream)" stroke="var(--arrow-best)" stroke-width="0.056" />
+        {/if}
       {/each}
     </svg>
 
@@ -628,6 +636,17 @@
     .coord.rank { top: 1px; left: 1px; }
   }
   .outside .board { overflow: visible; border-radius: 0; box-shadow: 0 0 0 1px var(--field-line); }
+  /* In a Review the ring distinguishes the best move without colour. The
+     opposite corners mark both ends of the last move even on a dark square. */
+  .outlined { overflow: visible; }
+  .outlined path { stroke: var(--cream); stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
+  .outside .last::before {
+    content: ''; position: absolute; inset: 3%; pointer-events: none;
+    --edge: linear-gradient(var(--rail), var(--rail));
+    background: var(--edge) top left / 22% 5%, var(--edge) top left / 5% 22%,
+                var(--edge) bottom right / 22% 5%, var(--edge) bottom right / 5% 22%;
+    background-repeat: no-repeat;
+  }
   .outside .coord {
     inset: auto; display: grid; place-items: center; width: var(--coordinate-space); height: var(--coordinate-space);
     color: var(--muted); text-shadow: none; font-size: min(0.75rem, 10cqw); font-weight: 525;

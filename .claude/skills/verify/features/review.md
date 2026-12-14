@@ -91,7 +91,11 @@ call.
   Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
   its `question` and `move` against the choice and the open moment. Stepping away or trying a
   variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
-- At 393×659 open 11. Bxf7+. Tap either the comparison or the short description, including
+- At 393×659 open 11. Bxf7+. The header reads **Before 11. Bxf7+** and **White to play**.
+  Check that White's bishop is still on c4. The Best arrow starts with a ring. The two
+  percentages share the label **White’s winning chances**. Try **axb4** and check that
+  a3 and b4 have contrasting corner marks. **Back to game** restores the header and board.
+  Tap either the comparison or the short description, including
   the arrow. The explanation replaces the score, the board stays playable at 304 px and
   both actions remain visible. **Less** restores the 352 px board and score. At 390×844
   both boards stay 350 px wide. Try **axb4** and open its description to read the stored

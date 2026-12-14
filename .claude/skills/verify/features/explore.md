@@ -20,8 +20,10 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
   `Variation move 11. axb4, Best`. The game's moves stay. A Puzzle writes it out as
   `Your variation` under its solution; a Lesson has no move list.
 - In a revealed Review, Focus compares **Game** and **Yours** across the same half-moves.
-  Check that **Back to game** sits beside the suggested next move. After a different reply on
-  the board there must be no stale continuation. The full move list remains on **Moves**.
+  Check that **Back to game** sits beside the suggested next move. On desktop try **11. axb4**
+  and read the question about recapturing. Expand **Saved Engine line** to check the answer.
+  Moving a different piece for Black clears both the question and the saved continuation.
+  The full move list remains on **Moves**.
 - The game's own next move steps along the game, as on Lichess, also from the variation's first
   position, which leaves the variation.
 - The browser's Engine grades each variation move on screen (ADR 0007): its Move Grade badge in the

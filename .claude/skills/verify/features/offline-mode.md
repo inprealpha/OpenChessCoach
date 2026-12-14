@@ -17,6 +17,8 @@ graded by the browser's Engine instead.
   Question) fails with "Your desktop can’t be reached…", and the app keeps retrying. Coming back
   on screen or onto a network reconnects at once instead of waiting for the next retry. A Review
   in progress isn't cut short while the desktop is awake: it answers the check while it works.
+- On the main menu confirm that **Play a game** says **Play the Engine on this device** and
+  that the offline note says the Coach and Reviews need a connection.
 - An Engine Game finished offline: "Saved on this device." in the end-of-game card, in place of
   `Review this game` and beside `New game`, then synced when the desktop is back (see
   `engine-game.md`).

@@ -46,6 +46,7 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
 - Offline: the note "Your desktop can’t be reached…", and each choice says `Works without your
   desktop` (Play a game, Learn) or `Needs your desktop` (Review your games, the import prompt);
   `Import your games` and `Import more` are greyed out (`aria-disabled`, no `href`).
+  **Play a game** offers the Engine on this device. Live Coaching only appears while connected.
 - Each screen names itself in the page title (`Board · OpenChessCoach`, `Review · OpenChessCoach`;
   the menu, and any address that names no screen, is just `OpenChessCoach`), set in `App.svelte`
   (`menu.spec.ts`). A Lesson, a set of Puzzles and a Review say which: `Lesson: Italian Game`,

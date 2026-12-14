@@ -46,9 +46,12 @@ test('an Engine Game played offline is saved when the desktop comes back', async
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(page.getByRole('note')).toContainText('Your desktop can’t be reached');
+    await expect(page.getByRole('note')).toContainText('The Coach and Reviews need a connection');
     // The main menu says which of its choices work without the desktop.
     const choice = (name: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
     await expect(choice('Play a game')).toContainText('Works without your desktop');
+    await expect(choice('Play a game')).toContainText('Play the Engine on this device');
+    await expect(choice('Play a game')).not.toContainText('Live Coaching');
     await expect(choice('Learn')).toContainText('Works without your desktop');
     await expect(choice('Review your games')).toContainText('Needs your desktop');
 
@@ -74,6 +77,8 @@ test('an Engine Game played offline is saved when the desktop comes back', async
     await expect
       .poll(() => app.app.db.prepare("SELECT result, player_side FROM games WHERE kind = 'engine'").all(), { timeout: 15_000 })
       .toEqual([{ result: '0-1', player_side: 'white' }]);
+    await page.goto(`${app.url}/#/menu`);
+    await expect(choice('Play a game')).toContainText('Play the Engine with Live Coaching');
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });

@@ -90,6 +90,13 @@ test.describe('Review on an upright phone', () => {
     await button('Start the Review').tap();
     const score = page.getByRole('table', { name: 'Moves around this moment' });
     await expect(score).toBeInViewport({ ratio: 1, timeout: 90_000 });
+    const moment = button('Open notes for moment 1 of 4');
+    await expect(moment).toHaveAccessibleDescription('Before 11. Bxf7+ · White to play');
+    await expect(moment.getByText('Before 11. Bxf7+')).toBeInViewport({ ratio: 1 });
+    await expect(moment.getByText('White to play', { exact: false })).toBeInViewport({ ratio: 1 });
+    await expect(board(page).getByRole('button', { name: 'c4, white bishop' })).toBeVisible();
+    await expect(board(page).locator('line[data-kind]')).toHaveCount(2);
+    await expect(board(page).locator('circle[aria-hidden=true]')).toHaveCount(1);
     await expect(score.getByRole('row').nth(1)).toHaveText('Whitea3Bxf7+Bg5');
     await expect(score.getByRole('row').nth(2)).toHaveText('Blackdxe4Rxf7Qd5');
     const start = await fenOf(page);
@@ -146,6 +153,11 @@ test.describe('Review on an upright phone', () => {
     const after = playUci(start, 'a3b4')!.fenAfter;
     await button('Try axb4 48%').tap();
     await expect(board(page)).toHaveAttribute('data-fen', after);
+    await expect(moment).not.toHaveAttribute('aria-describedby');
+    for (const sq of ['a3', 'b4']) {
+      const edge = await square(page, sq).evaluate(el => getComputedStyle(el, '::before').backgroundImage);
+      expect(edge).toContain('linear-gradient');
+    }
     const fork = page.getByRole('region', { name: 'Compare your line with the game' });
     await expect(fork).toContainText('Black to move');
     await expect(fork).toContainText('Bxf7+');
@@ -161,6 +173,7 @@ test.describe('Review on an upright phone', () => {
     await expect(board(page)).toHaveAttribute('data-fen', playUci(reply, 'd1f3')!.fenAfter);
     await button('Back to the game').tap();
     await expect(board(page)).toHaveAttribute('data-fen', start);
+    await expect(moment).toHaveAccessibleDescription('Before 11. Bxf7+ · White to play');
     await expect(score).toBeInViewport({ ratio: 1 });
     expect(await app.rows('reviews')).toEqual(saved);
     expect(await app.rows('coach_calls')).toEqual(calls);
@@ -176,6 +189,7 @@ test.describe('Review on an upright phone', () => {
     const start = await fenOf(page);
     const calls = await app.rows('coach_calls');
     const chances = page.getByRole('region', { name: 'White’s winning chances after each move' });
+    await expect(chances.getByText('White’s winning chances', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(chances).toContainText('White 35%');
     await expect(chances).toContainText('White 48%');
     for (const [width, height, minimum] of [[393, 659, 304], [375, 548, 241], [375, 635, 280], [390, 844, 346]] as const) {
@@ -188,6 +202,7 @@ test.describe('Review on an upright phone', () => {
         await expect(explanation).toBeInViewport({ ratio: 1 });
         await expect(explanation).toContainText('Bxf7+');
         await expect(explanation).toContainText('axb4');
+        if (width >= 390) await expect(explanation.getByText('White’s winning chances after each move')).toBeInViewport({ ratio: 1 });
         await expect(board(page)).toHaveAttribute('data-fen', start);
         await expect(board(page)).toBeInViewport({ ratio: 1 });
         expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(minimum);
@@ -289,6 +304,7 @@ test.describe('Review on an upright phone', () => {
     };
     for (const [width, height, css] of [
       [390, 844, '--inset-t:59px;--inset-b:34px'],
+      [320, 568, 'font-size:100%'],
       [393, 659, 'font-size:150%'],
       [375, 548, 'font-size:200%'],
       [320, 568, 'font-size:200%'],
@@ -296,6 +312,7 @@ test.describe('Review on an upright phone', () => {
       await page.setViewportSize({ width, height });
       const style = await page.addStyleTag({ content: `:root { ${css} }` });
       await fits(width, height);
+      if (css !== 'font-size:200%') await expect(button(/^Open notes for moment 1/).getByText('White to play', { exact: false })).toBeInViewport({ ratio: 1 });
       await expect(tryMove).toBeInViewport({ ratio: 1 });
       await button(/^Take the bishop/).tap();
       const notes = page.getByRole('region', { name: 'Explanation for 11. Bxf7+' });
@@ -309,7 +326,7 @@ test.describe('Review on an upright phone', () => {
       await expect(page.getByRole('region', { name: 'Explanation for 11. axb4' })).toBeInViewport({ ratio: 1 });
       await expect(reply).toBeInViewport({ ratio: 1 });
       await button(/^Back to the game$/).tap();
-      if (width === 320) {
+      if (width === 320 && css === 'font-size:200%') {
         await button(/^Open notes for moment 1/).tap();
         await expect(button(/^Flip board$/)).toBeInViewport({ ratio: 1 });
         await expect(tryMove).toBeInViewport({ ratio: 1 });
@@ -444,7 +461,17 @@ test('a move on the board can leave the saved line without changing the game', a
   await play(page, 'a3b4');
   const reply = page.getByRole('button', { name: 'Play …exf3' });
   await expect(reply).toBeInViewport({ ratio: 1 });
+  const branch = page.getByRole('region', { name: 'Compare your line with the game' });
+  const question = branch.getByText('Which piece could White use to take back?');
+  await expect(question).toBeInViewport({ ratio: 1 });
+  const line = branch.getByText('12. Qxf3');
+  await expect(line).toBeHidden();
+  await branch.getByText('Saved Engine line').click();
+  await expect(line).toBeInViewport({ ratio: 1 });
+  await expect(board(page)).toHaveAttribute('data-fen', playUci(start, 'a3b4')!.fenAfter);
   await play(page, 'a7a6');
+  await expect(question).toHaveCount(0);
+  await expect(line).toHaveCount(0);
   await expect(reply).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Play Qxf3' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to the game' }).press('Enter');

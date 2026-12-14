@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
-import { continuation, moveCaption, replyCaption, reviewCaption, reviewTrade, scoreTurns } from '../src/lib/review-score.ts';
+import { continuation, moveCaption, recaptureQuestion, replyCaption, reviewCaption, reviewTrade, scoreTurns } from '../src/lib/review-score.ts';
 
 describe('the Review scoresheet', () => {
   const moves = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'd2d3', 'f8c5', 'c2c3']);
@@ -50,7 +50,11 @@ describe('the next step in a saved line', () => {
       ['a3b4', 'e4f3', 'd1f3']);
     expect(reviewCaption(best!, reply, answer)).toBe('Take the bishop. If …exf3, play Qxf3.');
     expect(replyCaption(reply!, answer)).toBe('Black can take the knight on f3. White can take back with Qxf3.');
+    expect(recaptureQuestion(reply!, answer)).toBe('Which piece could White use to take back?');
+    expect(recaptureQuestion(reply!)).toBeUndefined();
+    expect(recaptureQuestion(reply!, { ...answer!, fenBefore: best!.fenBefore })).toBeUndefined();
     const other = playUci(reply!.fenAfter, 'g2g3')!;
+    expect(recaptureQuestion(reply!, other)).toBeUndefined();
     expect(reviewCaption(best!, reply, other)).toBe('White can take the bishop on b4.');
     expect(reviewCaption(best!, reply)).toBe(moveCaption(best!));
     expect(replyCaption(reply!, other)).toBe(moveCaption(reply!));

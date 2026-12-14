@@ -80,12 +80,22 @@ export function reviewCaption(best: PlayedMove, reply?: PlayedMove, answer?: Pla
   return moveCaption(best);
 }
 
+/** Ask about taking back only if that exact recapture is in the saved line. */
+function recapture(reply: PlayedMove, answer?: PlayedMove) {
+  if (!answer || answer.fenBefore !== reply.fenAfter) return;
+  const [move, response] = readLine(reply.fenBefore, [reply.uci, answer.uci]);
+  if (move?.captured && response?.capturedAt === move.to) return response;
+}
+
+export function recaptureQuestion(reply: PlayedMove, answer?: PlayedMove): string | undefined {
+  const take = recapture(reply, answer);
+  if (take) return `Which piece could ${SIDE_NAMES[take.side]} use to take back?`;
+}
+
 export function replyCaption(reply: PlayedMove, answer?: PlayedMove): string {
   const caption = moveCaption(reply);
-  if (!answer) return caption;
-  const [move, response] = readLine(reply.fenBefore, [reply.uci, answer.uci]);
-  if (!move?.captured || response?.capturedAt !== move.to) return caption;
-  return `${caption} ${SIDE_NAMES[response.side]} can take back with ${response.san}.`;
+  const take = recapture(reply, answer);
+  return take ? `${caption} ${SIDE_NAMES[take.side]} can take back with ${take.san}.` : caption;
 }
 
 /** Describe a capture race, without suggesting that the line is forced.

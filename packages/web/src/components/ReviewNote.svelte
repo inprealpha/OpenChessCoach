@@ -5,7 +5,7 @@
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import StudyIcon from './StudyIcon.svelte';
 
-  let { caption, title, grade, open, ontoggle, children, comparison, hasDetail = false, turn }: {
+  let { caption, title, grade, open, ontoggle, children, comparison, hasDetail = false }: {
     caption: string;
     title: string;
     grade?: MoveGrade;
@@ -14,7 +14,6 @@
     children: Snippet;
     comparison?: Snippet<[expanded: boolean]>;
     hasDetail?: boolean;
-    turn?: string;
   } = $props();
 
   const paired = $derived(open && hasDetail);
@@ -44,9 +43,6 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (scroll long text without moving the board) -->
   <div {id} class="explanation paired" role="region" aria-label={'Explanation for ' + title}
     bind:this={explanation} tabindex="0" data-scroll-keys>
-    {#if turn}
-      <div class="position"><span>Before <b>{title}</b></span><span>{turn} to play</span></div>
-    {/if}
     {#if coach}
       <div class="saved">
         <h3>Coach’s notes {@render heading()}</h3>
@@ -102,12 +98,7 @@
   }
   .saved strong { font-size: 0.95rem; margin-left: auto; }
   .saved .grade { display: inline; }
-  .position { display: none; }
   @container notes (min-height: 22rem) {
-    .position {
-      display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem;
-      padding-inline: 0.375rem; font-size: 0.9rem; font-weight: 520; border-bottom: var(--hair) solid var(--line);
-    }
     .saved h3 { min-height: 2.75rem; }
     .saved { font-size: 1.0625rem; line-height: 1.45; }
   }

@@ -44,6 +44,8 @@
 <section class:desktop={!!row} aria-label={side + '’s winning chances after each move'}>
   {#if row}
     <div class="heading" aria-hidden="true"><span>Move</span><span>Grade</span><span>Reply</span><span>{side} after the move</span></div>
+  {:else}
+    <div class="measure" aria-hidden="true">{side}’s winning chances after each move</div>
   {/if}
   {@render entry(true)}
   {@render entry(false)}
@@ -58,6 +60,10 @@
   strong { font-size: 1.0625rem; letter-spacing: -0.022em; font-weight: 750; overflow-wrap: anywhere; }
   .grade { color: var(--accent); font-size: 0.875rem; font-weight: 650; }
   .grade.mistake { color: var(--branch); }
+  .measure { display: none; }
+  @container notes (min-height: 16.5rem) and (min-width: 20rem) {
+    .measure { display: block; padding-block: 0.25rem; font-size: 0.8125rem; font-weight: 550; color: var(--muted); }
+  }
   p { margin: 0; line-height: 1.32; font-size: 1rem; text-wrap: balance; letter-spacing: -0.017em; }
   .san { white-space: nowrap; }
   .choice { padding-bottom: 0.75rem; }
@@ -103,6 +109,9 @@
     .facts { min-height: 1.5rem; }
     p { font-size: 0.9rem; line-height: 1.23; }
     .choice { padding-bottom: 0.25rem; }
+  }
+  @container notes (min-height: 22rem) and (min-width: 20rem) {
+    .measure { display: flex; align-items: center; min-height: 2.5rem; font-size: 0.925rem; border-bottom: var(--hair) solid var(--line); }
   }
   @container notes (min-height: 22rem) {
     .facts { min-height: 2.625rem; }

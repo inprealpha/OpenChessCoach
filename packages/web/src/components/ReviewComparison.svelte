@@ -49,10 +49,12 @@
 {#if expanded && detail && grade}
   <ReviewTrade {played} {response} {best} {reply} {grade} {detail} {side} {row} {odds} />
 {:else}
-  <section class:stacked class="comparison" aria-label={side + '’s winning chances after each move'}>
+  <section class:stacked class="comparison" class:percentages={!stacked && !after.mate && !estimate.mate}
+    aria-label={side + '’s winning chances after each move'}>
     {#if stacked}<h3>{side} chances</h3>
     {:else}
       <div class="heading" aria-hidden="true"><span></span><span>Move</span><span class="reply">Reply</span><span>{side} after the move</span></div>
+      <span class="measure" aria-hidden="true">{side}’s winning chances</span>
     {/if}
     {@render comparison('Played', played, response)}
     {@render comparison('Best', best, reply)}
@@ -77,7 +79,7 @@
   .score { display: flex; align-items: center; gap: 0.7rem; }
   .number { flex: none; min-width: 3.5em; }
   .trade .number { text-align: right; min-width: 6.5rem; max-width: 100%; }
-  .side { display: none; }
+  .side, .measure { display: none; }
   .track { flex: 1 1 auto; background: color-mix(in srgb, var(--text) 16%, var(--bg)); height: 0.5rem; }
   .track > span { display: block; height: 100%; background: var(--accent); }
   .played .track > span { background: var(--branch); }
@@ -96,6 +98,24 @@
     .move { font-weight: 525; }
     .track { height: 0.375rem; }
     .comparison:not(.stacked) .number, .trade .number { min-width: min(5.75rem, 51%); }
+    /* A single label across the two rows keeps each number next to its bar.
+       Mate phrases and larger text need the full space beside the move. */
+    @container (min-width: 21rem) {
+      .comparison.percentages { grid-template-columns: 19% minmax(20%, max-content) 6.5rem minmax(0, 1fr); }
+      .percentages .measure {
+        display: block; grid-area: 1 / 3 / 3 / 4; align-self: center; text-align: center;
+        color: var(--muted); font-weight: 525; font-size: 0.8125rem; line-height: 1.15;
+      }
+      .percentages .entry { grid-row: 1; }
+      .percentages .entry + .entry { grid-row: 2; }
+      .percentages .score { grid-column: 4; }
+      .comparison.percentages .number { min-width: 2.65rem; }
+      .percentages .side { display: none; }
+    }
+    @container notes (min-height: 16.5rem) and (min-width: 20rem) {
+      .trade .side { display: none; }
+      .trade .number { min-width: 2.65rem; }
+    }
   }
   @container (max-width: 25rem) {
     .entry, .heading { font-size: 0.875rem; }

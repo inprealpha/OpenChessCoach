@@ -82,11 +82,11 @@
     }
   }
 
-  const choices = [
+  const choices = $derived([
     { href: '#/learn', title: 'Learn', text: 'Lessons, Puzzles and practice', icon: 'book', offline: true },
-    { href: '#/engine-game', title: 'Play a game', text: 'Play the Engine with Live Coaching', icon: 'play', offline: true },
+    { href: '#/engine-game', title: 'Play a game', text: offline ? 'Play the Engine on this device' : 'Play the Engine with Live Coaching', icon: 'play', offline: true },
     { href: '#/games', title: 'Review your games', text: 'Explore key moments with the Coach', icon: 'review', offline: false },
-  ] as const;
+  ] as const);
 
   const progress = lessonProgress();
   /** The Player's next Lesson: the one they left unfinished, else the next one for their level. */
@@ -96,7 +96,7 @@
 <section class="screen menu">
   <h1 class="visually-hidden">Main menu</h1>
   {#if offline}
-    <p class="card muted" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work; Coach features are greyed out.</p>
+    <p class="card muted" role="note">Your desktop can’t be reached. The Coach and Reviews need a connection. You can still play, study Lessons and solve Puzzles.</p>
   {/if}
   <div class="layout" class:solo={!latest && !nextLesson}>
     <nav aria-label="Main menu">
@@ -166,6 +166,7 @@
   .screen.menu { --page: 70rem; padding-block: 1rem calc(0.5rem + var(--inset-b)); }
   .layout { margin-inline: auto; }
   h2, p { margin: 0; }
+  .menu > [role=note] { margin-bottom: 1rem; padding: 1rem; }
   .choices { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--text); }
   .choice + .choice { border-top: var(--hair) solid var(--line); }
   .choice > p { margin: 0 0 0.75rem 2.2rem; }

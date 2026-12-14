@@ -225,6 +225,15 @@
       {/each}
     </fieldset>
 
+    <div class="card suggest">
+      {#if firstLesson}
+        <p>At your level, the first Lesson is <strong>{firstLesson.name}</strong>.</p>
+      {/if}
+      <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
+      <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+    </div>
+
     <fieldset class="card" bind:this={account}>
       <legend>Your online account (optional)</legend>
       <p class="muted small">The app reads your rating so “players at your level” uses a real number.</p>
@@ -279,16 +288,6 @@
       </div>
     </fieldset>
 
-    <div class="card suggest">
-      <h2>Where to begin</h2>
-      <p>
-        The Lessons take you from your first moves to the end of intermediate level, one choice of move at a time.
-        {#if firstLesson}At your level, the first Lesson is {firstLesson.name}.{/if}
-      </p>
-      <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
-      <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
-    </div>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
   {:else}
     <p class="muted">Loading…</p>
   {/if}
@@ -297,7 +296,7 @@
 <style>
   .welcome p { font-size: 0.95rem; margin: 0.55rem 0 0; }
   .first-run > p { margin: 0; }
-  .levels + fieldset { margin-top: -1rem; }
+  .levels + .suggest { margin-top: -1rem; }
   .levels > p { margin-bottom: 0; }
   .levels .level:has(input) {
     display: flex; align-items: center; gap: 0.75rem; width: 100%; padding-block: 0.5rem;
@@ -311,8 +310,7 @@
   fieldset > p { margin: 0 0 0.75rem; }
   #rating-error { margin: 0.4rem 0 0; }
   .suggest { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .suggest h2 { margin-bottom: 0; }
-  .suggest p { width: 100%; margin: 0 0 0.5rem; }
+  .suggest p { width: 100%; margin: 0 0 0.25rem; }
   .step { margin: 0 0 0.35rem; }
   h2.about { margin-bottom: 0; }
   h2.about:focus { outline: none; }
@@ -320,8 +318,9 @@
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
   .next p { margin: 0; }
   @media (max-width: 32rem) {
+    .first-run:has(.levels) .welcome h1 { font-size: clamp(1.375rem, 6.35vw, 1.75rem); }
     .levels { padding-top: 0.75rem; }
-    .levels + fieldset { padding-top: 0.65rem; }
+    .levels + .suggest { padding-top: 0.65rem; }
     legend { font-size: 1.15rem; }
     .level { font-size: 0.91rem; }
     .suggest button { width: 100%; }

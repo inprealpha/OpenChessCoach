@@ -13,12 +13,13 @@ in the top right of every screen.
 - Welcome screen ("Welcome to your chess Coach"): on a desktop with no phone paired, first the
   phone (`phone.md`), then ("Step 2 of 2") level, optional site username, Goals. Each level names
   the online band it stands for ("Online: rated under 1400.", "1400 to 1799", "1800 and above").
-  "Where to begin" names the first Lesson for the level picked ("At your level, the first Lesson
+  The suggestion names the first Lesson for the level picked ("At your level, the first Lesson
   is Attack and defence." for a beginner, "Candidate moves and thinking ahead" for casual or club),
   from `suggestNext` in `packages/shared/src/content/course.ts`, which goes by the Player's band: a
   linked rating's band wins over the level picked.
-- On a phone, tap the description or online band of a level. Confirm its radio is selected.
-  The optional Site and Username fields line up below the choices. Scroll down to Goals.
+- At 393×659 tap the description or online band of a level. Confirm its radio is selected and
+  **Start with the Lessons** fits without scrolling. The optional Site, Username and Goals
+  follow both buttons. Check that filling them in before starting still saves the choices.
 - `Start with the Lessons` (opens the Lessons, `#/lessons`, at their top) or `Skip to the main menu`.
 - An unknown username (or a site that is limiting requests) shows its error inside the group `Your
   online account (optional)`, under the `Username` box, which takes the focus with

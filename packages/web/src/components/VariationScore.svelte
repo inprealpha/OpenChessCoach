@@ -3,7 +3,7 @@
   // move they have in common. Once it leaves the window, the two tracks run in parallel.
   import type { Snippet } from 'svelte';
   import { moveLabel, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
-  import { moveCaption, replyCaption } from '../lib/review-score.ts';
+  import { moveCaption, recaptureQuestion, replyCaption } from '../lib/review-score.ts';
   import { ending } from '../lib/plan.ts';
   import StudyIcon from './StudyIcon.svelte';
   import ReviewNote from './ReviewNote.svelte';
@@ -30,6 +30,7 @@
   const columns = $derived([first, first + 1, first + 2, first + 3]);
   const last = $derived(moves[cursor - 1]);
   const next = $derived(rest[0]);
+  const question = $derived(next && recaptureQuestion(next, rest[1]));
   const shared = $derived(game[from - 1]);
   const side = $derived(SIDE_NAMES[turnOf(fen)]);
   const result = $derived(ending(outcomeOfLine(game[0]?.fenBefore ?? moves[0]?.fenBefore ?? fen,
@@ -38,21 +39,27 @@
   const caption = $derived(result || (next ? moveCaption(next) : cursor === 0 ? 'Back where the lines split.' : 'Your move is on the board.'));
 </script>
 
+{#snippet engineMoves()}
+  <p>
+    {#each rest as move, i (i)}
+      <span>{i === 0 || turnOf(move.fenBefore) === 'white' ? moveLabel(move.fenBefore, move.san) : move.san}</span>
+    {/each}
+  </p>
+{/snippet}
+
 {#snippet continuation()}
-  {#if next}
-    <div class="saved">
-      <strong>Saved Engine line</strong>
-      <p>
-        {#each rest as move, i (i)}
-          <span>{i === 0 || turnOf(move.fenBefore) === 'white' ? moveLabel(move.fenBefore, move.san) : move.san}</span>
-        {/each}
-      </p>
-    </div>
+  {#if compact}
+    <div class="saved"><strong>Saved Engine line</strong>{@render engineMoves()}</div>
+  {:else}
+    <details class="saved">
+      <summary>Saved Engine line <span>{rest.length} {rest.length === 1 ? 'move' : 'moves'}</span></summary>
+      {@render engineMoves()}
+    </details>
   {/if}
 {/snippet}
 
 {#snippet hint()}
-  <p class="hint">{result ? 'Step back to try a different move.' : 'Move a piece to try a different continuation.'} Back to game takes you to the position you left.</p>
+  <p class="hint">{result ? 'Step back to try a different move.' : 'Move a piece to try a different continuation.'}</p>
 {/snippet}
 
 <section aria-label="Compare your line with the game" class="branch" class:compact class:reading-note={noteOpen}>
@@ -118,8 +125,8 @@
     <div class="comment">
       {#if last}<h3>{title}</h3>{/if}
       <p>{caption}</p>
-      {@render continuation()}
-      {@render hint()}
+      {#if question}<p>{question}</p>{:else}{@render hint()}{/if}
+      {#if next}{@render continuation()}{/if}
     </div>
   {/if}
 
@@ -202,7 +209,10 @@
     /* A long Coach reply can take half the panel. Keep the way out above it. */
     .actions { position: sticky; bottom: 0; background: var(--bg); padding-block: 0.4rem; }
     .comment { padding-block: 0.8rem; }
-    .saved { margin-block: 1.2rem; }
+    .saved { margin-block: 1rem 0; border-color: var(--line); }
+    summary { cursor: pointer; font-size: 0.925rem; line-height: var(--tap); font-weight: 650; }
+    summary span { float: right; color: var(--muted); font-size: 0.875rem; font-weight: 500; }
+    .saved p { padding-top: 0; }
   }
   @media (max-width: 820px), (max-height: 559px) {
     .branch { --head: 1.25rem; }

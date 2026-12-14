@@ -901,15 +901,21 @@
 
 {#snippet navigation()}
   {#if review?.moments.length && (tab === 'moments' || branch && openMoment)}
+    {@const before = featured && !variation.active ? moveLabel(featured.fenBefore, featured.san) : undefined}
+    {@const turn = SIDE_NAMES[turnOf(boardFen)] + ' to play'}
     <div class="browse" role="group" aria-label="Key moment navigation">
       <!-- Keep the keyboard on the arrow when it reaches the first or last moment. -->
       <button type="button" aria-label="Previous key moment" title={previousMoment ? 'Previous key moment' : 'No earlier key moment'}
         aria-disabled={!previousMoment} onclick={() => stepMoment(previousMoment)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
       {#if reading && sheet.on && !sheet.shown}
-        <button type="button" class="count toggle" aria-expanded={sheet.shown}
+        <button type="button" class="count toggle" class:position={!!before} aria-expanded={sheet.shown}
+          aria-describedby={before ? 'moment-position' : undefined}
           aria-label={momentIndex < 0 ? `Read all ${review.moments.length} moments` : `Open notes for moment ${momentIndex + 1} of ${review.moments.length}`}
           onclick={openNotes}>
           {#if momentIndex < 0}{review.moments.length} <span>{review.moments.length === 1 ? 'moment' : 'moments'}</span>
+          {:else if before}
+            <span class="at">Before <strong>{before}</strong></span>
+            <b><span>{turn}<span> · </span></span>{momentIndex + 1} / {review.moments.length}</b>
           {:else}<span>Moment</span> {momentIndex + 1} / {review.moments.length}{/if}
         </button>
       {:else}
@@ -920,6 +926,7 @@
       {/if}
       <span class="visually-hidden" aria-live="polite" aria-atomic="true">
         {#if momentIndex < 0}No key moment selected{:else}Key moment {momentIndex + 1} of {review.moments.length}{/if}
+        {#if before}. <span id="moment-position">Before {before} · {turn}</span>{/if}
       </span>
       <button type="button" aria-label="Next key moment" title={nextMoment ? 'Next key moment' : 'Last key moment'}
         aria-disabled={!nextMoment} onclick={() => stepMoment(nextMoment)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
@@ -1224,7 +1231,7 @@
                           {#if inHeading}<span class="grade" class:best-grade={g === 'Best'}>{g}</span>
                           {:else}<GradeBadge grade={g} />{/if}
                         {/if}
-                        <span class:against={inHeading}><span class="original">instead of {m.san}</span>{c ? ` · ${c.short}` : ''}<span class:visually-hidden={inHeading}>. Your own line: Back to the game returns here.</span></span>
+                        <span class:against={inHeading}><span class="original">instead of {m.san}</span>{c ? ` · ${c.short}` : ''}</span>
                       </span>
                     {/snippet}
                     <li class="moment" class:active={line.cursor === m.ply} class:expanded={isOpen} class:current data-ply={m.ply}>
@@ -1246,7 +1253,7 @@
                             {/snippet}
                             <ReviewNote caption={comparisonRows?.caption ?? m.explanation} title={label} grade={m.grade}
                               open={noteOpen} ontoggle={toggleNote} comparison={comparisonRows ? comparison : undefined}
-                              hasDetail={!!comparisonRows?.detail} turn={SIDE_NAMES[turnOf(boardFen)]}>
+                              hasDetail={!!comparisonRows?.detail}>
                               {m.explanation}
                             </ReviewNote>
                           {:else if paired && comparisonRows}
@@ -1900,6 +1907,13 @@
                   linear-gradient(var(--line), var(--line)) center right / 1px 1.2rem no-repeat;
     }
     .reading .browse .count.toggle span { font-weight: 500; }
+    .reading .browse .count.position {
+      flex-direction: column; gap: 0; padding-inline: 0.25rem; font-size: 0.875rem; line-height: 1.28;
+      background-size: 1px 1.75rem;
+    }
+    .position .at { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .position b { font-size: 0.8125rem; }
+    .position b span { color: var(--muted); }
     .reading .browse:has(.toggle) { flex: 1 1 auto; margin-inline: 0.5rem 0.25rem; }
     .reading .browse:has(.toggle) button:not(.toggle) { width: clamp(44px, 13vw, 62px); }
     .reading .frame-tools:has(.toggle) { min-width: 0; margin-left: 0; flex: 1 1 auto; }
@@ -1997,12 +2011,17 @@
     .reading .frame-head:has(.frame-tools) h1 { margin-left: 0; }
     .reading .browse .count.toggle { font-size: 0.85rem; padding-inline: 0.4rem; gap: 0.3rem; }
     .reading .browse:has(.toggle) { margin-inline: 0; }
+    .reading .browse .count.position { padding-inline: 0.15rem; font-size: 0.8rem; }
+    .position b { font-size: 0.75rem; }
   }
   @container board-tools (max-width: 17.5rem) {
     .reading .browse .count.toggle span { display: none; }
+    .reading .browse .count.position b > span { display: block; font-size: 0.75rem; }
+    .position b { font-size: inherit; }
     .reading .browse:has(.toggle) button:not(.toggle) { width: var(--tap); }
   }
   @container board-tools (max-width: 13rem) {
+    .reading .browse .count.position b > span { display: none; }
     .reading .browse .count.toggle { padding-inline: 0.2rem; font-size: 0.78rem; }
     .reading .frame-head:has(.frame-tools) h1 { font-size: 0.875rem; }
   }

@@ -704,6 +704,7 @@
   // actual reply. Neither the next game move nor an Engine continuation may leak into it.
   const reading = $derived(Boolean(review) && !analysis && !practising);
   const featured = $derived(reading && tab === 'moments' && openMoment ? openMoment : undefined);
+  const listing = $derived(reading && sheet.on && tab === 'moments' && !openMoment && !variation.active);
   const branch = $derived(reading && !sheet.shown && variation.active && (tab === 'moves' || Boolean(featured)));
   const sideways = new MediaQuery('(min-width: 540px) and (max-height: 559px)');
   const shortPhone = new MediaQuery('(min-width: 340px) and (max-width: 539px) and (min-height: 510px) and (max-height: 604px)');
@@ -956,7 +957,7 @@
   </section>
 {:else}
 
-<section class="screen board-screen review" class:analysis class:reading class:compact class:sideways={sideways.current} class:reading-note={compact && noteOpen} class:reviewed={review} class:sheet-full={sheet.shown}>
+<section class="screen board-screen review" class:analysis class:reading class:listing class:compact class:sideways={sideways.current} class:reading-note={compact && noteOpen} class:reviewed={review} class:sheet-full={sheet.shown}>
   <div class="question-header">
     <strong>{askedMove ? `Ask about ${moveLabel(askedMove.fenBefore, askedMove.san)}` : 'Ask the Coach'}</strong>
     <button type="button" aria-label="Close question" onclick={endQuestion}>
@@ -1335,7 +1336,7 @@
                     </li>
                   {/each}
                 </ol>
-                <p class="muted small explore-hint">Move a piece on the board to try your own idea. Back to the game returns here.</p>
+                <p class="muted small explore-hint">{listing ? 'Try a move.' : 'Move a piece on the board to try your own idea.'} Back to the game returns here.</p>
                 {#if analysis}
                   {#if tab === 'moments' && !openMoment}
                     {@render savedLines()}
@@ -1557,8 +1558,14 @@
   @container board-tools (max-width: 16rem) {
     h1 button { gap: 0; letter-spacing: inherit; }
   }
+  /* At the end of a saved Review, leave room for both rows of practice
+     actions between the sticky tabs and Ask, even with the sheet down. */
+  .review.listing { --phone-reserve: 20.75rem; }
+  .listing .rows { padding-bottom: 0.5rem; }
+  .listing .explore-hint { margin-block: 0.4rem; }
+  .listing .explore-hint + .practice { margin-top: 0; }
   @media (max-width: 355px) {
-    .review { --phone-reserve: 21.25rem; }
+    .review, .review.listing { --phone-reserve: 21.25rem; }
   }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }

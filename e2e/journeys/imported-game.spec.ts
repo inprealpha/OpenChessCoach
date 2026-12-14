@@ -1082,6 +1082,29 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
   await expect(show).toBeInViewport();
 });
 
+test('saved Review practice fits between the tabs and Ask on a phone', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await expect(paired.getByRole('region', { name: 'Key moments' })).toBeVisible({ timeout: 90_000 });
+
+  const practice = paired.getByRole('group', { name: 'Review practice' });
+  for (const [width, height] of [[390, 844], [393, 659], [375, 548]] as const) {
+    await paired.setViewportSize({ width, height });
+    await paired.reload();
+    await expect(practice.getByRole('button')).toHaveCount(3);
+    await paired.evaluate(() => document.fonts.ready);
+    // On shorter screens scroll just the list, leaving the board and tabs in place.
+    if (height < 844) await paired.locator('.panel-body').evaluate((body) => body.scrollTop = body.scrollHeight);
+    await expect.poll(() => practice.evaluate((group) =>
+      [...group.querySelectorAll('button')].every((button) => {
+        const r = button.getBoundingClientRect();
+        return [r.top + 1, r.bottom - 1].every((y) => button.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+      })), { message: `all three actions are fully tappable at ${width}×${height}` }).toBe(true);
+    await expect(paired.getByRole('group', { name: 'Review board' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('on a phone, an opened key moment and the current move show clear of the tabs', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 390, height: 844 });
   await paired.goto(`${app.url}/#/review/1`);

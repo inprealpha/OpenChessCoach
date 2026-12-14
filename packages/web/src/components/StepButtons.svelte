@@ -28,6 +28,8 @@
     if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const target = e.target instanceof HTMLElement ? e.target : null;
     if (target && (target.isContentEditable || target.closest('input, textarea, select, [popover]'))) return;
+    // Allow native scrolling within a focused explanation.
+    if (target?.closest('[data-scroll-keys]') && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     if (document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], [role="menu"]')) return;
     e.preventDefault();
     step();

@@ -57,6 +57,7 @@
   <h2>Your line <span>{result ? 'Game over' : side + ' to move'}</span></h2>
 
   {#if !noteOpen}
+    <p class="short-title">{title}</p>
     <div class="tracks">
       <div class="labels">
         <strong>Game</strong>
@@ -114,7 +115,7 @@
   {/if}
 
   <div class="actions">
-    <button type="button" class="secondary" aria-label="Back to the game" onclick={onback}>Back to game</button>
+    <button type="button" class="secondary" aria-label="Back to the game" aria-keyshortcuts="Escape" onclick={onback}>Back to game</button>
     {#if next}
       <button type="button" onclick={() => onplay(next.uci)}><span>Play {turnOf(fen) === 'black' ? '…' : ''}{next.san}</span><StudyIcon name="arrow" /></button>
     {:else if moves[cursor]}
@@ -185,7 +186,19 @@
     h3, .hint, .saved { display: none; }
     .comment { font-size: 1rem; padding-block: 0.35rem; }
   }
+  .short-title { display: none; }
+  @container notes (max-height: 14.75rem) {
+    .compact .tracks { display: none; }
+    .short-title { display: block; font-size: 1.2rem; font-weight: 700; }
+  }
   .compact h2 { padding-block: 0.25rem; margin-bottom: 0.25rem; }
+  @container notes (max-height: 18.5rem) {
+    .compact:not(.reading-note) { min-height: 100cqh; }
+  }
+  @container notes (min-height: 15.5rem) {
+    .compact:not(.reading-note) h2 { padding-block: 0.4rem; margin-bottom: 0.5rem; }
+    .compact:not(.reading-note) .actions { padding-top: 0.25rem; }
+  }
   .reading-note { display: flex; flex-direction: column; height: 100cqh; padding-bottom: 0.35rem; margin-bottom: 0; }
   .reading-note h2 { margin-bottom: 0; flex: none; }
   .reading-note .saved { display: block; margin-block: 0.8rem 0; border-color: var(--line); border-bottom: 0; }

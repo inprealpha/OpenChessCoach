@@ -68,6 +68,10 @@ call.
   steps to the resulting position. The board starts before the selected move. The comparison
   shows the same side's chances after each choice. The graph follows the position on the board
   and remains in White's perspective when the Player flips the board.
+- The table `Moves around this moment` and the long move list each take one Tab stop.
+  In the table, arrow keys choose a cell and Enter takes the board to it. In the move list,
+  Left and Right step through the game. On a phone pull the panel up, then drop it. The
+  current row and the board must still agree, including on returning to the initial position.
 - The panel has three tabs, `Moments` (the key moments, the default), `Moves` (the move
   list; on a phone the graph too) and `Overview` (when the Review has one). Until the Player opens
   it on a first visit to a Review, the tab is `Overview, not read yet`, with a dot; on later visits
@@ -87,7 +91,13 @@ call.
   to **…exf3** closes the description. There is no additional Coach call.
 - In a phone's selected moment, the moment count opens the full notes. **Ask why** focuses
   the field without sending a question. The small board and comparison stay above a short
-  software keyboard. Tapping the board strip returns to the full board.
+  software keyboard. Turn the phone sideways and back. The same field must keep focus
+  and an unsent draft. Tapping the board strip returns to the full board.
+- At 667×375, inspect the comparison, the original position, **Try axb4** and the docked
+  question field. At 568×320, the comparison stays while the surrounding moves fall away.
+  Open the description and scroll it to the end. No move should be played. Escape closes it.
+  Use Enter on **Try axb4**. Focus follows the branch to **Back to the game**. Escape
+  restores the board and puts the keyboard on a3.
 - In game 1 open **11. Bxf7+**. The score contains 10. a3 dxe4, 11. Bxf7+ Rxf7 and 12. Bg5
   Qd5. Choose **Try axb4** (accessible name **Try axb4 48%**). Under **Your line**, Game
   and Yours split after 10… dxe4. Choose **Play …exf3** followed by **Play Qxf3**. Each

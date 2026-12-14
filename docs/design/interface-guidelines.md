@@ -246,6 +246,7 @@ Working sketches in Doop
 [Phone, variation](https://doop.design/i/B6_R_PlbAU.png?scale=2) ·
 [Read the reply](https://doop.design/i/MEW0exMWR3.png?scale=2) ·
 [Keyboard open](https://doop.design/i/z56Men8VOJ.png?scale=2) ·
+[Phone turned sideways](https://doop.design/i/Tn51BA2d8q.png?scale=2) ·
 [Desktop, selected moment](https://doop.design/i/jn0h2bjQWk.png?scale=2) ·
 [Desktop, variation](https://doop.design/i/5QSGWjrx_F.png?scale=2)
 
@@ -260,6 +261,9 @@ Working sketches in Doop
   and Black moves by turn number. Select a score cell to inspect the resulting position. Give
   the same side’s winning chances after each candidate in **Played** and **Best**. The desktop
   graph tracks the position on the board from White’s perspective. On phones it lives in Moves.
+- Give the short table one Tab stop. The arrow keys move between its cells and Enter
+  chooses one. The complete move list also has one Tab stop, with Left and Right stepping
+  through the positions. Escape closes a description or leaves a variation.
 - **Try** or a different move on the board leads to **Your line**. The two rows now compare
   **Game** and **Yours**, aligned by half-move. Show a saved Engine reply only when the selected
   path matches the stored line and the reply is still legal. Keep the score and reply out of
@@ -267,7 +271,9 @@ Working sketches in Doop
 - Keep the board and the choices together at browser sizes. A swipe up or a tap on the moment
   number opens the notes. **Ask why** focuses the question without sending it. Keep the field
   above the software keyboard, with the comparison beside the board where space permits.
-  Return from the notes by tapping the board strip or the panel control.
+  Return from the notes by tapping the board strip or the panel control. Turning a phone
+  sideways puts the question field beside the board. Keep **Try** visible above it. On the
+  shortest screens, keep the two choices when the surrounding moves no longer fit.
 
 ### Lesson
 

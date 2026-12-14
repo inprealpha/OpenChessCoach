@@ -31,7 +31,7 @@
 </div>
 {#if open}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard users need to scroll long explanations) -->
-  <div class="explanation" role="region" aria-label={'Explanation for ' + title} tabindex="0">
+  <div class="explanation" role="region" aria-label={'Explanation for ' + title} tabindex="0" data-scroll-keys>
     {@render children()}
   </div>
 {/if}
@@ -49,6 +49,9 @@
     margin-top: calc(1.75rem - var(--tap)); padding: calc(var(--tap) - 1.75rem) 0.2rem 0;
   }
   .belowComparison:not(.open)::before { content: ''; position: absolute; inset: 0; }
+  @container notes (min-height: 15.5rem) {
+    .belowComparison:not(.open) { margin-top: -0.2rem; padding-top: 0.2rem; }
+  }
   .short { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .arrow { transform: rotate(90deg); }
   .open .arrow { transform: rotate(-90deg); color: var(--muted); }

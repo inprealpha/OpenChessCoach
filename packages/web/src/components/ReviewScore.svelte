@@ -6,14 +6,32 @@
   let { moves, ply, ongoto }: {
     moves: readonly PlayedMove[];
     ply: number;
-    ongoto: (ply: number) => void;
+    ongoto: (ply: number, keyboard: boolean) => void;
   } = $props();
+  const id = $props.id();
   const sides: Side[] = ['white', 'black'];
   let width = $state(0);
   const turns = $derived(scoreTurns(moves, ply, width >= 490 ? 5 : 3));
+  let focus = $state<number>();
+  const selected = $derived(focus && turns.some((turn) => turn.white === focus || turn.black === focus) ? focus : ply);
+
+  // One Tab stop. The arrows move through the table, leaving the board
+  // on the moment until the Player chooses a cell.
+  function chooseKey(event: KeyboardEvent, cursor: number, side: Side): void {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    const offset: Record<string, number> = {
+      ArrowLeft: -2, ArrowRight: 2, ArrowUp: side === 'black' ? -1 : 0, ArrowDown: side === 'white' ? 1 : 0,
+    };
+    const step = offset[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const table = (event.currentTarget as HTMLElement).closest('table');
+    table?.querySelector<HTMLButtonElement>(`button[data-cursor="${cursor + step}"]`)?.focus();
+  }
 </script>
 
-<table aria-label="Game score" bind:clientWidth={width}>
+<span id={id} hidden>Choose a move with the arrow keys, then press Enter to see the position.</span>
+<table aria-label="Moves around this moment" aria-describedby={id} bind:clientWidth={width}>
   <thead>
     <tr>
       <td></td>
@@ -29,9 +47,11 @@
           {@const move = cursor ? moves[cursor - 1] : null}
           <td>
             {#if cursor && move}
-              <button type="button" aria-current={cursor === ply ? 'step' : undefined}
+              <button type="button" data-cursor={cursor} tabindex={cursor === selected ? 0 : -1}
+                onfocus={() => (focus = cursor)} onkeydown={(event) => chooseKey(event, cursor, side)}
+                aria-current={cursor === ply ? 'step' : undefined}
                 aria-label={`See position after ${moveLabel(move.fenBefore, move.san)}`}
-                onclick={() => ongoto(cursor)}>{move.san}</button>
+                onclick={(event) => ongoto(cursor, event.detail === 0)}>{move.san}</button>
             {/if}
           </td>
         {/each}
@@ -59,7 +79,7 @@
   td button[aria-current] {
     background: var(--branch); color: var(--branch-text); outline-color: var(--branch-text); font-weight: 750;
   }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 559px) {
     thead th { height: 1.2rem; }
     thead td { width: 20%; }
   }

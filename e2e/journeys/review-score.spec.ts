@@ -11,7 +11,7 @@ test.describe('Review on an upright phone', () => {
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     await page.goto(`${app.url}/#/review/1`);
     await button('Start the Review').tap();
-    const score = page.getByRole('table', { name: 'Game score' });
+    const score = page.getByRole('table', { name: 'Moves around this moment' });
     await expect(score).toBeInViewport({ ratio: 1, timeout: 90_000 });
     await expect(score.getByRole('row').nth(1)).toHaveText('Whitea3Bxf7+Bg5');
     await expect(score.getByRole('row').nth(2)).toHaveText('Blackdxe4Rxf7Qd5');
@@ -103,6 +103,38 @@ test.describe('Review on an upright phone', () => {
     expect(await app.rows('coach_calls')).toEqual(calls);
   });
 
+  test('the move, notes and next action stay beside the board on a sideways phone', async ({ paired: page, app }) => {
+    const button = (name: RegExp) => page.getByRole('button', { name });
+    await page.goto(`${app.url}/#/review/1`);
+    await button(/^Start the Review$/).tap();
+    const tryMove = button(/^Try axb4/);
+    await expect(tryMove).toBeVisible({ timeout: 90_000 });
+    const start = await fenOf(page);
+    for (const [width, height] of [[844, 390], [812, 375], [667, 375], [568, 320]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(board(page)).toBeInViewport({ ratio: 1 });
+      await expect(tryMove).toBeInViewport({ ratio: 1 });
+      await expect(button(/^Ask the Coach why$/)).toBeInViewport({ ratio: 1 });
+      await expect(button(/^Ask why$/)).toHaveCount(0);
+      if (height > 320) await expect(page.getByRole('table', { name: 'Moves around this moment' })).toBeInViewport({ ratio: 1 });
+      await tryMove.tap();
+      await expect(board(page)).toHaveAttribute('data-fen', playUci(start, 'a3b4')!.fenAfter);
+      await expect(button(/^Play …exf3$/)).toBeInViewport({ ratio: 1 });
+      await button(/^Back to the game$/).tap();
+      await expect(board(page)).toHaveAttribute('data-fen', start);
+    }
+    const caption = button(/^Take the bishop\./);
+    await caption.tap();
+    const text = page.getByRole('region', { name: 'Explanation for 11. Bxf7+' });
+    await text.press('End');
+    await expect.poll(() => text.evaluate((p) => p.scrollTop)).toBeGreaterThan(0);
+    await expect(tryMove).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toHaveAttribute('data-fen', start);
+    await page.keyboard.press('Escape');
+    await expect(caption).toBeFocused();
+  });
+
   test('the question and board fit above the software keyboard, and closing it preserves the draft', async ({ paired: page, app }) => {
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     await page.goto(`${app.url}/#/review/1`);
@@ -116,6 +148,26 @@ test.describe('Review on an upright phone', () => {
     // visualViewport on a real phone, leaving the layout viewport unchanged.
     await page.evaluate(() => document.documentElement.style.setProperty('--visible-height', '350px'));
     await expect(button('Close question')).toBeVisible();
+    const position = await fenOf(page);
+    // Turning sideways with Safari's keyboard up must never step the game
+    // or replace the focused field. The keyboard is shallower on its side.
+    const visibleHeight = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--visible-height'));
+    await page.setViewportSize({ width: 844, height: 390 });
+    // Let the real resize event finish before emulating the keyboard height.
+    await expect.poll(visibleHeight).toBe('390px');
+    await page.evaluate(() => document.documentElement.style.setProperty('--visible-height', '182px'));
+    for (const key of ['Home', 'ArrowRight', 'ArrowLeft', 'End']) await ask.press(key);
+    await expect(board(page)).toHaveAttribute('data-fen', position);
+    await expect(ask).toBeFocused();
+    for (const control of [board(page), ask, button('Ask the Coach why')]) {
+      const box = (await control.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(182);
+    }
+    await page.setViewportSize({ width: 393, height: 659 });
+    await expect.poll(visibleHeight).toBe('659px');
+    await page.evaluate(() => document.documentElement.style.setProperty('--visible-height', '350px'));
+    await expect(ask).toBeFocused();
+    await expect(ask).toHaveValue('Could the king take instead?');
     for (const control of [board(page), ask, button('Ask the Coach why')]) {
       const box = (await control.boundingBox())!;
       expect(box.y).toBeGreaterThanOrEqual(0);
@@ -133,7 +185,7 @@ test('a move on the board can leave the saved line without changing the game', a
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${app.url}/#/review/1`);
   await page.getByRole('button', { name: 'Start the Review' }).click();
-  await expect(page.getByRole('table', { name: 'Game score' })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('table', { name: 'Moves around this moment' })).toBeVisible({ timeout: 90_000 });
   const start = await fenOf(page, REVIEW);
   await play(page, 'a3b4');
   const reply = page.getByRole('button', { name: 'Play …exf3' });
@@ -145,4 +197,62 @@ test('a move on the board can leave the saved line without changing the game', a
   await expect(board(page)).toHaveAttribute('data-fen', start);
   await expect(square(page, 'a3')).toBeFocused();
   await expect(page.getByRole('tab', { name: 'Moments' })).toHaveAttribute('aria-selected', 'true');
+});
+
+test('the keyboard can enter and leave a line or a long move list in one step', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${app.url}/#/review/1`);
+  await page.getByRole('button', { name: 'Start the Review' }).click();
+  const score = page.getByRole('table', { name: 'Moves around this moment' });
+  await expect(score).toBeVisible({ timeout: 90_000 });
+  const start = await fenOf(page);
+  await page.getByRole('button', { name: /^Try axb4/ }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Back to the game' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(square(page, 'a3')).toBeFocused();
+  await expect(board(page)).toHaveAttribute('data-fen', start);
+  await expect(score.locator('button[tabindex="0"]')).toHaveCount(1);
+  await score.getByRole('button', { name: 'See position after 11. Bxf7+' }).press('ArrowRight');
+  await expect(score.getByRole('button', { name: 'See position after 12. Bg5' })).toBeFocused();
+  await expect(board(page)).toHaveAttribute('data-fen', start);
+  await page.keyboard.press('Enter');
+  await expect(square(page, 'g5')).toBeFocused();
+  await page.getByRole('tab', { name: 'Moves' }).click();
+  const moves = page.getByRole('list', { name: 'Moves' });
+  await expect(moves.locator('button[tabindex="0"]')).toHaveCount(1);
+  await moves.getByRole('button', { name: /^Move 12\. Bg5/ }).press('ArrowLeft');
+  await expect(moves.getByRole('button', { name: /^Move 11… Rxf7/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(moves.locator(':focus')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800);
+});
+
+test('playing the recorded move and opening notes preserves the correct position and move row', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.goto(`${app.url}/#/review/1`);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Start the Review').click();
+  await expect(button('Try axb4 48%')).toBeVisible({ timeout: 90_000 });
+  const start = await fenOf(page);
+  await play(page, 'c4f7');
+  await expect(button('Back to the game')).toHaveCount(0);
+  await expect(board(page)).toHaveAttribute('data-fen', playUci(start, 'c4f7')!.fenAfter);
+  await button('Pull the panel up').click();
+  await page.getByRole('tab', { name: 'Moves' }).click();
+  await button('Let the panel down').click();
+  const moves = page.getByRole('list', { name: 'Moves' });
+  await expect(moves.getByRole('button', { name: /^Move 11\. Bxf7\+/ })).toBeInViewport({ ratio: 0.98 });
+  await button('Previous move').click();
+  await expect(board(page)).toHaveAttribute('data-fen', start);
+  await button('Pull the panel up').click();
+  await button('Show the board full size').click();
+  await expect(moves.getByRole('button', { name: /^Move 10… dxe4/ })).toBeInViewport({ ratio: 0.98 });
+  await expect(board(page)).toHaveAttribute('data-fen', start);
+  await page.keyboard.press('Home');
+  const initial = await fenOf(page);
+  await expect(square(page, 'e2')).toHaveAccessibleName('e2, white pawn');
+  await button('Pull the panel up').click();
+  await button('Show the board full size').click();
+  await expect(board(page)).toHaveAttribute('data-fen', initial);
+  await expect(moves.getByRole('button', { name: /^Move 1\. e4/ })).toBeInViewport({ ratio: 0.98 });
 });

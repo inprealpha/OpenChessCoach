@@ -67,6 +67,14 @@ export function countGames(db: Db): number {
 const CHESSCOM_GAME = /^https?:\/\/(?:www\.)?chess\.com\/game\/((?:live|daily)\/\d+)(?:[/?#]|$)/i;
 type OpeningRow = Pick<GameRow, 'id' | 'player_side' | 'date_known' | 'moves' | 'source_id'> & { head: string };
 
+const OPENING_LIST_LIMIT = 2000;
+const OPENING_GAME_LIMIT = 150;
+
+/** Import order can't settle which answer came last when a day straddles the limit. */
+function uncertainDates(included: string | null, excluded: string | null): boolean {
+  return !included || !excluded || excluded >= included;
+}
+
 /** Only the linked account on the recorded side can supply the Player's opening choices. */
 export function openingHistory(db: Db): ResponseBody<'games.openingHistory'> {
   const account = one<{ site: string | null; username: string | null }>(
@@ -78,7 +86,7 @@ export function openingHistory(db: Db): ResponseBody<'games.openingHistory'> {
   // makes SQLite look up these ids instead of sorting every game from the site. A UCI move with
   // promotion and its space takes six characters. Read only a bounded prefix for the headers too.
   const recent = db.prepare(`
-    WITH recent AS (SELECT id, played_at FROM games ORDER BY played_at DESC, id DESC LIMIT 2000)
+    WITH recent AS (SELECT id, played_at FROM games ORDER BY played_at DESC, id DESC LIMIT ?)
     SELECT g.id, g.player_side, g.date_known, g.source_id, substr(g.moves, 1, 60) AS moves, substr(g.pgn, 1, 2048) AS head
     FROM recent r CROSS JOIN games g ON g.id = r.id
     WHERE g.kind = 'imported' AND g.source = ? AND g.start_fen = ? AND g.result IN ('1-0', '0-1', '1/2-1/2')
@@ -86,7 +94,7 @@ export function openingHistory(db: Db): ResponseBody<'games.openingHistory'> {
     ORDER BY r.played_at DESC, r.id DESC`);
   const games: OpeningGame[] = [];
   const links = new Set<string>();
-  for (const record of recent.iterate(account.site, INITIAL_FEN, account.username)) {
+  for (const record of recent.iterate(OPENING_LIST_LIMIT, account.site, INITIAL_FEN, account.username)) {
     const row = record as OpeningRow;
     const moves = row.moves.split(' ', 10);
     if (moves.length < (row.player_side === 'white' ? 3 : 4)) continue;
@@ -102,8 +110,25 @@ export function openingHistory(db: Db): ResponseBody<'games.openingHistory'> {
       if (link && links.has(link)) continue;
       if (link) links.add(link);
     }
+    // Look one eligible game ahead, after deduplication. Exactly 150 games is not a cutoff.
+    if (games.length === OPENING_GAME_LIMIT) {
+      return { linked: true, games, cutoff: { limit: 'games', uncertain: uncertainDates(games.at(-1)!.date, date) } };
+    }
     games.push({ id: row.id, playerSide: row.player_side, date, moves });
-    if (games.length === 150) break;
+  }
+
+  // The list itself can run out first, even with just a few games from this account.
+  // Skip by the games_newest index. Read just two bounded prefixes to check those dates.
+  const boundary = all<Pick<GameRow, 'date_known' | 'source' | 'played_at'> & { head: string }>(db,
+    'SELECT date_known, source, played_at, substr(pgn, 1, 2048) AS head FROM games ORDER BY played_at DESC, id DESC LIMIT 2 OFFSET ?',
+    OPENING_LIST_LIMIT - 1);
+  if (boundary.length === 2) {
+    const days = boundary.map(row => {
+      if (!row.date_known) return null;
+      if (row.source === 'lichess' || row.source === 'chesscom') return headerDate(pgnHeaders(row.head))?.slice(0, 10) ?? null;
+      return row.played_at.slice(0, 10);
+    });
+    return { linked: true, games, cutoff: { limit: 'list', uncertain: uncertainDates(days[0]!, days[1]!) } };
   }
   return { linked: true, games };
 }

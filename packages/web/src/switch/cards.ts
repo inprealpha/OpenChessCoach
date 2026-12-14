@@ -6,6 +6,8 @@ type Card = (typeof deck.cards)[number];
 export type Direction = Card['directions'][number] & {
   example?: { afterUsual?: string[]; afterHabit?: string[]; afterAdjustment?: string[] };
   otherCounters?: string[];
+  usualWhy?: string;
+  otherWhy?: Partial<Record<string, string>>;
 };
 
 function move(fen: string, uci: string): PlayedMove {
@@ -36,8 +38,10 @@ function build(card: Card, d: Direction) {
     turn: card.turn,
     question: card.question,
     cue: card.cue,
+    usualWhy: d.usualWhy,
     why: d.why,
     adjust: d.adjust,
+    otherWhy: d.otherWhy,
     pressure: d.pressure,
     prefix, usual, changed, adjustment,
     counter: afterHabit[0]!,

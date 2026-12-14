@@ -101,6 +101,12 @@ export interface OpeningGame {
   moves: string[];
 }
 
+/** Which limit left games out, and whether dates on either side overlap or are missing. */
+export interface OpeningCutoff {
+  limit: 'games' | 'list';
+  uncertain: boolean;
+}
+
 export interface KeyMoment {
   ply: number;
   san: string;
@@ -337,7 +343,7 @@ export interface RequestMap {
   'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number } };
   'games.get': { req: { gameId: number }; res: GameDetail };
   /** Up to 150 games for the current account among the first 2,000 entries in the game list. */
-  'games.openingHistory': { req: Record<string, never>; res: { linked: boolean; games: OpeningGame[] } };
+  'games.openingHistory': { req: Record<string, never>; res: { linked: boolean; games: OpeningGame[]; cutoff?: OpeningCutoff } };
   /**
    * Sets which side the Player had in an Imported Game. A Review of the other side's moves no
    * longer applies, so it is dropped, with the Move Grades it counted into the Player Profile.

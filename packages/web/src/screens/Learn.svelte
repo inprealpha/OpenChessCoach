@@ -17,6 +17,7 @@
       title: 'Lessons',
       text: `From your first moves to the end of intermediate level, in four tracks: ${tracks}. Choose moves and the Coach explains each choice.`,
     },
+    { href: '#/opening-switch', title: 'Opening switch', text: 'Would you play the same move after a different reply? Try an opening or use your own games.' },
     { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
     {
       href: '#/change-one-clue',
@@ -51,7 +52,7 @@
 </section>
 
 <style>
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 760px) { ul { grid-template-columns: 1fr; } }
   .entry { display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none; color: var(--text); height: 100%; padding: 1.1rem 1.25rem; }
   .entry:hover { border-color: var(--accent); }

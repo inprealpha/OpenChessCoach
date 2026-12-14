@@ -11,6 +11,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Feature | Reached from | Journey | File |
 | --- | --- | --- | --- |
 | Main menu and navigation | the root (`#/`) once first run is done; the header on every screen | `menu.spec.ts` | [main-menu.md](main-menu.md) |
+| Opening switch | Learn → Opening switch | `opening-switch.spec.ts`, `opening-controls.spec.ts`, `opening-games.spec.ts` | [opening-switch.md](opening-switch.md) |
 | Change one clue | Learn → Change one clue | `change-one-clue.spec.ts` | [main-menu.md](main-menu.md) |
 | Pairing (and away-from-home access) | the QR code on the desktop, `#pair=<code>` | `pairing.spec.ts` | [pairing.md](pairing.md) |
 | Play on your phone (first run's first step, the main menu's reminder) | first visit on a desktop; the menu with no phone paired | `phone.spec.ts` | [phone.md](phone.md) |

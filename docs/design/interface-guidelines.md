@@ -237,6 +237,28 @@ move's green.
 - After a decision's feedback, the board scrolls nowhere: Continue keeps the board where it was.
 - At the end, "What you learned" and the next Lesson, with the final position free to explore.
 
+### Opening switch
+
+- From **Learn**, offer a pair to try immediately. Check the desktop for matches only when
+  the Player chooses **Use my games**. For a single game, ask which side they played.
+  Keep the actual move order and reply in each game row. **Compare** asks about the move
+  from the recommendation after the reply on the board. Wait for the Player to try a
+  move before showing its consequence. **Games** checks the games again. Hide personal
+  moves if the desktop disconnects.
+- Keep one board in view, initially with the Player’s side at the bottom. The title menu
+  shows the current orientation and **Flip board**. Flipping with the button or **F**
+  keeps the position and shows the new bottom side beside the moves. Keep that view
+  until the Player flips back or leaves the pair. Coordinates stay at 11 px on phones.
+- Put the explanation below the board on a phone in portrait and beside it on a wide screen.
+  Let the text scroll independently of the board and the two rows of moves.
+- The upper row changes the opponent’s reply. The lower row tries the Player’s move, which
+  they can also play on the board. Switching replies keeps that move when legal and drops
+  the continuation. If the move becomes illegal, stop before it and explain why.
+- Show one reason the position changed. A reply arrow marks a playable move. A line ending
+  at a blocking piece shows where the path stops. Let the Player expand the reason, follow
+  an example or play either side. **Undo** takes back one move. **Reset** restores the
+  starting position. Practice works offline and needs no Ask box or Move Grades.
+
 ### Engine Game
 
 - Header line tools: Hint, Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New

@@ -52,6 +52,7 @@
     profile: 'Player Profile',
     settings: 'Settings',
     learn: 'Learn',
+    'opening-switch': 'Opening switch',
     'change-one-clue': 'Change one clue',
     lessons: 'Lessons',
     lesson: 'Lesson',
@@ -77,7 +78,7 @@
   });
 </script>
 
-<header class="top">
+<header class="top" class:opening={route.name === 'opening-switch' && (api.state === 'online' || api.state === 'offline')}>
   <a href="#/" class="brand">OpenChessCoach</a>
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
@@ -125,6 +126,14 @@
     <Settings />
   {:else if route.name === 'learn'}
     <Learn />
+  {:else if route.name === 'opening-switch'}
+    {#await import('./switch/OpeningSwitch.svelte')}
+      <p class="screen">Opening the positions…</p>
+    {:then page}
+      <page.default />
+    {:catch}
+      <p class="screen">The positions couldn’t load. <a href="#/learn">Back to Learn</a></p>
+    {/await}
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
   {:else if route.name === 'lessons'}
@@ -157,6 +166,7 @@
     border-bottom: 1px solid var(--line);
     background: var(--panel);
   }
+  .top.opening { display: none; }
   .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
   .brand { font-weight: 700; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .end { display: flex; flex-shrink: 0; align-items: center; gap: 0.35rem; }

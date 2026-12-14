@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
-import { INITIAL_FEN, moveNumberOf, playLine, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, moveNumberOf, playLine, playUci, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import type { GameDetail, OpeningGame } from '@chess-coach/shared/protocol';
 import { decisions, source, type Direction } from '../src/switch/cards.ts';
+import { pairs, choices, explain } from '../src/switch/comparison.ts';
+import examples from '../src/switch/examples.json' with { type: 'json' };
 import deck from '../src/switch/deck.json' with { type: 'json' };
 import { selectedGame, suggestions } from '../src/switch/history.ts';
 
@@ -40,6 +42,73 @@ it('replays every sourced pair from one position and each alternative from the r
     for (const move of d.otherSound) replay(fen, [move], [move.uci]);
     for (const move of d.otherCounters) replay(d.changed.habit.fenAfter, [move], [move.uci]);
   }
+});
+
+it('covers both boards of every pair and replays the exact example after each available button', () => {
+  const unavailable = [];
+  let buttons = 0;
+  for (const d of pairs) {
+    const { plans, replies } = choices(d);
+    for (const reply of replies) for (const plan of plans) {
+      const position = explain(d, reply, plan.uci);
+      if (!position) {
+        unavailable.push(plan.san);
+        continue;
+      }
+      expect(position.kind).not.toBe('free');
+      expect(position.move.uci).toBe(plan.uci);
+      expect(position.headline && position.reason).toBeTruthy();
+      const summary = position.reason.split('. ')[0]!;
+      expect(summary).toMatch(/[a-h][1-8]/);
+      expect(summary.length).toBeLessThanOrEqual(76);
+      const moves = [position.move, ...position.line];
+      replay(reply.fenAfter, moves, moves.map(m => m.uci));
+      if (position.kind === 'counter') expect(position.line.length).toBeGreaterThan(0);
+      buttons++;
+    }
+  }
+  expect(unavailable).toEqual(['exd5', 'cxd4']);
+  expect(buttons).toBe(70);
+  for (const alt of examples) {
+    const d = pairs.find(p => p.key === alt.key)!;
+    const p = explain(d, d.usual.reply, d.adjustment.uci)!;
+    expect(p.headline).toEqual(alt.title);
+    replay(p.move.fenAfter, p.line, alt.line);
+  }
+});
+
+it('explains why the same pawn capture changes the knight recapture in the Four Knights', () => {
+  const directions = decisions.filter(d => d.key === 'four-knights-fork');
+  expect(directions).toHaveLength(2);
+  for (const d of directions) {
+    for (const reply of choices(d).replies) {
+      const position = explain(d, reply, 'd2d4')!;
+      const line = playLine(position.move.fenAfter, ['e5d4', 'f3d4']);
+      expect(line.map(m => m.san)).toEqual(['exd4', 'Nxd4']);
+      const after = line.at(-1)!.fenAfter;
+      expect(playUci(after, 'c6d4')?.san).toBe('Nxd4');
+      if (reply.san === 'Bc5') {
+        expect(playUci(after, 'c5d4')?.san).toBe('Bxd4');
+        expect(position.reason).toMatch(/bishop on c5 and knight on c6 both guard d4/i);
+      } else {
+        expect(reply.san).toBe('Nf6');
+        expect(playUci(after, 'c5d4')).toBeUndefined();
+        expect(position.reason).toMatch(/only the knight on c6 guards d4/i);
+      }
+    }
+  }
+});
+
+it('explains the checked alternatives on the board where each was verified', () => {
+  let checked = 0;
+  for (const d of decisions) for (const move of d.otherSound) {
+    const position = explain(d, d.changed.reply, move.uci)!;
+    expect(position.kind).toBe(move.uci === d.changed.shared?.uci ? 'shared' : 'another');
+    expect(position.move).toEqual(move);
+    expect(position.reason.split('. ')[0]).toMatch(/[a-h][1-8]/);
+    checked++;
+  }
+  expect(checked).toBe(30);
 });
 
 function game(id: number, line: string, playerSide: Side = 'white'): OpeningGame {

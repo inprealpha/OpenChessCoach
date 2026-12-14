@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { parsePgnGames, parseSinglePgn } from '@chess-coach/shared/pgn';
 import { transaction } from '../src/db.ts';
-import { importSiteGame, openingHistory } from '../src/games.ts';
+import { deleteGame, importSiteGame, openingHistory } from '../src/games.ts';
 import { updateProfile } from '../src/profile.ts';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { client, instance, rows } from './helpers.ts';
@@ -132,9 +132,37 @@ it('bounds both the reply and the game-list window when another account has a la
     });
   };
   add(lichess.username, 151);
-  const { games } = openingHistory(db);
+  const { games, cutoff } = openingHistory(db);
   expect(games).toHaveLength(150);
   expect(games.at(-1)?.id).toBe(2);
+  expect(cutoff).toEqual({ limit: 'games', uncertain: true });
   add('Other', 1999);
   expect(openingHistory(db).games.map((g) => g.id)).toEqual([151]);
+  expect(openingHistory(db).cutoff).toEqual({ limit: 'list', uncertain: true });
+});
+
+it('only flags a cut when an extra game exists and distinguishes earlier days from a split day', async () => {
+  const app = await instance({ seed: 'empty' });
+  const db = app.app.db;
+  updateProfile(db, { rating: { ...lichess, rating: 1400 } });
+  function add(name: string, day: string, count: number, prefix: string) {
+    const pgn = `[White "${name}"]\n[Black "Two"]\n[UTCDate "2026.10.${day}"]\n\n1. e4 e5 2. Nf3 Nc6 1-0`;
+    const game = parseSinglePgn(pgn);
+    transaction(db, () => {
+      for (let i = 0; i < count; i++) importSiteGame(db, app.clock, 'lichess', prefix + i, game, name, pgn);
+    });
+  }
+  add(lichess.username, '30', 1, 'older');
+  add(lichess.username, '31', 150, 'new');
+  expect(openingHistory(db).cutoff).toEqual({ limit: 'games', uncertain: false });
+  deleteGame(db, 1);
+  expect(openingHistory(db).cutoff).toBeUndefined();
+  add(lichess.username, '31', 1, 'same');
+  expect(openingHistory(db).cutoff).toEqual({ limit: 'games', uncertain: true });
+  add('Other', '31', 1850, 'other');
+  expect(openingHistory(db).cutoff).toEqual({ limit: 'list', uncertain: true });
+  deleteGame(db, 2);
+  expect(openingHistory(db).cutoff).toBeUndefined();
+  add('Other', '30', 1, 'oldest');
+  expect(openingHistory(db).cutoff).toEqual({ limit: 'list', uncertain: false });
 });

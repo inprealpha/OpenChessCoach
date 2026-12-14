@@ -130,18 +130,16 @@
         <p>{feedback.attempt ? feedback.attempt + ' ' : ''}{feedback.reason}</p>
         <div class="tr-replay" role="group" aria-label="Show on the board">
           <button aria-pressed={step === prompt.last} onclick={() => show(prompt.last)}>
-            Start <small class="tr-wide">{step === prompt.last ? 'On the board' : 'Question'}</small>
+            <span class="tr-wide">Start</span><small class="tr-wide">{step === prompt.last ? 'On the board' : 'Question'}</small>
+            <span class="tr-narrow">{prompt.last.san}</span><small class="tr-narrow">Start</small>
           </button>
           {#each feedback.steps as item (item.move.fenAfter)}
             <button aria-pressed={step.uci === item.move.uci && step.fenBefore === item.move.fenBefore}
               onclick={() => show(item.move)}>
-              {item.move.san}<small class="tr-wide">{item.caption}</small>
+              {item.move.san}<small class="tr-wide">{item.caption}</small><small class="tr-narrow">{item.short}</small>
             </button>
           {/each}
         </div>
-        {#if prompt.played.length}
-          <p class="tr-narrow">In the game, {prompt.played.map(m => m.san).join(' ')} followed.</p>
-        {/if}
         <p>Pick a move to see it. Then play either side.</p>
         {#if unsaved}<p role="status">Practising without saving on this browser.</p>
         {:else if kept}<p>You saved this question. Only practice boards go in your record.</p>{/if}

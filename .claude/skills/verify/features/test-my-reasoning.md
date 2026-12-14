@@ -14,7 +14,9 @@ Open the seeded Italian Game in **Review** or open **Learn → Test my reasoning
    Return to **Start**. Both f8 and f7 should be marked. Try a move in the
    position, use **Back to answer** and check the same board comes back.
 3. Try g8 to h8 under that first claim. Kh8 is legal but leaves the bishop
-   alone. Use **Change question → The king had to take.** Kh8 now works, since
+   alone. On a phone, tap **Kh8 Yours**, **Rxf7 Game** and **Bxf7+ Start**
+   to compare your move with the game and restore the original position.
+   Use **Change question → The king had to take.** Kh8 now works, since
    it answers the check without taking the bishop. Under **The king had to
    move.** Kh8 moves the king and Rxf7 keeps it on g8.
 4. Choose **I could take back at once.** Check that Rxf7 has been played and
@@ -76,7 +78,9 @@ Check the 1280 × 800 desktop and 390 × 844 phone. Also use 393 × 659 and
 320 × 568 in WebKit. Try a long typed question, long answer and an offer.
 The Ask box stays reachable. Tap, use the keyboard and flip with **F**.
 Scroll the explanation and check the whole board remains visible. Disconnect
-after opening Learn. Finish the activity and read the local record offline.
+after opening Learn and letting the app cache its assets. Finish the activity
+and read the local record offline. Open a new tab while the desktop is still
+unreachable. Check that the saved question and all pieces load there too.
 
 `npx vitest run packages/web/test/reasoning packages/backend/test/practice-`
 checks every position, legal reply, side to move and first answer. The 24

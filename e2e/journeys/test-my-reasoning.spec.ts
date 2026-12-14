@@ -3,7 +3,7 @@ import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { playLine } from '@chess-coach/shared/chess';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
-import { board, coachIdle, expect, fenOf, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, connection, expect, fenOf, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { card, idsFor } from '../../packages/web/src/reasoning/positions.ts';
 import { readRecord, today } from '../../packages/web/src/reasoning/practice.ts';
 
@@ -364,6 +364,17 @@ test('an unreadable record is never shown or replaced without confirmation', asy
   expect(await storedOnDevice(page, key)).toEqual({ revision: expect.any(String) });
 });
 
+async function checkPieces(page: Page) {
+  const artwork = board(page).locator('.piece image').first();
+  const loaded = await artwork.evaluate(async el => {
+    const image = new Image();
+    image.src = el.getAttribute('href')!;
+    await image.decode();
+    return image.naturalWidth;
+  });
+  expect(loaded).toBeGreaterThan(0);
+}
+
 test.describe('phone with visible browser controls', () => {
   test.use({ hasTouch: true, viewport: { width: 393, height: 659 } });
 
@@ -371,56 +382,64 @@ test.describe('phone with visible browser controls', () => {
     await page.goto(app.url + '/#/learn');
     const entry = page.getByRole('link', { name: /^Test my reasoning/ });
     await expect(entry).toBeVisible();
-    await page.context().setOffline(true);
-    try {
-      await entry.tap();
-      await button(page, other).tap();
-      const c = await currentBoard(page);
-      const sizes = [[393, 659], [390, 844], [320, 568], [375, 548], [568, 320], [844, 390]] as const;
-      for (const [width, height] of sizes) {
-        await page.setViewportSize({ width, height });
-        await expect(board(page)).toBeInViewport({ ratio: 1 });
-        // WebKit rounds the intersection of a fractional-width grid column
-        // to device pixels. Measure the full text box within the note.
-        const heading = page.getByRole('heading', { name: c.text });
-        await expect(heading).toBeInViewport();
-        expect(await heading.evaluate(el => {
-          const box = el.getBoundingClientRect();
-          const panel = el.parentElement!.getBoundingClientRect();
-          return box.top >= panel.top && box.bottom <= panel.bottom && box.left >= panel.left && box.right <= panel.right;
-        })).toBe(true);
-        if (height > 500) await expect(page.getByText(/“Show me” counts as help/)).toBeInViewport({ ratio: 1 });
-        await expect(button(page, 'No such move')).toBeInViewport({ ratio: 1 });
-        await expect(button(page, 'Show me')).toBeInViewport({ ratio: 1 });
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      }
-      await page.setViewportSize({ width: 320, height: 568 });
-      await square(page, 'e5').tap();
-      await expect(board(page).locator('.dest, .highlight')).toHaveCount(0);
-      await square(page, 'f7').tap();
-      await expect(page.getByText(c.why, { exact: false })).toBeVisible();
-      for (const [width, height] of sizes) {
-        await page.setViewportSize({ width, height });
-        const note = page.locator('.tr-note');
-        await note.evaluate(node => node.scrollTo(0, node.scrollHeight));
-        await expect(board(page)).toBeInViewport({ ratio: 1 });
-        await expect(button(page, 'Another board')).toBeInViewport({ ratio: 1 });
-        await expect(button(page, 'For another day')).toBeInViewport({ ratio: 1 });
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      }
-      await page.setViewportSize({ width: 393, height: 659 });
-      await button(page, 'Another board').tap();
-      const next = await currentBoard(page);
-      expect(next.id).not.toBe(c.id);
-      await button(page, 'No such move').tap();
-      await keep(page);
-      expect((await record(page))?.visits.map(v => v.id)).toEqual([c.id, next.id]);
-      await page.getByRole('link', { name: 'Learn', exact: true }).tap();
-      await expect(entry).toContainText('Open the question you saved here');
-    } finally {
-      await page.context().setOffline(false);
-    }
+    // Disconnect the desktop after the app has cached its shell. WebKit’s
+    // emulated offline mode can block a service worker’s own cached images.
+    await page.waitForFunction(() => navigator.serviceWorker?.controller != null);
     expect(await app.rows('coach_calls')).toEqual([]);
+    await app.stop({ keepData: true });
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    await entry.tap();
+    await button(page, other).tap();
+    const c = await currentBoard(page);
+    await checkPieces(page);
+    const sizes = [[393, 659], [390, 844], [320, 568], [375, 548], [568, 320], [844, 390]] as const;
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await expect(board(page)).toBeInViewport({ ratio: 1 });
+      // WebKit rounds the intersection of a fractional-width grid column
+      // to device pixels. Measure the full text box within the note.
+      const heading = page.getByRole('heading', { name: c.text });
+      await expect(heading).toBeInViewport();
+      expect(await heading.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const panel = el.parentElement!.getBoundingClientRect();
+        return box.top >= panel.top && box.bottom <= panel.bottom && box.left >= panel.left && box.right <= panel.right;
+      })).toBe(true);
+      if (height > 500) await expect(page.getByText(/“Show me” counts as help/)).toBeInViewport({ ratio: 1 });
+      await expect(button(page, 'No such move')).toBeInViewport({ ratio: 1 });
+      await expect(button(page, 'Show me')).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
+    await square(page, 'e5').tap();
+    await expect(board(page).locator('.dest, .highlight')).toHaveCount(0);
+    await square(page, 'f7').tap();
+    await expect(page.getByText(c.why, { exact: false })).toBeVisible();
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const note = page.locator('.tr-note');
+      await note.evaluate(node => node.scrollTo(0, node.scrollHeight));
+      await expect(board(page)).toBeInViewport({ ratio: 1 });
+      await expect(button(page, 'Another board')).toBeInViewport({ ratio: 1 });
+      await expect(button(page, 'For another day')).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await page.setViewportSize({ width: 393, height: 659 });
+    await button(page, 'Another board').tap();
+    const next = await currentBoard(page);
+    expect(next.id).not.toBe(c.id);
+    await button(page, 'No such move').tap();
+    await keep(page);
+    expect((await record(page))?.visits.map(v => v.id)).toEqual([c.id, next.id]);
+    await page.getByRole('link', { name: 'Learn', exact: true }).tap();
+    await expect(entry).toContainText('Open the question you saved here');
+    const reopened = await page.context().newPage();
+    await reopened.goto(app.url + path);
+    await button(reopened, 'Practise now').tap();
+    await expect(button(reopened, 'Show me')).toBeVisible();
+    await expect(board(reopened)).toBeInViewport({ ratio: 1 });
+    await checkPieces(reopened);
+    await reopened.close();
   });
 
   test('an offered question keeps the board visible, returns to the same moment and allows skipping', async ({ paired: page, app }) => {
@@ -443,9 +462,19 @@ test.describe('phone with visible browser controls', () => {
     await expect(button(page, /Only the king could take/)).toBeInViewport({ ratio: 1 });
     await expect(button(page, questions[3]!)).toBeInViewport({ ratio: 1 });
     await button(page, questions[0]!).tap();
-    await square(page, 'f8').tap();
-    await square(page, 'f7').tap();
-    await expect(page.getByText('You showed the move')).toBeVisible();
+    await square(page, 'g8').tap();
+    await square(page, 'h8').tap();
+    await expect(page.getByText('You tried Kh8')).toBeVisible();
+    const moves = page.getByRole('group', { name: 'Show on the board' });
+    await expect(moves.getByRole('button')).toHaveCount(4);
+    await expect(button(page, 'Bxf7+ Start')).toHaveAttribute('aria-pressed', 'true');
+    await button(page, 'Kh8 Yours').tap();
+    await expect(square(page, 'h8')).toHaveAccessibleName(/Black king/i);
+    await button(page, 'Rxf7 Game').tap();
+    await expect(board(page)).toHaveAttribute('data-fen', line[21]!.fenAfter);
+    await expect(button(page, 'Bg5 Game')).toBeVisible();
+    await button(page, 'Bxf7+ Start').tap();
+    await expect(board(page)).toHaveAttribute('data-fen', line[20]!.fenAfter);
     await expect(board(page)).toBeInViewport({ ratio: 1 });
     await button(page, 'Review').tap();
     await expect(board(page)).toHaveAttribute('data-fen', fen);

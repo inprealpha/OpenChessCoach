@@ -185,6 +185,7 @@ describe('Test my reasoning in the saved Review', () => {
     expect(alternative.reason).toContain('Kh8 gives another way out of check');
     expect(alternative.steps.map(s => s.move.san)).toEqual(['Kh8', 'Rxf7', 'Bg5']);
     expect(alternative.steps.map(s => s.caption)).toEqual(['Your move', 'In the game', 'In the game']);
+    expect(alternative.steps.map(s => s.short)).toEqual(['Yours', 'Game', 'Game']);
   });
 
   it('counts en passant on the captured square and accepts all four promotions', () => {

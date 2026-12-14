@@ -5,9 +5,12 @@ export function squares(move: PlayedMove) {
   return { from: move.uci.slice(0, 2), to: move.uci.slice(2, 4) };
 }
 
+const shortCaption = { 'Your move': 'Yours', 'One way': 'Example', 'In the game': 'Game' };
+
 interface Step {
   move: PlayedMove;
-  caption: string;
+  caption: keyof typeof shortCaption;
+  short: string;
 }
 
 /** Include legal alternatives even when the game didn't use them. A guessed
@@ -17,9 +20,9 @@ export function explain(prompt: Prompt, answer: string) {
   const example = result?.correct && result.move ? result.move : prompt.witnesses[0];
   const player = result?.move;
   const steps: Step[] = [];
-  function add(move: PlayedMove, caption: string) {
+  function add(move: PlayedMove, caption: Step['caption']) {
     if (steps.some(s => s.move.fenBefore === move.fenBefore && s.move.uci === move.uci)) return;
-    steps.push({ move, caption });
+    steps.push({ move, caption, short: shortCaption[caption] });
   }
   if (player && player.uci !== prompt.played[0]?.uci) add(player, 'Your move');
   for (const move of prompt.witnesses.slice(0, 2)) {

@@ -130,7 +130,8 @@
 .tr-caption strong { color: var(--played-ink); }
 .tr-caption button { flex: none; color: var(--muted); font-weight: 560; }
 .tr-replay { display: flex; gap: 4px; flex-wrap: wrap; border-block: var(--rule); }
-.tr-replay button { flex: 1; padding: 0 4px; }
+.tr-replay button { flex: 1; flex-direction: column; gap: 1px; line-height: 1.12; padding: 0 4px; }
+.tr-replay small.tr-narrow { font-size: 12px; line-height: 1.1; }
 .tr-replay [aria-pressed=true] { color: var(--accent); box-shadow: inset 0 -2px currentColor; }
 .tr-wide, .tr-help { display: none; }
 .tr-note .tr-line { overflow-wrap: anywhere; color: var(--text); }
@@ -192,7 +193,7 @@
   .tr-wide { display: block; }
   .tr-narrow { display: none; }
   .tr-replay { display: block; border-top: var(--inkrule); }
-  .tr-replay button { width: 100%; justify-content: space-between; padding-inline: 0; }
+  .tr-replay button { flex-direction: row; width: 100%; justify-content: space-between; padding-inline: 0; }
   .tr-replay [aria-pressed=true] { box-shadow: none; }
   .tr-replay button + button { border-top: var(--rule); }
   .tr-list .tr-row, .tr-replay button { min-height: 52px; }

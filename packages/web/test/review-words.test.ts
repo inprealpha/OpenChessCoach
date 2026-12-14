@@ -120,6 +120,15 @@ it('explains how even the only legal move allows mate, without needing the next 
   expect(boardNote([{ ...m, ...escape }], 1)).toBeUndefined();
 });
 
+it('uses the verified Engine reply among multiple mates and does not call a choice forced', () => {
+  const move = playSan('2k1r2r/ppp3Rp/3b1n2/3p3q/8/3P1K2/PPPQ1PP1/RN6 w - - 6 19', 'g4')!;
+  expect(playUci(move.fenAfter, 'h5h1')?.san).toBe('Qh1#');
+  expect(boardNote([{
+    ...move, side: 'white', ply: 1, grade: 'Best', winLoss: 0, playedScore: { mate: -1 },
+    candidates: [{ uci: move.uci, san: move.san, score: { mate: -1 }, pv: [move.uci, 'h5h3'] }],
+  }], 1)).toBe('Black has checkmate with Qh3#.');
+});
+
 it('does not demand a reply to a final check in a threefold repetition', () => {
   const moves: GradedMove[] = [];
   let fen = 'r2r3k/p6q/2p5/2p5/3pQ3/1B2P3/PP4PP/6K1 w - - 0 31';

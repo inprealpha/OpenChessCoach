@@ -3,6 +3,7 @@
 // deliberately broken input, on real games graded by Stockfish (the golden fixtures).
 import { describe, expect, it } from 'vitest';
 import type { Candidate, GradedMove } from '../src/analysis.ts';
+import { legalMoves } from '../src/chess.ts';
 import { buildBrief, type Brief } from '../src/coach/brief.ts';
 import {
   answerMoves,
@@ -44,6 +45,8 @@ describe('the Engine tool’s answers', () => {
     expect(answer.candidates.length).toBe(3);
     expect(answer.candidates).toEqual(brief.candidates.slice(0, 3));
     expect(answer).toMatchObject({ after: 'the brief’s position', fen: m.fenBefore, questionsLeft: 2 });
+    // No last move to take in the root position.
+    expect(answer.legal).toEqual({ total: legalMoves(m.fenBefore).length, king: expect.any(Number) });
   });
 
   it('grade and explain a move the Engine didn’t list exactly as the brief grades a move the Player asks about', () => {
@@ -51,11 +54,42 @@ describe('the Engine tool’s answers', () => {
     const brief = buildBrief({ ask: { job: 'why', fen: m.fenBefore, recentMoves: [], candidates: m.candidates, asked: [asked] }, profile });
     const inBrief = brief.candidates.find((c) => c.asked);
     const answer = engineAnswer(placeQuestion(m.fenBefore, { move: m.san }), m.candidates, { move: asked, replies }, 0);
-    const { replies: answerReplies, ...move } = answer.move ?? { replies: [] };
+    const { replies: answerReplies, legal, ...move } = answer.move ?? { replies: [] };
     expect(inBrief).toBeDefined();
     expect({ ...move, asked: true }).toEqual(inBrief);
+    expect(legal?.total).toBe(legalMoves(m.fenAfter).length);
     // Its replies are the Engine's best replies to it, said as the brief says the replies to the move.
     expect(answerReplies.map((r) => r.uci)).toEqual(replies.slice(0, 2).map((r) => r.uci));
+  });
+
+  it('counts captures in the position asked about and separately after the optional move', () => {
+    // Kxd5 or exd6 en passant answers the check. Only the c7 pawn can take the pawn on d6.
+    const fen = 'k7/2pp4/8/4P3/4K3/8/8/8 b - - 0 1';
+    const placed = placeQuestion(fen, { line: ['d5+'], move: 'exd6' });
+    const move = { uci: 'e5d6', san: 'exd6', pv: ['e5d6', 'c7d6'], score: { cp: 0 } };
+    const answer = engineAnswer(placed, [move], { move, replies: [] }, 2);
+    expect(answer.legal).toEqual({ total: 8, king: 7, takeLast: 2, kingTakeLast: 1 });
+    expect(answer.move?.legal).toEqual({ total: 6, king: 3, takeLast: 1, kingTakeLast: 0 });
+    const after = engineAnswer(placeQuestion(fen, { line: ['d5+', 'exd6'] }), [], undefined, 1);
+    expect(after.legal).toEqual(answer.move?.legal);
+    expect(after.lastMove?.does).toBe(answer.move?.does);
+    expect(after.lastMove?.does).toContain('pawn on d5 en passant, landing on d6');
+  });
+
+  it('checks the pin on an en passant reply and counts another pawn that can legally take', () => {
+    const fen = 'k3r3/3p4/2p5/4P3/4K3/8/8/8 b - - 0 1';
+    const answer = engineAnswer(placeQuestion(fen, { line: ['d5+'] }), [], undefined, 2);
+    expect(answer.legal).toEqual({ total: 6, king: 6, takeLast: 0, kingTakeLast: 0 });
+    expect(answer.lastMove?.does).toContain("White's pawn on e5, which Black's rook on e8 pins to its own king");
+    expect(() => placeQuestion(fen, { line: ['d5+'], move: 'exd6' })).toThrow(/not a legal move after d5/);
+    const other = engineAnswer(placeQuestion(fen.replace('4P3', '2P1P3'), { line: ['d5+'] }), [], undefined, 2);
+    expect(other.legal).toEqual({ total: 7, king: 6, takeLast: 1, kingTakeLast: 0 });
+    expect(other.lastMove?.does).toBe('gives check');
+  });
+
+  it('counts all four capture promotions even though they land on one square', () => {
+    const placed = placeQuestion('7k/1P6/8/8/8/8/r7/7K b - - 0 1', { line: ['Ra8'] });
+    expect(engineAnswer(placed, [], undefined, 2).legal).toEqual({ total: 11, king: 3, takeLast: 4, kingTakeLast: 0 });
   });
 
   it('answer about the position after a line of moves, played from the brief’s position', () => {
@@ -92,6 +126,7 @@ describe('the Engine tool’s answers', () => {
     const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const placed = placeQuestion(start, { line: ['f3', 'e5', 'g4', 'Qh4#'] });
     expect(engineAnswer(placed, [], undefined, 0)).toMatchObject({ over: 'Black has given mate', candidates: [] });
+    expect(engineAnswer(placed, [], undefined, 0).legal).toBeUndefined();
     expect(() => placeQuestion(start, { line: ['f3', 'e5', 'g4', 'Qh4#'], move: 'Kf2' })).toThrow(QuestionError);
   });
 

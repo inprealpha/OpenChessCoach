@@ -425,7 +425,12 @@ const NEXT_MOVE_FACTS: readonly MoveFact['kind'][] = ['stops-guarding', 'leaves'
 export function explained(fen: string, uci: string, line: readonly string[], score?: Score, withheld: Withheld = {}): Facts {
   const out: Facts = {};
   const does = moveFacts(fen, uci, line).filter((f) => !withheld.nextMove || !NEXT_MOVE_FACTS.includes(f.kind));
-  if (does.length) out.does = does.map(describeFact).join('; ');
+  // Taking the checker is one capture, even en passant. Say it once, keeping the landing square.
+  const takesChecker = does.some((f) => f.kind === 'answers-check' && f.how === 'takes');
+  if (does.length) out.does = does.flatMap((f) => {
+    if (takesChecker && f.kind === 'answers-check') return [];
+    return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
+  }).join('; ');
   const result = score && lineOutcome(turnOf(fen), readLine(fen, [uci, ...line]), score);
   if (result && worthSaying(result, fen, score)) {
     const said = withheld.mateDetails && result.mate ? { ...result, mate: { by: result.mate.by, in: result.mate.in } } : result;

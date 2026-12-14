@@ -4,7 +4,7 @@ import {
   INITIAL_FEN, isCheck, legalMoves, outcomeOfLine, playLine, positionKey, playUci, turnOf,
 } from '@chess-coach/shared/chess';
 import { exercise, firstPosition, makeExercise, openings, trialMove, witness } from '../src/reply/positions.ts';
-import { change, challenge, compare, explain, move } from '../src/reply/story.ts';
+import { change, challenge, compare, explain, move, rescueLine, reviewSquare } from '../src/reply/story.ts';
 
 describe('The reply has a proof, including the control positions', () => {
   it('replays 72 distinct public games and all legal replies on both branches', () => {
@@ -48,6 +48,11 @@ describe('The reply has a proof, including the control positions', () => {
         } else {
           expect(answers).toContain(q.attack);
           expect(legalMoves(line.check.fenAfter)).toEqual(line.result === 'escape' ? [witness(line)] : []);
+          if (line.result === 'mate') {
+            const cue = explain(q, line, undefined, true);
+            expect(cue.title).toMatch(/\b[a-h][1-8]\b/);
+            expect(cue.title).not.toContain(other.take.san);
+          }
           expect(trialMove(line.check)).not.toMatch(/[+#]/);
           expect(move(line.check)).toEqual({ from: q.attack.slice(0, 2), to: q.attack.slice(2) });
         }
@@ -94,6 +99,53 @@ describe('The reply has a proof, including the control positions', () => {
     expect(explain(arrival, arrival.first).more).toContain('knight on f6 can’t take on g7');
     const mate = exercise('0b9f114f3634ff01');
     expect(explain(mate, mate.first).more).toContain('knight on h4 protects it');
+  });
+
+  it('connects the changed square to the actual attack without giving away the other capture', () => {
+    const opened = exercise('3177a163cc01d46f');
+    expect(explain(opened, opened.first).more).toBe('Nxe1 clears f3, so the rook on f5 can reach f1.');
+    const left = exercise('1ece67d475b74345');
+    expect(explain(left, left.first).more).toBe('Your rook left c1. It can no longer take the rook on f1.');
+    const trapped = exercise('7892e5449607d123');
+    expect(reviewSquare(trapped.first, trapped.second)).toBe('a3');
+    const guard = exercise('0b9f114f3634ff01');
+    expect(reviewSquare(guard.first, guard.second)).toBe('h4');
+    expect(explain(trapped, trapped.first, { predicted: 'no', attempt: 'mate' }, true)).toEqual({
+      title: 'The queen on a3 covers b2. The bishop on a2 covers b1.',
+      more: 'Your own pieces fill c2, d1 and d2.',
+    });
+    expect(explain(trapped, trapped.first, { predicted: 'no', attempt: 'c1b1' }, true).title).toContain('bishop on a2 covers b1');
+    const sample = exercise(firstPosition);
+    expect(explain(sample, sample.first, { predicted: 'no', attempt: 'b1b2' }, true).title).toContain('pawn is still on b2');
+  });
+
+  it('explains both defences or a move before the recapture on every control board', () => {
+    let neither = 0, both = 0;
+    for (const id of openings.keys()) {
+      const q = exercise(id);
+      const result = compare(q);
+      if (q.alternative) {
+        const rescue = rescueLine(q, q.alternative);
+        expect(result.more).toContain(rescue.more);
+        expect(rescue.more).not.toMatch(/Your king|Choose a piece|undefined/);
+        both++;
+      } else if (q.first.result !== 'mate' && q.second.result !== 'mate') {
+        for (const b of [q.first, q.second]) {
+          expect(result.more).toContain(b.take.san);
+          if (b.result === 'blocked') expect(result.more).toContain(b.blocker);
+          if (b.result === 'escape') {
+            expect(result.more).toContain(b.answer.uci.slice(0, 2));
+            expect(result.more).toContain(b.answer.san);
+          }
+        }
+        neither++;
+      }
+    }
+    expect([neither, both]).toEqual([18, 6]);
+    expect(compare(exercise('7892e5449607d123')).more).toContain('After Qa3+, the king can take the queen with Kxa3.');
+    expect(compare(exercise('fe8aa27556f5b584')).more).toContain('Black must answer the check first.');
+    expect(compare(exercise('af1f294b9098e8a5')).more).toContain('Qd1 gives no check.');
+    expect(compare(exercise('0b9f114f3634ff01')).more).toContain('queen on g3 blocks');
   });
 
   it('cannot claim that an arbitrary legal move is the mate, or that either recapture always works', () => {

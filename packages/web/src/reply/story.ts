@@ -1,4 +1,4 @@
-import { kingStepAttacker, playUci, SIDE_NAMES, otherSide, type PlayedMove } from '@chess-coach/shared/chess';
+import { isCheck, kingStepAttacker, legalMoves, piecesOf, playUci, SIDE_NAMES, otherSide, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { notation, occupant, reasonForTry, trialMove, witness, type Branch, type Exercise } from './positions.ts';
 import { type Answer } from './practice.ts';
 
@@ -17,10 +17,18 @@ export const change = (line: Branch, other: Branch): string => {
   return line.result === 'escape' ? move(other.take).from : move(line.take).from;
 };
 
+/** If both captures lose, the square that one vacates has no bearing on
+ * the mate. Mark the piece supporting the checker, or the checker itself. */
+export function reviewSquare(line: Branch, other: Branch): string {
+  if (line.result !== 'mate' || other.result !== 'mate') return change(line, other);
+  const target = move(line.check).to;
+  return kingStepAttacker(line.check.fenAfter, target)?.square ?? target;
+}
+
 export function attemptLabel(q: Exercise, a: Answer): string {
   const v = a.attempt;
   if (!v) return 'No move shown';
-  if (v === 'mate') return 'No escape';
+  if (v === 'mate') return q.first.result === 'mate' ? 'Spotted mate after the check' : 'No escape';
   if (v.length === 2) return v;
   const line = q.first;
   const fen = a.predicted === 'yes' || line.result === 'blocked' ? line.take.fenAfter : line.check.fenAfter;
@@ -56,32 +64,68 @@ function guardedCapture(q: Exercise, danger: Branch, safe: Branch) {
   if (guard) return { guard: guard.role + ' on ' + guard.square, target };
 }
 
+// A distant checker can leave the king trapped by its own pieces. Count only
+// neighbouring squares. Removing the king can uncover a second attack.
+function trapped(fen: string) {
+  const pieces = piecesOf(fen);
+  const king = pieces.find(p => p.role === 'king' && p.color === turnOf(fen))!;
+  const file = king.square.charCodeAt(0), rank = Number(king.square[1]);
+  const own: string[] = [], covered: string[] = [];
+  for (const dx of [-1, 0, 1]) for (const dy of [1, 0, -1]) {
+    const sq = String.fromCharCode(file + dx) + (rank + dy);
+    if (sq === king.square || !/^[a-h][1-8]$/.test(sq)) continue;
+    if (pieces.some(p => p.square === sq && p.color === king.color)) own.push(sq);
+    else {
+      const guard = kingStepAttacker(fen, sq);
+      if (guard) covered.push('The ' + guard.role + ' on ' + guard.square + ' covers ' + sq + '.');
+    }
+  }
+  return {
+    title: covered.slice(0, 2).join(' ') || 'The king is boxed in.',
+    more: own.length >= 2 ? 'Your own pieces fill ' + own.sort().slice(0, -1).join(', ') + ' and ' + own.at(-1) + '.'
+      : 'Look for an escape before taking back.',
+  };
+}
+
 function contrast(q: Exercise, line: Extract<Branch, { result: 'mate' }>, other: Branch) {
   const from = move(line.take).from;
   const guarded = guardedCapture(q, line, other);
-  if (guarded) return 'After ' + line.take.san + ', the ' + guarded.guard + ' protects ' + guarded.target + '.';
-  if (other.result === 'blocked' && other.blocker === from) {
-    return line.take.san + ' leaves ' + from + ' clear.';
-  }
+  const target = move(line.check).to;
+  if (guarded) return {
+    title: 'After ' + line.take.san + ', the ' + guarded.guard + ' protects ' + guarded.target + '.',
+    more: 'Taking the checker would walk the king into check.',
+  };
+  if (other.result === 'blocked' && other.blocker === from) return {
+    title: line.take.san + ' clears ' + from + ', so the ' + squareName(line.take.fenAfter, move(line.check).from) + ' can reach ' + target + '.',
+    more: 'Before taking back, check which lines would open towards your king.',
+  };
   if (other.result === 'escape') {
     const defence = move(other.answer);
-    if (defence.from === move(other.take).to && defence.to === q.attack.slice(2)) {
-      return 'The ' + squareName(line.take.fenAfter, defence.from) + ' can’t take on ' + defence.to + '.';
-    }
-    if (defence.from === from) return line.take.san + ' moves the ' + squareName(q.start.fenAfter, from) + ' away.';
-    if (other.answer.san.startsWith('K') && defence.to === move(other.take).from && occupant(line.take.fenAfter, defence.to)) {
-      return 'The ' + squareName(line.take.fenAfter, defence.to) + ' leaves no room there for the king.';
-    }
+    if (defence.from === move(other.take).to && defence.to === target) return {
+      title: 'The ' + squareName(line.take.fenAfter, defence.from) + ' can’t take on ' + target + '.',
+      more: 'Which piece would cover ' + target + ' after taking back?',
+    };
+    if (defence.from === from && defence.to === target && other.answer.san.includes('x')) return {
+      title: 'Your ' + occupant(q.start.fenAfter, from)!.role + ' left ' + from +
+        '. It can no longer take the ' + squareName(line.check.fenAfter, target) + '.',
+      more: 'Before moving a defender, check what it would leave unprotected.',
+    };
+    if (other.answer.san.startsWith('K') && defence.to === move(other.take).from && occupant(line.take.fenAfter, defence.to)) return {
+      title: 'The ' + squareName(line.take.fenAfter, defence.to) + ' leaves no room there for the king.',
+      more: 'Can you take back and give the king an escape square?',
+    };
   }
-  const target = move(line.check).to;
   const guard = kingStepAttacker(line.check.fenAfter, target);
-  if (guard) return 'The king can’t take on ' + target + '. The ' + guard.role + ' on ' + guard.square + ' protects it.';
-  return 'There’s no way to take the attacker, block the check or get the king out.';
+  if (guard) return {
+    title: 'The king can’t take on ' + target + '. The ' + guard.role + ' on ' + guard.square + ' protects it.',
+    more: 'Look for a way to prevent the check before taking back.',
+  };
+  return trapped(line.check.fenAfter);
 }
 
 /** Each caption is local to the displayed branch. Avoid a relative strength
  * claim: stopping mate on this move can still be a mistake for another reason. */
-export function explain(q: Exercise, line: Branch, response?: Pick<Answer, 'predicted' | 'attempt'>) {
+export function explain(q: Exercise, line: Branch, response?: Pick<Answer, 'predicted' | 'attempt'>, atMate = false) {
   const attack = q.attack.slice(0, 2);
   const end = q.attack.slice(2);
   const fen = line.take.fenAfter;
@@ -90,7 +134,10 @@ export function explain(q: Exercise, line: Branch, response?: Pick<Answer, 'pred
   let more: string;
   if (line.result === 'mate') {
     title = line.check.san + ' is checkmate.';
-    more = contrast(q, line, other);
+    const reason = contrast(q, line, other);
+    if (atMate && (!response?.attempt || response.attempt === 'mate' ||
+        (response.predicted === 'yes' && response.attempt === q.attack))) return reason;
+    more = reason.title;
   } else if (line.result === 'blocked') {
     title = 'The ' + squareName(fen, line.blocker) + ' blocks the way.';
     more = 'The ' + squareName(fen, attack) + ' can’t reach ' + end + '. No other move gives mate.';
@@ -124,17 +171,42 @@ export function explain(q: Exercise, line: Branch, response?: Pick<Answer, 'pred
   return { title, more };
 }
 
+// Some pairs have the same outcome. Name the reply in each position even
+// when the SAN is identical and a different piece made the move.
+function defence(line: Branch) {
+  if (line.result === 'blocked') return line.take.san + ' keeps ' + line.blocker + ' blocked.';
+  if (line.result !== 'escape') throw new Error('Expected a defence');
+  return 'After ' + line.take.san + ', the ' + squareName(line.check.fenAfter, move(line.answer).from) +
+    ' can play ' + line.answer.san + '.';
+}
+
+export function rescueLine(q: Exercise, alternative: PlayedMove) {
+  const fen = alternative.fenAfter;
+  const attack = playUci(fen, q.attack);
+  const title = notation(alternative) + ' prevents immediate mate.';
+  if (!attack && isCheck(fen)) return { title, more: SIDE_NAMES[turnOf(fen)] + ' must answer the check first.' };
+  if (attack && isCheck(attack.fenAfter)) {
+    const target = move(attack).to;
+    const take = legalMoves(attack.fenAfter).find(m => m.slice(2, 4) === target && occupant(attack.fenAfter, m.slice(0, 2))?.role === 'king');
+    if (take) return {
+      title, more: 'After ' + attack.san + ', the king can take the ' + occupant(attack.fenAfter, target)!.role +
+        ' with ' + playUci(attack.fenAfter, take)!.san + '.',
+    };
+  }
+  return { title, more: reasonForTry(fen, q.attack) };
+}
+
 export function compare(q: Exercise) {
   const a = q.first, b = q.second;
   const danger = a.result === 'mate' ? a : b.result === 'mate' ? b : undefined;
   const safe = a === danger ? b : a;
-  if (q.alternative) return {
-    title: 'Both captures allow mate.',
-    more: 'There’s no need to take back. ' + notation(q.alternative) + ' prevents immediate mate.',
-  };
+  if (q.alternative) {
+    const stop = rescueLine(q, q.alternative);
+    return { title: 'Both captures allow mate.', more: stop.title + ' ' + stop.more };
+  }
   if (!danger) return {
     title: 'Neither capture allows mate in one.',
-    more: 'Compare how each one stops the attack. Another move might still be stronger.',
+    more: defence(a) + ' ' + defence(b),
   };
   if (safe.result === 'blocked') return {
     title: safe.take.san + ' keeps the way to ' + q.attack.slice(2) + ' blocked.',

@@ -119,6 +119,7 @@ def replay(full):
         ("transfer", "check_comparison.py"),
         ("lesson-ecology/return-match-lab", "audit.py"),
         ("worker-cost", "startup.py"),
+        ("response-time", "check.py"),
         ("exhibits", "check.py", *(["--full"] if full else [])),
     ]
     if full:

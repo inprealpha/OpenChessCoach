@@ -63,5 +63,6 @@ For the archived transfer, prepared-answer and grader checks, use [0b778b9](http
 
 - [Blind visual assessment](blind-team/README.md), [interaction observations](qa/folio.md) and [fixed-input replay](qa/replay.md) concern particular builds. The images used for the assessment are absent.
 - [Grader regression cases](book-exam/README.md) and [caption hazards](review-exam/README.md) describe concrete misleading explanations.
+- [How long does Black take to answer?](response-time/README.md) measures 64 replies in two browsers. A saved reply and a short search can look equally fast. Six interrupted searches show where the difference matters.
 - [Prepared answers](instant-answer/README.md), [worker cost](worker-cost/README.md) and [startup failures](worker-cost/browser-startup.md) measure local software behavior. Browser timings depend on the tested environment.
 - [Independent chess checks](field-checks/README.md) and [the exhibit replay](exhibits/methods.md) explain what can be verified without the original searches.

@@ -1,0 +1,5 @@
+{"browser":"chromium","version":"141.0.7390.0","node":"v24.22.3","checks":10,"depth":10,"viewport":[393,659,3]}
+{"test":"saved","loads":1,"unblockedAtMs":901,"replyWhileHeld":true}
+{"test":"dismissed","loads":1,"stillInReview":true}
+{"test":"delayed","loads":1,"unblockedAtMs":12126,"note":true,"lateMoveDiscarded":true,"oneReplyAfterRequest":true}
+{"unchanged":true}

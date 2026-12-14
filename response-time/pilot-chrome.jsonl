@@ -1,0 +1,6 @@
+{"browser":"chromium","version":"141.0.7390.0","checks":10,"count":1,"depth":10,"viewport":[393,659,3]}
+{"round":1,"uci":"a3b4","attempt":"first","reply":"e4f3","player":109.3,"opponent":686.7,"frame":696.9}
+{"round":1,"uci":"a3b4","attempt":"retry","reply":"e4f3","player":137.8,"opponent":696.1,"frame":744.1}
+{"round":1,"uci":"h2h3","attempt":"first","reply":"e4f3","player":178.6,"opponent":1397.4,"frame":1407.5}
+{"round":1,"uci":"h2h3","attempt":"retry","reply":"e4f3","player":100.8,"opponent":697.9,"frame":814.7}
+{"unchanged":true}

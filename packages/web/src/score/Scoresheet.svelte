@@ -911,7 +911,7 @@
   h2 { font-size: 18px; margin: 0; font-weight: 725; }
   .subject div { margin-left: auto; }
   .subject button { width: 40px; height: 38px; }
-  .detail { min-height: 0; flex: 1; overflow-y: auto; scroll-padding-block: 12px; overscroll-behavior: contain; scrollbar-width: thin; }
+  .detail { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .detail:focus-visible { outline: none; }
   p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
   .point { gap: 9px; min-height: 54px; padding-top: 6px; line-height: 1.1; }

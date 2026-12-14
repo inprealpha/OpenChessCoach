@@ -528,26 +528,24 @@ function behindKing(move: LinePly): { king: PieceAt; behind: PieceAt } | undefin
 function pinnedAttackers(move: LinePly): { piece: PieceAt; by: PieceAt }[] {
   const pos = positionFromFen(move.fenAfter);
   const to = parseSquare(move.to) as number;
-  const king = pos.board.kingOf(pos.turn);
+  const { king, blockers, checkers } = pos.ctx();
   const out: { piece: PieceAt; by: PieceAt }[] = [];
   // A played move's FEN keeps an en passant square only if someone can take there. In
   // that case a pin is beside the point, just as when another piece can take normally.
   if (king === undefined || pos.epSquare !== undefined) return out;
-  const { blockers } = pos.ctx();
-  let attackers = pos.kingAttackers(to, pos.turn, pos.board.occupied);
   const start = parseSquare(move.from) as number;
-  if (move.role === 'pawn' && Math.abs(to - start) === 16) {
-    // A pinned pawn would take on the square passed over, not on the pawn's new square.
-    const ep = pos.kingAttackers((start + to) / 2, pos.turn, pos.board.occupied).intersect(pos.board.pawn);
-    attackers = attackers.union(ep);
-  }
-  for (const from of attackers) {
+  const passed = move.role === 'pawn' && Math.abs(to - start) === 16 ? (start + to) / 2 : undefined;
+  for (const from of blockers.intersect(pos.board[pos.turn])) {
     const piece = pos.board.get(from);
-    if (!piece || piece.role === 'king' || !blockers.has(from) || pos.isLegal({ from, to })) continue;
-    // The pinner: a piece of the mover's that would attack the king were the pinned piece gone.
-    for (const s of pos.kingAttackers(king, move.side, pos.board.occupied.without(from))) {
+    if (!piece) continue;
+    // A pin only stops captures off its line. En passant lands on the square passed over.
+    const offLine = attacks(piece, from, pos.board.occupied).diff(ray(from, king));
+    const enPassant = piece.role === 'pawn' && passed !== undefined && offLine.has(passed);
+    if (!offLine.has(to) && !enPassant) continue;
+    // The pinner is the attacker uncovered by moving the blocker. An existing check can come from elsewhere.
+    for (const s of pos.kingAttackers(king, move.side, pos.board.occupied.without(from)).diff(checkers)) {
       const p = pos.board.get(s);
-      if (p && ray(s, king).has(from)) out.push({ piece: { side: piece.color, role: piece.role, square: makeSquare(from) }, by: { side: p.color, role: p.role, square: makeSquare(s) } });
+      if (p) out.push({ piece: { side: piece.color, role: piece.role, square: makeSquare(from) }, by: { side: p.color, role: p.role, square: makeSquare(s) } });
     }
   }
   return out;

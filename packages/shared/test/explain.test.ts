@@ -259,6 +259,16 @@ describe('what a move does', () => {
     expect(facts.map(describeFact)).toContain("can't be taken by White's pawn on g2, which Black's rook on g8 pins to its own king");
   });
 
+  it('taking the pinner would leave the king in check from a rook', () => {
+    // After Bc4+, Bxc4 takes the bishop pinning it, but the rook on e1 still gives check.
+    expect(moveFacts('1k6/8/4K3/3B4/8/8/4b3/4r3 b - - 0 1', 'e2c4', [])).toEqual([{ kind: 'check' }]);
+  });
+
+  it('only the rook behind the knight pins it, even with a second rook checking along the same file', () => {
+    const facts = moveFacts('k3r3/8/4b3/8/4K3/4N3/8/4r3 b - - 0 1', 'e6c4', []);
+    expect(facts).toContainEqual({ kind: 'pinned-attackers', pins: [{ piece: { side: 'white', role: 'knight', square: 'e3' }, by: { side: 'black', role: 'rook', square: 'e1' } }] });
+  });
+
   it('a check along a line with a piece behind the king is a skewer, and the king move that allowed it stops guarding the square', () => {
     // Puzzle rRQ5u: Kg6 lets Rg8+ skewer the king on g6 and the rook on g3.
     const p = puzzle('rRQ5u');

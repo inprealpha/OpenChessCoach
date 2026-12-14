@@ -2,10 +2,8 @@
 // Coach's overview of the whole game (unless Settings turn it off) and the Coach's explanation of
 // each key moment. A saved Review is reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { turnOf } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
-import { winningChancesFor } from '@chess-coach/shared/winning-chances';
-import { pickKeyMoments } from '@chess-coach/shared/key-moments';
+import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { gameFacts, namedMoves } from '@chess-coach/shared/overview';
 import { scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -28,11 +26,18 @@ export function getReview(db: Db, gameId: number): Review | null {
   const moves = all<{ data: string }>(db, 'SELECT data FROM graded_moves WHERE game_id = ? ORDER BY ply', gameId).map(
     (r) => JSON.parse(r.data) as GradedMove,
   );
+  // Older Reviews recommended moves by rank alone. Read the options from the saved Engine
+  // lines for every Review without changing those lines or rewriting the saved moment.
+  const moments = JSON.parse(row.moments) as KeyMoment[];
+  for (const m of moments) {
+    const move = moves[m.ply - 1];
+    m.betterOptions = move ? betterOptions(move) : [];
+  }
   return {
     gameId,
     createdAt: row.created_at,
     overview: row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null,
-    moments: JSON.parse(row.moments) as KeyMoment[],
+    moments,
     moves,
   };
 }
@@ -258,11 +263,7 @@ async function makeReview(
       uci: m.uci,
       grade: m.grade,
       fenBefore: m.fenBefore,
-      betterOptions: m.candidates
-        .filter((c) => c.uci !== m.uci)
-        .slice(0, 3)
-        // From White's point of view, as every evaluation the Player sees (#32).
-        .map((c) => ({ uci: c.uci, san: c.san, score: winningChancesFor(c.score, turnOf(m.fenBefore)).evaluation })),
+      betterOptions: betterOptions(m),
       explanation: reply.text,
       arrows: reply.arrows,
     });

@@ -1,21 +1,18 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, relative } from 'node:path';
+import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { stockfishBuild, stockfishFiles } from '../../scripts/stockfish-build.ts';
 
-const require = createRequire(import.meta.url);
+const engine = stockfishBuild(import.meta.url);
 
 /** Copies the Stockfish WebAssembly builds next to the app (ADR 0003). */
 function stockfish(): Plugin {
   const copy = () => {
-    const bin = join(dirname(require.resolve('stockfish/package.json')), 'bin');
     const out = join(import.meta.dirname, 'public', 'engine');
     mkdirSync(out, { recursive: true });
-    for (const f of ['stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm', 'stockfish-18-lite.js', 'stockfish-18-lite.wasm']) {
-      copyFileSync(join(bin, f), join(out, f));
-    }
+    for (const f of stockfishFiles) copyFileSync(join(engine.bin, f), join(out, f));
   };
   return { name: 'copy-stockfish', buildStart: copy };
 }
@@ -57,6 +54,7 @@ const backend = process.env.COACH_BACKEND ?? 'http://127.0.0.1:8737';
 
 export default defineConfig({
   plugins: [stockfish(), svelte(), serviceWorker()],
+  define: { __COUNTERPLAY_ENGINE__: JSON.stringify(engine.digest) },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
   server: {
     headers: {

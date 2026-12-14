@@ -340,13 +340,13 @@
 
 <section class="screen board-screen puzzles" class:sheet-full={sheet.shown}>
   <header class="frame-head">
-    <h1>{lessonName ? `${lessonName} Puzzles` : 'Puzzles'}</h1>
-    {#if puzzle && status !== 'empty'}<p class="head-line">Rated {puzzle.rating} · from a real Lichess game</p>{/if}
+    <h1 class:named={lessonName}>{lessonName ? `${lessonName} Puzzles` : 'Puzzles'}</h1>
+    {#if puzzle && status !== 'empty'}<p class="head-line">Rated {puzzle.rating} <span>· from a real Lichess game</span></p>{/if}
     {#if puzzle && status !== 'empty' && status !== 'loading'}
       <div class="frame-tools">
         {#if status === 'solving'}
           <!-- In the header line, as in a Lesson: a Hint first, then Show the solution. -->
-          <button type="button" class="secondary" bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}>{hinted ? 'Show the solution' : 'Hint'}</button>
+          <button type="button" class="secondary" class:reveal-hint={hinted} bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}>{hinted ? 'Show the solution' : 'Hint'}</button>
         {/if}
         {#if finished && variation.active}<VariationBar place="header" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
         {#if finished && nextInBar}<button type="button" class="next" onclick={nextPuzzle}>Next Puzzle</button>{/if}
@@ -485,12 +485,14 @@
 </section>
 
 <style>
+  @media (max-width: 630px) {
+    .head-line span, .named + .head-line { display: none; }
+  }
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
   .puzzles { --phone-reserve: 22.5rem; }
   /* The picker's line sits between the header line and the frame. */
-  @media (min-width: 821px) {
-    .puzzles { --frame-h: calc(100dvh - var(--app-head) - 6rem); }
-  }
+  .puzzles { --extra: 2.25rem; }
+  @media (max-height: 559px) { .puzzles { --extra: 3.25rem; } }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .small { font-size: 0.8rem; }
   .picker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; margin: 0 0 0.5rem; min-height: 1.5rem; }
@@ -500,8 +502,9 @@
   @media (max-width: 820px) {
     /* The progress line leaves the set's name to the heading, so the heading shows it whole: two lines fit in the
        header line's 44 px, where one would cut a long name short. */
-    .frame-head > h1 { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .puzzles.board-screen .frame-head > h1 { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     .picker { column-gap: 0.75rem; align-items: center; }
+    .picker summary { line-height: var(--tap); }
     /* The count takes what the choice leaves. It breaks only between its phrases, so a wide font or a long count takes
        a second line, which still fits the choice's 44 px row. */
     #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.25; }
@@ -510,12 +513,15 @@
   }
   /* Open, the sets take the whole width and the progress line goes under them; the summary stays where it was. */
   .picker details[open] { flex: 1 1 100%; }
+  .picker nav { max-height: 68dvh; overflow: auto; padding: 0.25rem; }
+  [aria-label="Puzzle"] > p:first-child { font: bold 1.4rem/1.15 var(--title); margin-bottom: 0; }
+  [aria-label="Puzzle"] > p:empty { display: none; }
   .picker summary { cursor: pointer; font-weight: 600; color: var(--accent); }
   .picker h2 { font-size: 0.95rem; margin: 0.75rem 0 0.35rem; }
   /* As on the Lessons screen: a grid of sets that wraps their names, one column on a phone. */
   .sets { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   /* The name, then the size and progress beside it, or under it where the name is long. */
-  .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: flex-start; gap: 0 0.6rem; height: 100%; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; }
+  .sets a { display: flex; min-height: var(--tap); flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: flex-start; gap: 0 0.6rem; height: 100%; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; }
   .sets a:hover { border-color: var(--accent); }
   .sets a[aria-current='page'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
   .solution { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }

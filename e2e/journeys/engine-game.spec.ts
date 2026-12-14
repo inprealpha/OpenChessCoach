@@ -427,6 +427,7 @@ for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] a
     await wholeCard('after Back');
     await paired.goForward();
     await expect(paired.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    await paired.getByRole('button', { name: 'Navigation', exact: true }).click();
     await paired.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /Play a game/ }).click();
     await wholeCard('from the main menu');
   });

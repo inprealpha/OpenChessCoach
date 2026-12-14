@@ -3,6 +3,19 @@
 OpenChessCoach is licensed under the GNU General Public License, version 3 or later (`LICENSE`).
 It includes or is built from the following work.
 
+## Type
+
+The web app includes the Latin variable weight file for [Inter](https://rsms.me/inter/),
+copyright 2016 The Inter Project Authors, distributed under the
+[SIL Open Font License 1.1](packages/web/public/fonts/Inter-OFL.txt).
+The unmodified `inter-latin-wght-normal.woff2` comes from
+[`@fontsource-variable/inter` 5.3.2](https://www.npmjs.com/package/@fontsource-variable/inter/v/5.3.2).
+
+The numbers in the Decision Book use [IBM Plex Mono](https://github.com/IBM/plex),
+copyright 2017 IBM Corp., distributed under the
+[SIL Open Font License 1.1](packages/web/public/fonts/plex-mono-LICENSE.txt).
+The Latin 500 file comes from `@fontsource/ibm-plex-mono@5.3.2`.
+
 ## Software
 
 | Component | Used for | Licence |

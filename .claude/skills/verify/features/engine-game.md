@@ -11,8 +11,10 @@ own there, which `Analyze` grades.
 
 ## Sub-features
 
-- The form `New Engine Game`: `Level`, side, the checkbox `Live Coaching in this game` (its
-  default comes from Settings), `Start the Engine Game`.
+- In the form `New Engine Game`, switch `Your colour` between White and Black. The preview
+  turns and the text says who moves first. Pick `The Engine’s strength` and press
+  `Start the Engine Game`. During play, the checkbox `Live Coaching in this game` takes
+  its default from Settings.
 - The status region `Game status` ("Your move", "The Engine is thinking…", the result).
 - `Hint` then `Show the move` ("The Engine’s move: X." with a green arrow), said once per
   position: another click only brings the arrow back. The first Hint's words name no move: they
@@ -131,6 +133,10 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 
 ## Proof
 
+- `board-keyboard.spec.ts` plays e4 from the keyboard. After the Engine's d5 the focus is still
+  on e4. Tab reaches Live Coaching then the move list. Home and → there step to 1. e4. Playing
+  1… e5 from the keyboard starts a variation. Tab reaches Analyze then Back to the game.
+  Enter returns to the game and the device's saved moves are still `e2e4 d7d5`.
 - After 1.g4 the move list reads `Move 1. g4, Mistake`, with Live Coaching on or off, and the
   `Engine Game board` shows the image `Mistake on g4`; after taking it back and playing 1.e4 it
   shows `Best on e4` once the Engine has replied.

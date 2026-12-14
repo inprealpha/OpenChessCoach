@@ -282,6 +282,39 @@ async function onScreen(page: Page, el: Locator): Promise<boolean> {
   return Boolean(box && view && box.y >= -1 && box.x >= -1 && box.y + box.height <= view.height + 1 && box.x + box.width <= view.width + 1);
 }
 
+test('wide Board can continue a matching opening and keep the line in Focus', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await paired.goto(`${app.url}/#/board`);
+  const record = paired.getByRole('complementary', { name: 'Game record' });
+  const candidates = paired.getByRole('region', { name: 'Candidate moves' });
+  await expect(record.getByRole('button', { name: /^Queen’s Gambit/ })).toBeInViewport();
+  const pawn = candidates.getByRole('button', { name: /^Play 1\. e4,/ });
+  await expect(pawn).toBeVisible();
+  await pawn.press('Enter');
+  await expect(board(paired, 'Chess board').getByRole('button', { name: /^e4,/ })).toBeFocused();
+  await expect(record.getByRole('button', { name: /^Queen’s Gambit/ })).toHaveCount(0);
+  await record.getByRole('button', { name: /^Italian Game/ }).click();
+  const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
+  await expect(moves).toHaveCount(5);
+  await expect(moves.last()).toBeFocused();
+  await expect(moves.last()).toHaveAccessibleName(/^Move 3\. Bc4/);
+  await paired.getByRole('button', { name: 'Last position' }).press('Tab');
+  await expect(record.getByRole('button', { name: 'Skip to panel' })).toBeFocused();
+  await paired.keyboard.press('Enter');
+  await expect(paired.getByRole('tab', { name: 'Moves' })).toBeFocused();
+  const after = await fenOf(paired, 'Chess board');
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(record).toBeHidden();
+  await expect(moves.last()).toBeVisible();
+  await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', after);
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(record).toBeVisible();
+  await candidates.getByRole('button', { name: /^Play 3…/ }).first().click();
+  await expect(moves).toHaveCount(6);
+  await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+  await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', after);
+});
+
 test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone sizes, and remembers the one picked', async ({ paired, app }) => {
   for (const size of PANEL_SIZES) {
     await paired.setViewportSize(size);
@@ -303,7 +336,8 @@ test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone s
     await expect(lines.getByText('Depth 10')).toBeAttached();
     await expect(lines.getByRole('listitem')).toHaveCount(1);
     await expect(lines.getByRole('button', { name: /^More lines/ })).toBeAttached();
-    await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(0);
+    // A wide Analysis keeps the scoresheet in its own column beside every tab.
+    await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(size.width === 1280 ? 1 : 0);
     expect(await onScreen(paired, lines.getByRole('listitem').first()), `top line at ${size.width}×${size.height}`).toBe(true);
 
     // Coach: the conversation, with the Ask box docked under every tab.
@@ -1068,6 +1102,22 @@ test('a Why Question is answered with Engine moves only, and the brief is record
   // Every arrow on the board comes from the Engine's candidates or the move itself.
   const arrows = paired.getByRole('img', { name: /^Arrow / });
   await expect(arrows.first()).toBeVisible();
+});
+
+test('a Why Question about en passant distinguishes the checker from the landing square', async ({ paired, app }) => {
+  const fen = '5rk1/pR4pp/2p5/3pP3/4KP2/2P5/P5PP/8 w - d6 0 32';
+  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+  await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
+  await paired.getByLabel('Your Why Question').fill('Does exd6 get me out of check?');
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  const conversation = paired.getByLabel('Coach conversation');
+  await expect(conversation).toContainText("takes Black's pawn on d5 en passant, landing on d6");
+  await coachIdle(paired);
+  await expect(conversation).not.toContainText('pawn on d6');
+  const [question] = await app.rows<{ answer: string }>('coach_questions');
+  expect(JSON.parse(question?.answer ?? '{}')).toMatchObject({
+    after: 'exd6', sideToMove: 'black', legal: { total: 17, king: 1, takeLast: 0, kingTakeLast: 0 },
+  });
 });
 
 test('a Why Question teaches one sound move within reach in the same answer', async ({ paired, app }) => {

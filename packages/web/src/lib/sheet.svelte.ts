@@ -1,13 +1,13 @@
 // The panel of a phone's board frame as a sheet (docs/design/interface-guidelines.md, Phone): under
 // the board it shows its first lines; pulled up it takes the height and the board shrinks to a strip
 // that a tap brings back. Only a phone held upright has the sheet: a
-// desktop's panel sits beside the board, and a phone on its side scrolls as a page.
+// desktop's panel sits beside the board, and a phone on its side uses the same arrangement.
 // One sheet for the app, as one board screen shows at a time: its handle lets it down as a screen
 // opens, and the Coach's Ask box pulls it up for the answer on every screen.
 import type { Attachment } from 'svelte/attachments';
 import { afterSwipe } from './swipe.ts';
 
-const query = typeof matchMedia === 'function' ? matchMedia('(max-width: 820px) and (min-height: 560px)') : null;
+const query = typeof matchMedia === 'function' ? matchMedia('(max-width: 820px) and (min-height: 560px), (max-width: 539px) and (min-height: 510px)') : null;
 
 class Sheet {
   /** Pulled up: the panel takes the height and the board is a strip. */

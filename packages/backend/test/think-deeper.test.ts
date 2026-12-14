@@ -71,6 +71,30 @@ describe('Think deeper', () => {
     expect(reply.stripped).toBe(0);
   });
 
+  it('counts an unlisted recapture without allowing it, then grades it on each board separately', async () => {
+    const app = await instance();
+    const c = await client(app);
+    // Golden game wab4h6cl, 9. Bxf3. Black can take back with the queen. The three best replies don't.
+    const fen = 'r3k1nr/ppp2ppp/2n5/3qp3/8/2BP1b2/PPP1BPPP/R2QK2R w KQkq - 0 9';
+    const request = { ...why, fen, recentMoves: [], moveUci: 'e2f3', question: 'Can Black take it back?', legal: { total: 1, takeLast: 0 } };
+    app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'] }], reply: { moves: ['d5f3'], arrows: [{ uci: 'd5f3', brush: 'green' }] } });
+    const reply = await c.request('coach.ask', request);
+    const answer = engineCalls(app, lastCall(app))[0]?.answer;
+    expect(app.coach.lastBrief).not.toHaveProperty('legal');
+    expect(answer?.legal).toEqual({ total: 42, king: 5, takeLast: 1, kingTakeLast: 0 });
+    expect(answer?.candidates).toHaveLength(3);
+    expect(answer?.candidates.map((m) => m.uci)).not.toContain('d5f3');
+    expect(playSan(answer!.fen, 'Qxf3')?.uci).toBe('d5f3');
+    expect(reply).toMatchObject({ moves: [], arrows: [], stripped: 2, engineQuestions: 1 });
+
+    // Same notation, different piece taken and different ways to take the queen.
+    app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'], move: 'Qxf3' }, { line: ['gxf3'], move: 'Qxf3' }], reply: {} });
+    await c.request('coach.ask', request);
+    const [bishop, pawn] = engineCalls(app, lastCall(app));
+    expect(bishop?.answer?.move).toMatchObject({ grade: 'Blunder', legal: { takeLast: 2 }, result: 'Black gives up a queen for a bishop (Qxf3 Qxf3)' });
+    expect(pawn?.answer?.move).toMatchObject({ grade: 'Blunder', legal: { takeLast: 1 }, result: 'Black gives up a queen for a pawn (Qxf3 Bxf3)' });
+  });
+
   it('never gives the Engine to Hints, Live Coaching or Lesson turns, which must stay short', async () => {
     const app = await instance();
     const c = await client(app);

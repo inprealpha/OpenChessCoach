@@ -1,29 +1,38 @@
 <script lang="ts">
-  // Learn: the Lessons and the Puzzles that practise them, one choice on the main menu, with the
-  // Player's next Lesson a click away.
-  import { suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
-  import { TRACKS } from '@chess-coach/shared/content/lessons';
+  // The suggested Lesson is one click away, and every activity stays open.
+  import { MediaQuery } from 'svelte/reactivity';
+  import { suggestNext } from '@chess-coach/shared/content/course';
+  import NextActivity from '../components/NextActivity.svelte';
+  import ActivityLink from '../components/ActivityLink.svelte';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { clueDue } from '../lib/clue-practice.ts';
 
-  /** The tracks as the Lessons screen names them: "Themes, Endgames, Openings and How to think during a game". */
-  const trackNames = TRACKS.map((t) => TRACK_NAMES[t].name);
-  const tracks = `${trackNames.slice(0, -1).join(', ')} and ${trackNames.at(-1)}`;
+  const wide = new MediaQuery('(min-width: 58em)');
   const entries = [
+    { href: '#/lessons', title: 'Lessons', icon: 'book', text: 'Explore all four tracks with the Coach.' },
+    { href: '#/puzzles', title: 'Puzzles', icon: 'puzzle', text: 'Find the best move in a real game.' },
     {
-      href: '#/lessons',
-      title: 'Lessons',
-      text: `From your first moves to the end of intermediate level, in four tracks: ${tracks}. Choose moves and the Coach explains each choice.`,
+      href: '#/same-move',
+      title: 'Would you still play it?',
+      icon: 'decision',
+      text: 'Choose twice, then play the defence.',
     },
-    { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
     {
       href: '#/change-one-clue',
       title: 'Change one clue',
-      text: clueDue() ? 'Time to try a new pair. Can you spot when the same move works?' : 'Two boards, one move. Decide when it works, then replay the difference.',
+      icon: 'compare',
+      text: clueDue() ? 'Time to try a new pair.' : 'When does the same move work?',
     },
-  ];
+    { href: '#/plan', title: 'Test a plan', icon: 'plan', text: 'Play both sides and test the reply.' },
+    {
+      href: '#/move-order',
+      title: 'Move order',
+      icon: 'order',
+      text: 'Which move can you interrupt?',
+    },
+  ] as const;
 
   const progress = lessonProgress();
   const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
@@ -31,30 +40,33 @@
 
 <section class="screen learn">
   <h1>Learn</h1>
-  <nav aria-label="Learn">
-    <ul>
-      {#each entries as e (e.href)}
-        <li>
-          <a class="card entry" href={e.href}>
-            <h2>{e.title}</h2>
-            <span class="muted">{e.text}</span>
-          </a>
-        </li>
-      {/each}
-    </ul>
-  </nav>
-  {#if suggestion}
-    <p class="next">
-      Your next Lesson: <a href={`#/lesson/${suggestion.lesson.id}`}>{suggestion.lesson.name}</a>
-    </p>
-  {/if}
+  <div class="layout" class:has-lesson={suggestion}>
+    <NextActivity {suggestion} learn preview={wide.current} />
+    <nav aria-label="Learn">
+      <ul>
+        {#each entries as entry (entry.href)}
+          <li><ActivityLink {...entry} /></li>
+        {/each}
+      </ul>
+    </nav>
+  </div>
 </section>
 
 <style>
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 760px) { ul { grid-template-columns: 1fr; } }
-  .entry { display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none; color: var(--text); height: 100%; padding: 1.1rem 1.25rem; }
-  .entry:hover { border-color: var(--accent); }
-  h2 { font-size: 1.25rem; margin: 0 0 0.3rem; }
-  .next { margin: 1rem 0 0; }
+  .screen.learn { --page: 70rem; padding-block: 0 calc(0.5rem + var(--inset-b)); }
+  h1 {
+    font-size: 1.625rem; letter-spacing: -0.04em; min-height: 3.125rem; display: flex; align-items: center;
+    border-bottom: 1px solid var(--text); margin: 0;
+  }
+  ul { margin: 0; list-style: none; padding: 0; border-bottom: 1px solid var(--text); --entry-height: 3.875rem; }
+  li:first-child { border-top: 1px solid var(--text); }
+  li + li { border-top: var(--hair) solid var(--line); }
+  @media (min-width: 58em) {
+    h1 { min-height: 4.75rem; font-size: 2rem; margin-bottom: 1.25rem; }
+    .layout.has-lesson {
+      display: grid; align-items: start; grid-template-columns: minmax(0, 0.61fr) minmax(0, 1fr);
+      gap: clamp(2rem, 6vw, 4.8rem);
+    }
+    ul { --entry-height: clamp(4.875rem, 11.85vh, 6rem); margin-top: 0.5rem; }
+  }
 </style>

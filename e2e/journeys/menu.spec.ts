@@ -1,7 +1,7 @@
-// Feature map: Main menu and navigation. A Continue card that follows the Player (an Engine Game
+// Feature map: Decision Book index and navigation. Continue follows the Player (an Engine Game
 // in progress, or their next Lesson), three equal choices (Learn, Play a game, Review your games),
 // an import prompt while the Player has no games, and the Board, Settings and the Player Profile
-// as icons in the top right of every screen. A sample Review for a Player with no games yet.
+// in the banner, behind Navigation on compact boards. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import { connection, expect, phoneLater, play, resign, test } from '../fixtures/app.ts';
@@ -12,7 +12,7 @@ const choice = (page: Page, name: string) => menu(page).getByRole('listitem').fi
 test.describe('a Player with no games', () => {
   test.use({ seed: 'empty' });
 
-  test('sees the import prompt and the three big choices, and nothing else competes with them', async ({ page, app }) => {
+  test('can use the Book immediately and has an import prompt and three choices in the index', async ({ page, app }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await phoneLater(page);
     await page.getByRole('button', { name: 'Skip to the main menu' }).click();
@@ -23,9 +23,12 @@ test.describe('a Player with no games', () => {
     await expect(prompt.getByRole('link', { name: 'Import your games' })).toHaveAttribute('href', '#/games/import');
     for (const name of ['Review your games', 'Play a game', 'Learn']) await expect(choice(page, name)).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
-    // The next Lesson first, then the three choices, Learn first, and the import prompt: nothing else.
-    await expect(menu(page).getByRole('link')).toHaveText([/^Start the Lesson$/, /^Learn/, /^Play a game/, /^Review your games/, /^Import your games$/]);
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(5);
+    // The four playable examples lead to the next Lesson, the three choices and the import prompt.
+    const names = [/Castling/, /The a-pawn/, /A rook check/, /The knight/, /^Start the Lesson$/, /^Learn/, /^Play a game/, /^Review your games/, /^Import your games$/];
+    for (const [i, name] of names.entries()) await expect(menu(page).getByRole('link').nth(i)).toHaveAccessibleName(name);
+    await expect(menu(page).getByRole('link')).toHaveCount(names.length);
+    await expect(page.getByRole('heading', { name: 'White wants to castle.' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Chess board' })).toBeInViewport({ ratio: 1 });
     await expect(menu(page).getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
 
     await prompt.getByRole('link', { name: 'Import your games' }).click();
@@ -105,10 +108,21 @@ test.describe('a Player with no games', () => {
 });
 
 test('with games, the import prompt is gone and Review your games has Import more', async ({ paired }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
   await expect(choice(paired, 'Review your games')).toBeVisible();
   await expect(menu(paired).getByRole('region', { name: 'Import your games' })).toHaveCount(0);
   const importMore = choice(paired, 'Review your games').getByRole('link', { name: 'Import more' });
-  await expect(importMore).toBeVisible();
+  await expect(importMore).toBeInViewport({ ratio: 1 });
+  await expect(menu(paired).getByRole('link', { name: 'Second look' })).toHaveAttribute('href', '#/second-look');
+  const latest = paired.getByRole('complementary', { name: 'Latest game' });
+  await expect(latest).toContainText('You had White · vs ikatsca');
+  await expect(menu(paired).getByRole('link', { name: 'Find a decision' })).toHaveCount(0);
+  // The cover's Explore link opens the displayed position.
+  const origin = await paired.getByRole('group', { name: 'Chess board' }).getAttribute('data-fen');
+  await paired.getByRole('link', { name: 'Explore this position' }).click();
+  await expect(paired.getByRole('group', { name: 'Chess board' })).toHaveAttribute('data-fen', origin!);
+  await paired.goBack();
+  await expect(latest.getByRole('link', { name: 'Review this game' })).toHaveAttribute('href', '#/review/1');
 
   await choice(paired, 'Review your games').getByRole('link', { name: /^Review your games/ }).click();
   await expect(paired.getByRole('table', { name: 'Game list' }).getByRole('row')).toHaveCount(2);
@@ -173,7 +187,7 @@ test('a saved Engine Game that is over on the board, or can’t be replayed, is 
   await keep(game({ playerSide: 'black' }));
   await paired.goto(`${app.url}/#/menu`);
   await paired.reload();
-  await expect(card).toContainText('Your Engine Game: move 1, you play Black.');
+  await expect(card).toContainText('Engine Game · move 1, you play Black');
 
   for (const saved of [
     // Checkmate on the board, the app closed before the result was saved.
@@ -213,6 +227,7 @@ test('Play a game opens an Engine Game; Learn offers Lessons and Puzzles; the Bo
 test('each screen names itself in the page title', async ({ paired, app }) => {
   const titles: [string, string][] = [
     ['', 'OpenChessCoach'],
+    ['book/guard', 'Decision Book · OpenChessCoach'],
     ['board', 'Board · OpenChessCoach'],
     ['games', 'Your games · OpenChessCoach'],
     // A Review, a Lesson and a set of Puzzles say which, so two open in tabs can be told apart.
@@ -239,12 +254,16 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
   }
 });
 
-test('no card starts or ends with a blank band', async ({ paired, app }) => {
-  for (const route of ['', 'games', 'review/1', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
+test('no card or ruled section starts or ends with a blank band', async ({ paired, app }) => {
+  for (const route of ['', 'games', 'games/import', 'review/1', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
-    await expect(paired.getByRole('main').locator('.card').first()).toBeVisible();
+    // The import forms stay mounted while folded so a draft survives a trip to the list.
+    const visible = paired.getByRole('main').locator(
+      '.card:visible, .book .exercise:visible, section[aria-labelledby="continue-heading"]:visible, .games-list:visible, form.setup:visible',
+    );
+    await expect(visible.first()).toBeVisible();
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
-    const extra = await paired.getByRole('main').locator('.card').evaluateAll((cards) =>
+    const extra = await visible.evaluateAll((cards) =>
       cards.flatMap((card) => {
         const shown = [...card.children].filter((el) => el.getClientRects().length > 0);
         const first = shown[0];
@@ -284,13 +303,83 @@ test('Settings offer the source code, as the AGPL of the Maia-3 model asks (ADR 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test('a phone opens the latest game from the index without fetching its moves', async ({ paired }) => {
+    const fetched: string[] = [];
+    paired.on('websocket', (socket) =>
+      socket.on('framesent', ({ payload }) => {
+        if (typeof payload === 'string' && payload.includes('"games.get"')) fetched.push(payload);
+      }),
+    );
+    await paired.setViewportSize({ width: 393, height: 659 });
+    await paired.reload();
+    const navigation = paired.getByRole('button', { name: 'Navigation', exact: true });
+    await navigation.click();
+    const latest = paired.getByRole('complementary', { name: 'Latest game' });
+    const review = latest.getByRole('link', { name: 'Review this game' });
+    await expect(review).toBeInViewport({ ratio: 1 });
+    await expect(latest).toContainText('You had White');
+    await expect(latest.getByRole('link', { name: 'Explore position' })).toHaveCount(0);
+    await expect(menu(paired).getByRole('link', { name: 'Second look' })).toBeVisible();
+    expect(fetched).toEqual([]);
+    await review.click();
+    await expect(paired).toHaveURL(/#\/review\/1$/);
+    await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+    await paired.goBack();
+    await expect(navigation).toBeVisible();
+    await expect(paired.getByRole('dialog', { name: 'Navigation' })).toBeHidden();
+    await paired.setViewportSize({ width: 1280, height: 800 });
+    await expect(review).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the Engine Game setup keeps the chosen side and the start button in view', async ({ paired }) => {
+    await paired.setViewportSize({ width: 320, height: 568 });
+    await menu(paired).getByRole('button', { name: 'Navigation', exact: true }).click();
+    await choice(paired, 'Play a game').getByRole('link').click();
+    const form = paired.getByRole('form', { name: 'New Engine Game' });
+    await expect(form.getByRole('img', { name: 'Starting position with White at the bottom' })).toBeInViewport({ ratio: 1 });
+    await form.getByRole('radio', { name: 'Black' }).check();
+    await expect(form.getByRole('img', { name: 'Starting position with Black at the bottom' })).toBeInViewport({ ratio: 1 });
+    await expect(form).toContainText('The Engine moves first.');
+    await expect(form.getByRole('button', { name: 'Start the Engine Game' })).toBeInViewport({ ratio: 1 });
+    expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the icons and the three choices fit without scrolling sideways', async ({ paired }) => {
-    const banner = paired.getByRole('banner');
-    await expect(banner.getByRole('link', { name: 'Settings' })).toBeInViewport();
-    await expect(banner.getByRole('link', { name: 'Player Profile' })).toBeInViewport();
+    const open = menu(paired).getByRole('button', { name: 'Navigation', exact: true });
+    await open.press('Enter');
+    const drawer = paired.getByRole('dialog', { name: 'Navigation' });
+    await expect(drawer.getByRole('button', { name: 'Close navigation' })).toBeFocused();
+    await expect(drawer.getByRole('link', { name: 'Settings' })).toBeInViewport();
+    await expect(drawer.getByRole('link', { name: 'Player Profile' })).toBeInViewport();
     await expect(choice(paired, 'Learn')).toBeVisible();
+    await paired.keyboard.press('Escape');
+    await expect(open).toBeFocused();
     expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+});
+
+test('a compact board has one Navigation button, with keyboard access to every activity and shortcut', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  const navigation = paired.getByRole('button', { name: 'Navigation', exact: true });
+  const dialog = paired.getByRole('dialog', { name: 'Navigation' });
+  for (const [width, height] of [[320, 568], [844, 390], [320, 400], [640, 400], [390, 844]] as const) {
+    await paired.setViewportSize({ width, height });
+    await expect(navigation).toBeInViewport({ ratio: 1 });
+    await expect(connection(paired)).toHaveText('Desktop connected');
+    await navigation.press('Enter');
+    await expect(dialog.getByRole('button', { name: 'Close navigation' })).toBeFocused();
+    for (const label of ['OpenChessCoach', 'Learn', 'Play a game', 'Review your games', 'Board', 'Player Profile', 'Settings']) {
+      await paired.keyboard.press('Tab');
+      await expect(dialog.getByRole('link', { name: label, exact: true })).toBeFocused();
+    }
+    await paired.keyboard.press('Escape');
+    await expect(navigation).toBeFocused();
+    await expect(dialog).toBeHidden();
+  }
+  await navigation.click();
+  await dialog.getByRole('link', { name: 'Learn' }).click();
+  await expect(paired.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+  await expect(dialog).toBeHidden();
 });
 
 test('on a phone, Back to Settings returns to the place the Player had scrolled to, once the settings have loaded', async ({ paired, app }) => {

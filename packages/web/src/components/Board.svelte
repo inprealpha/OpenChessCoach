@@ -3,15 +3,18 @@
   // drag for touch and mouse, an overlay for arrows (the Coach's, a Review's) and highlights, the
   // last Move Grade's symbol on its own layer, and a legend of the arrows' colours under it.
   import type { Arrow } from '@chess-coach/shared/coach/types';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, playUci, SIDE_NAMES, turnOf, type BoardPiece, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
+  import { sheet } from '../lib/sheet.svelte.ts';
   import GradeSymbol from './GradeSymbol.svelte';
 
   interface Props {
     fen: string;
     orientation?: Side;
+    /** Move the coordinates into the margin reserved by a scoresheet. */
+    outside?: boolean;
     /** Which side the Player may move. */
     movable?: Side | 'both' | 'none';
     lastMove?: { from: string; to: string } | undefined;
@@ -29,6 +32,7 @@
   let {
     fen,
     orientation = 'white',
+    outside = false,
     movable = 'both',
     lastMove = undefined,
     arrows = [],
@@ -48,11 +52,17 @@
   let promotion = $state<{ from: string; to: string } | null>(null);
   let drag = $state<{ from: string; piece: BoardPiece; x: number; y: number; moved: boolean } | null>(null);
   let boardEl: HTMLDivElement | undefined = $state();
+  let chooser = $state<HTMLDialogElement>();
+  let cursor = $state<string>();
+  // One Tab stop, initially where the near king's pawn starts, then where the Player left it.
+  const tabStop = $derived(cursor ?? (orientation === 'white' ? 'e2' : 'e7'));
+  let byPointer = $state(false);
 
   const pieces = $derived(new Map(piecesOf(fen).map((p) => [p.square, p])));
   const toMove = $derived(turnOf(fen));
   const canMove = $derived(movable === 'both' || movable === toMove);
   const dests = $derived(canMove ? legalDests(fen) : new Map<string, string[]>());
+  const destinations = $derived(selected ? dests.get(selected) ?? [] : []);
   const squares = $derived.by(() => {
     const ranks = orientation === 'white' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
     const files = orientation === 'white' ? FILES : [...FILES].reverse();
@@ -178,14 +188,75 @@
     boardEl?.focus();
   }
 
+  function onfocus(sq: string): void {
+    // Each new focus starts with the keyboard. A completed click or drag can change it.
+    byPointer = false;
+    cursor = sq;
+    // A phone's strip is one button. Tabbing into the squares should bring back the full board
+    // just as tapping that button does, before the Player tries to move on it.
+    if (sheet.shown) sheet.full = false;
+  }
+
+  export function focusSquare(sq: string, pointer = false): void {
+    boardEl?.querySelector<HTMLButtonElement>(`[data-square="${sq}"]`)?.focus({ preventScroll: true });
+    byPointer = pointer;
+  }
+
+  function focusedSquare(): string | undefined {
+    return boardEl?.querySelector<HTMLElement>('.sq:focus')?.dataset.square;
+  }
+
+  // F reverses the rows, replacing the focused button. Keep the same square and whether the
+  // arrows should step the moves, both lost when that button leaves the page.
+  $effect.pre(() => {
+    void orientation;
+    const sq = focusedSquare();
+    if (!sq) return;
+    const pointer = untrack(() => byPointer);
+    void tick().then(() => focusSquare(sq, pointer));
+  });
+
+  function onkeydown(e: KeyboardEvent, sq: string): void {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'Escape' && selected) {
+      e.preventDefault();
+      focusSquare(selected);
+      selected = null;
+      return;
+    }
+    // Enter and Space activate the button natively. As on the panel tabs, after a click or tap
+    // the arrow keys still step the moves, until the Player uses the keyboard on the board.
+    if (e.key === 'Enter' || e.key === ' ') {
+      byPointer = false;
+      return;
+    }
+    if (byPointer) return;
+    const at = squares.indexOf(sq);
+    const col = at % 8;
+    const next = {
+      ArrowLeft: col ? at - 1 : at,
+      ArrowRight: col < 7 ? at + 1 : at,
+      ArrowUp: at - 8,
+      ArrowDown: at + 8,
+      Home: at - col,
+      End: at - col + 7,
+    }[e.key];
+    if (next === undefined) return;
+    // Even at the edge, these keys belong to this board, not the step buttons.
+    e.preventDefault();
+    const to = squares[next];
+    if (to) focusSquare(to);
+  }
+
   function squareName(sq: string): string {
     const p = pieces.get(sq);
     return p ? `${sq}, ${p.color} ${ROLE_NAME[p.role]}` : `${sq}, empty`;
   }
 
   function isLight(sq: string): boolean {
+    // Count both axes from zero. The origin, a1, is a dark square.
     const f = FILES.indexOf(sq[0] as string);
-    const r = Number(sq[1]);
+    const r = Number(sq[1]) - 1;
     return (f + r) % 2 === 1;
   }
 
@@ -223,16 +294,34 @@
     onmove?.(`${from}${to}`);
   }
 
-  function promote(role: string): void {
+  // The native modal starts on the queen and keeps Tab in the choices. Close it too if the
+  // position or the rules change before the Player chooses.
+  $effect(() => {
+    if (promotion) chooser?.showModal();
+    else chooser?.close();
+  });
+
+  function promote(role?: string, pointer = false): void {
     if (!promotion) return;
-    const uci = `${promotion.from}${promotion.to}${role}`;
+    const { from, to } = promotion;
     promotion = null;
     selected = null;
-    onmove?.(uci);
+    chooser?.close();
+    focusSquare(role ? to : from, pointer);
+    if (role) onmove?.(`${from}${to}${role}`);
   }
 
-  function click(sq: string): void {
+  // Touch drags can leave focus outside the board or on a different square. Only a focused
+  // square needs to pass arrows to history, and it must remain the board's only Tab stop.
+  function usedPointer(sq: string): void {
+    const focused = focusedSquare();
+    byPointer = !!focused;
+    cursor = focused ?? sq;
+  }
+
+  function click(sq: string, pointer: boolean): void {
     if (drag?.moved) return;
+    if (pointer) usedPointer(sq);
     const p = pieces.get(sq);
     if (selected) {
       // Another of the Player's pieces is picked up instead, unless it is the king's rook to castle with.
@@ -240,7 +329,8 @@
         selected = sq;
         return;
       }
-      attempt(selected, sq);
+      if (sq === selected) selected = null;
+      else attempt(selected, sq);
       return;
     }
     if (!canMove) {
@@ -280,11 +370,16 @@
     if (!drag) return;
     const d = drag;
     if (d.moved) {
+      usedPointer(d.from);
       const target = squareAt(e.clientX, e.clientY);
       if (target) attempt(d.from, target, true);
       // Let the click that follows a drag be ignored.
       setTimeout(() => (drag = null), 0);
     } else drag = null;
+  }
+
+  function cancelDrag(): void {
+    drag = null;
   }
 
   function center(sq: string): { x: number; y: number } {
@@ -311,48 +406,73 @@
   const headId = (kind: ArrowKind): string => `head-${boardId}-${kind}`;
 </script>
 
-<svelte:window onpointermove={pointerMove} onpointerup={pointerUp} />
+<svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={cancelDrag} onblur={cancelDrag} />
 
-<div class="wrap">
+<div class="wrap" class:outside>
   <div class="board" role="group" aria-label={label} tabindex="-1" bind:this={boardEl} data-fen={fen} data-orientation={orientation}>
-    {#each [0, 1, 2, 3, 4, 5, 6, 7] as row (row)}
-      <div class="row">
-        {#each squares.slice(row * 8, row * 8 + 8) as sq, col (sq)}
-          {@const p = pieces.get(sq)}
-          <button
-            type="button"
-            class="sq"
-            class:light={isLight(sq)}
-            class:dark={!isLight(sq)}
-            class:selected={selected === sq}
-            class:dest={selected !== null && (dests.get(selected) ?? []).includes(sq)}
-            class:last={lastMove && (lastMove.from === sq || lastMove.to === sq)}
-            class:check={checkSquare === sq}
-            class:highlight={highlights.includes(sq)}
-            aria-label={squareName(sq)}
-            aria-pressed={selected === sq}
-            data-square={sq}
-            onclick={() => click(sq)}
-            onpointerdown={(e) => pointerDown(e, sq)}
-          >
-            {#if p && !(drag?.moved && drag.from === sq)}
-              <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
-            {/if}
-            {#if col === 0}<span class="coord rank" aria-hidden="true">{sq[1]}</span>{/if}
-            {#if row === 7}<span class="coord file" aria-hidden="true">{sq[0]}</span>{/if}
-          </button>
-        {/each}
-      </div>
-    {/each}
+    <div
+      class="squares"
+      class:by-pointer={byPointer}
+      role="grid"
+      aria-label={`${SIDE_NAMES[orientation]} at the bottom`}
+      aria-describedby={`keys-${boardId}`}
+    >
+      {#each [0, 1, 2, 3, 4, 5, 6, 7] as row (row)}
+        <div class="row" role="row" aria-label={`Rank ${orientation === 'white' ? 8 - row : row + 1}`}>
+          {#each squares.slice(row * 8, row * 8 + 8) as sq, col (sq)}
+            {@const p = pieces.get(sq)}
+            {@const legal = destinations.includes(sq)}
+            <div role="gridcell">
+              <button
+                type="button"
+                class="sq"
+                class:light={isLight(sq)}
+                class:dark={!isLight(sq)}
+                class:selected={selected === sq}
+                class:dest={legal}
+                class:last={lastMove && (lastMove.from === sq || lastMove.to === sq)}
+                class:check={checkSquare === sq}
+                class:highlight={highlights.includes(sq)}
+                tabindex={sq === tabStop ? 0 : -1}
+                aria-label={squareName(sq)}
+                aria-describedby={legal ? `dest-${boardId}` : checkSquare === sq ? `check-${boardId}` : undefined}
+                aria-pressed={selected === sq}
+                data-square={sq}
+                onfocus={() => onfocus(sq)}
+                onkeydown={(e) => onkeydown(e, sq)}
+                onclick={(e) => click(sq, e.detail > 0)}
+                onpointerdown={(e) => pointerDown(e, sq)}
+              >
+                {#if p && !(drag?.moved && drag.from === sq)}
+                  <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
+                {/if}
+                {#if col === 0}<span class="coord rank" aria-hidden="true">{sq[1]}</span>{/if}
+                {#if row === 7}<span class="coord file" aria-hidden="true">{sq[0]}</span>{/if}
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/each}
+    </div>
+    {#if selected}<span hidden id={`dest-${boardId}`}>Legal destination from {selected}.</span>{/if}
+    {#if checkSquare}<span hidden id={`check-${boardId}`}>In check.</span>{/if}
 
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
+          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse" overflow="visible">
+            <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color}
+              stroke={outside && (kind === 'played' || kind === 'best') ? 'white' : 'none'} stroke-width="0.95" stroke-linejoin="round" />
           </marker>
         {/each}
       </defs>
+      {#if outside && lastMove}
+        {#each [lastMove.from, lastMove.to] as square (square)}
+          {@const c = center(square)}
+          <path aria-hidden="true" transform={`translate(${c.x} ${c.y})`} fill="none" stroke="var(--rail)" stroke-width="0.045"
+            d="M-.22 -.45H-.45V-.22 M.22 .45H.45V.22" />
+        {/each}
+      {/if}
       {#each highlights as sq (sq)}
         {@const c = center(sq)}
         <circle role="img" aria-label={`Highlight on ${sq}`} cx={c.x} cy={c.y} r="0.45" fill="none" stroke="#e68f00" stroke-width="0.07" opacity="0.9" />
@@ -361,24 +481,32 @@
         {@const s = center(a.from)}
         {@const t = center(a.to)}
         {@const len = Math.hypot(t.x - s.x, t.y - s.y)}
+        {@const start = outside && pieces.has(a.from) ? 0.31 : 0}
         {@const side = sideStep(a)}
         {@const ox = (-(t.y - s.y) / len) * side}
         {@const oy = ((t.x - s.x) / len) * side}
+        {@const x1 = s.x + ((t.x - s.x) / len) * start + ox}
+        {@const y1 = s.y + ((t.y - s.y) / len) * start + oy}
+        {@const x2 = t.x - ((t.x - s.x) / len) * 0.35 + ox}
+        {@const y2 = t.y - ((t.y - s.y) / len) * 0.35 + oy}
+        {#if outside && (a.kind === 'played' || a.kind === 'best')}
+          <line aria-hidden="true" {x1} {y1} {x2} {y2} stroke="white" stroke-width="0.13" stroke-linecap="round" />
+        {/if}
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ox}
-          y1={s.y + oy}
-          x2={t.x - ((t.x - s.x) / len) * 0.35 + ox}
-          y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
+          {x1} {y1} {x2} {y2}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
-          stroke-width="0.16"
+          stroke-width={outside ? 0.08 : 0.16}
           stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
           stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
-          opacity={a.kind === 'played' ? 0.85 : 0.8}
+          opacity={outside ? 1 : a.kind === 'played' ? 0.85 : 0.9}
           marker-end={`url(#${headId(a.kind)})`}
         />
+        {#if outside && a.kind === 'best'}
+          <circle aria-hidden="true" cx={x1} cy={y1} r="0.09" fill="white" stroke="var(--arrow-best)" stroke-width="0.05" />
+        {/if}
       {/each}
     </svg>
 
@@ -395,16 +523,14 @@
     {/if}
   </div>
 
-  {#if promotion}
-    <div class="promotion" role="dialog" aria-label="Choose a piece to promote to">
-      {#each [['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as [code, name] (code)}
-        <button type="button" onclick={() => promote(code as string)} aria-label={`Promote to ${name}`}>
-          <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name as string]}.svg`} alt="" />
-        </button>
-      {/each}
-      <button type="button" class="cancel" onclick={() => (promotion = null)}>Cancel</button>
-    </div>
-  {/if}
+  <dialog class="promotion" bind:this={chooser} aria-label="Choose a piece to promote to" oncancel={() => promote()}>
+    {#each [['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as [code, name] (code)}
+      <button type="button" onclick={(e) => promote(code as string, e.detail > 0)} aria-label={`Promote to ${name}`}>
+        <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name as string]}.svg`} alt="" />
+      </button>
+    {/each}
+    <button type="button" class="cancel" onclick={(e) => promote(undefined, e.detail > 0)}>Cancel</button>
+  </dialog>
   <div class="under">
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">
@@ -413,37 +539,54 @@
         {/each}
       </ul>
     {/if}
-    <p class="board-status" role="status" aria-live="polite">{message}</p>
+    <span id={`keys-${boardId}`} class="keys" class:quiet={legend.length > 0 || !!message}>
+      {#if !selected}Arrow keys move. Enter or Space selects. Esc cancels.
+      {:else if destinations.length}{selected} selected. Enter or Space plays. Esc cancels.
+      {:else}No legal moves from {selected}. Esc cancels.{/if}
+    </span>
+    <p class="board-status" role="status" aria-live="polite">
+      {message}
+      {#if selected}
+        <span class="visually-hidden">{squareName(selected)} selected. {destinations.length ? `You can move to ${destinations.join(', ')}.` : 'No legal moves.'}</span>
+      {/if}
+    </p>
   </div>
 </div>
 
 <style>
   .wrap {
+    anchor-scope: --board;
     width: 100%;
     max-width: min(100%, var(--board-max, 560px));
     margin: 0 auto;
     position: relative;
   }
   .board {
+    anchor-name: --board;
     position: relative;
     width: 100%;
     aspect-ratio: 1;
-    display: grid;
-    grid-template-rows: repeat(8, 1fr);
-    border-radius: 4px;
+    border-radius: 7px;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+    box-shadow: 0 0 0 var(--hair) rgb(18 73 61 / 18%), 0 2px 3px rgb(18 73 61 / 10%);
     touch-action: none;
     user-select: none;
   }
   /* Focused by a screen that moves on, such as a Lesson's next decision: a ring for the keyboard only. */
-  .board:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+  .board:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .board:focus:not(:focus-visible) { outline: none; }
+  .squares {
+    display: grid;
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    height: 100%;
+  }
   .row {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
   .sq {
+    width: 100%;
+    height: 100%;
     position: relative;
     border: 0;
     border-radius: 0;
@@ -459,35 +602,56 @@
     height: 100%;
     pointer-events: none;
   }
-  .light { background: #f0d9b5; }
-  .dark { background: #b58863; }
-  .last.light { background: #cdd26a; }
-  .last.dark { background: #aaa23a; }
-  .selected { box-shadow: inset 0 0 0 4px rgb(20 85 30 / 70%); }
+  .sq { background-color: var(--tile); }
+  .light { --tile: var(--square-light); }
+  .dark { --tile: var(--square-dark); }
+  .last.light { --tile: var(--last-light); }
+  .last.dark { --tile: var(--last-dark); }
+  .selected { box-shadow: inset 0 0 0 4px var(--felt); }
+  /* Selection and keyboard focus have separate outlines. */
+  .selected:focus-visible { box-shadow: inset 0 0 0 6px var(--cream); }
   .dest::after {
     content: '';
     position: absolute;
     width: 28%;
     height: 28%;
     border-radius: 50%;
-    background: rgb(20 85 30 / 45%);
+    background: rgb(7 69 48 / 50%);
   }
-  .check { background: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
+  .check { background-image: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
   .highlight { box-shadow: inset 0 0 0 4px rgb(230 143 0 / 85%); }
-  .sq:focus-visible { outline: 3px solid #1a73e8; outline-offset: -3px; }
+  .sq:focus-visible { outline: 3px solid #262421; outline-offset: -3px; }
+  .keys { display: none; color: var(--muted); font-size: 0.8rem; }
+  .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
   /* Coordinates at 11 px with at least 4.5:1 contrast on their square, above the piece. */
   .coord {
     position: absolute;
     z-index: 1;
     font-size: var(--coord-size, 11px);
+    text-shadow: 0 0 1px var(--tile), 0 0 2px var(--tile), 0 0 2px var(--tile);
     font-weight: 700;
     line-height: 1;
     pointer-events: none;
   }
-  .light .coord { color: #7a5230; }
-  .dark .coord { color: #2f1f10; }
+  .light .coord { color: #305b4e; }
+  .dark .coord { color: #112f29; }
+  .last .coord { color: #48330f; }
   .coord.rank { top: 2px; left: 3px; }
   .coord.file { bottom: 2px; right: 3px; }
+  @container (max-width: 355px) {
+    .coord.file { bottom: 0; right: 1px; }
+    .coord.rank { top: 1px; left: 1px; }
+  }
+  .outside .board { overflow: visible; border-radius: 0; box-shadow: 0 0 0 1px var(--field-line); }
+  .outside .coord {
+    inset: auto; display: grid; place-items: center; width: var(--coordinate-space); height: var(--coordinate-space);
+    color: var(--muted); text-shadow: none; font-size: min(0.75rem, 10cqw); font-weight: 525;
+  }
+  /* A flex button with no piece can give a different static position to an
+     absolutely positioned child. Anchor each label to its own square. */
+  .outside .coord.file { top: 100%; left: 50%; transform: translateX(-50%); }
+  .outside .coord.rank { right: 100%; top: 50%; transform: translateY(-50%); }
+  .outside .under { min-height: 0; margin: var(--coordinate-space) 0 0; }
   .overlay {
     position: absolute;
     inset: 0;
@@ -503,28 +667,31 @@
     pointer-events: none;
     z-index: 20;
   }
-  .promotion {
-    position: absolute;
-    inset: 30% 10% auto;
+  /* Centre over this board, or over the screen in browsers without anchor positioning. */
+  .promotion[open] {
+    position-anchor: --board;
+    position-area: center;
+    border: 0;
+    width: min(90vw, 25rem);
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     justify-content: center;
     background: var(--panel, #fff);
     padding: 0.75rem;
-    border-radius: 8px;
+    border-radius: var(--radius);
     box-shadow: 0 4px 20px rgb(0 0 0 / 40%);
-    z-index: 10;
   }
+  .promotion::backdrop { background: rgb(0 0 0 / 30%); }
   .promotion button {
     flex: none;
     width: 56px;
     height: 56px;
     padding: 0;
     border-radius: 6px;
-    border: 1px solid #ccc;
-    background: #f7f7f7;
-    color: #222;
+    border: 1px solid var(--field-line);
+    background: var(--square-light);
+    color: var(--felt);
   }
   .promotion .cancel { width: auto; padding: 0 0.75rem; }
   .promotion img { width: 100%; height: 100%; }
@@ -547,12 +714,18 @@
   .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin: 0; padding: 0; font-size: 0.8rem; color: var(--muted, #555); }
   .legend li { display: inline-flex; align-items: center; gap: 0.3rem; }
   /* On a phone the line under the board is as short as its words: every pixel is the panel's. */
-  @media (max-width: 820px) {
-    .legend { gap: 0 0.5rem; font-size: 0.68rem; line-height: 1.2; }
+  @media (max-width: 820px), (max-height: 559px) {
+    .legend { gap: 0 0.8rem; font-size: 0.75rem; line-height: 1.2; }
     /* One legend line's height, kept while there are no arrows, so the panel under it doesn't jump. */
-    .under { min-height: calc(0.68rem * 1.2); margin-top: 0.1rem; }
+    .under { min-height: calc(0.75rem * 1.2); margin-top: 0.1rem; }
     .board-status { font-size: 0.8rem; line-height: 1.2; }
+    .keys { font-size: 0.6875rem; line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   .swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 0.3rem, transparent 0.3rem 0.45rem); }
+  /* Keep the legend's ink and green distinct against a dark page. */
+  @media (prefers-color-scheme: dark) {
+    .swatch { box-shadow: 0 0 0 1px var(--square-light); }
+    .swatch.dashed { background-color: var(--square-light); }
+  }
 </style>

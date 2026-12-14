@@ -370,7 +370,7 @@
   .row [aria-pressed='true'], .row [aria-current], .recapture { color: var(--accent); border-color: currentColor; box-shadow: inset 0 0 0 1px; font-weight: 700; }
   .moves-row button { padding-inline: 0.25rem; min-width: var(--tap); flex: 1 0 auto; }
   @media (min-width: 821px) and (max-width: 1024px) {
-    .order { --board-cap: calc(100vw - 29rem); }
+    .order { --board-cap: calc(var(--usable-width) - 29rem); }
   }
   @media (max-width: 820px) {
     h2 { font-size: 1.06rem; }

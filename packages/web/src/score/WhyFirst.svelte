@@ -104,7 +104,7 @@
 </section>
 
 <style>
-  .timing { --edge: 18px; --board-max: min(49vw, 760px, calc(100dvh - 142px)); letter-spacing: -.024em; height: 100dvh; }
+  .timing { --edge: 18px; --board-max: min(49vw, 760px, calc(var(--usable-height) - 142px)); letter-spacing: -.024em; height: var(--usable-height); }
   header, .turn, .actions, .choice { display: flex; align-items: center; justify-content: space-between; }
   header { border-bottom: 1px solid var(--line); padding: 0 var(--edge); height: 54px; }
   h1 { font-size: 19px; margin: 0; }
@@ -135,8 +135,8 @@
   .actions button { min-height: 44px; flex: 1; font-size: 15.5px; border-radius: 12px; padding: 4px; }
   .other { background: var(--inset); color: var(--text); }
   @media (max-width: 820px) {
-    .timing { --board-max: min(100vw, max(190px, calc(100dvh - 305px)), 540px); display: flex; flex-direction: column; min-height: 495px; }
-    .three { --board-max: min(100vw, max(166px, calc(100dvh - 353px)), 540px); min-height: 519px; }
+    .timing { --board-max: min(var(--usable-width), max(190px, calc(var(--usable-height) - 305px)), 540px); display: flex; flex-direction: column; min-height: 495px; }
+    .three { --board-max: min(var(--usable-width), max(166px, calc(var(--usable-height) - 353px)), 540px); min-height: 519px; }
     header { height: 44px; padding: 0 9px 0 4px; }
     h1 { font-size: 17px; }
     header button { gap: 1px; font-weight: 530; }
@@ -151,7 +151,7 @@
   @media (min-width: 566px) and (max-height: 559px), (min-width: 738px) and (max-width: 979px) and (orientation: landscape) {
     .timing, .timing.three {
       display: grid; min-height: 260px; padding-inline: 10px;
-      --board-max: min(calc(100dvh - 39px), 48vw, calc(100vw - 338px));
+      --board-max: min(calc(var(--usable-height) - 39px), 48vw, calc(var(--usable-width) - 338px));
       grid-template-columns: var(--board-max) minmax(0, 510px); grid-template-rows: 44px minmax(0, 1fr);
       column-gap: 12px; justify-content: center;
     }

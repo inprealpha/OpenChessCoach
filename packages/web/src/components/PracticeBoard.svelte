@@ -349,7 +349,7 @@
     .actions button { padding-inline: 0.5rem; }
   }
   @media (min-width: 821px) {
-    .second { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 25rem)); }
+    .second { --board-max: min(var(--board-cap), var(--frame-h), calc(var(--usable-width) - 25rem)); }
     .second .side.panel > :global(.coach), .second .side.panel > :global(.thumb-bar) { flex-shrink: 0; }
     .second.playing .side.panel > .panel-body { padding: 1.5rem 1.25rem; }
     .prompt { gap: 0.85rem; font-size: 1.1rem; }
@@ -369,7 +369,7 @@
   }
   @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
     .second .board-layout {
-      --height: calc(100dvh - var(--app-head) - 3.35rem);
+      --height: calc(var(--usable-height) - var(--app-head) - 3.35rem);
       --board-max: min(42vw, var(--height));
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }

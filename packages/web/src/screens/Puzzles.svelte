@@ -495,7 +495,7 @@
   .card[aria-label='Puzzle'] > p[role='status']:empty { margin: 0; }
   /* The picker's line sits between the header line and the frame. */
   @media (min-width: 821px) {
-    .puzzles { --frame-h: calc(100dvh - var(--app-head) - 6rem); }
+    .puzzles { --frame-h: calc(var(--usable-height) - var(--app-head) - 6rem); }
   }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .small { font-size: 0.8rem; }

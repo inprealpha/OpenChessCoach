@@ -936,7 +936,7 @@
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }
   @media (min-width: 821px) {
-    .engine-game { --board-max: min(var(--board-cap), calc(var(--frame-h) - 3rem), calc(100vw - 27rem)); }
+    .engine-game { --board-max: min(var(--board-cap), calc(var(--frame-h) - 3rem), calc(var(--usable-width) - 27rem)); }
     .engine-game .head-line { white-space: normal; line-height: 1.2; }
     .head-line span { white-space: nowrap; }
     .turn strong { font-size: 1.6rem; }
@@ -1037,7 +1037,7 @@
   }
   @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
     .engine-game .board-layout {
-      --height: calc(100dvh - var(--app-head) - 3.35rem);
+      --height: calc(var(--usable-height) - var(--app-head) - 3.35rem);
       --board-max: min(42vw, calc(var(--height) - 2rem));
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }

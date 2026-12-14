@@ -619,7 +619,7 @@
     <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
   {/if}
   <section class="folio" class:full class:question class:own class:small={short.current}
-    style:--viewport={question && visible ? visible + 'px' : undefined}
+    style:--visual-height={question && visible ? visible + 'px' : undefined}
     style:--offset={question ? offset + 'px' : undefined}>
     {@render heading()}
     <div class="desk">
@@ -693,8 +693,8 @@
 <style>
   .folio {
     --edge: clamp(12px, 5vw - 42px, 20px); --head: 54px; --bar: 42px; --foot: 50px;
-    --viewport: 100dvh;
-    --board-max: clamp(300px, min(calc(var(--viewport) - 200px), calc(100vw - 532px), calc(66vw - 190px)), 760px);
+    --viewport: var(--usable-height);
+    --board-max: clamp(300px, min(calc(var(--viewport) - 200px), calc(var(--usable-width) - 532px), calc(66vw - 190px)), 760px);
     height: var(--viewport); letter-spacing: -.025em; font-size: 16px; font-weight: 460;
   }
   @media (min-width: 980px) and (min-height: 560px) and (orientation: landscape) and (prefers-color-scheme: light),
@@ -846,7 +846,7 @@
     .folio {
       /* Grow the board first. As the browser's toolbars recede, spend
          the spare height on type and controls without resizing in jumps. */
-      --room: clamp(0px, 100dvh - clamp(695px, 100vw + 307px, 859px), 140px);
+      --room: clamp(0px, var(--usable-height) - clamp(695px, var(--usable-width) + 307px, 859px), 140px);
       --edge: clamp(12px, 4.1vw, 22px);
       --head: calc(44px + var(--room) * .085);
       --bar: calc(24px + var(--room) * .078);
@@ -856,7 +856,7 @@
       --summary: calc(46px + var(--room) * .21);
       --foot: calc(53px + var(--room) * .172);
       --chrome: calc(var(--head) + 2 * var(--bar) + var(--ribbon) + var(--pair) + var(--summary) + var(--foot));
-      --board-max: min(100vw, max(198px, calc(var(--viewport) - var(--chrome))), 552px);
+      --board-max: min(var(--usable-width), max(198px, calc(var(--viewport) - var(--chrome))), 552px);
       display: flex; flex-direction: column; min-height: 505px; font-size: 15.5px;
     }
     .mast { height: var(--head); flex: none; padding-inline: 6px; border-bottom: 0; box-shadow: inset 0 -1px var(--line); font-size: 15px; display: grid; grid-template-columns: 79px minmax(0, 1fr) 79px; gap: 0; }
@@ -928,7 +928,7 @@
     .full .replies { margin-inline: 0; }
     .branch-note { margin-block: 8px 0; line-height: 1.3; }
 
-    .full { --head: 44px; --foot: 53px; --board-max: min(100vw, 500px, max(198px, calc(var(--viewport) * .8 - 231px), calc(var(--viewport) - 363px))); }
+    .full { --head: 44px; --foot: 53px; --board-max: min(var(--usable-width), 500px, max(198px, calc(var(--viewport) * .8 - 231px), calc(var(--viewport) - 363px))); }
     .full .mast, .question .mast { padding-left: 14px; display: flex; gap: 9px; }
     .full .mast h1, .question .mast h1 { font-size: 17px; }
     .full .change { margin-left: auto; font-size: 14px; white-space: nowrap; font-weight: 620; }
@@ -958,8 +958,14 @@
     .own .actions button { font-size: clamp(13px, 3.8vw, 16px); }
 
     .question {
-      --head: 44px; --board-max: min(100vw, 390px, max(105px, calc(var(--viewport) - 104px)));
-      inset: var(--offset) 0 auto; position: fixed; min-height: 0; background: var(--bg); z-index: 6;
+      --head: 44px; --board-max: min(var(--usable-width), 390px, max(105px, calc(var(--viewport) - 104px)));
+      /* When the keyboard pans the page, use the intersection of
+         the visible rectangle and the cutout-free part of the screen. */
+      --top: max(var(--offset), var(--safe-top));
+      --bottom: min(100dvh - var(--safe-bottom), var(--offset) + var(--visual-height, 100dvh));
+      --viewport: calc(var(--bottom) - var(--top));
+      inset: var(--top) var(--safe-right) auto var(--safe-left);
+      position: fixed; min-height: 0; background: var(--bg); z-index: 6;
     }
     .question:has(.answered) { --board-max: min(95vw, 374px, max(100px, calc(var(--viewport) - 260px))); }
     .question .mast .state { white-space: nowrap; }
@@ -977,7 +983,7 @@
   /* One short header replaces both player strips. Keep at least four
      fifths of the board when the Player opens the explanation. */
   .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }
-  .small.full { --board-max: min(100vw, 500px, max(198px, calc((var(--viewport) - 239px) * .8))); }
+  .small.full { --board-max: min(var(--usable-width), 500px, max(198px, calc((var(--viewport) - 239px) * .8))); }
   .small .title .compact-turn { max-width: 100%; white-space: nowrap; }
   .small .compact-turn span { flex: 0 1 auto; display: block; overflow: hidden; text-overflow: ellipsis; }
   .small .choice strong { font-size: 19px; margin-bottom: 2px; }
@@ -992,7 +998,7 @@
       --room: clamp(0px, (var(--viewport) - 300px) * .8, 90px);
       --edge: 12px;
       --gap: clamp(8px, 1.7vw, 22px);
-      --left: min(calc(var(--viewport) - 2 * var(--bar)), 49vw, calc(100vw - 332px));
+      --left: min(calc(var(--viewport) - 2 * var(--bar)), 49vw, calc(var(--usable-width) - 332px));
       --board-max: var(--left);
       min-height: 265px; display: grid; grid-template-columns: var(--left) minmax(0, 550px);
       grid-template-rows: var(--head) minmax(0,1fr); justify-content: center;
@@ -1004,7 +1010,7 @@
     .centre { grid-column: 1; grid-row: 1 / -1; justify-content: center; min-width: 0; }
     .commentary { grid-area: 2 / 2; max-height: 548px; }
     .folio.question {
-      --left: min(calc(var(--viewport) - 6px), 46vw, calc(100vw - 323px));
+      --left: min(calc(var(--viewport) - 6px), 46vw, calc(var(--usable-width) - 323px));
       --board-max: var(--left); min-height: 0;
     }
     .question .mast { padding: 0 3px; }

@@ -573,7 +573,7 @@
 
 <section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part}
   class:sheet-full={sheet.shown} class:composing={!!keyboard}
-  style:--viewport={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
+  style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
   {#if missing}
     <h1>Lesson not found</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
@@ -955,7 +955,12 @@
     .board-screen .side.deciding > :global(.coach) { font-size: .9375rem; padding-block: .45rem .7rem; }
     .board-screen:not(.sheet-full) .deciding :global(.log) { max-height: 4.1em; }
     .board-screen.composing {
-      position: fixed; inset: var(--offset) 0 auto; z-index: 6;
+      /* When the keyboard pans the page, use the intersection of
+         the visible rectangle and the cutout-free part of the screen. */
+      --top: max(var(--offset), var(--safe-top));
+      --bottom: min(100dvh - var(--safe-bottom), var(--offset) + var(--visual-height, 100dvh));
+      --viewport: calc(var(--bottom) - var(--top));
+      position: fixed; inset: var(--top) var(--safe-right) auto var(--safe-left); z-index: 6;
       height: var(--viewport); background: var(--bg);
     }
     .board-screen.composing .board-layout .board-col {

@@ -558,7 +558,7 @@
   .thumb-row > :is(button:not(:global(.step)), span) { flex: 5 1 auto; padding-inline: 0.45rem; }
   .thumb-row > span { color: var(--muted); text-align: center; font-size: 0.9em; }
   @media (min-width: 821px) {
-    .same { --board-cap: min(calc(100vw - 29rem), calc(var(--screen-max) - 29rem), 760px); }
+    .same { --board-cap: min(calc(var(--usable-width) - 29rem), calc(var(--screen-max) - 29rem), 760px); }
     .same .panel-body { padding-top: 1.15rem; gap: 1rem; }
     .stage { padding-bottom: 0.7rem; border-bottom: var(--hair) solid var(--line); }
     .same .panel-body button, .same .thumb-row :global(button) { min-height: var(--tap); }

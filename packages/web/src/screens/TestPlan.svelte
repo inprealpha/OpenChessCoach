@@ -488,7 +488,7 @@
   /* There is no graph or bar below this board. Leave space beside it for
      the buttons on a small laptop and keep the Ask row out of the scroll. */
   @media (min-width: 821px) {
-    .plan { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 28rem)); }
+    .plan { --board-max: min(var(--board-cap), var(--frame-h), calc(var(--usable-width) - 28rem)); }
     .plan .side.panel > :global(.coach), .plan .side.panel > :global(.thumb-bar) { flex-shrink: 0; }
     .plan.guided .side.panel > .panel-body { padding: 1.5rem 1.25rem; gap: 1.25rem; }
     .guided h2 { font-size: 1.6rem; }
@@ -561,8 +561,8 @@
   }
   @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
     .plan .board-layout {
-      --height: calc(100dvh - var(--app-head) - 3.35rem);
-      --board-max: min(42vw, var(--height), calc(100vw - 20.5rem));
+      --height: calc(var(--usable-height) - var(--app-head) - 3.35rem);
+      --board-max: min(42vw, var(--height), calc(var(--usable-width) - 20.5rem));
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }
     .plan .board-col { margin: 0; border-bottom: 0; }

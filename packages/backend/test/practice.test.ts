@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
 import type { PracticeAttempt, PracticeTurn } from '@chess-coach/shared/protocol';
-import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
+import { gradeFromAnalyses, type GradedMove } from '@chess-coach/shared/analysis';
 import { searchesDisagree } from '../src/practice-check.ts';
 import { getGame } from '../src/games.ts';
 import { SEED_GAME_PGN } from '../src/verify/seed.ts';
@@ -20,6 +20,15 @@ function offer(app: Awaited<ReturnType<typeof instance>>, gameId: number, ply: n
   const game = getGame(db, gameId);
   const key = positionKey(playLine(game.startFen, game.moves.slice(0, ply - 1)).at(-1)!.fenAfter);
   db.prepare('INSERT OR REPLACE INTO practice_offers(position, game_id, ply) VALUES (?, ?, ?)').run(key, gameId, ply);
+}
+
+/** Split a forecast between a listed error, an unlisted move and the top move. */
+function forecast({ fenBefore, candidates }: GradedMove, error: number, unlisted: number) {
+  const other = legalMoves(fenBefore).find((uci) => !candidates.some((c) => c.uci === uci))!;
+  const probabilities = new Map([
+    [candidates.at(-1)!.uci, error], [other, unlisted], [candidates[0]!.uci, 1 - error - unlisted],
+  ]);
+  return { moves: [...probabilities.keys()], probabilities };
 }
 
 it('starts blind after a capture, no search or prediction, then checks three decisions from one root', async () => {
@@ -56,7 +65,7 @@ it('starts blind after a capture, no search or prediction, then checks three dec
   expect(await c.request('profile.get', {})).toEqual(before);
 });
 
-it('uses only local probabilities on scored moves, tolerates missing Maia, and keeps the Review intact', async () => {
+it('gives unlisted moves half weight only in selection and keeps the Review intact', async () => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);
   await c.request('profile.update', { levelFromGames: true });
@@ -79,27 +88,30 @@ it('uses only local probabilities on scored moves, tolerates missing Maia, and k
   expect(local).toHaveBeenCalledOnce();
   app.app.db.exec('DELETE FROM practice_offers');
   local.mockClear();
-  // Only a listed error on the second board carries probability. Moves
-  // absent from the Engine's five candidates do not count as mistakes.
-  let selected = 0;
+  // In shortlist order, listed errors favour the first and full weight
+  // favours the last two. Half weight gives 8, 10, 10, 9 over 32.
+  const weights = [[1 / 4, 0], [1 / 8, 3 / 8], [1 / 16, 1 / 2], [0, 9 / 16]] as const;
   local.mockImplementation(async ({ moves }) => {
-    const candidates = review.moves[moves.length]!.candidates;
-    if (local.mock.calls.length === 2) {
-      selected = moves.length + 1;
-      return { moves: [candidates.at(-1)!.uci], probabilities: new Map([[candidates.at(-1)!.uci, 0.6]]) };
-    }
-    return { moves: [], probabilities: new Map() };
+    const [error, unlisted] = weights[local.mock.calls.length - 1]!;
+    return forecast(review.moves[moves.length]!, error, unlisted);
   });
   const { turn } = await c.request('practice.next', {});
-  expect(local.mock.calls.length).toBeLessThanOrEqual(4);
-  expect(selected).toBeGreaterThan(0);
-  expect(turn?.ply).toBe(selected);
-  const callsBeforeReload = local.mock.calls.length;
+  expect(local.mock.calls.map(([req]) => req.moves.length + 1)).toEqual([15, 25, 23, 39]);
+  expect(turn?.ply).toBe(25);
   expect((await (await client(app)).request('practice.next', {})).turn).toEqual(turn);
-  expect(local).toHaveBeenCalledTimes(callsBeforeReload);
-  for (const [request] of local.mock.calls) {
+  expect(local).toHaveBeenCalledTimes(4);
+  for (const [request, options] of local.mock.calls) {
+    expect(options).toEqual({ skipColdStart: true });
     expect(request).toMatchObject({ rating: 1456, opponentRating: 1645, moves: review.moves.slice(0, request.moves.length).map((m) => m.uci) });
   }
+  // Losing a later forecast discards the provisional winner.
+  app.app.db.exec('DELETE FROM practice_offers');
+  local.mockClear()
+    .mockResolvedValueOnce(forecast(review.moves[14]!, 0, 0))
+    .mockResolvedValueOnce(forecast(review.moves[24]!, 1, 0))
+    .mockResolvedValueOnce(undefined);
+  expect(await c.request('practice.next', {})).toEqual(fallback);
+  expect(local).toHaveBeenCalledTimes(3);
   expect(remote).not.toHaveBeenCalled();
   expect(analyse).not.toHaveBeenCalled();
   // 11.Bxf7+ Rxf7 as in the game, reconsidered for axb4. Both sides
@@ -115,6 +127,33 @@ it('uses only local probabilities on scored moves, tolerates missing Maia, and k
   expect(analyse).not.toHaveBeenCalled();
   expect(rows(app, 'SELECT job FROM coach_calls')).toEqual(calls);
   expect((await c.request('review.get', { gameId })).review).toEqual(review);
+});
+
+it('skips an all-sound shortlist entry and keeps solo follow-ups ranked by listed errors', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  await c.request('games.importPgn', {
+    pgn: pgn('1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5'), playerSide: 'white',
+  });
+  const opening = (await c.request('practice.next', {})).turn!;
+  await c.request('practice.check', attempt(opening, 'c1g5', 'f8e7'));
+  const { game } = await c.request('games.importPgn', {
+    pgn: pgn('1. e4 e5 2. Bc4 Nc6 3. Nf3 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O O-O 9. Nxe4'),
+    playerSide: 'white',
+  });
+  const review = await c.request('review.start', { gameId: game.id });
+  const service = app.app.context.temptingMoves;
+  vi.spyOn(service, 'status').mockReturnValue({ source: 'maia', model: 'ready', detail: '' });
+  const local = vi.spyOn(service, 'suggestMaia').mockImplementation(async ({ moves }) =>
+    forecast(review.moves[moves.length]!, moves.length === 14 ? 0.25 : 0, moves.length === 10 ? 0.75 : 0));
+  expect((await c.request('practice.next', {})).turn).toMatchObject({ ply: 11, followUpOf: null });
+  // At ply 17 all five listed moves are sound. No fifth turn replaces it.
+  expect(local.mock.calls.map(([req]) => req.moves.length + 1)).toEqual([15, 11, 9]);
+  app.app.db.exec('DELETE FROM practice_offers');
+  local.mockClear();
+  app.clock.advance(DAY);
+  expect((await c.request('practice.next', {})).turn).toMatchObject({ ply: 15, followUpOf: 1 });
+  expect(local.mock.calls.map(([req]) => req.moves.length + 1)).toEqual([15, 11]);
 });
 
 it('counts a switch away from a sound choice and rejects forged, stale and duplicate turns', async () => {

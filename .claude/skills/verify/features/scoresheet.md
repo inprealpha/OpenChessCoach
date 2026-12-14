@@ -88,11 +88,17 @@ Import this game as Black and start its Review.
 ## Switch views
 
 From **Review options**, **Review notes** opens [Moments](review.md). **Full move list** opens
-Moves and **Game summary** opens Overview when available. **Scoresheet** returns to the same
-position. On desktop, type a draft before 11… Rxf7 and switch views twice. **After** should
+Moves and **Game summary** opens Overview when available. Use the upper-left **‹ Review** to return to the same
+position. When you select a different game move, that is the one you return to. On desktop, type a draft before 11… Rxf7 and switch views twice. **After** should
 give a blank box and **Before** should restore the draft. On a phone draft a question after
 …Qd6 Qc4. **Try after Nxd4** should give a blank box. **Try after Qd6** restores the question.
 An answer about a position the Player left belongs under **Earlier**.
+
+Use browser Back and Forward from a phone question, the timing comparison and a summary.
+Open Practice, then Lessons. **‹ Review** should return in one step with the same orientation
+and draft. Direct links and reloads have no live parent. From a link to the notes the same
+button opens the Scoresheet for that game. Check `review-return.spec.ts` and
+`iphone-insets.spec.ts` for the browser and installed layouts.
 
 Run `e2e/journeys/scoresheet.spec.ts` and `e2e/journeys/review-draft.spec.ts`. They also check a
 game starting at 40… Kd3 with no key moments, a late Coach failure and reduced viewport heights

@@ -141,7 +141,7 @@ test('return from a comparison, change moments and explore another move without 
   await ask.fill('Could I still take the knight?');
   await openReviewNotes(page);
   await expect(ask).toHaveValue('Could I still take the knight?');
-  await btn(page, 'Scoresheet').click();
+  await btn(page, 'Back to Review').click();
   await expect(ask).toHaveValue('Could I still take the knight?');
   expect(await fenOf(page)).toBe(after);
   expect(await app.rows('coach_calls')).toEqual(calls);
@@ -205,9 +205,9 @@ test('switch views before an ordinary move, at the start, and while composing a 
     if (start) await btn(page, 'First position').click();
     const here = await fenOf(page);
     await btn(page, 'All moves and Review notes').click();
-    await expect(btn(page, 'Scoresheet')).toBeVisible();
+    await expect(btn(page, 'Back to Review')).toBeVisible();
     expect(await fenOf(page)).toBe(here);
-    await btn(page, 'Scoresheet').click();
+    await btn(page, 'Back to Review').click();
     await expect(btn(page, 'Review options')).toBeVisible();
     expect(await fenOf(page)).toBe(here);
   }

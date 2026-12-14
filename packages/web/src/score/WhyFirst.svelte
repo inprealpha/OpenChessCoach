@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReviewReturn from '../components/ReviewReturn.svelte';
   import { moveLabel, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ending } from '../lib/plan.ts';
   import FlipButton from '../components/FlipButton.svelte';
@@ -49,7 +50,7 @@
 
 <section class="timing" class:three={rows.length > 2} aria-label={title}>
   <header>
-    <button type="button" onclick={onback}><Icon name="left" /> Review</button>
+    <ReviewReturn {onback} />
     <h1>{title}</h1>
     <button type="button" aria-label="Flip board" onclick={() => flipped = !flipped}><Icon name="flip" /> Flip</button>
   </header>
@@ -66,7 +67,7 @@
     </div>
     <div class="right">
       <h2>What changes on {trial.position.uci.slice(2, 4)}?</h2>
-      <p class="context">Compare the Engine’s first choice with the same move after {proof.wait[0].san} and {proof.wait[1].san}{proof.replyPlayed ? ' as played in the game' : ', a possible reply'}. {rows.length > 2 ? 'The last row changes only the reply.' : ''} These are possible lines. Try a move on the board.</p>
+      <p class="context">Compare playing {proof.now[0]?.san} now with waiting until after {proof.wait[0].san} and {proof.wait[1].san}{proof.replyPlayed ? ' as played in the game' : ', a possible reply'}. {rows.length > 2 ? 'The last row changes only the reply.' : ''} These are possible lines. Try a move on the board.</p>
       <div class="choices" role="group" aria-label="Compare the orders">
         {#each rows as row, i (row.order)}
           {@const moves = row.path.slice(row.setup.length)}
@@ -106,7 +107,7 @@
 <style>
   .timing { --edge: 18px; --board-max: min(49vw, 760px, calc(var(--usable-height) - 142px)); letter-spacing: -.024em; height: var(--usable-height); }
   header, .turn, .actions, .choice { display: flex; align-items: center; justify-content: space-between; }
-  header { border-bottom: 1px solid var(--line); padding: 0 var(--edge); height: 54px; }
+  header { box-shadow: inset 0 calc(-1 * var(--hair)) var(--line); padding: 0 var(--edge); height: 54px; }
   h1 { font-size: 19px; margin: 0; }
   header button, .choice { background: none; padding: 0; color: var(--text); display: flex; align-items: center; gap: 5px; min-height: 44px; font-size: 15px; }
   .stage { display: grid; grid-template-columns: var(--board-max) minmax(0, 440px); justify-content: center; gap: 4vw; padding: 20px; }
@@ -134,10 +135,13 @@
   .actions { gap: 8px; }
   .actions button { min-height: 44px; flex: 1; font-size: 15.5px; border-radius: 12px; padding: 4px; }
   .other { background: var(--inset); color: var(--text); }
+  @media (min-width: 821px) {
+    header { padding-inline: max(12px, (var(--usable-width) - var(--screen-max)) / 2 + 12px); }
+  }
   @media (max-width: 820px) {
     .timing { --board-max: min(var(--usable-width), max(190px, calc(var(--usable-height) - 305px)), 540px); display: flex; flex-direction: column; min-height: 495px; }
     .three { --board-max: min(var(--usable-width), max(166px, calc(var(--usable-height) - 353px)), 540px); min-height: 519px; }
-    header { height: 44px; padding: 0 9px 0 4px; }
+    header { height: 44px; padding: 0 9px 0 6px; }
     h1 { font-size: 17px; }
     header button { gap: 1px; font-weight: 530; }
     .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; gap: 0; }
@@ -151,16 +155,16 @@
   @media (min-width: 566px) and (max-height: 559px), (min-width: 738px) and (max-width: 979px) and (orientation: landscape) {
     .timing, .timing.three {
       display: grid; min-height: 260px; padding-inline: 10px;
-      --board-max: min(calc(var(--usable-height) - 39px), 48vw, calc(var(--usable-width) - 338px));
+      --board-max: min(calc(var(--usable-height) - 74px), 48vw, calc(var(--usable-width) - 338px));
       grid-template-columns: var(--board-max) minmax(0, 510px); grid-template-rows: 44px minmax(0, 1fr);
       column-gap: 12px; justify-content: center;
     }
-    header { grid-area: 1 / 2; height: 44px; padding-inline: 0; }
+    header { grid-area: 1 / 1 / 2 / -1; height: 44px; padding-inline: 0; }
     h1 { font-size: 16px; }
     header button { gap: 2px; font-size: 14px; }
     .stage { display: contents; }
-    .position { grid-area: 1 / 1 / -1 / 2; align-self: center; }
-    .turn { padding-inline: 0; }
+    .position { grid-area: 2 / 1; align-self: center; }
+    .turn { padding-inline: 0; height: 29px; }
     .right { grid-area: 2 / 2; height: 100%; display: flex; flex-direction: column; min-height: 0; padding: 0 0 3px; }
     .question { flex: 1; min-height: 0; overflow: auto; padding: 7px 2px; font-size: 15px; }
     h2, .context { display: none; }

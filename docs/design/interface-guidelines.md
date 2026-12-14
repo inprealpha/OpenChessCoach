@@ -262,7 +262,12 @@ first. With no moments, start at the game's initial position.
 
 Use **Review options** → **Review notes** or `#/review/<gameId>` for the tabbed layout.
 **Full move list** and **Game summary** open Moves and Overview directly when available.
-**Scoresheet** returns without losing the position, variation or unsent question.
+Use [**‹ Review** in the upper left](https://doop.design/c/vDAxpNHVfJ?frame=Tb8nUQ6OCk) across the
+summary, move list, notes, comparisons and exercises. Give the button the accessible name
+**Back to Review**. Browser Back also returns to the game. Keep unsent questions with their
+positions. Choosing a different move changes the position to return to. Respect [installed
+phone safe areas](https://doop.design/c/vDAxpNHVfJ?frame=JNNSBpPn25) on every edge. Keep the
+status bar background opaque and subtract the keyboard overlap only once.
 
 ![Earlier desktop sketches of the tabbed Review and docked Ask box](images/review-desktop.png)
 

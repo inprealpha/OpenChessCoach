@@ -13,7 +13,7 @@ With **Switch sides first** selected, practice opens first when there are replie
 
 For the tabs, graph, Winning Chances bar and threat checks below, use **Review options** →
 **Review notes** or open `#/review/<gameId>` directly. A direct visit to saved notes starts at
-the beginning of the game. **Scoresheet** switches back in place. Both views share the current
+the beginning of the game. **‹ Review** goes back to the Scoresheet. Both views share the current
 position, orientation, variation and unsent question for that position (`review-draft.spec.ts`).
 
 ## Review notes and shared behaviour

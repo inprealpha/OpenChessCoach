@@ -86,7 +86,7 @@
   </div>
   <div class="key"><span>{SIDE_NAMES[side]} chances</span><span>50% line</span></div>
   <button type="button" class="summary" onclick={onsummary}>
-    <Icon name="book" size={16} /> Game summary <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
+    <Icon name="book" size={16} /> {review.overview ? 'Game summary' : 'Review notes'} <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
   </button>
 </section>
 

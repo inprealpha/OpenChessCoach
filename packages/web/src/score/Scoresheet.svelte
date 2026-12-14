@@ -9,6 +9,7 @@
   import MenuButton from '../components/MenuButton.svelte';
   import Piece from '../components/Piece.svelte';
   import StepButtons from '../components/StepButtons.svelte';
+  import { Visit } from '../lib/visit.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import type { Line } from '../lib/game.svelte.ts';
@@ -35,13 +36,16 @@
 
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
-    onpick, onstep, ongoto, ontry, onmove, onreturn, onnotes, onflip, onskip, onplan,
+    onpick, onstep, ongoto, ontry, onmove, onreturn, onnotes, onflip, onskip, onplan, onutility,
+    expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void]>; conversation: Snippet;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
     ontry: (path: string[]) => void; onmove: (uci: string) => void; onreturn: () => void;
-    onnotes: (tab: 'moments' | 'moves' | 'overview') => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
+    onutility: (e: MouseEvent) => void;
+    expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
+    onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
   } = $props();
 
   const compact = new MediaQuery('(max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait)');
@@ -82,19 +86,18 @@
     ? mate ?? (flag ? undefined : exchange ?? tradeNote(review.moves, current) ?? contrast(choices, reviewingOwnSide) ??
       replyNote(choices, { startFen: game.startFen, moves: review.moves.slice(0, current - 1) }, reviewingOwnSide))
     : undefined);
-  let comparing = $state(false);
   let compareButton = $state<HTMLButtonElement>();
   let planButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
 
-  export function focusPlan(): void {
-    planButton?.focus({ preventScroll: true });
+  let menuButton = $state<ReturnType<typeof MenuButton>>();
+  export function restoreFocus(source: string): void {
+    const target = source === 'plan' ? planButton : source === 'why' ? compareButton :
+      source ? document.querySelector<HTMLElement>(source) : undefined;
+    if (target) target.focus({ preventScroll: true });
+    else menuButton?.focus();
   }
 
-  function closeComparison(): void {
-    comparing = false;
-    void tick().then(() => compareButton?.focus());
-  }
   const history = $derived([...line.moves.slice(0, variation.from ?? shownIndex), ...own ? path.moves.slice(0, path.cursor) : []]);
   const taken = $derived(material(history, boardFen));
   const turn = $derived(SIDE_NAMES[turnOf(boardFen)]);
@@ -149,9 +152,8 @@
   const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
   const branchPrompt = $derived(own && current === (variation.from ?? 0) + 1 && path.cursor === 1 && path.lastMove?.uci === first?.uci ? example?.branch : undefined);
 
-  let expanded = $state(false);
-  let lineExpanded = $state(false);
-  let asking = $state(false);
+  const questions = new Visit<boolean>('question');
+  const asking = $derived(!!questions.shown);
   let playing = $state(false);
   let ask = $state<HTMLElement>();
   let warning = $state('');
@@ -201,7 +203,7 @@
 
   function pick(ply: number, pre = true): void {
     playing = false;
-    asking = false;
+    if (asking) questions.close();
     onpick(ply, pre);
     if (details) details.scrollTop = 0;
   }
@@ -214,7 +216,7 @@
 
   function tryMove(uci: string): void {
     playing = false;
-    asking = false;
+    if (asking) questions.close();
     ontry([uci]);
   }
 
@@ -239,12 +241,12 @@
 
   function openQuestion(): void {
     playing = false;
-    flushSync(() => { asking = true; });
+    flushSync(() => questions.open(true));
     ask?.querySelector('input')?.focus({ preventScroll: true });
   }
 
   function closeQuestion(): void {
-    asking = false;
+    if (asking) questions.close();
     ask?.querySelector('input')?.blur();
     void tick().then(() => askButton?.focus({ preventScroll: true }));
   }
@@ -293,7 +295,7 @@
 </script>
 
 {#snippet menu()}
-  <MenuButton text="⋯" label="Review options">
+  <MenuButton bind:this={menuButton} text="⋯" label="Review options">
     <button type="button" role="menuitem" onclick={() => onnotes('moments')}>Review notes</button>
     <button type="button" role="menuitem" onclick={() => onnotes('moves')}>Full move list</button>
     {#if review.overview}<button type="button" role="menuitem" onclick={() => onnotes('overview')}>Game summary</button>{/if}
@@ -301,11 +303,11 @@
     {#if onplan}<button type="button" role="menuitem" onclick={onplan}>Test a plan</button>{/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
-      <a role="menuitem" href="#/board">Board</a>
-      <a role="menuitem" href="#/settings">Settings</a>
+      <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
+      <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
     {/if}
-    <a role="menuitem" href="#/profile">Player Profile</a>
+    <a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>
     <span class="state">{api.state === 'online' ? 'Desktop connected' : 'Desktop offline'}</span>
   </MenuButton>
 {/snippet}
@@ -355,9 +357,9 @@
       </div>
       {#if !phone}
         <nav aria-label="Study tools">
-          <a href="#/learn"><Icon name="target" /> Practice</a>
-          <a href="#/board"><Icon name="board" /> Board</a>
-          <a href="#/settings"><Icon name="sliders" /> Settings</a>
+          <a href="#/learn" onclick={onutility}><Icon name="target" /> Practice</a>
+          <a href="#/board" onclick={onutility}><Icon name="board" /> Board</a>
+          <a href="#/settings" onclick={onutility}><Icon name="sliders" /> Settings</a>
         </nav>
       {/if}
       {@render menu()}
@@ -383,7 +385,7 @@
 {#snippet steps()}
   <div class="transport">
     <button type="button" class="tool" aria-label="Flip board" title="Flip board" onclick={onflip}><Icon name="flip" /></button>
-    <button type="button" class="tool book" aria-label="All moves and Review notes" title="All moves and Review notes" onclick={() => onnotes('moves')}><Icon name="book" /></button>
+    <button type="button" class="tool book" aria-label="All moves and Review notes" title="All moves and Review notes" onclick={() => onnotes('moves', '.folio .book')}><Icon name="book" /></button>
     <div class="stepper">
       <StepButtons only="back" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
       <button type="button" class="tool" aria-label={playing ? 'Pause' : 'Play through moves'} onclick={autoplay}><Icon name={playing ? 'pause' : 'play'} /></button>
@@ -443,7 +445,7 @@
 
 {#snippet whyFirstButton()}
   {#if timing}
-    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; comparing = true; }}>
+    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; oncompare(); }}>
       <Icon name="flip" />{timing.now.length === 3 ? `Why ${first?.san} first?` : 'What changes if I wait?'} <Icon name="right" size={15} />
     </button>
   {/if}
@@ -491,7 +493,7 @@
     <p>{openNote}</p>
     {#if review.moves[0]}<button type="button" onclick={() => pick(1)}>First move</button>{/if}
   {/if}
-  <button type="button" class="secondary notes" onclick={() => onnotes('moments')}>Review notes and practice</button>
+  <button type="button" class="secondary notes" onclick={() => onnotes('moments', '.folio .notes')}>Review notes and practice</button>
 {/snippet}
 
 {#snippet walk(which: 'prev' | 'next')}
@@ -556,7 +558,7 @@
       {#if next}
         <button type="button" onclick={() => pick(next!.ply)}>Next moment <Icon name="arrow" /></button>
       {:else}
-        <button type="button" onclick={() => onnotes(review.overview ? 'overview' : 'moments')}>Game summary <Icon name="book" /></button>
+        <button type="button" onclick={() => onnotes(review.overview ? 'overview' : 'moments')}>{review.overview ? 'Game summary' : 'Review notes'} <Icon name="book" /></button>
       {/if}
     {/if}
   </div>
@@ -612,7 +614,7 @@
 <svelte:window onkeydown={escape} />
 
 {#if comparing && timing}
-  <WhyFirst proof={timing} {replies} {side} onback={closeComparison} onplay={(moves) => { comparing = false; ontry(moves); }} />
+  <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={(moves) => { onclose(); ontry(moves); }} />
 {:else}
   <FlipButton keysOnly {onflip} />
   {#if phone}
@@ -624,7 +626,7 @@
     {@render heading()}
     <div class="desk">
       {#if !phone}
-        <Scores {review} {game} {current} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments')} />
+        <Scores {review} {game} {current} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
       {/if}
 
       <div class="centre">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReviewReturn from '../components/ReviewReturn.svelte';
   import { onDestroy, untrack } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, otherSide, outcomeOfLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
@@ -303,12 +304,13 @@
 
 <section class="screen board-screen plan" class:sheet-full={sheet.shown} class:guided={showingExample}>
   <header class="frame-head">
+    {#if back === 'Review'}<ReviewReturn {onback} />{/if}
     <h1>Test a plan</h1>
     <p class="head-line">{over ? 'Game over' : `${currentSide} to play`}</p>
     <div class="frame-tools">
       {#if variation.active}
         <button type="button" class="secondary return" aria-label="Back to the plan" onclick={() => go(active, active.cursor)}><span class="wide">Back to the</span><span class="short" aria-hidden="true">←</span> Plan</button>
-      {:else}
+      {:else if back !== 'Review'}
         <button type="button" class="secondary return" onclick={onback} aria-label={`Back to ${back}`}><span class="wide">Back to</span><span class="short" aria-hidden="true">←</span> {back}</button>
       {/if}
       <FlipButton onflip={() => (flipped = !flipped)} />

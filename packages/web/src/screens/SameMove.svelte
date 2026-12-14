@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReviewReturn from '../components/ReviewReturn.svelte';
   import { tick, untrack } from 'svelte';
   import { moveLabel, otherSide, outcomeOfLine, piecesOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import type { SameMove } from '@chess-coach/shared/same-move';
@@ -259,14 +260,13 @@
 
 <section class="screen board-screen same" class:sheet-full={sheet.shown}>
   <header class="frame-head">
+    {#if onback}<ReviewReturn {onback} />{/if}
     <h1>{variation.active ? 'Your own line' : 'Would you still play it?'}</h1>
     <p class="head-line">{fromReview ? 'Your Review' : 'Learn example'} · {SIDE_NAMES[role]}</p>
     <div class="frame-tools">
       {#if variation.active}
         <VariationBar place="header" back="Back to replay" onback={() => go(line.cursor)} />
-      {:else if onback}
-        <button type="button" class="secondary" aria-label="Back to Review" onclick={onback}><span class="long">Back to</span> Review</button>
-      {:else}
+      {:else if !onback}
         <a href="#/learn" aria-label="Back to Learn"><span class="long">Back to</span> Learn</a>
       {/if}
       <FlipButton onflip={() => (flipped = !flipped)} />

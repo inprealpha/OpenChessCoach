@@ -75,7 +75,7 @@ test('the scoresheet and notes share a question only for the same position', asy
   await openReviewNotes(page);
   await expect(draft).toHaveValue('Can the king take?');
   await expect(button('Try axb4 48%')).toHaveCount(0);
-  await button('Scoresheet').click();
+  await button('Back to Review').click();
   await button('After').click();
   await expect(draft).toHaveValue('');
   await button('Before').click();

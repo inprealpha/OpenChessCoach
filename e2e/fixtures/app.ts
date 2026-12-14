@@ -61,7 +61,7 @@ export async function openReviewNotes(page: Page): Promise<void> {
   await expect(options).toBeVisible({ timeout: 90_000 });
   await options.click();
   await page.getByRole('menuitem', { name: 'Review notes' }).click();
-  await expect(page.getByRole('button', { name: 'Scoresheet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to Review' })).toBeVisible();
 }
 
 export function board(page: Page, name?: string): Locator {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReviewReturn from '../components/ReviewReturn.svelte';
   // First choose an order to interrupt, then play for the opponent. Keep the second board's
   // answer out of the line (including the step keys) until the Player tries the reply again.
   import { tick } from 'svelte';
@@ -189,14 +190,13 @@
 
 <section class="screen board-screen order" class:sheet-full={sheet.shown}>
   <header class="frame-head">
+    {#if onback}<ReviewReturn {onback} />{/if}
     <h1>Move order</h1>
     <p class="head-line"><span class="side-intro">Play as</span> {ours}</p>
     <div class="frame-tools">
       {#if variation.active}
         <VariationBar place="header" back="Back to replay" onback={() => go(line.cursor)} />
-      {:else if onback}
-        <button type="button" class="secondary" onclick={onback} aria-label="Back to Review"><span class="long">Back to</span> Review</button>
-      {:else}
+      {:else if !onback}
         <a href="#/learn" aria-label="Back to Learn"><span class="long">Back to</span> Learn</a>
       {/if}
       <FlipButton onflip={() => (flipped = !flipped)} />
@@ -383,7 +383,7 @@
   @media (max-width: 360px) {
     h2 { font-size: 1rem; }
     .side-intro { display: none; }
-    .frame-tools a, .frame-tools button { padding-inline: 0.2rem; }
+    .frame-tools a { padding-inline: 0.2rem; }
     .row button { padding-inline: 0.4rem; }
     .moves-row { gap: 0.18rem; }
     .moves-row button { padding-inline: 0.08rem; }

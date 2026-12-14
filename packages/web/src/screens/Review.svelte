@@ -9,7 +9,7 @@
   // shrinks to a strip beside its bar, and a tap on the strip brings it back.
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { onDestroy, tick, untrack } from 'svelte';
-  import { moveLabel, otherSide, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { checkMoveOrder, moveOrderCandidates, type MoveOrder as Order } from '@chess-coach/shared/move-order';
   import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -19,7 +19,9 @@
   import type { GameDetail, GameSummary, KeyMoment, OverviewMove, Review } from '@chess-coach/shared/protocol';
   import TestPlan from './TestPlan.svelte';
   import Scoresheet from '../score/Scoresheet.svelte';
-  import { PlanVisit } from '../lib/plan-visit.svelte.ts';
+  import ReviewReturn from '../components/ReviewReturn.svelte';
+  import { planAction, type PlanPage } from '../lib/plan-visit.svelte.ts';
+  import { Visit } from '../lib/visit.svelte.ts';
   import { planStart } from '../lib/plan.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -60,7 +62,7 @@
 
   type Tab = 'moments' | 'moves' | 'overview';
 
-  let { gameId }: { gameId: number } = $props();
+  let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent) => void; paused: boolean } = $props();
 
   let game = $state<GameDetail | null>(null);
   let board = $state<ReturnType<typeof Board>>();
@@ -71,22 +73,20 @@
   let run = $state<ReviewRun | null>(null);
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
-  const plans = new PlanVisit();
-  const planning = $derived(plans.shown);
+  type Page = PlanPage | { kind: 'notes' | 'order' | 'switch' | 'why' } | { kind: 'same'; found: Comparison | 'example' };
+  const visits = new Visit<Page>('visit');
+  const page = $derived(visits.shown);
+  const planning = $derived(page?.kind === 'plan' ? page : undefined);
+  const comparison = $derived(page?.kind === 'same' ? page.found : undefined);
+  const showOrder = $derived(page?.kind === 'order');
   let desk = $state<ReturnType<typeof Scoresheet>>();
-  // The button and the browser Back gesture both return through the hash.
-  let wasPlanning = false;
-  $effect(() => {
-    if (wasPlanning && !planning) desk?.focusPlan();
-    wasPlanning = !!planning;
-  });
-  let practising = $state(false);
+  let blindPractice = $state(false);
+  const practising = $derived(blindPractice || page?.kind === 'switch');
   const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
   const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
   // Search only on request. Keep the result with this Review, including a search that found nothing.
   let order = $state.raw<Order | 'checking' | 'none' | 'failed'>();
-  let showOrder = $state(false);
   let disposed = false;
   onDestroy(() => { disposed = true; });
   let error = $state('');
@@ -111,34 +111,67 @@
   // Older or partial Reviews may end before the recorded game. Keep every
   // move reachable through Review notes when a score row would be missing.
   const complete = $derived(!!game && !!review && review.moves.length === game.moves.length);
-  const score = $derived(router.route.query.view === 'score' && !practising && complete);
+  const score = $derived(router.route.query.view === 'score' && page?.kind !== 'notes' && !practising && complete);
   let beforeMove = $state(false);
   const drafts = $state<Record<string, string>>({});
-  let comparison = $state.raw<Comparison | 'example'>();
   let panel = $state<HTMLElement>();
+  // Keep drafts, orientation, line and the position being read with the game.
   let scrollTop = 0;
   let pulledUp = false;
+  let previous: Page | undefined;
+  let opener = '';
+  let detailsOpen = $state(false);
+  let branchOpen = $state(false);
 
-  // Leave the Review's line, open moment, thread and unsent question exactly where they are.
-  function compare(found: Comparison | 'example'): void {
-    scrollTop = panel?.scrollTop ?? 0;
-    pulledUp = sheet.full;
-    comparison = found;
+  function visit(next: Page, focus = ''): void {
+    if (!page) {
+      scrollTop = panel?.scrollTop ?? 0;
+      pulledUp = sheet.full;
+      opener = focus;
+    }
+    // Reloading or sharing a notes link should still open the notes.
+    visits.open(next, next.kind === 'notes' ? `#/review/${gameId}` : undefined);
   }
 
-  async function backToReview(): Promise<void> {
-    comparison = undefined;
+  function backToReview(): void {
+    if (page) visits.close();
+    else if (complete) {
+      // A bookmarked full move list has no parent history entry.
+      sheet.full = false;
+      router.replace(`review/${gameId}?view=score`);
+    }
+  }
+
+  async function restorePlace(): Promise<void> {
+    if (score) {
+      sheet.full = false;
+      await tick();
+      desk?.restoreFocus(opener);
+      return;
+    }
     await tick();
     sheet.full = pulledUp;
     await tick();
     panel?.scrollTo(0, scrollTop);
-    panel?.querySelector<HTMLButtonElement>('.find-same-move')?.focus({ preventScroll: true });
+    if (opener) panel?.querySelector<HTMLElement>(opener)?.focus({ preventScroll: true });
   }
+
+  $effect(() => {
+    const left = previous;
+    previous = page;
+    if (!left || page) return;
+    // The browser gesture and the in-app button arrive through the same path.
+    untrack(() => {
+      if (left.kind === 'switch' && variation.active) backToGame();
+      void restorePlace();
+    });
+  });
+
   /** The Player's own moves from a position of the game, graded by the browser's Engine; the game's line never changes. */
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => paused ? null : planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -175,7 +208,7 @@
         practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
         if (review) {
           phase = 'done';
-          practising = practiseFirst && defences.length > 0;
+          blindPractice = practiseFirst && defences.length > 0;
           if (score && review.moments[0]) jump(review.moments[0]);
         } else {
           // Started on this device before the Player left the screen: follow it rather than offer
@@ -205,13 +238,19 @@
   }
 
   function finishPractice(): void {
+    if (page?.kind === 'switch') visits.close();
+    clearBlindPractice();
+  }
+
+  function clearBlindPractice(): void {
     if (practiseFirst) rememberChoice(`review-first-${gameId}`, 'review');
     practiseFirst = false;
-    practising = false;
+    blindPractice = false;
   }
 
   async function findOrder(): Promise<void> {
     if (!game || !review || order === 'checking') return;
+    const source = page;
     if (typeof order !== 'object') {
       order = 'checking';
       try {
@@ -225,7 +264,9 @@
       }
     }
     // A result arriving while the Player is elsewhere can wait for their next tap.
-    if (typeof order === 'object' && !comparison && !planning && !practising && !variation.active && tab === 'moments') showOrder = true;
+    if (typeof order === 'object' && page === source && !disposed && !practising && !variation.active && tab === 'moments') {
+      visit({ kind: 'order' }, '.check-order');
+    }
   }
 
   /** Shows a Review being made until it is done, then opens its first key moment. */
@@ -239,7 +280,7 @@
       review = made;
       phase = 'done';
       const first = review.moments[0];
-      if (practiseFirst && defences.length) practising = true;
+      if (practiseFirst && defences.length) blindPractice = true;
       else if (first) jump(first);
     } catch (err) {
       if (run !== r) return;
@@ -256,14 +297,14 @@
 
   /** Even the reply played in the game stays a variation: stepping on mustn't reveal the continuation. */
   function playAgainst(ply: number, uci: string): void {
-    finishPractice();
+    clearBlindPractice();
     flipped = false;
     goto(ply);
     leavePosition();
     tabBeforeVariation = tab;
     tab = 'moves';
     variation.play(uci, { cursor: ply, fen: line.fen });
-    practising = true;
+    blindPractice = page?.kind !== 'switch';
   }
 
   // A reply about the position we left belongs behind Earlier, even if it
@@ -273,7 +314,8 @@
   }
 
   function leaveVariation(): void {
-    practising = false;
+    if (variation.active && page?.kind === 'switch') visits.close();
+    blindPractice = false;
     variation.leave();
   }
 
@@ -414,17 +456,15 @@
     goto(ply, before);
   }
 
-  function notes(t: Tab): void {
+  function notes(t: Tab, source?: string): void {
+    visit({ kind: 'notes' }, source);
     pickTab(t);
     sheet.full = false;
-    router.go(`review/${gameId}`);
-    if (open) void tick().then(() => revealMoment(open!));
   }
 
-  function scoresheet(): void {
-    sheet.full = false;
-    router.go(`review/${gameId}?view=score`);
-  }
+  $effect(() => {
+    if (page?.kind === 'notes' && tab === 'moments' && open) revealMoment(open);
+  });
 
   // Opening a saved line branches from BEFORE the selected move, even when
   // the board shows the resulting position. Back retains both that position
@@ -649,6 +689,7 @@
     };
   });
   const livePlan = $derived(planStart(line, variation, shownIndex));
+  const plan = $derived(planAction(livePlan, p => visit(p, score ? 'plan' : '.tabs button:not([role="tab"])')));
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.moves[shownIndex - 1], grades[shownIndex - 1]));
   /**
@@ -679,13 +720,15 @@
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
 
   $effect(() => {
-    threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
+    threats.follow(!paused && (!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
-{#if planning}
-  <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={() => plans.close()} />
+{#if paused}
+  <!-- App renders the selected utility. The board and shortcuts unmount. -->
+{:else if planning}
+  <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={backToReview} />
 {:else if showOrder}
-  <MoveOrder fromReview={typeof order === 'object' ? order : undefined} onback={() => (showOrder = false)} />
+  <MoveOrder fromReview={typeof order === 'object' ? order : undefined} onback={backToReview} />
 {:else if comparison}
   <SameMove fromReview={comparison === 'example' ? undefined : comparison} onback={backToReview} />
 {:else if practising && !variation.active && review && game}
@@ -703,8 +746,9 @@
 {:else if score && game && review}
   <Scoresheet bind:this={desk} {reviewingOwnSide} {game} {review} {line} {variation} {orientation} {boardFen} {shownIndex}
     onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={explore} onreturn={backToGame}
-    onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => practising = true : undefined}
-    onplan={plans.action(livePlan)?.run}
+    {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
+    onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
+    bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach}
   >
     {#snippet diagram(answers, onwarning)}
@@ -728,11 +772,21 @@
 
 <section class="screen board-screen review" class:sheet-full={sheet.shown}>
   <header class="frame-head">
-    <h1>Review</h1>
-    {#if game}<p class="head-line" data-testid="review-summary">{summaryOf(game)}{#if beforeMove && line.lastMove && !variation.active} · Before {moveLabel(line.lastMove.fenBefore, line.lastMove.san)}{/if}</p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
+    {#if complete}
+      <ReviewReturn onback={practising ? finishPractice : backToReview} />
+      <h1>{practising ? 'Switch sides' : tab === 'overview' ? 'Game summary' : tab === 'moves' ? 'Full move list' : 'Review notes'}</h1>
+    {:else}
+      <h1>Review</h1>
+    {/if}
+    {#if game}
+      <p class="head-line" data-testid="review-summary">
+        <span class="game-name">{summaryOf(game)}</span>
+        {#if complete && line.lastMove && !variation.active}
+          <span class="at">{line.cursor > shownIndex ? 'Before' : 'After'} {moveLabel(line.lastMove.fenBefore, line.lastMove.san)} · {SIDE_NAMES[turnOf(boardFen)]} to play</span>
+        {:else if beforeMove && line.lastMove && !variation.active} · Before {moveLabel(line.lastMove.fenBefore, line.lastMove.san)}{/if}
+      </p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
     {#if game}
       <div class="frame-tools">
-        {#if complete && !practising}<button type="button" class="secondary sheet-view" onclick={scoresheet}>Scoresheet</button>{/if}
         {#if !preparingPractice}
           {#if variation.active}<VariationBar place="header" back="Back to the game" onback={backToGame} />{/if}
           <ThreatButton view={threats} />
@@ -817,7 +871,7 @@
             {@const names = { moments: 'Moments', moves: 'Moves', overview: 'Overview' }}
             <PanelTabs
               label="Review"
-              action={practising ? undefined : plans.action(livePlan)}
+              action={practising ? undefined : plan}
               current={tab}
               onpick={pickTab}
               tabs={tabs.map((t) => ({ id: t, name: names[t], ...(t === 'overview' && overviewNew ? { label: 'Overview, not read yet', dot: true } : {}) }))}
@@ -828,19 +882,19 @@
                 {#if !variation.active && (defences.length || reviewingOwnSide)}
                   <div class="practice">
                     {#if defences.length}
-                      <button type="button" class="secondary" onclick={() => (practising = true)} title="Find your opponent’s best reply">Switch sides</button>
+                      <button type="button" class="secondary switch" onclick={() => visit({ kind: 'switch' }, '.switch')} title="Find your opponent’s best reply">Switch sides</button>
                       {#if !reviewingOwnSide}<span class="muted small">Find your opponent’s best reply.</span>{/if}
                     {/if}
                     {#if reviewingOwnSide}
                       {#if order === 'checking'}
                         <span class="muted small" role="status">The Engine is checking move orders…</span>
                       {:else if order !== 'none'}
-                        <button type="button" class="secondary" onclick={findOrder}>Check move order</button>
+                        <button type="button" class="secondary check-order" onclick={findOrder}>Check move order</button>
                       {/if}
                     {/if}
                     {#if reviewingOwnSide && order !== 'checking' && tab === 'moments'}
                       {#key `${boardFen} ${open}`}
-                        <FindSameMove moves={review.moves} side={game.playerSide} onfound={compare} />
+                        <FindSameMove moves={review.moves} side={game.playerSide} onfound={(found) => visit({ kind: 'same', found }, '.find-same-move')} />
                       {/key}
                     {/if}
                   </div>
@@ -852,7 +906,7 @@
                       {:else}
                         The Engine couldn’t check this game. Try again when your desktop is connected.
                       {/if}
-                      <button type="button" class="link sample" onclick={() => (showOrder = true)}>Try an example from Learn</button>
+                      <button type="button" class="link sample" onclick={() => visit({ kind: 'order' }, '.sample')}>Try an example from Learn</button>
                     </p>
                   {/if}
                 {/if}
@@ -1012,10 +1066,14 @@
 {/if}
 
 <style>
-  .sheet-view { font-size: 13px; padding-inline: 8px; }
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
+  .at::before { content: ' · '; }
+  @media (max-width: 820px) {
+    .head-line:has(.at) .game-name { display: none; }
+    .at::before { content: none; }
+  }
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }

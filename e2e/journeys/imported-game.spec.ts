@@ -447,7 +447,9 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
   expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '48%', after: '35%' });
-  await expect(moments.first()).toContainText('Before it, White’s winning chances: 48%. After it, White’s winning chances: 35%.');
+  // The two percentages are already above the explanation. The words add the reason.
+  await expect(moments.first()).toContainText('Bxf7+ was a mistake. The rook can take the bishop, and the pawn on e4 still attacks the knight.');
+  await expect(moments.first()).not.toContainText('Before it, White’s winning chances');
 
   // Jump to a moment: the board shows the position before the move.
   await moments.nth(1).getByRole('button', { name: /^Show moment/ }).click();
@@ -919,7 +921,7 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
     await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
     const size = await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
     expect(size, `at ${width}×${height}`).toEqual([width, height]);
-    await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Back to Review' })).toBeInViewport({ ratio: 1 });
   }
 
   const board = paired.getByRole('group', { name: 'Review board' });

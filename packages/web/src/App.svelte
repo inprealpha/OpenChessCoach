@@ -24,6 +24,8 @@
   import Games from './screens/Games.svelte';
   import TestPlan from './screens/TestPlan.svelte';
   import Review from './screens/Review.svelte';
+  import ReviewReturn from './components/ReviewReturn.svelte';
+  import { Visit } from './lib/visit.svelte.ts';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
   import { syncOfflineGames } from './lib/offline.ts';
@@ -48,6 +50,23 @@
   });
 
   const route = $derived(router.route);
+  // A utility opened directly from the game can take the Player back to it.
+  // Keep the Review state, never a second live board with keyboard handlers.
+  const trip = new Visit<string>('away', true);
+  const exit = $derived(route.name === '' || route.name === 'games' || route.name === 'review' || api.state === 'unpaired');
+  const away = $derived(exit ? undefined : trip.shown);
+  const reviewId = $derived(route.name === 'review' ? route.params[0] : away);
+  $effect(() => {
+    if (exit && trip.shown) trip.forget();
+  });
+
+  function utility(e: MouseEvent): void {
+    if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
+    const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
+    if (!reviewId || !href || !/^#\/(board|settings|profile|learn)$/.test(href)) return;
+    e.preventDefault();
+    trip.open(reviewId, href);
+  }
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
@@ -87,7 +106,11 @@
 </script>
 
 <header class="top">
-  <a href="#/" class="brand"><span><Piece role="rook" /></span>OpenChessCoach</a>
+  {#if away && api.state !== 'unpaired'}
+    <ReviewReturn onback={() => trip.close()} />
+  {:else}
+    <a href="#/" class="brand"><span><Piece role="rook" /></span>OpenChessCoach</a>
+  {/if}
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
@@ -120,6 +143,11 @@
 {#if engineStatus.error}<p class="engine-error error" role="alert">{engineStatus.error}</p>{/if}
 
 <main>
+  {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
+    {#key reviewId}
+      <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
+    {/key}
+  {/if}
   {#if api.state === 'unpaired'}
     <Pair />
   {:else if api.state === 'starting'}
@@ -155,7 +183,7 @@
   {:else if route.name === 'second-look'}
     <SecondLook />
   {:else if route.name === 'review'}
-    {#key route.params[0]}<Review gameId={Number(route.params[0])} />{/key}
+    <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
     <EngineGame />
   {:else}
@@ -165,7 +193,7 @@
 
 <style>
   /* The scoresheet carries its own compact header, including the main navigation. */
-  :global(body:has(.folio, .timing)) .top { display: none; }
+  :global(body:has(.folio, .timing, .board-screen .review-return)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;

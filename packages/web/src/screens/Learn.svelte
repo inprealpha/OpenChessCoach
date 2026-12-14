@@ -167,8 +167,9 @@
         </section>
       {/if}
       {#if suggestion}
-        <a class="next" class:minor={focus !== null} href={`#/lesson/${suggestion.lesson.id}`}>
-          <span>Your next Lesson:<b>{suggestion.lesson.name}</b></span>
+        <a class="next" class:minor={focus !== null} href={`#/lesson/${suggestion.lesson.id}`}
+          aria-labelledby="lesson-name" aria-description="Your next Lesson">
+          <span>Your next Lesson:<b id="lesson-name">{suggestion.lesson.name}</b></span>
           <Icon name="right" size={19} />
         </a>
       {:else if !focus}

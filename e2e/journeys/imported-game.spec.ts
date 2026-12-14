@@ -929,6 +929,10 @@ test('phone score sheet follows the game and leaves room for the comparison', as
   await expect(sheet).toBeHidden();
   await expect(paired.getByRole('button', { name: 'Try axb4 48%' })).toBeInViewport({ ratio: 1 });
   await paired.setViewportSize({ width: 390, height: 844 });
+  await paired.setViewportSize({ width: 1024, height: 768 });
+  await expect(sheet).toHaveCount(0);
+  await paired.setViewportSize({ width: 375, height: 812 });
+  await expect(paired.getByRole('button', { name: 'Try axb4 48%' })).toBeInViewport({ ratio: 1 });
   await sheet.getByRole('button', { name: 'View Black move 11, Rxf7' }).click();
   await expect(paired.locator('.position-label')).toContainText('After 11… Rxf7');
   await expect(paired.locator('.moves .current')).toContainText('Rxf7');

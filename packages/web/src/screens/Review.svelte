@@ -626,6 +626,14 @@
 
   // When the browser bars return, keep the comparison above the controls. Leave a
   // Player who has scrolled down into the explanation at their reading position.
+  // matchMedia can switch layouts after the resize event. Wait for the score
+  // sheet to mount before measuring a phone returning from landscape.
+  $effect(() => {
+    if (!narrow.on) return;
+    const frame = requestAnimationFrame(fitComparison);
+    return () => cancelAnimationFrame(frame);
+  });
+
   function fitComparison(): void {
     if (!narrow.on || !momentOpen || tab !== 'moments' || variation.active) return;
     const row = document.querySelector<HTMLElement>('.moment.expanded .row');

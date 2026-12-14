@@ -205,6 +205,56 @@ test('a Review that takes no moves still lets the keyboard inspect the board and
 test.describe('with a touch screen and keyboard', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
+  test('a touch drag leaves the arrows for history until Tab or Shift+Tab enters the squares', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    // A real touch drag, unlike a tap or a mouse drag, needn't focus the pressed square.
+    const touch = await paired.context().newCDPSession(paired);
+    async function drag(from: string, to: string, cancel = false) {
+      for (const [type, sq] of [['touchStart', from], ['touchMove', to]] as const) {
+        const box = (await square(paired, sq).boundingBox())!;
+        await touch.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+    }
+    const key = (k: string) => paired.keyboard.press(k);
+    const first = playUci(INITIAL_FEN, 'e2e4')!.fenAfter;
+    const second = playUci(first, 'e7e5')!.fenAfter;
+    const flip = paired.getByRole('button', { name: 'Flip board' });
+    await flip.focus();
+    await drag('e2', 'e4');
+    await expect(board(paired)).toHaveAttribute('data-fen', first);
+    await expect(flip).toBeFocused();
+    await key('ArrowLeft');
+    await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
+    await key('ArrowRight');
+    await expect(board(paired)).toHaveAttribute('data-fen', first);
+    await key('Tab');
+    await expect(square(paired, 'e2')).toBeFocused();
+    await key('ArrowLeft');
+    await expect(square(paired, 'd2')).toBeFocused();
+    await expect(board(paired)).toHaveAttribute('data-fen', first);
+
+    // Going back to touch while a square has focus hands the keys back to the move list.
+    await drag('e7', 'e5');
+    await expect(board(paired)).toHaveAttribute('data-fen', second);
+    await key('ArrowLeft');
+    await expect(board(paired)).toHaveAttribute('data-fen', first);
+    await key('Tab');
+    await expect(paired.getByRole('button', { name: 'Pull the panel up' })).toBeFocused();
+    await key('Shift+Tab');
+    await expect(square(paired, 'd2')).toBeFocused();
+    await key('ArrowUp');
+    await expect(square(paired, 'd3')).toBeFocused();
+    await expect(board(paired)).toHaveAttribute('data-fen', first);
+
+    // If the system cancels a gesture, put the piece back and leave the keyboard alone.
+    await drag('e7', 'e5', true);
+    await expect(square(paired, 'e7').locator('img')).toBeVisible();
+    await key('ArrowLeft');
+    await expect(square(paired, 'c3')).toBeFocused();
+    await expect(board(paired)).toHaveAttribute('data-fen', first);
+  });
+
   test('arrows step after a tap and move among squares again after Tab', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
     await square(paired, 'e2').tap();
@@ -214,7 +264,8 @@ test.describe('with a touch screen and keyboard', () => {
     await paired.keyboard.press('ArrowLeft');
     await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
     await paired.keyboard.press('ArrowRight');
-    await paired.getByRole('button', { name: 'Flip board' }).press('Tab');
+    // A Lesson can return focus to the board group before Tab enters the squares again.
+    await board(paired).press('Tab');
     await expect(square(paired, 'e4')).toBeFocused();
     await paired.keyboard.press('ArrowUp');
     await expect(square(paired, 'e5')).toBeFocused();

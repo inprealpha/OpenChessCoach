@@ -186,6 +186,8 @@
   }
 
   function onfocus(sq: string): void {
+    // Each new focus starts with the keyboard. A completed click or drag can change it.
+    byPointer = false;
     cursor = sq;
     // A phone's strip is one button. Tabbing into the squares should bring back the full board
     // just as tapping that button does, before the Player tries to move on it.
@@ -197,19 +199,19 @@
     byPointer = pointer;
   }
 
+  function focusedSquare(): string | undefined {
+    return boardEl?.querySelector<HTMLElement>('.sq:focus')?.dataset.square;
+  }
+
   // F reverses the rows, replacing the focused button. Keep the same square and whether the
   // arrows should step the moves, both lost when that button leaves the page.
   $effect.pre(() => {
     void orientation;
-    const sq = boardEl?.querySelector<HTMLElement>('.sq:focus')?.dataset.square;
+    const sq = focusedSquare();
     if (!sq) return;
     const pointer = untrack(() => byPointer);
     void tick().then(() => focusSquare(sq, pointer));
   });
-
-  function onfocusout(e: FocusEvent): void {
-    if (!boardEl?.contains(e.relatedTarget as Node | null)) byPointer = false;
-  }
 
   function onkeydown(e: KeyboardEvent, sq: string): void {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -306,8 +308,17 @@
     if (role) onmove?.(`${from}${to}${role}`);
   }
 
-  function click(sq: string): void {
+  // Touch drags can leave focus outside the board or on a different square. Only a focused
+  // square needs to pass arrows to history, and it must remain the board's only Tab stop.
+  function usedPointer(sq: string): void {
+    const focused = focusedSquare();
+    byPointer = !!focused;
+    cursor = focused ?? sq;
+  }
+
+  function click(sq: string, pointer: boolean): void {
     if (drag?.moved) return;
+    if (pointer) usedPointer(sq);
     const p = pieces.get(sq);
     if (selected) {
       // Another of the Player's pieces is picked up instead, unless it is the king's rook to castle with.
@@ -315,7 +326,7 @@
         selected = sq;
         return;
       }
-      if (sq === selected && !byPointer) selected = null;
+      if (sq === selected && !pointer) selected = null;
       else attempt(selected, sq);
       return;
     }
@@ -341,8 +352,6 @@
   }
 
   function pointerDown(e: PointerEvent, sq: string): void {
-    byPointer = true;
-    cursor = sq;
     const p = pieces.get(sq);
     if (!p || !canMove || p.color !== toMove || e.button !== 0) return;
     drag = { from: sq, piece: p, x: e.clientX, y: e.clientY, moved: false };
@@ -358,11 +367,16 @@
     if (!drag) return;
     const d = drag;
     if (d.moved) {
+      usedPointer(d.from);
       const target = squareAt(e.clientX, e.clientY);
       if (target) attempt(d.from, target, true);
       // Let the click that follows a drag be ignored.
       setTimeout(() => (drag = null), 0);
     } else drag = null;
+  }
+
+  function cancelDrag(): void {
+    drag = null;
   }
 
   function center(sq: string): { x: number; y: number } {
@@ -389,7 +403,7 @@
   const headId = (kind: ArrowKind): string => `head-${boardId}-${kind}`;
 </script>
 
-<svelte:window onpointermove={pointerMove} onpointerup={pointerUp} />
+<svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={cancelDrag} onblur={cancelDrag} />
 
 <div class="wrap">
   <div class="board" role="group" aria-label={label} tabindex="-1" bind:this={boardEl} data-fen={fen} data-orientation={orientation}>
@@ -399,7 +413,6 @@
       role="grid"
       aria-label={`${SIDE_NAMES[orientation]} at the bottom`}
       aria-describedby={`keys-${boardId}`}
-      {onfocusout}
     >
       {#each [0, 1, 2, 3, 4, 5, 6, 7] as row (row)}
         <div class="row" role="row" aria-label={`Rank ${orientation === 'white' ? 8 - row : row + 1}`}>
@@ -424,7 +437,7 @@
                 data-square={sq}
                 onfocus={() => onfocus(sq)}
                 onkeydown={(e) => onkeydown(e, sq)}
-                onclick={() => click(sq)}
+                onclick={(e) => click(sq, e.detail > 0)}
                 onpointerdown={(e) => pointerDown(e, sq)}
               >
                 {#if p && !(drag?.moved && drag.from === sq)}

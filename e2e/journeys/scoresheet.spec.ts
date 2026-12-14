@@ -640,12 +640,17 @@ test.describe('reading and playing in a mobile browser', () => {
       await page.setViewportSize({ width, height });
       await box.fill('a'.repeat(249));
       const diagram = page.getByRole('grid', { name: /at the bottom/ });
-      const initial = (await diagram.boundingBox())!;
+      const ask = btn(page, 'Ask the Coach why');
+      const geometry = () => Promise.all([diagram, box, ask].map(control => control.boundingBox()));
+      const initial = await geometry();
       await box.press('b');
       await expect(page.getByText('50 characters left')).toBeInViewport({ ratio: 1 });
       const visible = (await diagram.boundingBox())!;
-      expect(visible.width).toBe(initial.width);
+      expect(await geometry()).toEqual(initial);
       expect(visible.y + visible.height).toBeLessThan((await box.boundingBox())!.y);
+      await box.press('Backspace');
+      await expect(page.getByTestId('why-chars-left')).toBeHidden();
+      expect(await geometry()).toEqual(initial);
       await fits(page);
     }
     await page.setViewportSize({ width: 393, height: 335 });

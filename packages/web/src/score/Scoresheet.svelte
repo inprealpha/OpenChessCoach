@@ -625,7 +625,7 @@
         onclick={toggleReplies}>Auto reply <i aria-hidden="true"></i></button>
     {:else if full}
       {#if first && !best?.played}
-        <button type="button" class="primary" data-trial="best" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
+        <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
         <button type="button" class="primary" onclick={() => onnotes('moments')}>Review notes</button>
       {/if}

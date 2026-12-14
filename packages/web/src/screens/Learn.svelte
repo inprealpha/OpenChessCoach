@@ -24,6 +24,11 @@
       text: clueDue() ? 'Time to try a new pair. Can you spot when the same move works?' : 'Two boards, one move. Decide when it works, then replay the difference.',
     },
     { href: '#/plan', title: 'Test a plan', text: 'Play both sides of an idea. Can you find the reply that changes it?' },
+    {
+      href: '#/move-order',
+      title: 'Move order',
+      text: 'Two ways to reach the same position. Take the other side and see which plan you can interrupt.',
+    },
   ];
 
   const progress = lessonProgress();

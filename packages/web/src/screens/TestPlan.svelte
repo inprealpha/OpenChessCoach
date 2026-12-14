@@ -70,7 +70,13 @@
   const original = $derived(plan.moves[split + 1]);
   const defence = $derived(active.moves[split]);
   const idea = $derived(revealed && defence && active !== plan && original ? sameIdea(original, defence.fenAfter) : undefined);
-  const triedIdea = $derived(!over && path.length === split + 2 && last?.uci === idea?.now?.uci ? idea : undefined);
+  // A variation can switch defences without changing the selected line.
+  // Recheck the threat against the position the Player actually reached.
+  const triedIdea = $derived(
+    revealed && !over && path.length === split + 2 && original && last &&
+    last.uci === original.uci && last.fenBefore !== original.fenBefore
+      ? sameIdea(original, last.fenBefore) : undefined,
+  );
   const conflict = $derived(result && missedMate(result));
   const onGuess = $derived(atChoice && guess && last?.uci === guess.uci && !variation.active);
   const grade = $derived(checked?.grade ?? (atChoice ? (active === answer ? 'Best' : guess?.grade) : undefined));
@@ -258,7 +264,7 @@
     // independently checks the comparison, just as for a typed question.
     if (!question && !variation.active && atChoice && challenge && last) {
       const alternative = active === answer ? before?.san : challenge.best.san;
-      if (alternative) question = `What changes if ${asker} plays ${alternative} instead of ${last.san}?`;
+      if (alternative) question = `What if ${asker} played ${alternative} instead of ${last.san}?`;
     }
     await coach.ask({
       job: 'why', fen: last?.fenBefore ?? shown.fen, moveUci: last?.uci,
@@ -268,7 +274,7 @@
   }
 
   const blocked = $derived.by(() => {
-    if (pending) return pending;
+    if (pending) return 'Wait for the Engine, then try your move again.';
     if (changing) return 'Decide whether to change your plan first.';
     if (challenge && !revealed && plan.cursor !== split) return 'Return to the decision to try a move.';
     if (over) return over;
@@ -332,6 +338,7 @@
             keepLabel="Keep the plan" confirmLabel="Change the plan" onkeep={() => (changing = '')} onconfirm={() => compose(changing)} />
         {:else if pending}
           <p role="status">{pending}</p>
+          <p>Wait for the check to finish before moving a piece.</p>
           <button type="button" class="secondary" onclick={edit}>Cancel</button>
         {:else if !result}
           <div aria-live="polite">

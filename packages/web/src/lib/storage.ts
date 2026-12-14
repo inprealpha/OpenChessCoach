@@ -49,6 +49,9 @@ export const store = {
   },
 };
 
+// These answers are private to this pairing in this browser. Replace them
+// atomically with the pairing, including when this origin is used by a new desktop.
+const PRACTICE_KEY = 'reply-practice';
 const TOKEN_KEY = 'chess-coach.token';
 
 /** The device token lives in IndexedDB, mirrored in localStorage so it survives either being cleared. */
@@ -60,8 +63,15 @@ export async function loadToken(): Promise<string | null> {
 
 export async function saveToken(token: string | null): Promise<void> {
   safeLocal(() => (token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY)));
-  if (token) await store.set('token', token);
-  else await store.del('token');
+  try {
+    await run('readwrite', (s) => {
+      if (token) s.put(token, 'token');
+      else s.delete('token');
+      return s.delete(PRACTICE_KEY);
+    });
+  } catch {
+    // As for other cached data, pairing still works without IndexedDB.
+  }
 }
 
 function safeLocal<T>(fn: () => T): T | undefined {
@@ -70,4 +80,48 @@ function safeLocal<T>(fn: () => T): T | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Fixed-size, opt-in practice record. Unlike an offline cache, a failed write or
+ * deletion must be visible. An old tab can never put a snapshot back after a
+ * correction, a reset or a change of pairing. No additional token is stored. */
+export async function openPractice(paired: string | null) {
+  if (!paired || await loadToken() !== paired) throw new Error('No pairing');
+  const db = await open();
+  interface Snapshot { revision: string; data?: unknown }
+  // Treat malformed snapshots as unreadable, even when IndexedDB returns a
+  // different clone on each read. They can be forgotten without being loaded.
+  const revision = (row: Snapshot | undefined) =>
+    row === undefined ? undefined : typeof row?.revision === 'string' ? row.revision : null;
+  function access(next?: { expected: string | null | undefined; value: Snapshot }): Promise<Snapshot | undefined> {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, next ? 'readwrite' : 'readonly');
+      const kv = tx.objectStore(STORE);
+      const device = kv.get('token');
+      const current = kv.get(PRACTICE_KEY);
+      current.onsuccess = () => {
+        if (device.result !== paired || (next && revision(current.result) !== next.expected)) {
+          tx.abort();
+          return;
+        }
+        if (next) kv.put(next.value, PRACTICE_KEY);
+      };
+      tx.onabort = () => reject(tx.error ?? new Error('The pairing or practice record changed'));
+      tx.oncomplete = () => resolve(next?.value ?? current.result);
+    });
+  }
+  const snapshot = await access();
+  let expected = revision(snapshot);
+  return {
+    data: expected === null ? null : snapshot?.data,
+    async current() {
+      return revision(await access()) === expected;
+    },
+    async save(revision: string, data?: unknown) {
+      // Keep only a fresh revision when forgetting everything. Even a tab from
+      // before the first opt-in is stale after the record has been cleared.
+      await access({ expected, value: data === undefined ? { revision } : { revision, data } });
+      expected = revision;
+    },
+  };
 }

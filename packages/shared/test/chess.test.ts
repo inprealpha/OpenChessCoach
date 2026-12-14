@@ -1,7 +1,7 @@
 // How a game ends: the final position decides checkmate, stalemate, insufficient material and the
 // fifty-move rule; a threefold repetition needs the whole line, so it is judged from the moves.
 import { describe, expect, it } from 'vitest';
-import { illegalReason, INITIAL_FEN, outcomeOf, outcomeOfLine, playLine, sansIn } from '../src/chess.ts';
+import { illegalReason, kingStepAttacker, INITIAL_FEN, outcomeOf, outcomeOfLine, playLine, sansIn } from '../src/chess.ts';
 
 /** Both sides' king's knights out and back: each round trip returns to the start position. */
 const SHUFFLE = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
@@ -104,5 +104,20 @@ describe('illegalReason', () => {
     // The other side's piece, or an empty square.
     expect(illegalReason(INITIAL_FEN, 'e7', 'e5')).toBeUndefined();
     expect(illegalReason(INITIAL_FEN, 'e4', 'e5')).toBeUndefined();
+  });
+});
+
+describe('the square the king wanted to reach', () => {
+  it('follows a rook through the vacated square, including when capturing', () => {
+    const fen = '7k/8/8/8/8/8/8/nK1r4 w - - 0 1';
+    expect(kingStepAttacker(fen, 'a1')).toEqual({ square: 'd1', role: 'rook', color: 'black' });
+    expect(kingStepAttacker(fen, 'b2')).toBeUndefined();
+    expect(kingStepAttacker(fen, 'e1')).toBeUndefined();
+    expect(kingStepAttacker(fen, '?')).toBeUndefined();
+  });
+
+  it('does not call the captured piece its own defender and leaves occupied squares to the caller', () => {
+    expect(kingStepAttacker('7k/8/8/8/8/8/8/rK6 w - - 0 1', 'a1')).toBeUndefined();
+    expect(kingStepAttacker('7k/8/8/8/8/8/8/RK1r4 w - - 0 1', 'a1')).toBeUndefined();
   });
 });

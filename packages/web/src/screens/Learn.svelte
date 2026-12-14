@@ -1,6 +1,9 @@
 <script lang="ts">
   // Learn: the Lessons and the Puzzles that practise them, one choice on the main menu, with the
   // Player's next Lesson a click away.
+  import { onMount } from 'svelte';
+  import { api } from '../lib/api.svelte.ts';
+  import { offer, readRecord } from '../reply/practice.ts';
   import { suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -8,14 +11,28 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { clueDue } from '../lib/clue-practice.ts';
 
+  let revisit = $state(false);
+  onMount(() => {
+    void api.openPractice().then(({ data }) => {
+      const record = readRecord(data);
+      revisit = !!record && !!offer(record, Date.now(), () => 0)?.followUp;
+    }).catch(() => { /* No saved answers are needed to practise. */ });
+  });
+
   /** The tracks as the Lessons screen names them: "Themes, Endgames, Openings and How to think during a game". */
   const trackNames = TRACKS.map((t) => TRACK_NAMES[t].name);
   const tracks = `${trackNames.slice(0, -1).join(', ')} and ${trackNames.at(-1)}`;
-  const entries = [
+  const entries = $derived([
     {
       href: '#/lessons',
       title: 'Lessons',
       text: `From your first moves to the end of intermediate level, in four tracks: ${tracks}. Choose moves and the Coach explains each choice.`,
+    },
+    {
+      href: '#/read-the-reply',
+      title: 'Read the reply',
+      text: revisit ? 'Try the idea from last time on a fresh board. The answer can be different.'
+        : 'Predict what happens after a capture. Try the reply you see, even if you think it might be impossible.',
     },
     { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
     {
@@ -23,7 +40,7 @@
       title: 'Change one clue',
       text: clueDue() ? 'Time to try a new pair. Can you spot when the same move works?' : 'Two boards, one move. Decide when it works, then replay the difference.',
     },
-  ];
+  ]);
 
   const progress = lessonProgress();
   const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
@@ -51,7 +68,7 @@
 </section>
 
 <style>
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 760px) { ul { grid-template-columns: 1fr; } }
   .entry { display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none; color: var(--text); height: 100%; padding: 1.1rem 1.25rem; }
   .entry:hover { border-color: var(--accent); }

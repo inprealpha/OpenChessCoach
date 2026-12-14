@@ -13,7 +13,7 @@ import {
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
-import { loadToken, saveToken, store } from './storage.ts';
+import { loadToken, openPractice, saveToken, store } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
 
 export type ConnectionState = 'starting' | 'online' | 'offline' | 'unpaired';
@@ -310,6 +310,11 @@ class Api {
       this.pending.set(id, { resolve: resolve as (d: unknown) => void, reject, ...(onDelta ? { onDelta } : {}), ...(onProgress ? { onProgress } : {}) });
       ws.send(JSON.stringify({ v: PROTOCOL_VERSION, id, type, ...body }));
     });
+  }
+
+  /** Tie local answers to this tab’s pairing, even when another tab re-pairs. */
+  openPractice() {
+    return openPractice(this.token);
   }
 
   /** Called after this device reset pairing and got a fresh token. */

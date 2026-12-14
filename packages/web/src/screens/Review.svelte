@@ -10,7 +10,7 @@
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { MediaQuery } from 'svelte/reactivity';
   import { tick, untrack } from 'svelte';
-  import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, playLine, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
@@ -319,9 +319,20 @@
     }
   }
 
-  // The saved lines belong to the actual position on the board. Never show
-  // future game moves in Switch sides or while the Player explores a variation.
-  const showLines = $derived(narrow.on && !practising && !variation.active);
+  // In a variation, the stored scores belong to the branch point. Only offer
+  // a continuation if every move so far matches the same saved Engine line.
+  const showLines = $derived(narrow.on && !practising);
+  const continuation = $derived.by(() => {
+    const branch = variation.from;
+    const v = variation.line;
+    if (!showLines || tab !== 'lines' || branch === null || !v.cursor) return [];
+    const played = v.moves.slice(0, v.cursor);
+    const candidate = review?.moves[branch]?.candidates.find((c) =>
+      played.every((m, i) => m.uci === c.pv[i]));
+    // A suggestion must never overwrite the Player’s own later moves.
+    if (!candidate || (!v.atEnd && v.moves[v.cursor]?.uci !== candidate.pv[v.cursor])) return [];
+    return playLine(v.fen, candidate.pv.slice(v.cursor, v.cursor + 6));
+  });
   $effect(() => {
     if (tab !== 'lines') return;
     if (!showLines) {
@@ -331,6 +342,7 @@
     // The tabs share a scroll area. A long explanation must not hide the
     // first candidate, including on return from a variation.
     void shownIndex;
+    void variation.line.cursor;
     document.getElementById('panel-lines')?.closest('.panel-body')?.scrollTo(0, 0);
   });
 
@@ -597,7 +609,10 @@
   });
   const positionLabel = $derived.by(() => {
     if (!narrow.on || !review || practising) return '';
-    if (variation.active) return 'Your line';
+    if (variation.active) {
+      const last = variation.line.lastMove;
+      return last ? 'Your line · ' + moveLabel(last.fenBefore, last.san) : 'Start of your line';
+    }
     if (openMoment) return 'Before ' + moveLabel(openMoment.fenBefore, openMoment.san);
     return shownLast ? 'After ' + moveLabel(shownLast.fenBefore, shownLast.san) : 'Start';
   });
@@ -948,9 +963,29 @@
               <div id="panel-lines" role="tabpanel" aria-labelledby="tab-lines" hidden={tab !== 'lines'} class="tab-panel saved">
                 {#if tab === 'lines'}
                   {@const positionMove = review.moves[shownIndex]}
-                  {#if positionMove?.candidates.length}
+                  {#if variation.from !== null}
+                    {@const next = continuation[0]}
+                    {@const original = line.moves[variation.from]}
+                    {#if next}
+                      <button type="button" class="reply" onclick={() => explore(next.uci)}>
+                        <span>Engine line</span><strong>Play {moveLabel(next.fenBefore, next.san)}</strong>
+                      </button>
+                      {#if continuation.length > 1}
+                        <p>Then {continuation.slice(1).map((m) => m.san).join(' ')}</p>
+                      {/if}
+                    {:else}
+                      <p>Play on the board or step through your own moves.</p>
+                    {/if}
+                    {#if original}<p>In the game · {moveLabel(original.fenBefore, original.san)}</p>{/if}
+                    <div class="branch" role="group" aria-label="Your moves">
+                      {#each variation.line.moves as move, i (i)}
+                        <button type="button" class="secondary" aria-current={variation.line.cursor === i + 1 ? 'step' : undefined}
+                          onclick={() => showVariationMove(i + 1)}>{moveLabel(move.fenBefore, move.san)}</button>
+                      {/each}
+                    </div>
+                  {:else if positionMove?.candidates.length}
                     <p><strong>{SIDE_NAMES[game.playerSide]}’s chances</strong> · Tap to play the first move</p>
-                    <ReviewLines move={positionMove} side={game.playerSide} {evals} onplay={explore} />
+                    <ReviewLines move={positionMove} side={game.playerSide} {evals} onplay={(uci) => explore(uci, { keepTab: true })} />
                   {:else}
                     <p>{shownIndex >= line.moves.length ? 'End of the game.' : 'No saved Engine lines for this position.'}</p>
                   {/if}
@@ -1133,6 +1168,9 @@
     #moment-picker button[aria-current] { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
     #moment-picker button span { justify-self: end; font-variant-numeric: tabular-nums; }
     .saved { gap: 0; }
+    .reply { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); margin-top: 0.4rem; }
+    .branch { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .branch button[aria-current] { color: var(--accent); border-color: currentColor; font-weight: 600; }
     .saved p { font-size: 0.8rem; }
     .saved :global(.lines) { margin-top: 0; }
     .saved :global(.lines h3) { display: none; }

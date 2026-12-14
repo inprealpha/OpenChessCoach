@@ -58,6 +58,30 @@ async function currentBoard(page: Page, q: PracticeQuestion = 'other') {
   return position;
 }
 
+test('a player who moved focus during loading can immediately return to Review', async ({ paired: page, app }) => {
+  await review(page, app);
+  // Tab can reach the header while the local practice record is still
+  // opening. Take focus on insertion so this also covers fast devices.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const back = document.querySelector<HTMLButtonElement>('.tr-mast > button');
+      if (!back) return;
+      observer.disconnect();
+      back.focus();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  const enter = button(page, 'Test my reasoning');
+  await enter.press('Enter');
+  await expect(button(page, questions[2]!)).toBeVisible();
+  await expect(button(page, 'Review')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(enter).toBeFocused();
+
+  await enter.press('Enter');
+  await expect(page.getByRole('heading', { name: 'What did you count on?' })).toBeFocused();
+});
+
 test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a return to the same Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await review(page, app);

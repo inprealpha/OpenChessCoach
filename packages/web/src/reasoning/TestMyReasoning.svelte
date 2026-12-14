@@ -37,7 +37,7 @@
       if (!alive) return;
       if (initial) current = { prompt: initial };
       else if (!choice && book.saved) page = 'record';
-      void focusHeading();
+      void focusHeading('open');
     });
     return () => { alive = false; };
   });
@@ -56,8 +56,11 @@
     if (await book.current() && alive) day = today();
   }
 
-  async function focusHeading() {
+  async function focusHeading(reason: 'open' | 'action' = 'action') {
     await tick();
+    // The header works while the record loads. A player may already have
+    // tabbed to Review or opened the menu before the question appears.
+    if (reason === 'open' && root?.contains(document.activeElement)) return;
     root?.querySelector<HTMLElement>('.tr-page [data-focus], .tr-study:not([hidden]) [data-focus]')?.focus({ preventScroll: true });
   }
 

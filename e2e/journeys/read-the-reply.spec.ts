@@ -152,6 +152,54 @@ test('only a fresh position after a delay supplies a follow-up, removing the ori
   expect(await app.rows('coach_calls')).toEqual([]);
 });
 
+test('a later unaided miss changes the next hint, and removing its source undoes the suggestion', async ({ paired: page, app }) => {
+  const start = Date.UTC(2026, 4, 1, 12);
+  await page.clock.setFixedTime(start);
+  await begin(page, app.url);
+  await occupied(page);
+  await keep(page);
+
+  const miss = async (d: number) => {
+    await page.clock.setFixedTime(start + d * day);
+    await page.goto(app.url + '/#/learn');
+    await page.getByRole('link', { name: /^Read the reply/ }).waitFor();
+    await begin(page, app.url);
+    const entry = (await saved(page))!.entries.at(-1)!;
+    expect(openings.get(entry.id)!.task).toBe('defence');
+    const q = exercise(entry.id);
+    if (q.first.result === 'mate') {
+      await button(page, 'No').click();
+      await button(page, 'I see mate').click();
+    } else {
+      await button(page, 'Yes').click();
+      await play(page, q.attack);
+    }
+    await expect(button(page, 'Compare')).toBeVisible();
+    return entry;
+  };
+  expect((await miss(3)).followUp).toBe(true);
+  expect(returns((await saved(page))!, start + 3 * day).point).toEqual({ offered: 1, tried: 1, shown: 0 });
+  await page.clock.setFixedTime(start + 6 * day);
+  await page.goto(app.url + '/#/learn');
+  await page.getByRole('link', { name: /^Read the reply/ }).waitFor();
+  await begin(page, app.url);
+  await button(page, 'Not sure').click();
+  await expect(button(page, 'Compare')).toBeVisible();
+  expect((await miss(7)).followUp).toBeUndefined();
+  await expect(button(page, /Hint · Change sides/)).toBeVisible();
+  await button(page, 'Record').click();
+  await page.getByText('Which hint should I offer?', { exact: false }).first().click();
+  await expect(page.getByText(/latest unaided test/)).toBeVisible();
+  await page.locator('details').filter({ hasText: '22. Rxc3' }).last().locator('summary').click();
+  await button(page, 'Remove this answer').click();
+  await button(page, 'Remove').click();
+  await expect(page.getByText(/latest unaided test/)).toHaveCount(0);
+  await button(page, 'Back').click();
+  await expect(button(page, /Hint · Mark the square/)).toBeVisible();
+  expect((await saved(page))!.preference).toBe('auto');
+  expect(await app.rows('coach_calls')).toEqual([]);
+});
+
 test('daily visits keep a delayed check tied to the hint for that idea', async ({ paired: page, app }) => {
   const start = Date.UTC(2026, 4, 1, 20);
   await page.clock.setFixedTime(start);

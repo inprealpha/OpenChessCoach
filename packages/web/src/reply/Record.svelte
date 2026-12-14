@@ -18,7 +18,7 @@
   const kinds = ['point', 'turn'] as const;
   const options = Object.keys(hints) as Preference[];
   const helps = {
-    auto: 'Mark a square after a missed move. Switch sides after you show the answer. If a fresh test is still hard, try the other hint.',
+    auto: 'After a miss I usually mark a square. If you’ve tried the idea again without help, I can use that answer to pick a hint.',
     point: 'Show me where to look in the second position.',
     turn: 'Turn the board and let me try the attack before I defend.',
   };
@@ -84,8 +84,7 @@
       {/each}
     </fieldset>
     <h3>On a new board</h3>
-    <p>If a move was hard to show, come back in two to 21 days. The next board can test the idea again.
-      We change topics after one such check.</p>
+    <p>A fresh test can appear 2 to 21 days after a hint. Practising the same idea sooner can take its place.</p>
     {#each kinds as kind (kind)}
       {@const row = follow[kind]}
       <p><strong>{hints[kind]}</strong><br />
@@ -94,6 +93,9 @@
         {/if}
       </p>
     {/each}
+    {#if selected === 'auto' && (follow.point.tried || follow.turn.tried)}
+      <p>After a miss, I look at your latest unaided test of that idea. If you showed why, I offer the earlier hint again. Otherwise I try the other one. You can always change it.</p>
+    {/if}
     <p>Different positions and visits can affect these counts. They don’t tell us which hint caused a result.</p>
   </details>
 

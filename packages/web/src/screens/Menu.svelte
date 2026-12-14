@@ -221,10 +221,11 @@
         <button type="button" class="menu-toggle" aria-label="Navigation" aria-haspopup="dialog" bind:this={openButton}
           onclick={() => drawer?.showModal()}>
           <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20" /></svg>
-          OpenChessCoach
+          <span class="brand">OpenChessCoach</span>
         </button>
         <span role="status" aria-label="Connection" class="visually-hidden">{offline ? 'Desktop offline' : 'Desktop connected'}</span>
         {#if offline}<span class="lost" title="Desktop offline"></span>{/if}
+        {#if !gameId && !offline}<a href="#/games" class="library">Games</a>{/if}
         <Pages {index} {gameId} compact />
       </div>
       <dialog bind:this={drawer} aria-label="Navigation" onclose={() => openButton?.focus({ preventScroll: true })}>
@@ -307,6 +308,17 @@
   .mast .menu-toggle {
     margin: 0 auto 0 -0.62rem; padding: 0 0.62rem; gap: 0.65rem; letter-spacing: -0.052em;
     font-weight: 822; font-size: min(1.25rem, 5.15vw); line-height: 1;
+  }
+  .mast .library {
+    padding: 0 0.4rem; color: var(--accent); font-weight: 674; font-size: 0.9375rem;
+    letter-spacing: -0.032em; justify-content: center; min-width: var(--tap);
+  }
+  .mast:has(.library) .menu-toggle {
+    gap: 0.52rem; font-size: min(1.18rem, 4.65vw); font-weight: 805; padding-right: 0.2rem;
+  }
+  @media (max-width: 23.4em) {
+    .mast:has(.library) .menu-toggle { min-width: var(--tap); }
+    .mast:has(.library) .menu-toggle .brand { display: none; }
   }
   .status { color: var(--muted); font-weight: 530; font-size: 0.79rem; text-align: right; }
   .lost { background: var(--branch); height: 0.5rem; width: 0.5rem; border-radius: 50%; }

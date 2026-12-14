@@ -106,6 +106,25 @@ test('the game can contain the solution and the move is withheld until the playe
 
 test.describe('an upright phone with the browser controls open', () => {
   test.use({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true });
+  test('the cover keeps Games and Flip in reach, and uses extra height to explain the reply', async ({ paired: page }) => {
+    const games = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Games', exact: true });
+    const flip = button(page, 'Flip board');
+    for (const [width, height] of [[393, 659], [375, 600], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(games).toBeInViewport({ ratio: 1 });
+      await expect(flip).toBeInViewport({ ratio: 1 });
+      await expect(board(page)).toHaveAttribute('data-orientation', 'white');
+      await flip.tap();
+      await expect(board(page)).toHaveAttribute('data-orientation', 'black');
+      await expect(board(page)).toHaveAttribute('data-fen', castle.fen);
+      await flip.tap();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await expect(page.getByText(/Keep castling legal/)).toBeInViewport({ ratio: 1 });
+    await games.tap();
+    await expect(page).toHaveURL(/#\/games$/);
+  });
+
   test('the board stays in view through the note, a smaller window and a separate line', async ({ paired: page }) => {
     const description = button(page, 'What can Black play to make castling a mistake?');
     for (const [width, height, minimum] of [[393, 659, 330], [375, 548, 290], [320, 490, 225]] as const) {

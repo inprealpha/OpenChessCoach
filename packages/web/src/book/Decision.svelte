@@ -173,8 +173,8 @@
       {#if after && !pending && title !== name(after)}
         <span class="after">After {name(after)}</span>
       {/if}
-      <button class="flip" type="button" onclick={() => (flipped = !flipped)}>
-        <Icon name="flip" size={17} /> Flip board
+      <button class="flip" type="button" aria-label="Flip board" onclick={() => (flipped = !flipped)}>
+        <Icon name="flip" size={17} /> Flip<span> board</span>
       </button>
     </div>
     <div class="surface">
@@ -195,6 +195,13 @@
         <span aria-live="polite" aria-atomic="true">{question}</span>
         <Icon name="right" size={17} />
       </button>
+      {#if !expanded && !locked && step.stage === 'setup'}
+        {@const san = game[1]!.san}
+        {@const side = SIDE_NAMES[card.side]}
+        <p class="instruction">{san === 'O-O'
+          ? 'Keep castling legal. Once you play, the board will castle for ' + side + '.'
+          : 'Keep ' + san + ' legal. Once you play, the board will make that move for ' + side + '.'}</p>
+      {/if}
       <div class="desktop-question" aria-live="polite" aria-atomic="true">{question}</div>
       <div id="explanation">
         {#if failed}
@@ -302,7 +309,9 @@
     min-height: var(--tap); text-decoration: none; font-weight: 680; line-height: 1.14;
   }
   button:hover, button[aria-pressed='true'], .actions .primary { color: var(--accent); }
-  .flip { margin-left: auto; font-size: 0.9rem; font-weight: 590; }
+  .flip { margin-left: auto; font-size: 0.9rem; font-weight: 590; gap: 0; }
+  .flip :global(svg) { margin-right: 0.38rem; }
+  .flip span { margin-left: 0.24em; }
   .surface {
     container-type: size; flex: 1; min-height: 0; min-width: 0;
     padding: 1px 2px 0 calc(2px + var(--coordinate-space));
@@ -316,7 +325,7 @@
     padding-bottom: 1.5rem;
   }
   .note { overscroll-behavior-y: contain; overflow-y: auto; min-width: 0; }
-  .summary { display: none; }
+  .summary, .instruction { display: none; }
   .desktop-question { font-size: min(1.52rem, 7.6cqi); margin-top: 1rem; letter-spacing: -0.046em; font-weight: 765; line-height: 1.12; }
   .note p { margin-block: 0.95rem; line-height: 1.4; font-size: 1.02rem; letter-spacing: -0.021em; }
   .note .restart { display: inline-flex; margin-right: 1rem; font-size: 0.9375rem; }
@@ -331,6 +340,11 @@
     content: ''; height: 1.5rem; position: absolute; left: 0; top: 50%; transform: translateY(-50%); border-left: 1px solid var(--line);
   }
   .actions .primary { flex: 1.16; }
+  @container (max-width: 24rem) {
+    .actions:has(> :nth-child(3)) > * { padding-inline: 0.25rem; }
+    .actions:has(> :nth-child(3)) :global(svg) { display: none; }
+    .actions .primary { flex: 1.28; }
+  }
   @container (max-width: 19rem) { .actions > :global(*) :global(svg) { display: none; } }
   @media (max-width: 65em), (max-height: 35em) {
     .exercise { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(16rem, 38%); }
@@ -353,7 +367,7 @@
     h1, .lesson { grid-column: 1; }
     h1 {
       font-size: min(1.8rem, 7.2vw); letter-spacing: -0.055em; line-height: 1.06;
-      padding: 0.3rem 0; display: flex; align-items: center; border-bottom: 1px solid var(--accent);
+      padding: 0.3rem 0; display: flex; align-items: center; border-bottom: 1px solid var(--line);
       min-height: clamp(2.5rem, 7.6dvh, 4.3rem);
     }
     h1.long { font-size: min(1.65rem, 6.5vw); }
@@ -366,7 +380,22 @@
     }
     .surface :global(.keys), .surface :global(.board-status) { line-height: 1.08; }
     .lesson { max-height: 49cqh; }
-    .actions { min-height: clamp(46px, 7.6dvh, 4rem); }
+    .actions { min-height: clamp(46px, 7.6dvh, 4rem); border-color: var(--line); }
+    @media (min-height: 36.01em) {
+      .flip {
+        display: flex; align-self: stretch; position: relative;
+        min-height: 0; min-width: 3.75rem; justify-content: flex-end;
+      }
+      .flip span { display: none; }
+      .flip::after { content: ''; position: absolute; inset: auto 0 0; height: 44px; }
+    }
+    @media (min-height: 47rem) and (max-aspect-ratio: 1/2) {
+      .role { min-height: 3.25rem; }
+      .note .instruction {
+        display: block; margin-block: 0 1rem; font-size: 1.04rem; line-height: 1.31;
+      }
+      .summary { font-size: min(1.46rem, 5.9vw); }
+    }
     .summary {
       display: flex; text-align: left; width: 100%; padding: 0.26rem 0;
       font-size: min(1.3rem, 5.25vw); font-weight: 764; letter-spacing: -0.044em; line-height: 1.11;

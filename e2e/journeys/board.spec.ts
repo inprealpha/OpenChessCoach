@@ -663,7 +663,7 @@ test('a pawn reaching the last rank offers four full-size pieces and a readable 
   for (const size of [{ width: 1200, height: 900 }, { width: 390, height: 844 }]) {
     await paired.setViewportSize(size);
     for (const name of ['queen', 'rook', 'bishop', 'knight']) {
-      const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('img').boundingBox();
+      const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('.piece').boundingBox();
       expect(piece?.width, `${name} at ${size.width}px`).toBeGreaterThanOrEqual(48);
       expect(piece?.height, `${name} is square at ${size.width}px`).toBe(piece?.width);
     }
@@ -841,7 +841,7 @@ test('en passant slides only the capturing pawn, and a promotion made by draggin
 async function drawnAway(page: Page, sq: string): Promise<number> {
   return square(page, sq).evaluate((el) => {
     const s = el.getBoundingClientRect();
-    const p = el.querySelector('img')?.getBoundingClientRect() ?? s;
+    const p = el.querySelector('.piece')?.getBoundingClientRect() ?? s;
     return Math.round(Math.hypot(p.x - s.x, p.y - s.y) / s.width);
   });
 }
@@ -1068,6 +1068,22 @@ test('a Why Question is answered with Engine moves only, and the brief is record
   // Every arrow on the board comes from the Engine's candidates or the move itself.
   const arrows = paired.getByRole('img', { name: /^Arrow / });
   await expect(arrows.first()).toBeVisible();
+});
+
+test('a Why Question about en passant distinguishes the checker from the landing square', async ({ paired, app }) => {
+  const fen = '5rk1/pR4pp/2p5/3pP3/4KP2/2P5/P5PP/8 w - d6 0 32';
+  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+  await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
+  await paired.getByLabel('Your Why Question').fill('Does exd6 get me out of check?');
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  const conversation = paired.getByLabel('Coach conversation');
+  await expect(conversation).toContainText("takes Black's pawn on d5 en passant, landing on d6");
+  await coachIdle(paired);
+  await expect(conversation).not.toContainText('pawn on d6');
+  const [question] = await app.rows<{ answer: string }>('coach_questions');
+  expect(JSON.parse(question?.answer ?? '{}')).toMatchObject({
+    after: 'exd6', sideToMove: 'black', legal: { total: 17, king: 1, takeLast: 0, kingTakeLast: 0 },
+  });
 });
 
 test('a Why Question teaches one sound move within reach in the same answer', async ({ paired, app }) => {

@@ -82,7 +82,7 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   Ask box (CoachPanel's `fill`; "Ask the Coach why below: its answers show here." before the first
   answer). On that tab the Coach is the tab's panel (`tabpanel "Coach"`, `#panel-coach`, which the
   tab's `aria-controls` names), on the others its own region `Coach`. The tabs are
-  `PanelTabs.svelte`, the same component and look as the Review's (its Moments, Moves and Overview
+  `PanelTabs.svelte`, also used in Review notes (its Moments, Moves and Overview
   take the same keys): Tab reaches the picked tab only, and once the keyboard brought the focus
   there, ← → Home End move between the tabs and pick them, wrapping at the ends, and the board
   doesn't step; after a tab is clicked or tapped, ← → still step the board. A Why Question on the
@@ -90,13 +90,13 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   (`chancesSide: 'white'` in the Coach request; the brief's `winningChances` are then White's).
 - `Lines` holds the region `Engine lines` with the Engine's top lines. Each line leads with White's
   Winning Chances after it ("53%", or a mate phrase such as "Black mates in 1"), whoever is to move,
-  as on the bar and the Review's graph, with the evaluation ("+0.38") smaller beside it, then its
+  as on the bar and the graph in Review notes, with the evaluation ("+0.38") smaller beside it, then its
   first six moves with their numbers, as a scoresheet writes them ("14. Nxd5 Qxd5 15. c4", "14… Qxd5"
   when Black starts; `engineLineView` in `packages/shared/src/engine-lines.ts`). Only the top line
   shows until `More lines (4)` (remembered on the device; `Fewer lines` folds them again); under the
   lines, "White’s winning chances · Depth 10". A line's accessible name reads
   `Engine line 1: 1. e4, White’s winning chances: 53%, +0.38`. Each move is a button named like
-  `Try 1. e4 e5 2. Nf3 on the board`; the best line's first move is in green. Pointing at a move
+  `Try 1. e4 e5 2. Nf3 on the board`. The first move of the best line is orange. Pointing at a move
   with a mouse (or focusing it) shows the position after it on the board, with the header line
   reading `Engine line: 1. e4 e5 2. Nf3`, a hidden status "On the board: 1. e4 e5 2. Nf3", and no
   other arrows, marks or Move Grade symbol; a click, a tap or Enter plays the line up to it as a
@@ -108,9 +108,9 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   (another tab picked with the keyboard). Tabs, lines and previews make no Coach call.
   On a phone each line is one row of 44 px buttons that scrolls sideways, every move whole, and the
   board gives up a little (`--phone-reserve: 19.25rem`) so the top line sits whole above the Ask box
-  at 390×664. While `Lines` is open, the best line's first move is the green arrow
+  at 390×664. While `Lines` is open, the best line's first move is the orange arrow
   `Engine’s best: 1. e4` (`bestLineArrow` in `lib/arrows.ts`), and the Coach's arrows wait for the
-  other tabs, so one green arrow shows at a time.
+  other tabs, so one best move shows at a time.
   Winning Chances come from the shared formatter `packages/shared/src/winning-chances.ts`: the
   Grader's winning chances as a percentage, so they always agree with the Move Grades.
 - The meter `Winning Chances bar: White’s winning chances: 53%` stands beside the board: White
@@ -118,34 +118,30 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   at its end ("47%" at the top, "53%" at the bottom; a mate shows "M1" at the winner's end only).
   On the Board its name is always White's, as on the Engine lines (its `names` prop, #52), while its
   fill flips with the board (`Flip board`: Black fills it from the bottom, and the name stays
-  White's); a Review's and an Engine Game's names the side at the bottom of the board, the Player's
+  White's). The bar in Review notes and Engine Games names the side at the bottom, the Player's
   until `Flip board`, as their key moments and Coach do (a Review of a game the Player had as Black
   reads `Black’s winning chances` on the bar, the key moments and the Coach); a mate reads
   `Winning Chances bar: Black mates in 1`, a checkmate on the board `Black has checkmated`. It
   comes from the browser Engine's best line for the position shown (the same as `Engine line 1`,
   ADR 0007), follows `◀ ▶ ⏮ ⏭` with no Coach call, and works with the desktop off. Where beside
   the board doesn't fit (a phone), it lies above the board, as wide as the board, the bottom side
-  filling from the left. It also shows in Engine Games and Reviews, never in Lessons or Puzzles
+  filling from the left. It also shows in Engine Games and Review notes, never in Lessons or Puzzles
   (`packages/web/src/components/WinningChancesBar.svelte`; `offline.spec.ts` reads it with the
   desktop off).
 - `Show threat` (a toggle, `aria-pressed`, off by default and remembered on the device) draws a
-  red dashed arrow (`--arrow-threat`, `data-kind="threat"`, under any other arrow) named
+  dashed crimson arrow (`--arrow-threat`, `data-kind="threat"`, under any other arrow) named
   `Threat: <Side> threatens <SAN> (<from> to <to>)`: the opponent's best move if they could move
   now, from the browser's Engine searching the position with the side to move swapped (a null
   move). No arrow when the side to move is in check, when the move is not a
   capture, check or promotion, or when it would cost less than an Inaccuracy's worth of winning
   chances. With it on and no arrow, the status "No threat" says the Engine found none. The same
-  button and arrow are on the Engine Game and Review boards.
-- Every board screen is one frame (`docs/design/interface-guidelines.md`): the header names the
-  screen and one line of context ("White to move") with the board's tools at its end (`Flip board`
-  (F), `Show threat`, and on the Board `Set up a position` and `New board`), the thumb bar at the
-  panel's foot holds the step buttons either side of the Ask box, the panel beside the board scrolls inside itself on
-  a desktop and under it on a phone, and the Coach's Ask box is docked at its foot: the page
-  itself is one screen tall and never scrolls, so a choice at the panel's top (Continue, Take the
-  move back) is never under the board or the Ask box. Phone controls are at least 44 px tall. Each arrow colour has one meaning (ink played, green best,
-  blue other good move, red dashed threat, solid red a move that went wrong, orange the opponent's
-  reply, `packages/web/src/lib/arrows.ts`),
-  and the list `Arrow colours` under the board names the ones on it.
+  button and arrow appear in Engine Games and Review notes.
+- On the Board, the header names the screen and the side to move. Check `Flip board` (F),
+  `Show threat`, `Set up a position` and `New board`. Scroll the panel beside the board on desktop
+  or below it on a phone. The page stays still and the Ask box stays between the step buttons.
+  Phone controls are at least 44 px tall.
+  Check the list `Arrow colours` under the board against the [arrow table](../../../../docs/design/interface-guidelines.md#arrows-and-marks).
+  See [Scoresheet](scoresheet.md) for the alternative Review layout.
 - In verify mode the Engine runs at depth 10, 5 lines, one thread: the same moves always get the
   same evaluations and Move Grades.
 - Outside verify mode the multi-threaded Engine is tried first; if it can't start (an error or no
@@ -222,9 +218,8 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   line sits whole above the Ask box, …").
 - `Engine’s best: 1. e4` (`data-kind="best"`, "best" in `Arrow colours`) shows only on `Lines`, then
   `Engine’s best: 1… e6` after 1. e4 ("the best line’s first move is drawn as the Engine’s-best arrow
-  while the Lines tab is open"). After a Why Question each tab has one green arrow: the Coach's on
-  `Coach` and `Moves`, the Engine's best on `Lines` ("after a Why Question, each tab shows at most
-  one green arrow: …").
+  while the Lines tab is open"). After a Why Question check one `data-kind="best"` arrow per tab.
+  It comes from the Coach on `Coach` and `Moves` and the Engine on `Lines`.
 - After 3… Bc5 the Coach says "Bc5 is graded …. Before it, White’s winning chances: 54%. After it,
   White’s winning chances: N%.", N the bar's, and never "Black’s winning chances" ("the Coach
   quotes the Winning Chances the bar shows either side of the move").

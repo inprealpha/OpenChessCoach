@@ -212,6 +212,38 @@ export const MIGRATIONS: string[] = [
   UPDATE settings SET value = json_set(value, '$.why', 'opus') WHERE key = 'models' AND json_valid(value) AND lower(json_extract(value, '$.why')) LIKE '%sonnet%';
   UPDATE settings SET value = json_set(value, '$."lesson-turn"', 'opus') WHERE key = 'models' AND json_valid(value) AND lower(json_extract(value, '$."lesson-turn"')) LIKE '%sonnet%';
   `,
+  // A completed Second look. One first decision per distinct board, across
+  // devices and games. Game deletion removes its attempts. A later attempt
+  // still counts as unprompted if the game it followed is deleted.
+  `
+  CREATE TABLE practice_turns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    ply INTEGER NOT NULL,
+    position TEXT NOT NULL UNIQUE,
+    completed_at TEXT NOT NULL,
+    situation TEXT NOT NULL,
+    solo INTEGER NOT NULL,
+    follows INTEGER UNIQUE REFERENCES practice_turns(id) ON DELETE SET NULL,
+    first_move TEXT NOT NULL,
+    reply TEXT,
+    final_move TEXT NOT NULL,
+    first_grade TEXT NOT NULL,
+    reply_grade TEXT,
+    final_grade TEXT NOT NULL,
+    disagreement INTEGER NOT NULL
+  );
+  CREATE INDEX practice_game ON practice_turns(game_id);
+  -- Even a turn opened and left unanswered is no longer fresh. An open
+  -- one-move turn can be resumed, never reassigned to a different prompt.
+  CREATE TABLE practice_offers (
+    position TEXT NOT NULL PRIMARY KEY,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    ply INTEGER NOT NULL,
+    follows INTEGER UNIQUE REFERENCES practice_turns(id) ON DELETE CASCADE
+  );
+  CREATE INDEX offers_game ON practice_offers(game_id);
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -230,6 +262,8 @@ export const READABLE_TABLES = [
   'reviews',
   'lesson_progress',
   'puzzle_attempts',
+  'practice_turns',
+  'practice_offers',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

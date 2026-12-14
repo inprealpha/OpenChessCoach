@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, openReviewNotes, test } from '../fixtures/app.ts';
 
 const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
@@ -49,6 +49,34 @@ async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'b
   await page.reload();
 }
 
+test('a phone keeps the game controls and shows the chosen side and strength even when flipped', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 393, height: 659 });
+  await startGame(paired, app.url, 'Black', 'Club');
+  const status = paired.getByRole('status', { name: 'Game status' });
+  await expect(status).toContainText('Your move');
+  await paired.getByRole('button', { name: 'Flip board' }).click();
+  await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-orientation', 'white');
+  await expect(status).toContainText(/You play Black.*Engine strength Club/);
+  const live = paired.getByRole('checkbox', { name: 'Live Coaching in this game' });
+  await expect(live).toBeInViewport({ ratio: 1 });
+  await live.uncheck();
+  await expect(live).not.toBeChecked();
+  await paired.getByRole('button', { name: 'Hint' }).click();
+  const show = paired.getByRole('button', { name: 'Show the move' });
+  await expect(show).toBeVisible();
+  await paired.getByRole('button', { name: 'Show threat' }).click();
+  for (const [width, height] of [[393, 659], [375, 548], [773, 320], [320, 568]] as const) {
+    await paired.setViewportSize({ width, height });
+    for (const control of [show, paired.getByRole('button', { name: 'Game options' }), live, paired.getByRole('group', { name: BOARD })]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await expect(paired.getByRole('heading', { name: 'Engine Game' })).toBeInViewport({ ratio: 1 });
+  }
+  await show.click();
+  await expect(paired.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
+});
+
 test('play to resignation, resume after a reload, save and review the game', async ({ paired, app }) => {
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
@@ -69,6 +97,7 @@ test('play to resignation, resume after a reload, save and review the game', asy
 
   await paired.getByRole('link', { name: 'Review this game' }).click();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await openReviewNotes(paired);
   await expect(paired.getByRole('region', { name: 'Key moments' })).toBeVisible();
   const reviews = await app.rows<{ game_id: number }>('reviews');
   expect(reviews.map((r) => r.game_id)).toContain(saved?.id);

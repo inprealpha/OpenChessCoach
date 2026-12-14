@@ -1,22 +1,14 @@
 # Main menu and navigation
 
-The main menu is a clear starting point: a `Continue` card (the Engine Game in progress, or the
-suggested next Lesson), then three big choices, `Learn` (`#/learn`, which offers Lessons,
-Puzzles and Change one clue), `Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
-`#/games`). While the Player has no
-games, a prompt to import them sits above the choices; once they have games it goes away and
-`Import more` sits inside Review your games. Settings and the Player Profile are icons in the top
-right of every screen, with the Board beside them.
-
-**Reached from:** the root (`#/`) once first run is done (or `#/menu`, also on an `empty` run whose
-first run isn't done); `OpenChessCoach` in the header from any screen.
+Open `#/` after first run or `#/menu` even on an `empty` run. The **OpenChessCoach** link in the
+header returns here. On the phone [Scoresheet](scoresheet.md) use **Review options** → **Main menu**.
+Close an open question or description first.
 
 ## Sub-features
 
-- The navigation `Main menu`: the card `Continue` (or `Your next Lesson`) with its one link; the
-  list of three choices, each a link with a heading (`Learn`, `Play a game`, `Review your
-  games`); with no games, the region `Import your games` (link `Import your games`, to
-  `#/games/import`). Nothing else. The header's `Board` icon opens `#/board`.
+- In `Main menu`, check that the preview shows the saved position of a game in progress or
+  the next Lesson decision, facing the side the Player will play. The three links `Learn`,
+  `Play a game` and `Review your games` come before `Import your games` or `Latest game`.
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game
   verify mode seeds) with `games.importSample`, as source `sample` with the Player as White, and
@@ -25,16 +17,16 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
   A second try (another device) finds the same game and opens it: no duplicate. Disabled offline.
   The sample is not the Player's game: with only the sample in the list, the import prompt stays,
   without `Try a sample Review`, and there is no `Import more`.
-- With games of their own: no import prompt; `Import more` inside Review your games, to
-  `#/games/import`, which opens the game list with the `Username` box focused.
+- With games of their own the Player gets `Import more` beside `Review your games`. Both import
+  links open `#/games/import` with the `Username` box focused. `Latest game` names the opponent
+  and result and links directly to the newest game's Review.
 - The menu opens on the card `Continue`: an Engine Game in progress on this device (kept under
   `engineGame` in its store, no result yet) reads "Your Engine Game: move N, you play
   White|Black." with the link `Continue your game` (to `#/engine-game`); with none, the card names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
-  Lesson` and `Start the Lesson` otherwise; see `lesson.md`). The choices follow: `Learn`, `Play a
-  game`, `Review your games`. The game goes from the card once it is over. The saved moves are replayed first: a game whose
-  moves can't all be played, whose side isn't White or Black, or that is already over on the board
-  (the app closed before its result was saved) is not offered.
+  Lesson` and `Start the Lesson` otherwise, see `lesson.md`). The preview skips a finished game,
+  one whose moves cannot be replayed or one without a valid side. Check this also when the
+  app closed after the last move but before the result was saved.
 - Whether the Player has games: `games.list` with `limit: 1` from the desktop, else the list this
   device kept from the Games screen; while neither is known, neither the prompt nor `Import more`
   shows.
@@ -46,11 +38,15 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
   (`menu.spec.ts`). A Lesson, a set of Puzzles and a Review say which: `Lesson: Italian Game`,
   `Puzzles: Forks`, `Review: bijean vs ikatsca` (a Review once its game loads, through `titleFrom`
   in `lib/page-title.svelte.ts`).
-- The header (banner), on every screen once paired: links `Player Profile` (`#/profile`) and
-  `Settings` (`#/settings`), icons with `aria-current="page"` on their own screen. Below 400px wide
-  the `Connection` status shows its dot only; its words stay for screen readers.
-- The Learn screen: the navigation `Learn` with `Lessons`, `Puzzles` and `Change one clue`, then "Your next Lesson:
-  <name>", a link to the same Lesson as the catalogue's `Your next Lesson` (`lesson.md`).
+- The standard header links to `Board` (`#/board`), `Player Profile` (`#/profile`) and `Settings`
+  (`#/settings`). The current page has `aria-current="page"`. At 560 px and below, `Connection`
+  shows a dot and keeps its words for screen readers.
+- On the Scoresheet, `Games` opens `#/games`. On desktop, `Practice` opens Learn, with Board and
+  Settings beside it. `Review options` holds Player Profile and the connection status on both
+  layouts. On a phone it also holds Flip board, Board, Settings and Main menu.
+- `Learn` (`#/learn`) offers Lessons, Puzzles, [Would you still play it?](same-move.md),
+  Change one clue, [Test a plan](test-plan.md) and [Move order](move-order.md). The next Lesson
+  link matches the catalogue's `Your next Lesson` (`lesson.md`).
 - Change one clue (`#/change-one-clue`, `change-one-clue.spec.ts`): pick Works or Fails on both
   boards. No highlights, hints or Coach calls before Compare answers. Reject both: danger spotted
   but safe move missed. Replay the queen capture: mate with the bishop on c4, king takes the queen
@@ -68,19 +64,21 @@ $C snapshot --route "#/menu"              # the accessibility tree of the menu
 $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
 ```
 
-`menu.spec.ts` drives every sub-feature; `offline.spec.ts` checks the offline labels.
+`menu.spec.ts` checks the menu and sample. `offline.spec.ts` checks the offline labels.
 
 ## Proof
 
 - `empty`: the snapshot shows the region `Import your games` and exactly five links in `Main menu`.
-- `empty`: `Try a sample Review` opens `#/review/<id>` for bijean vs ikatsca, whose Review has
-  four key moments; `coachctl db get games` then has exactly one row (`source: sample`,
+- With `empty`, `Try a sample Review` opens `#/review/<id>?view=score` for bijean vs ikatsca.
+  Start the Review and check all four key moments in Review notes.
+  `coachctl db get games` then has exactly one row (`source: sample`,
   `player_side: white`), however many times it is tried, and `grade_counts` stays empty. Back on
   `#/menu`, the region `Import your games` still shows, without `Try a sample Review`.
-- `default`: no `Import your games` region; `Import more` inside Review your games.
+- With `default`, check `Import more` and the `Latest game` link to `#/review/1?view=score` for
+  ikatsca. Reopen the menu after making the Review. The link now says `Open Review`.
 - After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game (Beginner), the menu's region `Continue` shows `Continue your game` and
   "Your Engine Game: move 3, you play White."; after `Resign` it names the next Lesson instead.
-- From any screen, the banner's `Board`, `Player Profile` and `Settings` open those screens.
+- Check Board, Player Profile and Settings from the standard header and the Scoresheet.
 - `#/settings` ends with the region `About`: a `Source code` link to
   `https://github.com/inprealpha/OpenChessCoach` and a `Third-party notices` link, shown even when
   the desktop can't be reached. The Maia-3 model's AGPL asks that every Player on the Wi-Fi or

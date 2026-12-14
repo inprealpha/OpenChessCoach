@@ -1,12 +1,25 @@
 // Golden tests of the key-moment and standout-move pickers on real Lichess games.
 import { describe, expect, it } from 'vitest';
-import { isDecided, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
+import { betterOptions, isDecided, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
 import { GRADE_THRESHOLDS, gradeRank, isBadGrade, MOVE_GRADES, winningChances } from '../src/grader.ts';
 import { game, golden } from './golden.ts';
 
 const picked = (id: string, side: 'white' | 'black') => pickKeyMoments(game(id).moves, side).map((m) => `${m.ply}:${m.san}:${m.grade}`);
 
 describe('key moments', () => {
+  it('recommends only unplayed Best or Good moves in Engine order and keeps evaluations from White’s side', () => {
+    const moves = game('ydbin4d9').moves;
+    // Black's 16… Nf6 has a Best, a Good, two Inaccuracies and a Mistake.
+    expect(betterOptions(moves[31]!)).toEqual([
+      { uci: 'f8e7', san: 'Be7', score: '+0.54' },
+      { uci: 'f8d6', san: 'Bd6', score: '+0.60' },
+    ]);
+    // Five sound candidates. Even if the played move is one of them, show at most three others.
+    const nd5 = moves[15]!;
+    expect(betterOptions({ ...nd5, uci: 'e7e6' }).map((o) => o.san)).toEqual(['Qc7', 'Bxd3', 'a6']);
+    expect(betterOptions({ ...nd5, candidates: [] })).toEqual([]);
+  });
+
   it('picks the Player’s worst moves in game order', () => {
     expect(picked('i425hmuv', 'white')).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake', '35:d5:Inaccuracy', '47:Bxc5:Inaccuracy']);
     expect(picked('xd9vkd47', 'white')).toEqual(['9:e3:Inaccuracy', '11:c5:Inaccuracy', '25:f3:Blunder', '33:Qe2:Inaccuracy', '41:Qxe3:Blunder']);

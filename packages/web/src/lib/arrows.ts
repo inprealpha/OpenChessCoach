@@ -1,7 +1,6 @@
 // The arrows on every board, one colour per meaning (docs/design/interface-guidelines.md, "Arrows
-// and marks"): the move played in ink, the Engine's best in green, another good move in blue, a
-// threat in dashed red, a move that went wrong in solid red, the opponent's reply in orange. Each keeps its accessible name, and the board
-// shows a legend of the colours it draws.
+// and marks"). The brush names from the Coach describe intent. The screen's
+// palette maps each meaning to its own colour and an accessible name.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, piecesOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { Arrow, Brush } from '@chess-coach/shared/coach/types';
@@ -54,7 +53,7 @@ export function coachArrows(arrows: readonly Arrow[], played?: string): BoardArr
 
 /**
  * The threat arrow, when Threat is on and the Engine found one: the opponent's best move if they
- * could move now, dashed red.
+ * could move now, dashed.
  */
 export function threatArrows(threat: Pick<Threat, 'side' | 'uci' | 'san'> | null | undefined): BoardArrow[] {
   if (!threat) return [];
@@ -64,8 +63,8 @@ export function threatArrows(threat: Pick<Threat, 'side' | 'uci' | 'san'> | null
 }
 
 /**
- * A Review's arrows for one graded move: the move played, in ink, and the Engine's best in green;
- * one green arrow when they are the same move. Drawn only from what the Review already carries, so
+ * A Review's arrows for one graded move: the move played, in ink, and the Engine's best in vermilion;
+ * one best-move arrow when they are the same move. Drawn only from what the Review already carries, so
  * they cost no Engine time (ADR 0002).
  */
 export function reviewArrows(move: GradedMove | undefined): BoardArrow[] {
@@ -84,7 +83,7 @@ export function reviewArrows(move: GradedMove | undefined): BoardArrow[] {
 }
 
 /**
- * The Board's Engine's-best arrow: the first move of the Engine's best line in `fen`, green, named
+ * The Board's Engine's-best arrow: the first move of the Engine's best line in `fen`, named
  * with its move number ("Engine’s best: 14. Nxd5"). None until the Engine has a line for `fen`.
  */
 export function bestLineArrow(fen: string, analysis: Pick<Analysis, 'fen' | 'lines'> | null | undefined): BoardArrow[] {
@@ -95,7 +94,7 @@ export function bestLineArrow(fen: string, analysis: Pick<Analysis, 'fen' | 'lin
 }
 
 /**
- * The move that punishes a Blunder or Mistake: the opponent's best reply, dashed red like a threat,
+ * The move that punishes a Blunder or Mistake: the opponent's best reply, dashed like a threat,
  * so the Blunder pause shows on the board what the move gives away.
  */
 export function punishingArrow(uci: string | undefined, san: string | undefined, side: Side): BoardArrow[] {

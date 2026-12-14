@@ -9,6 +9,7 @@ import type { EngineAnswer, EngineQuestion } from '@chess-coach/shared/coach/eng
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { otherSide, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { isSoundGrade } from '@chess-coach/shared/grader';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export type ScriptedReply =
@@ -27,8 +28,22 @@ export interface FakeCoachOptions {
   chunkDelayMs?: number;
 }
 
-/** A recorded reply's key: the job, the position, the move and the Player's side, which a Review's overview is written for. */
+/** Match a recording to the evidence behind its words, including any Player Profile note. */
 export function recordingKey(brief: Brief): string {
+  // A shorter game imported from a FEN can end on exactly the same position,
+  // including both counters, without ever having played the earlier moves.
+  if (brief.job === 'review-overview' && brief.game) {
+    const moves = [...brief.game.moments, ...brief.game.standouts].map((m) =>
+      [m.move, m.uci, m.grade, m.betterUci ?? (m.only ? 'only' : '')].join(' ').trim(),
+    );
+    return [brief.job, brief.fen, brief.playerSide, ...moves].join('|');
+  }
+  // A move in another game can reach the same diagram yet have different
+  // Review evidence. The recorded explanation depends on the full starting
+  // position and the actual grade and alternative in the current brief.
+  if (brief.job === 'review-moment') {
+    return [brief.job, brief.fen, brief.move?.uci, brief.playerSide, brief.move?.grade, brief.candidates[0]?.uci].join('|');
+  }
   return `${brief.job}|${positionKey(brief.fen)}|${brief.move?.uci ?? ''}|${brief.playerSide ?? ''}`;
 }
 
@@ -77,12 +92,18 @@ export class FakeCoach implements CoachPort {
     // No reset time: the backend then assumes one from its own (possibly fake) clock.
     if (scripted?.kind === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.');
     if (scripted?.kind === 'unavailable') throw new CoachUnavailableError('Claude Code is not logged in on the desktop.');
-    let base = this.recordings[recordingKey(call.brief)] ?? templateReply(call.brief);
+    const recording = this.recordings[recordingKey(call.brief)];
+    let base = recording ?? templateReply(call.brief);
     if (call.engine) {
       const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? defaultQuestions(call.brief);
       for (const q of questions) {
         const { text, refused } = await call.engine.ask(q);
-        if (!refused) base = withAnswer(base, JSON.parse(text) as EngineAnswer);
+        // Keep the tool move for the guard, without appending a search log
+        // to the Review or changing a recorded answer.
+        if (!refused) {
+          const checked = withAnswer(base, JSON.parse(text) as EngineAnswer);
+          base = recording || call.job === 'review-moment' ? { ...checked, text: base.text } : checked;
+        }
       }
     }
     const reply: CoachRawReply = scripted?.kind === 'reply' ? { ...base, ...scripted.reply } : base;
@@ -118,13 +139,22 @@ function withAnswer(reply: CoachRawReply, answer: EngineAnswer): CoachRawReply {
   return { ...reply, text, moves: reply.moves.includes(shown.uci) ? reply.moves : [...reply.moves, shown.uci] };
 }
 
+/** Give one reason for a possible reply or alternative. Some facts already have a subject. */
+function reviewReason(option: BriefCandidate): string {
+  const fact = option.san.endsWith('#') ? 'gives checkmate' : option.does?.split('; ')[0];
+  if (!fact) return '';
+  return fact.startsWith('now ') ? `. Now ${fact.slice(4)}` : `, which ${fact}`;
+}
+
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
   const best = brief.candidates[0];
   const cue = brief.candidates.find((c) => c.withinReach);
   const reason = cue?.does ? `it ${cue.does}` : cue?.result;
   const bestMove = best?.withinReach && !best.asked ? `${best.san}: ${reason}` : best?.san;
-  const alt = cue ? undefined : brief.candidates.find((c) => c.uci !== best?.uci && c.uci !== brief.move?.uci);
+  const alt = cue ? undefined : brief.candidates.find(
+    (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
+  );
   const reply = brief.replies?.[0];
   const moves: string[] = [];
   const arrows: CoachRawReply['arrows'] = [];
@@ -180,10 +210,20 @@ export function templateReply(brief: Brief): CoachRawReply {
     }
     case 'review-moment': {
       // A game the owner didn't play names the side by colour, as the real Coach is told to (#33).
-      const who = brief.ownGame === false && brief.playerSide ? SIDE_NAMES[brief.playerSide] : 'you';
-      text = `Here ${who} played ${brief.move?.san ?? 'a move'}, graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)} The better move was ${bestMove ?? 'another move'}.`;
-      if (alt) text += ` ${alt.san} was another option worth a look.`;
-      if (brief.move) add(brief.move, 'red');
+      const side = SIDE_NAMES[brief.sideToMove];
+      const who = brief.ownGame === false ? side + '’s ' : '';
+      const move = brief.move;
+      // A direct Coach request can ask about a sound move, or only a position.
+      if (move) {
+        const verdict = { Best: 'the best move', Good: 'a good move', Inaccuracy: 'an inaccuracy', Mistake: 'a mistake', Blunder: 'a blunder' };
+        text = `${who}${move.san} was ${verdict[move.grade]}.`;
+        add(move, move.grade === 'Best' ? 'green' : move.grade === 'Good' ? 'blue' : 'red');
+      } else text = best ? `${side} could play ${best.san}${reviewReason(best)}.` : `${side} to move.`;
+      if (reply) {
+        text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can reply with ${reply.san}${reviewReason(reply)}.`;
+        moves.push(reply.uci);
+      }
+      if (move && best && best.uci !== move.uci) text += ` Instead, ${side} could play ${best.san}${reviewReason(best)}.`;
       add(best, 'green');
       add(alt, 'blue');
       break;
@@ -218,9 +258,10 @@ export function templateReply(brief: Brief): CoachRawReply {
     const trap = [...brief.candidates.filter((c) => c.tempting), ...(brief.tempting ?? [])].find(
       (t) => t.uci !== brief.move?.uci && t.grade !== 'Best' && t.grade !== 'Good',
     );
-    if (brief.move?.tempting) text += ` Many players would reach for ${brief.move.san} here.`;
+    if (brief.move?.tempting && brief.job === 'why') text += ` Many players would reach for ${brief.move.san} here.`;
     else if (trap) {
-      text += ` Many players would reach for ${trap.san} here, but it is graded ${trap.grade}.`;
+      if (brief.job === 'why') text += ` Many players would reach for ${trap.san} here, but it is graded ${trap.grade}.`;
+      else text += ` ${trap.san} may look tempting.`;
       if (trap.does) text += ` It ${trap.does}.`;
       add(trap, 'red');
     }

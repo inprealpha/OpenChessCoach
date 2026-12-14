@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReviewReturn from './ReviewReturn.svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, otherSide, playUci, SIDE_NAMES, type PlayedMove } from '@chess-coach/shared/chess';
   import type { KeyMoment, ResponseBody } from '@chess-coach/shared/protocol';
@@ -50,10 +51,10 @@
 
 <section class="screen board-screen">
   <header class="frame-head">
+    <ReviewReturn {onback} />
     <h1>Switch sides</h1>
     <p class="head-line"><span class="visually-hidden">Moment </span>{index + 1} of {moments.length}</p>
     <div class="frame-tools">
-      <button type="button" class="secondary" onclick={onback}>Back to Review</button>
       <FlipButton onflip={() => (flipped = !flipped)} />
     </div>
   </header>

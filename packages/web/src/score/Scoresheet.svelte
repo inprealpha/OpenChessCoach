@@ -1,0 +1,1050 @@
+<script lang="ts">
+  import { flushSync, tick, type Snippet } from 'svelte';
+  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { compareReply, replyQuestion } from '@chess-coach/shared/reply-comparison';
+  import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+  import { scoreAfterPly } from '@chess-coach/shared/position-score';
+  import { winningChancesFor } from '@chess-coach/shared/winning-chances';
+  import FlipButton from '../components/FlipButton.svelte';
+  import MenuButton from '../components/MenuButton.svelte';
+  import Piece from '../components/Piece.svelte';
+  import StepButtons from '../components/StepButtons.svelte';
+  import { Visit } from '../lib/visit.svelte.ts';
+  import { api } from '../lib/api.svelte.ts';
+  import type { CoachThread } from '../lib/coach.svelte.ts';
+  import type { Line } from '../lib/game.svelte.ts';
+  import type { BoardArrow } from '../lib/arrows.ts';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { ending } from '../lib/plan.ts';
+  import type { Step, Variation } from '../lib/variation.svelte.ts';
+  import Branch from './Branch.svelte';
+  import Icon from './Icon.svelte';
+  import Lines from './Lines.svelte';
+  import Players from './Players.svelte';
+  import Ribbon from './Ribbon.svelte';
+  import Scores from './Scores.svelte';
+  import WhyFirst from './WhyFirst.svelte';
+  import { chances, checkedPair, continuation, gameInfo, material, notation, options, value } from './score.ts';
+  import { boardNote, comparePrompt, tradeNote } from '../lib/review-words.ts';
+  import { moveTrace } from '../lib/move-trace.ts';
+  import { isSoundGrade } from '@chess-coach/shared/grader';
+  import { mateNote } from '../lib/mate-note.ts';
+  import { contrast, type Note } from './caption.ts';
+  import { replyNote } from './reply-note.ts';
+  import { trade } from './timing.ts';
+  import { whyFirst } from './why-first.ts';
+
+  let {
+    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
+    onpick, onstep, ongoto, ontry, onmove, onreturn, onnotes, onflip, onskip, onplan, onutility,
+    expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
+  }: {
+    reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
+    shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void]>; conversation: Snippet;
+    onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
+    ontry: (path: string[]) => void; onmove: (uci: string) => void; onreturn: () => void;
+    onutility: (e: MouseEvent) => void;
+    expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
+    onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
+  } = $props();
+
+  const compact = new MediaQuery('(max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait)');
+  const phone = $derived(compact.current);
+  const short = new MediaQuery('(max-width: 565px) and (max-height: 619px)');
+  const info = $derived(gameInfo(game));
+  const side = $derived(game.playerSide);
+  const player = $derived(SIDE_NAMES[side]);
+  const own = $derived(variation.active);
+  const path = $derived(variation.line);
+  const current = $derived(line.cursor);
+  const focus = $derived(review.moves[current - 1]);
+  const before = $derived(current > shownIndex);
+  const moment = $derived(review.moments.find((m) => m.ply === current));
+  const index = $derived(review.moments.findIndex((m) => m.ply === current));
+  const prev = $derived(review.moments.findLast((m) => m.ply < current));
+  const next = $derived(review.moments.find((m) => m.ply > current));
+  const label = $derived(focus ? moveLabel(focus.fenBefore, focus.san) : 'Start');
+  const played = $derived(focus ? chances(review, current, side) : undefined);
+  const previous = $derived(chances(review, current - 1, side));
+  const choices = $derived(focus ? options(review, focus, side) : []);
+  const best = $derived(choices.find((o) => o.best));
+  const first = $derived(best?.moves[0]);
+
+  const comparable = $derived(focus?.grade === 'Good' && !!played && !!best && !best.played
+    && !best.chances.mate && !played.mate && best.chances.short === played.short);
+  const boardChange = $derived(!moment && !own && boardNote(review.moves, current));
+
+  // A candidate line is context for testing a move. A replay of the
+  // same moves later is a conditional, never a second recommendation.
+  const pairForBest = $derived(checkedPair(moment, first, choices));
+  const flag = $derived(pairForBest?.[0]?.weaker);
+  const mate = $derived(moment && mateNote(review.moves, current));
+  const timing = $derived(!mate && !flag && moment ? (whyFirst(review.moves, current) ?? whyFirst(review.moves, current, { reply: 'played' })) : undefined);
+  const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
+  const exchange = $derived(timing && focus?.side === side ? trade(timing, reviewingOwnSide) : undefined);
+  const example: Note | undefined = $derived(moment && focus?.side === side
+    ? mate ?? (flag ? undefined : exchange ?? tradeNote(review.moves, current) ?? contrast(choices, reviewingOwnSide) ??
+      replyNote(choices, { startFen: game.startFen, moves: review.moves.slice(0, current - 1) }, reviewingOwnSide))
+    : undefined);
+  let compareButton = $state<HTMLButtonElement>();
+  let planButton = $state<HTMLButtonElement>();
+  let askButton = $state<HTMLButtonElement>();
+
+  let menuButton = $state<ReturnType<typeof MenuButton>>();
+  export function restoreFocus(source: string): void {
+    const target = source === 'plan' ? planButton : source === 'why' ? compareButton :
+      source ? document.querySelector<HTMLElement>(source) : undefined;
+    if (target) target.focus({ preventScroll: true });
+    else menuButton?.focus();
+  }
+
+  const history = $derived([...line.moves.slice(0, variation.from ?? shownIndex), ...own ? path.moves.slice(0, path.cursor) : []]);
+  const taken = $derived(material(history, boardFen));
+  const turn = $derived(SIDE_NAMES[turnOf(boardFen)]);
+  // The players can play on after a claimable draw. In a recorded
+  // game, a later move is evidence the game did not end here.
+  const result = $derived(!own && shownIndex < line.moves.length ? undefined : outcomeOfLine(game.startFen, history));
+  const end = $derived(ending(result));
+  const outcome = $derived(result?.winner ? `${SIDE_NAMES[result.winner]} wins` : result ? 'Draw' : '');
+  const stamp = $derived(outcome || `${turn} to play`);
+  const branch = $derived(review.moves[variation.from ?? -1]);
+  const split = $derived(own ? path.moves.findIndex((m, i) => m.uci !== line.moves[(variation.from ?? 0) + i]?.uci) : -1);
+  const replaced = $derived(split < 0 || split >= path.cursor ? undefined : line.moves[(variation.from ?? 0) + split]);
+  const tryOptions = $derived(own && branch ? options(review, branch, side) : []);
+  const follow = $derived(own && !end && path.atEnd ? continuation(tryOptions, path.moves) : undefined);
+  const tried = $derived(variation.shownGrade);
+  const checked = $derived(own ? checkedPair(
+    review.moments.find((m) => m.ply === branch?.ply), path.moves[0], tryOptions,
+  ) : undefined);
+  const twoReplies = $derived(!end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
+  const questionForReplies = $derived(twoReplies && path.moves[0] && replyQuestion(path.moves[0], twoReplies));
+  const otherLine = $derived.by(() => {
+    const [start, reply] = path.moves;
+    if (!checked || !start || !reply || path.cursor !== 2 || checked[1]?.uci !== reply.uci) return;
+    const saved = tryOptions.find(o => o.moves[0]?.uci === start.uci)?.moves;
+    const previous = saved?.[1], choice = saved?.[2];
+    if (!previous || !choice) return;
+    const trial = compareReply(game.startFen, history.slice(0, -1), previous, choice, reply.uci);
+    if (!trial) return;
+    const setup = `The Review shows ${previous.san} ${choice.san}.`;
+    return trial.kind === 'same' ? `${setup} Would you still play ${trial.answer.san} after ${reply.san}?` : `${setup} ${trial.reason}`;
+  });
+  const replay = $derived.by(() => {
+    const [, reply, choice] = path.moves;
+    // Replacing a longer line would throw away moves the Player hasn't asked to lose.
+    if (!checked || path.cursor !== 3 || !path.atEnd || !reply || !choice || !checked.some(r => r.uci === reply.uci)) return;
+    const other = checked.find(r => r.uci !== reply.uci);
+    if (other) return compareReply(game.startFen, history.slice(0, -2), reply, choice, other.uci);
+  });
+  const sameMove = $derived(replay?.kind === 'same' ? replay : undefined);
+
+  function swapReply(): void {
+    if (!sameMove) return;
+    const { alternate, answer } = sameMove;
+    playing = false;
+    ongoto(1);
+    onmove(alternate.uci);
+    onmove(answer.uci);
+    if (details) details.scrollTop = 0;
+  }
+
+  const evaluated = $derived(tried && scoreAfterPly([tried], 1));
+  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
+  const branchPrompt = $derived(own && current === (variation.from ?? 0) + 1 && path.cursor === 1 && path.lastMove?.uci === first?.uci ? example?.branch : undefined);
+
+  const questions = new Visit<boolean>('question');
+  const asking = $derived(!!questions.shown);
+  let playing = $state(false);
+  let ask = $state<HTMLElement>();
+  let warning = $state('');
+  let replyOptions = $state<HTMLElement>();
+
+  function showWarning(text: string): void {
+    warning = text;
+    if (text) void tick().then(() => { if (details) details.scrollTop = 0; });
+  }
+
+  function compareReplies(): void {
+    playing = false;
+    ongoto(1);
+    void tick().then(() => replyOptions?.querySelector('button')?.focus());
+  }
+
+  let caption = $state<HTMLButtonElement>();
+  let details = $state<HTMLElement>();
+  const full = $derived(phone && (own ? lineExpanded : expanded) && !asking);
+  const question = $derived(phone && asking);
+  const prompt = $derived(own ? path.lastMove : focus);
+  const about = $derived(prompt ? moveLabel(prompt.fenBefore, prompt.san) : 'this position');
+  const openNote = $derived.by(() => {
+    if (warning) return warning;
+    if (own) {
+      if (end) return end;
+      if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
+      if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
+      if (otherLine) return otherLine;
+      if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
+      if (branchPrompt) return branchPrompt;
+      if (path.lastMove && tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)) {
+        const fact = moveTrace(path.lastMove, history.at(-2));
+        if (fact) return fact.text;
+      }
+      return follow ? `Try ${follow.san} or play a reply of your own.` : 'Move a piece to continue your line.';
+    }
+    if (end && !before) return end;
+    if (example) return before ? example.short : example.played;
+    if (flag && pairForBest) return `The later search found a stronger reply. Compare ${pairForBest[0]?.label} with ${pairForBest[1]?.label}.`;
+    if (pairForBest && first) return `After ${first.san}, would you meet ${pairForBest[0]?.label} and ${pairForBest[1]?.label} the same way?`;
+    if (moment?.explanation) return moment.explanation;
+    if (boardChange) return boardChange;
+    if (focus) return comparePrompt(focus);
+    return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
+  });
+
+  function pick(ply: number, pre = true): void {
+    playing = false;
+    if (asking) questions.close();
+    onpick(ply, pre);
+    if (details) details.scrollTop = 0;
+  }
+
+  function step(where: Step): void {
+    playing = false;
+    onstep(where);
+    if (details) details.scrollTop = 0;
+  }
+
+  function tryMove(uci: string): void {
+    playing = false;
+    if (asking) questions.close();
+    ontry([uci]);
+  }
+
+  function read(): void {
+    playing = false;
+    if (own) lineExpanded = true;
+    else expanded = true;
+    void tick().then(() => details?.focus({ preventScroll: true }));
+  }
+
+  function closeNote(): void {
+    if (own) lineExpanded = false;
+    else expanded = false;
+    void tick().then(() => caption?.focus({ preventScroll: true }));
+  }
+
+  function back(): void {
+    playing = false;
+    lineExpanded = false;
+    onreturn();
+  }
+
+  function openQuestion(): void {
+    playing = false;
+    flushSync(() => questions.open(true));
+    ask?.querySelector('input')?.focus({ preventScroll: true });
+  }
+
+  function closeQuestion(): void {
+    if (asking) questions.close();
+    ask?.querySelector('input')?.blur();
+    void tick().then(() => askButton?.focus({ preventScroll: true }));
+  }
+
+  function escape(e: KeyboardEvent): void {
+    if (e.defaultPrevented || e.key !== 'Escape' || comparing || document.querySelector('dialog[open]')) return;
+    if (question) closeQuestion();
+    else if (full) closeNote();
+  }
+
+  function autoplay(): void {
+    if (playing) { playing = false; return; }
+    if (own ? path.atEnd : shownIndex === review.moves.length) step('first');
+    playing = true;
+  }
+
+  $effect(() => {
+    if (!playing) return;
+    if (phone) { playing = false; return; }
+    const timer = setInterval(() => {
+      if (own ? path.atEnd : shownIndex === review.moves.length) playing = false;
+      else onstep('next');
+    }, 1150);
+    return () => clearInterval(timer);
+  });
+
+  // iOS can pan the visual viewport when focusing an input without changing
+  // the layout viewport. Use the visible rectangle only while asking.
+  let visible = $state<number>();
+  let offset = $state(0);
+  $effect(() => {
+    const v = window.visualViewport;
+    if (!question || !v) return;
+    function resize() {
+      visible = v?.height;
+      offset = v?.offsetTop ?? 0;
+    }
+    resize();
+    v.addEventListener('resize', resize);
+    v.addEventListener('scroll', resize);
+    return () => {
+      v.removeEventListener('resize', resize);
+      v.removeEventListener('scroll', resize);
+    };
+  });
+</script>
+
+{#snippet menu()}
+  <MenuButton bind:this={menuButton} text="⋯" label="Review options">
+    <button type="button" role="menuitem" onclick={() => onnotes('moments')}>Review notes</button>
+    <button type="button" role="menuitem" onclick={() => onnotes('moves')}>Full move list</button>
+    {#if review.overview}<button type="button" role="menuitem" onclick={() => onnotes('overview')}>Game summary</button>{/if}
+    {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
+    {#if onplan}<button type="button" role="menuitem" onclick={onplan}>Test a plan</button>{/if}
+    {#if phone}
+      <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
+      <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
+      <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
+      <a role="menuitem" href="#/">Main menu</a>
+    {/if}
+    <a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>
+    <span class="state">{api.state === 'online' ? 'Desktop connected' : 'Desktop offline'}</span>
+  </MenuButton>
+{/snippet}
+
+{#snippet heading()}
+  <header class="mast">
+    {#if question}
+      <h1>Ask about {about}</h1>
+      <span class="state">{outcome || turn + ' to play'}</span>
+      <button type="button" class="tool" aria-label="Close question" onclick={closeQuestion}><Icon name="close" /></button>
+    {:else if full}
+      {#if own}
+        <h1>{prompt ? about : 'Your line'}</h1>
+        <span class="state">{tried?.grade ?? 'Your line'}</span>
+        <span class="change">{mark ? value(mark) : ''}</span>
+      {:else}
+        <h1>{label}{notation(focus?.grade)}</h1>
+        {#if focus}<span class="state">{focus.grade}</span>{/if}
+        {#if previous && played}<span class="change">{value(previous)} → {value(played)}</span>{/if}
+      {/if}
+      <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
+    {:else}
+      {#if !phone}
+        <a class="logo" href="#/"><span><Piece role="knight" /></span>OpenChessCoach</a>
+      {/if}
+      {#if own && phone}
+        <button type="button" class="tool" onclick={back}><Icon name="left" /> Game</button>
+      {:else}
+        <a href="#/games" class="games"><Icon name="left" /> Games</a>
+      {/if}
+      <div class="title">
+        {#if short.current}
+          <h1 title={info.opening}>{own ? 'Your line' : `${game.white} · ${game.black}`}</h1>
+          <span class="compact-turn" role="status">
+            <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
+          </span>
+        {:else}
+          <h1 title={info.opening}>{own && phone ? 'Your line' : info.title}</h1>
+          {#if phone}
+            <span>{own ? replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : path.lastMove ? `After ${about}` : 'Start of line' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+          {:else}
+            <span class="code">{info.code}</span>
+            {#if info.clock}<span><Icon name="clock" size={16} /> {info.clock}</span>{/if}
+            <span class="date">{info.date}</span>
+          {/if}
+        {/if}
+      </div>
+      {#if !phone}
+        <nav aria-label="Study tools">
+          <a href="#/learn" onclick={onutility}><Icon name="target" /> Practice</a>
+          <a href="#/board" onclick={onutility}><Icon name="board" /> Board</a>
+          <a href="#/settings" onclick={onutility}><Icon name="sliders" /> Settings</a>
+        </nav>
+      {/if}
+      {@render menu()}
+    {/if}
+  </header>
+{/snippet}
+
+{#snippet turnBar()}
+  <div class="turn-bar">
+    {#if own}
+      <button type="button" class="tool" aria-label="Previous move in your line" disabled={!path.cursor} onclick={() => step('previous')}><Icon name="left" /></button>
+      <span>{path.cursor} / {path.moves.length}</span>
+      <button type="button" class="tool" aria-label="Next move in your line" disabled={path.atEnd} onclick={() => step('next')}><Icon name="right" /></button>
+    {:else if focus}
+      <button type="button" class="tool" aria-label={before ? 'Show after move' : 'Show before move'} onclick={() => pick(current, !before)}>
+        <Icon name="left" size={15} />{before ? 'Before' : 'After'} {moveNumberOf(focus.fenBefore)} <Icon name="right" size={15} />
+      </button>
+    {/if}
+    <b>{outcome || turn + ' to play'}</b>
+  </div>
+{/snippet}
+
+{#snippet steps()}
+  <div class="transport">
+    <button type="button" class="tool" aria-label="Flip board" title="Flip board" onclick={onflip}><Icon name="flip" /></button>
+    <button type="button" class="tool book" aria-label="All moves and Review notes" title="All moves and Review notes" onclick={() => onnotes('moves', '.folio .book')}><Icon name="book" /></button>
+    <div class="stepper">
+      <StepButtons only="back" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+      <button type="button" class="tool" aria-label={playing ? 'Pause' : 'Play through moves'} onclick={autoplay}><Icon name={playing ? 'pause' : 'play'} /></button>
+      <StepButtons only="on" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+    </div>
+    {#if own}
+      <button type="button" class="tool" onclick={back}>Game</button>
+    {:else if focus}
+      <button type="button" class="tool when" aria-pressed={before} onclick={() => pick(current, true)}>Before</button>
+      <button type="button" class="tool when" aria-pressed={!before} onclick={() => pick(current, false)}>After</button>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet reading(chance: ReturnType<typeof winningChancesFor>)}
+  {#if short.current}
+    <b class:mate={!!chance.mate}>{value(chance)}</b>
+    {#if !chance.mate}<small>{player} to win</small>{/if}
+  {:else}
+    <small>
+      {#if chance.mate}Forced mate{:else}
+        <span>{player}’s winning chances</span><span>{player} to win</span>
+      {/if}
+    </small>
+    <b class:mate={!!chance.mate}>{value(chance)}</b>
+  {/if}
+{/snippet}
+
+{#snippet pair()}
+  {#if focus && played}
+    <div class="pair" class:single={!first || !best || best.played}>
+      <button type="button" class="choice" aria-label={`${before ? 'Show after' : 'Show before'} ${label}, ${focus.grade}. ${played.text}`}
+        onclick={() => pick(current, !before)}>
+        <span class="name">
+          <strong class:long={label.length + notation(focus.grade).length > 10}>{label}{notation(focus.grade)}</strong>
+          <span>{best?.played ? 'Played · Best' : 'Played'}</span>
+        </span>
+        {@render reading(played)}
+      </button>
+      {#if first && best && !best.played}
+        <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${best.chances.text}`} onclick={() => tryMove(first.uci)}>
+          <span class="name"><strong class:long={first.label.length > 10}>{first.label}{comparable ? '' : '!'}</strong><span>{comparable ? 'Also good' : 'Best'}</span></span>
+          {@render reading(best.chances)}
+        </button>
+      {/if}
+    </div>
+  {:else}
+    <h2 class="start">{review.moments.length ? 'Start of the game' : 'No key moments'}</h2>
+  {/if}
+{/snippet}
+
+{#snippet marked(text: string)}
+  {#each text.replace(/(\b\d+(?:\.{1,3}|…)) (?=[KQRBNabcdefghO])/g, '$1\u00a0').split(/(\b(?:[KQRBN]?[a-h1-8]?x?[a-h][1-8](?:=[QRBN])?|O-O(?:-O)?)[+#]?)/) as part, index (index)}
+    {#if index % 2}<strong>{part}</strong>{:else}{part}{/if}
+  {/each}
+{/snippet}
+
+{#snippet whyFirstButton()}
+  {#if timing}
+    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; oncompare(); }}>
+      <Icon name="flip" />{timing.now.length === 3 ? `Why ${first?.san} first?` : 'What changes if I wait?'} <Icon name="right" size={15} />
+    </button>
+  {/if}
+{/snippet}
+
+{#snippet explanation()}
+  {#if focus && played}
+    <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
+      {#if !phone}
+        <div class="point game-move">
+          <button type="button" class="tool played" aria-label="Show the move played" onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
+          <small>{focus.grade}</small>
+          <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
+        </div>
+      {/if}
+      {#if example}
+        <p>{@render marked(example.played)}</p>
+      {:else if moment?.explanation && !pairForBest}
+        <p>{moment.explanation}</p>
+      {:else}
+        <p>{@render marked(openNote)}</p>
+      {/if}
+
+      {#if best && first && !best.played}
+        <div class="point best">
+          <button type="button" class="tool" onclick={() => tryMove(first!.uci)}
+            aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
+          <small>{comparable ? 'Also good' : 'Best'}</small>
+          <b>{value(best.chances)}</b>
+        </div>
+        {#if example}<p>{@render marked(example.better)}</p>
+        {:else if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
+        {:else if pairForBest}<p>In the Review line, {pairForBest[0]?.label}. The Coach’s check also found {pairForBest[1]?.label}.</p>
+        {:else if best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
+      {/if}
+      {#if !phone}{@render whyFirstButton()}{/if}
+    </section>
+    <Lines options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
+    <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
+    {#if (example || pairForBest) && moment?.explanation}
+      <details><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
+    {/if}
+  {:else}
+    <h2>Start of the game</h2>
+    <p>{openNote}</p>
+    {#if review.moves[0]}<button type="button" onclick={() => pick(1)}>First move</button>{/if}
+  {/if}
+  <button type="button" class="secondary notes" onclick={() => onnotes('moments', '.folio .notes')}>Review notes and practice</button>
+{/snippet}
+
+{#snippet walk(which: 'prev' | 'next')}
+  {@const back = which === 'prev'}
+  {@const dest = back ? prev : next}
+  <button type="button" class="tool jump" disabled={!dest} aria-label={back ? 'Previous key moment' : 'Next key moment'}
+    onclick={() => dest && pick(dest.ply)}>
+    <Icon name={phone ? 'skip' : back ? 'left' : 'right'} reverse={phone && back} size={phone ? 24 : 18} />
+  </button>
+{/snippet}
+
+{#snippet actions()}
+  <div class="actions">
+    {#if phone}
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
+    {/if}
+    {#if own}
+      <button type="button" class="light return" onclick={back}>Back to game</button>
+      {#if !twoReplies}
+      {#if sameMove}
+        <button type="button" class="primary" onclick={swapReply}>Try after {sameMove.alternate.san}</button>
+      {:else if checked && path.cursor === 2 && path.atEnd}
+        <button type="button" class="primary" onclick={compareReplies}>Compare replies</button>
+      {:else if follow}
+        <button type="button" class="primary" onclick={() => onmove(follow!.uci)}>Play {turnOf(follow.fenBefore) === 'black' ? '…' : ''}{follow.san}<Icon name="arrow" /></button>
+      {:else if onplan}
+        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Try a plan</button>
+      {:else}
+        <button type="button" class="primary" onclick={() => step('previous')}>Step back</button>
+      {/if}
+      {/if}
+    {:else if full}
+      {#if first && !best?.played}
+        <button type="button" class="primary" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
+      {:else}
+        <button type="button" class="primary" onclick={() => onnotes('moments')}>Review notes</button>
+      {/if}
+    {:else if phone}
+      {#if review.moments.length}
+        <div class="moments" role="group" aria-label="Key moments">
+          {@render walk('prev')}
+          <span>
+            {index >= 0 ? 'Moment' : 'Moments'}
+            <b>{index >= 0 ? `${index + 1} / ${review.moments.length}` : review.moments.length}</b>
+          </span>
+          {@render walk('next')}
+        </div>
+      {:else}
+        <button type="button" class="light" onclick={() => onnotes('moves')}>All moves</button>
+      {/if}
+      {#if onplan}
+        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Try a plan</button>
+      {:else}
+        <button type="button" class="primary" onclick={() => pick(current)}>Before</button>
+      {/if}
+    {:else}
+      {#if onplan}
+        <button type="button" class="secondary" bind:this={planButton} onclick={onplan}><Icon name="retry" size={17} /> Try this position</button>
+      {:else}
+        <button type="button" class="secondary" onclick={() => pick(current)}>Before this move</button>
+      {/if}
+      {#if next}
+        <button type="button" onclick={() => pick(next!.ply)}>Next moment <Icon name="arrow" /></button>
+      {:else}
+        <button type="button" onclick={() => onnotes(review.overview ? 'overview' : 'moments')}>{review.overview ? 'Game summary' : 'Review notes'} <Icon name="book" /></button>
+      {/if}
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet branchMoves()}
+  {#if twoReplies}
+    <div class="replies" bind:this={replyOptions} role="group" aria-label="Two replies">
+      {#each twoReplies as reply (reply.uci)}
+        <button type="button" class="tool" onclick={() => onmove(reply.uci)}>
+          <i class:check={reply.arrow.kind === 'alt'}></i>{reply.label}
+          <span>{reply.weaker ?? reply.source}</span><Icon name="right" size={15} />
+        </button>
+      {/each}
+    </div>
+  {:else if sameMove && checked && path.moves[1] && path.moves[2]}
+    <div class="replies replay" role="group" aria-label="Same move after two replies">
+      {#each checked as r (r.uci)}
+        {@const here = path.moves[1].uci === r.uci}
+        {@const response = here ? path.moves[2].san : sameMove.answer.san}
+        <button type="button" class="tool" aria-current={here ? 'step' : undefined}
+          aria-label={here ? `Step back to ${r.label}, before ${response}` : `Try ${response} after ${r.label}`}
+          onclick={() => here ? ongoto(2) : swapReply()}>
+          <b>{r.label}</b><i></i>{moveLabel(path.moves[2].fenBefore, response)}
+          <span>{here ? 'On board' : 'Try here'}</span><Icon name="right" size={15} />
+        </button>
+      {/each}
+    </div>
+  {:else}
+    <Branch game={line.moves} branch={variation} {split} next={follow} {ongoto} onnext={onmove} onback={back} />
+  {/if}
+{/snippet}
+
+{#snippet ownLine()}
+  {@render branchMoves()}
+  {#if mark && tried}
+    <p class="verdict"><strong>{about} · {tried.grade}</strong><span title={mark.text}>{mark.mate ? value(mark) : `${player} ${value(mark)}`}</span></p>
+  {:else if path.cursor && tried === undefined}
+    <p role="status">Checking {about}…</p>
+  {/if}
+  {#if !warning}<p class="branch-note">{openNote}</p>{/if}
+  {#if sameMove}
+    {#if sameMove.detail}<p>{sameMove.detail}</p>{/if}
+    <p>Tap the shaded row to step back. Compare how the same move works in each position.</p>
+  {/if}
+  {#if twoReplies}
+    <p>The first reply is in the saved line. The second came up when the Coach checked the position after your move. They may differ in strength.</p>
+  {/if}
+  {#if branchPrompt && example}<p>{example.better}</p>{/if}
+  <p class="readings">Try either side here. Your saved Review stays the same.</p>
+{/snippet}
+
+<svelte:window onkeydown={escape} />
+
+{#if comparing && timing}
+  <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={(moves) => { onclose(); ontry(moves); }} />
+{:else}
+  <FlipButton keysOnly {onflip} />
+  {#if phone}
+    <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+  {/if}
+  <section class="folio" class:full class:question class:own class:small={short.current}
+    style:--visual-height={question && visible ? visible + 'px' : undefined}
+    style:--offset={question ? offset + 'px' : undefined}>
+    {@render heading()}
+    <div class="desk">
+      {#if !phone}
+        <Scores {review} {game} {current} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
+      {/if}
+
+      <div class="centre">
+        {#if !full && !question && !short.current}
+          <Players {game} side={otherSide(orientation)} {info} {taken} />
+        {/if}
+        <div class="diagram" role="group" aria-label="Position" onpointerdown={() => playing = false} onfocusin={() => playing = false}>
+          {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning)}
+        </div>
+        {#if full}
+          {@render turnBar()}
+        {:else if !question && !short.current}
+          <Players {game} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
+        {/if}
+        {#if !phone}{@render steps()}{/if}
+      </div>
+
+      <div class="commentary" class:desktop={!phone}>
+        {#if !phone}
+          <header class="subject">
+            <h2>{own ? 'Your line' : moment ? 'Key moment' : focus ? 'Move review' : 'Game review'}</h2>
+            {#if own && path.moves[0]}
+              <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
+            {:else if !own}
+              {#if index >= 0}<span>{index + 1} / {review.moments.length}</span>{/if}
+              <div>{@render walk('prev')}{@render walk('next')}</div>
+            {/if}
+          </header>
+        {/if}
+        {#if !question}
+          {#if phone && !full}
+            {@const shortcut = !own && before && !warning && timing?.now.length === 3 && first && exchange}
+            {#if own}
+              {@render branchMoves()}
+            {:else}
+              <Ribbon {review} {current} {shownIndex} onstep={step} onpick={(ply) => pick(ply, review.moments.some((m) => m.ply === ply))} />
+              {@render pair()}
+            {/if}
+            <div class="summary">
+              <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
+                <span class:warning={!!warning}>
+                  {#if shortcut}{shortcut.threat} <small>{shortcut.advice}.</small>{:else}{openNote}{/if}
+                </span>
+                <Icon name="right" size={16} />
+              </button>
+              {#if shortcut}{@render whyFirstButton()}{/if}
+            </div>
+          {:else}
+            <div class="detail" id="score-details" role="region" aria-label={own ? 'Your line in detail' : 'Move details'} tabindex="-1" bind:this={details}>
+              {#if warning}<p class="warning">{warning}</p>{/if}
+              {#if own}{@render ownLine()}{:else}{@render explanation()}{/if}
+            </div>
+          {/if}
+          {@render actions()}
+        {/if}
+        {#if !phone || question}
+          <div class="ask-panel" onfocusin={() => playing = false} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
+            {@render conversation()}
+          </div>
+        {/if}
+      </div>
+    </div>
+  </section>
+{/if}
+
+<style>
+  .folio {
+    --edge: clamp(12px, 5vw - 42px, 20px); --head: 54px; --bar: 42px; --foot: 50px;
+    --viewport: var(--usable-height);
+    --board-max: clamp(300px, min(calc(var(--viewport) - 200px), calc(var(--usable-width) - 532px), calc(66vw - 190px)), 760px);
+    height: var(--viewport); letter-spacing: -.025em; font-size: 16px; font-weight: 460;
+  }
+  @media (min-width: 980px) and (min-height: 560px) and (orientation: landscape) and (prefers-color-scheme: light),
+    (min-width: 1140px) and (min-height: 560px) and (prefers-color-scheme: light) {
+    .folio { --bg: #fdfcfa; --inset: #eeece9; --line: #d3d0cd; background: var(--bg); }
+  }
+  .mast, .mast a, .title, .title > span, nav, .tool, .transport, .subject, .subject div, .point, .actions, .actions button {
+    display: flex; align-items: center;
+  }
+  a, .tool { color: var(--text); text-decoration: none; background: none; padding: 0; gap: 6px; font-weight: 585; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .tool { justify-content: center; border-radius: 5px; }
+  .tool:focus-visible, .choice:focus-visible, .actions button:focus-visible { outline-offset: -2px; }
+  .tool:hover:not(:disabled) { background: var(--inset); }
+  .mast { height: var(--head); border-bottom: 1px solid var(--text); padding-inline: var(--edge) 8px; font-size: 14px; gap: 16px; }
+  .mast a { min-height: 44px; }
+  .mast .logo { font-size: 20px; font-weight: 790; letter-spacing: -.06em; margin-right: clamp(6px, 2vw, 30px); gap: 9px; }
+  .logo span { width: 32px; height: 32px; }
+  .mast .games { letter-spacing: -.03em; }
+  .mast .title { min-width: 0; gap: 10px; border-left: 1px solid var(--line); padding-left: 16px; }
+  .mast h1 { font-size: 16px; margin: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; letter-spacing: -.035em; font-weight: 720; }
+  .title span { flex: none; gap: 5px; }
+  .mast .date, .code, .state { color: var(--muted); font-size: 13px; }
+  .code { font-family: var(--mono); margin-right: 8px; }
+  nav { margin-left: auto; gap: 16px; }
+  nav a + a::before { content: ''; height: 16px; border-left: 1px solid var(--line); margin-right: 10px; }
+  .mast :global(.menu-button .secondary) { display: flex; justify-content: center; align-items: center; border: 0; font-size: 0; padding: 0; height: 44px; width: 44px; }
+  .mast :global(.menu-button .secondary)::before { content: ''; width: 3.5px; height: 3.5px; background: currentColor; border-radius: 50%; box-shadow: -7px 0, 7px 0; }
+  .mast :global(.menu) { bottom: auto; top: 100%; min-width: 220px; max-height: calc(var(--viewport) - 80px); overflow-y: auto; }
+  .mast :global(.menu a), .mast :global(.menu .state) { padding: 6px 14px; }
+  .mast :global(.menu .state) { border-top: 1px solid var(--line); }
+  .desk {
+    display: grid; grid-template-columns: minmax(185px, .62fr) var(--board-max) minmax(292px, 1fr); gap: var(--edge);
+    /* In a tall window keep the saved moves and analysis readable beyond
+       the width-limited board. The board stays centred between the rails. */
+    grid-template-rows: min(calc(var(--viewport) - 66px), calc(var(--board-max) + 340px));
+    padding: 6px var(--edge); max-width: 1540px; margin-inline: auto;
+  }
+  .centre { display: grid; align-self: center; grid-template-rows: var(--bar) var(--board-max) var(--bar) var(--foot); }
+  .diagram { width: var(--board-max); place-self: center; }
+  .warning { color: var(--danger); font-weight: 580; }
+  .diagram :global(.board) { border-radius: 0; }
+  .diagram :global(.under) { position: absolute; top: 100%; width: 100%; margin: 0; padding: 0; min-height: 0; z-index: 5; pointer-events: none; }
+  .diagram :global(.legend), .diagram :global(.board-status) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .diagram :global(.keys) { background: var(--bg); padding: 4px; min-height: var(--bar); width: 100%; text-align: center; }
+  .diagram :global(.board:focus-visible) { outline-offset: -3px; }
+  .transport { border-top: 1px solid var(--text); font-size: 14px; }
+  .transport .tool { min-width: 40px; height: 40px; }
+  .stepper { margin: auto; display: flex; align-items: center; }
+  .stepper :global(.step) { border: 0; padding: 0; height: 40px; width: 44px; }
+  .stepper :global(.step:hover) { background: var(--inset); }
+  .when { font-size: 13px; padding-inline: 6px; }
+  .when[aria-pressed=false] { color: var(--muted); font-weight: 460; }
+  .when + .when { border-left: 1px solid var(--line); border-radius: 0; }
+  .verdict { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+  /* WebKit rounds the width of a scrolling region to a whole pixel.
+     Fit each complete row inside the analysis column on fractional grids. */
+  .desktop { container: commentary / size; width: round(down, 100%, 1px); }
+  .commentary { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .subject { height: var(--bar); border-bottom: 2px solid var(--text); flex: none; gap: 14px; }
+  .subject span { color: var(--muted); font: 13px var(--mono); }
+  h2 { font-size: 18px; margin: 0; font-weight: 725; }
+  .subject div { margin-left: auto; }
+  .subject button { width: 40px; height: 38px; }
+  .detail { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .detail:focus-visible { outline: none; }
+  p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+  .point { gap: 9px; min-height: 54px; padding-top: 6px; line-height: 1.1; }
+  .game-move { color: var(--played-ink); }
+  .point > :last-child { margin-left: auto; font-size: 17px; letter-spacing: -.035em; text-align: right; min-width: 0; }
+  .point .tool { font-variant-numeric: proportional-nums; color: inherit; font-size: clamp(23px, 2.25vw, 30px); letter-spacing: -.055em; font-weight: 760; white-space: nowrap; }
+  .point .tool, .point small { align-self: baseline; }
+  .point .tool { min-height: 42px; }
+  .point small { font-size: 13px; font-weight: 600; }
+  .words p { font-size: 15.75px; line-height: 1.32; font-weight: 475; text-wrap: pretty; }
+  .words strong { font-weight: 680; }
+  .point + p { padding-bottom: 18px; }
+  .point.best { color: var(--accent); border-top: 1px solid var(--line); }
+  .compare { justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }
+  .compare :global(svg:last-child) { margin-left: auto; }
+  .readings { color: var(--muted); font-size: 14px; padding-block: 24px 12px; }
+  .notes { margin-block: 10px; width: 100%; }
+  details { border-top: 1px solid var(--line); }
+  details summary { padding-block: 10px; cursor: pointer; font-weight: 620; }
+  .actions { min-height: 58px; flex: none; gap: 12px; }
+  .actions button { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: 14px; white-space: nowrap; padding: 5px; }
+  .light { background: var(--inset); color: var(--text); }
+  .replies { padding-top: 4px; }
+  .replies button { padding: 0 6px; gap: 10px; height: 46px; width: 100%; border-radius: 0; border-top: 1px solid var(--line); font-size: 18px; font-weight: 710; letter-spacing: -.035em; }
+  .replies button:last-child { border-bottom: 1px solid var(--line); }
+  .replies i { width: 9px; height: 9px; background: var(--arrow-reply); }
+  .replies .check { background: var(--arrow-alt); }
+  .replies span { font-size: 14px; font-weight: 510; margin-left: auto; color: var(--muted); letter-spacing: -.015em; }
+  .replay button { font-size: 16px; gap: 7px; white-space: nowrap; }
+  .replay b { min-width: 30%; text-align: left; }
+  .replay i { height: 1px; width: 7%; background: var(--muted); }
+  .replay :global(svg) { flex: none; }
+  .replay [aria-current] { background: var(--inset); }
+  @media (max-width: 365px) {
+    .replay button { font-size: 14px; padding: 0 3px; gap: 5px; }
+    .replay span { font-size: 13px; }
+  }
+  .branch-note { margin-block: 12px; }
+  .branch-note + p { margin-block: 8px; }
+  .own .detail p { margin-block: 8px; }
+  .ask-panel { display: flex; border-top: 1px solid var(--text); min-height: var(--foot); max-height: 54%; }
+  .ask-panel :global(.coach) { min-height: 0; width: 100%; display: flex; border: 0; box-shadow: none; background: none; padding: 8px 0 0; gap: 6px; }
+  .ask-panel :global(.coach header.idle), .ask-panel :global(.coach .long), .ask-panel :global(.log-wrap:has(.log:empty)) { display: none; }
+  .ask-panel :global(.coach .short) { display: inline; }
+  .ask-panel :global(form) { flex-wrap: nowrap; gap: 8px; }
+  .ask-panel :global(.thumb-row) { min-width: 0; }
+  .ask-panel :global(form input), .ask-panel :global(button[type=submit]) { font-size: 14px; min-height: 38px; padding: 6px 10px; }
+  .ask-panel :global(form input) { background: transparent; }
+  .ask-panel:not(.answered) { height: var(--foot); }
+  .ask-panel:not(.answered) :global(.coach) { gap: 0; }
+  .ask-panel:has(:global(.chars-left:not([hidden]))) { height: auto; }
+  .ask-panel :global(form input::placeholder) { color: var(--muted); }
+  .ask-panel :global(button[type=submit]) { white-space: nowrap; background: var(--inset); color: var(--text); font-weight: 650; }
+  .ask-panel :global(button[type=submit]::after) { content: ' ↵'; }
+  .ask-panel :global(.log) { max-height: 230px; }
+  @container commentary (max-height: 720px) {
+    .words p { font-size: 15px; line-height: 1.29; }
+    .point { min-height: 40px; padding: 0; }
+    .compare { height: 40px; }
+    .point .tool { font-size: 23px; min-height: 40px; }
+    .point small { font-size: 12px; }
+    .point > :last-child { font-size: 15px; }
+    .point + p { padding-bottom: 10px; }
+    .detail { mask-image: linear-gradient(black calc(100% - 9px), transparent); }
+    .detail > :last-child { margin-bottom: 11px; }
+  }
+  @media (min-width: 980px) and (max-width: 1110px) {
+    .mast { gap: 8px; }
+    .mast .date, .mast .code, .mast .logo span { display: none; }
+    nav { gap: 6px; }
+    .stepper :global(.step) { width: 32px; }
+    .transport .tool { min-width: 28px; padding-inline: 2px; }
+    .transport .when { padding-inline: 7px; }
+    .point > :last-child { font-size: 14px; }
+  }
+  @media (pointer: coarse) {
+    .transport .tool, .stepper :global(.step) { min-width: 44px; height: 44px; padding-inline: 2px; }
+    .point .tool, .subject button { min-height: 44px; min-width: 44px; }
+    .actions button, .compare { min-height: 44px; }
+    /* The same two destinations are also in Review options. */
+    @media (max-height: 610px) { .transport .book { display: none; } }
+  }
+  @media (max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait) {
+    .folio {
+      /* Grow the board first. As the browser's toolbars recede, spend
+         the spare height on type and controls without resizing in jumps. */
+      --room: clamp(0px, var(--usable-height) - clamp(695px, var(--usable-width) + 307px, 859px), 140px);
+      --edge: clamp(12px, 4.1vw, 22px);
+      --head: calc(44px + var(--room) * .085);
+      --bar: calc(24px + var(--room) * .078);
+      --ribbon: calc(46px + var(--room) * .142);
+      --ribbon-size: calc(13.3px + var(--room) * .003);
+      --pair: calc(70px + var(--room) * .25);
+      --summary: calc(46px + var(--room) * .21);
+      --foot: calc(53px + var(--room) * .172);
+      --chrome: calc(var(--head) + 2 * var(--bar) + var(--ribbon) + var(--pair) + var(--summary) + var(--foot));
+      --board-max: min(var(--usable-width), max(198px, calc(var(--viewport) - var(--chrome))), 552px);
+      display: flex; flex-direction: column; min-height: 505px; font-size: 15.5px;
+    }
+    .mast { height: var(--head); flex: none; padding-inline: 6px; border-bottom: 0; box-shadow: inset 0 -1px var(--line); font-size: 15px; display: grid; grid-template-columns: 79px minmax(0, 1fr) 79px; gap: 0; }
+    .mast .title { flex-direction: column; align-items: center; gap: 1px; border-left: 0; padding: 0; }
+    .mast .title h1 { font-weight: 755; font-size: calc(16.5px + var(--room) * .021); line-height: 1.1; max-width: 100%; }
+    .mast .title span { font-size: calc(12px + var(--room) * .011); line-height: 1.1; }
+    .mast :global(.menu-button) { justify-self: end; }
+    .mast a, .mast > button { gap: 3px; justify-content: start; min-height: 44px; font-weight: 555; }
+    .mast .tool { padding: 0; }
+    .desk { display: flex; flex-direction: column; gap: 0; flex: 1; min-height: 0; padding: 0; width: min(100%, 552px); }
+    .centre { display: flex; flex-direction: column; flex: none; align-self: stretch; }
+    .diagram { flex: none; }
+    .diagram :global(.under) { height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .commentary { flex: 1; }
+    .actions { min-height: var(--foot); gap: 8px; padding: 0 8px 3px; }
+    .actions button { height: max(44px, calc(var(--foot) - 9px)); max-height: 50px; border-radius: 13px; padding: 0; font-size: 16px; font-weight: 660; }
+    .actions:has(.moments) .ask { flex: 1.6; }
+    .actions .moments { display: flex; align-items: center; justify-content: space-between; flex: 2.55; background: var(--inset); border-radius: 13px; }
+    .moments span { flex: 1; text-align: center; font-size: 11.5px; line-height: 1.1; }
+    .moments b { display: block; font-weight: 665; font-size: 15px; white-space: nowrap; }
+    .actions .jump { flex: 0 0 44px; background: none; }
+    .actions .moments + .primary { flex: 1.95; }
+    .actions button:disabled { opacity: 1; }
+    .actions button:disabled :global(svg) { opacity: .38; }
+    .actions .primary { flex: 1.75; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; height: var(--pair); flex: none; margin-inline: 10px; padding-block: calc(4px + var(--room) * .06); border-block: 1px solid var(--line); }
+    .pair.single { grid-template-columns: 1fr; }
+    .choice { min-width: 0; text-align: left; border-radius: 0; background: none; padding: 0 0 0 8px; color: var(--text); line-height: 1.05; }
+    .name { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+    .name span { font-size: calc(11.5px + var(--room) * .004); font-weight: 590; }
+    .choice strong { display: block; font-variant-numeric: proportional-nums; font-size: calc(22px + var(--room) * .04); font-weight: 785; letter-spacing: -.052em; white-space: nowrap; }
+    .choice strong.long { font-size: 17px; }
+    .choice .name:has(.long) { gap: 4px; }
+    .pair { container: reading-label / inline-size; }
+    .choice small { display: block; font: 500 min(2.7cqw, 11px)/1.2 var(--mono); text-transform: uppercase; letter-spacing: .04em; margin: calc(2px + var(--room) * .024) 0 1px; }
+    .choice small span + span { display: none; }
+    @container reading-label (max-width: 346px) {
+      .choice small { font-size: 10px; }
+      .choice small span:first-child { display: none; }
+      .choice small span + span { display: inline; }
+    }
+    .choice b { font-weight: 510; font-size: calc(20px + var(--room) * .039); letter-spacing: -.03em; }
+    .choice b.mate { font-size: 16px; }
+    .choice.best { padding-left: 19px; border-left: 1px solid var(--line); }
+    .choice.best .name { color: var(--accent); }
+    .choice:hover, .caption:hover { background: color-mix(in srgb, var(--inset) 45%, transparent); }
+    .summary { display: flex; align-items: center; flex: 1; min-height: var(--summary); container: annotation / inline-size; }
+    .caption { text-align: left; align-items: center; padding-inline: var(--edge) 9px; flex: 1; align-self: stretch; min-width: 0; font-size: calc(15px + var(--room) * .014); font-weight: 510; letter-spacing: -.024em; line-height: 1.235; gap: 4px; }
+    .caption span { flex: 1; overflow: hidden; display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .caption :global(svg) { color: var(--muted); }
+    .caption small { display: block; font: inherit; }
+    .summary .compare {
+      width: auto; padding: 0 var(--edge) 0 12px; border: 0; border-left: 1px solid var(--line);
+      font-size: 14px; font-weight: 650; color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
+    }
+    .summary .compare :global(svg) { display: none; }
+    /* Added height can enlarge the other controls. The two sentences
+       beside the comparison still need one line each. */
+    @container annotation (min-width: 375px) {
+      .caption span:has(small) { font-size: min(1em, 4cqw); }
+    }
+    @container annotation (max-width: 374px) {
+      .caption small { display: none; }
+      .summary .compare { padding-inline: 10px; }
+    }
+    .start { display: flex; align-items: center; min-height: var(--pair); padding-inline: var(--edge); border-block: 1px solid var(--line); }
+    .detail { padding: 0 var(--edge); }
+    .replies { margin-inline: var(--edge); }
+    .full .replies { margin-inline: 0; }
+    .branch-note { margin-block: 8px 0; line-height: 1.3; }
+
+    .full { --head: 44px; --foot: 53px; --board-max: min(var(--usable-width), 500px, max(198px, calc(var(--viewport) * .8 - 231px), calc(var(--viewport) - 363px))); }
+    .full .mast, .question .mast { padding-left: 14px; display: flex; gap: 9px; }
+    .full .mast h1, .question .mast h1 { font-size: 17px; }
+    .full .change { margin-left: auto; font-size: 14px; white-space: nowrap; font-weight: 620; }
+    .full .mast .done { margin-left: auto; }
+    .full .mast .change + .done { margin-left: 0; }
+    .mast .done { padding: 0 9px; font-weight: 665; }
+    .full .detail { container: reading / size; border-top: 1px solid var(--text); padding-top: 8px; mask-image: linear-gradient(black calc(100% - 8px), transparent); }
+    @container reading (max-height: 270px) {
+      .paired { min-height: calc(100% - 54px); }
+      .compare { border: 0; padding-right: 12px; height: auto; min-height: 44px; text-align: left; }
+      .compare :global(svg:first-child) { display: none; }
+    }
+    .full .detail > :last-child { margin-bottom: 12px; }
+    .full .actions { border-top: 1px solid var(--line); }
+    .turn-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; height: 44px; padding-inline: var(--edge); font-size: 13px; }
+    .turn-bar button { min-height: 44px; min-width: 44px; color: var(--muted); }
+    .point { min-height: 42px; padding: 0; }
+    .point .tool { font-size: 21px; min-height: 44px; }
+    .readings { padding-top: 12px; }
+    .point + p, .words > p:first-child { padding-bottom: 12px; }
+    .words p { font-size: 15px; }
+    p { line-height: 1.32; }
+    .actions .return { flex: 1.7; }
+    .own .actions .ask { flex: 1.1; }
+    .own .turn-bar b { margin-left: auto; }
+    .own .turn-bar { justify-content: start; gap: 2px; padding-left: 4px; }
+    .own .actions button { font-size: clamp(13px, 3.8vw, 16px); }
+
+    .question {
+      --head: 44px; --board-max: min(var(--usable-width), 390px, max(105px, calc(var(--viewport) - 104px)));
+      /* When the keyboard pans the page, use the intersection of
+         the visible rectangle and the cutout-free part of the screen. */
+      --top: max(var(--offset), var(--safe-top));
+      --bottom: min(100dvh - var(--safe-bottom), var(--offset) + var(--visual-height, 100dvh));
+      --viewport: calc(var(--bottom) - var(--top));
+      inset: var(--top) var(--safe-right) auto var(--safe-left);
+      position: fixed; min-height: 0; background: var(--bg); z-index: 6;
+    }
+    .question:has(.answered) { --board-max: min(95vw, 374px, max(100px, calc(var(--viewport) - 260px))); }
+    .question .mast .state { white-space: nowrap; }
+    .question .mast .tool { width: 44px; flex: none; margin-left: auto; justify-content: center; }
+    .question .ask-panel { height: auto; flex: 1; max-height: none; min-height: 0; padding-inline: 8px; border: 0; }
+    .ask-panel :global(.coach) { padding: 8px 0; max-height: none; justify-content: end; }
+    .ask-panel :global(.thumb-row) { flex: none; }
+    .ask-panel :global(form input), .ask-panel :global(button[type=submit]) { min-height: 44px; font-size: 16px; border-radius: 12px; }
+    .ask-panel :global(form input) { border-color: var(--text); }
+    .ask-panel :global(button[type=submit]) { color: var(--primary-text); background: var(--primary); }
+    .ask-panel :global(button[type=submit]::after) { display: none; }
+    .ask-panel :global(.log) { max-height: none; }
+    .ask-panel :global(.log-actions), .ask-panel :global(.read-all) { display: none; }
+  }
+  /* One short header replaces both player strips. Keep at least four
+     fifths of the board when the Player opens the explanation. */
+  .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }
+  .small.full { --board-max: min(var(--usable-width), 500px, max(198px, calc((var(--viewport) - 239px) * .8))); }
+  .small .title .compact-turn { max-width: 100%; white-space: nowrap; }
+  .small .compact-turn span { flex: 0 1 auto; display: block; overflow: hidden; text-overflow: ellipsis; }
+  .small .choice strong { font-size: 19px; margin-bottom: 2px; }
+  .small .choice strong.long { font-size: 15px; }
+  .small .choice b { font-size: 15px; font-weight: 590; }
+  .small .choice small { display: inline; margin: 0 0 0 3px; font: inherit; font-size: 12px; text-transform: none; color: var(--muted); letter-spacing: -.015em; }
+
+  /* Safari's bars can leave under 300px above the keyboard or under
+     400px in landscape. Move the controls to the right of the board. */
+  @media (min-width: 566px) and (max-height: 559px), (min-width: 738px) and (max-width: 979px) and (orientation: landscape) {
+    .folio {
+      --room: clamp(0px, (var(--viewport) - 300px) * .8, 90px);
+      --edge: 12px;
+      --gap: clamp(8px, 1.7vw, 22px);
+      --left: min(calc(var(--viewport) - 2 * var(--bar)), 49vw, calc(var(--usable-width) - 332px));
+      --board-max: var(--left);
+      min-height: 265px; display: grid; grid-template-columns: var(--left) minmax(0, 550px);
+      grid-template-rows: var(--head) minmax(0,1fr); justify-content: center;
+      padding-inline: var(--gap); column-gap: var(--gap);
+    }
+    .folio.full { --board-max: var(--left); }
+    .mast { grid-column: 2; }
+    .desk { display: contents; }
+    .centre { grid-column: 1; grid-row: 1 / -1; justify-content: center; min-width: 0; }
+    .commentary { grid-area: 2 / 2; max-height: 548px; }
+    .folio.question {
+      --left: min(calc(var(--viewport) - 6px), 46vw, calc(var(--usable-width) - 323px));
+      --board-max: var(--left); min-height: 0;
+    }
+    .question .mast { padding: 0 3px; }
+    .question .ask-panel { padding: 0; }
+    .mast .state { display: none; }
+    .choice strong { font-size: clamp(19px, 2.7vw, 24px); }
+    .choice strong.long { font-size: 16px; }
+    .caption { overflow: auto; font-size: clamp(15px, 2.2vw, 18px); }
+    .caption span { -webkit-line-clamp: 3; line-clamp: 3; }
+    .actions { padding-inline: 0; }
+    .actions button { flex-basis: 44px; font-size: 15px; }
+    .actions .primary { flex-basis: 100px; }
+    @media (max-height: 318px) {
+      .caption span { line-clamp: 2; -webkit-line-clamp: 2; }
+      .caption { font-size: 15px; }
+    }
+  }
+  @media (max-width: 420px) and (min-height: 820px) {
+    .caption span { line-clamp: 3; -webkit-line-clamp: 3; }
+  }
+  @media (max-width: 360px) {
+    .choice { padding-left: 6px; }
+    .choice.best { padding-left: 10px; }
+    .choice strong { font-size: 20px; }
+    .choice strong.long { font-size: 16px; }
+    .caption { font-size: 14px; }
+    .mast .title h1 { font-size: 15px; }
+    .full .mast .state { display: none; }
+    .actions button { font-size: 14px; }
+    .actions .moments { flex: 0 0 136px; }
+    .moments span { font-size: 10px; }
+    .moments b { font-size: 13px; }
+    .name span { font-size: 10.75px; }
+  }
+</style>

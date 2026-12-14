@@ -5,10 +5,22 @@ whole game (one call, unless Settings turn it off), then the key moments (the wo
 Player's moves) explained by the Coach, one call per moment. A saved Review reopens with no Coach
 call.
 
-**Reached from:** Main menu → `Review your games` (`#/games`) → `Review: …`, the end of an Engine Game (`Review this game`), or
-`#/review/<gameId>`.
+From **Review your games** choose **Review** or **Open Review**. The game list, **Latest game**,
+**Try a sample Review** and **Review this game** after an Engine Game lead to
+`#/review/<gameId>?view=score`. Choose **Start the Review** for a game without one. Once saved,
+the [Scoresheet](scoresheet.md) opens before the first key moment, or at the start if none qualify.
+With **Switch sides first** selected, practice opens first when there are replies to compare.
 
-## Sub-features
+For the tabs, graph, Winning Chances bar and threat checks below, use **Review options** →
+**Review notes** or open `#/review/<gameId>` directly. A direct visit to saved notes starts at
+the beginning of the game. **‹ Review** goes back to the Scoresheet. Both views share the current
+position, orientation, variation and unsent question for that position (`review-draft.spec.ts`).
+
+## Review notes and shared behaviour
+
+- [Would you still play it?](same-move.md) checks whether a move from the Player’s own game
+  would have worked after a different opponent move. Only the button on the Moments tab starts
+  this search. Back to Review restores the open moment, position, orientation and unsent question.
 
 - Key moments can teach [a move within reach](why-question.md) from the game's history and
   the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
@@ -17,15 +29,17 @@ call.
 - `Start the Review`: grading progress as the desktop reports each position analysed, then the
   overview streams ("The Coach is writing an overview of the game…", from the moment the desktop
   starts on it), then the key moments ("The Coach is explaining the key moments…", from the moment
-  it starts on the first one), and the region `Key moments` shows. The button is disabled from the
+  it starts on the first one). In Review notes check the region `Key moments`. The button is disabled from the
   first click, and a second `review.start` for a game whose Review is being made waits for that
   one, so a double click makes one Review with no error.
-- Switch sides: check `Switch sides first` before starting, or choose `Switch sides` on a saved
-  Review's Moments tab. Only moments with at least two graded replies qualify. In game 1, play
+- Check `Switch sides first` before starting or choose `Switch sides` from Review options or
+  the Moments tab of a saved Review. Only moments with at least two graded replies qualify. In game 1, play
   Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
   with Rxf7's 65% for Black. Play on after either as White, ask why, and go back without changing
   the game. `e2e/journeys/switch-sides.spec.ts` covers desktop and phone. Verify mode has no
   local Maia prediction; the second Engine line stands in, never a remote guess.
+- [Check move order](move-order.md) looks through the Player’s successful moves on request,
+  even when the Review has no key moments. The practice leaves the Review unchanged.
 - A Review being made goes on while the Player is on another screen: coming back (inside the
   app, no reload) shows its progress again, not `Start the Review`, and it finishes there with no
   second `review.start` (the device keeps the request in `packages/web/src/lib/review-runs.svelte.ts`).
@@ -57,7 +71,8 @@ call.
   Player's side and the result ("You had White · Lost 0-1 · vs ikatsca · <opening> · <date>",
   `data-testid="review-summary"`), the board never scrolls away, and the Ask box is docked. On a
   desktop and on a phone the page is one screen tall and never scrolls: the panel beside (or under)
-  the board scrolls inside itself, with the Ask box docked at its foot. `Flip board` (or the F key) turns the board, the bar and the graph with it.
+  the board scrolls inside itself, with the Ask box docked at its foot. `Flip board` (or F) turns
+  the board and bar. The graph keeps White’s point of view.
 - The panel is one card with three tabs, `Moments` (the key moments, the default), `Moves` (the move
   list; on a phone the graph too) and `Overview` (when the Review has one). Until the Player opens
   it on a first visit to a Review, the tab is `Overview, not read yet`, with a dot; on later visits
@@ -78,7 +93,7 @@ call.
 - On a phone held upright the panel is a sheet under the board: the grab handle `Pull the panel up`
   / `Let the panel down` (`aria-expanded`), a swipe up in the panel or a wheel turned down pulls it up, the board
   shrinks to a strip beside its bar, and the strip, the button `Show the board full size`, brings it
-  back. Asking a Why Question pulls it up so the answer has room, on every board screen; trying a
+  back. In Review notes, asking a Why Question pulls the sheet up for the answer. Trying a
   better move lets it down so the move shows on the full board. At Safari's sizes (402×714 to
   440×790) the page is exactly the screen: nothing pans sideways or scrolls behind the panel.
 - The move list numbers moves from the game's start position, so a game set up from a position
@@ -109,20 +124,22 @@ call.
   phrase). The visually hidden `chances-before` / `chances-after` lines keep the long form
   ("Before: White’s winning chances: 48%"). The open row shows the Coach's explanation,
   "Better" with the best move as a button ("Try axb4 48%", its name the same), which plays it on
-  the board as a variation from the position before the moment, and the Engine's other options
-  behind `More moves`. The first moment is
-  open on load.
+  the board as a variation from the position before the moment. Only unplayed moves graded Best
+  or Good qualify, up to three in Engine order. Each extra choice has its own Try button behind
+  `More moves`, which appears only when there is another sound choice. An older saved Review
+  uses its full saved Engine lines for the same selection, leaving the saved Review untouched.
+  A newly completed Review opens the first moment unless practice comes first.
   Winning Chances come from the Review's own graded moves: no new data and no Engine run. The
   `Show moment` button opens the moment on the board (the position before the move, with the
   Coach's arrows; `aria-pressed` true) and a second click closes it.
 - Review arrows on every move the board shows, drawn from the Review's graded moves with no
   Engine run: the img `Move played: <SAN>, <Move Grade>` in ink (`data-kind="played"`, drawn
-  last) and the img `Engine’s best: <SAN>` in green (`best`), or one `Move played: <SAN>, <Move
+  last) and the img `Engine’s best: <SAN>` in orange (`best`), or one `Move played: <SAN>, <Move
   Grade>, the Engine’s best` when they are the same move. Each arrow colour has one meaning
-  (`packages/web/src/lib/arrows.ts`): ink played, green best, blue other good move, red dashed
-  threat, solid red a move that went wrong, orange the opponent's reply; the list `Arrow colours` under the board names the ones it shows. While a key moment is open, or the Coach has answered a Why
-  Question on this move, only the Coach's arrows (`Arrow <from> to <to> (<kind>)`, such as `(best)`; an arrow on the move played is ink) show: no
-  Review arrows and no threat arrow.
+  (see the [arrow table](../../../../docs/design/interface-guidelines.md#arrows-and-marks)).
+  The list `Arrow colours` under the board names the ones it shows. An open key moment or
+  an answer with arrows replaces the Review and threat arrows with the Coach's arrows.
+  Their names follow `Arrow <from> to <to> (<kind>)`. An arrow for the move played stays navy.
 - The meter `Winning Chances bar: …` beside the board (see `board-and-engine.md`), with the
   Player's side at the bottom. It follows the board through the game from the Review's own
   graded moves: no Coach call and no Engine run. One number per position: the bar, the graph and a
@@ -149,9 +166,9 @@ call.
   slider `Move on the Winning Chances graph` (arrow keys, Home and End too), jumps the board there.
   The current move is the image `Current position: 12. Bg5: White’s winning chances: 19%`, and a
   hover or tap reads the point under the pointer below the graph.
-- `Show threat` (off by default, remembered on the device): a red dashed arrow with the opponent's threat in
-  the position on the board, from the desktop's Engine (`engine.threat`, ADR 0007); see
-  `board-and-engine.md`. Works before the Review is started too.
+- `Show threat` starts off and remembers the Player's choice on the device. A dashed crimson
+  arrow shows the opponent's threat from the desktop's Engine (`engine.threat`, ADR 0007).
+  Check it before starting the Review too (see `board-and-engine.md`).
 - The Player Profile's Move Grade counts update, and the Coach may add one note.
 - Who the Review speaks to (#33): at the Player Profile's level, or, with `Pitch each Review at the
   game’s rating` on in the Player Profile, at the band of the rating the game gives the side the
@@ -161,7 +178,7 @@ call.
   the Coach names the sides "White" and "Black", never "you", and it writes no Coach note and
   counts no Move Grades (`reviews.counted` is 0, so deleting the game takes nothing back).
 - With Think deeper on in Settings, each key moment's Coach call may ask the desktop's Engine up to
-  3 questions (see `why-question.md`); the fake Coach asks one each, logged in `coach_questions`
+  two questions (see `why-question.md`). The fake Coach asks one each, logged in `coach_questions`
   (`think-deeper.test.ts`).
 
 ## Drive
@@ -170,22 +187,24 @@ call.
 $C review --game 1        # positionsGraded: 49, coachCalls: 5, overview, moments: Bxf7+ and Bg5 (Mistake), d5 and Bxc5 (Inaccuracy)
 $C review --game 1        # reopened: true, coachCalls: 0, the same overview
 $C db get reviews
+$C screenshot --route "#/review/1?view=score" --wait 3000
 $C screenshot --route "#/review/1" --wait 3000
 ```
 
-Browser, after the Review: `Go to move 9… d5, Best` in the region `Overview`; `Move 11. Bxf7+,
-Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
-`$C settings --review-overview off`, then `$C review --game 1` (`overview: null`, `coachCalls: 4`).
+In Review notes, open `Overview` and choose `Go to move 9… d5, Best`. In `Moves` pick
+`Move 11. Bxf7+, Mistake`, then `Next move`. For a Review without the overview use a fresh
+instance. Run `$C settings --review-overview off` before `$C review --game 1` and check
+for a null overview and four Coach calls.
 
 ## Proof
 
 - `review --game 1` on the default seed reports `positionsGraded: 49` (the start and every move),
   `coachCalls: 5` and lists exactly those four key moments.
 - The overview of game 1 is the fake Coach's recorded reply (`packages/backend/src/verify/recordings/coach.json`),
-  starting "Your opening went well, and your opponent had to find 9… d5 there", and names
+  starting "Black had little room for error at 9… d5", and names
   `9… d5 (Best)`, `11. Bxf7+ (Mistake)`, `12. Bg5 (Mistake)`, `18. d5 (Inaccuracy)` and
   `24. Bxc5 (Inaccuracy)`. Its `coach_calls` row comes first, job `review-overview`, model
-  `sonnet`, its brief within the 3,500-character budget with `game.standouts` =
+  `opus`, its brief within the 3,500-character budget with `game.standouts` =
   `[9… d5, Black, Best, only]`, and `stripped: []` (`games.test.ts`, "opens with the Coach’s
   overview …"). `coach_notes` has the overview's note, and no key moment's brief allows one.
 - In the browser the overview streams before the key moments; `Go to move 9… d5, Best` shows
@@ -214,9 +233,13 @@ Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
   edge goes back to `Start: White’s winning chances: 53%` (`imported-game.spec.ts`, "a Review
   lists key moments …"). Marks for Black, mates and huge evaluations are covered on real games in
   `packages/shared/test/winning-chances-graph.test.ts`.
-- The moment 11. Bxf7+ shows `48% → 35%` with no evaluations (Beginner), the button "Try axb4 48%" and,
-  under `More moves`, `Ng5 44%, Ne5 44%`, before and after a reopen
-  (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
+- The moment 11. Bxf7+ shows `48% → 35%`, `Try axb4 48%` and, under `More moves`, `Try Ng5 44%`
+  and `Try Ne5 44%`, before and after a reopen. At 12. Bg5 only `Try Ng5 34%` remains, with no
+  `More moves` (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
+  The fake Coach explains axb4 as a Mistake without recommending it. In `games.test.ts`, "only
+  recommends sound moves …", the brief still has all five candidates, and an older Review saved
+  with the two Mistakes among its options reopens with only Ng5, no change to `reviews` or
+  `graded_moves`, no Engine search and no Coach call.
 - On the `Review board`: `Move 11. Bxf7+` shows the image `Mistake on f7`; `Next move` shows
   `Best on f7` (11… Rxf7) and then `Mistake on g5` (12. Bg5), one symbol at a time;
   `Move 10. a3` (Good) and `First position` show none; 16… Nc6 shows `Inaccuracy on c6`.

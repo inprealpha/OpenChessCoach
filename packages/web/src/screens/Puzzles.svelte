@@ -339,14 +339,14 @@
 </script>
 
 <section class="screen board-screen puzzles" class:sheet-full={sheet.shown}>
-  <header class="frame-head">
+  <header class="frame-head" class:named={!!lessonName}>
     <h1>{lessonName ? `${lessonName} Puzzles` : 'Puzzles'}</h1>
-    {#if puzzle && status !== 'empty'}<p class="head-line">Rated {puzzle.rating} · from a real Lichess game</p>{/if}
+    {#if puzzle && status !== 'empty'}<p class="head-line"><span>Rated</span> {puzzle.rating}</p>{/if}
     {#if puzzle && status !== 'empty' && status !== 'loading'}
       <div class="frame-tools">
         {#if status === 'solving'}
           <!-- In the header line, as in a Lesson: a Hint first, then Show the solution. -->
-          <button type="button" class="secondary" bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}>{hinted ? 'Show the solution' : 'Hint'}</button>
+          <button type="button" class="secondary hint" bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}>{hinted ? 'Show the solution' : 'Hint'}</button>
         {/if}
         {#if finished && variation.active}<VariationBar place="header" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
         {#if finished && nextInBar}<button type="button" class="next" onclick={nextPuzzle}>Next Puzzle</button>{/if}
@@ -466,7 +466,7 @@
             {/if}
           {/if}
         </section>
-        <p class="muted small">Puzzles: Lichess puzzle database, CC0.</p>
+        <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
         {#if status === 'solving' && (coach.busy || coach.entries.length)}
           <!-- The Hint, with no Ask box: the answer is still to find. -->
@@ -487,9 +487,15 @@
 <style>
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
   .puzzles { --phone-reserve: 22.5rem; }
+  .puzzles:not(:has(:global(.coach))) { --phone-reserve: 19rem; }
+  .puzzles .head-line { font: 500 .85rem/1.18 var(--mono); letter-spacing: 0; }
+  .puzzles .frame-tools .hint { background: transparent; color: var(--accent); border: 0; }
+  .credit { margin: 0; }
+  .card[aria-label='Puzzle'] > p:first-child { font-size: 1rem; letter-spacing: -.025em; }
+  .card[aria-label='Puzzle'] > p[role='status']:empty { margin: 0; }
   /* The picker's line sits between the header line and the frame. */
   @media (min-width: 821px) {
-    .puzzles { --frame-h: calc(100dvh - var(--app-head) - 6rem); }
+    .puzzles { --frame-h: calc(var(--usable-height) - var(--app-head) - 6rem); }
   }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .small { font-size: 0.8rem; }
@@ -500,13 +506,25 @@
   @media (max-width: 820px) {
     /* The progress line leaves the set's name to the heading, so the heading shows it whole: two lines fit in the
        header line's 44 px, where one would cut a long name short. */
-    .frame-head > h1 { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-    .picker { column-gap: 0.75rem; align-items: center; }
+    .puzzles .frame-head > h1 { white-space: normal; line-height: 1.15; text-wrap: balance; }
+    .puzzles .frame-head > .head-line { flex: none; }
+    .puzzles .frame-head > .frame-tools { margin-left: auto; }
+    .puzzles .frame-tools .hint { max-width: 5.6rem; line-height: 1.15; padding: 0 4px; font-size: .9rem; }
+    .picker { column-gap: .75rem; align-items: center; box-shadow: inset 0 var(--hair) var(--line); margin-bottom: 0; }
+    .picker summary { line-height: var(--tap); }
     /* The count takes what the choice leaves. It breaks only between its phrases, so a wide font or a long count takes
        a second line, which still fits the choice's 44 px row. */
     #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.25; }
     #puzzle-progress .phrase { white-space: nowrap; }
     .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+  @media (max-width: 510px) {
+    /* The longest set names need two lines. Give the rating a narrow column of its own. */
+    .puzzles .named { column-gap: 5px; }
+    .puzzles .named > h1 { font-size: .9375rem; }
+    .named .head-line { text-align: center; }
+    .named .head-line span { display: block; }
+    .puzzles .frame-tools .next { max-width: 5rem; line-height: 1.1; }
   }
   /* Open, the sets take the whole width and the progress line goes under them; the summary stays where it was. */
   .picker details[open] { flex: 1 1 100%; }

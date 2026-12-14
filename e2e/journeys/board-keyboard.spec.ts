@@ -25,8 +25,8 @@ test('all 64 squares keep their colours through a flip, including both shades of
       expect(cell.square).toBe(sq);
       // From either side the lower-right square and the upper-left square are light.
       const last = moved && (sq === 'e2' || sq === 'e3');
-      const light = last ? 'rgb(205, 210, 106)' : 'rgb(240, 217, 181)';
-      const dark = last ? 'rgb(170, 162, 58)' : 'rgb(181, 136, 99)';
+      const light = last ? 'rgb(224, 182, 165)' : 'rgb(210, 209, 208)';
+      const dark = last ? 'rgb(178, 135, 120)' : 'rgb(149, 151, 153)';
       expect(cell.colour, `${side} at the bottom, ${sq}`).toBe(row % 2 === col % 2 ? light : dark);
     }
   }
@@ -249,7 +249,7 @@ test.describe('with a touch screen and keyboard', () => {
 
     // If the system cancels a gesture, put the piece back and leave the keyboard alone.
     await drag('e7', 'e5', true);
-    await expect(square(paired, 'e7').locator('img')).toBeVisible();
+    await expect(square(paired, 'e7').locator('.piece')).toBeVisible();
     await key('ArrowLeft');
     await expect(square(paired, 'c3')).toBeFocused();
     await expect(board(paired)).toHaveAttribute('data-fen', first);
@@ -294,5 +294,24 @@ test.describe('with a touch screen and keyboard', () => {
     await expect(paired.getByLabel('Coach conversation')).toContainText('e4 is graded');
     await expect(ask).toBeInViewport({ ratio: 1 });
     await expect(board(paired)).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe('touch selection', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
+
+  test('tap the same piece to cancel a move without advancing the board', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    const pawn = square(paired, 'e2');
+    await pawn.tap();
+    await expect(pawn).toHaveAttribute('aria-pressed', 'true');
+    await expect(square(paired, 'e3')).toHaveAccessibleDescription('Legal destination from e2.');
+    await pawn.tap();
+    await expect(pawn).toHaveAttribute('aria-pressed', 'false');
+    await expect(square(paired, 'e3')).toHaveAccessibleDescription('');
+    await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
+    await pawn.tap();
+    await square(paired, 'e4').tap();
+    await expect(square(paired, 'e4')).toHaveAccessibleName('e4, white pawn');
   });
 });

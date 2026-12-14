@@ -127,8 +127,10 @@ export function parseArgs(argv: readonly string[], booleans: readonly string[] =
     if (a.startsWith('--')) {
       const [key, inline] = a.slice(2).split('=', 2) as [string, string | undefined];
       const next = argv[i + 1];
+      // Pairing encodes 32 bytes as 43 base64url characters, which can start with --.
+      const deviceToken = key === 'token' && /^[A-Za-z0-9_-]{43}$/.test(next ?? '');
       if (inline !== undefined) flags[key] = inline;
-      else if (!booleans.includes(key) && next !== undefined && !next.startsWith('--')) {
+      else if (!booleans.includes(key) && next !== undefined && (!next.startsWith('--') || deviceToken)) {
         flags[key] = next;
         i++;
       } else flags[key] = true;

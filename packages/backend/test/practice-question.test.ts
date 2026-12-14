@@ -44,6 +44,7 @@ describe('suggesting a question for practice', () => {
     const gameId = game.id;
     const profile = await c.request('profile.get', {});
     const review = await c.request('review.start', { gameId });
+    expect(review.counted).toBe(false);
     const recentMoves = review.moves.slice(0, 20).map((m) => m.san);
     const ask = vi.spyOn(app.coach, 'ask');
     const search = vi.spyOn(app.app.context.desktopEngine, 'analyse');
@@ -101,6 +102,7 @@ describe('suggesting a question for practice', () => {
     propose();
     expect(await c.request('coach.ask', why)).not.toHaveProperty('practiceQuestion');
     const review = await c.request('review.start', { gameId: 1 });
+    expect(review.counted).toBe(true);
     const ask = vi.spyOn(app.coach, 'ask');
     const controls = [
       { job: 'hint' }, { job: 'lesson-turn' }, { job: 'live' }, { job: 'review-moment' },
@@ -120,6 +122,7 @@ describe('suggesting a question for practice', () => {
     }
     for (const username of ['Bob', 'Eve']) {
       link(username);
+      expect((await c.request('review.get', { gameId: 1 })).review?.counted).toBe(true);
       propose();
       expect(await c.request('coach.ask', why)).not.toHaveProperty('practiceQuestion');
     }
@@ -129,10 +132,13 @@ describe('suggesting a question for practice', () => {
     // A friend's saved Review stays uncounted, even after unlinking.
     link('Eve');
     importSiteGame(app.app.db, app.clock, 'lichess', 'friend', parseSinglePgn(pgn), 'Alice', pgn);
-    await c.request('review.start', { gameId: 2 });
-    link(null);
-    propose();
-    expect(await c.request('coach.ask', { ...why, gameId: 2 })).not.toHaveProperty('practiceQuestion');
+    expect((await c.request('review.start', { gameId: 2 })).counted).toBe(false);
+    for (const username of ['Alice', null]) {
+      link(username);
+      expect((await c.request('review.get', { gameId: 2 })).review?.counted).toBe(false);
+      propose();
+      expect(await c.request('coach.ask', { ...why, gameId: 2 })).not.toHaveProperty('practiceQuestion');
+    }
   });
 
   it('allows a reviewed check the second time and stops when the same board ends the game', async () => {

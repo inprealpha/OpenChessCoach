@@ -151,6 +151,8 @@ export interface ReviewOverview {
 export interface Review {
   gameId: number;
   createdAt: string;
+  /** Whether this Review's Move Grades counted towards the Player Profile when saved. */
+  counted: boolean;
   /** Null for a Review made with the overview turned off in Settings, or saved before there was one. */
   overview: ReviewOverview | null;
   moments: KeyMoment[];

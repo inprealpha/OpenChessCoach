@@ -689,9 +689,10 @@
     reveal(body, first, 'start');
   }
 
-  // A linked account can identify another player's game, or a Review following the other side.
+  // Changing or unlinking the account can't make a friend's saved Review the Player's own.
+  // An older desktop may omit counted. Require a positive record and check the current side too.
   const reviewingOwnSide = $derived.by(() => {
-    if (!game || game.source === 'sample' || !profile.profile) return false;
+    if (!game || game.source === 'sample' || review?.counted !== true || !profile.profile) return false;
     const account = profile.profile.ratingSource;
     if (!account || game.source !== account.site) return true;
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;

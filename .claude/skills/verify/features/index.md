@@ -15,7 +15,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Test a plan | Learn or the Moves tab on the Board or a saved Review | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |
 | Pairing (and away-from-home access) | the QR code on the desktop, `#pair=<code>` | `pairing.spec.ts` | [pairing.md](pairing.md) |
 | Play on your phone (first run's first step, the main menu's reminder) | first visit on a desktop; the menu with no phone paired | `phone.spec.ts` | [phone.md](phone.md) |
-| Board and Engine (Move Grades; the Lines, Moves and Coach tabs) | Main menu → the small Board link | `board.spec.ts` | [board-and-engine.md](board-and-engine.md) |
+| Board and Engine (keyboard play, Move Grades, Lines, Moves and Coach) | Main menu → the small Board link | `board.spec.ts`, `board-keyboard.spec.ts` | [board-and-engine.md](board-and-engine.md) |
 | Why Question | the Coach panel beside any board | `board.spec.ts` | [why-question.md](why-question.md) |
 | First run and Player Profile | first visit after pairing; the profile icon in the header | `first-run.spec.ts` | [first-run-and-player-profile.md](first-run-and-player-profile.md) |
 | Lesson (the four tracks, the Player's next Lesson) | Main menu → Learn → Lessons, or first run's `Start with the Lessons` | `lesson.spec.ts` | [lesson.md](lesson.md) |

@@ -57,6 +57,7 @@
   let { gameId }: { gameId: number } = $props();
 
   let game = $state<GameDetail | null>(null);
+  let board = $state<ReturnType<typeof Board>>();
   /** The game as this device kept it, shown while the desktop can't be reached. */
   let kept = $state<GameSummary | null>(null);
   let review = $state<Review | null>(null);
@@ -364,8 +365,13 @@
    */
   function explore(uci: string, { keepTab = false } = {}): void {
     const to = variation.gameStep(uci, line.moves, shownIndex);
-    if (to !== null) goto(to);
-    else {
+    if (to !== null) {
+      // Playing the moment's own move closes it and replaces the board below. A keyboard move
+      // should still leave focus on its destination so the next arrow stays on the board.
+      const restore = momentFen && document.activeElement?.matches('[data-square]:focus-visible');
+      goto(to);
+      if (restore) void tick().then(() => board?.focusSquare(uci.slice(2, 4)));
+    } else {
       const starting = !variation.active;
       if (!variation.play(uci, { cursor: shownIndex, fen: boardFen })) return;
       coach.clearAnnotations();
@@ -612,6 +618,7 @@
             <!-- Opening or closing a key moment is not a move: a fresh Board shows it at once. -->
             {#key momentFen}
               <Board
+                bind:this={board}
                 fen={boardFen}
                 {orientation}
                 movable="both"

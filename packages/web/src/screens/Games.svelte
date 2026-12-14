@@ -57,7 +57,7 @@
   let menuFor = $state<number | null>(null);
   /** Whether the open menu opens upwards, as on a phone's last row with no room below it. */
   let menuUp = $state(false);
-  /** A change to a game that asks first: deleting it, or a side change that drops its Review. */
+  /** A change to a game that asks first: deleting it, or a side change that removes a Review or practice. */
   let confirming = $state<{ game: GameSummary; action: 'delete' | 'side' } | null>(null);
   /** Why a change to a game was refused, shown by its row: the top of a long list is far off. */
   let refused = $state<{ gameId: number; text: string } | null>(null);
@@ -242,9 +242,8 @@
   async function ask(game: GameSummary, action: 'delete' | 'side'): Promise<void> {
     menuFor = null;
     refused = null;
-    // Nothing is lost when an unreviewed game changes side, so that needs no question; the
-    // desktop asks all the same if another device made a Review since this list was loaded.
-    if (action === 'side' && !game.hasReview) return setSide(game);
+    // The desktop checks again in case another device practised or made a Review meanwhile.
+    if (action === 'side' && !game.hasReview && !game.hasPractice) return setSide(game);
     await askFirst(game, action);
   }
 
@@ -262,20 +261,20 @@
     if (id !== undefined) moreButton(id)?.focus();
   }
 
-  /** Changes the game's side; `dropReview` once the Player agreed that its Review goes. */
-  async function setSide(game: GameSummary, dropReview = false): Promise<void> {
+  /** Changes the game's side; asking before removing a Review or Second look turns. */
+  async function setSide(game: GameSummary, confirmed = false): Promise<void> {
     confirming = null;
     refused = null;
     error = '';
     message = '';
     const playerSide = otherSide(game.playerSide);
     try {
-      const saved = await api.request('games.setSide', { gameId: game.id, playerSide, ...(dropReview ? { dropReview } : {}) });
+      const saved = await api.request('games.setSide', { gameId: game.id, playerSide, ...(confirmed && game.hasReview ? { dropReview: true } : {}), ...(confirmed && game.hasPractice ? { dropPractice: true } : {}) });
       message = `Saved: you played ${SIDE_NAMES[playerSide]} against ${saved.opponent}.`;
       await refresh();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'needs-confirm') {
-        // Another device made a Review of it since this list was loaded: show it, and ask.
+        // Another device has used this game. Show the updated record and ask.
         await refresh();
         const reviewed = games.find((g) => g.id === game.id);
         if (reviewed) await askFirst(reviewed, 'side');
@@ -318,6 +317,13 @@
 
 <section class="screen games">
   <h1>Imported Games and Reviews</h1>
+
+  {#if games.length && listFrom === 'desktop' && api.state === 'online'}
+    <div class="practice">
+      <a class="button" href="#/second-look" onclick={rememberPlace}>Second look</a>
+      <span>Try one turn from a finished game before seeing any Move Grades.</span>
+    </div>
+  {/if}
 
   <div class="imports">
     <form class="card" onsubmit={importPgn} aria-label="Import a PGN">
@@ -422,6 +428,7 @@
                     <p id="confirm-title"><strong>Delete the game against {g.opponent}?</strong></p>
                     <p id="confirm-detail" class="muted">
                       {g.hasReview ? 'Its Review goes too, and its Move Grades leave your Player Profile.' : 'It leaves your game list.'}
+                      {#if g.hasPractice}Its Second look turns go too.{/if}
                     </p>
                     <div class="row">
                       <button type="button" onclick={cancel} bind:this={keepButton}>Keep the game</button>
@@ -430,8 +437,11 @@
                   {:else}
                     <p id="confirm-title"><strong>Did you play {SIDE_NAMES[to]} against {opponentAs(g, to)}?</strong></p>
                     <p id="confirm-detail" class="muted">
-                      Its Review is about {SIDE_NAMES[g.playerSide]}’s moves, so it goes, and its Move Grades leave your Player Profile. You can then
-                      start a Review of {SIDE_NAMES[to]}’s moves.
+                      {#if g.hasReview}
+                        Its Review is about {SIDE_NAMES[g.playerSide]}’s moves, so it goes, and its Move Grades leave your Player Profile. You can then
+                        start a Review of {SIDE_NAMES[to]}’s moves.
+                      {/if}
+                      {#if g.hasPractice}Changing sides removes the Second look turns from this game.{/if}
                     </p>
                     <div class="row">
                       <button type="button" onclick={cancel} bind:this={keepButton}>Cancel</button>
@@ -453,6 +463,9 @@
 
 <style>
   .games { display: flex; flex-direction: column; gap: 0.6rem; }
+  .practice { display: flex; align-items: center; gap: 0.75rem; }
+  .practice a { white-space: nowrap; }
+  .practice span { font-size: 0.92rem; }
   .imports { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
   form { display: flex; flex-direction: column; gap: 0.5rem; }
   h2 { font-size: 1.05rem; margin: 0.3rem 0; }

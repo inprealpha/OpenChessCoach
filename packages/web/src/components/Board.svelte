@@ -326,7 +326,7 @@
         selected = sq;
         return;
       }
-      if (sq === selected && !pointer) selected = null;
+      if (sq === selected) selected = null;
       else attempt(selected, sq);
       return;
     }

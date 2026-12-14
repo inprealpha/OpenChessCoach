@@ -262,13 +262,13 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
 @media (min-width: 821px) {
   .board-layout:has(.wc-bar) { grid-template-columns: minmax(0, calc(var(--board-max) + var(--wc-bar-width) + var(--wc-bar-gap))) minmax(0, 1fr); }
 }
-/* The Player asked for less motion: nothing slides, fades or blinks. Near-zero rather than none,
-   so anything waiting for an animation or a transition to end still hears that it did. */
+/* A near-zero animation still signals completion. Avoid introducing transitions
+   on otherwise static controls. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

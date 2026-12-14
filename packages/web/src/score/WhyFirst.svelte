@@ -9,7 +9,7 @@
   import type { WhyFirst } from './why-first.ts';
 
   let { proof, replies, side, onback, onplay }: {
-    proof: WhyFirst; replies: string[]; side: Side; onback: () => void; onplay: (path: string[]) => void;
+    proof: WhyFirst; replies: string[]; side: Side; onback: () => void; onplay: (path: string[], uci?: string) => void;
   } = $props();
 
   let index = $state(1);
@@ -30,7 +30,7 @@
   }
 
   function carry(uci?: string): void {
-    onplay([...trial.path.map((m) => m.uci), ...tried ? [tried.uci] : [], ...uci ? [uci] : []]);
+    onplay([...trial.path.map((m) => m.uci), ...tried ? [tried.uci] : []], uci);
   }
 
   function move(uci: string): void {

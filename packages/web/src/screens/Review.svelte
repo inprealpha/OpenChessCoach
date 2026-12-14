@@ -501,7 +501,7 @@
   // Opening a saved line branches from BEFORE the selected move, even when
   // the board shows the resulting position. Back retains both that position
   // and the player's choice of Before or After.
-  function tryLine(path: string[]): void {
+  function tryLine(path: string[], nextUci?: string): void {
     const from = Math.max(0, line.cursor - 1);
     const fen = line.moves[from]?.fenBefore;
     if (!fen || variation.active) return;
@@ -517,6 +517,8 @@
     trials.takeOver(visits, trial);
     tabBeforeVariation = tab;
     tab = 'moves';
+    // Only a new move on the Timing board can request a reply. Play from here just restores the position.
+    if (nextUci && variation === trial) trialMove(nextUci);
   }
 
   // Inspect a move in the Game row without overwriting Yours. Use the

@@ -193,6 +193,9 @@ test('cancelling a test stops at the pending search and ignores its late result'
   try {
     await button(page, 'Test now').click();
     await expect(page.getByText(/checking position 1/)).toBeVisible();
+    await expect(page.getByText(/Wait for the check to finish/)).toBeVisible();
+    await square(page, 'e2').click();
+    await expect(page.getByText(/try your move again/)).toBeVisible();
     await button(page, 'Cancel').click();
     await expect(button(page, 'Test the plan')).toBeVisible();
     await play(page, 'e2e3');
@@ -280,11 +283,36 @@ test('replaying the exact threat after a new defence changes mate into the loss 
   await button(page, '4. Qxf7+').click();
   expect(await fenOf(page)).toBe(check);
   await button(page, 'Back to the plan').click();
+  // Leave Qe7 selected, but try a third defence on the board. Now the
+  // knight can take that queen and the defending queen is still on d8.
+  await button(page, 'Previous move').click();
+  await play(page, 'g8h6');
+  await play(page, 'h5f7');
+  await expect(button(page, 'Play Qxf7 as Black')).toHaveCount(0);
+  await button(page, 'Play Nxf7 as Black').click();
+  await expect(square(page, 'f7')).toHaveAccessibleName(/black knight/);
+  await expect(square(page, 'd8')).toHaveAccessibleName(/black queen/);
+  await button(page, 'Back to the plan').click();
   await button(page, '4. Qxf7#').click();
   await expect(page.getByText('Checkmate. White wins.')).toBeVisible();
   await button(page, 'Back to Board').click();
   expect(await fenOf(page)).toBe(start);
   expect(await app.rows('coach_calls')).toEqual([]);
+});
+
+test('Why compares a quiet pawn push from the plan even outside the top five', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/board`);
+  for (const uci of ['e2e4', 'e7e5', 'f1c4', 'b8c6']) await play(page, uci);
+  await open(page);
+  for (const uci of ['d1h5', 'a7a6', 'h5f7']) await play(page, uci);
+  await run(page);
+  await show(page).click();
+  await button(page, 'Ask the Coach why').click();
+  await coachIdle(page);
+  const [row] = await app.rows<{ brief: string }>('coach_calls');
+  const brief = JSON.parse(row!.brief);
+  expect(brief.question).toContain('a6');
+  expect(brief.candidates).toContainEqual(expect.objectContaining({ san: 'a6', asked: true }));
 });
 
 test('a Board that has ended by repetition offers a plan again only after stepping back', async ({ paired: page, app }) => {

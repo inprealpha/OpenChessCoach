@@ -106,7 +106,7 @@
   });
 </script>
 
-<header class="top" class:opening={route.name === 'opening-switch' && (api.state === 'online' || api.state === 'offline')}>
+<header class="top">
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />
   {:else}
@@ -167,7 +167,7 @@
     {#await import('./switch/OpeningSwitch.svelte')}
       <p class="screen">Opening the positions…</p>
     {:then page}
-      <page.default />
+      <page.default onreview={away ? () => trip.close() : undefined} />
     {:catch}
       <p class="screen">The positions couldn’t load. <a href="#/learn">Back to Learn</a></p>
     {/await}
@@ -201,8 +201,8 @@
 </main>
 
 <style>
-  /* The scoresheet carries its own compact header, including the main navigation. */
-  :global(body:has(.folio, .timing, .board-screen .review-return)) .top { display: none; }
+  /* Hide the app header only once the screen's own navigation is available. */
+  :global(body:has(.folio, .timing, .os, .board-screen .review-return)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;
@@ -213,7 +213,6 @@
     border-bottom: 1px solid var(--text);
     background: var(--bg);
   }
-  .top.opening { display: none; }
   .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 760; letter-spacing: -.055em; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand span { width: 29px; height: 29px; flex: none; }

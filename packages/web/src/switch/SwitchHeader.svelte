@@ -1,40 +1,45 @@
 <script lang="ts">
   import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import FlipButton from '../components/FlipButton.svelte';
+  import ReviewReturn from '../components/ReviewReturn.svelte';
+  import Icon from '../score/Icon.svelte';
   import { api } from '../lib/api.svelte.ts';
 
-  let { title, back, previous = 'Pairs', action, label, board }: {
+  let { title, back, previous = 'Pairs', action, label, board, onreview }: {
     title: string;
     back?: () => void;
     previous?: string;
     action: () => void;
     label: string;
+    onreview?: () => void;
     board?: { orientation: Side; flip: () => void };
   } = $props();
   let menu = $state<HTMLDialogElement>();
 </script>
 
-{#snippet arrow()}
-  <svg width="17" height="16" viewBox="0 0 17 16" aria-hidden="true">
-    <path d="M2 8h14M8 1L1 8l7 7" fill="none" stroke="currentColor" stroke-width="2"/>
-  </svg>
-{/snippet}
-
 <header class="os-bar">
-  {#if back}
-    <button onclick={back}>{@render arrow()}{previous}</button>
+  {#if onreview}
+    <ReviewReturn onback={onreview} />
+  {:else if back}
+    <button onclick={back}><Icon name="left" size={19} />{previous}</button>
   {:else}
-    <a href="#/learn">{@render arrow()}Learn</a>
+    <a href="#/learn"><Icon name="left" size={19} />Learn</a>
   {/if}
   <h1>
     <button aria-haspopup="dialog" onclick={() => menu?.showModal()}>
-      {title}
-      <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true">
-        <path d="M1 2l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      </svg>
+      {title}<Icon name="down" size={15} />
     </button>
   </h1>
-  <button class="os-link" onclick={action}>{label}</button>
+  <div class="os-nav">
+    {#if onreview && back}
+      <button onclick={back}>{previous}</button>
+      <button aria-label={label} title={label} onclick={action}>
+        <Icon name="retry" size={19} /><span>{label}</span>
+      </button>
+    {:else}
+      <button onclick={action}>{label}</button>
+    {/if}
+  </div>
 </header>
 
 <dialog class="os-menu" bind:this={menu} aria-label="Main menu">

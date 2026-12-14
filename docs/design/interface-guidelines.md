@@ -293,6 +293,15 @@ status bar background opaque and subtract the keyboard overlap only once.
 
 ### Opening switch
 
+- Keep the [phone](https://doop.design/c/uIgeunDWVl?frame=bGWP-LhuPt) and
+  [desktop](https://doop.design/c/uIgeunDWVl?frame=Y8Z_67BT3u) exercise in the Scoresheet.
+  Use the shared Ivory pieces, board, type and dark appearance. A green arrow marks a
+  reply. The orange underline and pressed state mark the selected moves. Size the board
+  from the space inside the phone’s safe edges.
+- From **Review → Practice**, keep **‹ Review** at the upper left through the opening list,
+  game picker and practice board. It returns to the same position, orientation and unsent
+  question. Put the local return beside Reset or Refresh. On a direct visit use the
+  upper-left button for Learn or the previous step.
 - From **Learn**, offer a pair to try immediately. Check the desktop for matches only when
   the Player chooses **Use my games**. For a single game, ask which side they played.
   Keep the actual move order and reply in each game row. **Compare** asks about the move

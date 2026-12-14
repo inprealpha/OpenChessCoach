@@ -2,13 +2,20 @@
   import { tick, untrack } from 'svelte';
   import { INITIAL_FEN, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import Board from '../components/Board.svelte';
+  import Piece from '../components/Piece.svelte';
+  import Icon from '../score/Icon.svelte';
   import type { BoardArrow } from '../lib/arrows.ts';
   import { Line } from '../lib/game.svelte.ts';
   import type { Decision } from './cards.ts';
   import { choices, explain, notation, score, title } from './comparison.ts';
   import SwitchHeader from './SwitchHeader.svelte';
 
-  let { decision, personal, back }: { decision: Decision; personal: boolean; back: () => void } = $props();
+  let { decision, personal, back, onreview }: {
+    decision: Decision;
+    personal: boolean;
+    back: () => void;
+    onreview?: () => void;
+  } = $props();
   const pair = $derived(choices(decision));
   const opponent = $derived(otherSide(decision.side));
   let flipped = $state(false);
@@ -115,24 +122,22 @@
     reveal();
   }
 
-  function icon(move: PlayedMove) {
-    const role = /^[KQRBN]/.test(move.san) ? move.san[0] : 'P';
-    return '/pieces/' + (turnOf(move.fenBefore) === 'white' ? 'w' : 'b') + role + '.svg';
+  function role(move: PlayedMove) {
+    const roles = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' } as const;
+    return roles[move.san[0] as keyof typeof roles] ?? 'pawn';
   }
 </script>
 
+<SwitchHeader {back} {onreview} previous={personal ? 'Games' : 'Pairs'} title={title(decision)} label="Reset" action={reset}
+  board={{ orientation, flip }} />
 <div class="os-compare" class:expanded>
-  <div class="os-top">
-    <SwitchHeader {back} previous={personal ? 'Games' : 'Pairs'} title={title(decision)} label="Reset" action={reset}
-      board={{ orientation, flip }} />
-    <div class="os-score">
-      <div class="os-moves os-code" bind:this={record} aria-label="Moves">
-        <span>{score(decision.prefix)}</span>
-        <strong>{decision.side === 'black' ? notation(reply) : reply.san}</strong>
-        {#if first}<span class="os-ink">{score(line.moves)}</span>{/if}
-      </div>
-      {#if flipped}<span class="os-view">{SIDE_NAMES[orientation]} at bottom</span>{/if}
+  <div class="os-score">
+    <div class="os-moves os-code" bind:this={record} aria-label="Moves">
+      <span>{score(decision.prefix)}</span>
+      <strong>{decision.side === 'black' ? notation(reply) : reply.san}</strong>
+      {#if first}<span class="os-ink">{score(line.moves)}</span>{/if}
     </div>
+    {#if flipped}<span class="os-view">{SIDE_NAMES[orientation]} at bottom</span>{/if}
   </div>
 
   <div class="os-position">
@@ -155,9 +160,7 @@
     <div class="os-read" bind:this={reading}>
       <button class="os-description" aria-expanded={expanded} onclick={toggle}>
         <span aria-live="polite"><strong>{headline}</strong><span>{expanded ? reason : summary}</span></span>
-        <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
-          <path d={expanded ? 'M1 9L7 3l6 6' : 'M1 3l6 6 6-6'} fill="none" stroke="currentColor" stroke-width="1.8"/>
-        </svg>
+        <Icon name="down" size={17} reverse={expanded} />
       </button>
       {#if expanded}
         <p>{more}</p>
@@ -169,13 +172,13 @@
     </div>
     <div class="os-tools">
       {#if next}
-        <button class="os-link" onclick={() => play(next!.uci)}>Play {notation(next)} <span aria-hidden="true">→</span></button>
+        <button class="os-cta" onclick={() => play(next!.uci)}>Play {notation(next)} <Icon name="arrow" /></button>
       {:else if first && stays && atPlan}
-        <button class="os-link" onclick={() => changeReply(alternative)}>Try {notation(alternative)} <span aria-hidden="true">→</span></button>
+        <button class="os-cta" onclick={() => changeReply(alternative)}>Try {notation(alternative)} <Icon name="arrow" /></button>
       {:else if !first}
         <button class="os-link" aria-expanded={expanded} onclick={toggle}>{expanded ? 'Less' : 'What to look for'}</button>
       {/if}
-      {#if first}<button onclick={undo}>Undo</button>{/if}
+      {#if first}<button class="os-undo" onclick={undo}>Undo</button>{/if}
       <span role="status">{turn}</span>
     </div>
   </div>
@@ -184,7 +187,7 @@
       <b>{SIDE_NAMES[opponent]}</b>
       {#each pair.replies as option (option.uci)}
         <button aria-pressed={option.uci === reply.uci} onclick={() => changeReply(option)}>
-          <img src={icon(option)} alt="" />{notation(option)}
+          <span><Piece role={role(option)} color={opponent} /></span>{notation(option)}
         </button>
       {/each}
     </div>
@@ -193,7 +196,7 @@
       {#each pair.plans as plan (plan.uci)}
         {@const option = playUci(reply.fenAfter, plan.uci)}
         <button aria-pressed={plan.uci === first?.uci} disabled={!option} onclick={() => choose(plan.uci)}>
-          <img src={icon(plan)} alt="" />{notation(option ?? plan)}
+          <span><Piece role={role(plan)} color={decision.side} /></span>{notation(option ?? plan)}
         </button>
       {/each}
     </div>

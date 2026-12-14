@@ -1,5 +1,12 @@
+import type { Side } from '@chess-coach/shared/chess';
 import { notation } from './comparison.ts';
 import type { Suggestion, Visit } from './history.ts';
+
+/** Held by OpeningSwitch only until the Player leaves personal practice. */
+export interface Practice {
+  game?: { id: number; side: Side };
+  dismissed: string[];
+}
 
 export const previous = (v: Visit) => v.path.at(-1)!;
 

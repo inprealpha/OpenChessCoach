@@ -89,10 +89,3 @@ Lesson text is written for OpenChessCoach and is under the app's licence. The ap
 ## Opening switch
 
 Practice uses moves from [Lichess standard rated games in January 2013](https://database.lichess.org/), CC0.
-
-The following fonts are bundled for local use under the SIL Open Font License 1.1.
-
-- [Geist](https://github.com/vercel/geist-font), © 2024 The Geist Project Authors,
-  from `@fontsource-variable/geist@5.3.1` ([license](packages/web/public/fonts/geist-LICENSE.txt)).
-- [IBM Plex Mono](https://github.com/IBM/plex), © 2017 IBM Corp.,
-  from `@fontsource/ibm-plex-mono@5.3.2` ([license](packages/web/public/fonts/plex-mono-LICENSE.txt)).

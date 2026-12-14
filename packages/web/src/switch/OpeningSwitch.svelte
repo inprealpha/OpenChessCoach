@@ -1,13 +1,16 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
+  import Icon from '../score/Icon.svelte';
   import { source, type Decision } from './cards.ts';
   import { italian, notation, pairs, score, title } from './comparison.ts';
   import Compare from './Compare.svelte';
-  import FromGames, { type Practice } from './FromGames.svelte';
+  import type { Practice } from './evidence.ts';
+  import FromGames from './FromGames.svelte';
   import SwitchHeader from './SwitchHeader.svelte';
   import './switch.css';
 
+  let { onreview }: { onreview?: () => void } = $props();
   let chosen = $state.raw<Decision>();
   let practice = $state<Practice>({ dismissed: [] });
   let personal = $state(false);
@@ -15,7 +18,6 @@
   let root = $state<HTMLElement>();
 
   function focusTop() {
-    window.scrollTo(0, 0);
     root?.querySelector<HTMLButtonElement>('h1 button')?.focus({ preventScroll: true });
   }
 
@@ -50,12 +52,12 @@
 
 <section bind:this={root} class="os" aria-label="Opening switch">
   {#if chosen}
-    <Compare decision={chosen} back={close} {personal} />
+    <Compare decision={chosen} back={close} {personal} {onreview} />
   {:else if personal}
-    <FromGames bind:practice back={() => useGames(false)} choose={compare} />
+    <FromGames bind:practice back={() => useGames(false)} choose={compare} {onreview} />
   {:else}
     <div class="os-index">
-      <SwitchHeader title="Opening switch" label="About" action={() => about?.showModal()} />
+      <SwitchHeader title="Opening switch" label="About" action={() => about?.showModal()} {onreview} />
       <div class="os-index-body">
         <section class="os-lead">
           <span class="os-code">WHITE &nbsp; {score(italian.prefix)}</span>
@@ -63,15 +65,15 @@
           <p>Can the knight jump to g5? Try it, then change Black’s last move.</p>
           <div class="os-actions">
             <button data-entry="games" onclick={() => useGames(true)}>Use my games</button>
-            <button data-entry={italian.key} class="os-cta" onclick={() => compare(italian)}>Try it <span aria-hidden="true">→</span></button>
+            <button data-entry={italian.key} class="os-cta" onclick={() => compare(italian)}>Try it <Icon name="arrow" /></button>
           </div>
         </section>
         <section class="os-list">
           <div class="os-row"><h2>More openings</h2><span class="os-code">{pairs.length - 1} pairs</span></div>
           {#each pairs.filter(pair => pair.key !== italian.key) as pair (pair.key)}
-            <button data-entry={pair.key} class="os-item" onclick={() => compare(pair)}>
+            <button data-entry={pair.key} class="os-item os-pair" onclick={() => compare(pair)}>
               <span>{title(pair)}<small>{notation(pair.usual.reply)} &nbsp; or &nbsp; {notation(pair.changed.reply)}</small></span>
-              <span class="os-code">{SIDE_NAMES[pair.side]}</span> <span aria-hidden="true">›</span>
+              <span class="os-side">{SIDE_NAMES[pair.side]}</span><Icon name="right" size={19} />
             </button>
           {/each}
         </section>

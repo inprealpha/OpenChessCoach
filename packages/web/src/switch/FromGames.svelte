@@ -1,28 +1,20 @@
-<script module lang="ts">
-  import type { Side } from '@chess-coach/shared/chess';
-
-  /** Held by OpeningSwitch only until the Player leaves personal practice. */
-  export interface Practice {
-    game?: { id: number; side: Side };
-    dismissed: string[];
-  }
-</script>
-
 <script lang="ts">
   import { tick } from 'svelte';
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
   import { GAMES_PAGE_SIZE, type GameSummary, type OpeningCutoff } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
+  import Icon from '../score/Icon.svelte';
   import type { Decision } from './cards.ts';
   import { notation, score, title } from './comparison.ts';
-  import { evidence, evidenceKey, previous } from './evidence.ts';
+  import { evidence, evidenceKey, previous, type Practice } from './evidence.ts';
   import { selectedGame, suggestions, type Visit } from './history.ts';
   import SwitchHeader from './SwitchHeader.svelte';
 
-  let { back, choose, practice = $bindable() }: {
+  let { back, choose, practice = $bindable(), onreview }: {
     back: () => void;
     choose: (decision: Decision) => void;
     practice: Practice;
+    onreview?: () => void;
   } = $props();
 
   const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -109,8 +101,8 @@
   }
 
   async function top() {
-    window.scrollTo(0, 0);
     await tick();
+    root?.querySelector('.os-index-body')?.scrollTo(0, 0);
     root?.querySelector<HTMLButtonElement>('h1 button')?.focus({ preventScroll: true });
   }
 
@@ -137,7 +129,7 @@
 <svelte:document onvisibilitychange={refresh} />
 
 <div class="os-index" bind:this={root}>
-  <SwitchHeader title="From your games" label="Refresh" action={refresh}
+  <SwitchHeader title="From your games" label="Refresh" action={refresh} {onreview}
     previous={offset === undefined ? 'Pairs' : candidate ? 'List' : 'Games'}
     back={offset === undefined ? back : () => page(candidate ? offset : undefined)} />
   <div class="os-index-body">
@@ -179,7 +171,7 @@
         <p>{result.cutoff?.uncertain ? `${dateWarning} ${pick.decision.question}` : offer.detail}</p>
         <div class="os-actions">
           <button onclick={setAside}>Set aside</button>
-          <button class="os-cta" onclick={() => choose(pick!.decision)}>Compare <span aria-hidden="true">→</span></button>
+          <button class="os-cta" onclick={() => choose(pick!.decision)}>Compare <Icon name="arrow" /></button>
         </div>
       {:else if result.picks?.length}
         <h2>Pairs set aside</h2>
@@ -206,7 +198,7 @@
             aria-expanded={opened === visit} onclick={() => opened = opened === visit ? undefined : visit}>
             <span>{date.replace(' ' + year, '')}</span>
             <span class="os-code">{notation(previous(visit))}</span>
-            <strong>{notation(visit.move)}</strong><span aria-hidden="true">›</span>
+            <strong>{notation(visit.move)}</strong><Icon name={opened === visit ? 'down' : 'right'} size={19} />
           </button>
           {#if opened === visit}
             <div class="path">
@@ -223,7 +215,7 @@
         {#each result.list as game (game.id)}
           <button class="os-item" onclick={() => page(offset, game)}>
             <span class="names">{game.white} vs {game.black}<small>{summary(game)}</small></span>
-            <span aria-hidden="true">›</span>
+            <Icon name="right" size={19} />
           </button>
         {/each}
         {#if offset > 0}<button class="os-link" onclick={() => page(offset! - GAMES_PAGE_SIZE)}>Newer games</button>{/if}
@@ -233,20 +225,20 @@
         {#if api.state === 'online'}
           {#if offset === undefined}
             {#if result?.picks && practice.dismissed.length}
-              <button class="os-item" onclick={() => use(practice.game)}><span>Show set-aside pairs</span><span aria-hidden="true">→</span></button>
+              <button class="os-item" onclick={() => use(practice.game)}><span>Show set-aside pairs</span><Icon name="arrow" /></button>
             {/if}
-            <button class="os-item" onclick={() => page(0)}><span>Choose one finished game</span><span aria-hidden="true">→</span></button>
+            <button class="os-item" onclick={() => page(0)}><span>Choose one finished game</span><Icon name="arrow" /></button>
             {#if practice.game}
-              <button class="os-item" onclick={() => use()}><span>Check linked account</span><span aria-hidden="true">→</span></button>
+              <button class="os-item" onclick={() => use()}><span>Check linked account</span><Icon name="arrow" /></button>
             {:else if result?.linked === false}
-              <a class="os-item" href="#/profile"><span>Player Profile</span><span aria-hidden="true">→</span></a>
+              <a class="os-item" href="#/profile"><span>Player Profile</span><Icon name="arrow" /></a>
             {/if}
           {/if}
           {#if result && !offer && !candidate && !result.list?.length}
-            <a class="os-item" href="#/games/import"><span>Import games</span><span aria-hidden="true">→</span></a>
+            <a class="os-item" href="#/games/import"><span>Import games</span><Icon name="arrow" /></a>
           {/if}
         {/if}
-        <button class="os-item" onclick={back}><span>Practise without my games</span><span aria-hidden="true">→</span></button>
+        <button class="os-item" onclick={back}><span>Practise without my games</span><Icon name="arrow" /></button>
       </div>
     </section>
   </div>
@@ -258,10 +250,8 @@
   .os-item.played { font-weight: 450; padding-block: 0; }
   .played .os-code { font-size: .875rem; }
   .played .os-code, .played strong { min-width: 4.5ch; text-align: right; }
-  .names small { display: block; margin-left: 0; }
-  .played strong, .played span:last-child { color: var(--pencil); font-weight: 650; }
-  .played[aria-expanded='true'] span:last-child { transform: rotate(90deg); }
-  .path { background: var(--chalk); padding: 12px 12px 0; }
+  .played strong { color: var(--accent); font-weight: 650; }
+  .path { background: var(--inset); border-radius: 8px; padding: 12px 12px 0; }
   .path a { display: flex; align-items: center; min-height: var(--tap); }
   .origin { margin: 10px 0 14px; font-size: 14px; }
   .options { border-top: var(--ink-rule); }

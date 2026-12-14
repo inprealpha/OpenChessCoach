@@ -5,7 +5,7 @@ Check the board at 1280 × 800 and 390 × 844.
 
 ## Try a pair
 
-1. Choose **Try it**. After `3…Bc5`, move the knight from f3 to g5. The orange reply arrow
+1. Choose **Try it**. After `3…Bc5`, move the knight from f3 to g5. The green reply arrow
    points from d8 to g5. Expand the explanation, then choose **Play 4…Qxg5**.
    The black queen lands on g5. The board and both move rows stay in view.
 2. Choose **3…Nf6**. White’s knight is back on g5, Black’s knight on f6 blocks the queen
@@ -41,8 +41,20 @@ check that one of the three games matches the Open Game. The **31 Dec 2012** row
 `3.Bc4 Bc5`. Choose **Compare → 3.Bc4**. After `2…Nf6` Black can play `3…Nxe4`.
 Switch to **2…Nc6** and the knight can no longer take e4.
 
+## Return to the Scoresheet
+
+From **Review your games** on desktop, start the Review for ikatsca. Choose **Next moment**,
+flip the board and type a question without sending it. Choose **Practice → Opening switch**.
+Keep one **‹ Review** at the upper left through **Use my games**, selecting a game and
+**Compare**. **Games** returns to the recommendation. **‹ Review** returns directly to the
+same reviewed position with Black below and the draft still in the Ask box.
+
+Check the shared Ivory pieces on the board and the move buttons. In dark mode, check the
+title menu, description and both rows at 393 × 852 and 852 × 393. All controls must clear
+the camera and home indicator. On a direct visit there is no **‹ Review**.
+
 After building the web app, run the journeys for keyboard and touch controls, offline
-practice, changed games and ambiguous dates.
+practice, changed games, ambiguous dates and returning to the Scoresheet.
 
 ```bash
 npx playwright test e2e/journeys/opening-*.spec.ts

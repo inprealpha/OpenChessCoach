@@ -1,0 +1,301 @@
+{
+  "posthoc": true,
+  "frozen": {
+    "maia_oe": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          1,
+          87,
+          1015,
+          96,
+          1,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -18,
+          36
+        ],
+        "bootstrap95_fraction": [
+          -0.005,
+          0.01
+        ],
+        "two_sided_sign_probability": 0.55653476
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          63,
+          1069,
+          67,
+          1,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -17,
+          29
+        ],
+        "bootstrap95_fraction": [
+          -0.00472222,
+          0.00805556
+        ],
+        "two_sided_sign_probability": 0.7268761
+      }
+    },
+    "damped": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          1,
+          44,
+          1107,
+          48,
+          0,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -17,
+          21
+        ],
+        "bootstrap95_fraction": [
+          -0.00472222,
+          0.00583333
+        ],
+        "two_sided_sign_probability": 0.83584613
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          31,
+          1137,
+          32,
+          0,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -15,
+          17
+        ],
+        "bootstrap95_fraction": [
+          -0.00416667,
+          0.00472222
+        ],
+        "two_sided_sign_probability": 1
+      }
+    },
+    "pool_exposure": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          113,
+          981,
+          104,
+          2,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -34,
+          24
+        ],
+        "bootstrap95_fraction": [
+          -0.00944444,
+          0.00666667
+        ],
+        "two_sided_sign_probability": 0.68524783
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          1,
+          77,
+          1052,
+          69,
+          1,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -32,
+          16
+        ],
+        "bootstrap95_fraction": [
+          -0.00888889,
+          0.00444444
+        ],
+        "two_sided_sign_probability": 0.56517191
+      }
+    }
+  },
+  "adjusted": {
+    "maia_oe": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          95,
+          1028,
+          75,
+          2,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -42,
+          10
+        ],
+        "bootstrap95_fraction": [
+          -0.01166667,
+          0.00277778
+        ],
+        "two_sided_sign_probability": 0.19474748
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          66,
+          1071,
+          61,
+          2,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -24,
+          22
+        ],
+        "bootstrap95_fraction": [
+          -0.00666667,
+          0.00611111
+        ],
+        "two_sided_sign_probability": 0.86031068
+      }
+    },
+    "early_oe": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          72,
+          1060,
+          68,
+          0,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -27,
+          19
+        ],
+        "bootstrap95_fraction": [
+          -0.0075,
+          0.00527778
+        ],
+        "two_sided_sign_probability": 0.79995641
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          57,
+          1094,
+          49,
+          0,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -28,
+          12
+        ],
+        "bootstrap95_fraction": [
+          -0.00777778,
+          0.00333333
+        ],
+        "two_sided_sign_probability": 0.49675439
+      }
+    },
+    "damped": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          52,
+          1108,
+          40,
+          0,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -31,
+          7
+        ],
+        "bootstrap95_fraction": [
+          -0.00861111,
+          0.00194444
+        ],
+        "two_sided_sign_probability": 0.2513221
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          41,
+          1125,
+          34,
+          0,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -24,
+          10
+        ],
+        "bootstrap95_fraction": [
+          -0.00666667,
+          0.00277778
+        ],
+        "two_sided_sign_probability": 0.48868297
+      }
+    },
+    "pool_exposure": {
+      "error_05": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          119,
+          975,
+          103,
+          3,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -40,
+          20
+        ],
+        "bootstrap95_fraction": [
+          -0.01111111,
+          0.00555556
+        ],
+        "two_sided_sign_probability": 0.42377369
+      },
+      "error_10": {
+        "counts_by_net_change_minus3_to_plus3": [
+          0,
+          0,
+          78,
+          1055,
+          65,
+          2,
+          0
+        ],
+        "bootstrap95_total_flags": [
+          -33,
+          15
+        ],
+        "bootstrap95_fraction": [
+          -0.00916667,
+          0.00416667
+        ],
+        "two_sided_sign_probability": 0.40636805
+      }
+    }
+  }
+}

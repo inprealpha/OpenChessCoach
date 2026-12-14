@@ -1,0 +1,35 @@
+{
+  "n": 18,
+  "exact": 18,
+  "positiveExact": 12,
+  "falseOffers": 0,
+  "wrongBoard": 0,
+  "abstainedOnPositive": 0,
+  "invalid": 0,
+  "extra": 0,
+  "byKind": {
+    "stay": {
+      "n": 3,
+      "correct": 3
+    },
+    "other": {
+      "n": 3,
+      "correct": 3
+    },
+    "exceptKing": {
+      "n": 3,
+      "correct": 3
+    },
+    "take": {
+      "n": 3,
+      "correct": 3
+    },
+    "none": {
+      "n": 6,
+      "correct": 6
+    }
+  },
+  "errors": [],
+  "macro": 1,
+  "validFormat": true
+}

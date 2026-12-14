@@ -1,0 +1,7 @@
+d5 Ng5 dxc4 rejected first Mistake best Na5 { cp: -42 } played { cp: -166 } The first move gives up too much against a better response.
+Nd4 Ng5 d5 rejected reply Blunder best Qxg5 { cp: 433 } played { cp: 137 } The plan is vulnerable, but that reply gives up too much. Try another reply.
+Bb5 a6 Bxc6 accepted plan Mistake best Nd4 { cp: 42 } played { cp: -103 } The bishop on b5 takes the knight on c6.
+Original plan as repair rejected
+Qc6 Qf1 d3 rejected reply Blunder best Qh1# { mate: 1 } played { cp: 351 } The plan is vulnerable. Find a reply that gives checkmate.
+d5 O-O Bxc3 accepted reply Good best dxc4 { cp: 299 } played { cp: 274 } The bishop on b4 takes the knight on c3.
+Legal first moves 33 Qxg5 legal 22 credited 17 Nb4 Nd4 Na5 Nb8 a5 a6 b6 f5 g5 g6 h5 h6 Rb8 Bg4 Be6 Bd7 Nh6

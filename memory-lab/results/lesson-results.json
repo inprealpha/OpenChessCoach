@@ -1,0 +1,61 @@
+{
+  "synthetic": true,
+  "schedules": 512,
+  "possible_outcome_patterns": 729,
+  "sharp_null_conditioned_on_discordant_pairs": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.25,
+    "3": 0.125
+  },
+  "scenarios": [
+    {
+      "A": 0.5,
+      "B": 0.3,
+      "switch_probability": 0.037125,
+      "comparison_any_net_win": 0.17325,
+      "mean_pairs": 1.8225,
+      "mean_task_seconds": 236.93
+    },
+    {
+      "A": 0.5,
+      "B": 0.4,
+      "switch_probability": 0.068,
+      "comparison_any_net_win": 0.254,
+      "mean_pairs": 1.94,
+      "mean_task_seconds": 252.2
+    },
+    {
+      "A": 0.5,
+      "B": 0.5,
+      "switch_probability": 0.109375,
+      "comparison_any_net_win": 0.34375,
+      "mean_pairs": 2.0625,
+      "mean_task_seconds": 268.12
+    },
+    {
+      "A": 0.5,
+      "B": 0.6,
+      "switch_probability": 0.162,
+      "comparison_any_net_win": 0.441,
+      "mean_pairs": 2.19,
+      "mean_task_seconds": 284.7
+    },
+    {
+      "A": 0.5,
+      "B": 0.7,
+      "switch_probability": 0.226625,
+      "comparison_any_net_win": 0.54425,
+      "mean_pairs": 2.3225,
+      "mean_task_seconds": 301.93
+    },
+    {
+      "A": 0.5,
+      "B": 0.8,
+      "switch_probability": 0.304,
+      "comparison_any_net_win": 0.652,
+      "mean_pairs": 2.46,
+      "mean_task_seconds": 319.8
+    }
+  ]
+}

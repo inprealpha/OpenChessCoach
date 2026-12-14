@@ -1,0 +1,173 @@
+{
+  "jan": {
+    "encounters": {
+      "other": {
+        "n": 49,
+        "other": 39,
+        "works": 6,
+        "habit": 4
+      },
+      "unseen": {
+        "n": 277,
+        "works": 186,
+        "other": 60,
+        "habit": 30,
+        "same_reply": 1
+      },
+      "works": {
+        "n": 220,
+        "works": 201,
+        "other": 13,
+        "habit": 3,
+        "same_reply": 3
+      },
+      "habit": {
+        "n": 40,
+        "works": 11,
+        "habit": 26,
+        "recurred": 26,
+        "changed_move": 0,
+        "other": 3
+      },
+      "same_reply": {
+        "n": 4,
+        "works": 2,
+        "other": 2
+      }
+    },
+    "selection": {
+      "all_weak": {
+        "n": 216,
+        "exposed": 82,
+        "either": 169,
+        "problem": 32,
+        "habit": 32,
+        "punished": 21,
+        "otherOnly": 0,
+        "first_issue": 28,
+        "any_weak": 70
+      },
+      "habit": {
+        "n": 105,
+        "exposed": 37,
+        "either": 76,
+        "problem": 28,
+        "habit": 28,
+        "punished": 17,
+        "otherOnly": 0,
+        "first_issue": 25,
+        "any_weak": 31
+      },
+      "both": {
+        "n": 115,
+        "exposed": 41,
+        "either": 85,
+        "problem": 28,
+        "habit": 28,
+        "punished": 17,
+        "otherOnly": 0,
+        "first_issue": 25,
+        "any_weak": 33
+      },
+      "same_reply": {
+        "n": 14,
+        "exposed": 5,
+        "either": 13,
+        "problem": 1,
+        "habit": 0,
+        "punished": 1,
+        "otherOnly": 1,
+        "first_issue": 0,
+        "any_weak": 3
+      }
+    }
+  },
+  "mar": {
+    "encounters": {
+      "unseen": {
+        "n": 352,
+        "works": 251,
+        "other": 62,
+        "habit": 30,
+        "same_reply": 9
+      },
+      "other": {
+        "n": 60,
+        "other": 39,
+        "works": 17,
+        "same_reply": 1,
+        "habit": 3
+      },
+      "works": {
+        "n": 295,
+        "works": 271,
+        "other": 10,
+        "habit": 10,
+        "same_reply": 4
+      },
+      "habit": {
+        "n": 56,
+        "works": 18,
+        "other": 6,
+        "habit": 29,
+        "recurred": 32,
+        "changed_move": 3,
+        "same_reply": 3
+      },
+      "same_reply": {
+        "n": 8,
+        "same_reply": 4,
+        "recurred": 5,
+        "changed_move": 1,
+        "other": 3,
+        "habit": 1
+      }
+    },
+    "selection": {
+      "habit": {
+        "n": 120,
+        "exposed": 53,
+        "either": 87,
+        "problem": 36,
+        "habit": 33,
+        "punished": 21,
+        "otherOnly": 3,
+        "first_issue": 31,
+        "any_weak": 41
+      },
+      "both": {
+        "n": 141,
+        "exposed": 61,
+        "either": 107,
+        "problem": 41,
+        "habit": 34,
+        "punished": 25,
+        "otherOnly": 7,
+        "first_issue": 36,
+        "any_weak": 49
+      },
+      "all_weak": {
+        "n": 301,
+        "exposed": 113,
+        "either": 236,
+        "problem": 45,
+        "habit": 35,
+        "punished": 27,
+        "otherOnly": 10,
+        "first_issue": 37,
+        "any_weak": 87
+      },
+      "same_reply": {
+        "n": 35,
+        "exposed": 16,
+        "either": 31,
+        "problem": 10,
+        "habit": 1,
+        "punished": 6,
+        "otherOnly": 9,
+        "first_issue": 9,
+        "any_weak": 13
+      }
+    }
+  }
+}

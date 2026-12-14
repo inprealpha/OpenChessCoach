@@ -1,0 +1,11 @@
+{
+  "origin": "3r3r/pnp1qpk1/1p4p1/1P1PP3/1R2p3/P3B3/3Q1PPP/5RK1 w - - 1 23",
+  "prior": "e3g5",
+  "prev": [
+    "e7e5",
+    1,
+    0
+  ],
+  "fen": "3r3r/pnp2pk1/1p4p1/1P1Pq1B1/1R2p3/P7/3Q1PPP/5RK1 w - - 0 24",
+  "m": "g5d8"
+}

@@ -1,0 +1,26 @@
+Source	Format	SHA-256	Version or source URL
+de Bruin 2006 dissertation	PDF	5c20e33c2445e86a8a432730a85aad73ea30683a15a0ead203ef1a3fd37a8f2f	https://repub.eur.nl/pub/8144/proefschrift_de_bruin_final2.pdf
+Sheridan and Reingold 2014	PDF	697f60d7b56fcb6d86a5c72229dd07b1c614d90cb9bf23c073341c77124df412	https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2014.00941/pdf
+Roediger and Karpicke 2006	PDF	c957ab90e2fa8ce4139af6bedeacdb2ffeee80dc46e08011d625a37f52c11aec	https://learninglab.psych.purdue.edu/downloads/2006/2006_Roediger_Karpicke_PsychSci.pdf
+Karpicke and Bauernschmidt 2011	PDF	16803f6cdec4e870d43b0ca04b86351723b509e629e39d1f752fff1d54fd6c20	https://learninglab.psych.purdue.edu/downloads/2011/2011_Karpicke_Bauernschmidt_JEPLMC.pdf
+Deslauriers et al. 2019	PDF	750fc1e290f67dc5f90d7c1fc683b142c037483c526ac52284b2b0838f6d6737	https://pmc-oa-opendata.s3.amazonaws.com/PMC6765278.1/PMC6765278.1.pdf
+Schut et al. 2025	XML	678abf8a641dac4fdd7347409e61e5989657a5d97814323f93ded947acdb6b1d	https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12002201/fullTextXML
+McIlroy-Young et al. 2020	PDF	12da1e39787c803206ac9a653b3616766d52f7f901c95560d5c759f36e17b2dd	https://www.cs.toronto.edu/~ashton/pubs/maia-kdd2020.pdf
+Tang et al. 2024	PDF	734be8f35b32db151c75504e52734448ac314f6243db242f85a2afaadfa3db1d	https://www.cs.toronto.edu/~ashton/pubs/maia2-neurips2024.pdf
+Monroe et al. 2026	PDF	f858e5dcfbcc460d48072610111ab8370143b0666494af04f766fb2d2bd44cdb	https://arxiv.org/pdf/2605.19091v1
+McIlroy-Young et al. 2022	PDF	e1ac4cb7527af5f432bdbfb5123fecdece7034abd6410e7c8452da60ce8360db	https://www.cs.toronto.edu/~ashton/pubs/maia-individual-kdd2022.pdf
+Tang et al. Maia4All author manuscript	PDF	3ea5c3a2a44f4f1ca81da1ef4df04c924324a04ffe9d6d835b1be057cf148dc2	https://www.cs.toronto.edu/~ashton/pubs/maia4all-preprint2025.pdf
+Anderson et al. 2016	PDF	d5104585352317b2df4a63a82c634a1657f342498e5f83bd77f39fc68c1e9ac1	https://www.cs.toronto.edu/~ashton/pubs/tbase.pdf
+Eisma et al. 2024 abstract	HTML	a614e08b227b1e2b9f638a3d2ead360e76437ebf2fb0bf1482a6cda82546f974	https://resolver.tudelft.nl/c3f56b82-85cf-4869-b182-490ae76f4d40
+Gaessler and Piezunka 2023	PDF	3e0bb97eda33a3a09d31e7c2e4b21c5144413b7be876ffa8b4f573f09bdfb08a	https://repositori.upf.edu/bitstreams/a448d798-36a3-44f0-b825-409a7478bb33/download
+Hamade et al. 2024	PDF	0199a2c388dc3fdd4dd28135d5dc2990b3018b16b10b6819a4331da50484bd5d	https://www.cs.toronto.edu/~ashton/pubs/maia-partner-iclr24.pdf
+Narayanan et al. 2026 preprint	PDF	ffad7aa8fa222a6248badbba8afd6bf0ee392c5738cc1f6ef64fa816ad63d055	https://arxiv.org/pdf/2604.14465v1
+Park 2026 preprint	PDF	fa06fb498dce3d1cb34877146629412b0af8319590f1e48d32338f9226ee1b13	https://arxiv.org/pdf/2607.25655v1
+Choudhury et al. 2026 preprint	PDF	1ffce3e797acfd47aa1c3714482c7a9e2f992c26b4432d16f98e5c28843b840a	https://arxiv.org/pdf/2611.36459v1
+Maia usage	MD	48048dbcaa6c961af59332fc64a62a5895f866f681b9426c9117b883d9806c37	https://raw.githubusercontent.com/CSSLab/maia-chess/749204cf5979ce7f8b0412e804a4ee7c83c49ff8/README.md
+Maia-2 usage and licenses	MD	c4231bf3d24f4912d0885cfcf14404280372470a7873ac334a0ccf52a76d0f12	https://raw.githubusercontent.com/CSSLab/maia2/f2a55e6d616907c092aad73cde7db9fbcb863515/README.md
+Maia-2 rating groups	PY	17b06f923a5d2c7dad47d248f6ecd07e21661bd8ce1995c013a2dfc77b3d808f	https://raw.githubusercontent.com/CSSLab/maia2/f2a55e6d616907c092aad73cde7db9fbcb863515/maia2/utils.py
+Maia-2 inference	PY	21223bd69bd9fbc8feb5a40a6faf3158b49cb6a9152501f9b0796bf013309d70	https://raw.githubusercontent.com/CSSLab/maia2/f2a55e6d616907c092aad73cde7db9fbcb863515/maia2/inference.py
+Maia-3 UCI	PY	38dc83f6c74ce1e0bce7ad9f0769e474e41c674051cf3a4ca586334106e4c4a2	https://raw.githubusercontent.com/CSSLab/maia3/1e13597c42d4858b7cfd7cfdae01e297263364b2/maia3/uci.py
+Maia4All release notes	MD	dc2a862e5ae53907f3d2ae983f0ea4c64fd6e14140897c729f2df7db50616b8a	https://raw.githubusercontent.com/CSSLab/maia4all/c20dd04125068394ca03f44b4132ddbe7837a5e3/README.md
+Maia4All reproduced results	MD	bcac82bce9a93ed0528615c2e53957e82f3107a77d9cafc696ae3d0da3324ccc	https://raw.githubusercontent.com/CSSLab/maia4all/c20dd04125068394ca03f44b4132ddbe7837a5e3/RESULTS.md

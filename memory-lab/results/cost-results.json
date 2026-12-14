@@ -1,0 +1,21 @@
+{
+  "synthetic": true,
+  "node": "v24.22.3",
+  "observations": 24,
+  "trials": 32,
+  "mean_legal_options": 30.375,
+  "max_absolute_error": 1.1102230246251565e-16,
+  "observation_bytes": 20863,
+  "cached_reweight": {
+    "p50_ms": 0.0017708437499999174,
+    "p95_ms": 0.002883593749999913,
+    "batches": 200,
+    "repeats": 128
+  },
+  "rebuild": {
+    "p50_ms": 0.01813074999999742,
+    "p95_ms": 0.028885625000000914,
+    "batches": 100,
+    "repeats": 8
+  }
+}

@@ -1,0 +1,1973 @@
+{
+  "stockfish": "Stockfish 17.1",
+  "threads": 1,
+  "hash_mb": 16,
+  "nodes": 400000,
+  "python_chess": "1.11.2",
+  "datasets": {
+    "Candidates2018.pgn": {
+      "corpus": {
+        "sha256": "de1acd25671807ddd2ac3290059f64a46f14b9f38a3da76f3e31e0e3f9601ac5",
+        "mainline": {
+          "games": 56,
+          "plies": 5123,
+          "positions": 4620,
+          "checks": 269,
+          "positions_with_exact_pair": 29,
+          "positions_with_king_probe": 81
+        },
+        "king_moves": {
+          "proposals": 123,
+          "found_prior_move": 121,
+          "within16": 91,
+          "any_legal_flip": 76,
+          "same_check_material_one_piece": 64,
+          "one_extra_reply": 30,
+          "one_extra_reply_within16": 25,
+          "one_extra_reply_within8": 16,
+          "one_extra_reply_within4": 9,
+          "never_located": 2
+        },
+        "recaptures": {
+          "opportunities": 6,
+          "alternative_taker": 3,
+          "replayed": 2
+        },
+        "examples": [
+          {
+            "game_no": 13,
+            "ply": 79,
+            "attempt": "f6e5",
+            "attacker": "f3",
+            "age_inclusive": 3,
+            "original": "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Bb4 5. Bg5 dxc4 6. e4 c5 7. Bxc4 cxd4 8. Nxd4 Bxc3+ 9. bxc3 Qa5 10. Bb5+ Nbd7 11. Bxf6 Qxc3+ 12. Kf1 gxf6 13. h4 Qb4 14. Rb1 Qd6 15. Rh3 a6 16. Be2 Nc5 17. Rc3 Nxe4 18. Rd3 O-O 19. Qc1 Qe5 20. Bf3 f5 21. Qh6 Qf6 22. Qxf6 Nxf6 23. Bxb7 Bxb7 24. Rxb7 Rac8 25. Rg3+ Kh8 26. Rgb3 Ne4 27. Rb2 Rfd8 28. Nb3 Rd1+ 29. Ke2 Nc3+ 30. Ke3 Kg7 31. g3 Kf6 32. Ra7 Rc6 33. Kf3 Nb5 34. Ra8 e5 35. Kg2 e4 36. a4 Na3 37. Rd2 Rxd2 38. Nxd2 e3 39. Nf3 Rc2 40. Rxa6+",
+            "study": "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Bb4 5. Bg5 dxc4 6. e4 c5 7. Bxc4 cxd4 8. Nxd4 Bxc3+ 9. bxc3 Qa5 10. Bb5+ Nbd7 11. Bxf6 Qxc3+ 12. Kf1 gxf6 13. h4 Qb4 14. Rb1 Qd6 15. Rh3 a6 16. Be2 Nc5 17. Rc3 Nxe4 18. Rd3 O-O 19. Qc1 Qe5 20. Bf3 f5 21. Qh6 Qf6 22. Qxf6 Nxf6 23. Bxb7 Bxb7 24. Rxb7 Rac8 25. Rg3+ Kh8 26. Rgb3 Ne4 27. Rb2 Rfd8 28. Nb3 Rd1+ 29. Ke2 Nc3+ 30. Ke3 Kg7 31. g3 Kf6 32. Ra7 Rc6 33. Kf3 Nb5 34. Ra8 e5 35. Kg2 e4 36. a4 Na3 37. Rd2 Rxd2 38. Nxd2 e3 39. Nb3 Rc2 40. Rxa6+",
+            "legal_before": [
+              "c2c6",
+              "f6e7",
+              "f6g7"
+            ],
+            "legal_after": [
+              "c2c6",
+              "f6e5",
+              "f6e7",
+              "f6g7"
+            ]
+          },
+          {
+            "game_no": 14,
+            "ply": 83,
+            "attempt": "b5c5",
+            "attacker": "e3",
+            "age_inclusive": 3,
+            "original": "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 c6 5. Bg5 h6 6. Bh4 dxc4 7. e4 g5 8. Bg3 b5 9. Be2 Bb7 10. O-O Nbd7 11. Ne5 Bg7 12. Nxf7 Kxf7 13. e5 Nd5 14. Ne4 Qb6 15. Nd6+ Ke7 16. a4 Raf8 17. Bf3 a6 18. Bxd5 cxd5 19. axb5 axb5 20. Kh1 Bc6 21. f4 gxf4 22. Rxf4 Rxf4 23. Bxf4 Kd8 24. Qg4 Rf8 25. Bd2 Kc7 26. h3 b4 27. Qxg7 Qxd4 28. Bxb4 Qxb2 29. Ba5+ Kb8 30. Rg1 c3 31. Qe7 c2 32. Bd2 Qxe5 33. Bxh6 Rg8 34. Nf7 Qc3 35. Qd6+ Kb7 36. Qxe6 d4 37. Nd6+ Kb6 38. Ne4 Nc5 39. Qxg8 Nxe4 40. Kh2 d3 41. Be3+ Kb5 42. Qb8+",
+            "study": "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 c6 5. Bg5 h6 6. Bh4 dxc4 7. e4 g5 8. Bg3 b5 9. Be2 Bb7 10. O-O Nbd7 11. Ne5 Bg7 12. Nxf7 Kxf7 13. e5 Nd5 14. Ne4 Qb6 15. Nd6+ Ke7 16. a4 Raf8 17. Bf3 a6 18. Bxd5 cxd5 19. axb5 axb5 20. Kh1 Bc6 21. f4 gxf4 22. Rxf4 Rxf4 23. Bxf4 Kd8 24. Qg4 Rf8 25. Bd2 Kc7 26. h3 b4 27. Qxg7 Qxd4 28. Bxb4 Qxb2 29. Ba5+ Kb8 30. Rg1 c3 31. Qe7 c2 32. Bd2 Qxe5 33. Bxh6 Rg8 34. Nf7 Qc3 35. Qd6+ Kb7 36. Qxe6 d4 37. Nd6+ Kb6 38. Ne4 Nc5 39. Qxg8 Nxe4 40. Kh2 d3 41. Bg7 Kb5 42. Qb8+",
+            "legal_before": [
+              "b5a4",
+              "b5a5",
+              "b5a6",
+              "b5c4",
+              "c6b7"
+            ],
+            "legal_after": [
+              "b5a4",
+              "b5a5",
+              "b5a6",
+              "b5c4",
+              "b5c5",
+              "c6b7"
+            ]
+          }
+        ]
+      },
+      "quality": {
+        "total": 30,
+        "mate_in_one": 1,
+        "avoidable_mate_in_one": 1,
+        "engine_first": 5,
+        "finite_pair": 28,
+        "within_50cp": 14,
+        "over_200cp_worse": 9,
+        "still_mated": 2,
+        "only_chosen_mated": 2
+      },
+      "inspected": [
+        {
+          "original": "8/5p1p/R4k2/5p2/P6P/n3pNP1/2r2PK1/8 b - - 0 40",
+          "study": "8/5p1p/R4k2/5p2/P6P/nN2p1P1/2r2PK1/8 b - - 0 40",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "f6e5",
+          "best": {
+            "score": "+221",
+            "depth": 18,
+            "sample": "40...Kg7 41. Ra8 Nc4 42. Nd4 Rxf2+ 43. Kg1"
+          },
+          "proposal_result": {
+            "score": "+217",
+            "depth": 18,
+            "sample": "40...Ke5 41. Ra5+ Kf6 42. Ra6+ Kg7 43. Ra8"
+          }
+        },
+        {
+          "original": "1Q6/8/2b5/1k6/4n3/2qpB2P/2p3PK/6R1 b - - 3 42",
+          "study": "1Q6/6B1/2b5/1k6/4n3/2qp3P/2p3PK/6R1 b - - 3 42",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "b5c5",
+          "best": {
+            "score": "-341",
+            "depth": 17,
+            "sample": "42...Kc4 43. Bxc3 Nxc3 44. Qf4+ Ne4 45. Qc7"
+          },
+          "proposal_result": {
+            "score": "-631",
+            "depth": 17,
+            "sample": "42...Kc5 43. Bxc3 Bd5 44. Qb4+ Kc6 45. h4"
+          }
+        },
+        {
+          "original": "8/8/2bR4/3k4/8/3pB2P/2p3PK/8 b - - 0 47",
+          "study": "8/8/2bR4/3k2B1/8/3p3P/2p3PK/8 b - - 0 47",
+          "age": 13,
+          "avoidable_mate_in_one": false,
+          "proposal": "d5c5",
+          "best": {
+            "score": "0",
+            "depth": 16,
+            "sample": "47...Kxd6 48. Kg3 Kc5 49. Bd2 Kc4 50. Kf2"
+          },
+          "proposal_result": {
+            "score": "-502",
+            "depth": 16,
+            "sample": "47...Kc5 48. Rxd3 Kc4 49. Rg3 Be8 50. Bc1"
+          }
+        },
+        {
+          "original": "r3r3/pR4kp/2pp4/2P1npb1/8/1B6/PPP2PpB/1K1R4 b - - 0 25",
+          "study": "r3r3/pR4kp/2pp4/2P1npb1/8/5B2/PPP2PpB/1K1R4 b - - 0 25",
+          "age": 19,
+          "avoidable_mate_in_one": false,
+          "proposal": "g7g8",
+          "best": {
+            "score": "-77",
+            "depth": 15,
+            "sample": "25...Kg6 26. Bxg2 dxc5 27. a4 f4 28. Be4+"
+          },
+          "proposal_result": {
+            "score": "-167",
+            "depth": 14,
+            "sample": "25...Kg8 26. Bxg2 d5 27. Bxe5 Rxe5 28. Rc7"
+          }
+        },
+        {
+          "original": "8/8/5bR1/2P1k3/r2n1p2/3B3p/K7/2R5 w - - 6 55",
+          "study": "8/8/5bR1/2P1k3/r4p2/3Bn2p/K7/2R5 w - - 6 55",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "a2b3",
+          "best": {
+            "score": "+40",
+            "depth": 16,
+            "sample": "55. Kb3 Rd4 56. Ba6 Nd5 57. Rh6 f3"
+          },
+          "proposal_result": {
+            "score": "+40",
+            "depth": 16,
+            "sample": "55. Kb3 Rd4 56. Ba6 Nd5 57. Rh6 f3"
+          }
+        },
+        {
+          "original": "8/8/5bR1/2P1k3/r4p2/1n1B3p/8/1K2R3 b - - 9 56",
+          "study": "8/8/B4bR1/2P1k3/r4p2/1n5p/8/1K2R3 b - - 9 56",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "e5f5",
+          "best": {
+            "score": "0",
+            "depth": 18,
+            "sample": "56...Kd4 57. Rd1+ Ke5 58. Re1+"
+          },
+          "proposal_result": {
+            "score": "-653",
+            "depth": 18,
+            "sample": "56...Kf5 57. Bd3+"
+          }
+        },
+        {
+          "original": "8/8/B4bR1/2Pk4/5p2/5n1p/2Kr4/8 w - - 2 62",
+          "study": "8/4b3/B5R1/2Pk4/5p2/5n1p/2Kr4/8 w - - 2 62",
+          "age": 25,
+          "avoidable_mate_in_one": false,
+          "proposal": "c2c3",
+          "best": {
+            "score": "-463",
+            "depth": 18,
+            "sample": "62. Kc1 Kxc5 63. Rh6 h2 64. Bb7 Rf2"
+          },
+          "proposal_result": {
+            "score": "-454",
+            "depth": 17,
+            "sample": "62. Kc3 Kxc5 63. Bb7 Rf2 64. Rh6 h2"
+          }
+        },
+        {
+          "original": "1Bb5/pp5k/8/2pB1p2/3bn2p/3n3P/PP4R1/4KN2 w - - 3 39",
+          "study": "1Bb5/pp3n1k/8/2pB1p2/3b3p/3n3P/PP4R1/4KN2 w - - 3 39",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "e1d2",
+          "best": {
+            "score": "+27",
+            "depth": 16,
+            "sample": "39. Kd1 Nfe5 40. Bxe5 Nxe5 41. Rg8 Bd7"
+          },
+          "proposal_result": {
+            "score": "+15",
+            "depth": 16,
+            "sample": "39. Kd2 Nde5 40. Bxe5 Nxe5 41. Rg8 Bd7"
+          }
+        },
+        {
+          "original": "1Bb5/pp5k/8/2pB1p2/3bn2p/7P/PP2K1R1/2n2N2 w - - 5 40",
+          "study": "1Bb5/pp3n1k/8/2pB1p2/3b3p/7P/PP2K1R1/2n2N2 w - - 5 40",
+          "age": 9,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2d2",
+          "best": {
+            "score": "+362",
+            "depth": 18,
+            "sample": "40. Kd2 f4 41. Kxc1 Bxh3 42. Be4+ Kh8"
+          },
+          "proposal_result": {
+            "score": "+362",
+            "depth": 18,
+            "sample": "40. Kd2 f4 41. Kxc1 Bxh3 42. Be4+ Kh8"
+          }
+        },
+        {
+          "original": "1Bb5/pp5k/8/2pB1p2/3bn2p/7P/PP2K1R1/2n2N2 w - - 5 40",
+          "study": "1Bb5/pp4bk/8/2pB1p2/4n2p/7P/PP2K1R1/2n2N2 w - - 5 40",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2e3",
+          "best": {
+            "score": "+57",
+            "depth": 15,
+            "sample": "40. Kd1 Nd3"
+          },
+          "proposal_result": {
+            "score": "-98",
+            "depth": 14,
+            "sample": "40. Ke3 Bd4+ 41. Kf3 Nf6 42. Bf7 b5"
+          }
+        },
+        {
+          "original": "r6k/p1b1q1P1/2p2r1P/4p3/3p1P2/3B1R1K/PP3Q2/8 b - - 0 31",
+          "study": "r6k/p1b1q1P1/B1p2r1P/4p3/3p1P2/5R1K/PP3Q2/8 b - - 0 31",
+          "age": 35,
+          "avoidable_mate_in_one": false,
+          "proposal": "h8h7",
+          "best": {
+            "score": "+367",
+            "depth": 17,
+            "sample": "31...Kh7 32. Rg3 Rxh6+ 33. Kg2 e4 34. Bc4"
+          },
+          "proposal_result": {
+            "score": "+367",
+            "depth": 17,
+            "sample": "31...Kh7 32. Rg3 Rxh6+ 33. Kg2 e4 34. Bc4"
+          }
+        },
+        {
+          "original": "8/7P/4k1R1/8/4ppN1/7q/5P2/6K1 b - - 3 66",
+          "study": "8/7P/4k1R1/8/4pp2/7q/5PN1/6K1 b - - 3 66",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "e6e5",
+          "best": {
+            "score": "0",
+            "depth": 16,
+            "sample": "66...Kf5 67. Rg8 Qxh7 68. Rf8+ Kg5 69. Rxf4"
+          },
+          "proposal_result": {
+            "score": "0",
+            "depth": 16,
+            "sample": "66...Ke5 67. Rg5+ Kf6 68. Nxf4 Qxh7 69. Rg3"
+          }
+        },
+        {
+          "original": "2R5/6pk/5P1p/5N1P/2P3P1/1r2K3/1B5b/7b w - - 1 71",
+          "study": "2R1b3/6pk/5P1p/5N1P/2P3P1/1r2K3/1B5b/8 w - - 1 71",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "e3e4",
+          "best": {
+            "score": "+356",
+            "depth": 17,
+            "sample": "71. Bc3 Rxc3+ 72. Kd4 Rxc4+ 73. Kxc4 Bf7+"
+          },
+          "proposal_result": {
+            "score": "+323",
+            "depth": 17,
+            "sample": "71. Ke4 Rxb2 72. Rxe8 Re2+ 73. Ne3 gxf6"
+          }
+        },
+        {
+          "original": "8/1pR1k1pp/b4p2/5r2/P3N3/4KP2/4P2P/8 b - - 3 38",
+          "study": "8/1pR1k1pp/b4p2/5r2/P7/4KP2/N3P2P/8 b - - 3 38",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "e7d6",
+          "best": {
+            "score": "+4",
+            "depth": 18,
+            "sample": "38...Kf8 39. Kf2 Rh5 40. Kg3 Bxe2 41. Rxb7"
+          },
+          "proposal_result": {
+            "score": "0",
+            "depth": 18,
+            "sample": "38...Kd6 39. Rxg7 Re5+ 40. Kf4 Rxe2 41. Nc3"
+          }
+        },
+        {
+          "original": "r3bk2/6p1/4p2p/2RnN1KP/pp1B2P1/1P3P2/P7/8 w - - 0 43",
+          "study": "r1b2k2/6p1/4p2p/2RnN1KP/pp1B2P1/1P3P2/P7/8 w - - 0 43",
+          "age": 9,
+          "avoidable_mate_in_one": false,
+          "proposal": "g5g6",
+          "best": {
+            "score": "+105",
+            "depth": 18,
+            "sample": "43. Kh4"
+          },
+          "proposal_result": {
+            "score": "-665",
+            "depth": 18,
+            "sample": "43. Kg6 Kg8 44. Rxd5 exd5 45. Nd7 Bxd7"
+          }
+        },
+        {
+          "original": "8/r5pk/2n1P1N1/2R3pP/bp3K2/8/1B6/8 w - - 0 65",
+          "study": "2n5/r5pk/4P1N1/2R3pP/bp3K2/8/1B6/8 w - - 0 65",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "f4e5",
+          "best": {
+            "score": "+97",
+            "depth": 13,
+            "sample": "65. Rxg5 Kh6 66. Ne5 Nd6 67. Ng4+ Kh7"
+          },
+          "proposal_result": {
+            "score": "-7",
+            "depth": 13,
+            "sample": "65. Ke5 Ra8 66. Kd4 g4 67. Nf8+ Kg8"
+          }
+        },
+        {
+          "original": "8/3k1ppp/3rn3/Bp1K4/1P3P2/6P1/7P/2R5 w - - 1 41",
+          "study": "4n3/3k1ppp/3r4/Bp1K4/1P3P2/6P1/7P/2R5 w - - 1 41",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "d5c5",
+          "best": {
+            "score": "-20",
+            "depth": 17,
+            "sample": "41. Ke5 f6+ 42. Ke4 Rd2 43. h4 Nd6+"
+          },
+          "proposal_result": {
+            "score": "-573",
+            "depth": 17,
+            "sample": "41. Kc5 Rc6+"
+          }
+        },
+        {
+          "original": "r1b3k1/pp2b1p1/2P4p/7P/6q1/2B5/P3Br2/1R1Q1K1R w - - 0 21",
+          "study": "r1b3k1/pp2b1pq/2P4p/7P/8/2B5/P3Br2/1R1Q1K1R w - - 0 21",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "f1g1",
+          "best": {
+            "score": "+235",
+            "depth": 16,
+            "sample": "21. Kxf2 Qf5+ 22. Bf3 bxc6 23. Qe1 Be6"
+          },
+          "proposal_result": {
+            "score": "-169",
+            "depth": 16,
+            "sample": "21. Kg1 Bc5 22. Qd5+ Be6 23. Qxc5 Qxb1+"
+          }
+        },
+        {
+          "original": "r1b3k1/pp4p1/2P4p/2b4P/6q1/2B5/P3BK2/1R1Q3R w - - 1 22",
+          "study": "r1b3k1/pp4p1/2P3qp/2b4P/8/2B5/P3BK2/1R1Q3R w - - 1 22",
+          "age": 13,
+          "avoidable_mate_in_one": true,
+          "proposal": "f2f3",
+          "best": {
+            "score": "+83",
+            "depth": 15,
+            "sample": "22. Ke1"
+          },
+          "proposal_result": {
+            "score": "#-1",
+            "depth": 14,
+            "sample": "22. Kf3 Qg4#"
+          }
+        },
+        {
+          "original": "r1b3k1/pp4p1/2P4p/2b4P/5q2/2B5/P3B3/1R1Q1K1R w - - 3 23",
+          "study": "r1b2bk1/pp4p1/2P4p/7P/5q2/2B5/P3B3/1R1Q1K1R w - - 3 23",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "f1g1",
+          "best": {
+            "score": "+275",
+            "depth": 15,
+            "sample": "23. Bf3 bxc6 24. Be1 Be6 25. Rh4 Qf6"
+          },
+          "proposal_result": {
+            "score": "#-11",
+            "depth": 14,
+            "sample": "23. Kg1 Bc5+ 24. Qd4 Bxd4+ 25. Bxd4 Qg3+"
+          }
+        },
+        {
+          "original": "7k/p5p1/2p4p/2bb3P/5q1B/2R5/P5K1/3Q3R w - - 0 30",
+          "study": "7k/p5p1/2pb3p/3b3P/5q1B/2R5/P5K1/3Q3R w - - 0 30",
+          "age": 17,
+          "avoidable_mate_in_one": false,
+          "proposal": "g2g1",
+          "best": {
+            "score": "+3",
+            "depth": 15,
+            "sample": "30. Kg1"
+          },
+          "proposal_result": {
+            "score": "+3",
+            "depth": 15,
+            "sample": "30. Kg1"
+          }
+        },
+        {
+          "original": "7k/p5p1/2p4p/2bb3P/6qB/5R2/P5K1/3Q3R w - - 2 31",
+          "study": "7k/p5p1/2p4p/3b2bP/6qB/5R2/P5K1/3Q3R w - - 2 31",
+          "age": 19,
+          "avoidable_mate_in_one": false,
+          "proposal": "g2f2",
+          "best": {
+            "score": "+213",
+            "depth": 18,
+            "sample": "31. Bg3 Bf4 32. Qxd5 cxd5 33. Rh4 Qe6"
+          },
+          "proposal_result": {
+            "score": "-575",
+            "depth": 18,
+            "sample": "31. Kf2 Bxh4+ 32. Rxh4 Qxh4+ 33. Ke3 Qe4+"
+          }
+        },
+        {
+          "original": "5Q2/8/p5p1/3n1k1p/4qp2/8/1B5K/8 b - - 3 69",
+          "study": "5Q2/8/p5p1/3n1kBp/4qp2/8/7K/8 b - - 3 69",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "f5e5",
+          "best": {
+            "score": "+763",
+            "depth": 18,
+            "sample": "69...Kxg5 70. Qh8 Kh4 71. Qb2 Ne3 72. Qf2+"
+          },
+          "proposal_result": {
+            "score": "+482",
+            "depth": 17,
+            "sample": "69...Ke5 70. Qb8+ Kf5 71. Bh6 Qe2+ 72. Kh3"
+          }
+        },
+        {
+          "original": "r3b1k1/4QPp1/1q6/2R5/1PB1P3/5P1P/5K2/q7 b - - 0 40",
+          "study": "r3b1k1/5Pp1/1q3Q2/2R5/1PB1P3/5P1P/5K2/q7 b - - 0 40",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "g8f8",
+          "best": {
+            "score": "-473",
+            "depth": 16,
+            "sample": "40...Kh7 41. Qxa1 Bxf7 42. Qxa8 Bxc4 43. Qa5"
+          },
+          "proposal_result": {
+            "score": "-637",
+            "depth": 15,
+            "sample": "40...Kf8 41. fxe8=Q+ Kxe8 42. Qxb6 Qd4+ 43. Kg2"
+          }
+        },
+        {
+          "original": "r5k1/4QBp1/1q6/2R5/1P2P3/5P1P/5K2/q7 b - - 0 41",
+          "study": "r5k1/5Bp1/1q3Q2/2R5/1P2P3/5P1P/5K2/q7 b - - 0 41",
+          "age": 13,
+          "avoidable_mate_in_one": false,
+          "proposal": "g8f8",
+          "best": {
+            "score": "-461",
+            "depth": 13,
+            "sample": "41...Kh7 42. Qxb6 Qd4+ 43. Kg2 Qd2+ 44. Kg3"
+          },
+          "proposal_result": {
+            "score": "-503",
+            "depth": 13,
+            "sample": "41...Kf8 42. Qxb6 Qd4+ 43. Kg2 Qd2+ 44. Kg3"
+          }
+        },
+        {
+          "original": "4r3/p7/p1p1P3/3pk2N/5P2/1P6/1Pb2K2/6R1 b - - 0 38",
+          "study": "4r3/p7/p1p1P3/3pk3/5P2/1P5N/1Pb2K2/6R1 b - - 0 38",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "e5f6",
+          "best": {
+            "score": "+23",
+            "depth": 16,
+            "sample": "38...Kxe6 39. Rc1 Bd3 40. Rxc6+ Kf5 41. Rc3"
+          },
+          "proposal_result": {
+            "score": "0",
+            "depth": 15,
+            "sample": "38...Kf6 39. Ng5 Bxb3 40. Rc1 Kf5 41. Kg3"
+          }
+        },
+        {
+          "original": "2R5/r5bk/1p6/3P3R/4n3/6PK/P7/8 b - - 6 41",
+          "study": "8/r5bk/1p6/2RP3R/4n3/6PK/P7/8 b - - 6 41",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "h7g8",
+          "best": {
+            "score": "+355",
+            "depth": 19,
+            "sample": "41...Kg6 42. Rc4 Kxh5 43. Rxe4 Rxa2 44. g4+"
+          },
+          "proposal_result": {
+            "score": "0",
+            "depth": 19,
+            "sample": "41...Kg8 42. Rc8+ Kf7 43. Rf5+ Kg6 44. Rf4"
+          }
+        },
+        {
+          "original": "2R5/6b1/1p4k1/3P2n1/7R/6P1/r3K3/8 w - - 4 46",
+          "study": "2R5/6b1/1p3nk1/3P4/7R/6P1/r3K3/8 w - - 4 46",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2f3",
+          "best": {
+            "score": "-28",
+            "depth": 15,
+            "sample": "46. Kf3 Ra3+ 47. Kf2 Nxd5 48. Rd8 Nf6"
+          },
+          "proposal_result": {
+            "score": "-28",
+            "depth": 15,
+            "sample": "46. Kf3 Ra3+ 47. Kf2 Nxd5 48. Rd8 Nf6"
+          }
+        },
+        {
+          "original": "3R4/8/2p1kpp1/2K3np/2B1P3/6P1/6b1/8 b - - 11 50",
+          "study": "8/8/2p1kpp1/2K3np/1RB1P3/6P1/6b1/8 b - - 11 50",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "e6d7",
+          "best": {
+            "score": "+106",
+            "depth": 18,
+            "sample": "50...Ke5 51. Kxc6"
+          },
+          "proposal_result": {
+            "score": "-3",
+            "depth": 17,
+            "sample": "50...Kd7 51. Rb7+ Ke8 52. e5 Ne4+ 53. Kd4"
+          }
+        },
+        {
+          "original": "6R1/4k3/2Kn1pp1/7p/2B5/6P1/6b1/8 w - - 1 53",
+          "study": "6R1/4k3/2K2pp1/6np/2B5/6P1/6b1/8 w - - 1 53",
+          "age": 1,
+          "avoidable_mate_in_one": false,
+          "proposal": "c6b5",
+          "best": {
+            "score": "+6",
+            "depth": 20,
+            "sample": "53. Kc5"
+          },
+          "proposal_result": {
+            "score": "+3",
+            "depth": 20,
+            "sample": "53. Kb5 Kd6 54. Rxg6 Ke5 55. Be2 Bf3"
+          }
+        }
+      ]
+    },
+    "Candidates2022.pgn": {
+      "corpus": {
+        "sha256": "42ff564cdeb31565f4c02a26d2bbf1a14f9751e3fa93e2f4c474b8d1d789072d",
+        "mainline": {
+          "games": 55,
+          "plies": 5188,
+          "positions": 4661,
+          "checks": 233,
+          "positions_with_exact_pair": 36,
+          "positions_with_king_probe": 93
+        },
+        "king_moves": {
+          "proposals": 135,
+          "found_prior_move": 132,
+          "within16": 98,
+          "any_legal_flip": 92,
+          "same_check_material_one_piece": 78,
+          "one_extra_reply": 36,
+          "one_extra_reply_within16": 24,
+          "one_extra_reply_within8": 18,
+          "one_extra_reply_within4": 10,
+          "never_located": 3
+        },
+        "recaptures": {
+          "opportunities": 4,
+          "alternative_taker": 2,
+          "replayed": 2
+        },
+        "examples": [
+          {
+            "game_no": 1,
+            "ply": 99,
+            "attempt": "g7f7",
+            "attacker": "h6",
+            "age_inclusive": 3,
+            "original": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. Bxc6 dxc6 6. Nbd2 Be6 7. O-O Bd6 8. Nb3 Qe7 9. Na5 Rb8 10. Bg5 h6 11. Bh4 g5 12. Bg3 Nd7 13. d4 f6 14. Qd3 h5 15. dxe5 Nxe5 16. Bxe5 fxe5 17. Nc4 Rd8 18. Nxd6+ cxd6 19. Qe3 g4 20. Nd2 a6 21. b3 O-O 22. f3 Qg7 23. fxg4 hxg4 24. Rad1 d5 25. exd5 cxd5 26. Rde1 e4 27. Rxf8+ Rxf8 28. c4 Re8 29. cxd5 Bxd5 30. Nf1 Qe5 31. Qh6 Qg7 32. Qd6 Bc6 33. Ne3 g3 34. hxg3 Qe5 35. Qg6+ Qg7 36. Qd6 Qe5 37. Qh6 Qxg3 38. Rf1 Qg7 39. Qh4 Qh7 40. Qg3+ Qg7 41. Qh4 Bd7 42. Rd1 Be6 43. Nd5 Rf8 44. Qxe4 Qh6 45. Re1 Rd8 46. Ne7+ Kf7 47. Nf5 Qf6 48. Rf1 Bd5 49. Nh6+ Kg7 50. Qg4+",
+            "study": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. Bxc6 dxc6 6. Nbd2 Be6 7. O-O Bd6 8. Nb3 Qe7 9. Na5 Rb8 10. Bg5 h6 11. Bh4 g5 12. Bg3 Nd7 13. d4 f6 14. Qd3 h5 15. dxe5 Nxe5 16. Bxe5 fxe5 17. Nc4 Rd8 18. Nxd6+ cxd6 19. Qe3 g4 20. Nd2 a6 21. b3 O-O 22. f3 Qg7 23. fxg4 hxg4 24. Rad1 d5 25. exd5 cxd5 26. Rde1 e4 27. Rxf8+ Rxf8 28. c4 Re8 29. cxd5 Bxd5 30. Nf1 Qe5 31. Qh6 Qg7 32. Qd6 Bc6 33. Ne3 g3 34. hxg3 Qe5 35. Qg6+ Qg7 36. Qd6 Qe5 37. Qh6 Qxg3 38. Rf1 Qg7 39. Qh4 Qh7 40. Qg3+ Qg7 41. Qh4 Bd7 42. Rd1 Be6 43. Nd5 Rf8 44. Qxe4 Qh6 45. Re1 Rd8 46. Ne7+ Kf7 47. Nf5 Qf6 48. Rf1 Bd5 49. Ne7 Kg7 50. Qg4+",
+            "legal_before": [
+              "f6g5",
+              "f6g6",
+              "g7f8",
+              "g7h6",
+              "g7h7",
+              "g7h8"
+            ],
+            "legal_after": [
+              "f6g5",
+              "f6g6",
+              "g7f7",
+              "g7f8",
+              "g7h6",
+              "g7h7",
+              "g7h8"
+            ]
+          },
+          {
+            "game_no": 4,
+            "ply": 35,
+            "attempt": "d7e7",
+            "attacker": "g5",
+            "age_inclusive": 17,
+            "original": "1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Bf4 d6 6. Nxc6 bxc6 7. Bd3 Ne7 8. c4 g6 9. c5 e5 10. Bg5 Bg7 11. cxd6 Qxd6 12. O-O Be6 13. Na3 Rd8 14. Be2 Qxd1 15. Rfxd1 Rxd1+ 16. Bxd1 Kd7 17. Be2 Nc8 18. Rd1+",
+            "study": "1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Bf4 d6 6. Nxc6 bxc6 7. Bd3 Ne7 8. c4 g6 9. c5 e5 10. Bh6 Bg7 11. cxd6 Qxd6 12. O-O Be6 13. Na3 Rd8 14. Be2 Qxd1 15. Rfxd1 Rxd1+ 16. Bxd1 Kd7 17. Be2 Nc8 18. Rd1+",
+            "legal_before": [
+              "c8d6",
+              "d7c7",
+              "d7e8",
+              "e6d5"
+            ],
+            "legal_after": [
+              "c8d6",
+              "d7c7",
+              "d7e7",
+              "d7e8",
+              "e6d5"
+            ]
+          }
+        ]
+      },
+      "quality": {
+        "total": 36,
+        "mate_in_one": 2,
+        "avoidable_mate_in_one": 2,
+        "engine_first": 11,
+        "finite_pair": 32,
+        "within_50cp": 16,
+        "over_200cp_worse": 7,
+        "still_mated": 4,
+        "only_chosen_mated": 4
+      },
+      "inspected": [
+        {
+          "original": "3r4/1p4k1/p4q1N/3b4/6Q1/1P6/P5P1/5RK1 b - - 12 50",
+          "study": "3r4/1p2N1k1/p4q2/3b4/6Q1/1P6/P5P1/5RK1 b - - 12 50",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "g7f7",
+          "best": {
+            "score": "-701",
+            "depth": 19,
+            "sample": "50...Kf7 51. Qg6+ Kxe7 52. Qxf6+ Kd7 53. Rc1"
+          },
+          "proposal_result": {
+            "score": "-701",
+            "depth": 19,
+            "sample": "50...Kf7 51. Qg6+ Kxe7 52. Qxf6+ Kd7 53. Rc1"
+          }
+        },
+        {
+          "original": "2n4r/p2k1pbp/2p1b1p1/4p1B1/4P3/N7/PP2BPPP/3R2K1 b - - 4 18",
+          "study": "2n4r/p2k1pbp/2p1b1pB/4p3/4P3/N7/PP2BPPP/3R2K1 b - - 4 18",
+          "age": 17,
+          "avoidable_mate_in_one": false,
+          "proposal": "d7e7",
+          "best": {
+            "score": "-564",
+            "depth": 17,
+            "sample": "18...Ke7 19. Bxg7 Rd8 20. Rxd8 Kxd8 21. Bxe5"
+          },
+          "proposal_result": {
+            "score": "-564",
+            "depth": 17,
+            "sample": "18...Ke7 19. Bxg7 Rd8 20. Rxd8 Kxd8 21. Bxe5"
+          }
+        },
+        {
+          "original": "3r4/8/1k1n1pp1/p1p1p2p/3bP3/PR3P2/1P2B1PP/4BK2 b - - 4 34",
+          "study": "3r4/5B2/1k1n1pp1/p1p1p2p/3bP3/PR3P2/1P4PP/4BK2 b - - 4 34",
+          "age": 25,
+          "avoidable_mate_in_one": false,
+          "proposal": "b6a6",
+          "best": {
+            "score": "+293",
+            "depth": 18,
+            "sample": "34...Ka6 35. Bxg6 c4 36. Rc3 Bxc3 37. Bxc3"
+          },
+          "proposal_result": {
+            "score": "+293",
+            "depth": 18,
+            "sample": "34...Ka6 35. Bxg6 c4 36. Rc3 Bxc3 37. Bxc3"
+          }
+        },
+        {
+          "original": "8/8/2k3p1/PBB2n2/1K2p2p/8/6Pb/8 b - - 3 54",
+          "study": "8/B7/2k3p1/PB3n2/1K2p2p/8/6Pb/8 b - - 3 54",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "c6d6",
+          "best": {
+            "score": "-1",
+            "depth": 16,
+            "sample": "54...Kb7 55. Bc5 Bd6 56. a6+ Kc7 57. a7"
+          },
+          "proposal_result": {
+            "score": "-487",
+            "depth": 15,
+            "sample": "54...Kd6 55. Bb8+ Ke7 56. Bxh2 e3 57. a6"
+          }
+        },
+        {
+          "original": "4b3/8/5pk1/3R3p/2PN4/PP1r2K1/8/8 w - - 1 57",
+          "study": "4b3/8/5pkp/3R4/2PN4/PP1r2K1/8/8 w - - 1 57",
+          "age": 57,
+          "avoidable_mate_in_one": false,
+          "proposal": "g3g4",
+          "best": {
+            "score": "+172",
+            "depth": 15,
+            "sample": "57. Kg2 h5 58. a4 Bf7 59. Rd8 Rd1"
+          },
+          "proposal_result": {
+            "score": "+84",
+            "depth": 15,
+            "sample": "57. Kg4 h5+ 58. Kh4 Rc3 59. a4 Bxa4"
+          }
+        },
+        {
+          "original": "3R4/5b2/5pk1/7p/P1PN3K/1P6/8/7r w - - 1 60",
+          "study": "3R4/5b2/5pkp/8/P1PN3K/1P6/8/7r w - - 1 60",
+          "age": 63,
+          "avoidable_mate_in_one": false,
+          "proposal": "h4g4",
+          "best": {
+            "score": "+276",
+            "depth": 18,
+            "sample": "60. Kg3 h5 61. c5 h4+ 62. Kg2 Rc1"
+          },
+          "proposal_result": {
+            "score": "+190",
+            "depth": 18,
+            "sample": "60. Kg4 h5+ 61. Kf4 Rf1+ 62. Kg3 Kg5"
+          }
+        },
+        {
+          "original": "8/6R1/5p2/P7/2PN2k1/1P6/5K1p/2r5 b - - 1 66",
+          "study": "8/2N3R1/5p2/P7/2P3k1/1P6/5K1p/2r5 b - - 1 66",
+          "age": 25,
+          "avoidable_mate_in_one": false,
+          "proposal": "g4f5",
+          "best": {
+            "score": "-5",
+            "depth": 13,
+            "sample": "66...Kf4 67. Rh7 h1=Q 68. Rxh1 Rxh1 69. a6"
+          },
+          "proposal_result": {
+            "score": "-190",
+            "depth": 13,
+            "sample": "66...Kf5 67. Rh7 h1=R 68. Rxh1 Rxh1 69. a6"
+          }
+        },
+        {
+          "original": "r7/1R3kpp/r1p1np2/2B1p3/2R1P3/6P1/1P2KP1P/8 b - - 4 28",
+          "study": "r7/BR3kpp/r1p1np2/4p3/2R1P3/6P1/1P2KP1P/8 b - - 4 28",
+          "age": 13,
+          "avoidable_mate_in_one": false,
+          "proposal": "f7f8",
+          "best": {
+            "score": "-20",
+            "depth": 15,
+            "sample": "28...Kg8"
+          },
+          "proposal_result": {
+            "score": "-25",
+            "depth": 15,
+            "sample": "28...Kf8 29. Be3 Rc8 30. f4 c5 31. h4"
+          }
+        },
+        {
+          "original": "3r2k1/5RR1/6p1/4P3/3p1K2/4r3/1P6/8 b - - 12 46",
+          "study": "3r2k1/4R1R1/6p1/4P3/3p1K2/4r3/1P6/8 b - - 12 46",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "g8f8",
+          "best": {
+            "score": "-29",
+            "depth": 17,
+            "sample": "46...Kh8"
+          },
+          "proposal_result": {
+            "score": "-88",
+            "depth": 17,
+            "sample": "46...Kf8 47. Ref7+ Ke8 48. Rb7 Kf8 49. b4"
+          }
+        },
+        {
+          "original": "4r1k1/5R2/4P1R1/8/3p1K2/8/1P2r3/8 b - - 4 50",
+          "study": "4r1k1/4R3/4P1R1/8/3p1K2/8/1P2r3/8 b - - 4 50",
+          "age": 11,
+          "avoidable_mate_in_one": true,
+          "proposal": "g8f8",
+          "best": {
+            "score": "-953",
+            "depth": 18,
+            "sample": "50...Kh8 51. Rxe8+"
+          },
+          "proposal_result": {
+            "score": "#-1",
+            "depth": 17,
+            "sample": "50...Kf8 51. Rf7#"
+          }
+        },
+        {
+          "original": "r5k1/p2q1p2/1p2pn2/2p3B1/4PQ2/P7/1Pn2PPP/3K1R2 w - - 4 22",
+          "study": "r5k1/p2q1p2/1pn1pn2/2p3B1/4PQ2/P7/1P3PPP/3K1R2 w - - 4 22",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "d1e1",
+          "best": {
+            "score": "-300",
+            "depth": 16,
+            "sample": "22. Kc2 Nd4+ 23. Kb1 Nh7 24. Rd1 Qa4"
+          },
+          "proposal_result": {
+            "score": "-429",
+            "depth": 15,
+            "sample": "22. Ke1 Nh7 23. Qg3 Kh8 24. e5 Rg8"
+          }
+        },
+        {
+          "original": "6r1/5k2/4p3/pp1n2BP/2p3P1/P7/1P6/1K3R2 b - - 2 35",
+          "study": "6r1/5k2/4p3/pp1n3P/2p3P1/P3B3/1P6/1K3R2 b - - 2 35",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "f7e7",
+          "best": {
+            "score": "-8",
+            "depth": 16,
+            "sample": "35...Ke8 36. Bd2 Rxg4 37. Rh1 Kf7 38. Bxa5"
+          },
+          "proposal_result": {
+            "score": "-196",
+            "depth": 16,
+            "sample": "35...Ke7 36. Bc5+"
+          }
+        },
+        {
+          "original": "4kR2/8/4p2P/pp1n2B1/2p3P1/P7/1P6/1K6 b - - 0 37",
+          "study": "4kR2/8/4p2P/pp1n4/2p3P1/P3B3/1P6/1K6 b - - 0 37",
+          "age": 15,
+          "avoidable_mate_in_one": false,
+          "proposal": "e8e7",
+          "best": {
+            "score": "-44",
+            "depth": 19,
+            "sample": "37...Kxf8"
+          },
+          "proposal_result": {
+            "score": "-886",
+            "depth": 19,
+            "sample": "37...Ke7 38. Bc5+ Kd7 39. h7 b4 40. h8=Q"
+          }
+        },
+        {
+          "original": "8/3R4/4pk2/5pP1/r7/4PKP1/5P2/8 b - - 0 43",
+          "study": "8/4R3/4pk2/5pP1/r7/4PKP1/5P2/8 b - - 0 43",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "f6e7",
+          "best": {
+            "score": "+502",
+            "depth": 19,
+            "sample": "43...Kxe7 44. Kg2 Re4 45. Kf3 Rc4 46. Ke2"
+          },
+          "proposal_result": {
+            "score": "+502",
+            "depth": 19,
+            "sample": "43...Kxe7 44. Kg2 Re4 45. Kf3 Rc4 46. Ke2"
+          }
+        },
+        {
+          "original": "3r3k/p4RpP/2p4q/3p1R2/8/6Q1/6B1/r5K1 w - - 2 32",
+          "study": "3r1q1k/p4RpP/2p5/3p1R2/8/6Q1/6B1/r5K1 w - - 2 32",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "g1h2",
+          "best": {
+            "score": "+683",
+            "depth": 18,
+            "sample": "32. Bf1 Qc5+ 33. Kg2 Ra2+ 34. Kh1 Rh2+"
+          },
+          "proposal_result": {
+            "score": "+156",
+            "depth": 17,
+            "sample": "32. Kh2 Qd6 33. Qxd6 Rxd6 34. Rh5 Rd8"
+          }
+        },
+        {
+          "original": "6k1/pp4p1/7p/5Pn1/5N2/1q2PBPK/1Pr4P/3Q4 w - - 7 35",
+          "study": "2r3k1/pp4p1/7p/5Pn1/5N2/1q2PBPK/1P5P/3Q4 w - - 7 35",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "h3g2",
+          "best": {
+            "score": "-181",
+            "depth": 18,
+            "sample": "35. Kg4 Qxd1 36. Bxd1 Kf8 37. Ng6+ Ke8"
+          },
+          "proposal_result": {
+            "score": "-277",
+            "depth": 17,
+            "sample": "35. Kg2 Qc2+ 36. Be2 Qe4+ 37. Kf2 Qxf5"
+          }
+        },
+        {
+          "original": "4r1k1/2p2pR1/8/3rP2Q/8/7P/1q1p1PP1/3R2K1 b - - 0 36",
+          "study": "4r1k1/2p2pR1/8/3rP3/Q7/7P/1q1p1PP1/3R2K1 b - - 0 36",
+          "age": 9,
+          "avoidable_mate_in_one": false,
+          "proposal": "g8h8",
+          "best": {
+            "score": "+451",
+            "depth": 21,
+            "sample": "36...Kxg7 37. Qg4+ Kf8 38. f4 Qb6+ 39. Kh2"
+          },
+          "proposal_result": {
+            "score": "#-5",
+            "depth": 21,
+            "sample": "36...Kh8 37. Rxf7 Rexe5 38. Qa8+ Qb8 39. Qxb8+"
+          }
+        },
+        {
+          "original": "2b2r2/3k2p1/p1p1p1B1/6Bp/1bN3nP/5P2/P4rP1/R4K1R w - - 1 27",
+          "study": "1bb2r2/3k2p1/p1p1p1B1/6Bp/2N3nP/5P2/P4rP1/R4K1R w - - 1 27",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "f1e1",
+          "best": {
+            "score": "+66",
+            "depth": 17,
+            "sample": "27. Kg1"
+          },
+          "proposal_result": {
+            "score": "+19",
+            "depth": 16,
+            "sample": "27. Ke1 Bg3 28. Rd1+ Kc7 29. Rh3 Rxg2+"
+          }
+        },
+        {
+          "original": "4r3/1bk3p1/p1pBp1r1/7p/7P/8/P5PK/1R1R4 b - - 7 35",
+          "study": "4r3/1bk3p1/p1pBp1r1/7p/7P/8/P5PK/2RR4 b - - 7 35",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "c7b6",
+          "best": {
+            "score": "+15",
+            "depth": 15,
+            "sample": "35...Kc8 36. Rc5 Rd8 37. Rd4 Rd7 38. a3"
+          },
+          "proposal_result": {
+            "score": "-646",
+            "depth": 15,
+            "sample": "35...Kb6 36. Rb1+ Ka7 37. Bc5+ Ka8 38. Rd7"
+          }
+        },
+        {
+          "original": "r7/2n3pp/3k1p2/1p2P3/1N3PP1/5K1P/8/1R6 b - - 0 39",
+          "study": "r7/2n3pp/3k1p2/1p2P3/5PP1/4NK1P/8/1R6 b - - 0 39",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "d6c6",
+          "best": {
+            "score": "+13",
+            "depth": 17,
+            "sample": "39...fxe5 40. Rd1+ Kc6 41. fxe5 b4 42. Rc1+"
+          },
+          "proposal_result": {
+            "score": "-14",
+            "depth": 16,
+            "sample": "39...Kc6 40. Rc1+ Kd7 41. Rd1+ Ke8 42. Nf5"
+          }
+        },
+        {
+          "original": "r7/2n3pp/3k4/1p2p3/1N3PP1/5K1P/8/3R4 b - - 1 40",
+          "study": "r7/2n3pp/1N1k4/1p2p3/5PP1/5K1P/8/3R4 b - - 1 40",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "d6c6",
+          "best": {
+            "score": "-396",
+            "depth": 18,
+            "sample": "40...Kc6 41. Nxa8 Nxa8 42. fxe5 Nc7 43. Ke4"
+          },
+          "proposal_result": {
+            "score": "-396",
+            "depth": 18,
+            "sample": "40...Kc6 41. Nxa8 Nxa8 42. fxe5 Nc7 43. Ke4"
+          }
+        },
+        {
+          "original": "5k2/7p/3Nn3/1p2P1P1/6r1/8/3K4/5R2 b - - 1 52",
+          "study": "5k2/7p/4n3/1p2P1P1/6rN/8/3K4/5R2 b - - 1 52",
+          "age": 1,
+          "avoidable_mate_in_one": false,
+          "proposal": "f8e8",
+          "best": {
+            "score": "+14",
+            "depth": 17,
+            "sample": "52...Ke8 53. Nf5 Kd7 54. Rh1 Nxg5 55. Kd3"
+          },
+          "proposal_result": {
+            "score": "+14",
+            "depth": 17,
+            "sample": "52...Ke8 53. Nf5 Kd7 54. Rh1 Nxg5 55. Kd3"
+          }
+        },
+        {
+          "original": "5k2/7p/3Nn3/1p2P1P1/5R2/8/3K4/8 b - - 0 53",
+          "study": "5k2/7p/4n3/1p2P1P1/5R1N/8/3K4/8 b - - 0 53",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "f8e8",
+          "best": {
+            "score": "+4",
+            "depth": 18,
+            "sample": "53...Nxf4 54. Nf3 Kf7 55. Nd4 b4 56. Nc6"
+          },
+          "proposal_result": {
+            "score": "-489",
+            "depth": 18,
+            "sample": "53...Ke8 54. Rg4 Kf7 55. Nf3 Kg6 56. Rh4"
+          }
+        },
+        {
+          "original": "8/k2R4/4K2p/p1r2P2/5P2/1pn2B2/6PP/8 b - - 0 44",
+          "study": "B7/k2R4/4K2p/p1r2P2/5P2/1pn5/6PP/8 b - - 0 44",
+          "age": 13,
+          "avoidable_mate_in_one": false,
+          "proposal": "a7a8",
+          "best": {
+            "score": "+429",
+            "depth": 17,
+            "sample": "44...Kxa8 45. Rd2 a4 46. g4 Rc6+ 47. Ke7"
+          },
+          "proposal_result": {
+            "score": "+429",
+            "depth": 17,
+            "sample": "44...Kxa8 45. Rd2 a4 46. g4 Rc6+ 47. Ke7"
+          }
+        },
+        {
+          "original": "5Q2/3R4/k3K1qp/p1r5/5P2/2n2B2/6PP/8 w - - 1 48",
+          "study": "2r2Q2/3R4/k3K1qp/p7/5P2/2n2B2/6PP/8 w - - 1 48",
+          "age": 33,
+          "avoidable_mate_in_one": false,
+          "proposal": "e6e5",
+          "best": {
+            "score": "+135",
+            "depth": 20,
+            "sample": "48. Qf6 Re8+ 49. Re7 Rxe7+ 50. Kxe7+ Qxf6+"
+          },
+          "proposal_result": {
+            "score": "-573",
+            "depth": 20,
+            "sample": "48. Ke5 Rxf8 49. Rd6+ Qxd6+ 50. Kxd6 Rxf4"
+          }
+        },
+        {
+          "original": "4q3/3R4/k3KQ1p/p1r5/5P2/2n2B2/6PP/8 w - - 3 49",
+          "study": "2r1q3/3R4/k3KQ1p/p7/5P2/2n2B2/6PP/8 w - - 3 49",
+          "age": 35,
+          "avoidable_mate_in_one": false,
+          "proposal": "e6f5",
+          "best": {
+            "score": "+298",
+            "depth": 16,
+            "sample": "49. Kf5+ Kb5 50. Rb7+ Kc4 51. Qa6+ Kd4"
+          },
+          "proposal_result": {
+            "score": "+298",
+            "depth": 16,
+            "sample": "49. Kf5+ Kb5 50. Rb7+ Kc4 51. Qa6+ Kd4"
+          }
+        },
+        {
+          "original": "4r3/5kp1/p7/3NK3/1Pp5/2Pb4/R3p3/4B3 w - - 4 60",
+          "study": "4r3/5kp1/p7/3NK3/1Pp5/2P5/R3p1b1/4B3 w - - 4 60",
+          "age": 23,
+          "avoidable_mate_in_one": false,
+          "proposal": "e5f5",
+          "best": {
+            "score": "+18",
+            "depth": 16,
+            "sample": "60. Kd6 Rd8+ 61. Kc7 Rxd5 62. Rxe2 Bh1"
+          },
+          "proposal_result": {
+            "score": "-52",
+            "depth": 15,
+            "sample": "60. Kf5 Bxd5 61. Rxa6 Be4+ 62. Kf4 Bd3"
+          }
+        },
+        {
+          "original": "7k/P1RB3p/4p1p1/8/4bP1P/8/8/r1K5 w - - 17 58",
+          "study": "b6k/P1RB3p/4p1p1/8/5P1P/8/8/r1K5 w - - 17 58",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "c1c2",
+          "best": {
+            "score": "+476",
+            "depth": 18,
+            "sample": "58. Kb2 Ra5 59. Rc8+ Kg7 60. Rxa8 Kh6"
+          },
+          "proposal_result": {
+            "score": "+386",
+            "depth": 18,
+            "sample": "58. Kc2 Bh1 59. Kb2 Ra6 60. Kc3 Ra1"
+          }
+        },
+        {
+          "original": "4Q2r/6k1/p4p2/Pb4p1/1Q6/4B3/6Pq/4R1K1 w - - 1 60",
+          "study": "4Q2r/6k1/p4p2/P5p1/1Q6/4B3/2b3Pq/4R1K1 w - - 1 60",
+          "age": 19,
+          "avoidable_mate_in_one": false,
+          "proposal": "g1f1",
+          "best": {
+            "score": "-6",
+            "depth": 20,
+            "sample": "60. Kf2 Rxe8"
+          },
+          "proposal_result": {
+            "score": "-14",
+            "depth": 19,
+            "sample": "60. Kf1 Rxe8 61. Bd2 Rxe1+ 62. Bxe1 Qe5"
+          }
+        },
+        {
+          "original": "4r3/6k1/p4p2/Pb3qp1/3Q4/4B3/5KP1/4R3 w - - 4 63",
+          "study": "4r3/6k1/p4p2/P4qp1/3Q4/4B3/4bKP1/4R3 w - - 4 63",
+          "age": 25,
+          "avoidable_mate_in_one": false,
+          "proposal": "f2e2",
+          "best": {
+            "score": "+105",
+            "depth": 17,
+            "sample": "63. Kxe2 Re5 64. Qc4 Rxa5 65. Rc1 Qd5"
+          },
+          "proposal_result": {
+            "score": "+105",
+            "depth": 17,
+            "sample": "63. Kxe2 Re5 64. Qc4 Rxa5 65. Rc1 Qd5"
+          }
+        },
+        {
+          "original": "1r5k/5p1p/2pn4/p3b3/4q3/P3Q2P/B4R2/6RK w - - 0 36",
+          "study": "1r5k/2b2p1p/2pn4/p7/4q3/P3Q2P/B4R2/6RK w - - 0 36",
+          "age": 17,
+          "avoidable_mate_in_one": false,
+          "proposal": "h1h2",
+          "best": {
+            "score": "+325",
+            "depth": 17,
+            "sample": "36. Qxe4 Nxe4 37. Rxf7 Ng3+ 38. Kg2 Rb2+"
+          },
+          "proposal_result": {
+            "score": "#-8",
+            "depth": 16,
+            "sample": "36. Kh2 Qxe3 37. Rgg2 Ne4+ 38. Kg1 Qc1+"
+          }
+        },
+        {
+          "original": "7k/7p/2p5/p3b3/8/P5nP/B4rK1/6R1 w - - 0 40",
+          "study": "7k/7p/2pn4/p3b3/8/P6P/B4rK1/6R1 w - - 0 40",
+          "age": 5,
+          "avoidable_mate_in_one": true,
+          "proposal": "g2h1",
+          "best": {
+            "score": "-79",
+            "depth": 22,
+            "sample": "40. Kxf2 Bd4+ 41. Kg2 Bxg1 42. Kxg1 Kg7"
+          },
+          "proposal_result": {
+            "score": "#-1",
+            "depth": 21,
+            "sample": "40. Kh1 Rh2#"
+          }
+        },
+        {
+          "original": "7k/7p/2p5/p7/3b4/P5nP/B4K2/6R1 w - - 1 41",
+          "study": "7k/7p/2p5/p7/3b4/P1n4P/B4K2/6R1 w - - 1 41",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "f2f1",
+          "best": {
+            "score": "-486",
+            "depth": 16,
+            "sample": "41. Kf3 Bxg1 42. Be6 Kg7 43. Bf5 Na4"
+          },
+          "proposal_result": {
+            "score": "-495",
+            "depth": 15,
+            "sample": "41. Kf1 Bxg1 42. Be6 Be3 43. Bd7 c5"
+          }
+        },
+        {
+          "original": "1r6/8/3k4/p1p2pP1/P4P1b/1PPR3P/6K1/8 b - - 0 36",
+          "study": "1r6/8/3k4/p1p2pP1/P6b/1PPR1P1P/6K1/8 b - - 0 36",
+          "age": 23,
+          "avoidable_mate_in_one": false,
+          "proposal": "d6e5",
+          "best": {
+            "score": "+360",
+            "depth": 18,
+            "sample": "36...Ke5 37. c4 Kf4 38. Rd5 Rxb3 39. Rxc5"
+          },
+          "proposal_result": {
+            "score": "+360",
+            "depth": 18,
+            "sample": "36...Ke5 37. c4 Kf4 38. Rd5 Rxb3 39. Rxc5"
+          }
+        },
+        {
+          "original": "r2b4/3R1kp1/p4n1p/1pB1pp1P/1P6/PN2P3/5PP1/2R3K1 b - - 0 29",
+          "study": "r2b4/B2R1kp1/p4n1p/1p2pp1P/1P6/PN2P3/5PP1/2R3K1 b - - 0 29",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "f7f8",
+          "best": {
+            "score": "+5",
+            "depth": 19,
+            "sample": "29...Nxd7 30. Bc5 Rc8 31. Rd1 Nf6 32. Bd6"
+          },
+          "proposal_result": {
+            "score": "-611",
+            "depth": 18,
+            "sample": "29...Kf8 30. Rb7 Nxh5 31. g4 Nf6 32. Nc5"
+          }
+        },
+        {
+          "original": "r7/3R1kp1/p6p/1pB1pp1P/1P4nb/PN2P3/5PP1/6K1 b - - 7 33",
+          "study": "r4B2/3R1kp1/p6p/1p2pp1P/1P4nb/PN2P3/5PP1/6K1 b - - 7 33",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "f7f8",
+          "best": {
+            "score": "+425",
+            "depth": 18,
+            "sample": "33...Kxf8 34. Nc5 Bxf2+ 35. Kf1 Bxe3 36. Ne6+"
+          },
+          "proposal_result": {
+            "score": "+425",
+            "depth": 18,
+            "sample": "33...Kxf8 34. Nc5 Bxf2+ 35. Kf1 Bxe3 36. Ne6+"
+          }
+        }
+      ]
+    },
+    "Candidates2024.pgn": {
+      "corpus": {
+        "sha256": "7d71727c7620b7960e6bd07a6269eca7824db3594c2a5785f1525f87562af868",
+        "mainline": {
+          "games": 55,
+          "plies": 5104,
+          "positions": 4662,
+          "checks": 268,
+          "positions_with_exact_pair": 32,
+          "positions_with_king_probe": 79
+        },
+        "king_moves": {
+          "proposals": 125,
+          "found_prior_move": 123,
+          "within16": 77,
+          "any_legal_flip": 80,
+          "same_check_material_one_piece": 64,
+          "one_extra_reply": 33,
+          "one_extra_reply_within16": 23,
+          "one_extra_reply_within8": 18,
+          "one_extra_reply_within4": 8,
+          "never_located": 2
+        },
+        "recaptures": {
+          "opportunities": 9,
+          "alternative_taker": 4,
+          "replayed": 4,
+          "capture_unavailable": 2
+        },
+        "examples": [
+          {
+            "game_no": 6,
+            "ply": 54,
+            "attempt": "d2e1",
+            "attacker": "g3",
+            "age_inclusive": 3,
+            "original": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. O-O d6 7. h3 Ne7 8. d4 c6 9. Bd3 Bb6 10. dxe5 dxe5 11. Nxe5 Bxh3 12. Nc4 Bg4 13. Qc2 Bc7 14. e5 Nd7 15. Bxh7+ Kh8 16. Bd3 b5 17. Ne3 Nxe5 18. Be2 f5 19. f4 Bb6 20. Kf2 Nd5 21. Rh1+ Kg8 22. fxe5 Qg5 23. Ke1 Bxe3 24. Bxg4 Qxg4 25. Bxe3 Nxe3 26. Qe2 Qg3+ 27. Kd2 Rad8+",
+            "study": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. O-O d6 7. h3 Ne7 8. d4 c6 9. Bd3 Bb6 10. dxe5 dxe5 11. Nxe5 Bxh3 12. Nc4 Bg4 13. Qc2 Bc7 14. e5 Nd7 15. Bxh7+ Kh8 16. Bd3 b5 17. Ne3 Nxe5 18. Be2 f5 19. f4 Bb6 20. Kf2 Nd5 21. Rh1+ Kg8 22. fxe5 Qg5 23. Ke1 Bxe3 24. Bxg4 Qxg4 25. Bxe3 Nxe3 26. Qe2 Qg5 27. Kd2 Rad8+",
+            "legal_before": [
+              "d2c1",
+              "e2d3"
+            ],
+            "legal_after": [
+              "d2c1",
+              "d2e1",
+              "e2d3"
+            ]
+          },
+          {
+            "game_no": 6,
+            "ply": 58,
+            "attempt": "c1d1",
+            "attacker": "d8",
+            "age_inclusive": 5,
+            "original": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. O-O d6 7. h3 Ne7 8. d4 c6 9. Bd3 Bb6 10. dxe5 dxe5 11. Nxe5 Bxh3 12. Nc4 Bg4 13. Qc2 Bc7 14. e5 Nd7 15. Bxh7+ Kh8 16. Bd3 b5 17. Ne3 Nxe5 18. Be2 f5 19. f4 Bb6 20. Kf2 Nd5 21. Rh1+ Kg8 22. fxe5 Qg5 23. Ke1 Bxe3 24. Bxg4 Qxg4 25. Bxe3 Nxe3 26. Qe2 Qg3+ 27. Kd2 Rad8+ 28. Kc1 Qg5 29. b3 Nf1+",
+            "study": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. O-O d6 7. h3 Ne7 8. d4 c6 9. Bd3 Bb6 10. dxe5 dxe5 11. Nxe5 Bxh3 12. Nc4 Bg4 13. Qc2 Bc7 14. e5 Nd7 15. Bxh7+ Kh8 16. Bd3 b5 17. Ne3 Nxe5 18. Be2 f5 19. f4 Bb6 20. Kf2 Nd5 21. Rh1+ Kg8 22. fxe5 Qg5 23. Ke1 Bxe3 24. Bxg4 Qxg4 25. Bxe3 Nxe3 26. Qe2 Qg3+ 27. Kd2 Rae8 28. Kc1 Qg5 29. b3 Nf1+",
+            "legal_before": [
+              "b1d2",
+              "c1b2",
+              "c1c2",
+              "e2d2",
+              "e2e3"
+            ],
+            "legal_after": [
+              "b1d2",
+              "c1b2",
+              "c1c2",
+              "c1d1",
+              "e2d2",
+              "e2e3"
+            ]
+          }
+        ]
+      },
+      "quality": {
+        "total": 33,
+        "mate_in_one": 1,
+        "avoidable_mate_in_one": 1,
+        "engine_first": 10,
+        "still_mated": 4,
+        "only_chosen_mated": 3,
+        "finite_pair": 28,
+        "within_50cp": 16,
+        "over_200cp_worse": 8
+      },
+      "inspected": [
+        {
+          "original": "3r1rk1/p5p1/2p5/1p2Pp2/8/2P1n1q1/PP1KQ1P1/RN5R w - - 4 28",
+          "study": "3r1rk1/p5p1/2p5/1p2Ppq1/8/2P1n3/PP1KQ1P1/RN5R w - - 4 28",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "d2e1",
+          "best": {
+            "score": "-541",
+            "depth": 20,
+            "sample": "28. Kc1 Rfe8 29. Nd2 Nc4 30. Rh5 Qf4"
+          },
+          "proposal_result": {
+            "score": "#-4",
+            "depth": 20,
+            "sample": "28. Ke1 Qg3+ 29. Qf2 Nxg2+ 30. Kf1 Rd1+"
+          }
+        },
+        {
+          "original": "3r1rk1/p5p1/2p5/1p2Ppq1/8/1PP5/P3Q1P1/RNK2n1R w - - 1 30",
+          "study": "4rrk1/p5p1/2p5/1p2Ppq1/8/1PP5/P3Q1P1/RNK2n1R w - - 1 30",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "c1d1",
+          "best": {
+            "score": "-509",
+            "depth": 17,
+            "sample": "30. Kc2 Ng3 31. Qd2 Qxd2+ 32. Nxd2 Nxh1"
+          },
+          "proposal_result": {
+            "score": "-604",
+            "depth": 17,
+            "sample": "30. Kd1 Ng3 31. Qe1 Nxh1 32. Nd2 f4"
+          }
+        },
+        {
+          "original": "6k1/1p1nnp1p/p2qp1p1/3p4/3P4/3BP2P/PP1QNPP1/2r3K1 w - - 0 20",
+          "study": "6k1/1p1nnp1p/pq2p1p1/3p4/3P4/3BP2P/PP1QNPP1/2r3K1 w - - 0 20",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "g1h2",
+          "best": {
+            "score": "+16",
+            "depth": 17,
+            "sample": "20. Nxc1 Nc6 21. Bf1 Qa5 22. Qc2 Nf6"
+          },
+          "proposal_result": {
+            "score": "-561",
+            "depth": 17,
+            "sample": "20. Kh2 Rc8 21. Kg1 Qd8 22. g4 Nc6"
+          }
+        },
+        {
+          "original": "1k4r1/1Np5/p2p3p/1q2r2P/1P6/2Q5/5pP1/3RR1K1 w - - 0 36",
+          "study": "1k4r1/1Np5/p2p3p/4r2P/1P6/2Q5/5pP1/2qRR1K1 w - - 0 36",
+          "age": 21,
+          "avoidable_mate_in_one": false,
+          "proposal": "g1f1",
+          "best": {
+            "score": "-832",
+            "depth": 20,
+            "sample": "36. Kxf2 Qxc3 37. Rxe5 Qxe5 38. Nxd6 cxd6"
+          },
+          "proposal_result": {
+            "score": "#-10",
+            "depth": 20,
+            "sample": "36. Kf1 fxe1=R+ 37. Rxe1 Rf8+ 38. Kg1 Rxe1+"
+          }
+        },
+        {
+          "original": "6k1/5q2/2Q3pp/1p6/8/P3n2P/1P3PK1/8 w - - 0 51",
+          "study": "6k1/8/2Q3pp/1p6/8/Pq2n2P/1P3PK1/8 w - - 0 51",
+          "age": 31,
+          "avoidable_mate_in_one": false,
+          "proposal": "g2f3",
+          "best": {
+            "score": "0",
+            "depth": 16,
+            "sample": "51. fxe3 Qxb2+ 52. Kf3 Qb1 53. Qd7 Qf1+"
+          },
+          "proposal_result": {
+            "score": "-350",
+            "depth": 15,
+            "sample": "51. Kf3 Nf5+ 52. Kg2 Kf7 53. Qc7+ Ne7"
+          }
+        },
+        {
+          "original": "6k1/5pp1/2p1q3/p1Pp1b2/P2Pnn2/6P1/1P1NQ1K1/R1B3N1 w - - 1 28",
+          "study": "4n1k1/5pp1/2p1q3/p1Pp1b2/P2P1n2/6P1/1P1NQ1K1/R1B3N1 w - - 1 28",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "g2f2",
+          "best": {
+            "score": "+457",
+            "depth": 18,
+            "sample": "28. gxf4 Qg6+ 29. Kf2 Nf6 30. Ra3 Bg4"
+          },
+          "proposal_result": {
+            "score": "-148",
+            "depth": 18,
+            "sample": "28. Kf2"
+          }
+        },
+        {
+          "original": "6k1/5pp1/2p3q1/p1Pp1b2/P2PnP2/8/1P1NQ1K1/R1B3N1 w - - 1 29",
+          "study": "4n1k1/5pp1/2p3q1/p1Pp1b2/P2P1P2/8/1P1NQ1K1/R1B3N1 w - - 1 29",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "g2f2",
+          "best": {
+            "score": "+437",
+            "depth": 17,
+            "sample": "29. Kf2 Nf6 30. Ra3 Bg4 31. Qd3 Bf5"
+          },
+          "proposal_result": {
+            "score": "+437",
+            "depth": 17,
+            "sample": "29. Kf2 Nf6 30. Ra3 Bg4 31. Qd3 Bf5"
+          }
+        },
+        {
+          "original": "6k1/5pp1/2p5/p1Pp4/P2P1P2/RNK2q2/1P6/2B5 w - - 9 38",
+          "study": "6k1/5pp1/p1p5/2Pp4/P2P1P2/RNK2q2/1P6/2B5 w - - 9 38",
+          "age": 51,
+          "avoidable_mate_in_one": false,
+          "proposal": "c3b4",
+          "best": {
+            "score": "+264",
+            "depth": 18,
+            "sample": "38. Kb4"
+          },
+          "proposal_result": {
+            "score": "+264",
+            "depth": 18,
+            "sample": "38. Kb4"
+          }
+        },
+        {
+          "original": "5k2/2pn1pp1/3p3p/1Pp1pN1n/2NPP3/3QP1KP/4R1P1/r5q1 w - - 6 33",
+          "study": "5k2/2pn1pp1/3p3p/1Pp1pN1n/2NPP3/3QP1KP/4R1P1/r6q w - - 6 33",
+          "age": 3,
+          "avoidable_mate_in_one": true,
+          "proposal": "g3f2",
+          "best": {
+            "score": "-505",
+            "depth": 17,
+            "sample": "33. Kh4 Ndf6 34. Nxh6 gxh6 35. Nxd6 cxd6"
+          },
+          "proposal_result": {
+            "score": "#-1",
+            "depth": 17,
+            "sample": "33. Kf2 Qf1#"
+          }
+        },
+        {
+          "original": "5k2/2p2ppn/3p4/1Pp1pPKn/2NP2P1/3QP1qP/4R3/8 w - - 3 39",
+          "study": "5k2/2p2ppn/3p4/1Pp1pPKn/2NP2P1/3QP2P/4R1q1/8 w - - 3 39",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "g5h4",
+          "best": {
+            "score": "#-2",
+            "depth": 245,
+            "sample": "39. Kh4 Qg3+ 40. Kxh5 Qxh3#"
+          },
+          "proposal_result": {
+            "score": "#-2",
+            "depth": 245,
+            "sample": "39. Kh4 Qg3+ 40. Kxh5 Qxh3#"
+          }
+        },
+        {
+          "original": "r3bnk1/4Npp1/p1p2q1p/1p5P/1Q1P4/P7/1PB2PP1/4R1K1 b - - 1 34",
+          "study": "r3bnk1/4Npp1/p1p2q1p/1p5P/1QBP4/P7/1P3PP1/4R1K1 b - - 1 34",
+          "age": 35,
+          "avoidable_mate_in_one": false,
+          "proposal": "g8h7",
+          "best": {
+            "score": "-482",
+            "depth": 18,
+            "sample": "34...Kh7 35. Bd3+ Kh8 36. Nd5 c5 37. Nxf6"
+          },
+          "proposal_result": {
+            "score": "-482",
+            "depth": 18,
+            "sample": "34...Kh7 35. Bd3+ Kh8 36. Nd5 c5 37. Nxf6"
+          }
+        },
+        {
+          "original": "3r1k2/5pp1/1b5p/p7/2R5/1PBK1P2/6PP/8 w - - 1 40",
+          "study": "3r1k2/4bpp1/7p/p7/2R5/1PBK1P2/6PP/8 w - - 1 40",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "d3e3",
+          "best": {
+            "score": "+55",
+            "depth": 15,
+            "sample": "40. Kc2 Bd6 41. Bxa5 Ra8 42. b4 Bxh2"
+          },
+          "proposal_result": {
+            "score": "+7",
+            "depth": 14,
+            "sample": "40. Ke3 Rb8 41. Kd3 Bd6 42. Kc2 Re8"
+          }
+        },
+        {
+          "original": "8/6R1/4k2p/3r2b1/8/3K1P2/5BP1/8 w - - 9 55",
+          "study": "8/6R1/4k2p/3r4/8/b2K1P2/5BP1/8 w - - 9 55",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "d3e3",
+          "best": {
+            "score": "+21",
+            "depth": 14,
+            "sample": "55. Ke2 Re5+ 56. Kf1 Rb5 57. Be3 h5"
+          },
+          "proposal_result": {
+            "score": "+4",
+            "depth": 13,
+            "sample": "55. Ke3 Rg5 56. Rxg5 hxg5 57. Ke4 Kf6"
+          }
+        },
+        {
+          "original": "8/6R1/4k2p/6b1/8/5P2/3rKBP1/8 w - - 11 56",
+          "study": "8/6R1/4k2p/8/8/4bP2/3rKBP1/8 w - - 11 56",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2e3",
+          "best": {
+            "score": "+468",
+            "depth": 20,
+            "sample": "56. Kxe3 Ra2 57. Rg6+ Kf5 58. Rxh6 Ra3+"
+          },
+          "proposal_result": {
+            "score": "+468",
+            "depth": 20,
+            "sample": "56. Kxe3 Ra2 57. Rg6+ Kf5 58. Rxh6 Ra3+"
+          }
+        },
+        {
+          "original": "8/6R1/4k2p/6b1/8/5PP1/5B2/r3K3 w - - 1 58",
+          "study": "8/6R1/4k2p/8/8/b4PP1/5B2/r3K3 w - - 1 58",
+          "age": 9,
+          "avoidable_mate_in_one": false,
+          "proposal": "e1d2",
+          "best": {
+            "score": "+33",
+            "depth": 20,
+            "sample": "58. Ke2 Bf8 59. Rc7 Ra2+ 60. Kf1 Ra1+"
+          },
+          "proposal_result": {
+            "score": "+4",
+            "depth": 20,
+            "sample": "58. Kd2 Ra2+"
+          }
+        },
+        {
+          "original": "8/6R1/4k2p/6b1/8/5PP1/r3KB2/8 w - - 3 59",
+          "study": "8/6R1/4k2p/8/8/4bPP1/r3KB2/8 w - - 3 59",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2e3",
+          "best": {
+            "score": "+475",
+            "depth": 19,
+            "sample": "59. Kxe3 Ke5 60. f4+ Kd5 61. Rd7+ Ke6"
+          },
+          "proposal_result": {
+            "score": "+475",
+            "depth": 19,
+            "sample": "59. Kxe3 Ke5 60. f4+ Kd5 61. Rd7+ Ke6"
+          }
+        },
+        {
+          "original": "7r/1p6/p1bPR1k1/5p2/5P1p/8/PP4P1/3K1B2 b - - 2 35",
+          "study": "7r/1p6/p1bPR1k1/5p2/7p/5P2/PP4P1/3K1B2 b - - 2 35",
+          "age": 37,
+          "avoidable_mate_in_one": false,
+          "proposal": "g6g5",
+          "best": {
+            "score": "-59",
+            "depth": 15,
+            "sample": "35...Kg5 36. Kd2 Bd5 37. Re5 Bxa2 38. Bd3"
+          },
+          "proposal_result": {
+            "score": "-59",
+            "depth": 15,
+            "sample": "35...Kg5 36. Kd2 Bd5 37. Re5 Bxa2 38. Bd3"
+          }
+        },
+        {
+          "original": "3r4/4k2p/1r4p1/2pb4/p3KRN1/P1P5/4P2P/2R5 w - - 2 33",
+          "study": "3r4/4k2p/1r6/2pb2p1/p3KRN1/P1P5/4P2P/2R5 w - - 2 33",
+          "age": 17,
+          "avoidable_mate_in_one": false,
+          "proposal": "e4f5",
+          "best": {
+            "score": "-664",
+            "depth": 17,
+            "sample": "33. Ke3 Re6+ 34. Kf2 gxf4 35. c4 Bc6"
+          },
+          "proposal_result": {
+            "score": "-668",
+            "depth": 17,
+            "sample": "33. Kf5 gxf4 34. Kxf4 Re6 35. Kg3 h5"
+          }
+        },
+        {
+          "original": "b2r4/4k3/4r1pN/2p4p/p1P2R2/P3K3/4P2P/2R5 w - - 3 36",
+          "study": "3r2b1/4k3/4r1pN/2p4p/p1P2R2/P3K3/4P2P/2R5 w - - 3 36",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "e3f3",
+          "best": {
+            "score": "-15",
+            "depth": 18,
+            "sample": "36. Kf3 g5 37. Nxg8+ Rxg8 38. Rf5 Rf6"
+          },
+          "proposal_result": {
+            "score": "-15",
+            "depth": 18,
+            "sample": "36. Kf3 g5 37. Nxg8+ Rxg8 38. Rf5 Rf6"
+          }
+        },
+        {
+          "original": "1r6/4b3/6p1/2pn1kP1/K1N1P2P/2P1B3/8/2R5 b - - 0 56",
+          "study": "1r6/4b3/6p1/2pn1kP1/K1N1PB1P/2P5/8/2R5 b - - 0 56",
+          "age": 17,
+          "avoidable_mate_in_one": false,
+          "proposal": "f5f4",
+          "best": {
+            "score": "-390",
+            "depth": 17,
+            "sample": "56...Kxf4 57. exd5 Rd8 58. Rd1 Bf8 59. d6"
+          },
+          "proposal_result": {
+            "score": "-390",
+            "depth": 17,
+            "sample": "56...Kxf4 57. exd5 Rd8 58. Rd1 Bf8 59. d6"
+          }
+        },
+        {
+          "original": "8/4b3/6p1/2p3P1/1r5P/K1nk2B1/1N6/2R5 b - - 3 60",
+          "study": "8/4b3/6p1/2p3P1/1r5P/K1nk2B1/RN6/8 b - - 3 60",
+          "age": 17,
+          "avoidable_mate_in_one": false,
+          "proposal": "d3c2",
+          "best": {
+            "score": "+627",
+            "depth": 17,
+            "sample": "60...Kd4 61. Ra1 c4 62. Bf2+ Kd5 63. Rd1+"
+          },
+          "proposal_result": {
+            "score": "+483",
+            "depth": 17,
+            "sample": "60...Kc2 61. Nc4+ Nxa2 62. Ne3+ Kb1 63. Nd5"
+          }
+        },
+        {
+          "original": "8/4b3/6p1/6P1/1rp4P/K1n3B1/1N1k1R2/8 b - - 1 62",
+          "study": "8/4b3/6p1/4N1P1/1rp4P/K1n3B1/3k1R2/8 b - - 1 62",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "d2d1",
+          "best": {
+            "score": "+302",
+            "depth": 16,
+            "sample": "62...Ke3 63. Nxc4+ Rxc4+ 64. Kb3 Rc6 65. h5"
+          },
+          "proposal_result": {
+            "score": "+232",
+            "depth": 16,
+            "sample": "62...Kd1 63. Rf1+ Kd2 64. Be1+ Ke2 65. Bxc3"
+          }
+        },
+        {
+          "original": "8/4b3/6p1/6P1/1rp4P/K1n3B1/1N1k1R2/8 b - - 1 62",
+          "study": "8/4b3/6p1/6P1/1rp4P/K1n1N1B1/3k1R2/8 b - - 1 62",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "d2d3",
+          "best": {
+            "score": "#+4",
+            "depth": 24,
+            "sample": "62...Kxe3 63. Bf4+ Kxf2 64. Be3+ Kf3 65. Bd2"
+          },
+          "proposal_result": {
+            "score": "#+6",
+            "depth": 24,
+            "sample": "62...Kd3 63. Rd2+ Kxe3 64. Bf4+ Kxf4 65. Rf2+"
+          }
+        },
+        {
+          "original": "8/1r2bR2/6p1/4B1P1/K1N4P/8/2pkn3/8 b - - 1 66",
+          "study": "1B6/1r2bR2/6p1/6P1/K1N4P/8/2pkn3/8 b - - 1 66",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "d2c3",
+          "best": {
+            "score": "+676",
+            "depth": 18,
+            "sample": "66...Kd3 67. Ka5 Kxc4 68. Ka6 Rxb8 69. Rxe7"
+          },
+          "proposal_result": {
+            "score": "+645",
+            "depth": 18,
+            "sample": "66...Kc3 67. Nd6 Rb4+ 68. Ka5 c1=Q 69. Rf3+"
+          }
+        },
+        {
+          "original": "8/2p1r1p1/3n1p2/1k1p4/P2P2RP/2P5/3N1P2/3K4 b - - 0 39",
+          "study": "8/2p1r1p1/3n1p2/1k1p4/P2P2RP/2P5/5P2/N2K4 b - - 0 39",
+          "age": 23,
+          "avoidable_mate_in_one": false,
+          "proposal": "b5c4",
+          "best": {
+            "score": "+39",
+            "depth": 14,
+            "sample": "39...Kxa4 40. Rg2 c6 41. h5 Rb7 42. Nc2"
+          },
+          "proposal_result": {
+            "score": "+21",
+            "depth": 14,
+            "sample": "39...Kc4 40. Nc2 Kxc3 41. Rg3+ Kc4 42. Re3"
+          }
+        },
+        {
+          "original": "R4k2/8/8/p3rNp1/6P1/5P2/r3pK2/4B3 b - - 6 47",
+          "study": "R4k2/8/8/p3r1pN/6P1/5P2/r3pK2/4B3 b - - 6 47",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "f8e7",
+          "best": {
+            "score": "-178",
+            "depth": 16,
+            "sample": "47...Ke7 48. Ng3"
+          },
+          "proposal_result": {
+            "score": "-178",
+            "depth": 16,
+            "sample": "47...Ke7 48. Ng3"
+          }
+        },
+        {
+          "original": "8/5pk1/2p1p2p/p1PnP3/Bb6/4B1P1/2r1KP2/8 w - - 0 44",
+          "study": "8/b4pk1/2p1p2p/p1PnP3/B7/4B1P1/2r1KP2/8 w - - 0 44",
+          "age": 11,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2e1",
+          "best": {
+            "score": "-192",
+            "depth": 18,
+            "sample": "44. Bxc2 a4"
+          },
+          "proposal_result": {
+            "score": "-737",
+            "depth": 17,
+            "sample": "44. Ke1 Nxe3 45. Bxc2 Nxc2+ 46. Kd2 Na3"
+          }
+        },
+        {
+          "original": "8/8/k7/p3p3/3P1KP1/1r2N2p/R6P/B1r1b3 w - - 0 74",
+          "study": "5b2/8/k7/p3p3/3P1KP1/1r2N2p/R6P/B1r5 w - - 0 74",
+          "age": 19,
+          "avoidable_mate_in_one": false,
+          "proposal": "f4g3",
+          "best": {
+            "score": "-285",
+            "depth": 18,
+            "sample": "74. dxe5 Bh6+ 75. g5 Bxg5+ 76. Kxg5 Rxe3"
+          },
+          "proposal_result": {
+            "score": "-562",
+            "depth": 17,
+            "sample": "74. Kg3 Rxe3+ 75. Kh4 Be7+ 76. Kh5 Ra3"
+          }
+        },
+        {
+          "original": "8/2R1k2p/4p3/pB3pp1/P2r4/b5P1/4KP1P/8 b - - 1 39",
+          "study": "8/2R1k2p/B3p3/p4pp1/P2r4/b5P1/4KP1P/8 b - - 1 39",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "e7e8",
+          "best": {
+            "score": "+58",
+            "depth": 15,
+            "sample": "39...Kf6 40. Bb5 h5 41. Rc4 Rd5 42. h4"
+          },
+          "proposal_result": {
+            "score": "+5",
+            "depth": 14,
+            "sample": "39...Ke8 40. Rxh7 Kf8 41. Bb5 Be7 42. Rh8+"
+          }
+        },
+        {
+          "original": "R7/8/5k2/6bB/P3p3/8/3rK3/8 w - - 5 54",
+          "study": "R7/8/5k2/7B/P3p3/8/3rK3/4b3 w - - 5 54",
+          "age": 3,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2e3",
+          "best": {
+            "score": "+340",
+            "depth": 19,
+            "sample": "54. Kxe1 Ra2 55. a5 Ke5 56. a6 Kd4"
+          },
+          "proposal_result": {
+            "score": "+4",
+            "depth": 19,
+            "sample": "54. Ke3 Ke5"
+          }
+        },
+        {
+          "original": "R7/8/5k2/P5bB/4p3/8/r3K3/8 w - - 7 59",
+          "study": "R7/8/5k2/P6B/4p3/8/r3K3/4b3 w - - 7 59",
+          "age": 13,
+          "avoidable_mate_in_one": false,
+          "proposal": "e2e3",
+          "best": {
+            "score": "+360",
+            "depth": 19,
+            "sample": "59. Kxe1"
+          },
+          "proposal_result": {
+            "score": "0",
+            "depth": 19,
+            "sample": "59. Ke3 Ke5 60. Re8+ Kf5 61. Rf8+ Ke5"
+          }
+        },
+        {
+          "original": "8/k7/1p3P2/8/p7/Pq6/KP1n3p/2R4Q w - - 7 58",
+          "study": "8/k7/1p3P2/2n5/p7/Pq6/KP5p/2R4Q w - - 7 58",
+          "age": 5,
+          "avoidable_mate_in_one": false,
+          "proposal": "a2b1",
+          "best": {
+            "score": "+281",
+            "depth": 17,
+            "sample": "58. Ka1 Qf7 59. Rd1 Qxf6 60. Qxh2 Qg6"
+          },
+          "proposal_result": {
+            "score": "+273",
+            "depth": 17,
+            "sample": "58. Kb1"
+          }
+        },
+        {
+          "original": "8/k1R5/1p2qP2/8/p7/P7/1P1n3p/K6Q b - - 10 59",
+          "study": "8/k1R5/1p2qP2/5Q2/p7/P7/1P1n3p/K7 b - - 10 59",
+          "age": 7,
+          "avoidable_mate_in_one": false,
+          "proposal": "a7a8",
+          "best": {
+            "score": "+548",
+            "depth": 20,
+            "sample": "59...Kb8 60. Qf4 Nb3+ 61. Kb1 Qf5+ 62. Qxf5"
+          },
+          "proposal_result": {
+            "score": "0",
+            "depth": 20,
+            "sample": "59...Ka8 60. Qh7 Nb3+ 61. Ka2 Nc5+ 62. Kb1"
+          }
+        }
+      ]
+    }
+  },
+  "all": {
+    "total": 99,
+    "mate_in_one": 4,
+    "avoidable_mate_in_one": 4,
+    "engine_first": 26,
+    "finite_pair": 88,
+    "within_50cp": 46,
+    "over_200cp_worse": 24,
+    "still_mated": 10,
+    "only_chosen_mated": 9
+  }
+}

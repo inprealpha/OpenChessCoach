@@ -1,0 +1,198 @@
+{
+  "n": 120,
+  "limits": {
+    "nodes": [
+      3500,
+      18000
+    ],
+    "max_candidates": 3,
+    "floor": -120,
+    "gap": 75,
+    "previous_gap": 200
+  },
+  "source": {
+    "H1": 115,
+    "started": 54,
+    "pool": 1672,
+    "can_retain": 13,
+    "original_unbalanced": 62,
+    "H6": 5,
+    "no_exact_sibling": 3,
+    "original_unstable": 1
+  },
+  "policies": {
+    "shuffle": {
+      "calls": 130,
+      "accepted": 22,
+      "preserves_reply": 1,
+      "preserves_actor": 4,
+      "balanced": 9
+    },
+    "near": {
+      "calls": 141,
+      "accepted": 16,
+      "preserves_reply": 3,
+      "preserves_actor": 15,
+      "balanced": 9
+    },
+    "shallow": {
+      "calls": 116,
+      "accepted": 30,
+      "preserves_reply": 4,
+      "preserves_actor": 8,
+      "balanced": 14
+    },
+    "double": {
+      "calls": 118,
+      "accepted": 30,
+      "preserves_reply": 5,
+      "preserves_actor": 8,
+      "balanced": 14
+    },
+    "proposal": {
+      "calls": 140,
+      "accepted": 16,
+      "preserves_reply": 3,
+      "preserves_actor": 15,
+      "balanced": 9
+    },
+    "hybrid": {
+      "calls": 117,
+      "accepted": 29,
+      "preserves_reply": 5,
+      "preserves_actor": 8,
+      "balanced": 14
+    }
+  },
+  "discarded": {
+    "shuffle": {
+      "unlikely_previous_move": 88,
+      "candidate_unconvincing": 17,
+      "sibling_unbalanced": 3
+    },
+    "near": {
+      "unlikely_previous_move": 104,
+      "candidate_unconvincing": 21
+    },
+    "shallow": {
+      "candidate_unconvincing": 38,
+      "unlikely_previous_move": 43,
+      "sibling_unbalanced": 5
+    },
+    "double": {
+      "candidate_unconvincing": 40,
+      "unlikely_previous_move": 43,
+      "sibling_unbalanced": 5
+    },
+    "proposal": {
+      "unlikely_previous_move": 104,
+      "candidate_unconvincing": 20
+    },
+    "hybrid": {
+      "candidate_unconvincing": 39,
+      "unlikely_previous_move": 44,
+      "sibling_unbalanced": 5
+    }
+  },
+  "paired": {
+    "proposal_vs_shuffle": {
+      "usable_neither": 28,
+      "retains_neither": 51,
+      "usable_challenger": 4,
+      "usable_both": 12,
+      "retains_both": 1,
+      "usable_baseline": 10,
+      "retains_challenger": 2
+    },
+    "proposal_vs_near": {
+      "usable_neither": 38,
+      "retains_neither": 51,
+      "usable_both": 16,
+      "retains_both": 3
+    },
+    "proposal_vs_shallow": {
+      "usable_baseline": 16,
+      "retains_neither": 49,
+      "usable_challenger": 2,
+      "usable_neither": 22,
+      "usable_both": 14,
+      "retains_both": 2,
+      "retains_baseline": 2,
+      "retains_challenger": 1
+    },
+    "proposal_vs_double": {
+      "usable_baseline": 16,
+      "retains_neither": 49,
+      "usable_challenger": 2,
+      "usable_neither": 22,
+      "usable_both": 14,
+      "retains_both": 3,
+      "retains_baseline": 2
+    },
+    "proposal_vs_hybrid": {
+      "usable_baseline": 15,
+      "retains_neither": 49,
+      "usable_challenger": 2,
+      "usable_neither": 23,
+      "usable_both": 14,
+      "retains_both": 3,
+      "retains_baseline": 2
+    },
+    "hybrid_vs_shuffle": {
+      "usable_challenger": 10,
+      "retains_neither": 49,
+      "usable_neither": 22,
+      "usable_both": 19,
+      "retains_both": 1,
+      "retains_challenger": 4,
+      "usable_baseline": 3
+    },
+    "hybrid_vs_near": {
+      "usable_challenger": 15,
+      "retains_neither": 49,
+      "usable_baseline": 2,
+      "usable_neither": 23,
+      "usable_both": 14,
+      "retains_both": 3,
+      "retains_challenger": 2
+    },
+    "hybrid_vs_shallow": {
+      "usable_both": 29,
+      "retains_neither": 49,
+      "usable_neither": 24,
+      "retains_both": 4,
+      "retains_challenger": 1,
+      "usable_baseline": 1
+    },
+    "hybrid_vs_double": {
+      "usable_both": 29,
+      "retains_neither": 49,
+      "usable_neither": 24,
+      "retains_both": 5,
+      "usable_baseline": 1
+    },
+    "hybrid_vs_proposal": {
+      "usable_challenger": 15,
+      "retains_neither": 49,
+      "usable_baseline": 2,
+      "usable_neither": 23,
+      "usable_both": 14,
+      "retains_both": 3,
+      "retains_challenger": 2
+    }
+  },
+  "engine": "Stockfish 17.1",
+  "unique_reads": 868,
+  "nodes": 6202034,
+  "seconds_engine": 31.251,
+  "ordering": {
+    "shallow_seconds": 1.1456824780179886,
+    "shallow_nodes": 189102,
+    "hybrid_extra_seconds": 0.2980265210062498,
+    "hybrid_extra_nodes": 45530,
+    "double_separate_seconds": 0.35217738899518736,
+    "double_separate_nodes": 91041
+  },
+  "seconds_wall": 34.176,
+  "screened_sources_mean_s": 0.59
+}

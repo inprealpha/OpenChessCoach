@@ -1,0 +1,80 @@
+{
+  "jan": {
+    "last_different": {
+      "n": 25,
+      "repeat": 17,
+      "viable": 7,
+      "repeated_and_counter": 5
+    },
+    "never_played": {
+      "n": 19,
+      "repeat": 11,
+      "viable": 7,
+      "repeated_and_counter": 3
+    },
+    "last_played": {
+      "n": 15,
+      "repeat": 9,
+      "viable": 4,
+      "repeated_and_counter": 5
+    },
+    "ever_played": {
+      "n": 21,
+      "repeat": 15,
+      "viable": 4,
+      "repeated_and_counter": 7
+    }
+  },
+  "mar": {
+    "last_different": {
+      "n": 26,
+      "repeat": 17,
+      "viable": 7,
+      "repeated_and_counter": 9
+    },
+    "never_played": {
+      "n": 18,
+      "repeat": 10,
+      "viable": 6,
+      "repeated_and_counter": 4
+    },
+    "last_played": {
+      "n": 30,
+      "repeat": 12,
+      "viable": 11,
+      "repeated_and_counter": 5
+    },
+    "ever_played": {
+      "n": 38,
+      "repeat": 19,
+      "viable": 12,
+      "repeated_and_counter": 10
+    }
+  },
+  "may": {
+    "last_played": {
+      "n": 28,
+      "repeat": 19,
+      "viable": 4,
+      "repeated_and_counter": 13
+    },
+    "ever_played": {
+      "n": 39,
+      "repeat": 29,
+      "viable": 5,
+      "repeated_and_counter": 17
+    },
+    "last_different": {
+      "n": 28,
+      "repeat": 18,
+      "viable": 9,
+      "repeated_and_counter": 7
+    },
+    "never_played": {
+      "n": 17,
+      "repeat": 8,
+      "viable": 8,
+      "repeated_and_counter": 3
+    }
+  }
+}

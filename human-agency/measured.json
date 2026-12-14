@@ -1,0 +1,109 @@
+{
+  "chess_version": "2.0.0",
+  "python": "3.12.14",
+  "fen": "1b2r1k1/q4ppp/8/2Q5/8/2N4P/5PP1/R5K1 w - - 1 2",
+  "proof": {
+    "n": 250,
+    "median_ms": 0.855,
+    "p95_ms": 2.93,
+    "results": [
+      [
+        "Rxa7 Re1#. Kh2 is illegal. The bishop on b8 attacks h2.",
+        "2. Rxa7 Re1# is mate. Try Qxa7 first. If they recapture, 2. Qxa7 Bxa7 3. Rxa7 Re1+ 4. Kh2. Bxa7 draws the bishop on b8 away from guarding h2."
+      ]
+    ]
+  },
+  "engine": "Stockfish 18 Lite WASM",
+  "boot_ms": 1791.616,
+  "threads": 1,
+  "hash_mb": 16,
+  "requested_nodes": 10000,
+  "root": {
+    "n": 20,
+    "median_ms": 58.402,
+    "p95_ms": 109.623,
+    "results": [
+      {
+        "move": "Qxa7",
+        "pv": "2. Qxa7 Bxa7 3. Rxa7 Rb8 4. Ra1",
+        "depth": 13,
+        "white_score": "+397",
+        "actual_nodes": 10002,
+        "bound": "none"
+      }
+    ]
+  },
+  "after_rook": {
+    "n": 20,
+    "median_ms": 58.516,
+    "p95_ms": 137.68,
+    "results": [
+      {
+        "move": "Re1#",
+        "pv": "2... Re1#",
+        "depth": 245,
+        "white_score": "#-1",
+        "actual_nodes": 5883,
+        "bound": "none"
+      }
+    ]
+  },
+  "after_queen": {
+    "n": 20,
+    "median_ms": 62.11,
+    "p95_ms": 100.817,
+    "results": [
+      {
+        "move": "Bxa7",
+        "pv": "2... Bxa7 3. Rxa7 Rd8 4. Ra1 h6",
+        "depth": 12,
+        "white_score": "+397",
+        "actual_nodes": 10010,
+        "bound": "none"
+      }
+    ]
+  },
+  "deeper_node_target": 100000,
+  "deeper": {
+    "root": {
+      "move": "Qxa7",
+      "pv": "2. Qxa7 Bxa7 3. Rxa7 Rd8 4. Ra5",
+      "depth": 15,
+      "white_score": "+405",
+      "actual_nodes": 100114,
+      "bound": "none"
+    },
+    "Rxa7 Bxa7 Qxa7": {
+      "move": "g5",
+      "pv": "3... g5 4. Qd7 Re1+ 5. Kh2 h6",
+      "depth": 16,
+      "white_score": "+657",
+      "actual_nodes": 100049,
+      "bound": "none"
+    },
+    "Qxa7 Bxa7 Rxa7": {
+      "move": "h5",
+      "pv": "3... h5 4. Ra1 g6 5. Nd5 Kg7",
+      "depth": 17,
+      "white_score": "+403",
+      "actual_nodes": 100082,
+      "bound": "none"
+    },
+    "Qxa7 Bxa7 Rxa7 Re1": {
+      "move": "Kh2",
+      "pv": "4. Kh2 h5 5. h4 g6 6. Rd7",
+      "depth": 17,
+      "white_score": "+405",
+      "actual_nodes": 100031,
+      "bound": "none"
+    },
+    "Qxa7 Re1 Rxe1": {
+      "move": "h5",
+      "pv": "3... h5 4. Qxb8+ Kh7 5. Kh2 h4",
+      "depth": 17,
+      "white_score": "#+10",
+      "actual_nodes": 99950,
+      "bound": "none"
+    }
+  }
+}

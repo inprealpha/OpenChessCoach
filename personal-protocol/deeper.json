@@ -1,0 +1,648 @@
+[
+  {
+    "depth": 14,
+    "game": 8,
+    "brief": {
+      "job": "why",
+      "level": "casual",
+      "playerSide": "white",
+      "sideToMove": "white",
+      "fen": "r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11",
+      "recentMoves": "3. Nf3 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O O-O 9. Nxe4 d5 10. a3 dxe4",
+      "candidates": [
+        {
+          "san": "axb4",
+          "uci": "a3b4",
+          "evaluation": "-0.26",
+          "grade": "Best",
+          "line": "exf3 Qxf3 Qxd4 Qb3",
+          "does": "takes Black's bishop on b4; leaves White's knight on f3 where Black's pawn on e4 can take it"
+        },
+        {
+          "san": "Ne5",
+          "uci": "f3e5",
+          "evaluation": "-0.68",
+          "grade": "Good",
+          "line": "Bd6 Nxc6 bxc6 Qh5"
+        },
+        {
+          "san": "Ng5",
+          "uci": "f3g5",
+          "evaluation": "-0.83",
+          "grade": "Inaccuracy",
+          "line": "Be7 Nxe4 Qxd4 Qe2",
+          "does": "now White's knight on g5 attacks Black's pawn on e4, which nothing defends"
+        },
+        {
+          "san": "Be3",
+          "uci": "c1e3",
+          "evaluation": "-1.02",
+          "grade": "Inaccuracy",
+          "line": "exf3 axb4 fxg2 Re1",
+          "does": "brings the bishop out from its starting square; leaves White's knight on f3 where Black's pawn on e4 can take it"
+        },
+        {
+          "san": "Bg5",
+          "uci": "c1g5",
+          "evaluation": "-1.07",
+          "grade": "Inaccuracy",
+          "line": "Be7 Bxe7 Qxe7 d5",
+          "does": "brings the bishop out from its starting square; leaves White's knight on f3 where Black's pawn on e4 can take it"
+        }
+      ],
+      "maxWords": 150,
+      "allowNote": false,
+      "hideMoves": false,
+      "move": {
+        "san": "Bxf7+",
+        "uci": "c4f7",
+        "grade": "Blunder",
+        "evaluationAfter": "-2.16",
+        "does": "takes Black's pawn on f7; gives check; puts the bishop on f7, where Black's rook on f8 can take it and nothing defends it"
+      },
+      "replies": [
+        {
+          "san": "Rxf7",
+          "uci": "f8f7",
+          "evaluation": "+2.16",
+          "grade": "Best",
+          "line": "Ng5 Bd6 Nxf7 Kxf7",
+          "does": "answers the check as it takes White's bishop on f7"
+        },
+        {
+          "san": "Kxf7",
+          "uci": "g8f7",
+          "evaluation": "+0.15",
+          "grade": "Blunder",
+          "line": "Ng5+ Kg6 axb4 Qxd4",
+          "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; leaves Black's bishop on b4 where White's pawn on a3 can take it"
+        },
+        {
+          "san": "Kh8",
+          "uci": "g8h8",
+          "evaluation": "-0.24",
+          "grade": "Blunder",
+          "line": "Ng5 Be7 Qh5 Bxg5",
+          "does": "moves the king out of the check from White's bishop on f7"
+        }
+      ],
+      "winningChances": {
+        "side": "white",
+        "before": "48%",
+        "after": "31%"
+      },
+      "question": "I was sure the king had to take. Is the move still bad?"
+    },
+    "answer": {
+      "after": "Bxf7+",
+      "fen": "r1bq1rk1/ppp2Bpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 b - - 0 11",
+      "sideToMove": "black",
+      "legal": {
+        "total": 3,
+        "king": 2,
+        "takeLast": 2,
+        "kingTakeLast": 1
+      },
+      "candidates": [
+        {
+          "san": "Rxf7",
+          "uci": "f8f7",
+          "evaluation": "+2.16",
+          "grade": "Best",
+          "line": "Ng5 Bd6 Nxf7 Kxf7",
+          "does": "answers the check as it takes White's bishop on f7"
+        },
+        {
+          "san": "Kxf7",
+          "uci": "g8f7",
+          "evaluation": "+0.15",
+          "grade": "Blunder",
+          "line": "Ng5+ Kg6 axb4 Qxd4",
+          "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; leaves Black's bishop on b4 where White's pawn on a3 can take it"
+        },
+        {
+          "san": "Kh8",
+          "uci": "g8h8",
+          "evaluation": "-0.24",
+          "grade": "Blunder",
+          "line": "Ng5 Be7 Qh5 Bxg5",
+          "does": "moves the king out of the check from White's bishop on f7"
+        }
+      ],
+      "questionsLeft": 2,
+      "lastMove": {
+        "san": "Bxf7+",
+        "does": "takes Black's pawn on f7; gives check; puts the bishop on f7, where Black's rook on f8 can take it and nothing defends it"
+      }
+    },
+    "afterReply": {
+      "after": "Bxf7+ Rxf7",
+      "fen": "r1bq2k1/ppp2rpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 12",
+      "sideToMove": "white",
+      "legal": {
+        "total": 29,
+        "king": 1,
+        "takeLast": 0,
+        "kingTakeLast": 0
+      },
+      "candidates": [
+        {
+          "san": "Ng5",
+          "uci": "f3g5",
+          "evaluation": "-2.01",
+          "grade": "Best",
+          "line": "Bf8 Nxf7 Kxf7 Qb3+",
+          "does": "attacks two pieces at once: Black's pawn on e4 and Black's rook on f7"
+        },
+        {
+          "san": "Bg5",
+          "uci": "c1g5",
+          "evaluation": "-3.66",
+          "grade": "Mistake",
+          "line": "Qd5 Ne5 Bd6 Nxf7",
+          "does": "brings the bishop out from its starting square"
+        },
+        {
+          "san": "Ne5",
+          "uci": "f3e5",
+          "evaluation": "-4.14",
+          "grade": "Mistake",
+          "line": "Nxe5 axb4 Nd3 Ra3"
+        }
+      ],
+      "questionsLeft": 1,
+      "lastMove": {
+        "san": "Rxf7",
+        "does": "answers the check as it takes White's bishop on f7"
+      }
+    }
+  },
+  {
+    "depth": 14,
+    "game": 7,
+    "brief": {
+      "job": "why",
+      "level": "casual",
+      "playerSide": "black",
+      "sideToMove": "black",
+      "fen": "2kr3r/pp3Np1/2pbpnp1/8/3P4/2P1R1N1/PP3PPP/4R1K1 b - - 0 18",
+      "recentMoves": "10... e6 11. Qe2 Nf4 12. Bxf4 Qxf4 13. Qe3 Qxe3 14. Rxe3 O-O-O 15. Bxg6 hxg6 16. Rae1 Nf6 17. Ne5 Bd6 18. Nxf7",
+      "candidates": [
+        {
+          "san": "Ng4",
+          "uci": "f6g4",
+          "evaluation": "-4.53",
+          "grade": "Best",
+          "line": "Rxe6 Bxg3 fxg3 Rxh2",
+          "does": "now Black's knight on g4 attacks White's pawn on h2. White's king on g1 guards h2 but could not take back after that capture; leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on d8 where White's knight on f7 can take it",
+          "result": "Black gives up a rook for a knight (Ng4 Rxe6 Bxg3 fxg3 Rxh2 Nxd8 Kxd8 Re8+ Kd7 R8e7+)"
+        },
+        {
+          "san": "c5",
+          "uci": "c6c5",
+          "evaluation": "-4.79",
+          "grade": "Good",
+          "line": "Rxe6 Bxg3 hxg3 Rdf8",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on h8 where White's knight on f7 can take it"
+        },
+        {
+          "san": "Rxh2",
+          "uci": "h8h2",
+          "evaluation": "-4.89",
+          "grade": "Good",
+          "line": "Nxd6+ Rxd6 Kxh2 c5"
+        },
+        {
+          "san": "Bxg3",
+          "uci": "d6g3",
+          "evaluation": "-4.89",
+          "grade": "Good",
+          "line": "Rxg3 Nh5 Rh3 Rhf8",
+          "does": "takes White's knight on g3; leaves Black's rook on d8 where White's knight on f7 can take it"
+        },
+        {
+          "san": "Rhf8",
+          "uci": "h8f8",
+          "evaluation": "-4.91",
+          "grade": "Good",
+          "line": "Nxd8 Rxd8 Rxe6 Bxg3",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on d8 where White's knight on f7 can take it",
+          "result": "Black gives up a rook and a pawn for a knight (Rhf8 Nxd8 Rxd8 Rxe6 Bxg3 fxg3)"
+        }
+      ],
+      "maxWords": 150,
+      "allowNote": false,
+      "hideMoves": false,
+      "move": {
+        "san": "Rxh2",
+        "uci": "h8h2",
+        "grade": "Good",
+        "evaluationAfter": "-5.19",
+        "does": "takes White's pawn on h2; moves the attacked rook to h2, where White's king on g1 can take it and nothing defends it",
+        "result": "Black gives up a bishop for a pawn (Rxh2 Kxh2 Ng4+ Kg1 Nxe3 Nxd6+ Kc7 Rxe3 Rxd6)"
+      },
+      "replies": [
+        {
+          "san": "Kxh2",
+          "uci": "g1h2",
+          "evaluation": "+5.19",
+          "grade": "Best",
+          "line": "Ng4+ Kg1 Nxe3 Nxd6+",
+          "does": "takes Black's rook on h2"
+        },
+        {
+          "san": "Nxd8",
+          "uci": "f7d8",
+          "evaluation": "+5.17",
+          "grade": "Good",
+          "line": "Kxd8 Rxe6 Bxg3 fxg3",
+          "does": "takes Black's rook on d8"
+        },
+        {
+          "san": "Rxe6",
+          "uci": "e3e6",
+          "evaluation": "+5.01",
+          "grade": "Good",
+          "line": "Bxg3 fxg3 Rd5 Kxh2",
+          "does": "takes Black's pawn on e6"
+        }
+      ],
+      "winningChances": {
+        "side": "black",
+        "before": "16%",
+        "after": "13%"
+      },
+      "question": "I thought only the king could take the rook back. Did I miss another capture?"
+    },
+    "answer": {
+      "after": "Rxh2",
+      "fen": "2kr4/pp3Np1/2pbpnp1/8/3P4/2P1R1N1/PP3PPr/4R1K1 w - - 0 19",
+      "sideToMove": "white",
+      "legal": {
+        "total": 34,
+        "king": 2,
+        "takeLast": 1,
+        "kingTakeLast": 1
+      },
+      "candidates": [
+        {
+          "san": "Kxh2",
+          "uci": "g1h2",
+          "evaluation": "+5.19",
+          "grade": "Best",
+          "line": "Ng4+ Kg1 Nxe3 Nxd6+",
+          "does": "takes Black's rook on h2",
+          "result": "White wins a bishop (Kxh2 Ng4+ Kg1 Nxe3 Nxd6+ Kc7 Rxe3 Rxd6)"
+        },
+        {
+          "san": "Nxd8",
+          "uci": "f7d8",
+          "evaluation": "+5.17",
+          "grade": "Good",
+          "line": "Kxd8 Rxe6 Bxg3 fxg3",
+          "does": "takes Black's rook on d8",
+          "result": "White wins a rook and a pawn for a knight (Nxd8 Kxd8 Rxe6 Bxg3 fxg3)"
+        },
+        {
+          "san": "Rxe6",
+          "uci": "e3e6",
+          "evaluation": "+5.01",
+          "grade": "Good",
+          "line": "Bxg3 fxg3 Rd5 Kxh2",
+          "does": "takes Black's pawn on e6"
+        }
+      ],
+      "questionsLeft": 2,
+      "lastMove": {
+        "san": "Rxh2",
+        "does": "takes White's pawn on h2; moves the attacked rook to h2, where White's king on g1 can take it and nothing defends it",
+        "result": "Black gives up a bishop for a pawn (Rxh2 Kxh2 Ng4+ Kg1 Nxe3 Nxd6+ Kc7 Rxe3 Rxd6)"
+      }
+    },
+    "afterReply": null
+  },
+  {
+    "depth": 18,
+    "game": 8,
+    "brief": {
+      "job": "why",
+      "level": "casual",
+      "playerSide": "white",
+      "sideToMove": "white",
+      "fen": "r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11",
+      "recentMoves": "3. Nf3 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O O-O 9. Nxe4 d5 10. a3 dxe4",
+      "candidates": [
+        {
+          "san": "axb4",
+          "uci": "a3b4",
+          "evaluation": "-0.30",
+          "grade": "Best",
+          "line": "exf3 Qxf3 Qxd4 Qb3",
+          "does": "takes Black's bishop on b4; leaves White's knight on f3 where Black's pawn on e4 can take it"
+        },
+        {
+          "san": "Ne5",
+          "uci": "f3e5",
+          "evaluation": "-0.87",
+          "grade": "Inaccuracy",
+          "line": "Bd6 Nxc6 bxc6 Re1"
+        },
+        {
+          "san": "Bg5",
+          "uci": "c1g5",
+          "evaluation": "-0.87",
+          "grade": "Inaccuracy",
+          "line": "Be7 Bxe7 Qxe7 d5",
+          "does": "brings the bishop out from its starting square"
+        },
+        {
+          "san": "Be3",
+          "uci": "c1e3",
+          "evaluation": "-1.00",
+          "grade": "Inaccuracy",
+          "line": "exf3 axb4 fxg2 Re1",
+          "does": "brings the bishop out from its starting square; leaves White's knight on f3 where Black's pawn on e4 can take it"
+        },
+        {
+          "san": "Ng5",
+          "uci": "f3g5",
+          "evaluation": "-1.17",
+          "grade": "Inaccuracy",
+          "line": "Be7 Nxe4 Qxd4 Qxd4",
+          "does": "now White's knight on g5 attacks Black's pawn on e4, which nothing defends"
+        }
+      ],
+      "maxWords": 150,
+      "allowNote": false,
+      "hideMoves": false,
+      "move": {
+        "san": "Bxf7+",
+        "uci": "c4f7",
+        "grade": "Blunder",
+        "evaluationAfter": "-2.28",
+        "does": "takes Black's pawn on f7; gives check; puts the bishop on f7, where Black's rook on f8 can take it and nothing defends it"
+      },
+      "replies": [
+        {
+          "san": "Rxf7",
+          "uci": "f8f7",
+          "evaluation": "+2.28",
+          "grade": "Best",
+          "line": "Ng5 Bd6 Nxf7 Kxf7",
+          "does": "answers the check as it takes White's bishop on f7"
+        },
+        {
+          "san": "Kxf7",
+          "uci": "g8f7",
+          "evaluation": "+0.17",
+          "grade": "Blunder",
+          "line": "Ng5+ Kg6 axb4 Qxd4",
+          "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; leaves Black's bishop on b4 where White's pawn on a3 can take it"
+        },
+        {
+          "san": "Kh8",
+          "uci": "g8h8",
+          "evaluation": "-0.19",
+          "grade": "Blunder",
+          "line": "Ne5 Nxe5 dxe5 Qxd1",
+          "does": "moves the king out of the check from White's bishop on f7"
+        }
+      ],
+      "winningChances": {
+        "side": "white",
+        "before": "47%",
+        "after": "30%"
+      },
+      "question": "I was sure the king had to take. Is the move still bad?"
+    },
+    "answer": {
+      "after": "Bxf7+",
+      "fen": "r1bq1rk1/ppp2Bpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 b - - 0 11",
+      "sideToMove": "black",
+      "legal": {
+        "total": 3,
+        "king": 2,
+        "takeLast": 2,
+        "kingTakeLast": 1
+      },
+      "candidates": [
+        {
+          "san": "Rxf7",
+          "uci": "f8f7",
+          "evaluation": "+2.28",
+          "grade": "Best",
+          "line": "Ng5 Bd6 Nxf7 Kxf7",
+          "does": "answers the check as it takes White's bishop on f7"
+        },
+        {
+          "san": "Kxf7",
+          "uci": "g8f7",
+          "evaluation": "+0.17",
+          "grade": "Blunder",
+          "line": "Ng5+ Kg6 axb4 Qxd4",
+          "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; leaves Black's bishop on b4 where White's pawn on a3 can take it"
+        },
+        {
+          "san": "Kh8",
+          "uci": "g8h8",
+          "evaluation": "-0.19",
+          "grade": "Blunder",
+          "line": "Ne5 Nxe5 dxe5 Qxd1",
+          "does": "moves the king out of the check from White's bishop on f7"
+        }
+      ],
+      "questionsLeft": 2,
+      "lastMove": {
+        "san": "Bxf7+",
+        "does": "takes Black's pawn on f7; gives check; puts the bishop on f7, where Black's rook on f8 can take it and nothing defends it"
+      }
+    },
+    "afterReply": {
+      "after": "Bxf7+ Rxf7",
+      "fen": "r1bq2k1/ppp2rpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 12",
+      "sideToMove": "white",
+      "legal": {
+        "total": 29,
+        "king": 1,
+        "takeLast": 0,
+        "kingTakeLast": 0
+      },
+      "candidates": [
+        {
+          "san": "Ng5",
+          "uci": "f3g5",
+          "evaluation": "-2.39",
+          "grade": "Best",
+          "line": "Bd6 Nxf7 Kxf7 f3",
+          "does": "attacks two pieces at once: Black's pawn on e4 and Black's rook on f7"
+        },
+        {
+          "san": "Ne5",
+          "uci": "f3e5",
+          "evaluation": "-4.46",
+          "grade": "Mistake",
+          "line": "Nxe5 axb4 Nd3 Bd2"
+        },
+        {
+          "san": "d5",
+          "uci": "d4d5",
+          "evaluation": "-4.53",
+          "grade": "Mistake",
+          "line": "exf3 dxc6 Qxd1 Rxd1",
+          "does": "now White's pawn on d5 attacks Black's knight on c6; leaves White's knight on f3 where Black's pawn on e4 can take it"
+        }
+      ],
+      "questionsLeft": 1,
+      "lastMove": {
+        "san": "Rxf7",
+        "does": "answers the check as it takes White's bishop on f7"
+      }
+    }
+  },
+  {
+    "depth": 18,
+    "game": 7,
+    "brief": {
+      "job": "why",
+      "level": "casual",
+      "playerSide": "black",
+      "sideToMove": "black",
+      "fen": "2kr3r/pp3Np1/2pbpnp1/8/3P4/2P1R1N1/PP3PPP/4R1K1 b - - 0 18",
+      "recentMoves": "10... e6 11. Qe2 Nf4 12. Bxf4 Qxf4 13. Qe3 Qxe3 14. Rxe3 O-O-O 15. Bxg6 hxg6 16. Rae1 Nf6 17. Ne5 Bd6 18. Nxf7",
+      "candidates": [
+        {
+          "san": "Bc7",
+          "uci": "d6c7",
+          "evaluation": "-5.14",
+          "grade": "Best",
+          "line": "Rxe6 a5 Nxh8 Rxh8",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on h8 where White's knight on f7 can take it"
+        },
+        {
+          "san": "a5",
+          "uci": "a7a5",
+          "evaluation": "-5.15",
+          "grade": "Good",
+          "line": "Rxe6 Bc7 Nxd8 Kxd8",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on d8 where White's knight on f7 can take it"
+        },
+        {
+          "san": "Rh7",
+          "uci": "h8h7",
+          "evaluation": "-5.16",
+          "grade": "Good",
+          "line": "Nxd8 Kxd8 Rxe6 Kd7",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on d8 where White's knight on f7 can take it",
+          "result": "Black gives up a rook and a pawn for a knight (Rh7 Nxd8 Kxd8 Rxe6)"
+        },
+        {
+          "san": "Rhf8",
+          "uci": "h8f8",
+          "evaluation": "-5.16",
+          "grade": "Good",
+          "line": "Nxd8 Kxd8 Rxe6 Kd7",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it; leaves Black's rook on d8 where White's knight on f7 can take it",
+          "result": "Black gives up a rook and a pawn for a knight (Rhf8 Nxd8 Kxd8 Rxe6)"
+        },
+        {
+          "san": "Bf4",
+          "uci": "d6f4",
+          "evaluation": "-5.16",
+          "grade": "Good",
+          "line": "Rxe6 Bd2 R1e2 Bc1",
+          "does": "leaves Black's pawn on e6 where White's rook on e3 can take it and nothing defends it"
+        }
+      ],
+      "maxWords": 150,
+      "allowNote": false,
+      "hideMoves": false,
+      "move": {
+        "san": "Rxh2",
+        "uci": "h8h2",
+        "grade": "Good",
+        "evaluationAfter": "-5.43",
+        "does": "takes White's pawn on h2; moves the attacked rook to h2, where White's king on g1 can take it and nothing defends it",
+        "result": "Black gives up a bishop for a pawn (Rxh2 Nxd6+ Rxd6 Kxh2 Ng4+ Kg1 Nxe3 Rxe3)"
+      },
+      "replies": [
+        {
+          "san": "Nxd6+",
+          "uci": "f7d6",
+          "evaluation": "+5.43",
+          "grade": "Best",
+          "line": "Rxd6 Kxh2 Ng4+ Kg1",
+          "does": "takes Black's bishop on d6; gives check"
+        },
+        {
+          "san": "Nxd8",
+          "uci": "f7d8",
+          "evaluation": "+5.38",
+          "grade": "Good",
+          "line": "Kxd8 Kxh2 Ng4+ Kg1",
+          "does": "takes Black's rook on d8"
+        },
+        {
+          "san": "Kxh2",
+          "uci": "g1h2",
+          "evaluation": "+5.29",
+          "grade": "Good",
+          "line": "Bxg3+ Rxg3 Rf8 Ng5",
+          "does": "takes Black's rook on h2"
+        }
+      ],
+      "winningChances": {
+        "side": "black",
+        "before": "13%",
+        "after": "12%"
+      },
+      "question": "I thought only the king could take the rook back. Did I miss another capture?"
+    },
+    "answer": {
+      "after": "Rxh2",
+      "fen": "2kr4/pp3Np1/2pbpnp1/8/3P4/2P1R1N1/PP3PPr/4R1K1 w - - 0 19",
+      "sideToMove": "white",
+      "legal": {
+        "total": 34,
+        "king": 2,
+        "takeLast": 1,
+        "kingTakeLast": 1
+      },
+      "candidates": [
+        {
+          "san": "Nxd6+",
+          "uci": "f7d6",
+          "evaluation": "+5.43",
+          "grade": "Best",
+          "line": "Rxd6 Kxh2 Ng4+ Kg1",
+          "does": "takes Black's bishop on d6; gives check",
+          "result": "White wins a bishop (Nxd6+ Rxd6 Kxh2 Ng4+ Kg1 Nxe3 Rxe3)"
+        },
+        {
+          "san": "Nxd8",
+          "uci": "f7d8",
+          "evaluation": "+5.38",
+          "grade": "Good",
+          "line": "Kxd8 Kxh2 Ng4+ Kg1",
+          "does": "takes Black's rook on d8",
+          "result": "White wins a rook (Nxd8 Kxd8 Kxh2 Ng4+ Kg1 Nxe3 Rxe3 Bxg3 fxg3)"
+        },
+        {
+          "san": "Kxh2",
+          "uci": "g1h2",
+          "evaluation": "+5.29",
+          "grade": "Good",
+          "line": "Bxg3+ Rxg3 Rf8 Ng5",
+          "does": "takes Black's rook on h2",
+          "result": "White wins a rook (Kxh2 Bxg3+ Rxg3)"
+        }
+      ],
+      "questionsLeft": 2,
+      "lastMove": {
+        "san": "Rxh2",
+        "does": "takes White's pawn on h2; moves the attacked rook to h2, where White's king on g1 can take it and nothing defends it",
+        "result": "Black gives up a bishop for a pawn (Rxh2 Nxd6+ Rxd6 Kxh2 Ng4+ Kg1 Nxe3 Rxe3)"
+      }
+    },
+    "afterReply": null
+  }
+]

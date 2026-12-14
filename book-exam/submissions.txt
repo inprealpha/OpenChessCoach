@@ -1,0 +1,25 @@
+d5 Ng5 dxc4 was accepted now rejected first plan & fix  calls 3 3 The first move gives up too much against a better response.
+Nd4 Ng5 d5 was accepted now rejected reply plan & fix  calls 6 6 The plan is vulnerable, but that reply gives up too much. Try another reply.
+Na5 Ng5 Qxg5 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The queen on d8 takes the knight on g5.
+Na5 Ng5 Nxc4 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The knight on a5 takes the bishop on c4.
+a6 Ng5 Qxg5 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The queen on d8 takes the knight on g5.
+Rb8 Ng5 Qxg5 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The queen on d8 takes the knight on g5.
+d4 a6 dxe5 was accepted now rejected reply plan & fix  calls 6 6 The plan is vulnerable, but that reply gives up too much. Try another reply.
+Bb5 a6 Bxc6 was rejected now accepted proof plan & fix rejected/accepted calls 7 7 The bishop on b5 takes the knight on c6.
+Bd5 a6 Bxc6 was rejected now accepted proof plan & fix rejected/accepted calls 7 7 The bishop on d5 takes the knight on c6.
+b4 a6 bxc5 was accepted now rejected first plan & fix  calls 3 3 The first move gives up too much against a better response.
+Be3 a6 Bxc5 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The bishop on e3 takes the bishop on c5.
+b5 O-O bxc4 was accepted now rejected first plan & fix  calls 3 3 The first move gives up too much against a better response.
+d5 O-O Bxc3 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The bishop on b4 takes the knight on c3.
+Qc6 Qf1 d3 was accepted now rejected reply plan & fix  calls 6 6 The plan is vulnerable. Find a reply that gives checkmate.
+Qc6 Qf1 Qf3 was accepted now rejected reply plan & fix  calls 6 6 The plan is vulnerable. Find a reply that gives checkmate.
+Bd6 O-O Nb3 was accepted now rejected reply plan & fix  calls 6 6 The plan is vulnerable. Find a reply that gives checkmate.
+Nb6 Rb5 e4 was accepted now rejected reply plan & fix  calls 6 6 The plan is vulnerable, but that reply gives up too much. Try another reply.
+Bg4 Ng5 Qxg5 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The queen on d8 takes the knight on g5.
+Na4 a6 Nxc5 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The knight on a4 takes the bishop on c5.
+d5 O-O dxc4 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The pawn on d5 takes the bishop on c4.
+Bg4 Rc8+ Bxc8 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The bishop on g4 takes the rook on c8.
+Qc6 Qf1 Qh1# was accepted now accepted proof plan & fix rejected/accepted calls 5 5 That reply gives checkmate.
+Bd6 O-O Qxh2# was accepted now accepted proof plan & fix rejected/accepted calls 5 5 That reply gives checkmate.
+Nb6 Rb5 Nxc8 was accepted now accepted proof plan & fix rejected/accepted calls 7 7 The knight on b6 takes the rook on c8.
+Revised knight 17 Nb4 Nd4 Na5 Nb8 a5 a6 b6 f5 g5 g6 h5 h6 Rb8 Bg4 Be6 Bd7 Nh6

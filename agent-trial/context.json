@@ -1,0 +1,166 @@
+{
+  "settings": {
+    "depth": 14,
+    "multiPv": 5,
+    "threads": 1
+  },
+  "assumptions": "No Maia, provider wrapper, tool schema or prior Profile entries. Text character counts only.",
+  "brief": {
+    "job": "why",
+    "level": "casual",
+    "playerSide": "black",
+    "sideToMove": "black",
+    "fen": "rn1q1rk1/4bpp1/b1p1pN1p/p7/1p1P4/2PQ4/PPB1NPPP/R4RK1 b - - 3 16",
+    "recentMoves": "15... Ba6 16. Nf6+",
+    "candidates": [
+      {
+        "san": "Bxf6",
+        "uci": "e7f6",
+        "evaluation": "-M1",
+        "grade": "Best",
+        "line": "Qh7#",
+        "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+        "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+      },
+      {
+        "san": "Kh8",
+        "uci": "g8h8",
+        "evaluation": "-M1",
+        "grade": "Good",
+        "line": "Qh7#",
+        "does": "moves the king out of the check from White's knight on f6",
+        "result": "White's next move is checkmate (Kh8 Qh7#); the queen giving mate on h7 is protected by White's bishop on c2 and White's knight on f6"
+      },
+      {
+        "san": "gxf6",
+        "uci": "g7f6",
+        "evaluation": "-M1",
+        "grade": "Good",
+        "line": "Qh7#"
+      }
+    ],
+    "maxWords": 150,
+    "allowNote": false,
+    "hideMoves": false,
+    "move": {
+      "san": "gxf6",
+      "uci": "g7f6",
+      "grade": "Good",
+      "evaluationAfter": "-M1",
+      "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+      "result": "White's next move is checkmate (gxf6 Qh7#); at the end, Black's own rook on f8 blocks its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+    },
+    "replies": [
+      {
+        "san": "Qh7#",
+        "uci": "d3h7",
+        "evaluation": "M1",
+        "grade": "Best",
+        "line": "",
+        "does": "gives checkmate"
+      },
+      {
+        "san": "Qg3+",
+        "uci": "d3g3",
+        "evaluation": "+0.73",
+        "grade": "Blunder",
+        "line": "Kh8 Qh4 Kg7 Qg4+",
+        "does": "gives check"
+      },
+      {
+        "san": "c4",
+        "uci": "c3c4",
+        "evaluation": "-0.48",
+        "grade": "Blunder",
+        "line": "f5 g4 Nd7 gxf5"
+      }
+    ],
+    "winningChances": {
+      "side": "black",
+      "before": "White mates in 1",
+      "after": "White mates in 1"
+    },
+    "question": "How can gxf6 be Good if I get mated immediately?"
+  },
+  "tool": {
+    "question": {
+      "move": "Bxf6"
+    },
+    "answer": {
+      "after": "the brief’s position",
+      "fen": "rn1q1rk1/4bpp1/b1p1pN1p/p7/1p1P4/2PQ4/PPB1NPPP/R4RK1 b - - 3 16",
+      "sideToMove": "black",
+      "candidates": [
+        {
+          "san": "Bxf6",
+          "uci": "e7f6",
+          "evaluation": "-M1",
+          "grade": "Best",
+          "line": "Qh7#",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+        },
+        {
+          "san": "Kh8",
+          "uci": "g8h8",
+          "evaluation": "-M1",
+          "grade": "Good",
+          "line": "Qh7#",
+          "does": "moves the king out of the check from White's knight on f6",
+          "result": "White's next move is checkmate (Kh8 Qh7#); the queen giving mate on h7 is protected by White's bishop on c2 and White's knight on f6"
+        },
+        {
+          "san": "gxf6",
+          "uci": "g7f6",
+          "evaluation": "-M1",
+          "grade": "Good",
+          "line": "Qh7#",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "result": "White's next move is checkmate (gxf6 Qh7#); at the end, Black's own rook on f8 blocks its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+        }
+      ],
+      "questionsLeft": 2,
+      "move": {
+        "san": "Bxf6",
+        "uci": "e7f6",
+        "evaluation": "-M1",
+        "grade": "Best",
+        "line": "Qh7#",
+        "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+        "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2",
+        "replies": [
+          {
+            "san": "Qh7#",
+            "uci": "d3h7",
+            "evaluation": "M1",
+            "grade": "Best",
+            "line": "",
+            "does": "gives checkmate"
+          },
+          {
+            "san": "Qe4",
+            "uci": "d3e4",
+            "evaluation": "-1.85",
+            "grade": "Blunder",
+            "line": "g6 Nf4 Ra7 Rae1"
+          }
+        ]
+      }
+    }
+  },
+  "calls": {
+    "before": 2,
+    "tool": 1
+  },
+  "ms": {
+    "before": 5665,
+    "tool": 2182
+  },
+  "chars": {
+    "system": 9909,
+    "toolPrompt": 2335,
+    "user": 2242,
+    "brief": 1797,
+    "oneToolOutput": 1752
+  }
+}

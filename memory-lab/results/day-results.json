@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "original_rule_actions": [
+    "check_transfer",
+    "practice"
+  ],
+  "mixed_rule_action": "compare",
+  "mixed_comparisons": 8,
+  "withdrawal_recomputations": 8
+}

@@ -1,0 +1,949 @@
+{
+  "scope": "Finite exploration using six authored answer patterns. This identifies patterns in a toy model, not misconceptions or learning. No blind data, people, Maia or language-model provider.",
+  "prompt": "White just played Nf6+. Can Black’s pawn on g7 legally take the knight?",
+  "counts": {
+    "legal": 2,
+    "mate": 8,
+    "pin": 1,
+    "second_check": 1
+  },
+  "uniqueSources": 12,
+  "replyBranches": 32,
+  "movesChecked": 1277,
+  "proofTimeMicroseconds": {
+    "n": 12,
+    "min": 791,
+    "p50": 42684,
+    "p95": 135164,
+    "max": 528651
+  },
+  "patterns": {
+    "legalRule": [
+      "legal",
+      "mate"
+    ],
+    "overlooksRemainingCheck": [
+      "legal",
+      "mate",
+      "second_check"
+    ],
+    "overlooksPin": [
+      "legal",
+      "mate",
+      "pin"
+    ],
+    "alwaysYes": [
+      "legal",
+      "mate",
+      "pin",
+      "second_check"
+    ],
+    "confusesMateWithIllegal": [
+      "legal"
+    ],
+    "alwaysNo": []
+  },
+  "policies": [
+    {
+      "prior": "uniform",
+      "noise": 0,
+      "table": {
+        "random3": {
+          "matchedPattern": 0.49697,
+          "questions": 3,
+          "subsets": 220
+        },
+        "bestFixed3": {
+          "matchedPattern": 0.83333,
+          "questions": 3,
+          "policy": [
+            "legal",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3": {
+          "matchedPattern": 1,
+          "questions": 2.66667,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "bestFixed3AllowRepeatedTypes": {
+          "matchedPattern": 0.83333,
+          "questions": 3,
+          "policy": [
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3AllowRepeatedTypes": {
+          "matchedPattern": 1,
+          "questions": 2.66667,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "allFour": {
+          "matchedPattern": 1,
+          "questions": 4,
+          "policy": [
+            "legal",
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        }
+      }
+    },
+    {
+      "prior": "uniform",
+      "noise": 0.1,
+      "table": {
+        "random3": {
+          "matchedPattern": 0.43004,
+          "questions": 3,
+          "subsets": 220
+        },
+        "bestFixed3": {
+          "matchedPattern": 0.648,
+          "questions": 3,
+          "policy": [
+            "legal",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3": {
+          "matchedPattern": 0.756,
+          "questions": 2.63333,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "bestFixed3AllowRepeatedTypes": {
+          "matchedPattern": 0.648,
+          "questions": 3,
+          "policy": [
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3AllowRepeatedTypes": {
+          "matchedPattern": 0.756,
+          "questions": 2.63333,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "allFour": {
+          "matchedPattern": 0.7668,
+          "questions": 4,
+          "policy": [
+            "legal",
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        }
+      }
+    },
+    {
+      "prior": "uniform",
+      "noise": 0.2,
+      "table": {
+        "random3": {
+          "matchedPattern": 0.3615,
+          "questions": 3,
+          "subsets": 220
+        },
+        "bestFixed3": {
+          "matchedPattern": 0.49067,
+          "questions": 3,
+          "policy": [
+            "legal",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3": {
+          "matchedPattern": 0.55467,
+          "questions": 2.6,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "bestFixed3AllowRepeatedTypes": {
+          "matchedPattern": 0.49067,
+          "questions": 3,
+          "policy": [
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3AllowRepeatedTypes": {
+          "matchedPattern": 0.55467,
+          "questions": 2.6,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "allFour": {
+          "matchedPattern": 0.56747,
+          "questions": 4,
+          "policy": [
+            "legal",
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        }
+      }
+    },
+    {
+      "prior": "50% on legalRule",
+      "noise": 0,
+      "table": {
+        "random3": {
+          "matchedPattern": 0.69818,
+          "questions": 3,
+          "subsets": 220
+        },
+        "bestFixed3": {
+          "matchedPattern": 0.9,
+          "questions": 3,
+          "policy": [
+            "legal",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3": {
+          "matchedPattern": 1,
+          "questions": 2.8,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "bestFixed3AllowRepeatedTypes": {
+          "matchedPattern": 0.9,
+          "questions": 3,
+          "policy": [
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3AllowRepeatedTypes": {
+          "matchedPattern": 1,
+          "questions": 2.8,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "allFour": {
+          "matchedPattern": 1,
+          "questions": 4,
+          "policy": [
+            "legal",
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        }
+      }
+    },
+    {
+      "prior": "50% on legalRule",
+      "noise": 0.1,
+      "table": {
+        "random3": {
+          "matchedPattern": 0.62326,
+          "questions": 3,
+          "subsets": 220
+        },
+        "bestFixed3": {
+          "matchedPattern": 0.6804,
+          "questions": 3,
+          "policy": [
+            "legal",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3": {
+          "matchedPattern": 0.7452,
+          "questions": 2.74,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": "confusesMateWithIllegal",
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "bestFixed3AllowRepeatedTypes": {
+          "matchedPattern": 0.6804,
+          "questions": 3,
+          "policy": [
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3AllowRepeatedTypes": {
+          "matchedPattern": 0.7776,
+          "questions": 2.902,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "overlooksPin"
+              },
+              "no": {
+                "q": "second_check",
+                "yes": "overlooksRemainingCheck",
+                "no": "legalRule"
+              }
+            },
+            "no": {
+              "q": "legal",
+              "yes": {
+                "q": "mate",
+                "yes": "legalRule",
+                "no": "confusesMateWithIllegal"
+              },
+              "no": "alwaysNo"
+            }
+          }
+        },
+        "allFour": {
+          "matchedPattern": 0.75168,
+          "questions": 4,
+          "policy": [
+            "legal",
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        }
+      }
+    },
+    {
+      "prior": "50% on legalRule",
+      "noise": 0.2,
+      "table": {
+        "random3": {
+          "matchedPattern": 0.55471,
+          "questions": 3,
+          "subsets": 220
+        },
+        "bestFixed3": {
+          "matchedPattern": 0.544,
+          "questions": 3,
+          "policy": [
+            "legal",
+            "pin",
+            "second_check"
+          ]
+        },
+        "adaptive3": {
+          "matchedPattern": 0.5792,
+          "questions": 2.184,
+          "policy": {
+            "q": "pin",
+            "yes": {
+              "q": "second_check",
+              "yes": "alwaysYes",
+              "no": "legalRule"
+            },
+            "no": {
+              "q": "legal",
+              "yes": "legalRule",
+              "no": {
+                "q": "mate",
+                "yes": "legalRule",
+                "no": "alwaysNo"
+              }
+            }
+          }
+        },
+        "bestFixed3AllowRepeatedTypes": {
+          "matchedPattern": 0.5824,
+          "questions": 3,
+          "policy": [
+            "mate",
+            "mate",
+            "legal"
+          ]
+        },
+        "adaptive3AllowRepeatedTypes": {
+          "matchedPattern": 0.6176,
+          "questions": 2.392,
+          "policy": {
+            "q": "mate",
+            "yes": {
+              "q": "pin",
+              "yes": {
+                "q": "second_check",
+                "yes": "alwaysYes",
+                "no": "legalRule"
+              },
+              "no": "legalRule"
+            },
+            "no": {
+              "q": "mate",
+              "yes": "legalRule",
+              "no": {
+                "q": "legal",
+                "yes": "confusesMateWithIllegal",
+                "no": "alwaysNo"
+              }
+            }
+          }
+        },
+        "allFour": {
+          "matchedPattern": 0.58624,
+          "questions": 4,
+          "policy": [
+            "legal",
+            "mate",
+            "pin",
+            "second_check"
+          ]
+        }
+      }
+    }
+  ],
+  "cases": [
+    {
+      "kind": "mate",
+      "id": "F8NkT",
+      "fen": "rn1q1rk1/4bpp1/b1p1pN1p/p7/1p1P4/2PQ4/PPB1NPPP/R4RK1 b - - 3 16",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "e7f6",
+          "san": "Bxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 41
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 41
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 49
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 528651
+    },
+    {
+      "kind": "mate",
+      "id": "DPPRs",
+      "fen": "r2qkb1r/ppp1npp1/3p1N1p/4N3/2BnP3/3P3P/PPP2PP1/R1Bb1RK1 b kq - 1 10",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Bxf7#"
+          ],
+          "moves": 32
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 114937
+    },
+    {
+      "kind": "mate",
+      "id": "eltAO",
+      "fen": "2r2rk1/pp1bbpp1/4pN1p/1q6/8/6P1/PPQ2PP1/RB3RK1 b - - 9 20",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "e7f6",
+          "san": "Bxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 29
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 29
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 37
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 79596
+    },
+    {
+      "kind": "legal",
+      "id": "TTWED",
+      "fen": "r4rk1/1b1q1ppp/p3pN2/2p5/5P2/3BnP2/PP4PP/R2Q1RK1 b - - 3 16",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [],
+          "moves": 33
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [],
+          "moves": 41
+        }
+      ],
+      "mateEveryReply": false,
+      "us": 1386
+    },
+    {
+      "kind": "legal",
+      "id": "WN44v",
+      "fen": "r3k2r/ppp1qpp1/2n2N2/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R b KQkq - 2 14",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "e4f6",
+          "san": "Nxf6",
+          "mate": [],
+          "moves": 40
+        },
+        {
+          "uci": "e7f6",
+          "san": "Qxf6",
+          "mate": [],
+          "moves": 37
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [],
+          "moves": 37
+        },
+        {
+          "uci": "e8d8",
+          "san": "Kd8",
+          "mate": [],
+          "moves": 45
+        },
+        {
+          "uci": "e8f8",
+          "san": "Kf8",
+          "mate": [
+            "Rxh8#"
+          ],
+          "moves": 45
+        }
+      ],
+      "mateEveryReply": false,
+      "us": 135164
+    },
+    {
+      "kind": "mate",
+      "id": "socLM",
+      "fen": "r1b2rk1/ppp1qpp1/5N1p/8/3b4/P3P3/1PQ2PPP/1B3RK1 b - - 1 18",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "d4f6",
+          "san": "Bxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 31
+        },
+        {
+          "uci": "e7f6",
+          "san": "Qxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 32
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 32
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 40
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 86790
+    },
+    {
+      "kind": "mate",
+      "id": "BvoWt",
+      "fen": "r1b2rk1/ppp2pp1/5N1p/n7/6qn/2PQ4/P1B2PPP/R1B2RK1 b - - 9 17",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 41
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 49
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 1346
+    },
+    {
+      "kind": "pin",
+      "id": "QNkn5",
+      "fen": "5rk1/1p1b1pp1/pq2pN2/3p2R1/P7/2r5/1P3PPP/2R3K1 b - - 1 24",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Rh5#"
+          ],
+          "moves": 33
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 791
+    },
+    {
+      "kind": "mate",
+      "id": "gUtor",
+      "fen": "r4rk1/pbp2pp1/1p2pN1p/8/3P1n1q/P1PQR2P/1P3PP1/1B1R2K1 b - - 10 23",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "h4f6",
+          "san": "Qxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 36
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 35
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 43
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 8665
+    },
+    {
+      "kind": "mate",
+      "id": "IyvXE",
+      "fen": "r4rk1/1bp1bpp1/p3pN1p/1p1qP3/1n1P4/3Q1N2/PPB2PPP/R4RK1 b - - 7 16",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "e7f6",
+          "san": "Bxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 38
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 38
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 45
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 42684
+    },
+    {
+      "kind": "mate",
+      "id": "xhmDR",
+      "fen": "3r1rk1/1bq1bpp1/p3pN2/1p4N1/8/P2Q4/1PP3PP/R3KR2 b Q - 2 21",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "e7f6",
+          "san": "Bxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 51
+        },
+        {
+          "uci": "g7f6",
+          "san": "gxf6",
+          "mate": [
+            "Qh7#"
+          ],
+          "moves": 51
+        },
+        {
+          "uci": "g8h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh3#",
+            "Qh7#"
+          ],
+          "moves": 58
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 4491
+    },
+    {
+      "kind": "second_check",
+      "id": "n7i9N",
+      "fen": "r1b2r2/ppp1qppk/2n2N2/3np3/3P4/3B4/PP3PPP/R2Q1RK1 b - - 1 14",
+      "uci": "g7f6",
+      "replies": [
+        {
+          "uci": "h7h6",
+          "san": "Kh6",
+          "mate": [
+            "Qh5#"
+          ],
+          "moves": 44
+        },
+        {
+          "uci": "h7h8",
+          "san": "Kh8",
+          "mate": [
+            "Qh5#"
+          ],
+          "moves": 44
+        }
+      ],
+      "mateEveryReply": true,
+      "us": 954
+    }
+  ]
+}

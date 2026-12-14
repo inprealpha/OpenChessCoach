@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "prior_sources": [
+    2,
+    1,
+    0
+  ],
+  "observed_castles": [
+    0,
+    0,
+    0
+  ],
+  "expected_castles": [
+    0.9,
+    0.2,
+    0
+  ],
+  "forecast_castle": [
+    0.317434,
+    0.477106,
+    0.55
+  ],
+  "explanation_edit_keeps_choice": true,
+  "mixed_model_falls_back": true,
+  "withdrawals_return_to_baseline": true
+}

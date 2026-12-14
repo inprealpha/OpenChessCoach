@@ -1,0 +1,27 @@
+[Event "Which setup would you choose?"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "1"]
+[White "Learner"]
+[Black "Practice opponent"]
+[Result "*"]
+
+1. d4 d5 2. c4 dxc4 {The original game.}
+(2... e6 {Let White choose freely.} 3. e3 {An illustrative answer.} (3. Nc3))
+(2... c6 {A separate test.} 3. e3 {This now looks familiar.} (3. Nc3 Nf6) 3... Nf6
+{Play one more move before reviewing.} 4. Nc3 Bf5)
+3. e3 *
+
+[Event "When the familiar move needs a check"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "2"]
+[White "Learner"]
+[Black "Practice opponent"]
+[Result "*"]
+
+1. e4 c5 2. c3 d6 {The original game.}
+(2... Nc6 3. d4 {A second recorded choice would reinforce this habit.})
+(2... Nf6 {The knight now attacks e4.} 3. e5 {This gains time against the knight.}
+(3. d4? Nxe4 {The familiar move leaves the e4 pawn available.}))
+3. d4 *

@@ -1,0 +1,50 @@
+{
+  "n": 121332,
+  "invalid": 0,
+  "totals": {
+    "plies": 8155187,
+    "captures": 1894198,
+    "nonKingCaptures": 1788019,
+    "canTakeBack": 924626,
+    "cannotTakeBack": 863393,
+    "twoCaptures": 849914,
+    "mate": 34476,
+    "check": 604590,
+    "directCheck": 591210,
+    "mustMoveKing": 278713,
+    "geometricButIllegal": 35840,
+    "kingCanTake": 53181,
+    "onlyKingCanTake": 31345,
+    "kingOnlyButCanDecline": 23889,
+    "kingCanOnCapture": 48090,
+    "canStay": 312497,
+    "kingAndOtherCanTake": 21836,
+    "kingHasToTake": 7456
+  },
+  "games": {
+    "plies": 121332,
+    "captures": 119467,
+    "nonKingCaptures": 119232,
+    "canTakeBack": 118296,
+    "cannotTakeBack": 118111,
+    "twoCaptures": 117464,
+    "mate": 34476,
+    "check": 105861,
+    "directCheck": 105493,
+    "mustMoveKing": 76648,
+    "geometricButIllegal": 29445,
+    "kingCanTake": 39947,
+    "onlyKingCanTake": 25692,
+    "kingOnlyButCanDecline": 20130,
+    "kingCanOnCapture": 37482,
+    "canStay": 97707,
+    "kingAndOtherCanTake": 19764,
+    "kingHasToTake": 7254
+  },
+  "byGame": {
+    "takeBoth": 117175,
+    "stayBoth": 68862,
+    "otherBoth": 5509,
+    "exceptKingBoth": 1692
+  }
+}

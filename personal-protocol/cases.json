@@ -1,0 +1,726 @@
+[
+  {
+    "depth": 14,
+    "id": "5632f01c88721ed5",
+    "bishop": "Mistake",
+    "best": "Qxd8+",
+    "game": [
+      "Nxf7",
+      "O-O"
+    ],
+    "main": [
+      {
+        "san": "Nxf7",
+        "uci": "e5f7",
+        "evaluation": "+4.76",
+        "grade": "Best",
+        "line": "Nd2 Ne7 e5 Nc6",
+        "does": "answers the check as it takes White's bishop on f7",
+        "result": "Black wins a bishop"
+      },
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "+1.52",
+        "grade": "Blunder",
+        "line": "Bd5 c6 Bf4 cxd5",
+        "does": "moves the king out of the check from White's bishop on f7"
+      },
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "-3.73",
+        "grade": "Blunder",
+        "line": "Qxd8 Bd6 O-O a5",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; stops guarding Black's queen on d8, leaving it where White's queen on d1 can take it and nothing defends it",
+        "result": "Black gives up a queen for a bishop (Kxf7 Qxd8)"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "df6d09934997b2c8",
+    "bishop": "Best",
+    "best": "Bxf7+",
+    "game": [
+      "Kxf7",
+      "Qxd8",
+      "Be7",
+      "Qd5+"
+    ],
+    "main": [
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "-2.15",
+        "grade": "Best",
+        "line": "Qf3 Nf6 Qb3 Nxe4",
+        "does": "moves the king out of the check from White's bishop on f7"
+      },
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "-5.06",
+        "grade": "Blunder",
+        "line": "Qxd8 Be7 Qd3 Nf6",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; stops guarding Black's queen on d8, leaving it where White's queen on d1 can take it and nothing defends it",
+        "result": "Black gives up a queen for a bishop (Kxf7 Qxd8)"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "25ad64b6cfe97ad5",
+    "bishop": "Blunder",
+    "best": "Nc3",
+    "game": [
+      "Qxf7",
+      "Qb5+",
+      "Qd7",
+      "Qe2"
+    ],
+    "main": [
+      {
+        "san": "Qxf7",
+        "uci": "f6f7",
+        "evaluation": "+3.03",
+        "grade": "Best",
+        "line": "Qb5+ Nd7 Qc6 O-O-O",
+        "does": "answers the check as it takes White's bishop on f7",
+        "result": "Black wins a bishop (Qxf7 Qb5+ Nd7)"
+      },
+      {
+        "san": "Kd8",
+        "uci": "e8d8",
+        "evaluation": "-4.30",
+        "grade": "Blunder",
+        "line": "Bxg8 Nc6 Qd3+ Ke8",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd8 Bxg8)"
+      },
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "-4.69",
+        "grade": "Blunder",
+        "line": "Bxg8 Nc6 Bc4 Rd8",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Ke7 Bxg8)"
+      },
+      {
+        "san": "Kd7",
+        "uci": "e8d7",
+        "evaluation": "-4.73",
+        "grade": "Blunder",
+        "line": "Bxg8 Bc5 O-O Qh4",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd7 Bxg8)"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "f74b3d4b0a330fda",
+    "bishop": "Best",
+    "best": "Bxf7+",
+    "game": [
+      "Ke7",
+      "Bxg8",
+      "Qxb3",
+      "Bxb3"
+    ],
+    "main": [
+      {
+        "san": "Kd8",
+        "uci": "e8d8",
+        "evaluation": "-4.74",
+        "grade": "Best",
+        "line": "Bxg8 Bc5 O-O Nc6",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd8 Bxg8)"
+      },
+      {
+        "san": "Kd7",
+        "uci": "e8d7",
+        "evaluation": "-4.79",
+        "grade": "Good",
+        "line": "Bxg8 Bc5 Qd5+ Kc8",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd7 Bxg8)"
+      },
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "-4.81",
+        "grade": "Good",
+        "line": "Bxg8 Qg6 O-O Nc6",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Ke7 Bxg8)"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "f62adeaddd31e006",
+    "bishop": "Best",
+    "best": "Bxf7+",
+    "game": [
+      "Rxf7",
+      "Nxf7",
+      "Kxf7",
+      "b4"
+    ],
+    "main": [
+      {
+        "san": "Rxf7",
+        "uci": "f8f7",
+        "evaluation": "-2.06",
+        "grade": "Best",
+        "line": "Nxf7 Kxf7 b4 Bb6",
+        "does": "answers the check as it takes White's bishop on f7; puts the rook on f7, where White's knight on g5 can take it"
+      },
+      {
+        "san": "Kh8",
+        "uci": "g8h8",
+        "evaluation": "-2.82",
+        "grade": "Inaccuracy",
+        "line": "b4 d5 bxc5 dxe4",
+        "does": "moves the king out of the check from White's bishop on f7"
+      }
+    ],
+    "after": [
+      {
+        "san": "Nxf7",
+        "uci": "g5f7",
+        "evaluation": "+1.92",
+        "grade": "Best",
+        "line": "Kxf7 b4 Bb6 bxa5",
+        "does": "takes Black's rook on f7"
+      },
+      {
+        "san": "b4",
+        "uci": "b2b4",
+        "evaluation": "+0.11",
+        "grade": "Blunder",
+        "line": "Rf8 bxa5 d5 d4",
+        "does": "attacks two pieces at once: Black's knight on a5 and Black's bishop on c5"
+      },
+      {
+        "san": "Nd2",
+        "uci": "b1d2",
+        "evaluation": "-0.34",
+        "grade": "Blunder",
+        "line": "Nc6 Nxf7 Kxf7 b4",
+        "does": "brings the knight out from its starting square"
+      },
+      {
+        "san": "a4",
+        "uci": "a2a4",
+        "evaluation": "-0.97",
+        "grade": "Blunder",
+        "line": "Re7 b4 Bg4 Nf3"
+      },
+      {
+        "san": "d4",
+        "uci": "d3d4",
+        "evaluation": "-1.16",
+        "grade": "Blunder",
+        "line": "Bb6 Nxf7 Kxf7 Na3"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "92853f2656551dcc",
+    "bishop": "Inaccuracy",
+    "best": "b4",
+    "game": [
+      "Rxf7",
+      "Nxe5",
+      "Rf8",
+      "b4"
+    ],
+    "main": [
+      {
+        "san": "Rxf7",
+        "uci": "f8f7",
+        "evaluation": "-0.16",
+        "grade": "Best",
+        "line": "b4 d5 Nxe5 Re7",
+        "does": "answers the check as it takes White's bishop on f7; leaves Black's pawn on e5 where White's knight on f3 can take it and nothing defends it"
+      },
+      {
+        "san": "Kxf7",
+        "uci": "g8f7",
+        "evaluation": "-0.89",
+        "grade": "Inaccuracy",
+        "line": "b4 d5 Nxe5+ Kg8",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; leaves Black's pawn on e5 where White's knight on f3 can take it and nothing defends it"
+      },
+      {
+        "san": "Kh8",
+        "uci": "g8h8",
+        "evaluation": "-1.84",
+        "grade": "Mistake",
+        "line": "b4 Nc6 Bb3 Bb6",
+        "does": "moves the king out of the check from White's bishop on f7"
+      }
+    ],
+    "after": [
+      {
+        "san": "b4",
+        "uci": "b2b4",
+        "evaluation": "+0.20",
+        "grade": "Best",
+        "line": "d5 Nxe5 Re7 d4",
+        "does": "attacks two pieces at once: Black's knight on a5 and Black's bishop on c5"
+      },
+      {
+        "san": "Ng5",
+        "uci": "f3g5",
+        "evaluation": "-0.50",
+        "grade": "Inaccuracy",
+        "line": "Re7 b4 h6 Nf3"
+      },
+      {
+        "san": "Nxe5",
+        "uci": "f3e5",
+        "evaluation": "-1.00",
+        "grade": "Mistake",
+        "line": "Re7 Nf3 Bd6 Bg5",
+        "does": "takes Black's pawn on e5"
+      },
+      {
+        "san": "d4",
+        "uci": "d3d4",
+        "evaluation": "-1.51",
+        "grade": "Blunder",
+        "line": "Bb6 dxe5 Nxe4 Qd5",
+        "does": "stops guarding White's pawn on e4, leaving it where Black's knight on f6 can take it and nothing defends it"
+      },
+      {
+        "san": "a4",
+        "uci": "a2a4",
+        "evaluation": "-2.16",
+        "grade": "Blunder",
+        "line": "Nc6 d4 Bf8 Ng5"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "066d98771f8e7caf",
+    "bishop": "Blunder",
+    "best": "Bb3",
+    "game": [
+      "Kd7",
+      "Bb3",
+      "e6",
+      "Qe2"
+    ],
+    "main": [
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "+2.97",
+        "grade": "Best",
+        "line": "d3 c5 Qh5+ g6",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7",
+        "result": "Black wins a bishop"
+      },
+      {
+        "san": "Kd7",
+        "uci": "e8d7",
+        "evaluation": "-2.50",
+        "grade": "Blunder",
+        "line": "Nf3 e6 d3 Bb4+",
+        "does": "moves the king out of the check from White's bishop on f7"
+      }
+    ]
+  },
+  {
+    "depth": 14,
+    "id": "ccb5a7d925313855",
+    "bishop": "Blunder",
+    "best": "d3",
+    "game": [
+      "Kxf7",
+      "Ng5+",
+      "Kg8",
+      "Nc3"
+    ],
+    "main": [
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "+1.92",
+        "grade": "Best",
+        "line": "a4 Nc6 d4 cxd4",
+        "does": "is the only legal move; moves the king out of the check from White's bishop on f7; takes White's bishop on f7",
+        "result": "Black wins a bishop"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "5632f01c88721ed5",
+    "bishop": "Mistake",
+    "best": "Qxd8+",
+    "game": [
+      "Nxf7",
+      "O-O"
+    ],
+    "main": [
+      {
+        "san": "Nxf7",
+        "uci": "e5f7",
+        "evaluation": "+4.56",
+        "grade": "Best",
+        "line": "Qe2 Bb4+ c3 Bd6",
+        "does": "answers the check as it takes White's bishop on f7",
+        "result": "Black wins a bishop"
+      },
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "+1.26",
+        "grade": "Blunder",
+        "line": "Qxd8+ Kxd8 Bb3 Nf6",
+        "does": "moves the king out of the check from White's bishop on f7"
+      },
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "-4.27",
+        "grade": "Blunder",
+        "line": "Qxd8 Bd6 Nc3 Nc6",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; stops guarding Black's queen on d8, leaving it where White's queen on d1 can take it and nothing defends it",
+        "result": "Black gives up a queen for a bishop (Kxf7 Qxd8)"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "df6d09934997b2c8",
+    "bishop": "Best",
+    "best": "Bxf7+",
+    "game": [
+      "Kxf7",
+      "Qxd8",
+      "Be7",
+      "Qd5+"
+    ],
+    "main": [
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "-2.04",
+        "grade": "Best",
+        "line": "Qf3 Nf6 Bg6 Bg4",
+        "does": "moves the king out of the check from White's bishop on f7"
+      },
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "-4.83",
+        "grade": "Blunder",
+        "line": "Qxd8 Be7 Qxc7 Be6",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; stops guarding Black's queen on d8, leaving it where White's queen on d1 can take it and nothing defends it",
+        "result": "Black gives up a queen for a bishop (Kxf7 Qxd8)"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "25ad64b6cfe97ad5",
+    "bishop": "Blunder",
+    "best": "Nc3",
+    "game": [
+      "Qxf7",
+      "Qb5+",
+      "Qd7",
+      "Qe2"
+    ],
+    "main": [
+      {
+        "san": "Qxf7",
+        "uci": "f6f7",
+        "evaluation": "+3.08",
+        "grade": "Best",
+        "line": "Qb5+ Nd7 Nc3 Bc5",
+        "does": "answers the check as it takes White's bishop on f7",
+        "result": "Black wins a bishop (Qxf7 Qb5+ Nd7)"
+      },
+      {
+        "san": "Kd8",
+        "uci": "e8d8",
+        "evaluation": "-4.56",
+        "grade": "Blunder",
+        "line": "Bxg8 Nc6 Bc4 Nd4",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd8 Bxg8)"
+      },
+      {
+        "san": "Kd7",
+        "uci": "e8d7",
+        "evaluation": "-4.84",
+        "grade": "Blunder",
+        "line": "Bxg8 Rxg8 Qxg8 Nc6",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a rook (Kd7 Bxg8 Rxg8 Qxg8)"
+      },
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "-5.48",
+        "grade": "Blunder",
+        "line": "Bg5 c6 Bxf6+ Nxf6",
+        "does": "moves the king out of the check from White's bishop on f7"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "f74b3d4b0a330fda",
+    "bishop": "Best",
+    "best": "Bxf7+",
+    "game": [
+      "Ke7",
+      "Bxg8",
+      "Qxb3",
+      "Bxb3"
+    ],
+    "main": [
+      {
+        "san": "Kd8",
+        "uci": "e8d8",
+        "evaluation": "-4.98",
+        "grade": "Best",
+        "line": "Bxg8 Nc6 c3 Bc5",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd8 Bxg8)"
+      },
+      {
+        "san": "Ke7",
+        "uci": "e8e7",
+        "evaluation": "-5.08",
+        "grade": "Good",
+        "line": "Bxg8 Qg6 O-O Nc6",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Ke7 Bxg8)"
+      },
+      {
+        "san": "Kd7",
+        "uci": "e8d7",
+        "evaluation": "-5.13",
+        "grade": "Good",
+        "line": "Bxg8 Qxb3 Bxb3 Bc5",
+        "does": "moves the king out of the check from White's bishop on f7",
+        "result": "Black loses a knight (Kd7 Bxg8 Qxb3 Bxb3)"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "f62adeaddd31e006",
+    "bishop": "Best",
+    "best": "Bxf7+",
+    "game": [
+      "Rxf7",
+      "Nxf7",
+      "Kxf7",
+      "b4"
+    ],
+    "main": [
+      {
+        "san": "Rxf7",
+        "uci": "f8f7",
+        "evaluation": "-2.08",
+        "grade": "Best",
+        "line": "Nxf7 Kxf7 b4 Bb6",
+        "does": "answers the check as it takes White's bishop on f7; puts the rook on f7, where White's knight on g5 can take it"
+      },
+      {
+        "san": "Kh8",
+        "uci": "g8h8",
+        "evaluation": "-2.86",
+        "grade": "Inaccuracy",
+        "line": "b4 h6 Ne6 Qe7",
+        "does": "moves the king out of the check from White's bishop on f7"
+      }
+    ],
+    "after": [
+      {
+        "san": "Nxf7",
+        "uci": "g5f7",
+        "evaluation": "+1.91",
+        "grade": "Best",
+        "line": "Kxf7 b4 Bb6 bxa5",
+        "does": "takes Black's rook on f7"
+      },
+      {
+        "san": "b4",
+        "uci": "b2b4",
+        "evaluation": "+0.13",
+        "grade": "Blunder",
+        "line": "Rf8 bxa5 d5 d4",
+        "does": "attacks two pieces at once: Black's knight on a5 and Black's bishop on c5"
+      },
+      {
+        "san": "a4",
+        "uci": "a2a4",
+        "evaluation": "-1.13",
+        "grade": "Blunder",
+        "line": "Re7 b4 Bg4 Nf3"
+      },
+      {
+        "san": "h3",
+        "uci": "h2h3",
+        "evaluation": "-1.31",
+        "grade": "Blunder",
+        "line": "Nc6 Nxf7 Kxf7 b4"
+      },
+      {
+        "san": "Na3",
+        "uci": "b1a3",
+        "evaluation": "-1.41",
+        "grade": "Blunder",
+        "line": "Bxa3 Nxf7 Kxf7 bxa3",
+        "does": "brings the knight out from its starting square"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "92853f2656551dcc",
+    "bishop": "Inaccuracy",
+    "best": "b4",
+    "game": [
+      "Rxf7",
+      "Nxe5",
+      "Rf8",
+      "b4"
+    ],
+    "main": [
+      {
+        "san": "Rxf7",
+        "uci": "f8f7",
+        "evaluation": "-0.17",
+        "grade": "Best",
+        "line": "b4 d5 bxc5 Bg4",
+        "does": "answers the check as it takes White's bishop on f7"
+      },
+      {
+        "san": "Kxf7",
+        "uci": "g8f7",
+        "evaluation": "-0.82",
+        "grade": "Inaccuracy",
+        "line": "b4 d5 Nxe5+ Kg8",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7; leaves Black's pawn on e5 where White's knight on f3 can take it and nothing defends it"
+      },
+      {
+        "san": "Kh8",
+        "uci": "g8h8",
+        "evaluation": "-1.41",
+        "grade": "Mistake",
+        "line": "b4 Be7 bxa5 Rxf7",
+        "does": "moves the king out of the check from White's bishop on f7; leaves Black's pawn on e5 where White's knight on f3 can take it and nothing defends it"
+      }
+    ],
+    "after": [
+      {
+        "san": "b4",
+        "uci": "b2b4",
+        "evaluation": "+0.26",
+        "grade": "Best",
+        "line": "d5 bxc5 Bg4 Nbd2",
+        "does": "attacks two pieces at once: Black's knight on a5 and Black's bishop on c5"
+      },
+      {
+        "san": "Ng5",
+        "uci": "f3g5",
+        "evaluation": "-0.97",
+        "grade": "Mistake",
+        "line": "Bb6 b4 Nc6 Nxf7",
+        "does": "now White's knight on g5 attacks Black's rook on f7"
+      },
+      {
+        "san": "Nxe5",
+        "uci": "f3e5",
+        "evaluation": "-1.14",
+        "grade": "Mistake",
+        "line": "Re7 Nf3 Bd6 Bg5",
+        "does": "takes Black's pawn on e5"
+      },
+      {
+        "san": "d4",
+        "uci": "d3d4",
+        "evaluation": "-1.80",
+        "grade": "Blunder",
+        "line": "Bb6 dxe5 Ng4 h3"
+      },
+      {
+        "san": "Nbd2",
+        "uci": "b1d2",
+        "evaluation": "-2.11",
+        "grade": "Blunder",
+        "line": "Bb6 Nxe5 Re7 d4",
+        "does": "brings the knight out from its starting square"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "066d98771f8e7caf",
+    "bishop": "Blunder",
+    "best": "Bb3",
+    "game": [
+      "Kd7",
+      "Bb3",
+      "e6",
+      "Qe2"
+    ],
+    "main": [
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "+2.70",
+        "grade": "Best",
+        "line": "d3 c5 Nd2 Nc6",
+        "does": "moves the king out of the check from White's bishop on f7; takes White's bishop on f7",
+        "result": "Black wins a bishop"
+      },
+      {
+        "san": "Kd7",
+        "uci": "e8d7",
+        "evaluation": "-2.83",
+        "grade": "Blunder",
+        "line": "e6+ Kc7 Nf3 g6",
+        "does": "moves the king out of the check from White's bishop on f7"
+      }
+    ]
+  },
+  {
+    "depth": 18,
+    "id": "ccb5a7d925313855",
+    "bishop": "Blunder",
+    "best": "d3",
+    "game": [
+      "Kxf7",
+      "Ng5+",
+      "Kg8",
+      "Nc3"
+    ],
+    "main": [
+      {
+        "san": "Kxf7",
+        "uci": "e8f7",
+        "evaluation": "+1.96",
+        "grade": "Best",
+        "line": "a4 Kg8 d4 cxd4",
+        "does": "is the only legal move; moves the king out of the check from White's bishop on f7; takes White's bishop on f7",
+        "result": "Black wins a bishop"
+      }
+    ]
+  }
+]

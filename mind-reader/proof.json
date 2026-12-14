@@ -1,0 +1,553 @@
+{
+  "chess": "1.11.2",
+  "studies": {
+    "escape": {
+      "source": {
+        "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#",
+        "fen": "rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R b KQ - 2 7",
+        "claim_true": false,
+        "witness": {
+          "legal": false,
+          "king": "d7",
+          "attackers": [
+            "e5"
+          ]
+        },
+        "checkers": [
+          "d5"
+        ],
+        "replies": []
+      },
+      "variation": {
+        "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Ng5 Bxd1 6. Bxf7+ Ke7 7. Nd5+",
+        "fen": "rn1q1bnr/ppp1kB1p/3p2p1/3Np1N1/4P3/8/PPPP1PPP/R1BbK2R b KQ - 2 7",
+        "claim_true": true,
+        "witness": {
+          "legal": true
+        },
+        "checkers": [
+          "d5"
+        ],
+        "replies": [
+          "Kd7"
+        ]
+      },
+      "edit": {
+        "ply": 9,
+        "was": "Nxe5",
+        "now": "Ng5",
+        "rebound": [],
+        "changed_squares": [
+          "e5",
+          "g5"
+        ],
+        "same_material": false
+      },
+      "search": {
+        "enumerated": 34,
+        "permitted": 4,
+        "replayed": 4,
+        "truth_flipped": 4,
+        "comparable": 1
+      },
+      "strict_uci": {
+        "enumerated": 34,
+        "permitted": 4,
+        "replayed": 4,
+        "truth_flipped": 4,
+        "comparable": 1
+      },
+      "strict_uci_best_changed_squares": 2
+    },
+    "one-knight": {
+      "source": {
+        "line": "1. e3 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 e4 5. Ne5 Bxd1 6. Bxf7+ Ke7 7. Nd5#",
+        "fen": "rn1q1bnr/ppp1kBpp/3p4/3NN3/4p3/4P3/PPPP1PPP/R1BbK2R b KQ - 2 7",
+        "claim_true": false,
+        "witness": {
+          "legal": false,
+          "king": "d7",
+          "attackers": [
+            "e5"
+          ]
+        },
+        "checkers": [
+          "d5"
+        ],
+        "replies": []
+      },
+      "variation": {
+        "line": "1. e3 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 e4 5. Ng5 Bxd1 6. Bxf7+ Ke7 7. Nd5+",
+        "fen": "rn1q1bnr/ppp1kBpp/3p4/3N2N1/4p3/4P3/PPPP1PPP/R1BbK2R b KQ - 2 7",
+        "claim_true": true,
+        "witness": {
+          "legal": true
+        },
+        "checkers": [
+          "d5"
+        ],
+        "replies": [
+          "Kd7"
+        ]
+      },
+      "edit": {
+        "ply": 9,
+        "was": "Ne5",
+        "now": "Ng5",
+        "rebound": [],
+        "changed_squares": [
+          "e5",
+          "g5"
+        ],
+        "same_material": true
+      },
+      "search": {
+        "enumerated": 35,
+        "permitted": 4,
+        "replayed": 4,
+        "truth_flipped": 4,
+        "comparable": 1
+      },
+      "strict_uci": {
+        "enumerated": 35,
+        "permitted": 4,
+        "replayed": 4,
+        "truth_flipped": 4,
+        "comparable": 1
+      },
+      "strict_uci_best_changed_squares": 2
+    },
+    "last-capture": {
+      "source": {
+        "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6 5. Nxe5 Nxe5 6. Qxg4",
+        "fen": "r2qkbnr/ppp2ppp/3p4/4n3/2B1P1Q1/2N5/PPPP1PPP/R1B1K2R b KQkq - 0 6",
+        "claim_true": false,
+        "witness": {
+          "legal": true
+        },
+        "checkers": [],
+        "replies": [
+          "Nxg4"
+        ]
+      },
+      "variation": {
+        "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6 5. Nxe5 dxe5 6. Qxg4",
+        "fen": "r2qkbnr/ppp2ppp/2n5/4p3/2B1P1Q1/2N5/PPPP1PPP/R1B1K2R b KQkq - 0 6",
+        "claim_true": true,
+        "witness": {
+          "legal": false,
+          "cause": "shape, occupancy or special move rules"
+        },
+        "checkers": [],
+        "replies": []
+      },
+      "edit": {
+        "ply": 10,
+        "was": "Nxe5",
+        "now": "dxe5",
+        "rebound": [],
+        "changed_squares": [
+          "e5",
+          "c6",
+          "d6"
+        ],
+        "same_material": true
+      },
+      "search": {
+        "enumerated": 40,
+        "permitted": 1,
+        "replayed": 1,
+        "truth_flipped": 1,
+        "comparable": 1
+      },
+      "strict_uci": {
+        "enumerated": 40,
+        "permitted": 1,
+        "replayed": 1,
+        "truth_flipped": 1,
+        "comparable": 1
+      },
+      "strict_uci_best_changed_squares": 3
+    },
+    "pinned-defender": {
+      "source": {
+        "line": "1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. O-O Bg4 5. d4 exd4 6. e5 dxe5 7. Qe2 a6 8. Nxe5 Nxe5 9. Qxg4",
+        "fen": "r2qkbnr/1pp2ppp/p7/4n3/2Bp2Q1/8/PPP2PPP/RNB2RK1 b kq - 0 9",
+        "claim_true": true,
+        "witness": {
+          "legal": true
+        },
+        "checkers": [],
+        "replies": [
+          "Nxg4"
+        ]
+      },
+      "variation": {
+        "line": "1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. O-O Bg4 5. d4 exd4 6. e5 dxe5 7. Re1 a6 8. Nxe5 Nxe5 9. Qxg4",
+        "fen": "r2qkbnr/1pp2ppp/p7/4n3/2Bp2Q1/8/PPP2PPP/RNB1R1K1 b kq - 0 9",
+        "claim_true": false,
+        "witness": {
+          "legal": false,
+          "king": "e8",
+          "attackers": [
+            "e1"
+          ]
+        },
+        "checkers": [],
+        "replies": []
+      },
+      "edit": {
+        "ply": 13,
+        "was": "Qe2",
+        "now": "Re1",
+        "rebound": [
+          {
+            "ply": 17,
+            "from": "e2g4",
+            "to": "d1g4"
+          }
+        ],
+        "changed_squares": [
+          "e1",
+          "f1"
+        ],
+        "same_material": true
+      },
+      "search": {
+        "enumerated": 435,
+        "permitted": 435,
+        "replayed": 72,
+        "truth_flipped": 1,
+        "comparable": 1
+      },
+      "strict_uci": {
+        "enumerated": 435,
+        "permitted": 435,
+        "replayed": 47
+      },
+      "strict_uci_best_changed_squares": null
+    },
+    "back-rank": {
+      "source": {
+        "line": "1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nxe4 4. d3 Nf6 5. d4 Bb4+ 6. c3 Ba5 7. Nf3 O-O 8. Bd3 Re8+ 9. Be3 d6 10. O-O Nd5 11. Re1 Qf6 12. Bf4 h6 13. Rxe8#",
+        "fen": "rnb1R1k1/ppp2pp1/3p1q1p/b2n4/3P1B2/2PB1N2/PP3PPP/RN1Q2K1 b - - 0 13",
+        "claim_true": false,
+        "witness": {
+          "legal": false,
+          "king": "h7",
+          "attackers": [
+            "d3"
+          ]
+        },
+        "checkers": [
+          "e8"
+        ],
+        "replies": []
+      },
+      "variation": {
+        "line": "1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nxe4 4. d3 Nf6 5. d4 Bb4+ 6. c3 Ba5 7. Nf3 O-O 8. Bc4 Re8+ 9. Be3 d6 10. O-O Nd5 11. Re1 Qf6 12. Bf4 h6 13. Rxe8+",
+        "fen": "rnb1R1k1/ppp2pp1/3p1q1p/b2n4/2BP1B2/2P2N2/PP3PPP/RN1Q2K1 b - - 0 13",
+        "claim_true": true,
+        "witness": {
+          "legal": true
+        },
+        "checkers": [
+          "e8"
+        ],
+        "replies": [
+          "Kh7"
+        ]
+      },
+      "edit": {
+        "ply": 15,
+        "was": "Bd3",
+        "now": "Bc4",
+        "rebound": [],
+        "changed_squares": [
+          "d3",
+          "c4"
+        ],
+        "same_material": true
+      },
+      "search": {
+        "enumerated": 344,
+        "permitted": 26,
+        "replayed": 11,
+        "truth_flipped": 3,
+        "comparable": 3
+      },
+      "strict_uci": {
+        "enumerated": 344,
+        "permitted": 26,
+        "replayed": 10,
+        "truth_flipped": 3,
+        "comparable": 3
+      },
+      "strict_uci_best_changed_squares": 2
+    },
+    "queen-check": {
+      "source": {
+        "line": "1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#",
+        "fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+        "claim_true": false,
+        "witness": {
+          "legal": false,
+          "king": "f7",
+          "attackers": [
+            "c4"
+          ]
+        },
+        "checkers": [
+          "f7"
+        ],
+        "replies": []
+      },
+      "variation": {
+        "line": "1. e4 e5 2. Qh5 Nc6 3. Bb5 Nf6 4. Qxf7+",
+        "fen": "r1bqkb1r/pppp1Qpp/2n2n2/1B2p3/4P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+        "claim_true": true,
+        "witness": {
+          "legal": true
+        },
+        "checkers": [
+          "f7"
+        ],
+        "replies": [
+          "Kxf7"
+        ]
+      },
+      "edit": {
+        "ply": 5,
+        "was": "Bc4",
+        "now": "Bb5",
+        "rebound": [],
+        "changed_squares": [
+          "c4",
+          "b5"
+        ],
+        "same_material": true
+      },
+      "search": {
+        "enumerated": 38,
+        "permitted": 4,
+        "replayed": 4,
+        "truth_flipped": 4,
+        "comparable": 4
+      },
+      "strict_uci": {
+        "enumerated": 38,
+        "permitted": 4,
+        "replayed": 4,
+        "truth_flipped": 4,
+        "comparable": 4
+      },
+      "strict_uci_best_changed_squares": 2
+    }
+  },
+  "stockfish": {
+    "engine": "Stockfish 17.1",
+    "threads": 1,
+    "hash_mb": 16,
+    "nodes_per_position": 180000,
+    "black_before_capture": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5",
+      "pv": [
+        {
+          "score_white": "+192",
+          "depth": 18,
+          "first_6_plies": "5...dxe5 6. Qxg4 Nc6 7. d3 Nd4 8. Qd1"
+        },
+        {
+          "score_white": "+230",
+          "depth": 17,
+          "first_6_plies": "5...Be6 6. Bxe6 dxe5 7. Bb3 Nc6 8. O-O"
+        },
+        {
+          "score_white": "+307",
+          "depth": 17,
+          "first_6_plies": "5...d5 6. Qxg4 dxc4 7. Qf3 Qe7 8. Nxc4"
+        }
+      ]
+    },
+    "black_after_capture": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1",
+      "pv": [
+        {
+          "score_white": "#+2",
+          "depth": 19,
+          "first_6_plies": "6. Bxf7+ Ke7 7. Nd5#"
+        },
+        {
+          "score_white": "-231",
+          "depth": 18,
+          "first_6_plies": "6. Nxf7 Qd7 7. Kxd1 Qg4+ 8. Ne2 Nh6"
+        },
+        {
+          "score_white": "-567",
+          "depth": 18,
+          "first_6_plies": "6. Bd5 dxe5 7. Bxb7 Nd7 8. Bxa8 Qxa8"
+        }
+      ]
+    },
+    "black_after_Ng5": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Ng5 Bxd1",
+      "pv": [
+        {
+          "score_white": "-254",
+          "depth": 14,
+          "first_6_plies": "6. Bxf7+ Kd7"
+        },
+        {
+          "score_white": "-370",
+          "depth": 13,
+          "first_6_plies": "6. Nxf7 Qf6 7. Nxh8 Bxc2 8. Bxg8 Qg7"
+        },
+        {
+          "score_white": "-487",
+          "depth": 13,
+          "first_6_plies": "6. d3 Nh6 7. Kxd1 c6 8. f4 exf4"
+        }
+      ]
+    },
+    "white_before_Nxe5": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6",
+      "pv": [
+        {
+          "score_white": "+50",
+          "depth": 14,
+          "first_6_plies": "5. h3"
+        },
+        {
+          "score_white": "+41",
+          "depth": 13,
+          "first_6_plies": "5. Bb5 a6 6. Bxc6+ bxc6 7. d4 Qf6"
+        },
+        {
+          "score_white": "+34",
+          "depth": 13,
+          "first_6_plies": "5. Nd5 Nf6 6. h3 Bxf3 7. Qxf3 Nd4"
+        }
+      ]
+    },
+    "white_after_Nxe5": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6 5. Nxe5",
+      "pv": [
+        {
+          "score_white": "-348",
+          "depth": 17,
+          "first_6_plies": "5...Nxe5 6. Be2 Bxe2 7. Qxe2 c5 8. b3"
+        },
+        {
+          "score_white": "+182",
+          "depth": 17,
+          "first_6_plies": "5...dxe5 6. Qxg4"
+        },
+        {
+          "score_white": "+225",
+          "depth": 16,
+          "first_6_plies": "5...d5 6. Nxg4 dxc4 7. Ne3 Qh4 8. Nf5"
+        }
+      ]
+    },
+    "white_after_queen_capture": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6 5. Nxe5 Bxd1",
+      "pv": [
+        {
+          "score_white": "#+2",
+          "depth": 19,
+          "first_6_plies": "6. Bxf7+ Ke7 7. Nd5#"
+        },
+        {
+          "score_white": "-260",
+          "depth": 18,
+          "first_6_plies": "6. Nxf7 Qd7 7. Kxd1 Qg4+ 8. Ne2 Nh6"
+        },
+        {
+          "score_white": "-483",
+          "depth": 18,
+          "first_6_plies": "6. Nxc6 bxc6 7. Nxd1 g6 8. h4 Rb8"
+        }
+      ]
+    },
+    "white_after_pawn_takes": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6 5. Nxe5 dxe5 6. Qxg4",
+      "pv": [
+        {
+          "score_white": "+189",
+          "depth": 15,
+          "first_6_plies": "6...Nd4 7. Qh5 Qe7 8. Qd1 Qh4 9. d3"
+        },
+        {
+          "score_white": "+199",
+          "depth": 15,
+          "first_6_plies": "6...a6 7. d3 h5 8. Qd1 Na5 9. Qe2"
+        },
+        {
+          "score_white": "+201",
+          "depth": 15,
+          "first_6_plies": "6...Nf6 7. Qg3 a6 8. d3 h5 9. h4"
+        }
+      ]
+    },
+    "white_after_knight_takes": {
+      "line": "1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nc6 5. Nxe5 Nxe5 6. Qxg4",
+      "pv": [
+        {
+          "score_white": "-573",
+          "depth": 18,
+          "first_6_plies": "6...Nxg4 7. d4 c6 8. h3 N4h6 9. Bd2"
+        },
+        {
+          "score_white": "-278",
+          "depth": 18,
+          "first_6_plies": "6...Nxc4 7. O-O Nb6 8. a4 a5 9. Qe2"
+        },
+        {
+          "score_white": "0",
+          "depth": 18,
+          "first_6_plies": "6...b5 7. Bxb5+ c6 8. d4 Nxg4 9. Bxc6+"
+        }
+      ]
+    },
+    "white_pinned": {
+      "line": "1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. O-O Bg4 5. d4 exd4 6. e5 dxe5 7. Re1 a6 8. Nxe5 Nxe5 9. Qxg4",
+      "pv": [
+        {
+          "score_white": "+19",
+          "depth": 16,
+          "first_6_plies": "9...Qe7 10. Qd1"
+        },
+        {
+          "score_white": "+428",
+          "depth": 15,
+          "first_6_plies": "9...Bd6 10. f4 Nh6 11. Qh5 d3 12. fxe5"
+        },
+        {
+          "score_white": "+441",
+          "depth": 15,
+          "first_6_plies": "9...f6 10. f4 Qd7 11. Qxd7+ Kxd7 12. fxe5"
+        }
+      ]
+    },
+    "white_unpinned": {
+      "line": "1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. O-O Bg4 5. d4 exd4 6. e5 dxe5 7. Qe2 a6 8. Nxe5 Nxe5 9. Qxg4",
+      "pv": [
+        {
+          "score_white": "-583",
+          "depth": 17,
+          "first_6_plies": "9...Nxg4 10. Re1+ Be7 11. h3 N4f6 12. Nd2"
+        },
+        {
+          "score_white": "-130",
+          "depth": 17,
+          "first_6_plies": "9...Nxc4 10. Qe2+"
+        },
+        {
+          "score_white": "-124",
+          "depth": 17,
+          "first_6_plies": "9...Ne7 10. Qe2 Nxc4 11. Qxc4 Qd7 12. Nd2"
+        }
+      ]
+    }
+  }
+}

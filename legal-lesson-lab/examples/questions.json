@@ -1,0 +1,10 @@
+[
+  {"case":"01","quote":"That queen is right next to my king. Why can't I just take it?","chosen":"take"},
+  {"case":"01","quote":"I counted the queen but must have missed a helper. Where is it?","chosen":"guard"},
+  {"case":"01","quote":"I stopped calculating as soon as the knight was mine.","chosen":"reply"},
+  {"case":"01","quote":"I get the mate now. What could I do instead?","chosen":"repair"},
+  {"case":"02","quote":"I thought I had one square left next to the corner.","chosen":"flight"},
+  {"case":"02","quote":"I saw the knight check. What does the rook have to do with it?","chosen":"guard"},
+  {"case":"03","quote":"No clues yet, please. Let me try both.","chosen":"decide"},
+  {"case":"04","quote":"I want to see what happens right after I win the pawn.","chosen":"reply"}
+]

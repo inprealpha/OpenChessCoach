@@ -1,0 +1,22 @@
+{
+  "n": 279,
+  "any": 279,
+  "specific": 15,
+  "classes": {
+    "attacker named": 15,
+    "check unresolved": 91,
+    "king destination": 173
+  },
+  "examples": [
+    [
+      "QNkn5",
+      "Your king is in check, and that move doesn’t get it out of check.",
+      "Moving the pawn on g7 would expose Black’s king on g8 to the rook on g5. That pawn can’t take on f6."
+    ],
+    [
+      "n7i9N",
+      "Your king is in check, and that move doesn’t get it out of check.",
+      "The bishop on d3 would still be checking Black’s king on h7. The pawn on g7 can’t answer that check by taking on f6."
+    ]
+  ]
+}

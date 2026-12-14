@@ -1,0 +1,7 @@
+[Event "Constructed teaching fixture"]
+[Date "2000.01.01"]
+[White "White"]
+[Black "Black"]
+[Result "0-1"]
+
+1. e4 e6 2. Nf3 d5 3. exd5 Qxd5 4. d4 Qd8 5. Nc3 b6 6. Bd3 Be7 7. O-O Nf6 8. Ng5 Bb7 9. Be3 g6 10. h3 c5 11. Re1 Nbd7 12. Qe2 O-O 13. dxc5 Nxc5 14. Bxc5 Bxc5 15. Na4 Qd5 16. Nxc5 Qxg2# 0-1

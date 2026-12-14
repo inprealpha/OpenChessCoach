@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 1080 493" width="1080" height="493">
+<title id="title">Extra recorded errors found with up to four forecasts</title>
+<desc id="desc">Paired differences in percentage points, followed by 95% bootstrap intervals. Depth 10 choices, Depth 10 grades, 256 games, 23.4 points, 16.8 to 30.1. Depth 10 choices, Depth 14 grades, 256 games, 19.1 points, 12.5 to 25.8. Depth 10 choices, Stockfish 17.1 grades, 256 games, 18.0 points, 11.3 to 24.6. Depth 14 choices, Depth 14 grades, 256 games, 18.0 points, 11.3 to 24.6. Depth 14 choices, Stockfish 17.1 grades, 256 games, 16.4 points, 10.2 to 23.0.</desc>
+<rect width="1080" height="493" fill="#ffffff"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="24.00" y="42" font-size="29" fill="#142d3b" font-weight="bold" text-anchor="start">Extra recorded errors found with up to four forecasts</text>
+<text x="24.00" y="76" font-size="19" fill="#4d6271" font-weight="normal" text-anchor="start">256 games   ·   One turn per game   ·   Compared with the smallest sound fraction alone</text>
+<line x1="24.00" y1="96" x2="1056.00" y2="96" stroke="#c4d1d6" stroke-width="1"/>
+<text x="24.00" y="126" font-size="20" fill="#0a7161" font-weight="bold" text-anchor="start">D10 choices</text>
+<text x="1056.00" y="126" font-size="18" fill="#4d6271" font-weight="normal" text-anchor="end">Change     [95% interval]</text>
+<line x1="278.00" y1="139" x2="278.00" y2="404" stroke="#dae4e8" stroke-width="1"/>
+<text x="278.00" y="431" font-size="17" fill="#4d6271" font-weight="normal" text-anchor="middle">−5</text>
+<line x1="339.88" y1="139" x2="339.88" y2="404" stroke="#677984" stroke-width="2"/>
+<text x="339.88" y="431" font-size="17" fill="#4d6271" font-weight="normal" text-anchor="middle">0</text>
+<line x1="463.62" y1="139" x2="463.62" y2="404" stroke="#dae4e8" stroke-width="1"/>
+<text x="463.62" y="431" font-size="17" fill="#4d6271" font-weight="normal" text-anchor="middle">+10</text>
+<line x1="587.38" y1="139" x2="587.38" y2="404" stroke="#dae4e8" stroke-width="1"/>
+<text x="587.38" y="431" font-size="17" fill="#4d6271" font-weight="normal" text-anchor="middle">+20</text>
+<line x1="711.12" y1="139" x2="711.12" y2="404" stroke="#dae4e8" stroke-width="1"/>
+<text x="711.12" y="431" font-size="17" fill="#4d6271" font-weight="normal" text-anchor="middle">+30</text>
+<text x="36.00" y="166" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="start">Depth 10 grades</text>
+<line x1="547.74" y1="159" x2="712.09" y2="159" stroke="#0a7161" stroke-width="4"/>
+<line x1="547.74" y1="152" x2="547.74" y2="166" stroke="#0a7161" stroke-width="2"/>
+<line x1="712.09" y1="152" x2="712.09" y2="166" stroke="#0a7161" stroke-width="2"/>
+<circle cx="629.91" cy="159" r="8" fill="#0a7161" stroke="white" stroke-width="1.5"/>
+<text x="897.00" y="166" font-size="22" fill="#0a7161" font-weight="bold" text-anchor="end">+23.4</text>
+<text x="1056.00" y="166" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="end">[16.8, 30.1]</text>
+<text x="36.00" y="210" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="start">Depth 14 grades</text>
+<line x1="494.56" y1="203" x2="658.92" y2="203" stroke="#0a7161" stroke-width="4"/>
+<line x1="494.56" y1="196" x2="494.56" y2="210" stroke="#0a7161" stroke-width="2"/>
+<line x1="658.92" y1="196" x2="658.92" y2="210" stroke="#0a7161" stroke-width="2"/>
+<circle cx="576.74" cy="203" r="8" fill="#0a7161" stroke="white" stroke-width="1.5"/>
+<text x="897.00" y="210" font-size="22" fill="#0a7161" font-weight="bold" text-anchor="end">+19.1</text>
+<text x="1056.00" y="210" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="end">[12.5, 25.8]</text>
+<text x="36.00" y="254" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="start">Stockfish 17.1 grades</text>
+<line x1="480.06" y1="247" x2="644.42" y2="247" stroke="#0a7161" stroke-width="4"/>
+<line x1="480.06" y1="240" x2="480.06" y2="254" stroke="#0a7161" stroke-width="2"/>
+<line x1="644.42" y1="240" x2="644.42" y2="254" stroke="#0a7161" stroke-width="2"/>
+<circle cx="562.24" cy="247" r="8" fill="#0a7161" stroke="white" stroke-width="1.5"/>
+<text x="897.00" y="254" font-size="22" fill="#0a7161" font-weight="bold" text-anchor="end">+18.0</text>
+<text x="1056.00" y="254" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="end">[11.3, 24.6]</text>
+<text x="24.00" y="305" font-size="20" fill="#324eb4" font-weight="bold" text-anchor="start">D14 choices</text>
+<text x="36.00" y="346" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="start">Depth 14 grades</text>
+<line x1="480.06" y1="339" x2="644.42" y2="339" stroke="#324eb4" stroke-width="4"/>
+<line x1="480.06" y1="332" x2="480.06" y2="346" stroke="#324eb4" stroke-width="2"/>
+<line x1="644.42" y1="332" x2="644.42" y2="346" stroke="#324eb4" stroke-width="2"/>
+<circle cx="562.24" cy="339" r="8" fill="#324eb4" stroke="white" stroke-width="1.5"/>
+<text x="897.00" y="346" font-size="22" fill="#324eb4" font-weight="bold" text-anchor="end">+18.0</text>
+<text x="1056.00" y="346" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="end">[11.3, 24.6]</text>
+<text x="36.00" y="390" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="start">Stockfish 17.1 grades</text>
+<line x1="465.56" y1="383" x2="625.08" y2="383" stroke="#324eb4" stroke-width="4"/>
+<line x1="465.56" y1="376" x2="465.56" y2="390" stroke="#324eb4" stroke-width="2"/>
+<line x1="625.08" y1="376" x2="625.08" y2="390" stroke="#324eb4" stroke-width="2"/>
+<circle cx="542.90" cy="383" r="8" fill="#324eb4" stroke="white" stroke-width="1.5"/>
+<text x="897.00" y="390" font-size="22" fill="#324eb4" font-weight="bold" text-anchor="end">+16.4</text>
+<text x="1056.00" y="390" font-size="19" fill="#142d3b" font-weight="normal" text-anchor="end">[10.2, 23.0]</text>
+<text x="24.00" y="471" font-size="18" fill="#4d6271" font-weight="normal" text-anchor="start">Differences in percentage points. Lines show paired bootstrap intervals across games.</text>
+</g>
+</svg>

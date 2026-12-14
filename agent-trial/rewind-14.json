@@ -1,0 +1,447 @@
+{
+  "depth": 14,
+  "searches": 4,
+  "fen": "rnbq1rk1/4bpp1/2p1p2p/p7/1p1PN3/2PQ4/PPB1NPPP/R4RK1 b - - 1 15",
+  "actualBefore": "Blunder",
+  "actualAfter": "Best",
+  "grade": "Good",
+  "prior": [
+    {
+      "san": "g6",
+      "uci": "g7g6",
+      "evaluation": "-0.53",
+      "grade": "Best",
+      "line": "Qg3 Nd7 Nf4 Bh4"
+    },
+    {
+      "san": "f5",
+      "uci": "f7f5",
+      "evaluation": "-0.60",
+      "grade": "Good",
+      "line": "Nd2 c5 Rfe1 Nc6"
+    },
+    {
+      "san": "Re8",
+      "uci": "f8e8",
+      "evaluation": "-0.83",
+      "grade": "Good",
+      "line": "N4g3 f5 Nf4 bxc3"
+    },
+    {
+      "san": "Nd7",
+      "uci": "b8d7",
+      "evaluation": "-1.03",
+      "grade": "Good",
+      "line": "Ng5 Nf6 Nh7 Re8",
+      "does": "brings the knight out from its starting square"
+    },
+    {
+      "san": "Kh8",
+      "uci": "g8h8",
+      "evaluation": "-1.04",
+      "grade": "Good",
+      "line": "Nd6 g6 Nxc8 Qxc8"
+    }
+  ],
+  "response": [
+    {
+      "san": "Nf6+",
+      "uci": "e4f6",
+      "evaluation": "M2",
+      "grade": "Best",
+      "line": "Kh8 Qh7#",
+      "does": "gives check",
+      "result": "White mates in 2 (Nf6+ Kh8 Qh7#)"
+    },
+    {
+      "san": "c4",
+      "uci": "c3c4",
+      "evaluation": "+0.70",
+      "grade": "Blunder",
+      "line": "f5 Rfe1 c5 Nf4"
+    },
+    {
+      "san": "Qf3",
+      "uci": "d3f3",
+      "evaluation": "+0.24",
+      "grade": "Blunder",
+      "line": "Nd7 Rfd1 bxc3 bxc3"
+    },
+    {
+      "san": "Qe3",
+      "uci": "d3e3",
+      "evaluation": "+0.12",
+      "grade": "Blunder",
+      "line": "Nd7 Rfe1 bxc3 bxc3"
+    },
+    {
+      "san": "Qd1",
+      "uci": "d3d1",
+      "evaluation": "-0.03",
+      "grade": "Blunder",
+      "line": "bxc3 bxc3 Qc7 Re1"
+    }
+  ],
+  "escapes": [
+    {
+      "san": "Bxf6",
+      "uci": "e7f6",
+      "evaluation": "-M1",
+      "grade": "Best",
+      "line": "Qh7#",
+      "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+      "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+    },
+    {
+      "san": "Kh8",
+      "uci": "g8h8",
+      "evaluation": "-M1",
+      "grade": "Good",
+      "line": "Qh7#",
+      "does": "moves the king out of the check from White's knight on f6",
+      "result": "White's next move is checkmate (Kh8 Qh7#); the queen giving mate on h7 is protected by White's bishop on c2 and White's knight on f6"
+    },
+    {
+      "san": "gxf6",
+      "uci": "g7f6",
+      "evaluation": "-M1",
+      "grade": "Good",
+      "line": "Qh7#",
+      "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+      "result": "White's next move is checkmate (gxf6 Qh7#); at the end, Black's own rook on f8 blocks its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+    }
+  ],
+  "actual": {
+    "first": "Ba6",
+    "threat": "Nf6+",
+    "defenses": [
+      {
+        "reply": "Bxf6",
+        "uci": "e7f6",
+        "continuation": "Qh7#",
+        "mate": true
+      },
+      {
+        "reply": "gxf6",
+        "uci": "g7f6",
+        "continuation": "Qh7#",
+        "mate": true
+      },
+      {
+        "reply": "Kh8",
+        "uci": "g8h8",
+        "continuation": "Qh7#",
+        "mate": true
+      }
+    ],
+    "universal": true
+  },
+  "alternatives": [
+    {
+      "grade": "Best",
+      "first": "g6",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kg7",
+          "uci": "g8g7",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": null,
+          "mate": false
+        }
+      ],
+      "universal": false
+    },
+    {
+      "grade": "Good",
+      "first": "f5",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Rxf6",
+          "uci": "f8f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kf7",
+          "uci": "g8f7",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": null,
+          "mate": false
+        }
+      ],
+      "universal": false
+    },
+    {
+      "grade": "Good",
+      "first": "Re8",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": "Qh7+",
+          "mate": false
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": "Qh7+",
+          "mate": false
+        },
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "continuation": "Qh7",
+          "mate": false
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": "Qh7#",
+          "mate": true
+        }
+      ],
+      "universal": false
+    },
+    {
+      "grade": "Good",
+      "first": "Nd7",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Nxf6",
+          "uci": "d7f6",
+          "continuation": "Qh7+",
+          "mate": false
+        },
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": "Qh7#",
+          "mate": true
+        }
+      ],
+      "universal": false
+    },
+    {
+      "grade": "Good",
+      "first": "Kh8",
+      "threat": "Nf6",
+      "defenses": [
+        {
+          "reply": "b3",
+          "uci": "b4b3",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "bxc3",
+          "uci": "b4c3",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "a4",
+          "uci": "a5a4",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "c5",
+          "uci": "c6c5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "e5",
+          "uci": "e6e5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "h5",
+          "uci": "h6h5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bc5",
+          "uci": "e7c5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bd6",
+          "uci": "e7d6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "g5",
+          "uci": "g7g5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "g6",
+          "uci": "g7g6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Ra6",
+          "uci": "a8a6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Ra7",
+          "uci": "a8a7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Na6",
+          "uci": "b8a6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Nd7",
+          "uci": "b8d7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Ba6",
+          "uci": "c8a6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bb7",
+          "uci": "c8b7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bd7",
+          "uci": "c8d7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qxd4",
+          "uci": "d8d4",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qd5",
+          "uci": "d8d5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qb6",
+          "uci": "d8b6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qd6",
+          "uci": "d8d6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qc7",
+          "uci": "d8c7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qd7",
+          "uci": "d8d7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qe8",
+          "uci": "d8e8",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Re8",
+          "uci": "f8e8",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Rg8",
+          "uci": "f8g8",
+          "continuation": "Qh7#",
+          "mate": true
+        }
+      ],
+      "universal": false
+    }
+  ],
+  "initialEngineMs": 32402,
+  "boardMs": 430.103369000004
+}

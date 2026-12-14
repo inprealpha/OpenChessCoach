@@ -1,0 +1,37 @@
+{
+  "engine": "Stockfish 17.1",
+  "unique_screened": 31,
+  "unique_passed": 27,
+  "policies": {
+    "shuffle": {
+      "screened": 7,
+      "passed": 6
+    },
+    "near": {
+      "screened": 8,
+      "passed": 8
+    },
+    "shallow": {
+      "screened": 11,
+      "passed": 9
+    },
+    "double": {
+      "screened": 9,
+      "passed": 8
+    },
+    "proposal": {
+      "screened": 10,
+      "passed": 9
+    },
+    "hybrid": {
+      "screened": 12,
+      "passed": 10
+    }
+  },
+  "rejected": {
+    "The control or recommended defense looks lost": 1,
+    "The alternative reply is too weak": 2,
+    "The capture or recommended defense fails the margin": 1
+  },
+  "seconds": 17.65
+}

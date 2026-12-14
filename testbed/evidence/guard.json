@@ -1,0 +1,729 @@
+{
+  "n": 3377,
+  "noncheck": {
+    "decision": {
+      "n": 2129,
+      "players": 809,
+      "chosen_safe": 1278,
+      "hit_rate": {
+        "population": 0.3644903710662283,
+        "anchor": 0.3922029121653358,
+        "common": 0.40864255519023013,
+        "latent_anchor": 0.3870361672146548,
+        "latent_common": 0.4128698919680601,
+        "latent_value": 0.4105213715359324
+      },
+      "common minus population": {
+        "delta": [
+          0.04415218412400188,
+          0.028457240813928718,
+          0.059981481147718264
+        ],
+        "changed": 415,
+        "new_hits": 179,
+        "old_hits": 85
+      },
+      "anchor minus population": {
+        "delta": [
+          0.027712541099107563,
+          0.015321932940680485,
+          0.040531562472431705
+        ],
+        "changed": 288,
+        "new_hits": 121,
+        "old_hits": 62
+      },
+      "common minus anchor": {
+        "delta": [
+          0.016439643024894316,
+          0.005806444814432341,
+          0.02677605084966693
+        ],
+        "changed": 199,
+        "new_hits": 84,
+        "old_hits": 49
+      },
+      "latent_value minus latent_common": {
+        "delta": [
+          -0.0023485204321277596,
+          -0.011877054241190838,
+          0.00697799827437447
+        ],
+        "changed": 186,
+        "new_hits": 46,
+        "old_hits": 51
+      },
+      "latent_common minus latent_anchor": {
+        "delta": [
+          0.025833724753405354,
+          0.01553734675156242,
+          0.036227300092551824
+        ],
+        "changed": 233,
+        "new_hits": 92,
+        "old_hits": 37
+      }
+    },
+    "hazards": {
+      "n": 3288,
+      "players": 965,
+      "errors": 231,
+      "population": {
+        "pred": 0.06541901700464585,
+        "brier": 0.05545574810530892,
+        "top20_n": 657,
+        "captured": 151,
+        "top_risky": 57,
+        "top_risky_hits": 32
+      },
+      "anchor": {
+        "pred": 0.08150584840846882,
+        "brier": 0.055557731999658286,
+        "top20_n": 657,
+        "captured": 160,
+        "top_risky": 100,
+        "top_risky_hits": 49
+      },
+      "common": {
+        "pred": 0.08013435754312515,
+        "brier": 0.056249837528868224,
+        "top20_n": 657,
+        "captured": 169,
+        "top_risky": 141,
+        "top_risky_hits": 62
+      },
+      "latent_anchor": {
+        "pred": 0.08424280938175892,
+        "brier": 0.057715742630322545,
+        "top20_n": 657,
+        "captured": 160,
+        "top_risky": 134,
+        "top_risky_hits": 55
+      },
+      "latent_common": {
+        "pred": 0.08456184257978698,
+        "brier": 0.0565806597794102,
+        "top20_n": 657,
+        "captured": 165,
+        "top_risky": 135,
+        "top_risky_hits": 60
+      },
+      "latent_value": {
+        "pred": 0.08471866396023912,
+        "brier": 0.05619098928219188,
+        "top20_n": 657,
+        "captured": 160,
+        "top_risky": 135,
+        "top_risky_hits": 58
+      },
+      "common minus population": [
+        0.0007940894235593114,
+        -0.0014872860515458015,
+        0.003083597592217816
+      ],
+      "common minus anchor": [
+        0.0006921055292099499,
+        -0.0006914888737762749,
+        0.002090138960212671
+      ]
+    }
+  },
+  "ordinary": {
+    "decision": {
+      "n": 1870,
+      "players": 781,
+      "chosen_safe": 1136,
+      "hit_rate": {
+        "population": 0.36203208556149735,
+        "anchor": 0.39090909090909093,
+        "common": 0.4112299465240642,
+        "latent_anchor": 0.3839572192513369,
+        "latent_common": 0.4144385026737968,
+        "latent_value": 0.413903743315508
+      },
+      "common minus population": {
+        "delta": [
+          0.04919786096256684,
+          0.03305698211071395,
+          0.06700347080469639
+        ],
+        "changed": 376,
+        "new_hits": 166,
+        "old_hits": 74
+      },
+      "anchor minus population": {
+        "delta": [
+          0.028877005347593583,
+          0.015530600118835412,
+          0.043114669073607274
+        ],
+        "changed": 258,
+        "new_hits": 109,
+        "old_hits": 55
+      },
+      "common minus anchor": {
+        "delta": [
+          0.020320855614973262,
+          0.008704208241717255,
+          0.03187258114636007
+        ],
+        "changed": 174,
+        "new_hits": 78,
+        "old_hits": 40
+      },
+      "latent_value minus latent_common": {
+        "delta": [
+          -0.0005347593582887701,
+          -0.010323576253547219,
+          0.009360892072042458
+        ],
+        "changed": 169,
+        "new_hits": 43,
+        "old_hits": 44
+      },
+      "latent_common minus latent_anchor": {
+        "delta": [
+          0.03048128342245989,
+          0.01987535696739851,
+          0.04212906989432089
+        ],
+        "changed": 205,
+        "new_hits": 87,
+        "old_hits": 30
+      }
+    },
+    "hazards": {
+      "n": 2382,
+      "players": 879,
+      "errors": 122,
+      "population": {
+        "pred": 0.047285350880258946,
+        "brier": 0.04518154090074956,
+        "top20_n": 476,
+        "captured": 82,
+        "top_risky": 16,
+        "top_risky_hits": 3
+      },
+      "anchor": {
+        "pred": 0.05997970373158676,
+        "brier": 0.04505239188712629,
+        "top20_n": 476,
+        "captured": 80,
+        "top_risky": 47,
+        "top_risky_hits": 16
+      },
+      "common": {
+        "pred": 0.05907863987937746,
+        "brier": 0.046133538310325586,
+        "top20_n": 476,
+        "captured": 82,
+        "top_risky": 69,
+        "top_risky_hits": 23
+      },
+      "latent_anchor": {
+        "pred": 0.06129129823094081,
+        "brier": 0.04680010029698844,
+        "top20_n": 476,
+        "captured": 78,
+        "top_risky": 63,
+        "top_risky_hits": 22
+      },
+      "latent_common": {
+        "pred": 0.06174543787861794,
+        "brier": 0.04616437959229155,
+        "top20_n": 476,
+        "captured": 84,
+        "top_risky": 66,
+        "top_risky_hits": 23
+      },
+      "latent_value": {
+        "pred": 0.06193011851187597,
+        "brier": 0.04560819885550011,
+        "top20_n": 476,
+        "captured": 85,
+        "top_risky": 66,
+        "top_risky_hits": 22
+      },
+      "common minus population": [
+        0.0009519974095760266,
+        -0.0014043358859961504,
+        0.003435010870516957
+      ],
+      "common minus anchor": [
+        0.0010811464231992977,
+        -0.0004199944663890579,
+        0.0025496466902093823
+      ]
+    }
+  },
+  "common_target": {
+    "decision": {
+      "n": 1384,
+      "players": 688,
+      "chosen_safe": 858,
+      "hit_rate": {
+        "population": 0.36921965317919075,
+        "anchor": 0.3908959537572254,
+        "common": 0.40895953757225434,
+        "latent_anchor": 0.38439306358381503,
+        "latent_common": 0.4125722543352601,
+        "latent_value": 0.4111271676300578
+      },
+      "common minus population": {
+        "delta": [
+          0.039739884393063585,
+          0.01955201072819874,
+          0.06129286658662171
+        ],
+        "changed": 283,
+        "new_hits": 117,
+        "old_hits": 62
+      },
+      "anchor minus population": {
+        "delta": [
+          0.02167630057803468,
+          0.006677994488185506,
+          0.038450656504982555
+        ],
+        "changed": 195,
+        "new_hits": 76,
+        "old_hits": 46
+      },
+      "common minus anchor": {
+        "delta": [
+          0.018063583815028903,
+          0.004364841174565063,
+          0.0319502270510629
+        ],
+        "changed": 137,
+        "new_hits": 60,
+        "old_hits": 35
+      },
+      "latent_value minus latent_common": {
+        "delta": [
+          -0.001445086705202312,
+          -0.014118368710349655,
+          0.011832510718017079
+        ],
+        "changed": 142,
+        "new_hits": 37,
+        "old_hits": 39
+      },
+      "latent_common minus latent_anchor": {
+        "delta": [
+          0.028179190751445087,
+          0.01483497767560807,
+          0.04122609537448759
+        ],
+        "changed": 165,
+        "new_hits": 66,
+        "old_hits": 27
+      }
+    },
+    "hazards": {
+      "n": 1797,
+      "players": 789,
+      "errors": 79,
+      "population": {
+        "pred": 0.04107672782087766,
+        "brier": 0.04160287925130265,
+        "top20_n": 359,
+        "captured": 51,
+        "top_risky": 14,
+        "top_risky_hits": 2
+      },
+      "anchor": {
+        "pred": 0.054174282937446354,
+        "brier": 0.04137563924318076,
+        "top20_n": 359,
+        "captured": 51,
+        "top_risky": 30,
+        "top_risky_hits": 8
+      },
+      "common": {
+        "pred": 0.05436318398097343,
+        "brier": 0.04220837558906077,
+        "top20_n": 359,
+        "captured": 50,
+        "top_risky": 45,
+        "top_risky_hits": 14
+      },
+      "latent_anchor": {
+        "pred": 0.05451465818332083,
+        "brier": 0.04267493206054163,
+        "top20_n": 359,
+        "captured": 49,
+        "top_risky": 39,
+        "top_risky_hits": 12
+      },
+      "latent_common": {
+        "pred": 0.05601169526494362,
+        "brier": 0.04223246116520819,
+        "top20_n": 359,
+        "captured": 53,
+        "top_risky": 43,
+        "top_risky_hits": 14
+      },
+      "latent_value": {
+        "pred": 0.05578817574642946,
+        "brier": 0.04204377303802341,
+        "top20_n": 359,
+        "captured": 53,
+        "top_risky": 42,
+        "top_risky_hits": 13
+      },
+      "common minus population": [
+        0.0006054963377581218,
+        -0.0018753742188969658,
+        0.0030388001894982954
+      ],
+      "common minus anchor": [
+        0.0008327363458800043,
+        -0.0007363974972994391,
+        0.002372101591375337
+      ]
+    }
+  },
+  "generated": {
+    "decision": {
+      "n": 1062,
+      "players": 561,
+      "chosen_safe": 632,
+      "hit_rate": {
+        "population": 0.3615819209039548,
+        "anchor": 0.3935969868173258,
+        "common": 0.4096045197740113,
+        "latent_anchor": 0.3832391713747646,
+        "latent_common": 0.4133709981167608,
+        "latent_value": 0.4124293785310734
+      },
+      "common minus population": {
+        "delta": [
+          0.0480225988700565,
+          0.025561840120663648,
+          0.0712979890310786
+        ],
+        "changed": 216,
+        "new_hits": 97,
+        "old_hits": 46
+      },
+      "anchor minus population": {
+        "delta": [
+          0.032015065913371,
+          0.013712455925352597,
+          0.05170429303400072
+        ],
+        "changed": 146,
+        "new_hits": 66,
+        "old_hits": 32
+      },
+      "common minus anchor": {
+        "delta": [
+          0.0160075329566855,
+          0.0009194393945799683,
+          0.031949001251071855
+        ],
+        "changed": 99,
+        "new_hits": 43,
+        "old_hits": 26
+      },
+      "latent_value minus latent_common": {
+        "delta": [
+          -0.0009416195856873823,
+          -0.014038703082792908,
+          0.012190445138320368
+        ],
+        "changed": 82,
+        "new_hits": 24,
+        "old_hits": 25
+      },
+      "latent_common minus latent_anchor": {
+        "delta": [
+          0.030131826741996232,
+          0.015369836695485108,
+          0.04558139534883721
+        ],
+        "changed": 111,
+        "new_hits": 49,
+        "old_hits": 17
+      }
+    },
+    "hazards": {
+      "n": 1370,
+      "players": 665,
+      "errors": 75,
+      "population": {
+        "pred": 0.05167889119973323,
+        "brier": 0.04616617055472704,
+        "top20_n": 274,
+        "captured": 50,
+        "top_risky": 5,
+        "top_risky_hits": 1
+      },
+      "anchor": {
+        "pred": 0.06464350861925779,
+        "brier": 0.04595486115472329,
+        "top20_n": 274,
+        "captured": 50,
+        "top_risky": 31,
+        "top_risky_hits": 11
+      },
+      "common": {
+        "pred": 0.06287490912921692,
+        "brier": 0.046356343381307334,
+        "top20_n": 274,
+        "captured": 52,
+        "top_risky": 42,
+        "top_risky_hits": 16
+      },
+      "latent_anchor": {
+        "pred": 0.06729976300744345,
+        "brier": 0.04775091203403371,
+        "top20_n": 274,
+        "captured": 50,
+        "top_risky": 41,
+        "top_risky_hits": 16
+      },
+      "latent_common": {
+        "pred": 0.06657950974026627,
+        "brier": 0.04683398518518918,
+        "top20_n": 274,
+        "captured": 52,
+        "top_risky": 39,
+        "top_risky_hits": 16
+      },
+      "latent_value": {
+        "pred": 0.06789615646508611,
+        "brier": 0.046196405169190616,
+        "top20_n": 274,
+        "captured": 50,
+        "top_risky": 41,
+        "top_risky_hits": 16
+      },
+      "common minus population": [
+        0.00019017282658028383,
+        -0.0030544013050218585,
+        0.0034346917832669722
+      ],
+      "common minus anchor": [
+        0.00040148222658404036,
+        -0.0015443151262182662,
+        0.0023546808001305933
+      ]
+    }
+  },
+  "generated_common": {
+    "decision": {
+      "n": 695,
+      "players": 445,
+      "chosen_safe": 419,
+      "hit_rate": {
+        "population": 0.37553956834532376,
+        "anchor": 0.4,
+        "common": 0.40863309352517985,
+        "latent_anchor": 0.38705035971223023,
+        "latent_common": 0.41294964028776976,
+        "latent_value": 0.41007194244604317
+      },
+      "common minus population": {
+        "delta": [
+          0.033093525179856115,
+          0.004230748572144736,
+          0.06295523225341505
+        ],
+        "changed": 144,
+        "new_hits": 59,
+        "old_hits": 36
+      },
+      "anchor minus population": {
+        "delta": [
+          0.02446043165467626,
+          0.0014448899469573576,
+          0.04741992570787777
+        ],
+        "changed": 97,
+        "new_hits": 41,
+        "old_hits": 24
+      },
+      "common minus anchor": {
+        "delta": [
+          0.008633093525179856,
+          -0.011486419630930588,
+          0.030022532188841208
+        ],
+        "changed": 71,
+        "new_hits": 28,
+        "old_hits": 22
+      },
+      "latent_value minus latent_common": {
+        "delta": [
+          -0.0028776978417266188,
+          -0.020028612303290415,
+          0.015614472517730498
+        ],
+        "changed": 61,
+        "new_hits": 18,
+        "old_hits": 20
+      },
+      "latent_common minus latent_anchor": {
+        "delta": [
+          0.025899280575539568,
+          0.0070668916165224265,
+          0.04629020238892369
+        ],
+        "changed": 83,
+        "new_hits": 33,
+        "old_hits": 15
+      }
+    },
+    "hazards": {
+      "n": 931,
+      "players": 544,
+      "errors": 41,
+      "population": {
+        "pred": 0.041658854871359965,
+        "brier": 0.03997823221291102,
+        "top20_n": 186,
+        "captured": 25,
+        "top_risky": 4,
+        "top_risky_hits": 1
+      },
+      "anchor": {
+        "pred": 0.055353722147319276,
+        "brier": 0.03950599391024732,
+        "top20_n": 186,
+        "captured": 26,
+        "top_risky": 17,
+        "top_risky_hits": 5
+      },
+      "common": {
+        "pred": 0.05542311793153225,
+        "brier": 0.03957738917278632,
+        "top20_n": 186,
+        "captured": 26,
+        "top_risky": 24,
+        "top_risky_hits": 9
+      },
+      "latent_anchor": {
+        "pred": 0.05707836487918566,
+        "brier": 0.04051557230446799,
+        "top20_n": 186,
+        "captured": 25,
+        "top_risky": 22,
+        "top_risky_hits": 8
+      },
+      "latent_common": {
+        "pred": 0.05806348746406235,
+        "brier": 0.04012359644916623,
+        "top20_n": 186,
+        "captured": 25,
+        "top_risky": 22,
+        "top_risky_hits": 9
+      },
+      "latent_value": {
+        "pred": 0.05868543110421726,
+        "brier": 0.04033971896256775,
+        "top20_n": 186,
+        "captured": 24,
+        "top_risky": 22,
+        "top_risky_hits": 8
+      },
+      "common minus population": [
+        -0.0004008430401247032,
+        -0.0037143574262515243,
+        0.0028776112840114506
+      ],
+      "common minus anchor": [
+        7.139526253899501e-05,
+        -0.002015653135969069,
+        0.002157018178390024
+      ]
+    }
+  },
+  "reuse": {
+    "origin_legal_strong": {
+      "all": [
+        1619,
+        606
+      ],
+      "same": [
+        618,
+        334
+      ],
+      "different": [
+        1001,
+        272
+      ]
+    },
+    "origin_legal_all": {
+      "all": [
+        3008,
+        1029
+      ],
+      "same": [
+        1057,
+        553
+      ],
+      "different": [
+        1951,
+        476
+      ]
+    },
+    "origin_safe_strong": {
+      "all": [
+        744,
+        403
+      ],
+      "same": [
+        325,
+        229
+      ],
+      "different": [
+        419,
+        174
+      ]
+    },
+    "origin_safe_all": {
+      "all": [
+        1043,
+        542
+      ],
+      "same": [
+        433,
+        301
+      ],
+      "different": [
+        610,
+        241
+      ]
+    },
+    "origin_risk_strong": {
+      "all": [
+        282,
+        14
+      ],
+      "same": [
+        71,
+        5
+      ],
+      "different": [
+        211,
+        9
+      ]
+    },
+    "origin_risk_all": {
+      "all": [
+        608,
+        60
+      ],
+      "same": [
+        145,
+        25
+      ],
+      "different": [
+        463,
+        35
+      ]
+    }
+  }
+}

@@ -1,0 +1,120 @@
+[Event "A rook on a7"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "1"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "1b2r1k1/q4ppp/8/2Q5/8/2N4P/5PP1/R5K1 w - - 1 2"]
+[SetUp "1"]
+
+{ White wants the queen on a7. What could go wrong if the rook captures first? } 2. Rxa7 ( 2. Qxa7 Bxa7 ( 2... Re1+ 3. Rxe1 { Now the rook can cover the first rank. } ) 3. Rxa7 Re1+ 4. Kh2 { The recapture took the bishop off its diagonal. } ) 2... Re1# { The bishop on b8 covers h2. } ( 2... Bxa7 3. Qxa7 { This forecast is legal. Black can decline it. } ) *
+
+[Event "A check on f7"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "2"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11"]
+[SetUp "1"]
+
+{ Suppose White plays Bxf7+. List every defense. Can White take the rook straight back if it captures? } 11. Bxf7+ Rxf7 { White has 29 legal moves. None takes the rook. } ( 11... Kxf7 { The king can capture. } ) ( 11... Kh8 { The king can also step away. } ) *
+
+[Event "First comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "3"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "r1bqkbnr/ppp2Bp1/7p/4n3/4P3/8/PPP2PPP/RNBQK2R b KQkq - 0 7"]
+[SetUp "1"]
+
+{ Black to move. Which pieces can capture the checker? Is a capture obligatory? } 7... Nxf7 { The knight on e5 can take. } ( 7... Ke7 { The king can decline. } ) ( 7... Kxf7 8. Qxd8 { The queen falls after the king capture. } ) *
+
+[Event "Second comparison"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "4"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "r1bqkbnr/ppp2Bp1/7p/4p3/4P3/8/PPP2PPP/RNBQK2R b KQkq - 0 7"]
+[SetUp "1"]
+
+{ Black to move. Which pieces can capture the checker? Is a capture obligatory? } 7... Ke7 { The king can decline. } ( 7... Kxf7 8. Qxd8 { Only the king can take. The pawn on e5 cannot. } ) *
+
+[Event "The previous turn"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "5"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "rnbq1rk1/4bpp1/2p1p2p/p7/1p1PN3/2PQ4/PPB1NPPP/R4RK1 b - - 1 15"]
+[SetUp "1"]
+
+{ Black is considering Ba6. After Nf6+ can any legal reply stop Qh7 mate? Find an earlier change. } 15... Ba6 ( 15... g6 16. Nf6+ Bxf6 { The g6 pawn blocks the queen path to h7. } ) 16. Nf6+ gxf6 ( 16... Bxf6 17. Qh7# { The bishop capture also allows mate. } ) ( 16... Kh8 17. Qh7# { The king move changes nothing. } ) 17. Qh7# { The pawn capture is legal. } *
+
+[Event "Castling"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "6"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "rnb1k2r/pppp2pp/5n2/8/1bB5/2N2N2/PPP2PPP/R1B1K2R b KQkq - 5 9"]
+[SetUp "1"]
+
+{ White plans to castle. Compare the black moves d6 and d5. What does the pawn attack? } 9... d6 ( 9... d5 10. O-O ( 10. Bd3 { One way to move the bishop. } ) 10... dxc4 { Black takes the bishop. White cannot recapture. } ) 10. O-O { The pawn on d6 attacks c5. } *
+
+[Event "Two threats"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "7"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "r1bq1rk1/pppp1pp1/2n2n1p/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 2 7"]
+[SetUp "1"]
+
+{ Black plans a6. Find two different moves for White that would exploit that plan. } 7. Na4 ( 7. Be3 a6 8. Bxc5 { The bishop can also attack c5. } ) ( 7. h3 a6 { The original line allows the plan. } ) 7... a6 8. Nxc5 { The knight takes the bishop. } *
+
+[Event "The bishop and the rook"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "8"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "4r1k1/p4p1p/1p1p2p1/3P2PB/8/2KR3P/PPP2P2/4r3 w - - 0 25"]
+[SetUp "1"]
+
+{ Compare Bg4 with Bf3. What changes for a rook check on c8? } 25. Bg4 ( 25. Bf3 R8e4 ( 25... Rc8+ { The bishop can no longer take on c8. } ) 26. Bxe4 { The bishop now sees e4. } ) 25... Rc8+ ( 25... R8e4 { A different rook move. } ) 26. Bxc8 { The bishop sees c8. } ( 26. Kb3 { White actually stepped away. } ) *
+
+[Event "The knight on g4"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "9"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "r5qr/ppp2kp1/2nb1B2/4pP2/3pP1N1/3N1Q2/PPP2R1P/R5K1 b - - 0 23"]
+[SetUp "1"]
+
+{ After the black pawn takes on f6, can the white knight on g4 take it? } 23... gxf6 { No. The queen on g8 now pins the knight to g1. } *
+
+[Event "The pawn on g5"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "10"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[FEN "3r4/8/p5k1/1ppp2p1/5q2/P1P2PQ1/1P5P/4R2K w - - 2 40"]
+[SetUp "1"]
+
+{ After the white queen takes on f4, can the black pawn on g5 take it? } 40. Qxf4 gxf4 { Yes. The queen has left the g-file. } *
+

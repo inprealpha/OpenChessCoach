@@ -1,0 +1,140 @@
+{
+  "settings": {
+    "depth": 10,
+    "multiPv": 5
+  },
+  "totals": {
+    "games": 16,
+    "plies": 622,
+    "moments": 84,
+    "scriptedChecks": 168,
+    "refused": 0,
+    "pairs": 53,
+    "legalPairs": 53,
+    "attackQuestions": 13,
+    "reversed": 33,
+    "continuation": {
+      "same": 33,
+      "changed": 19,
+      "noThirdPly": 1
+    },
+    "savedGrade": {
+      "Good": 40,
+      "Best": 8,
+      "Inaccuracy": 2,
+      "Blunder": 2,
+      "Mistake": 1
+    },
+    "checkGrade": {
+      "Best": 45,
+      "Good": 8
+    }
+  },
+  "searches": {
+    "initialGrading": 630,
+    "checks": 167,
+    "regrades": 105
+  },
+  "belowGood": [
+    {
+      "game": "E4",
+      "moment": "6… Nf6",
+      "followed": "Qd7",
+      "replyingSide": "white",
+      "saved": {
+        "san": "Qb3",
+        "grade": "Inaccuracy",
+        "score": {
+          "cp": 76
+        }
+      },
+      "checked": {
+        "san": "Nc3",
+        "grade": "Best",
+        "score": {
+          "cp": 135
+        }
+      }
+    },
+    {
+      "game": "E6",
+      "moment": "19… Qxf3",
+      "followed": "Qh3",
+      "replyingSide": "white",
+      "saved": {
+        "san": "Nh4",
+        "grade": "Blunder",
+        "score": {
+          "cp": -120
+        }
+      },
+      "checked": {
+        "san": "Bf1",
+        "grade": "Best",
+        "score": {
+          "cp": 48
+        }
+      }
+    },
+    {
+      "game": "E8",
+      "moment": "18. Bxb6",
+      "followed": "Qxc3",
+      "replyingSide": "black",
+      "saved": {
+        "san": "Bxc4+",
+        "grade": "Blunder",
+        "score": {
+          "cp": -239
+        }
+      },
+      "checked": {
+        "san": "Qxc5",
+        "grade": "Best",
+        "score": {
+          "cp": 197
+        }
+      }
+    },
+    {
+      "game": "E8",
+      "moment": "35… Bc5+",
+      "followed": "Bd6",
+      "replyingSide": "white",
+      "saved": {
+        "san": "Qd8",
+        "grade": "Mistake",
+        "score": {
+          "mate": -6
+        }
+      },
+      "checked": {
+        "san": "Qe8",
+        "grade": "Best",
+        "score": {
+          "cp": -656
+        }
+      }
+    },
+    {
+      "game": "F1",
+      "moment": "21. Ndc4",
+      "followed": "Nec4",
+      "replyingSide": "black",
+      "saved": {
+        "san": "Rf6",
+        "grade": "Inaccuracy",
+        "score": {
+          "cp": -194
+        }
+      },
+      "checked": {
+        "san": "b5",
+        "grade": "Best",
+        "score": {
+          "cp": -112
+        }
+      }
+    }
+  ]
+}

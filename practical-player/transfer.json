@@ -1,0 +1,148 @@
+{
+  "legal_checks": "passed",
+  "engine": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "nodes": 450000,
+  "lines": {
+    "start": {
+      "*": {
+        "score": "+31",
+        "depth": 19,
+        "line": "1. Nf3"
+      },
+      "Ng4": {
+        "score": "0",
+        "depth": 25,
+        "line": "1. Ng4 Qa6"
+      },
+      "Rd2": {
+        "score": "+27",
+        "depth": 19,
+        "line": "1. Rd2 Qc6"
+      }
+    },
+    "Ng4": {
+      "*": {
+        "score": "0",
+        "depth": 28,
+        "line": "1...Qa6 2. Rd2 Qa5 3. Re2 Qb5 4. Kf1 Qd3 5. f3"
+      },
+      "Qa6": {
+        "score": "0",
+        "depth": 25,
+        "line": "1...Qa6 2. Rd8+ Kg7 3. Rd2 Qa5 4. Re2 Qb5 5. Rd2"
+      },
+      "Qh7": {
+        "score": "+870",
+        "depth": 17,
+        "line": "1...Qh7 2. Nf6+ Kg7 3. Nxh7 Kxh7 4. Kf1 Kg6 5. Rd7"
+      }
+    },
+    "Ng4 Qa6": {
+      "*": {
+        "score": "0",
+        "depth": 25,
+        "line": "2. Rd2 Qa5 3. Re2 Qb5 4. Kf1 Qd3 5. f3 f5"
+      },
+      "Rd2": {
+        "score": "0",
+        "depth": 30,
+        "line": "2. Rd2 Qa5 3. Re2 Qa6"
+      },
+      "Rd8+": {
+        "score": "0",
+        "depth": 32,
+        "line": "2. Rd8+ Kg7 3. Rd2 Qa5 4. Re2 Qb5 5. Rd2"
+      },
+      "Nf6+": {
+        "score": "-403",
+        "depth": 19,
+        "line": "2. Nf6+ Qxf6 3. Rd4 Qf5 4. g4 Qb1+ 5. Kg2 a5"
+      },
+      "rook": {
+        "score": "+3",
+        "depth": 30,
+        "line": "2. Rd8+"
+      },
+      "other": {
+        "score": "-217",
+        "depth": 20,
+        "line": "2. Ne5 Qxa2 3. f4 b5 4. Kh2 gxf4 5. exf4 a5"
+      }
+    },
+    "Ng4 Qh7": {
+      "*": {
+        "score": "+855",
+        "depth": 19,
+        "line": "2. Nf6+ Kg7 3. Nxh7 Kxh7 4. Rd7 Kg6 5. Rxb7 f5"
+      },
+      "Rd2": {
+        "score": "+3",
+        "depth": 20,
+        "line": "2. Rd2 Qb1+ 3. Kh2 Qa1 4. e4 Kg7 5. e5 Qc1"
+      },
+      "Rd8+": {
+        "score": "+94",
+        "depth": 22,
+        "line": "2. Rd8+ Kg7 3. e4 Qg6 4. Rd5 Kf8 5. Kh2 Ke7"
+      },
+      "Nf6+": {
+        "score": "+847",
+        "depth": 19,
+        "line": "2. Nf6+ Kg7 3. Nxh7 Kxh7 4. Rd7 Kg6 5. f4 gxf4"
+      },
+      "rook": {
+        "score": "+77",
+        "depth": 22,
+        "line": "2. Rd8+"
+      },
+      "other": {
+        "score": "+817",
+        "depth": 18,
+        "line": "2. Nf6+ Kg7 3. Nxh7 g4 4. Ng5 a5 5. f4 gxh3"
+      }
+    }
+  },
+  "maia_from_diagram": {
+    "start": {
+      "Ng4": 0.52099,
+      "Rd2": 0.009271
+    },
+    "Ng4": {
+      "Qa6": 0.038613,
+      "Qh7": 0.018488
+    },
+    "Ng4 Qa6": {
+      "Rd2": 0.664662,
+      "Rd8+": 0.161905,
+      "Nf6+": 0.00398
+    },
+    "Ng4 Qh7": {
+      "Rd2": 0.013239,
+      "Rd8+": 0.534923,
+      "Nf6+": 0.242614
+    }
+  },
+  "maia_from_construction": {
+    "start": {
+      "Ng4": 0.535602,
+      "Rd2": 0.007378
+    },
+    "Ng4": {
+      "Qa6": 0.042198,
+      "Qh7": 0.019587
+    },
+    "Ng4 Qa6": {
+      "Rd2": 0.704945,
+      "Rd8+": 0.129381,
+      "Nf6+": 0.003107
+    },
+    "Ng4 Qh7": {
+      "Rd2": 0.01381,
+      "Rd8+": 0.512055,
+      "Nf6+": 0.263699
+    }
+  }
+}

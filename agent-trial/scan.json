@@ -1,0 +1,108 @@
+{
+  "puzzles": 959,
+  "solutionPositions": 2232,
+  "nonterminalSolutionPositions": 1943,
+  "all": {
+    "probes": 1221,
+    "status": {
+      "check remains": 57,
+      "legal": 792,
+      "new line": 53,
+      "unsafe king": 319
+    },
+    "positionsWithProbe": 1005,
+    "positionsWithIllegal": 403,
+    "illegalWithLegalAlternative": 73,
+    "existingPinFacts": 36,
+    "existingMateGuardFacts": 146,
+    "withoutThoseTwoFacts": 247,
+    "byRole": {
+      "bishop": 17,
+      "king": 319,
+      "knight": 13,
+      "pawn": 40,
+      "queen": 22,
+      "rook": 18
+    },
+    "legalNotPlayed": 301
+  },
+  "nonterminal": {
+    "probes": 1071,
+    "status": {
+      "check remains": 55,
+      "legal": 792,
+      "new line": 51,
+      "unsafe king": 173
+    },
+    "positionsWithProbe": 856,
+    "positionsWithIllegal": 254,
+    "illegalWithLegalAlternative": 73,
+    "existingPinFacts": 34,
+    "existingMateGuardFacts": 0,
+    "withoutThoseTwoFacts": 245,
+    "byRole": {
+      "bishop": 17,
+      "king": 173,
+      "knight": 12,
+      "pawn": 39,
+      "queen": 20,
+      "rook": 18
+    },
+    "legalNotPlayed": 301
+  },
+  "first": {
+    "probes": 749,
+    "status": {
+      "check remains": 51,
+      "legal": 516,
+      "new line": 32,
+      "unsafe king": 150
+    },
+    "positionsWithProbe": 591,
+    "positionsWithIllegal": 208,
+    "illegalWithLegalAlternative": 54,
+    "existingPinFacts": 24,
+    "existingMateGuardFacts": 31,
+    "withoutThoseTwoFacts": 178,
+    "byRole": {
+      "bishop": 12,
+      "king": 150,
+      "knight": 9,
+      "pawn": 29,
+      "queen": 19,
+      "rook": 14
+    },
+    "legalNotPlayed": 144
+  },
+  "firstNonterminal": {
+    "probes": 716,
+    "status": {
+      "check remains": 49,
+      "legal": 516,
+      "new line": 32,
+      "unsafe king": 119
+    },
+    "positionsWithProbe": 559,
+    "positionsWithIllegal": 176,
+    "illegalWithLegalAlternative": 54,
+    "existingPinFacts": 24,
+    "existingMateGuardFacts": 0,
+    "withoutThoseTwoFacts": 176,
+    "byRole": {
+      "bishop": 12,
+      "king": 119,
+      "knight": 9,
+      "pawn": 29,
+      "queen": 17,
+      "rook": 14
+    },
+    "legalNotPlayed": 144
+  },
+  "optionsLatencyMicroseconds": {
+    "n": 2232,
+    "min": 1,
+    "p50": 6,
+    "p95": 23,
+    "max": 78780
+  }
+}

@@ -1,0 +1,1357 @@
+{
+  "novel": {
+    "accounts": 1200,
+    "decisions": 26361,
+    "methods": {
+      "maia": {
+        "account_mean": {
+          "top1": 0.51729992,
+          "bits": 2.10621882,
+          "multiclass_brier": 0.61710831,
+          "top_confidence": 0.51754138
+        },
+        "decision_mean": {
+          "top1": 0.51652062,
+          "bits": 2.11051487,
+          "multiclass_brier": 0.6180427,
+          "top_confidence": 0.51711516,
+          "ece10": 0.00432319
+        },
+        "bins_n_correct_sum_confidence": [
+          [
+            1,
+            0,
+            0.09994958
+          ],
+          [
+            541,
+            101,
+            96.15625898
+          ],
+          [
+            3763,
+            970,
+            967.98955049
+          ],
+          [
+            5347,
+            1874,
+            1875.03958943
+          ],
+          [
+            4686,
+            2120,
+            2102.0550303
+          ],
+          [
+            3600,
+            1968,
+            1972.61819189
+          ],
+          [
+            2772,
+            1763,
+            1791.33979592
+          ],
+          [
+            2057,
+            1517,
+            1539.03112953
+          ],
+          [
+            1492,
+            1258,
+            1266.68953298
+          ],
+          [
+            2102,
+            2045,
+            2020.65365995
+          ]
+        ]
+      },
+      "maia_oe": {
+        "account_mean": {
+          "top1": 0.52783122,
+          "bits": 2.05677838,
+          "multiclass_brier": 0.60664501,
+          "top_confidence": 0.52834969
+        },
+        "decision_mean": {
+          "top1": 0.52672509,
+          "bits": 2.06174486,
+          "multiclass_brier": 0.6077931,
+          "top_confidence": 0.52782592,
+          "ece10": 0.00536261
+        },
+        "bins_n_correct_sum_confidence": [
+          [
+            0,
+            0,
+            0.0
+          ],
+          [
+            512,
+            103,
+            90.55379437
+          ],
+          [
+            3489,
+            911,
+            896.81485311
+          ],
+          [
+            4954,
+            1733,
+            1736.59459675
+          ],
+          [
+            4686,
+            2111,
+            2102.67845613
+          ],
+          [
+            3784,
+            2038,
+            2074.96261903
+          ],
+          [
+            2913,
+            1860,
+            1886.05696925
+          ],
+          [
+            2239,
+            1667,
+            1673.55301913
+          ],
+          [
+            1620,
+            1362,
+            1374.0242388
+          ],
+          [
+            2164,
+            2100,
+            2078.78060005
+          ]
+        ],
+        "vs_maia": {
+          "top1_gain": {
+            "mean": 0.0105313,
+            "ci95": [
+              0.00696809,
+              0.01409452
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 476,
+            "losses": 343,
+            "ties": 381
+          },
+          "bits_saved": {
+            "mean": 0.04944043,
+            "ci95": [
+              0.04245988,
+              0.05642099
+            ],
+            "clusters": 1200,
+            "median": 0.03567834,
+            "wins": 786,
+            "losses": 414,
+            "ties": 0
+          },
+          "brier_saved": {
+            "mean": 0.0104633,
+            "ci95": [
+              0.00855002,
+              0.01237659
+            ],
+            "clusters": 1200,
+            "median": 0.00890246,
+            "wins": 740,
+            "losses": 460,
+            "ties": 0
+          }
+        }
+      },
+      "counts": {
+        "account_mean": {
+          "top1": 0.41396252,
+          "bits": 2.80367741,
+          "multiclass_brier": 0.75782723,
+          "top_confidence": 0.34634801
+        },
+        "decision_mean": {
+          "top1": 0.41326202,
+          "bits": 2.80699147,
+          "multiclass_brier": 0.75840838,
+          "top_confidence": 0.34605559,
+          "ece10": 0.06723491
+        },
+        "bins_n_correct_sum_confidence": [
+          [
+            4,
+            0,
+            0.37540091
+          ],
+          [
+            2962,
+            625,
+            505.88226876
+          ],
+          [
+            9198,
+            2702,
+            2291.28166818
+          ],
+          [
+            6824,
+            3002,
+            2360.91447762
+          ],
+          [
+            3840,
+            2129,
+            1706.7827674
+          ],
+          [
+            1811,
+            1091,
+            982.50948537
+          ],
+          [
+            843,
+            590,
+            542.59190953
+          ],
+          [
+            436,
+            345,
+            326.96591161
+          ],
+          [
+            195,
+            167,
+            165.13311492
+          ],
+          [
+            248,
+            243,
+            239.93427464
+          ]
+        ],
+        "vs_maia": {
+          "top1_gain": {
+            "mean": -0.1033374,
+            "ci95": [
+              -0.1093061,
+              -0.0973687
+            ],
+            "clusters": 1200,
+            "median": -0.0952381,
+            "wins": 126,
+            "losses": 927,
+            "ties": 147
+          },
+          "bits_saved": {
+            "mean": -0.6974586,
+            "ci95": [
+              -0.71350924,
+              -0.68140795
+            ],
+            "clusters": 1200,
+            "median": -0.7169436,
+            "wins": 16,
+            "losses": 1184,
+            "ties": 0
+          },
+          "brier_saved": {
+            "mean": -0.14071891,
+            "ci95": [
+              -0.1447393,
+              -0.13669852
+            ],
+            "clusters": 1200,
+            "median": -0.1418446,
+            "wins": 28,
+            "losses": 1172,
+            "ties": 0
+          }
+        }
+      },
+      "placebo": {
+        "account_mean": {
+          "top1": 0.50569554,
+          "bits": 2.14869876,
+          "multiclass_brier": 0.62807546,
+          "top_confidence": 0.52350783
+        },
+        "decision_mean": {
+          "top1": 0.50487463,
+          "bits": 2.15286048,
+          "multiclass_brier": 0.62892333,
+          "top_confidence": 0.52309144,
+          "ece10": 0.01941371
+        },
+        "bins_n_correct_sum_confidence": [
+          [
+            1,
+            0,
+            0.09541374
+          ],
+          [
+            521,
+            97,
+            92.27018988
+          ],
+          [
+            3518,
+            893,
+            907.63277879
+          ],
+          [
+            5265,
+            1738,
+            1845.68593424
+          ],
+          [
+            4711,
+            2015,
+            2113.99724217
+          ],
+          [
+            3689,
+            1931,
+            2021.90383308
+          ],
+          [
+            2801,
+            1736,
+            1813.28140056
+          ],
+          [
+            2116,
+            1505,
+            1582.94934184
+          ],
+          [
+            1620,
+            1346,
+            1374.44312436
+          ],
+          [
+            2119,
+            2048,
+            2036.95418259
+          ]
+        ],
+        "vs_maia": {
+          "top1_gain": {
+            "mean": -0.01160437,
+            "ci95": [
+              -0.01464698,
+              -0.00856177
+            ],
+            "clusters": 599,
+            "median": 0.0,
+            "wins": 281,
+            "losses": 457,
+            "ties": 462
+          },
+          "bits_saved": {
+            "mean": -0.04247995,
+            "ci95": [
+              -0.04734333,
+              -0.03761657
+            ],
+            "clusters": 599,
+            "median": -0.036488,
+            "wins": 370,
+            "losses": 830,
+            "ties": 0
+          },
+          "brier_saved": {
+            "mean": -0.01096714,
+            "ci95": [
+              -0.0124152,
+              -0.00951909
+            ],
+            "clusters": 599,
+            "median": -0.00954648,
+            "wins": 406,
+            "losses": 794,
+            "ties": 0
+          }
+        }
+      }
+    }
+  },
+  "novel_turn4": {
+    "accounts": 1200,
+    "decisions": 7333,
+    "methods": {
+      "maia": {
+        "account_mean": {
+          "top1": 0.48626091,
+          "bits": 2.22680765,
+          "multiclass_brier": 0.64860676,
+          "top_confidence": 0.49300624
+        },
+        "decision_mean": {
+          "top1": 0.48124915,
+          "bits": 2.24717296,
+          "multiclass_brier": 0.65368904,
+          "top_confidence": 0.49100537,
+          "ece10": 0.01198559
+        }
+      },
+      "maia_oe": {
+        "account_mean": {
+          "top1": 0.52215675,
+          "bits": 2.065941,
+          "multiclass_brier": 0.61276431,
+          "top_confidence": 0.52111305
+        },
+        "decision_mean": {
+          "top1": 0.51438702,
+          "bits": 2.10112702,
+          "multiclass_brier": 0.62100883,
+          "top_confidence": 0.51692753,
+          "ece10": 0.01635546
+        },
+        "vs_maia": {
+          "top1_gain": {
+            "mean": 0.03589583,
+            "ci95": [
+              0.02643525,
+              0.04535642
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 389,
+            "losses": 208,
+            "ties": 603
+          },
+          "bits_saved": {
+            "mean": 0.16086665,
+            "ci95": [
+              0.13959121,
+              0.18214209
+            ],
+            "clusters": 1200,
+            "median": 0.10209501,
+            "wins": 812,
+            "losses": 388,
+            "ties": 0
+          },
+          "brier_saved": {
+            "mean": 0.03584245,
+            "ci95": [
+              0.03018568,
+              0.04149922
+            ],
+            "clusters": 1200,
+            "median": 0.02187148,
+            "wins": 789,
+            "losses": 411,
+            "ties": 0
+          }
+        }
+      }
+    }
+  },
+  "novel_turn8": {
+    "accounts": 1200,
+    "decisions": 9470,
+    "methods": {
+      "maia": {
+        "account_mean": {
+          "top1": 0.52458333,
+          "bits": 2.07619528,
+          "multiclass_brier": 0.61030369,
+          "top_confidence": 0.51850964
+        },
+        "decision_mean": {
+          "top1": 0.52407603,
+          "bits": 2.07756057,
+          "multiclass_brier": 0.61069489,
+          "top_confidence": 0.5182159,
+          "ece10": 0.01161801
+        }
+      },
+      "maia_oe": {
+        "account_mean": {
+          "top1": 0.52895833,
+          "bits": 2.04960631,
+          "multiclass_brier": 0.60553714,
+          "top_confidence": 0.52697688
+        },
+        "decision_mean": {
+          "top1": 0.52829989,
+          "bits": 2.05120479,
+          "multiclass_brier": 0.6060158,
+          "top_confidence": 0.52667392,
+          "ece10": 0.00990441
+        },
+        "vs_maia": {
+          "top1_gain": {
+            "mean": 0.004375,
+            "ci95": [
+              -0.00140444,
+              0.01015444
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 254,
+            "losses": 239,
+            "ties": 707
+          },
+          "bits_saved": {
+            "mean": 0.02658897,
+            "ci95": [
+              0.017659,
+              0.03551894
+            ],
+            "clusters": 1200,
+            "median": 0.01754832,
+            "wins": 652,
+            "losses": 548,
+            "ties": 0
+          },
+          "brier_saved": {
+            "mean": 0.00476655,
+            "ci95": [
+              0.00205318,
+              0.00747991
+            ],
+            "clusters": 1200,
+            "median": 0.00160554,
+            "wins": 616,
+            "losses": 584,
+            "ties": 0
+          }
+        }
+      }
+    }
+  },
+  "novel_turn14": {
+    "accounts": 1200,
+    "decisions": 9558,
+    "methods": {
+      "maia": {
+        "account_mean": {
+          "top1": 0.53605159,
+          "bits": 2.03818523,
+          "multiclass_brier": 0.59795781,
+          "top_confidence": 0.53607641
+        },
+        "decision_mean": {
+          "top1": 0.53609542,
+          "bits": 2.03832022,
+          "multiclass_brier": 0.5979746,
+          "top_confidence": 0.53605626,
+          "ece10": 0.01573822
+        }
+      },
+      "maia_oe": {
+        "account_mean": {
+          "top1": 0.53456349,
+          "bits": 2.0419277,
+          "multiclass_brier": 0.59941395,
+          "top_confidence": 0.53734184
+        },
+        "decision_mean": {
+          "top1": 0.53463068,
+          "bits": 2.04197347,
+          "multiclass_brier": 0.59941478,
+          "top_confidence": 0.53732868,
+          "ece10": 0.01420691
+        },
+        "vs_maia": {
+          "top1_gain": {
+            "mean": -0.0014881,
+            "ci95": [
+              -0.005365,
+              0.00238881
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 149,
+            "losses": 161,
+            "ties": 890
+          },
+          "bits_saved": {
+            "mean": -0.00374247,
+            "ci95": [
+              -0.00830386,
+              0.00081893
+            ],
+            "clusters": 1200,
+            "median": -0.00715191,
+            "wins": 553,
+            "losses": 647,
+            "ties": 0
+          },
+          "brier_saved": {
+            "mean": -0.00145614,
+            "ci95": [
+              -0.00284999,
+              -6.229e-05
+            ],
+            "clusters": 1200,
+            "median": -0.00153353,
+            "wins": 558,
+            "losses": 642,
+            "ties": 0
+          }
+        }
+      }
+    }
+  },
+  "exercises": {
+    "sample_accounts": 1200,
+    "with_three_games": 1200,
+    "totals": {
+      "roots": 26361,
+      "candidate_count": 81055,
+      "positive_roots": 17490,
+      "positive_games": 9059,
+      "judged": 8568
+    },
+    "mean_menu_mass": {
+      "maia": 0.75427253,
+      "counts": 0.63127905,
+      "pool_exposure": 0.78322597,
+      "maia_oe": 0.7716763,
+      "damped": 0.76296617
+    },
+    "methods": {
+      "maia": {
+        "account_mean": {
+          "mean_loss": 0.08705685,
+          "error_05": 0.53805556,
+          "error_10": 0.32805556,
+          "top_changed": 0.0,
+          "set_changed": 0.0,
+          "slots_replaced": 0.0,
+          "games_changed": 0.0,
+          "top4_to4": 0.0775,
+          "top4_to8": 0.0,
+          "top4_to14": 0.0,
+          "top8_to4": 0.0,
+          "top8_to8": 0.35166667,
+          "top8_to14": 0.0,
+          "top14_to4": 0.0,
+          "top14_to8": 0.0,
+          "top14_to14": 0.57083333,
+          "turn4": 0.36083333,
+          "turn8": 1.03916667,
+          "turn14": 1.6
+        },
+        "totals": {
+          "top_changed": 0,
+          "set_changed": 0,
+          "slots_replaced": 0,
+          "games_changed": 0,
+          "top4_to4": 93,
+          "top4_to8": 0,
+          "top4_to14": 0,
+          "top8_to4": 0,
+          "top8_to8": 422,
+          "top8_to14": 0,
+          "top14_to4": 0,
+          "top14_to8": 0,
+          "top14_to14": 685,
+          "turn4": 433,
+          "turn8": 1247,
+          "turn14": 1920
+        },
+        "vs_maia": {
+          "mean_loss_gain": {
+            "mean": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "ties": 1200
+          },
+          "error_05_gain": {
+            "mean": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "ties": 1200
+          },
+          "error_10_gain": {
+            "mean": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "ties": 1200
+          }
+        }
+      },
+      "counts": {
+        "account_mean": {
+          "mean_loss": 0.05950214,
+          "error_05": 0.32638889,
+          "error_10": 0.20611111,
+          "top_changed": 0.74666667,
+          "set_changed": 0.96333333,
+          "slots_replaced": 1.92833333,
+          "games_changed": 1.37416667,
+          "top4_to4": 0.0375,
+          "top4_to8": 0.01916667,
+          "top4_to14": 0.02083333,
+          "top8_to4": 0.10083333,
+          "top8_to8": 0.15583333,
+          "top8_to14": 0.095,
+          "top14_to4": 0.1375,
+          "top14_to8": 0.16583333,
+          "top14_to14": 0.2675,
+          "turn4": 0.74166667,
+          "turn8": 1.05916667,
+          "turn14": 1.19916667
+        },
+        "totals": {
+          "top_changed": 896,
+          "set_changed": 1156,
+          "slots_replaced": 2314,
+          "games_changed": 1649,
+          "top4_to4": 45,
+          "top4_to8": 23,
+          "top4_to14": 25,
+          "top8_to4": 121,
+          "top8_to8": 187,
+          "top8_to14": 114,
+          "top14_to4": 165,
+          "top14_to8": 199,
+          "top14_to14": 321,
+          "turn4": 890,
+          "turn8": 1271,
+          "turn14": 1439
+        },
+        "vs_maia": {
+          "mean_loss_gain": {
+            "mean": -0.02755471,
+            "ci95": [
+              -0.03036082,
+              -0.02474861
+            ],
+            "clusters": 1200,
+            "median": -0.02190662,
+            "wins": 251,
+            "losses": 837,
+            "ties": 112
+          },
+          "error_05_gain": {
+            "mean": -0.21166667,
+            "ci95": [
+              -0.2287013,
+              -0.19463203
+            ],
+            "clusters": 1200,
+            "median": -0.33333333,
+            "wins": 96,
+            "losses": 639,
+            "ties": 465
+          },
+          "error_10_gain": {
+            "mean": -0.12194444,
+            "ci95": [
+              -0.13572796,
+              -0.10816093
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 86,
+            "losses": 445,
+            "ties": 669
+          }
+        }
+      },
+      "pool_exposure": {
+        "account_mean": {
+          "mean_loss": 0.08669259,
+          "error_05": 0.53666667,
+          "error_10": 0.32583333,
+          "top_changed": 0.17083333,
+          "set_changed": 0.36166667,
+          "slots_replaced": 0.38416667,
+          "games_changed": 0.29666667,
+          "top4_to4": 0.05833333,
+          "top4_to8": 0.01,
+          "top4_to14": 0.00916667,
+          "top8_to4": 0.01333333,
+          "top8_to8": 0.31333333,
+          "top8_to14": 0.025,
+          "top14_to4": 0.02083333,
+          "top14_to8": 0.03166667,
+          "top14_to14": 0.51833333,
+          "turn4": 0.42083333,
+          "turn8": 1.04833333,
+          "turn14": 1.53083333
+        },
+        "totals": {
+          "top_changed": 205,
+          "set_changed": 434,
+          "slots_replaced": 461,
+          "games_changed": 356,
+          "top4_to4": 70,
+          "top4_to8": 12,
+          "top4_to14": 11,
+          "top8_to4": 16,
+          "top8_to8": 376,
+          "top8_to14": 30,
+          "top14_to4": 25,
+          "top14_to8": 38,
+          "top14_to14": 622,
+          "turn4": 505,
+          "turn8": 1258,
+          "turn14": 1837
+        },
+        "vs_maia": {
+          "mean_loss_gain": {
+            "mean": -0.00036426,
+            "ci95": [
+              -0.00169905,
+              0.00097054
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 185,
+            "losses": 208,
+            "ties": 807
+          },
+          "error_05_gain": {
+            "mean": -0.00138889,
+            "ci95": [
+              -0.00955858,
+              0.0067808
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 106,
+            "losses": 113,
+            "ties": 981
+          },
+          "error_10_gain": {
+            "mean": -0.00222222,
+            "ci95": [
+              -0.00898025,
+              0.0045358
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 70,
+            "losses": 78,
+            "ties": 1052
+          }
+        }
+      },
+      "maia_oe": {
+        "account_mean": {
+          "mean_loss": 0.08739698,
+          "error_05": 0.54055556,
+          "error_10": 0.32972222,
+          "top_changed": 0.13416667,
+          "set_changed": 0.3025,
+          "slots_replaced": 0.32166667,
+          "games_changed": 0.25,
+          "top4_to4": 0.06166667,
+          "top4_to8": 0.0075,
+          "top4_to14": 0.00833333,
+          "top8_to4": 0.01583333,
+          "top8_to8": 0.31333333,
+          "top8_to14": 0.0225,
+          "top14_to4": 0.0175,
+          "top14_to8": 0.02333333,
+          "top14_to14": 0.53,
+          "turn4": 0.40666667,
+          "turn8": 1.04583333,
+          "turn14": 1.5475
+        },
+        "totals": {
+          "top_changed": 161,
+          "set_changed": 363,
+          "slots_replaced": 386,
+          "games_changed": 300,
+          "top4_to4": 74,
+          "top4_to8": 9,
+          "top4_to14": 10,
+          "top8_to4": 19,
+          "top8_to8": 376,
+          "top8_to14": 27,
+          "top14_to4": 21,
+          "top14_to8": 28,
+          "top14_to14": 636,
+          "turn4": 488,
+          "turn8": 1255,
+          "turn14": 1857
+        },
+        "vs_maia": {
+          "mean_loss_gain": {
+            "mean": 0.00034014,
+            "ci95": [
+              -0.00088361,
+              0.00156388
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 167,
+            "losses": 165,
+            "ties": 868
+          },
+          "error_05_gain": {
+            "mean": 0.0025,
+            "ci95": [
+              -0.00502618,
+              0.01002618
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 97,
+            "losses": 88,
+            "ties": 1015
+          },
+          "error_10_gain": {
+            "mean": 0.00166667,
+            "ci95": [
+              -0.00463766,
+              0.00797099
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 68,
+            "losses": 63,
+            "ties": 1069
+          }
+        }
+      },
+      "damped": {
+        "account_mean": {
+          "mean_loss": 0.08730322,
+          "error_05": 0.53861111,
+          "error_10": 0.32833333,
+          "top_changed": 0.06583333,
+          "set_changed": 0.16083333,
+          "slots_replaced": 0.165,
+          "games_changed": 0.1275,
+          "top4_to4": 0.06833333,
+          "top4_to8": 0.0025,
+          "top4_to14": 0.00666667,
+          "top8_to4": 0.00666667,
+          "top8_to8": 0.33333333,
+          "top8_to14": 0.01166667,
+          "top14_to4": 0.00916667,
+          "top14_to8": 0.01083333,
+          "top14_to14": 0.55083333,
+          "turn4": 0.38166667,
+          "turn8": 1.04666667,
+          "turn14": 1.57166667
+        },
+        "totals": {
+          "top_changed": 79,
+          "set_changed": 193,
+          "slots_replaced": 198,
+          "games_changed": 153,
+          "top4_to4": 82,
+          "top4_to8": 3,
+          "top4_to14": 8,
+          "top8_to4": 8,
+          "top8_to8": 400,
+          "top8_to14": 14,
+          "top14_to4": 11,
+          "top14_to8": 13,
+          "top14_to14": 661,
+          "turn4": 458,
+          "turn8": 1256,
+          "turn14": 1886
+        },
+        "vs_maia": {
+          "mean_loss_gain": {
+            "mean": 0.00024637,
+            "ci95": [
+              -0.00059254,
+              0.00108528
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 88,
+            "losses": 90,
+            "ties": 1022
+          },
+          "error_05_gain": {
+            "mean": 0.00055556,
+            "ci95": [
+              -0.00478102,
+              0.00589213
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 48,
+            "losses": 45,
+            "ties": 1107
+          },
+          "error_10_gain": {
+            "mean": 0.00027778,
+            "ci95": [
+              -0.00404539,
+              0.00460094
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 32,
+            "losses": 31,
+            "ties": 1137
+          }
+        }
+      },
+      "uniform": {
+        "account_mean": {
+          "mean_loss": 0.04324564,
+          "error_05": 0.29111111,
+          "error_10": 0.13638889,
+          "top_changed": 0.92833333,
+          "set_changed": 0.995,
+          "slots_replaced": 2.31166667,
+          "games_changed": 1.7625,
+          "top4_to4": 0.015,
+          "top4_to8": 0.02666667,
+          "top4_to14": 0.03583333,
+          "top8_to4": 0.07166667,
+          "top8_to8": 0.13916667,
+          "top8_to14": 0.14083333,
+          "top14_to4": 0.10666667,
+          "top14_to8": 0.20083333,
+          "top14_to14": 0.26333333,
+          "turn4": 0.61333333,
+          "turn8": 1.05833333,
+          "turn14": 1.32833333
+        },
+        "totals": {
+          "top_changed": 1114,
+          "set_changed": 1194,
+          "slots_replaced": 2774,
+          "games_changed": 2115,
+          "top4_to4": 18,
+          "top4_to8": 32,
+          "top4_to14": 43,
+          "top8_to4": 86,
+          "top8_to8": 167,
+          "top8_to14": 169,
+          "top14_to4": 128,
+          "top14_to8": 241,
+          "top14_to14": 316,
+          "turn4": 736,
+          "turn8": 1270,
+          "turn14": 1594
+        },
+        "vs_maia": {
+          "mean_loss_gain": {
+            "mean": -0.04381121,
+            "ci95": [
+              -0.04727678,
+              -0.04034564
+            ],
+            "clusters": 1200,
+            "median": -0.03345923,
+            "wins": 248,
+            "losses": 909,
+            "ties": 43
+          },
+          "error_05_gain": {
+            "mean": -0.24694444,
+            "ci95": [
+              -0.26561007,
+              -0.22827882
+            ],
+            "clusters": 1200,
+            "median": -0.33333333,
+            "wins": 118,
+            "losses": 714,
+            "ties": 368
+          },
+          "error_10_gain": {
+            "mean": -0.19166667,
+            "ci95": [
+              -0.207502,
+              -0.17583133
+            ],
+            "clusters": 1200,
+            "median": 0.0,
+            "wins": 75,
+            "losses": 587,
+            "ties": 538
+          }
+        }
+      }
+    }
+  },
+  "repeat": {
+    "accounts": 844,
+    "decisions": 1963,
+    "methods": {
+      "maia": {
+        "account_mean": {
+          "bits": 2.079533205091298,
+          "brier": 0.622785241046166,
+          "top1": 0.49252143985556307
+        },
+        "decision_mean": {
+          "bits": 1.9993167798195577,
+          "brier": 0.6039565897114855,
+          "top1": 0.5175751400916964
+        },
+        "ece10": 0.018784479721779237,
+        "gain_vs_last": {
+          "bits": {
+            "ci95": [
+              -0.6386652908537763,
+              -0.4409370013484034
+            ],
+            "clusters": 844,
+            "losses": 594,
+            "mean": -0.5398011461010899,
+            "median": -0.45477822136372714,
+            "ties": 0,
+            "wins": 250
+          },
+          "brier": {
+            "ci95": [
+              -0.20159783801902859,
+              -0.13785792345328068
+            ],
+            "clusters": 844,
+            "losses": 593,
+            "mean": -0.16972788073615463,
+            "median": -0.1741337539470989,
+            "ties": 0,
+            "wins": 251
+          },
+          "top1": {
+            "ci95": [
+              -0.24832557906070826,
+              -0.18561709753599678
+            ],
+            "clusters": 844,
+            "losses": 355,
+            "mean": -0.21697133829835252,
+            "median": 0.0,
+            "ties": 408,
+            "wins": 81
+          }
+        }
+      },
+      "last": {
+        "account_mean": {
+          "bits": 1.5397320589902082,
+          "brier": 0.4530573603100113,
+          "top1": 0.7094927781539155
+        },
+        "decision_mean": {
+          "bits": 1.4143609711617986,
+          "brier": 0.4187318576898215,
+          "top1": 0.7335710646968925
+        },
+        "ece10": 0.05738616598574808,
+        "gain_vs_maia": {
+          "bits": {
+            "ci95": [
+              0.4409370013484034,
+              0.6386652908537763
+            ],
+            "clusters": 844,
+            "losses": 250,
+            "mean": 0.5398011461010899,
+            "median": 0.45477822136372714,
+            "ties": 0,
+            "wins": 594
+          },
+          "brier": {
+            "ci95": [
+              0.13785792345328068,
+              0.20159783801902859
+            ],
+            "clusters": 844,
+            "losses": 251,
+            "mean": 0.16972788073615463,
+            "median": 0.1741337539470989,
+            "ties": 0,
+            "wins": 593
+          },
+          "top1": {
+            "ci95": [
+              0.18561709753599678,
+              0.24832557906070826
+            ],
+            "clusters": 844,
+            "losses": 81,
+            "mean": 0.21697133829835252,
+            "median": 0.0,
+            "ties": 408,
+            "wins": 355
+          }
+        }
+      },
+      "same_1": {
+        "account_mean": {
+          "bits": 1.4405898053757293,
+          "brier": 0.4216726434248143,
+          "top1": 0.7199588129090498
+        },
+        "decision_mean": {
+          "bits": 1.3178665173122608,
+          "brier": 0.38861368787514894,
+          "top1": 0.7432501273560876
+        },
+        "ece10": 0.048216511147692924,
+        "gain_vs_last": {
+          "bits": {
+            "ci95": [
+              0.06432986636884866,
+              0.13395464086010875
+            ],
+            "clusters": 844,
+            "losses": 433,
+            "mean": 0.0991422536144787,
+            "median": -0.005340074199785275,
+            "ties": 0,
+            "wins": 411
+          },
+          "brier": {
+            "ci95": [
+              0.02124668345691736,
+              0.04152275031347665
+            ],
+            "clusters": 844,
+            "losses": 413,
+            "mean": 0.031384716885197006,
+            "median": 0.0004622285601524741,
+            "ties": 0,
+            "wins": 431
+          },
+          "top1": {
+            "ci95": [
+              0.002049304601236682,
+              0.01888276490903188
+            ],
+            "clusters": 844,
+            "losses": 12,
+            "mean": 0.01046603475513428,
+            "median": 0.0,
+            "ties": 803,
+            "wins": 29
+          }
+        },
+        "gain_vs_maia": {
+          "bits": {
+            "ci95": [
+              0.5492748187593965,
+              0.7286119806717406
+            ],
+            "clusters": 844,
+            "losses": 220,
+            "mean": 0.6389433997155686,
+            "median": 0.480753508740537,
+            "ties": 0,
+            "wins": 624
+          },
+          "brier": {
+            "ci95": [
+              0.17445849781216763,
+              0.22776669743053565
+            ],
+            "clusters": 844,
+            "losses": 218,
+            "mean": 0.20111259762135164,
+            "median": 0.18363375177880875,
+            "ties": 0,
+            "wins": 626
+          },
+          "top1": {
+            "ci95": [
+              0.19681141207807376,
+              0.2580633340288998
+            ],
+            "clusters": 844,
+            "losses": 71,
+            "mean": 0.2274373730534868,
+            "median": 0.0,
+            "ties": 416,
+            "wins": 357
+          }
+        }
+      }
+    }
+  },
+  "combined": {
+    "weighting": "decisions",
+    "posthoc": true,
+    "june": {
+      "decisions": 28735,
+      "matched_training": 1963,
+      "new": 26361,
+      "repeated_without_training": 411,
+      "methods": {
+        "maia": {
+          "correct": 14841,
+          "net_correct": 0,
+          "top1": 0.51647816,
+          "bits_saved": 0.0,
+          "bits_lost": 2.1021579
+        },
+        "exact_last": {
+          "correct": 15265,
+          "net_correct": 424,
+          "top1": 0.53123369,
+          "bits_saved": 0.0399606,
+          "bits_lost": 2.0621973
+        },
+        "exact_one": {
+          "correct": 15284,
+          "net_correct": 443,
+          "top1": 0.5318949,
+          "bits_saved": 0.0465525,
+          "bits_lost": 2.0556054
+        },
+        "exact_one_plus_new_through_4": {
+          "correct": 15527,
+          "net_correct": 686,
+          "top1": 0.54035149,
+          "bits_saved": 0.0838226,
+          "bits_lost": 2.0183353
+        },
+        "exact_one_plus_new_through_8": {
+          "correct": 15567,
+          "net_correct": 726,
+          "top1": 0.54174352,
+          "bits_saved": 0.0925085,
+          "bits_lost": 2.0096494
+        },
+        "exact_one_plus_new_through_14": {
+          "correct": 15553,
+          "net_correct": 712,
+          "top1": 0.54125631,
+          "bits_saved": 0.0912933,
+          "bits_lost": 2.0108646
+        }
+      }
+    }
+  }
+}

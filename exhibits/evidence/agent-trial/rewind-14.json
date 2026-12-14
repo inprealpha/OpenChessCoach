@@ -1,0 +1,332 @@
+{
+  "depth": 14,
+  "fen": "rnbq1rk1/4bpp1/2p1p2p/p7/1p1PN3/2PQ4/PPB1NPPP/R4RK1 b - - 1 15",
+  "actualBefore": "Blunder",
+  "grade": "Good",
+  "actual": {
+    "first": "Ba6",
+    "threat": "Nf6+",
+    "defenses": [
+      {
+        "reply": "Bxf6",
+        "uci": "e7f6",
+        "continuation": "Qh7#",
+        "mate": true
+      },
+      {
+        "reply": "gxf6",
+        "uci": "g7f6",
+        "continuation": "Qh7#",
+        "mate": true
+      },
+      {
+        "reply": "Kh8",
+        "uci": "g8h8",
+        "continuation": "Qh7#",
+        "mate": true
+      }
+    ],
+    "universal": true
+  },
+  "alternatives": [
+    {
+      "first": "g6",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kg7",
+          "uci": "g8g7",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": null,
+          "mate": false
+        }
+      ],
+      "universal": false
+    },
+    {
+      "first": "f5",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Rxf6",
+          "uci": "f8f6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kf7",
+          "uci": "g8f7",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": null,
+          "mate": false
+        }
+      ],
+      "universal": false
+    },
+    {
+      "first": "Re8",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": "Qh7+",
+          "mate": false
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": "Qh7+",
+          "mate": false
+        },
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "continuation": "Qh7",
+          "mate": false
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": "Qh7#",
+          "mate": true
+        }
+      ],
+      "universal": false
+    },
+    {
+      "first": "Nd7",
+      "threat": "Nf6+",
+      "defenses": [
+        {
+          "reply": "Nxf6",
+          "uci": "d7f6",
+          "continuation": "Qh7+",
+          "mate": false
+        },
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "continuation": "Qh7#",
+          "mate": true
+        }
+      ],
+      "universal": false
+    },
+    {
+      "first": "Kh8",
+      "threat": "Nf6",
+      "defenses": [
+        {
+          "reply": "b3",
+          "uci": "b4b3",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "bxc3",
+          "uci": "b4c3",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "a4",
+          "uci": "a5a4",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "c5",
+          "uci": "c6c5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "e5",
+          "uci": "e6e5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "h5",
+          "uci": "h6h5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bc5",
+          "uci": "e7c5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bd6",
+          "uci": "e7d6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "g5",
+          "uci": "g7g5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "g6",
+          "uci": "g7g6",
+          "continuation": null,
+          "mate": false
+        },
+        {
+          "reply": "Ra6",
+          "uci": "a8a6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Ra7",
+          "uci": "a8a7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Na6",
+          "uci": "b8a6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Nd7",
+          "uci": "b8d7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Ba6",
+          "uci": "c8a6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bb7",
+          "uci": "c8b7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Bd7",
+          "uci": "c8d7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qxd4",
+          "uci": "d8d4",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qd5",
+          "uci": "d8d5",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qb6",
+          "uci": "d8b6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qd6",
+          "uci": "d8d6",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qc7",
+          "uci": "d8c7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qd7",
+          "uci": "d8d7",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Qe8",
+          "uci": "d8e8",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Re8",
+          "uci": "f8e8",
+          "continuation": "Qh7#",
+          "mate": true
+        },
+        {
+          "reply": "Rg8",
+          "uci": "f8g8",
+          "continuation": "Qh7#",
+          "mate": true
+        }
+      ],
+      "universal": false
+    }
+  ]
+}

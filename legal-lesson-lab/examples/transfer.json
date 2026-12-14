@@ -1,0 +1,366 @@
+{
+  "01": {
+    "origin": "rbbqk1nr/1p1p1ppp/p1n1p3/8/P1BpP3/2N2N2/1PP2PPP/R1BQ1RK1 w kq - 0 8",
+    "prior": "f3d4",
+    "reply": "d8c7",
+    "capture": "d4c6",
+    "mate": "c7h2",
+    "apparent": "g1h2",
+    "guard": "b8",
+    "role": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "bishop",
+      "start": "c7",
+      "land": "h2",
+      "exit": "h2"
+    },
+    "defense": "g2g3",
+    "engine": "Stockfish 17.1",
+    "checks": [
+      {
+        "depth": 15,
+        "best": {
+          "move": "g2g3",
+          "cp": 33,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "g8f6",
+            "d4c6",
+            "c7c6",
+            "d1d4",
+            "h7h5"
+          ],
+          "depth": 15,
+          "nodes": 107842,
+          "bound": ""
+        },
+        "defense": {
+          "move": "g2g3",
+          "cp": 33,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "g8f6",
+            "d4c6",
+            "c7c6",
+            "d1d4",
+            "h7h5"
+          ],
+          "depth": 15,
+          "nodes": 107842,
+          "bound": ""
+        }
+      },
+      {
+        "depth": 12,
+        "best": {
+          "move": "g2g3",
+          "cp": 34,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "g8f6",
+            "d4c6",
+            "c7c6",
+            "c4e2",
+            "e8g8"
+          ],
+          "depth": 12,
+          "nodes": 25831,
+          "bound": ""
+        },
+        "defense": {
+          "move": "g2g3",
+          "cp": 34,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "g8f6",
+            "d4c6",
+            "c7c6",
+            "c4e2",
+            "e8g8"
+          ],
+          "depth": 12,
+          "nodes": 25831,
+          "bound": ""
+        }
+      }
+    ]
+  },
+  "06": {
+    "origin": "rn3rk1/p4ppp/2p3q1/2bn1b2/B1N2R2/3PB3/PPP1QPPP/RN4K1 w - - 7 16",
+    "prior": "f4f5",
+    "reply": "d5e3",
+    "capture": "f5c5",
+    "mate": "g6g2",
+    "apparent": "g1g2",
+    "guard": "e3",
+    "role": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "knight",
+      "start": "g6",
+      "land": "g2",
+      "exit": "g2"
+    },
+    "defense": "c4e3",
+    "engine": "Stockfish 17.1",
+    "checks": [
+      {
+        "depth": 15,
+        "best": {
+          "move": "c4e3",
+          "cp": 296,
+          "mate": null,
+          "line": [
+            "c4e3",
+            "c5e3",
+            "f5f3",
+            "e3b6",
+            "c2c3",
+            "b8d7"
+          ],
+          "depth": 15,
+          "nodes": 31567,
+          "bound": ""
+        },
+        "defense": {
+          "move": "c4e3",
+          "cp": 296,
+          "mate": null,
+          "line": [
+            "c4e3",
+            "c5e3",
+            "f5f3",
+            "e3b6",
+            "c2c3",
+            "b8d7"
+          ],
+          "depth": 15,
+          "nodes": 31567,
+          "bound": ""
+        }
+      },
+      {
+        "depth": 12,
+        "best": {
+          "move": "c4e3",
+          "cp": 348,
+          "mate": null,
+          "line": [
+            "c4e3",
+            "c5e3",
+            "f5f3",
+            "e3c1",
+            "b1d2",
+            "c1b2"
+          ],
+          "depth": 12,
+          "nodes": 1653,
+          "bound": ""
+        },
+        "defense": {
+          "move": "c4e3",
+          "cp": 348,
+          "mate": null,
+          "line": [
+            "c4e3",
+            "c5e3",
+            "f5f3",
+            "e3c1",
+            "b1d2",
+            "c1b2"
+          ],
+          "depth": 12,
+          "nodes": 1653,
+          "bound": ""
+        }
+      }
+    ]
+  },
+  "04": {
+    "origin": "1k1r2r1/p1p3q1/1p2Q3/1N1p2bp/P7/3P3P/1PP2PP1/R3R1K1 w - - 3 22",
+    "prior": "a4a5",
+    "reply": "g5d2",
+    "capture": "a5b6",
+    "mate": "g7g2",
+    "apparent": "g1g2",
+    "guard": "g8",
+    "role": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "rook",
+      "start": "g7",
+      "land": "g2",
+      "exit": "g2"
+    },
+    "defense": "g2g3",
+    "engine": "Stockfish 17.1",
+    "checks": [
+      {
+        "depth": 15,
+        "best": {
+          "move": "g2g3",
+          "cp": -10,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "d2e1",
+            "a1e1",
+            "d8e8",
+            "e6e8",
+            "g8e8"
+          ],
+          "depth": 15,
+          "nodes": 74911,
+          "bound": ""
+        },
+        "defense": {
+          "move": "g2g3",
+          "cp": -10,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "d2e1",
+            "a1e1",
+            "d8e8",
+            "e6e8",
+            "g8e8"
+          ],
+          "depth": 15,
+          "nodes": 74911,
+          "bound": ""
+        }
+      },
+      {
+        "depth": 12,
+        "best": {
+          "move": "g2g3",
+          "cp": -1,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "d2e1",
+            "a1e1",
+            "d8e8",
+            "e6e8",
+            "g8e8"
+          ],
+          "depth": 12,
+          "nodes": 38896,
+          "bound": ""
+        },
+        "defense": {
+          "move": "g2g3",
+          "cp": -1,
+          "mate": null,
+          "line": [
+            "g2g3",
+            "d2e1",
+            "a1e1",
+            "d8e8",
+            "e6e8",
+            "g8e8"
+          ],
+          "depth": 12,
+          "nodes": 38896,
+          "bound": ""
+        }
+      }
+    ]
+  },
+  "02": {
+    "origin": "7r/2N2k2/p3pN2/2p1n1P1/PbBn4/8/1P3PP1/R4RK1 w - - 1 27",
+    "prior": "c7a6",
+    "reply": "e5c4",
+    "capture": "a6b4",
+    "mate": "d4e2",
+    "apparent": "g1h2",
+    "guard": "h8",
+    "role": {
+      "question": "flight",
+      "checker": "knight",
+      "guard": "rook",
+      "start": "d4",
+      "land": "e2",
+      "exit": "h2"
+    },
+    "defense": "f1e1",
+    "engine": "Stockfish 17.1",
+    "checks": [
+      {
+        "depth": 15,
+        "best": {
+          "move": "f1e1",
+          "cp": 283,
+          "mate": null,
+          "line": [
+            "f1e1",
+            "b4e1",
+            "a1e1",
+            "h8c8",
+            "f6e4",
+            "d4b3"
+          ],
+          "depth": 15,
+          "nodes": 32725,
+          "bound": ""
+        },
+        "defense": {
+          "move": "f1e1",
+          "cp": 283,
+          "mate": null,
+          "line": [
+            "f1e1",
+            "b4e1",
+            "a1e1",
+            "h8c8",
+            "f6e4",
+            "d4b3"
+          ],
+          "depth": 15,
+          "nodes": 32725,
+          "bound": ""
+        }
+      },
+      {
+        "depth": 12,
+        "best": {
+          "move": "f1e1",
+          "cp": 305,
+          "mate": null,
+          "line": [
+            "f1e1",
+            "b4e1",
+            "a1e1",
+            "d4b3",
+            "f6e4",
+            "h8c8"
+          ],
+          "depth": 12,
+          "nodes": 15610,
+          "bound": ""
+        },
+        "defense": {
+          "move": "f1e1",
+          "cp": 305,
+          "mate": null,
+          "line": [
+            "f1e1",
+            "b4e1",
+            "a1e1",
+            "d4b3",
+            "f6e4",
+            "h8c8"
+          ],
+          "depth": 12,
+          "nodes": 15610,
+          "bound": ""
+        }
+      }
+    ]
+  }
+}

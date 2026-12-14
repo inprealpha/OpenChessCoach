@@ -1,0 +1,11 @@
+{"id":"R1-04","text":"Instead of Nf2+, there is Nxg3+ hxg3 Qh6+ Bh3 Qxh3#. The first check pulls the pawn on h2 to g3. Every reply to those checks is forced."}
+{"id":"R2-08","text":"The pawn on f7 is pinned and is the only piece attacking g6. Even a pinned piece counts when you move your king, so Kg6 is illegal."}
+{"id":"R2-12","text":"You can force a draw. Try Qe1+ Kh2 Qh4+ Kg1 Qe1+ Kh2 Qh4+ Kg1 Qe1+. Each check leaves only that king move, so the queen cannot block. The last check reaches threefold repetition."}
+{"id":"R3-02","text":"h3 allows Re1#. The bishop on c7 covers h2. Instead, g3 stops the immediate mate. Against Re1+ your king has Kg2."}
+{"id":"R3-05","text":"Castling is legal. The castling right is intact and the path is clear. The king uses e8 → d8 → c8. All three squares are safe. An attack on b8 doesn’t matter because the king never uses it."}
+{"id":"R3-07","text":"The timing is right, but en passant is illegal. Moving from e5 to d6 and removing the pawn from d5 would expose your king on e4 to the rook on e8. All legal replies move the king. They are Kd3, Kd4, Ke3, Kf3, Kf5."}
+{"id":"R3-08","text":"Qg3 draws by stalemate. The king on h1 is outside check but there are no legal moves. The queen on g3 covers g1, g2, h2. The king on f3 covers g2. Instead, Qg2# wins immediately."}
+{"id":"R3-12","text":"The knight on f3 gives check. The queen on e4 pins your bishop on e2 to the king on e1. Taking the checker would expose your king. There is no legal reply, so it’s mate."}
+{"id":"R3-13","text":"Your king can stay put. You can take en passant now. Your pawn moves from e5 to d6, removing the checking pawn from d5 and ending the check."}
+{"id":"R4-07","text":"The timing is right, but en passant is illegal. Moving from g5 to f6 and removing the pawn from f5 would expose your king on h5 to the rook on a5."}
+{"id":"R4-14","text":"c8=Q draws by stalemate. The king on a7 is outside check but there are no legal moves. The queen on c8 covers a6, b7, a8, b8. The king on c6 covers b6, b7. Try c8=R. The only reply is Ka6, then Ra8# is mate."}

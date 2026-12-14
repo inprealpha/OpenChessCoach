@@ -1,0 +1,138 @@
+{
+  "tokenizer": "o200k_base",
+  "simulated_usd_per_million": {
+    "input": 2.0,
+    "output": 8.0
+  },
+  "real_external_model_calls": 0,
+  "discovery": {
+    "input_tokens": 441,
+    "output_tokens": 217,
+    "scenario_usd": 0.002618,
+    "scenario_seconds_at_40_tps": 5.925
+  },
+  "questions": [
+    {
+      "input_tokens": 125,
+      "output_tokens": 19,
+      "scenario_usd": 0.000402,
+      "scenario_seconds_at_40_tps": 0.975
+    },
+    {
+      "input_tokens": 124,
+      "output_tokens": 19,
+      "scenario_usd": 0.0004,
+      "scenario_seconds_at_40_tps": 0.975
+    },
+    {
+      "input_tokens": 120,
+      "output_tokens": 19,
+      "scenario_usd": 0.000392,
+      "scenario_seconds_at_40_tps": 0.975
+    },
+    {
+      "input_tokens": 121,
+      "output_tokens": 19,
+      "scenario_usd": 0.000394,
+      "scenario_seconds_at_40_tps": 0.975
+    },
+    {
+      "input_tokens": 117,
+      "output_tokens": 15,
+      "scenario_usd": 0.000354,
+      "scenario_seconds_at_40_tps": 0.875
+    },
+    {
+      "input_tokens": 121,
+      "output_tokens": 15,
+      "scenario_usd": 0.000362,
+      "scenario_seconds_at_40_tps": 0.875
+    },
+    {
+      "input_tokens": 121,
+      "output_tokens": 21,
+      "scenario_usd": 0.00041,
+      "scenario_seconds_at_40_tps": 1.025
+    },
+    {
+      "input_tokens": 121,
+      "output_tokens": 18,
+      "scenario_usd": 0.000386,
+      "scenario_seconds_at_40_tps": 0.95
+    }
+  ],
+  "medians": {
+    "input_tokens": 121.0,
+    "output_tokens": 19.0,
+    "scenario_usd": 0.000393,
+    "scenario_seconds_at_40_tps": 0.975
+  },
+  "benchmark": {
+    "parse_ideas": {
+      "n": 1000,
+      "wall_ms": {
+        "p50": 0.0163,
+        "p95": 0.0263
+      },
+      "cpu_ms": {
+        "p50": 0.016,
+        "p95": 0.0226
+      }
+    },
+    "route": {
+      "n": 1000,
+      "wall_ms": {
+        "p50": 0.0147,
+        "p95": 0.0214
+      },
+      "cpu_ms": {
+        "p50": 0.0144,
+        "p95": 0.0197
+      }
+    },
+    "verify": {
+      "n": 100,
+      "wall_ms": {
+        "p50": 4.0007,
+        "p95": 35.3217
+      },
+      "cpu_ms": {
+        "p50": 2.0258,
+        "p95": 2.2805
+      }
+    },
+    "render": {
+      "n": 200,
+      "wall_ms": {
+        "p50": 0.2726,
+        "p95": 3.3502
+      },
+      "cpu_ms": {
+        "p50": 0.2707,
+        "p95": 0.3683
+      }
+    }
+  },
+  "san_tokens": {
+    "1": {
+      "p50": 144,
+      "p95": 319.0,
+      "players": 4921
+    },
+    "8": {
+      "p50": 1314.0,
+      "p95": 1820.0,
+      "players": 2638
+    },
+    "32": {
+      "p50": 5464.5,
+      "p95": 6815.7,
+      "players": 1404
+    },
+    "128": {
+      "p50": 22683,
+      "p95": 26661.8,
+      "players": 517
+    }
+  }
+}

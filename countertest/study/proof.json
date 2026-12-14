@@ -1,0 +1,581 @@
+{
+ "fen": "6k1/1b3pp1/p1r4p/P7/B1p1n3/4KN1P/1P4P1/3R4 b - - 1 34",
+ "legal_first_moves": 27,
+ "both_legal": 24,
+ "setups": [
+  {
+   "setup": "Ba8",
+   "uci": "b7a8",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Bc8",
+   "uci": "b7c8",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "c3",
+   "uci": "c4c3",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Rb6",
+   "uci": "c6b6",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Rb3+",
+     "uci": "b6b3",
+     "attacks_d1": false,
+     "evasions": {
+      "Bxb3": [],
+      "Bd3": [],
+      "Rd3": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Kf4": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Rc5",
+   "uci": "c6c5",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Rc7",
+   "uci": "c6c7",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Rc8",
+   "uci": "c6c8",
+   "captures_on_d8": [
+    "Rxd8"
+   ],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Re6",
+   "uci": "c6e6",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Nc3+",
+     "uci": "e4c3",
+     "attacks_d1": true,
+     "evasions": {
+      "Be4": [
+       "Nxd1+"
+      ],
+      "Kd2": [
+       "Nxd1"
+      ],
+      "Kd4": [
+       "Nxd1"
+      ],
+      "Kf2": [
+       "Nxd1+"
+      ],
+      "Kf4": [
+       "Nxd1"
+      ],
+      "Ne5": [
+       "Nxd1+"
+      ]
+     },
+     "forced": true
+    },
+    {
+     "move": "Nc5+",
+     "uci": "e4c5",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nd2+",
+     "uci": "e4d2",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kxd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nd6+",
+     "uci": "e4d6",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nf2+",
+     "uci": "e4f2",
+     "attacks_d1": true,
+     "evasions": {
+      "Be4": [
+       "Nxd1+"
+      ],
+      "Kd2": [
+       "Nxd1"
+      ],
+      "Kd4": [
+       "Nxd1"
+      ],
+      "Kxf2": [],
+      "Kf4": [
+       "Nxd1"
+      ],
+      "Ne5": [
+       "Nxd1+"
+      ]
+     },
+     "forced": false
+    },
+    {
+     "move": "Nf6+",
+     "uci": "e4f6",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Ng3+",
+     "uci": "e4g3",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Ng5+",
+     "uci": "e4g5",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": [
+    "Nc3+"
+   ]
+  },
+  {
+   "setup": "Rf6",
+   "uci": "c6f6",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Rxf3+",
+     "uci": "f6f3",
+     "attacks_d1": false,
+     "evasions": {
+      "Kd4": [],
+      "Ke2": [],
+      "Kxf3": [],
+      "gxf3": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Rg6",
+   "uci": "c6g6",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Nc3",
+   "uci": "e4c3",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Nxd1+",
+     "uci": "c3d1",
+     "attacks_d1": false,
+     "evasions": {
+      "Bxd1": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf4": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nd5+",
+     "uci": "c3d5",
+     "attacks_d1": false,
+     "evasions": {
+      "Rxd5": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf2": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Re6+",
+     "uci": "c6e6",
+     "attacks_d1": true,
+     "evasions": {
+      "Be4": [
+       "Nxd1+"
+      ],
+      "Kd2": [
+       "Nxd1"
+      ],
+      "Kd4": [
+       "Nxd1"
+      ],
+      "Kf2": [
+       "Nxd1+"
+      ],
+      "Kf4": [
+       "Nxd1"
+      ],
+      "Ne5": [
+       "Nxd1+"
+      ]
+     },
+     "forced": true
+    }
+   ],
+   "forced_on_d1": [
+    "Re6+"
+   ]
+  },
+  {
+   "setup": "Nc5",
+   "uci": "e4c5",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Re6+",
+     "uci": "c6e6",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Nf2",
+   "uci": "e4f2",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Re6+",
+     "uci": "c6e6",
+     "attacks_d1": true,
+     "evasions": {
+      "Be4": [
+       "Nxd1+"
+      ],
+      "Kd2": [
+       "Nxd1"
+      ],
+      "Kd4": [
+       "Nxd1"
+      ],
+      "Kxf2": [],
+      "Kf4": [
+       "Nxd1"
+      ],
+      "Ne5": [
+       "Nxd1+"
+      ]
+     },
+     "forced": false
+    },
+    {
+     "move": "Nxd1+",
+     "uci": "f2d1",
+     "attacks_d1": false,
+     "evasions": {
+      "Bxd1": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf4": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Ng4+",
+     "uci": "f2g4",
+     "attacks_d1": false,
+     "evasions": {
+      "Kd2": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf4": [],
+      "hxg4": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Nf6",
+   "uci": "e4f6",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Re6+",
+     "uci": "c6e6",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nd5+",
+     "uci": "f6d5",
+     "attacks_d1": false,
+     "evasions": {
+      "Rxd5": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf2": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Ng4+",
+     "uci": "f6g4",
+     "attacks_d1": false,
+     "evasions": {
+      "Kd2": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf4": [],
+      "hxg4": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Ng3",
+   "uci": "e4g3",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Re6+",
+     "uci": "c6e6",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nf1+",
+     "uci": "g3f1",
+     "attacks_d1": false,
+     "evasions": {
+      "Rxf1": [],
+      "Kd4": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf2": [],
+      "Kf4": []
+     },
+     "forced": false
+    },
+    {
+     "move": "Nf5+",
+     "uci": "g3f5",
+     "attacks_d1": false,
+     "evasions": {
+      "Bxf5": [],
+      "Kd2": [],
+      "Ke2": [],
+      "Ke4": [],
+      "Kf2": [],
+      "Kf4": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Ng5",
+   "uci": "e4g5",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "Re6+",
+     "uci": "c6e6",
+     "attacks_d1": false,
+     "evasions": {
+      "Be4": [],
+      "Kd2": [],
+      "Kd4": [],
+      "Kf2": [],
+      "Kf4": [],
+      "Ne5": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "f5",
+   "uci": "f7f5",
+   "captures_on_d8": [],
+   "checks": [
+    {
+     "move": "f4+",
+     "uci": "f5f4",
+     "attacks_d1": false,
+     "evasions": {
+      "Kd4": [],
+      "Ke2": [],
+      "Kxe4": [],
+      "Kxf4": []
+     },
+     "forced": false
+    }
+   ],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "f6",
+   "uci": "f7f6",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "g5",
+   "uci": "g7g5",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "g6",
+   "uci": "g7g6",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Kf8",
+   "uci": "g8f8",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Kh7",
+   "uci": "g8h7",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "Kh8",
+   "uci": "g8h8",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  },
+  {
+   "setup": "h5",
+   "uci": "h6h5",
+   "captures_on_d8": [],
+   "checks": [],
+   "forced_on_d1": []
+  }
+ ]
+}

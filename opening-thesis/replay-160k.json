@@ -1,0 +1,12 @@
+{
+  "cards": "all",
+  "expectedSearches": {
+    "160000": 136
+  },
+  "engineSha256": "38faa5883b03652f847a87ed168b1bfee81b361db9584dae59a51cb91e69d9d6",
+  "engine": "Stockfish 17.1",
+  "exact": {
+    "160000": 136
+  },
+  "mismatches": []
+}

@@ -1,0 +1,666 @@
+{
+  "cp45": {
+    "test": {
+      "m": {
+        "maia": {
+          "brier": 0.08149207468427103,
+          "log_loss": 0.2970620515390793
+        },
+        "calibrated": {
+          "brier": 0.08093503113789624,
+          "log_loss": 0.2887223192678222
+        },
+        "with_past_response": {
+          "brier": 0.06942359210383191,
+          "log_loss": 0.2507941729284311
+        },
+        "delta": 0.011511439034064328,
+        "interval": [
+          0.002875540456148855,
+          0.020544720078330084
+        ]
+      },
+      "ok": {
+        "maia": {
+          "brier": 0.1855331654097774,
+          "log_loss": 0.5584289026757935
+        },
+        "calibrated": {
+          "brier": 0.1840428478775081,
+          "log_loss": 0.5476653473161749
+        },
+        "with_past_response": {
+          "brier": 0.1489912137864186,
+          "log_loss": 0.45943902387057833
+        },
+        "delta": 0.03505163409108947,
+        "interval": [
+          0.022466642295385714,
+          0.047227185538051136
+        ]
+      },
+      "m_strict": {
+        "maia": {
+          "brier": 0.08149207468427103,
+          "log_loss": 0.2970620515390793
+        },
+        "calibrated": {
+          "brier": 0.07654127904269557,
+          "log_loss": 0.27347210142233896
+        },
+        "with_past_response": {
+          "brier": 0.06567121062219805,
+          "log_loss": 0.24114109696998723
+        },
+        "delta": 0.010870068420497515,
+        "interval": [
+          0.004147484369294725,
+          0.01794972802471234
+        ]
+      },
+      "ok_strict": {
+        "maia": {
+          "brier": 0.1855331654097774,
+          "log_loss": 0.5584289026757935
+        },
+        "calibrated": {
+          "brier": 0.1858930308861319,
+          "log_loss": 0.5489961858351452
+        },
+        "with_past_response": {
+          "brier": 0.15043046030361537,
+          "log_loss": 0.46313066807334874
+        },
+        "delta": 0.03546257058251655,
+        "interval": [
+          0.02365760760093687,
+          0.04716681708849675
+        ]
+      }
+    },
+    "bands": {
+      "0-10000": {
+        "all": {
+          "n": 771,
+          "people": 477,
+          "rating": 1582,
+          "expected_m": 43.8,
+          "played_m": 73,
+          "expected_merit": 590.8,
+          "merit": 556,
+          "same": 301,
+          "dual": 490,
+          "dual_success": 283
+        },
+        "repeated": {
+          "n": 56,
+          "people": 54,
+          "rating": 1523,
+          "expected_m": 3.8,
+          "played_m": 29,
+          "expected_merit": 45.1,
+          "merit": 19,
+          "same": 29,
+          "dual": 33,
+          "dual_success": 6
+        },
+        "adjusted": {
+          "n": 298,
+          "people": 230,
+          "rating": 1602,
+          "expected_m": 13.1,
+          "played_m": 11,
+          "expected_merit": 244.8,
+          "merit": 272,
+          "same": 238,
+          "dual": 181,
+          "dual_success": 145
+        },
+        "other": {
+          "n": 65,
+          "people": 62,
+          "rating": 1500,
+          "expected_m": 3.4,
+          "played_m": 3,
+          "expected_merit": 45.6,
+          "merit": 16,
+          "same": 34,
+          "dual": 42,
+          "dual_success": 7
+        },
+        "unseen": {
+          "n": 352,
+          "people": 286,
+          "rating": 1589,
+          "expected_m": 23.5,
+          "played_m": 30,
+          "expected_merit": 255.3,
+          "merit": 249,
+          "same": 0,
+          "dual": 234,
+          "dual_success": 125
+        }
+      },
+      "0-1500": {
+        "all": {
+          "n": 255,
+          "people": 164,
+          "rating": 1380,
+          "expected_m": 15.9,
+          "played_m": 28,
+          "expected_merit": 186.9,
+          "merit": 155,
+          "same": 96,
+          "dual": 162,
+          "dual_success": 73
+        },
+        "repeated": {
+          "n": 26,
+          "people": 26,
+          "rating": 1356,
+          "expected_m": 2.1,
+          "played_m": 12,
+          "expected_merit": 19.6,
+          "merit": 8,
+          "same": 12,
+          "dual": 19,
+          "dual_success": 3
+        },
+        "adjusted": {
+          "n": 88,
+          "people": 76,
+          "rating": 1390,
+          "expected_m": 3.6,
+          "played_m": 3,
+          "expected_merit": 71.6,
+          "merit": 76,
+          "same": 67,
+          "dual": 47,
+          "dual_success": 34
+        },
+        "other": {
+          "n": 33,
+          "people": 32,
+          "rating": 1330,
+          "expected_m": 2.0,
+          "played_m": 2,
+          "expected_merit": 21.8,
+          "merit": 6,
+          "same": 17,
+          "dual": 21,
+          "dual_success": 1
+        },
+        "unseen": {
+          "n": 108,
+          "people": 88,
+          "rating": 1393,
+          "expected_m": 8.2,
+          "played_m": 11,
+          "expected_merit": 73.9,
+          "merit": 65,
+          "same": 0,
+          "dual": 75,
+          "dual_success": 35
+        }
+      },
+      "1500-1800": {
+        "all": {
+          "n": 422,
+          "people": 259,
+          "rating": 1632,
+          "expected_m": 23.9,
+          "played_m": 36,
+          "expected_merit": 325.4,
+          "merit": 326,
+          "same": 168,
+          "dual": 267,
+          "dual_success": 170
+        },
+        "repeated": {
+          "n": 23,
+          "people": 21,
+          "rating": 1600,
+          "expected_m": 1.4,
+          "played_m": 13,
+          "expected_merit": 19.6,
+          "merit": 9,
+          "same": 13,
+          "dual": 9,
+          "dual_success": 2
+        },
+        "adjusted": {
+          "n": 169,
+          "people": 125,
+          "rating": 1638,
+          "expected_m": 8.1,
+          "played_m": 7,
+          "expected_merit": 137.3,
+          "merit": 156,
+          "same": 140,
+          "dual": 109,
+          "dual_success": 90
+        },
+        "other": {
+          "n": 28,
+          "people": 26,
+          "rating": 1636,
+          "expected_m": 1.1,
+          "played_m": 1,
+          "expected_merit": 20.5,
+          "merit": 8,
+          "same": 15,
+          "dual": 19,
+          "dual_success": 5
+        },
+        "unseen": {
+          "n": 202,
+          "people": 163,
+          "rating": 1631,
+          "expected_m": 13.3,
+          "played_m": 15,
+          "expected_merit": 148.0,
+          "merit": 153,
+          "same": 0,
+          "dual": 130,
+          "dual_success": 73
+        }
+      },
+      "1800-10000": {
+        "all": {
+          "n": 94,
+          "people": 69,
+          "rating": 1903,
+          "expected_m": 4.0,
+          "played_m": 9,
+          "expected_merit": 78.5,
+          "merit": 75,
+          "same": 37,
+          "dual": 61,
+          "dual_success": 40
+        },
+        "repeated": {
+          "n": 7,
+          "people": 7,
+          "rating": 1889,
+          "expected_m": 0.3,
+          "played_m": 4,
+          "expected_merit": 5.9,
+          "merit": 2,
+          "same": 4,
+          "dual": 5,
+          "dual_success": 1
+        },
+        "adjusted": {
+          "n": 41,
+          "people": 33,
+          "rating": 1908,
+          "expected_m": 1.4,
+          "played_m": 1,
+          "expected_merit": 36.0,
+          "merit": 40,
+          "same": 31,
+          "dual": 25,
+          "dual_success": 21
+        },
+        "other": {
+          "n": 4,
+          "people": 4,
+          "rating": 1950,
+          "expected_m": 0.3,
+          "played_m": 0,
+          "expected_merit": 3.2,
+          "merit": 2,
+          "same": 2,
+          "dual": 2,
+          "dual_success": 1
+        },
+        "unseen": {
+          "n": 42,
+          "people": 37,
+          "rating": 1895,
+          "expected_m": 2.0,
+          "played_m": 4,
+          "expected_merit": 33.4,
+          "merit": 31,
+          "same": 0,
+          "dual": 29,
+          "dual_success": 17
+        }
+      }
+    },
+    "same_merit": 750,
+    "same_state": 760
+  },
+  "winningChance": {
+    "test": {
+      "m": {
+        "maia": {
+          "brier": 0.08149207468427103,
+          "log_loss": 0.2970620515390793
+        },
+        "calibrated": {
+          "brier": 0.08122071899355855,
+          "log_loss": 0.2900342374553305
+        },
+        "with_past_response": {
+          "brier": 0.06957097079442966,
+          "log_loss": 0.25119375123566895
+        },
+        "delta": 0.011649748199128902,
+        "interval": [
+          0.0029811487985177123,
+          0.020719310914112773
+        ]
+      },
+      "ok": {
+        "maia": {
+          "brier": 0.17052512595244765,
+          "log_loss": 0.5297253335115809
+        },
+        "calibrated": {
+          "brier": 0.16901223341849977,
+          "log_loss": 0.5132832962888836
+        },
+        "with_past_response": {
+          "brier": 0.13559373011441925,
+          "log_loss": 0.42864949206681097
+        },
+        "delta": 0.033418503304080506,
+        "interval": [
+          0.02125878659234499,
+          0.04506547273362437
+        ]
+      },
+      "m_strict": {
+        "maia": {
+          "brier": 0.08149207468427103,
+          "log_loss": 0.2970620515390793
+        },
+        "calibrated": {
+          "brier": 0.07661860727726433,
+          "log_loss": 0.27395448719594756
+        },
+        "with_past_response": {
+          "brier": 0.06565970659466265,
+          "log_loss": 0.24084569732368033
+        },
+        "delta": 0.01095890068260167,
+        "interval": [
+          0.004288228644472895,
+          0.018030860107511842
+        ]
+      },
+      "ok_strict": {
+        "maia": {
+          "brier": 0.17052512595244765,
+          "log_loss": 0.5297253335115809
+        },
+        "calibrated": {
+          "brier": 0.1701564264773194,
+          "log_loss": 0.5104598786212498
+        },
+        "with_past_response": {
+          "brier": 0.13582049776791316,
+          "log_loss": 0.427420078175643
+        },
+        "delta": 0.034335928709406244,
+        "interval": [
+          0.0226229233535422,
+          0.04546673674461443
+        ]
+      }
+    },
+    "bands": {
+      "0-10000": {
+        "all": {
+          "n": 771,
+          "people": 477,
+          "rating": 1582,
+          "expected_m": 43.8,
+          "played_m": 73,
+          "expected_merit": 626.5,
+          "merit": 588,
+          "same": 301,
+          "dual": 490,
+          "dual_success": 304
+        },
+        "repeated": {
+          "n": 56,
+          "people": 54,
+          "rating": 1523,
+          "expected_m": 3.8,
+          "played_m": 29,
+          "expected_merit": 46.1,
+          "merit": 19,
+          "same": 29,
+          "dual": 33,
+          "dual_success": 6
+        },
+        "adjusted": {
+          "n": 313,
+          "people": 238,
+          "rating": 1599,
+          "expected_m": 13.9,
+          "played_m": 12,
+          "expected_merit": 267.3,
+          "merit": 288,
+          "same": 246,
+          "dual": 190,
+          "dual_success": 152
+        },
+        "other": {
+          "n": 50,
+          "people": 47,
+          "rating": 1489,
+          "expected_m": 2.6,
+          "played_m": 2,
+          "expected_merit": 36.5,
+          "merit": 12,
+          "same": 26,
+          "dual": 33,
+          "dual_success": 4
+        },
+        "unseen": {
+          "n": 352,
+          "people": 286,
+          "rating": 1589,
+          "expected_m": 23.5,
+          "played_m": 30,
+          "expected_merit": 276.6,
+          "merit": 269,
+          "same": 0,
+          "dual": 234,
+          "dual_success": 142
+        }
+      },
+      "0-1500": {
+        "all": {
+          "n": 255,
+          "people": 164,
+          "rating": 1380,
+          "expected_m": 15.9,
+          "played_m": 28,
+          "expected_merit": 199.4,
+          "merit": 173,
+          "same": 96,
+          "dual": 162,
+          "dual_success": 84
+        },
+        "repeated": {
+          "n": 26,
+          "people": 26,
+          "rating": 1356,
+          "expected_m": 2.1,
+          "played_m": 12,
+          "expected_merit": 20.3,
+          "merit": 8,
+          "same": 12,
+          "dual": 19,
+          "dual_success": 3
+        },
+        "adjusted": {
+          "n": 95,
+          "people": 80,
+          "rating": 1383,
+          "expected_m": 3.9,
+          "played_m": 3,
+          "expected_merit": 80.1,
+          "merit": 85,
+          "same": 72,
+          "dual": 51,
+          "dual_success": 38
+        },
+        "other": {
+          "n": 26,
+          "people": 25,
+          "rating": 1339,
+          "expected_m": 1.7,
+          "played_m": 2,
+          "expected_merit": 17.9,
+          "merit": 5,
+          "same": 12,
+          "dual": 17,
+          "dual_success": 0
+        },
+        "unseen": {
+          "n": 108,
+          "people": 88,
+          "rating": 1393,
+          "expected_m": 8.2,
+          "played_m": 11,
+          "expected_merit": 81.1,
+          "merit": 75,
+          "same": 0,
+          "dual": 75,
+          "dual_success": 43
+        }
+      },
+      "1500-1800": {
+        "all": {
+          "n": 422,
+          "people": 259,
+          "rating": 1632,
+          "expected_m": 23.9,
+          "played_m": 36,
+          "expected_merit": 344.9,
+          "merit": 339,
+          "same": 168,
+          "dual": 267,
+          "dual_success": 179
+        },
+        "repeated": {
+          "n": 23,
+          "people": 21,
+          "rating": 1600,
+          "expected_m": 1.4,
+          "played_m": 13,
+          "expected_merit": 19.9,
+          "merit": 9,
+          "same": 13,
+          "dual": 9,
+          "dual_success": 2
+        },
+        "adjusted": {
+          "n": 175,
+          "people": 128,
+          "rating": 1639,
+          "expected_m": 8.4,
+          "played_m": 8,
+          "expected_merit": 148.0,
+          "merit": 161,
+          "same": 143,
+          "dual": 113,
+          "dual_success": 92
+        },
+        "other": {
+          "n": 22,
+          "people": 20,
+          "rating": 1628,
+          "expected_m": 0.8,
+          "played_m": 0,
+          "expected_merit": 17.1,
+          "merit": 7,
+          "same": 12,
+          "dual": 15,
+          "dual_success": 4
+        },
+        "unseen": {
+          "n": 202,
+          "people": 163,
+          "rating": 1631,
+          "expected_m": 13.3,
+          "played_m": 15,
+          "expected_merit": 159.9,
+          "merit": 162,
+          "same": 0,
+          "dual": 130,
+          "dual_success": 81
+        }
+      },
+      "1800-10000": {
+        "all": {
+          "n": 94,
+          "people": 69,
+          "rating": 1903,
+          "expected_m": 4.0,
+          "played_m": 9,
+          "expected_merit": 82.3,
+          "merit": 76,
+          "same": 37,
+          "dual": 61,
+          "dual_success": 41
+        },
+        "repeated": {
+          "n": 7,
+          "people": 7,
+          "rating": 1889,
+          "expected_m": 0.3,
+          "played_m": 4,
+          "expected_merit": 5.9,
+          "merit": 2,
+          "same": 4,
+          "dual": 5,
+          "dual_success": 1
+        },
+        "adjusted": {
+          "n": 43,
+          "people": 34,
+          "rating": 1912,
+          "expected_m": 1.5,
+          "played_m": 1,
+          "expected_merit": 39.2,
+          "merit": 42,
+          "same": 31,
+          "dual": 26,
+          "dual_success": 22
+        },
+        "other": {
+          "n": 2,
+          "people": 2,
+          "rating": 1919,
+          "expected_m": 0.1,
+          "played_m": 0,
+          "expected_merit": 1.5,
+          "merit": 0,
+          "same": 2,
+          "dual": 1,
+          "dual_success": 0
+        },
+        "unseen": {
+          "n": 42,
+          "people": 37,
+          "rating": 1895,
+          "expected_m": 2.0,
+          "played_m": 4,
+          "expected_merit": 35.7,
+          "merit": 32,
+          "same": 0,
+          "dual": 29,
+          "dual_success": 18
+        }
+      }
+    },
+    "same_merit": 732,
+    "same_state": 751
+  }
+}

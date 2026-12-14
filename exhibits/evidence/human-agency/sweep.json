@@ -1,0 +1,17 @@
+{
+  "counts": {
+    "valid_one_piece_additions": 471,
+    "original_mate_still_holds": 287,
+    "also_full_illustration_legal": 260,
+    "yet_queen_first_allows_mate": 12,
+    "rejected_with_correct_fork": 12
+  },
+  "example": {
+    "fen": "1b2r1k1/q4ppp/8/2Q5/8/2N4P/5PP1/RN4K1 w - - 1 2",
+    "moves": [
+      "e8e1"
+    ],
+    "verification": "That line is legal. After Qxa7, Black can play Re1# instead of Bxa7."
+  },
+  "caveat": "Synthetic board perturbations. Validity is structural. No game-frequency inference."
+}

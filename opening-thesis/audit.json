@@ -1,0 +1,14 @@
+{
+  "cards": 16,
+  "twoWay": 7,
+  "sharedAlternatives": 4,
+  "directions": 23,
+  "otherSound": 30,
+  "alternateChecks": 22,
+  "checkedSearches": 161,
+  "checkedPvPlies": 1610,
+  "extraLines": 11,
+  "otherCounters": 1,
+  "probeSearches": 14,
+  "probes": 2
+}

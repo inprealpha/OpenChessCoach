@@ -1,0 +1,4673 @@
+{
+  "summary": {
+    "positions": 233,
+    "one": 184,
+    "multi": 49,
+    "allSame": 33,
+    "needDifferent": 16,
+    "hasDifferentMatesForEach": 16,
+    "moreThanThree": 3,
+    "verifyingMicroseconds": {
+      "n": 49,
+      "min": 36,
+      "p50": 70,
+      "p95": 484,
+      "max": 3053
+    }
+  },
+  "records": [
+    {
+      "id": "SO2nV",
+      "check": "Qxh4+",
+      "uci": "d8h4",
+      "ending": "Qh2#",
+      "replies": [
+        {
+          "reply": "Kg1",
+          "uci": "h1g1",
+          "end": "Qh2#"
+        },
+        {
+          "reply": "Kg2",
+          "uci": "h1g2",
+          "end": "Qh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 484,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "oSHbq",
+      "check": "Qh2+",
+      "uci": "h8h2",
+      "ending": "Qh1#",
+      "replies": [
+        {
+          "reply": "Kf1",
+          "uci": "g1f1",
+          "end": "Qh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 137,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "iSrYj",
+      "check": "Bh2+",
+      "uci": "d6h2",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rxf1#"
+        },
+        {
+          "reply": "Kf2",
+          "uci": "g1f2",
+          "end": "Rxf1+"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 150,
+      "otherMovesTested": 41,
+      "failures": [
+        {
+          "reply": "Kf2",
+          "differentMates": [
+            "Qg3#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F8NkT",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 3,
+      "us": 156,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "DBdCK",
+      "check": "Qe8+",
+      "uci": "e3e8",
+      "ending": "Rxe8#",
+      "replies": [
+        {
+          "reply": "Nxe8",
+          "uci": "f6e8",
+          "end": "Rxe8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 105,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "P37PQ",
+      "check": "Bxf2+",
+      "uci": "c5f2",
+      "ending": "Qe3#",
+      "replies": [
+        {
+          "reply": "Kd2",
+          "uci": "e1d2",
+          "end": "Qe3#"
+        },
+        {
+          "reply": "Ke2",
+          "uci": "e1e2",
+          "end": "Qe3#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 111,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "KWqF1",
+      "check": "Bg8+",
+      "uci": "h7g8",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bh4",
+          "uci": "g5h4",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Bh6",
+          "uci": "g5h6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Bh3",
+          "uci": "c8h3",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kxg8",
+          "uci": "h8g8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 4,
+      "us": 229,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "rpUbV",
+      "check": "Rg3+",
+      "uci": "d3g3",
+      "ending": "Rxg5#",
+      "replies": [
+        {
+          "reply": "Qg5+",
+          "uci": "d8g5",
+          "end": "Rxg5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 250,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Hzxlt",
+      "check": "Bxf7+",
+      "uci": "c4f7",
+      "ending": "Qe6#",
+      "replies": [
+        {
+          "reply": "Kd7",
+          "uci": "e8d7",
+          "end": "Qe6#"
+        },
+        {
+          "reply": "Ke7",
+          "uci": "e8e7",
+          "end": "Qe6#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 93,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "RejBm",
+      "check": "Nxf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 80,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "P6czc",
+      "check": "Bb5+",
+      "uci": "e2b5",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Kd8",
+          "uci": "e8d8",
+          "end": "Re8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 51,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "SQ3dq",
+      "check": "Nh6+",
+      "uci": "f7h6",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 338,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "unp7W",
+      "check": "Rh3+",
+      "uci": "e3h3",
+      "ending": "Rxh4#",
+      "replies": [
+        {
+          "reply": "Qh4",
+          "uci": "d8h4",
+          "end": "Rxh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 49,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Zwrwk",
+      "check": "Qg8+",
+      "uci": "f7g8",
+      "ending": "Nf7#",
+      "replies": [
+        {
+          "reply": "Rxg8",
+          "uci": "d8g8",
+          "end": "Nf7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 48,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "DPPRs",
+      "check": "Nf6+",
+      "uci": "d5f6",
+      "ending": "Bxf7#",
+      "replies": [
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Bxf7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 46,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eltAO",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 3,
+      "us": 133,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "dYhjh",
+      "check": "Nxf6+",
+      "uci": "h7f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 44,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "NE697",
+      "check": "Qa7+",
+      "uci": "a5a7",
+      "ending": "Qa8#",
+      "replies": [
+        {
+          "reply": "Kc8",
+          "uci": "b8c8",
+          "end": "Qa8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 48,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "qzuCI",
+      "check": "Qh8+",
+      "uci": "h4h8",
+      "ending": "Nh7#",
+      "replies": [
+        {
+          "reply": "Ng8",
+          "uci": "f6g8",
+          "end": "Nh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 45,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "ZpeEX",
+      "check": "g6+",
+      "uci": "g5g6",
+      "ending": "Qh5#",
+      "replies": [
+        {
+          "reply": "Kxg6",
+          "uci": "f7g6",
+          "end": "Qh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 43,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "1LrEt",
+      "check": "Rc8+",
+      "uci": "c7c8",
+      "ending": "Rxd8#",
+      "replies": [
+        {
+          "reply": "Rd8",
+          "uci": "d2d8",
+          "end": "Rxd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 101,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "socLM",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bxf6",
+          "uci": "d4f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Qxf6",
+          "uci": "e7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 4,
+      "us": 115,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "iXm0I",
+      "check": "Nxf6+",
+      "uci": "d5f6",
+      "ending": "Qh6#",
+      "replies": [
+        {
+          "reply": "Kf8",
+          "uci": "e8f8",
+          "end": "Qh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 43,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "04AXr",
+      "check": "Bxf7+",
+      "uci": "c4f7",
+      "ending": "Qe6#",
+      "replies": [
+        {
+          "reply": "Kd7",
+          "uci": "e8d7",
+          "end": "Qe6#"
+        },
+        {
+          "reply": "Ke7",
+          "uci": "e8e7",
+          "end": "Qe6#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 61,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "ngNSc",
+      "check": "Qh1+",
+      "uci": "c6h1",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h8g8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 35,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "oSIiZ",
+      "check": "Ne2+",
+      "uci": "d4e2",
+      "ending": "Qxd1#",
+      "replies": [
+        {
+          "reply": "Kf1",
+          "uci": "g1f1",
+          "end": "Qxd1#"
+        },
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Qxd1#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 52,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "FsAcC",
+      "check": "Qxf7+",
+      "uci": "h5f7",
+      "ending": "Qxf8#",
+      "replies": [
+        {
+          "reply": "Kd8",
+          "uci": "e8d8",
+          "end": "Qxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 50,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "OM5A5",
+      "check": "Qxf7+",
+      "uci": "h5f7",
+      "ending": "Qf8#",
+      "replies": [
+        {
+          "reply": "Kd8",
+          "uci": "e8d8",
+          "end": "Qf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 35,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "61och",
+      "check": "Qd2+",
+      "uci": "d8d2",
+      "ending": "Rxf2#",
+      "replies": [
+        {
+          "reply": "Kf1",
+          "uci": "e1f1",
+          "end": "Rxf2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 56,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "7qAmD",
+      "check": "Ne3+",
+      "uci": "g4e3",
+      "ending": "Qe1#",
+      "replies": [
+        {
+          "reply": "Kc1",
+          "uci": "d1c1",
+          "end": "Qe1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 35,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "uOXm5",
+      "check": "Qh5+",
+      "uci": "f3h5",
+      "ending": "Qh6#",
+      "replies": [
+        {
+          "reply": "Kg7",
+          "uci": "h7g7",
+          "end": "Qh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 34,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "cUHOp",
+      "check": "h7+",
+      "uci": "h6h7",
+      "ending": "Qxh7#",
+      "replies": [
+        {
+          "reply": "Nxh7",
+          "uci": "f6h7",
+          "end": "Qxh7#"
+        },
+        {
+          "reply": "Kg7",
+          "uci": "g8g7",
+          "end": null
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 166,
+      "otherMovesTested": 39,
+      "failures": [
+        {
+          "reply": "Kg7",
+          "differentMates": [
+            "Qxg5#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BvoWt",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 51,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "3l1vX",
+      "check": "Qh6+",
+      "uci": "g5h6",
+      "ending": "Bxh6#",
+      "replies": [
+        {
+          "reply": "Rxh6",
+          "uci": "h8h6",
+          "end": "Bxh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 32,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "fVPoJ",
+      "check": "exf7+",
+      "uci": "e6f7",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "end": "Re8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 28,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "nqPWp",
+      "check": "Rd1+",
+      "uci": "d8d1",
+      "ending": "exd1=Q#",
+      "replies": [
+        {
+          "reply": "Rxd1",
+          "uci": "e1d1",
+          "end": "exd1=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 203,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "YfZMV",
+      "check": "Rxh7+",
+      "uci": "h1h7",
+      "ending": "Rh1#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Rh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 54,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "PSZVB",
+      "check": "Rxd8+",
+      "uci": "d1d8",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Rf8",
+          "uci": "f7f8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 55,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "pZ5ay",
+      "check": "Qxd8+",
+      "uci": "d2d8",
+      "ending": "Rxd8#",
+      "replies": [
+        {
+          "reply": "Bxd8",
+          "uci": "e7d8",
+          "end": "Rxd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 209,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "4kRnq",
+      "check": "Qxc5+",
+      "uci": "b6c5",
+      "ending": "Qxd4#",
+      "replies": [
+        {
+          "reply": "Qd4",
+          "uci": "d1d4",
+          "end": "Qxd4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 39,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "y7lRW",
+      "check": "fxe6+",
+      "uci": "f5e6",
+      "ending": "Qf7#",
+      "replies": [
+        {
+          "reply": "Bf6",
+          "uci": "e7f6",
+          "end": "Qf7#"
+        },
+        {
+          "reply": "Nf6",
+          "uci": "g8f6",
+          "end": "Qf7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 70,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "YvYPL",
+      "check": "Qxh7+",
+      "uci": "h5h7",
+      "ending": "Rh4#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Rh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 364,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "dUpc0",
+      "check": "Qxc3+",
+      "uci": "a5c3",
+      "ending": "Ba3#",
+      "replies": [
+        {
+          "reply": "bxc3",
+          "uci": "b2c3",
+          "end": "Ba3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 123,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "WL18u",
+      "check": "Qxf7+",
+      "uci": "h5f7",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Rxf7",
+          "uci": "f8f7",
+          "end": "Re8#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Re8"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 59,
+      "otherMovesTested": 51,
+      "failures": [
+        {
+          "reply": "Kh8",
+          "differentMates": [
+            "Qxf8#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w4RR7",
+      "check": "Qe6+",
+      "uci": "g4e6",
+      "ending": "Bg6#",
+      "replies": [
+        {
+          "reply": "fxe6",
+          "uci": "f7e6",
+          "end": "Bg6#"
+        },
+        {
+          "reply": "Be7",
+          "uci": "f8e7",
+          "end": "Bg6"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 119,
+      "otherMovesTested": 54,
+      "failures": [
+        {
+          "reply": "Be7",
+          "differentMates": [
+            "Qxe7#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sD2kp",
+      "check": "Nf3+",
+      "uci": "e5f3",
+      "ending": "Qxh2#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Qxh2#"
+        },
+        {
+          "reply": "gxf3",
+          "uci": "g2f3",
+          "end": "Qxh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 129,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "cmWS6",
+      "check": "Qg6+",
+      "uci": "h5g6",
+      "ending": "Qxh6#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g7h8",
+          "end": "Qxh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 68,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "PovfZ",
+      "check": "Qxe8+",
+      "uci": "e6e8",
+      "ending": "Qxf8#",
+      "replies": [
+        {
+          "reply": "Rf8",
+          "uci": "f5f8",
+          "end": "Qxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 64,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "LqbIB",
+      "check": "Qxe8+",
+      "uci": "b5e8",
+      "ending": "Rxg7#",
+      "replies": [
+        {
+          "reply": "Kh7",
+          "uci": "g8h7",
+          "end": "Rxg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 70,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "MgXBY",
+      "check": "Qe1+",
+      "uci": "e6e1",
+      "ending": "Rxe1#",
+      "replies": [
+        {
+          "reply": "Qxe1",
+          "uci": "d1e1",
+          "end": "Rxe1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 65,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "vitfJ",
+      "check": "Qxh7+",
+      "uci": "h3h7",
+      "ending": "Rh3#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Rh3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 81,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "C0kpU",
+      "check": "Rh1+",
+      "uci": "h6h1",
+      "ending": "Qh2#",
+      "replies": [
+        {
+          "reply": "Nxh1",
+          "uci": "g3h1",
+          "end": "Qh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 62,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "AOY53",
+      "check": "Qh3+",
+      "uci": "d3h3",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h8g8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 67,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eK8HX",
+      "check": "Bh2+",
+      "uci": "e5h2",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 53,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "S8quN",
+      "check": "Qxf7+",
+      "uci": "f4f7",
+      "ending": "Rd8#",
+      "replies": [
+        {
+          "reply": "Rxf7",
+          "uci": "f8f7",
+          "end": "Rd8#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rd8"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 99,
+      "otherMovesTested": 47,
+      "failures": [
+        {
+          "reply": "Kh8",
+          "differentMates": [
+            "Qxf8#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QNkn5",
+      "check": "Nf6+",
+      "uci": "e8f6",
+      "ending": "Rh5#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 50,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "H3q4N",
+      "check": "Bf6+",
+      "uci": "e7f6",
+      "ending": "Ng6#",
+      "replies": [
+        {
+          "reply": "Bg7",
+          "uci": "f8g7",
+          "end": "Ng6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 29,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "K1mbr",
+      "check": "Qc8+",
+      "uci": "c6c8",
+      "ending": "Rxc8#",
+      "replies": [
+        {
+          "reply": "Rxc8",
+          "uci": "b8c8",
+          "end": "Rxc8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 60,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "v8Yp8",
+      "check": "Qxd1+",
+      "uci": "c1d1",
+      "ending": "Qxe1#",
+      "replies": [
+        {
+          "reply": "Qe1",
+          "uci": "g3e1",
+          "end": "Qxe1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 65,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "r4CPK",
+      "check": "Qxd8+",
+      "uci": "d1d8",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Bxd8",
+          "uci": "f6d8",
+          "end": "Re8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 60,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "uQakn",
+      "check": "Ne2+",
+      "uci": "c3e2",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 41,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "v8Yb5",
+      "check": "Ne7+",
+      "uci": "c6e7",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 49,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "AOH37",
+      "check": "Qf8+",
+      "uci": "f7f8",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Rxf8",
+          "uci": "c8f8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 40,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "nLljc",
+      "check": "Qf1+",
+      "uci": "f2f1",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Rxf1",
+          "uci": "b1f1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 68,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "9x9AI",
+      "check": "Nh3+",
+      "uci": "f2h3",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 62,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "2TaQi",
+      "check": "Qf1+",
+      "uci": "f2f1",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Rxf1",
+          "uci": "e1f1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 47,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "dJDB3",
+      "check": "Qf1+",
+      "uci": "f2f1",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Rxf1",
+          "uci": "a1f1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 29,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Tr2kp",
+      "check": "Qc8+",
+      "uci": "c6c8",
+      "ending": "dxc8=Q#",
+      "replies": [
+        {
+          "reply": "Qxc8",
+          "uci": "b8c8",
+          "end": "dxc8=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 41,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "TtZyu",
+      "check": "Rc1+",
+      "uci": "c7c1",
+      "ending": "Rxd1#",
+      "replies": [
+        {
+          "reply": "Qd1",
+          "uci": "g4d1",
+          "end": "Rxd1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 53,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "ScFfc",
+      "check": "Qf1+",
+      "uci": "f2f1",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Rxf1",
+          "uci": "a1f1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "rROlE",
+      "check": "Qxf8+",
+      "uci": "e7f8",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Rxf8",
+          "uci": "f6f8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "4bndB",
+      "check": "Rxd1+",
+      "uci": "d8d1",
+      "ending": "Re1#",
+      "replies": [
+        {
+          "reply": "Bxd1",
+          "uci": "c2d1",
+          "end": "Re1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "hArdU",
+      "check": "Bxe3+",
+      "uci": "h6e3",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "HI3EE",
+      "check": "Nf7+",
+      "uci": "g5f7",
+      "ending": "Rg8#",
+      "replies": [
+        {
+          "reply": "Rxf7",
+          "uci": "f8f7",
+          "end": "Rg8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "kxjBo",
+      "check": "Nxf3+",
+      "uci": "e5f3",
+      "ending": "Qh2#",
+      "replies": [
+        {
+          "reply": "Qxf3",
+          "uci": "d1f3",
+          "end": "Qh2#"
+        },
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Qh2#"
+        },
+        {
+          "reply": "gxf3",
+          "uci": "g2f3",
+          "end": "Qh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 3,
+      "us": 78,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "gUtor",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Qxf6",
+          "uci": "h4f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 3,
+      "us": 70,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eqGPO",
+      "check": "Re8+",
+      "uci": "e1e8",
+      "ending": "dxe8=Q#",
+      "replies": [
+        {
+          "reply": "Rxe8",
+          "uci": "d8e8",
+          "end": "dxe8=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 67,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "WdEM0",
+      "check": "Rf8+",
+      "uci": "f5f8",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Qxf8",
+          "uci": "e7f8",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Rxf8",
+          "uci": "b8f8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 235,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "IyvXE",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 3,
+      "us": 83,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "xhmDR",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bxf6",
+          "uci": "e7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "gxf6",
+          "uci": "g7f6",
+          "end": "Qh7#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 3,
+      "us": 67,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "2obs6",
+      "check": "Rh5+",
+      "uci": "a5h5",
+      "ending": "Rxh3#",
+      "replies": [
+        {
+          "reply": "Bh3",
+          "uci": "g2h3",
+          "end": "Rxh3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "AU2nn",
+      "check": "Qxd6+",
+      "uci": "b4d6",
+      "ending": "Rxh8#",
+      "replies": [
+        {
+          "reply": "Ke8",
+          "uci": "e7e8",
+          "end": "Rxh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 35,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "NnApC",
+      "check": "Qh7+",
+      "uci": "h1h7",
+      "ending": "Qxh8#",
+      "replies": [
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "end": "Qxh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 57,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "9JT7B",
+      "check": "Rh8+",
+      "uci": "h7h8",
+      "ending": "Qh7#",
+      "replies": [
+        {
+          "reply": "Bxh8",
+          "uci": "g7h8",
+          "end": "Qh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 99,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "XjcZ0",
+      "check": "Nf8+",
+      "uci": "g6f8",
+      "ending": "Qg7#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "h7h8",
+          "end": "Qg7#"
+        },
+        {
+          "reply": "Rxf8",
+          "uci": "d8f8",
+          "end": "Qg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 49,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eFpx0",
+      "check": "Rxh6+",
+      "uci": "g6h6",
+      "ending": "Qg8#",
+      "replies": [
+        {
+          "reply": "gxh6",
+          "uci": "g7h6",
+          "end": "Qg8#"
+        },
+        {
+          "reply": "Kxh6",
+          "uci": "h7h6",
+          "end": null
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 43,
+      "otherMovesTested": 39,
+      "failures": [
+        {
+          "reply": "Kxh6",
+          "differentMates": [
+            "Rh8#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "JBtUY",
+      "check": "Qh2+",
+      "uci": "h7h2",
+      "ending": "Qf2#",
+      "replies": [
+        {
+          "reply": "Kf1",
+          "uci": "g1f1",
+          "end": "Qf2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 38,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "AqDzJ",
+      "check": "Re8+",
+      "uci": "e1e8",
+      "ending": "dxe8=Q#",
+      "replies": [
+        {
+          "reply": "Rxe8",
+          "uci": "b8e8",
+          "end": "dxe8=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 30,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Dhxw7",
+      "check": "Re8+",
+      "uci": "e1e8",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Rf8",
+          "uci": "f6f8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "v8FSg",
+      "check": "Re8+",
+      "uci": "e1e8",
+      "ending": "Rd8#",
+      "replies": [
+        {
+          "reply": "Bxe8",
+          "uci": "d7e8",
+          "end": "Rd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "R8EqI",
+      "check": "Qg7+",
+      "uci": "g5g7",
+      "ending": "hxg7#",
+      "replies": [
+        {
+          "reply": "Qxg7",
+          "uci": "f7g7",
+          "end": "hxg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "RaoKN",
+      "check": "Qe1+",
+      "uci": "e6e1",
+      "ending": "Rxe1#",
+      "replies": [
+        {
+          "reply": "Rxe1",
+          "uci": "d1e1",
+          "end": "Rxe1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "f2YRI",
+      "check": "Qa8+",
+      "uci": "a7a8",
+      "ending": "Rxa8#",
+      "replies": [
+        {
+          "reply": "Bxa8",
+          "uci": "d5a8",
+          "end": "Rxa8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "xaTIL",
+      "check": "Qd1+",
+      "uci": "d5d1",
+      "ending": "Rxd1#",
+      "replies": [
+        {
+          "reply": "Bxd1",
+          "uci": "c2d1",
+          "end": "Rxd1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 103,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "jtV5d",
+      "check": "Qb1+",
+      "uci": "b4b1",
+      "ending": "Rxb1#",
+      "replies": [
+        {
+          "reply": "Rxb1",
+          "uci": "h1b1",
+          "end": "Rxb1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Vb7SV",
+      "check": "Rxh6+",
+      "uci": "e6h6",
+      "ending": "Qxh6#",
+      "replies": [
+        {
+          "reply": "gxh6",
+          "uci": "g7h6",
+          "end": "Qxh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "IC6Hy",
+      "check": "Rd8+",
+      "uci": "d1d8",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Bxd8",
+          "uci": "e7d8",
+          "end": "Re8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "2CeFh",
+      "check": "Qxh7+",
+      "uci": "c2h7",
+      "ending": "Qh8#",
+      "replies": [
+        {
+          "reply": "Kxf8",
+          "uci": "g8f8",
+          "end": "Qh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 1267,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "txLtY",
+      "check": "Rxf7+",
+      "uci": "b7f7",
+      "ending": "Rf6#",
+      "replies": [
+        {
+          "reply": "Bxf7",
+          "uci": "e6f7",
+          "end": "Rf6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "9dIGy",
+      "check": "Qxh6+",
+      "uci": "h4h6",
+      "ending": "Qh8#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h7g8",
+          "end": "Qh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "oHmj0",
+      "check": "Qe8+",
+      "uci": "e2e8",
+      "ending": "Rxe8#",
+      "replies": [
+        {
+          "reply": "Nxe8",
+          "uci": "f6e8",
+          "end": "Rxe8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 28,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "3ApXr",
+      "check": "Qf1+",
+      "uci": "f2f1",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Rxf1",
+          "uci": "h1f1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "SsKfC",
+      "check": "Nf2+",
+      "uci": "g4f2",
+      "ending": "Qg1#",
+      "replies": [
+        {
+          "reply": "Rxf2",
+          "uci": "f1f2",
+          "end": "Qg1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "bkQt4",
+      "check": "Qa1+",
+      "uci": "f6a1",
+      "ending": "Ra2#",
+      "replies": [
+        {
+          "reply": "Kc2",
+          "uci": "b1c2",
+          "end": "Ra2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "xjRIH",
+      "check": "Bxb2+",
+      "uci": "e5b2",
+      "ending": "Qd1#",
+      "replies": [
+        {
+          "reply": "Qxb2",
+          "uci": "c2b2",
+          "end": "Qd1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "k5fiw",
+      "check": "Rg1+",
+      "uci": "g2g1",
+      "ending": "Nf2#",
+      "replies": [
+        {
+          "reply": "Rxg1",
+          "uci": "e1g1",
+          "end": "Nf2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "iAg9d",
+      "check": "Nxb3+",
+      "uci": "a5b3",
+      "ending": "Ra8#",
+      "replies": [
+        {
+          "reply": "axb3",
+          "uci": "a2b3",
+          "end": "Ra8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 31,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "aD8i6",
+      "check": "Qd8+",
+      "uci": "d3d8",
+      "ending": "Rxd8#",
+      "replies": [
+        {
+          "reply": "Rxd8",
+          "uci": "c8d8",
+          "end": "Rxd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 126,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "PHDJo",
+      "check": "Rg8+",
+      "uci": "g3g8",
+      "ending": "Rxf8#",
+      "replies": [
+        {
+          "reply": "Rf8",
+          "uci": "f7f8",
+          "end": "Rxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "WVMQh",
+      "check": "Qxh6+",
+      "uci": "h4h6",
+      "ending": "Rh7#",
+      "replies": [
+        {
+          "reply": "Bxh6",
+          "uci": "g7h6",
+          "end": "Rh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Fxczr",
+      "check": "Rxh3+",
+      "uci": "d3h3",
+      "ending": "Rh2#",
+      "replies": [
+        {
+          "reply": "gxh3",
+          "uci": "g2h3",
+          "end": "Rh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 28,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "STcCT",
+      "check": "Ne7+",
+      "uci": "d5e7",
+      "ending": "Qa8#",
+      "replies": [
+        {
+          "reply": "Qxe7",
+          "uci": "g5e7",
+          "end": "Qa8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "FhafU",
+      "check": "Be3+",
+      "uci": "d4e3",
+      "ending": "f4#",
+      "replies": [
+        {
+          "reply": "Kxe5",
+          "uci": "f4e5",
+          "end": "f4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 30,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "CND57",
+      "check": "Rxf8+",
+      "uci": "e8f8",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Kxf8",
+          "uci": "g8f8",
+          "end": "Re8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "rSmWL",
+      "check": "Rxe1+",
+      "uci": "d1e1",
+      "ending": "Rd1#",
+      "replies": [
+        {
+          "reply": "Kxe1",
+          "uci": "f1e1",
+          "end": "Rd1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "mDLZg",
+      "check": "Rxf8+",
+      "uci": "d8f8",
+      "ending": "Qd8#",
+      "replies": [
+        {
+          "reply": "Kxf8",
+          "uci": "g8f8",
+          "end": "Qd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "wdaTd",
+      "check": "Rxh7+",
+      "uci": "h1h7",
+      "ending": "Rh1#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Rh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "TNmFq",
+      "check": "Rh3+",
+      "uci": "f3h3",
+      "ending": "Rh8#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h7g8",
+          "end": "Rh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "tl0IZ",
+      "check": "Rh3+",
+      "uci": "f3h3",
+      "ending": "Rxh4#",
+      "replies": [
+        {
+          "reply": "Bh4",
+          "uci": "e7h4",
+          "end": "Rxh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eG8ZL",
+      "check": "Rxf7+",
+      "uci": "a7f7",
+      "ending": "Qg7#",
+      "replies": [
+        {
+          "reply": "Kg6",
+          "uci": "h7g6",
+          "end": "Qg7#"
+        },
+        {
+          "reply": "Kg8",
+          "uci": "h7g8",
+          "end": "Qg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 41,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Ahgt2",
+      "check": "Rxf1+",
+      "uci": "e1f1",
+      "ending": "Re1#",
+      "replies": [
+        {
+          "reply": "Kxf1",
+          "uci": "g1f1",
+          "end": "Re1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "mrDdX",
+      "check": "Qxh6+",
+      "uci": "h3h6",
+      "ending": "Qxg7#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h7g8",
+          "end": "Qxg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "TSrzv",
+      "check": "Rxh5+",
+      "uci": "h6h5",
+      "ending": "Rxh4#",
+      "replies": [
+        {
+          "reply": "Qh4",
+          "uci": "f2h4",
+          "end": "Rxh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "u51kk",
+      "check": "Qh3+",
+      "uci": "f1h3",
+      "ending": "Qh8#",
+      "replies": [
+        {
+          "reply": "Kg7",
+          "uci": "h7g7",
+          "end": "Qh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "k0a0N",
+      "check": "fxg6+",
+      "uci": "f5g6",
+      "ending": "Qf5#",
+      "replies": [
+        {
+          "reply": "Kxg6",
+          "uci": "h7g6",
+          "end": "Qf5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "0ArJV",
+      "check": "Rh1+",
+      "uci": "h8h1",
+      "ending": "Qh2#",
+      "replies": [
+        {
+          "reply": "Kxh1",
+          "uci": "g1h1",
+          "end": "Qh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 110,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "8YdqI",
+      "check": "Rf1+",
+      "uci": "f8f1",
+      "ending": "Rh1#",
+      "replies": [
+        {
+          "reply": "Kxf1",
+          "uci": "g1f1",
+          "end": "Rh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "atyp9",
+      "check": "Qxg6+",
+      "uci": "g4g6",
+      "ending": "Qg7#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "h7h8",
+          "end": "Qg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "z1FYR",
+      "check": "Nf3+",
+      "uci": "e5f3",
+      "ending": "Rxe1#",
+      "replies": [
+        {
+          "reply": "Qxf3",
+          "uci": "c3f3",
+          "end": "Rxe1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "TXu4K",
+      "check": "Qg6+",
+      "uci": "f6g6",
+      "ending": "Qxh6#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "h7h8",
+          "end": "Qxh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 80,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "73GR3",
+      "check": "Rd8+",
+      "uci": "d1d8",
+      "ending": "Qxf7#",
+      "replies": [
+        {
+          "reply": "Qxd8",
+          "uci": "e7d8",
+          "end": "Qxf7#"
+        },
+        {
+          "reply": "Qe8",
+          "uci": "e7e8",
+          "end": "Qxf7#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 130,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "6r9OQ",
+      "check": "Rxe1+",
+      "uci": "e5e1",
+      "ending": "Rh1#",
+      "replies": [
+        {
+          "reply": "Kxh2",
+          "uci": "g1h2",
+          "end": "Rh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "g7RuX",
+      "check": "Ne7+",
+      "uci": "f5e7",
+      "ending": "Qxf8#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Qxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "MllTI",
+      "check": "Rxc8+",
+      "uci": "c7c8",
+      "ending": "Rxe8#",
+      "replies": [
+        {
+          "reply": "Be8",
+          "uci": "c6e8",
+          "end": "Rxe8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "PogiP",
+      "check": "Qh8+",
+      "uci": "h7h8",
+      "ending": "Qxg7#",
+      "replies": [
+        {
+          "reply": "Ke7",
+          "uci": "f8e7",
+          "end": "Qxg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "r4EFP",
+      "check": "Bxf7+",
+      "uci": "h5f7",
+      "ending": "Rxh5#",
+      "replies": [
+        {
+          "reply": "Nh5",
+          "uci": "g3h5",
+          "end": "Rxh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 32,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "4Bqte",
+      "check": "f2+",
+      "uci": "f3f2",
+      "ending": "Bxe4#",
+      "replies": [
+        {
+          "reply": "Be4",
+          "uci": "c2e4",
+          "end": "Bxe4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "OGeQW",
+      "check": "Bb5+",
+      "uci": "e2b5",
+      "ending": "Re8#",
+      "replies": [
+        {
+          "reply": "Kd8",
+          "uci": "e8d8",
+          "end": "Re8#"
+        },
+        {
+          "reply": "Kf8",
+          "uci": "e8f8",
+          "end": "Re8#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 41,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "OK4vR",
+      "check": "Bxd4+",
+      "uci": "g7d4",
+      "ending": "Rg1#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rg1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "aTB4f",
+      "check": "Be6+",
+      "uci": "g4e6",
+      "ending": "Rg8#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rg8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "5z4Wb",
+      "check": "Nd5+",
+      "uci": "c3d5",
+      "ending": "exd5#",
+      "replies": [
+        {
+          "reply": "exd5",
+          "uci": "e6d5",
+          "end": "exd5#"
+        },
+        {
+          "reply": "Ke8",
+          "uci": "e7e8",
+          "end": null
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 39,
+      "otherMovesTested": 44,
+      "failures": [
+        {
+          "reply": "Ke8",
+          "differentMates": [
+            "N7f6#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "netiA",
+      "check": "Ne3+",
+      "uci": "g4e3",
+      "ending": "Qg2#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g2h1",
+          "end": "Qg2#"
+        },
+        {
+          "reply": "Kf2",
+          "uci": "g2f2",
+          "end": "Qg2#"
+        },
+        {
+          "reply": "Kh3",
+          "uci": "g2h3",
+          "end": "Qg2+"
+        }
+      ],
+      "universal": false,
+      "branches": 3,
+      "us": 62,
+      "otherMovesTested": 42,
+      "failures": [
+        {
+          "reply": "Kh3",
+          "differentMates": [
+            "Qg4#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aaxIH",
+      "check": "Nf7+",
+      "uci": "h6f7",
+      "ending": "Qh8#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h7g8",
+          "end": "Qh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 32,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "UnBWW",
+      "check": "Rg8+",
+      "uci": "g3g8",
+      "ending": "fxg8=Q#",
+      "replies": [
+        {
+          "reply": "Rxg8",
+          "uci": "f8g8",
+          "end": "fxg8=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "zZHN8",
+      "check": "g1=Q+",
+      "uci": "g2g1q",
+      "ending": "Rc1#",
+      "replies": [
+        {
+          "reply": "Kxg1",
+          "uci": "h2g1",
+          "end": "Rc1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "qZjFz",
+      "check": "Bxg2+",
+      "uci": "f1g2",
+      "ending": "h1=Q#",
+      "replies": [
+        {
+          "reply": "Kxg2",
+          "uci": "h1g2",
+          "end": "h1=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "n7i9N",
+      "check": "Nf6+",
+      "uci": "e4f6",
+      "ending": "Qh5#",
+      "replies": [
+        {
+          "reply": "Kh6",
+          "uci": "h7h6",
+          "end": "Qh5#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "h7h8",
+          "end": "Qh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 51,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "WEI6t",
+      "check": "Bg5+",
+      "uci": "d2g5",
+      "ending": "Rd8#",
+      "replies": [
+        {
+          "reply": "Ke8",
+          "uci": "d8e8",
+          "end": "Rd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 30,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "yHRCL",
+      "check": "Rb1+",
+      "uci": "b2b1",
+      "ending": "Qb2#",
+      "replies": [
+        {
+          "reply": "Kxb1",
+          "uci": "c1b1",
+          "end": "Qb2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "iFM9z",
+      "check": "Qe6+",
+      "uci": "f5e6",
+      "ending": "Rh8#",
+      "replies": [
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "end": "Rh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "H1wYu",
+      "check": "Qe6+",
+      "uci": "e2e6",
+      "ending": "Qxf7#",
+      "replies": [
+        {
+          "reply": "Bf7",
+          "uci": "g6f7",
+          "end": "Qxf7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 30,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "lXcKM",
+      "check": "Nxg3+",
+      "uci": "e4g3",
+      "ending": "Qh1#",
+      "replies": [
+        {
+          "reply": "Kg1",
+          "uci": "h1g1",
+          "end": "Qh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "yzRxX",
+      "check": "Qe8+",
+      "uci": "a4e8",
+      "ending": "Qxf8#",
+      "replies": [
+        {
+          "reply": "Bf8",
+          "uci": "e7f8",
+          "end": "Qxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "AOGlR",
+      "check": "Bxe6+",
+      "uci": "h3e6",
+      "ending": "Rh4#",
+      "replies": [
+        {
+          "reply": "Kh7",
+          "uci": "g8h7",
+          "end": "Rh4#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 713,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "gF0vO",
+      "check": "Qe8+",
+      "uci": "e3e8",
+      "ending": "Rxd8#",
+      "replies": [
+        {
+          "reply": "Rd8",
+          "uci": "d5d8",
+          "end": "Rxd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 35,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "8CMBW",
+      "check": "Rb8+",
+      "uci": "b2b8",
+      "ending": "R1b7#",
+      "replies": [
+        {
+          "reply": "Kc7",
+          "uci": "c8c7",
+          "end": "R1b7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "SIxWn",
+      "check": "Ra1+",
+      "uci": "a2a1",
+      "ending": "R8a2#",
+      "replies": [
+        {
+          "reply": "Kb2",
+          "uci": "b1b2",
+          "end": "R8a2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "z8mjk",
+      "check": "Rd1+",
+      "uci": "d8d1",
+      "ending": "Rxf1#",
+      "replies": [
+        {
+          "reply": "Bf1",
+          "uci": "c4f1",
+          "end": "Rxf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "fWyxO",
+      "check": "Qc2+",
+      "uci": "f5c2",
+      "ending": "Qb2#",
+      "replies": [
+        {
+          "reply": "Ka1",
+          "uci": "a2a1",
+          "end": "Qb2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "bj8oR",
+      "check": "Qc8+",
+      "uci": "b7c8",
+      "ending": "Qxe8#",
+      "replies": [
+        {
+          "reply": "Re8",
+          "uci": "e5e8",
+          "end": "Qxe8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "sKVBK",
+      "check": "Qh4+",
+      "uci": "e7h4",
+      "ending": "Qf2#",
+      "replies": [
+        {
+          "reply": "Kf1",
+          "uci": "e1f1",
+          "end": "Qf2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "CTA6y",
+      "check": "Ne2+",
+      "uci": "f4e2",
+      "ending": "Rh5#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rh5#"
+        },
+        {
+          "reply": "Kh2",
+          "uci": "g1h2",
+          "end": "Rh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 53,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "EEa51",
+      "check": "Qe5+",
+      "uci": "b8e5",
+      "ending": "Qg5#",
+      "replies": [
+        {
+          "reply": "Kg6",
+          "uci": "f6g6",
+          "end": "Qg5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "KxDuD",
+      "check": "Qf5+",
+      "uci": "b1f5",
+      "ending": "Qh5#",
+      "replies": [
+        {
+          "reply": "Kh4",
+          "uci": "g4h4",
+          "end": "Qh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 19,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "KDAZF",
+      "check": "Qh3+",
+      "uci": "d7h3",
+      "ending": "Qh1#",
+      "replies": [
+        {
+          "reply": "Kg1",
+          "uci": "g2g1",
+          "end": "Qh1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "feUsP",
+      "check": "Rh8+",
+      "uci": "h1h8",
+      "ending": "Rxg8#",
+      "replies": [
+        {
+          "reply": "Rg8",
+          "uci": "g3g8",
+          "end": "Rxg8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "8tsRc",
+      "check": "Bxf2+",
+      "uci": "a7f2",
+      "ending": "Qe3#",
+      "replies": [
+        {
+          "reply": "Kd2",
+          "uci": "e1d2",
+          "end": "Qe3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "XO0jw",
+      "check": "Bh6+",
+      "uci": "g7h6",
+      "ending": "Rc1#",
+      "replies": [
+        {
+          "reply": "Kd1",
+          "uci": "d2d1",
+          "end": "Rc1#"
+        },
+        {
+          "reply": "Ke1",
+          "uci": "d2e1",
+          "end": "Rc1#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 43,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "QtZPh",
+      "check": "Bxg6+",
+      "uci": "f5g6",
+      "ending": "Qf7#",
+      "replies": [
+        {
+          "reply": "Ke7",
+          "uci": "e8e7",
+          "end": "Qf7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "c4h9d",
+      "check": "Qg2+",
+      "uci": "d2g2",
+      "ending": "h5#",
+      "replies": [
+        {
+          "reply": "Qg3",
+          "uci": "e3g3",
+          "end": "h5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "gHHWW",
+      "check": "Bxf7+",
+      "uci": "c4f7",
+      "ending": "Bg5#",
+      "replies": [
+        {
+          "reply": "Ke7",
+          "uci": "e8e7",
+          "end": "Bg5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "YrZ9M",
+      "check": "Qg7+",
+      "uci": "a7g7",
+      "ending": "Qxg6#",
+      "replies": [
+        {
+          "reply": "Kh5",
+          "uci": "h6h5",
+          "end": "Qxg6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 19,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "DaszE",
+      "check": "Rb7+",
+      "uci": "f7b7",
+      "ending": "Nc5#",
+      "replies": [
+        {
+          "reply": "Ka6",
+          "uci": "b5a6",
+          "end": "Nc5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "6UdaZ",
+      "check": "Nf6+",
+      "uci": "h5f6",
+      "ending": "Rd7#",
+      "replies": [
+        {
+          "reply": "Kd8",
+          "uci": "e8d8",
+          "end": "Rd7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "oOIBK",
+      "check": "Qxf2+",
+      "uci": "f6f2",
+      "ending": "Qf3#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Qf3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "WvPAM",
+      "check": "Ng6+",
+      "uci": "e5g6",
+      "ending": "Rg7#",
+      "replies": [
+        {
+          "reply": "Kg8",
+          "uci": "h8g8",
+          "end": "Rg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "xBULH",
+      "check": "Nf6+",
+      "uci": "d5f6",
+      "ending": "Rg6#",
+      "replies": [
+        {
+          "reply": "Kh6",
+          "uci": "h5h6",
+          "end": "Rg6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "aHVFo",
+      "check": "Qf5+",
+      "uci": "f6f5",
+      "ending": "Qxd5#",
+      "replies": [
+        {
+          "reply": "Kd4",
+          "uci": "e4d4",
+          "end": "Qxd5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "QSa8c",
+      "check": "Bd6+",
+      "uci": "c5d6",
+      "ending": "Qf1#",
+      "replies": [
+        {
+          "reply": "Kh3",
+          "uci": "h2h3",
+          "end": "Qf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "K69di",
+      "check": "Qe7+",
+      "uci": "e1e7",
+      "ending": "Qxf6#",
+      "replies": [
+        {
+          "reply": "Rf6",
+          "uci": "f4f6",
+          "end": "Qxf6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 19,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "APJCk",
+      "check": "Rh1+",
+      "uci": "a1h1",
+      "ending": "Ne4#",
+      "replies": [
+        {
+          "reply": "Kg3",
+          "uci": "h2g3",
+          "end": "Ne4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "3DVqr",
+      "check": "Rf7+",
+      "uci": "f5f7",
+      "ending": "Rxh7#",
+      "replies": [
+        {
+          "reply": "Kh8",
+          "uci": "g7h8",
+          "end": "Rxh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "vCaCU",
+      "check": "Rh8+",
+      "uci": "f8h8",
+      "ending": "Rxh7#",
+      "replies": [
+        {
+          "reply": "Rh7",
+          "uci": "c7h7",
+          "end": "Rxh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "6KAaP",
+      "check": "Qxh7+",
+      "uci": "h6h7",
+      "ending": "Rxh7#",
+      "replies": [
+        {
+          "reply": "Rxh7",
+          "uci": "f7h7",
+          "end": "Rxh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "zzpMK",
+      "check": "Qxc6+",
+      "uci": "f3c6",
+      "ending": "Ba6#",
+      "replies": [
+        {
+          "reply": "bxc6",
+          "uci": "b7c6",
+          "end": "Ba6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "N4sa8",
+      "check": "Nxe7+",
+      "uci": "d5e7",
+      "ending": "Rh4#",
+      "replies": [
+        {
+          "reply": "Kh7",
+          "uci": "g8h7",
+          "end": "Rh4#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 102,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "su5D2",
+      "check": "Ne7+",
+      "uci": "d5e7",
+      "ending": "Rh2#",
+      "replies": [
+        {
+          "reply": "Kh7",
+          "uci": "g8h7",
+          "end": "Rh2#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 37,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "V4x7I",
+      "check": "Rxh2+",
+      "uci": "h8h2",
+      "ending": "Rh8#",
+      "replies": [
+        {
+          "reply": "Kxh2",
+          "uci": "h1h2",
+          "end": "Rh8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "SAJMi",
+      "check": "Rh1+",
+      "uci": "a1h1",
+      "ending": "Rxh5#",
+      "replies": [
+        {
+          "reply": "Bh3",
+          "uci": "g4h3",
+          "end": null
+        },
+        {
+          "reply": "Bh5",
+          "uci": "g4h5",
+          "end": "Rxh5#"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 36,
+      "otherMovesTested": 30,
+      "failures": [
+        {
+          "reply": "Bh3",
+          "differentMates": [
+            "Rxh3#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kDoP7",
+      "check": "Rxh7+",
+      "uci": "h3h7",
+      "ending": "Rh5#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Rh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 52,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "prfqg",
+      "check": "Qxh6+",
+      "uci": "h5h6",
+      "ending": "Rg8#",
+      "replies": [
+        {
+          "reply": "gxh6",
+          "uci": "g7h6",
+          "end": "Rg8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eQHmM",
+      "check": "Rh1+",
+      "uci": "a1h1",
+      "ending": "Rxh4#",
+      "replies": [
+        {
+          "reply": "Nh2",
+          "uci": "f3h2",
+          "end": null
+        },
+        {
+          "reply": "Nh4",
+          "uci": "f3h4",
+          "end": "Rxh4#"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 135,
+      "otherMovesTested": 21,
+      "failures": [
+        {
+          "reply": "Nh2",
+          "differentMates": [
+            "Rxh2#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nXzRQ",
+      "check": "Rh2+",
+      "uci": "c2h2",
+      "ending": "Rh5#",
+      "replies": [
+        {
+          "reply": "Kg5",
+          "uci": "h4g5",
+          "end": "Rh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "8lvEX",
+      "check": "Rxh7+",
+      "uci": "h5h7",
+      "ending": "Qh5#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Qh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 25,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "SE8c6",
+      "check": "Nf3+",
+      "uci": "d4f3",
+      "ending": "Rxh2#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Rxh2#"
+        },
+        {
+          "reply": "Kg2",
+          "uci": "g1g2",
+          "end": "Rxh2#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 39,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "w5bG5",
+      "check": "Rh1+",
+      "uci": "e1h1",
+      "ending": "Rxh3#",
+      "replies": [
+        {
+          "reply": "Bh3",
+          "uci": "e6h3",
+          "end": "Rxh3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "demoh",
+      "check": "Qxh7+",
+      "uci": "c2h7",
+      "ending": "Rh4#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Rh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "9bLHp",
+      "check": "Qh7+",
+      "uci": "d7h7",
+      "ending": "Qxh6#",
+      "replies": [
+        {
+          "reply": "Qh4",
+          "uci": "g5h4",
+          "end": "Qh6"
+        },
+        {
+          "reply": "Qh5",
+          "uci": "g5h5",
+          "end": "Qh6"
+        },
+        {
+          "reply": "Qh6",
+          "uci": "g5h6",
+          "end": "Qxh6#"
+        }
+      ],
+      "universal": false,
+      "branches": 3,
+      "us": 52,
+      "otherMovesTested": 46,
+      "failures": [
+        {
+          "reply": "Qh4",
+          "differentMates": [
+            "Qxh4#"
+          ]
+        },
+        {
+          "reply": "Qh5",
+          "differentMates": [
+            "Qxh5#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Zt2XG",
+      "check": "Ne3+",
+      "uci": "g4e3",
+      "ending": "Rh5#",
+      "replies": [
+        {
+          "reply": "Kg1",
+          "uci": "g2g1",
+          "end": "Rh5"
+        },
+        {
+          "reply": "Kh1",
+          "uci": "g2h1",
+          "end": "Rh5"
+        },
+        {
+          "reply": "Kh3",
+          "uci": "g2h3",
+          "end": "Rh5#"
+        }
+      ],
+      "universal": false,
+      "branches": 3,
+      "us": 104,
+      "otherMovesTested": 42,
+      "failures": [
+        {
+          "reply": "Kg1",
+          "differentMates": [
+            "Rf1#"
+          ]
+        },
+        {
+          "reply": "Kh1",
+          "differentMates": [
+            "Rf1#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "YUm77",
+      "check": "Qxc3+",
+      "uci": "a5c3",
+      "ending": "Bxa3#",
+      "replies": [
+        {
+          "reply": "Qc2",
+          "uci": "d1c2",
+          "end": "Bxa3"
+        },
+        {
+          "reply": "bxc3",
+          "uci": "b2c3",
+          "end": "Bxa3#"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 44,
+      "otherMovesTested": 45,
+      "failures": [
+        {
+          "reply": "Qc2",
+          "differentMates": [
+            "Qxc2#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FvFUn",
+      "check": "Rxh7+",
+      "uci": "h1h7",
+      "ending": "Qh4#",
+      "replies": [
+        {
+          "reply": "Kxh7",
+          "uci": "h8h7",
+          "end": "Qh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "SUGCV",
+      "check": "Qc3+",
+      "uci": "a5c3",
+      "ending": "Bxa3#",
+      "replies": [
+        {
+          "reply": "bxc3",
+          "uci": "b2c3",
+          "end": "Bxa3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 48,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "ObOM7",
+      "check": "Nxf6+",
+      "uci": "g4f6",
+      "ending": "Rg8#",
+      "replies": [
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "end": "Rg8#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Rg8#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 39,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "aBJKY",
+      "check": "Rxc3+",
+      "uci": "a3c3",
+      "ending": "Ba3#",
+      "replies": [
+        {
+          "reply": "bxc3",
+          "uci": "b2c3",
+          "end": "Ba3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "oTl9d",
+      "check": "Qh5+",
+      "uci": "e2h5",
+      "ending": "Qh6#",
+      "replies": [
+        {
+          "reply": "Kg7",
+          "uci": "h7g7",
+          "end": "Qh6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 29,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "4X2zF",
+      "check": "Qf6+",
+      "uci": "h4f6",
+      "ending": "Bh3#",
+      "replies": [
+        {
+          "reply": "Qf2",
+          "uci": "e1f2",
+          "end": "Bh3"
+        },
+        {
+          "reply": "Bf3",
+          "uci": "g2f3",
+          "end": "Bh3#"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 45,
+      "otherMovesTested": 52,
+      "failures": [
+        {
+          "reply": "Qf2",
+          "differentMates": [
+            "Qxf2#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8fuUj",
+      "check": "Ba4+",
+      "uci": "d1a4",
+      "ending": "Bxc6#",
+      "replies": [
+        {
+          "reply": "Nb5",
+          "uci": "d4b5",
+          "end": null
+        },
+        {
+          "reply": "Nc6",
+          "uci": "d4c6",
+          "end": "Bxc6#"
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 40,
+      "otherMovesTested": 22,
+      "failures": [
+        {
+          "reply": "Nb5",
+          "differentMates": [
+            "Bxb5#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "IHqpD",
+      "check": "Bb5+",
+      "uci": "f1b5",
+      "ending": "Bxc6#",
+      "replies": [
+        {
+          "reply": "Bc6",
+          "uci": "b7c6",
+          "end": "Bxc6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 18,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "I70Fc",
+      "check": "Bd7+",
+      "uci": "c6d7",
+      "ending": "Bxe6#",
+      "replies": [
+        {
+          "reply": "Be6",
+          "uci": "d5e6",
+          "end": "Bxe6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 28,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "AQuUD",
+      "check": "Be6+",
+      "uci": "c4e6",
+      "ending": "Bxf5#",
+      "replies": [
+        {
+          "reply": "f5",
+          "uci": "f4f5",
+          "end": "Bxf5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "ncgjO",
+      "check": "h5",
+      "uci": "h7h5",
+      "ending": "Bd8#",
+      "replies": [
+        {
+          "reply": "g4",
+          "uci": "g3g4",
+          "end": "Bd8#"
+        },
+        {
+          "reply": "Bh3",
+          "uci": "d7h3",
+          "end": "Bd8#"
+        },
+        {
+          "reply": "Bg4",
+          "uci": "d7g4",
+          "end": "Bd8#"
+        },
+        {
+          "reply": "Bf5",
+          "uci": "d7f5",
+          "end": "Bd8#"
+        },
+        {
+          "reply": "Be6",
+          "uci": "d7e6",
+          "end": "Bd8#"
+        },
+        {
+          "reply": "Bc8",
+          "uci": "d7c8",
+          "end": "Bd8#"
+        },
+        {
+          "reply": "Be8",
+          "uci": "d7e8",
+          "end": "Bd8#"
+        }
+      ],
+      "universal": true,
+      "branches": 7,
+      "us": 387,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "nJqdR",
+      "check": "f7+",
+      "uci": "f6f7",
+      "ending": "Qxf7#",
+      "replies": [
+        {
+          "reply": "Rxf7",
+          "uci": "f8f7",
+          "end": "Qxf7#"
+        },
+        {
+          "reply": "Kg7",
+          "uci": "g8g7",
+          "end": null
+        }
+      ],
+      "universal": false,
+      "branches": 2,
+      "us": 36,
+      "otherMovesTested": 28,
+      "failures": [
+        {
+          "reply": "Kg7",
+          "differentMates": [
+            "Qf6#"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bowhl",
+      "check": "axb7+",
+      "uci": "a6b7",
+      "ending": "Ra8#",
+      "replies": [
+        {
+          "reply": "Kb8",
+          "uci": "c8b8",
+          "end": "Ra8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 34,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "MS7Mo",
+      "check": "e2+",
+      "uci": "e3e2",
+      "ending": "Qg3#",
+      "replies": [
+        {
+          "reply": "Ke1",
+          "uci": "d1e1",
+          "end": "Qg3#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 302,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "3MGM8",
+      "check": "exf7+",
+      "uci": "e6f7",
+      "ending": "Ng6#",
+      "replies": [
+        {
+          "reply": "Kf8",
+          "uci": "g8f8",
+          "end": "Ng6#"
+        },
+        {
+          "reply": "Kh8",
+          "uci": "g8h8",
+          "end": "Ng6#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 46,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "PQNdJ",
+      "check": "g2+",
+      "uci": "g3g2",
+      "ending": "Nf1#",
+      "replies": [
+        {
+          "reply": "Kh2",
+          "uci": "h1h2",
+          "end": "Nf1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "QPbJZ",
+      "check": "f7+",
+      "uci": "f6f7",
+      "ending": "f8=Q#",
+      "replies": [
+        {
+          "reply": "Kxg7",
+          "uci": "g8g7",
+          "end": "f8=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "rUSMk",
+      "check": "Rf8+",
+      "uci": "f6f8",
+      "ending": "exf8=Q#",
+      "replies": [
+        {
+          "reply": "Rxf8",
+          "uci": "e8f8",
+          "end": "exf8=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "BbaZ8",
+      "check": "Qe1+",
+      "uci": "e5e1",
+      "ending": "dxe1=Q#",
+      "replies": [
+        {
+          "reply": "Rxe1",
+          "uci": "d1e1",
+          "end": "dxe1=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "ZrgCo",
+      "check": "e8=N+",
+      "uci": "e7e8n",
+      "ending": "Rc7#",
+      "replies": [
+        {
+          "reply": "Kc6",
+          "uci": "d6c6",
+          "end": "Rc7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "eq337",
+      "check": "a8=Q+",
+      "uci": "a7a8q",
+      "ending": "Qxa8#",
+      "replies": [
+        {
+          "reply": "Rxa8",
+          "uci": "g8a8",
+          "end": "Qxa8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 48,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "msNAb",
+      "check": "f8=Q+",
+      "uci": "f7f8q",
+      "ending": "Qxf8#",
+      "replies": [
+        {
+          "reply": "Rxf8",
+          "uci": "a8f8",
+          "end": "Qxf8#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 24,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "mCOUy",
+      "check": "Nxg1+",
+      "uci": "e2g1",
+      "ending": "Bh4#",
+      "replies": [
+        {
+          "reply": "Kg3",
+          "uci": "h3g3",
+          "end": "Bh4#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "BFM7g",
+      "check": "Qg1+",
+      "uci": "g3g1",
+      "ending": "hxg1=Q#",
+      "replies": [
+        {
+          "reply": "Rxg1",
+          "uci": "a1g1",
+          "end": "hxg1=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 19,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "VFdRO",
+      "check": "Re1+",
+      "uci": "e8e1",
+      "ending": "dxe1=Q#",
+      "replies": [
+        {
+          "reply": "Rxe1",
+          "uci": "d1e1",
+          "end": "dxe1=Q#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 20,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "Q9Foj",
+      "check": "Qxh3+",
+      "uci": "h6h3",
+      "ending": "Qxg2#",
+      "replies": [
+        {
+          "reply": "Kg1",
+          "uci": "h1g1",
+          "end": "Qxg2#"
+        },
+        {
+          "reply": "Bh2",
+          "uci": "e5h2",
+          "end": "Qxg2#"
+        }
+      ],
+      "universal": true,
+      "branches": 2,
+      "us": 3053,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "TTRDd",
+      "check": "Nh3+",
+      "uci": "g5h3",
+      "ending": "Qxg2#",
+      "replies": [
+        {
+          "reply": "Kh1",
+          "uci": "g1h1",
+          "end": "Qxg2#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 23,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "uY6qd",
+      "check": "Qf1+",
+      "uci": "h3f1",
+      "ending": "Qxg1#",
+      "replies": [
+        {
+          "reply": "Rg1",
+          "uci": "g3g1",
+          "end": "Qxg1#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 21,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "r4CYH",
+      "check": "Rh7+",
+      "uci": "f7h7",
+      "ending": "Rxh5#",
+      "replies": [
+        {
+          "reply": "Rh5",
+          "uci": "c5h5",
+          "end": "Rxh5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 26,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "O8hTT",
+      "check": "Rxd5+",
+      "uci": "d4d5",
+      "ending": "Rxd5#",
+      "replies": [
+        {
+          "reply": "Rxd5",
+          "uci": "c5d5",
+          "end": "Rxd5#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 22,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "uY4Zq",
+      "check": "Rb6+",
+      "uci": "b8b6",
+      "ending": "Rxh7#",
+      "replies": [
+        {
+          "reply": "Kh5",
+          "uci": "h6h5",
+          "end": "Rxh7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 18,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "gv1w3",
+      "check": "Rxg7+",
+      "uci": "d7g7",
+      "ending": "Rxg7#",
+      "replies": [
+        {
+          "reply": "Rxg7",
+          "uci": "g8g7",
+          "end": "Rxg7#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 27,
+      "otherMovesTested": 0,
+      "failures": []
+    },
+    {
+      "id": "dKO0s",
+      "check": "Kf5",
+      "uci": "f4f5",
+      "ending": "hxg6#",
+      "replies": [
+        {
+          "reply": "g6",
+          "uci": "g5g6",
+          "end": "hxg6#"
+        }
+      ],
+      "universal": true,
+      "branches": 1,
+      "us": 42,
+      "otherMovesTested": 0,
+      "failures": []
+    }
+  ]
+}

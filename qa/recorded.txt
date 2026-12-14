@@ -1,0 +1,20 @@
+A. Qd4 undefined [ [ 'Nf5', [ 'f5d4', 'd8d4' ] ], [ 'Ne8', [ 'd8d4' ] ] ]
+B. [ [ 'exd5', 'Best' ], [ 'Be2', 'Good' ], [ 'Nxd5', 'Good' ] ] [ [ '15. exd5', 'Review line' ], [ '15. Nxd5', 'Coach’s check' ] ]
+B2. Blunder caption undefined second reply 15. Nxd5
+C. Qh4# played score Black mates candidate Black M1 raw playedScore Black M1 scoreAfterPly Black mates
+D. [ 'Qe2', 'Qd6', 'Qc4', 'Kh8' ] -> [ 'Qe2', 'Nxd4' ] atEnd true
+E. Blunder undefined undefined undefined undefined
+F. Bf3 Nd4 c2d4 {
+  kind: 'changed',
+  reason: 'After Bb3, the knight on c2 can’t move to d4. What would you play instead?'
+} Nd4 e2d4
+G. Blunder Game Bxf7+ Kxf7 Reply played? false caption You take a pawn with check, but the rook takes your bishop. The pawn on e4 still attacks your knight on f3.
+H. [ 'Ng1', 'Ng8', 'e4', 'e5' ] after 2 { winner: undefined, reason: 'repetition' }
+I. White moves, Black player [
+  [ 'e4', 'Black’s winning chances: 41%', '+1.00' ],
+  [ 'd4', 'Black’s winning chances: 50%', '+0.00' ]
+]
+J. Bf5 Nd4 Bxc2+ {
+  kind: 'changed',
+  reason: 'After Bxc2+, the knight on c2 can’t move to d4. What would you play instead?'
+}

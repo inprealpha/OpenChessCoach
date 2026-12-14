@@ -1,0 +1,16 @@
+{
+  "synthetic": true,
+  "operations": 256,
+  "counts": {
+    "states_checked": 303,
+    "pending_replies_revoked": 193,
+    "exclude": 44,
+    "report": 95,
+    "idempotent_no_ops": 63,
+    "restore": 46,
+    "stale_reimports_rejected": 38,
+    "withdraw": 38,
+    "clear": 33,
+    "reopens": 8
+  }
+}

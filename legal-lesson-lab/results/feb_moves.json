@@ -1,0 +1,358 @@
+{
+  "rows": 34055,
+  "players": 3133,
+  "games": 31694,
+  "human_moves": {
+    "factory": {
+      "nll": 2.1785709857940674,
+      "split_top1": 0.3262051583223218
+    },
+    "automatic": {
+      "nll": 2.1703898906707764,
+      "split_top1": 0.32798169627563256
+    },
+    "proposed": {
+      "nll": 2.170293092727661,
+      "split_top1": 0.3285347232418147
+    }
+  },
+  "paired": {
+    "proposed_vs_factory": {
+      "delta": -0.008278053253889084,
+      "interval_95": [
+        -0.009727469090328364,
+        -0.006813380899679876
+      ],
+      "clusters": 3133,
+      "draws": 3000
+    },
+    "proposed_vs_automatic": {
+      "delta": -9.687246347311884e-05,
+      "interval_95": [
+        -0.0009465149905779326,
+        0.0007550758251722922
+      ],
+      "clusters": 3133,
+      "draws": 3000
+    }
+  },
+  "targets": {
+    "H1": {
+      "exposures": 9505,
+      "players": 2093,
+      "matching_misses": 434,
+      "misses": 1385,
+      "expected": {
+        "factory": 392.16305080827715,
+        "automatic": 389.56811159977406,
+        "proposed": 370.7662550922896
+      },
+      "nll": {
+        "factory": 0.16222998909452951,
+        "automatic": 0.16253230481990324,
+        "proposed": 0.16329044760989803
+      },
+      "paired": {
+        "proposed_vs_factory": {
+          "delta": 0.001060458515368502,
+          "interval_95": [
+            2.9663908414511413e-05,
+            0.002129531303133869
+          ],
+          "clusters": 2093,
+          "draws": 3000
+        },
+        "proposed_vs_automatic": {
+          "delta": 0.0007581427899947312,
+          "interval_95": [
+            -4.0444474647203676e-05,
+            0.001616828658487791
+          ],
+          "clusters": 2093,
+          "draws": 3000
+        }
+      }
+    },
+    "H2": {
+      "exposures": 2592,
+      "players": 1164,
+      "matching_misses": 193,
+      "misses": 401,
+      "expected": {
+        "factory": 194.06167888930395,
+        "automatic": 192.65109915857647,
+        "proposed": 170.83627685921783
+      },
+      "nll": {
+        "factory": 0.26186140479698383,
+        "automatic": 0.26320216435363214,
+        "proposed": 0.26467339552666935
+      },
+      "paired": {
+        "proposed_vs_factory": {
+          "delta": 0.0028119907296854634,
+          "interval_95": [
+            -8.224287231417151e-05,
+            0.006024378281207926
+          ],
+          "clusters": 1164,
+          "draws": 3000
+        },
+        "proposed_vs_automatic": {
+          "delta": 0.0014712311730371616,
+          "interval_95": [
+            -0.0007465594245357411,
+            0.003700295804779327
+          ],
+          "clusters": 1164,
+          "draws": 3000
+        }
+      }
+    },
+    "H3": {
+      "exposures": 438,
+      "players": 354,
+      "matching_misses": 128,
+      "misses": 160,
+      "expected": {
+        "factory": 81.77675619965885,
+        "automatic": 83.23661775764776,
+        "proposed": 87.47012871463812
+      },
+      "nll": {
+        "factory": 0.6085681573291316,
+        "automatic": 0.5912824661973946,
+        "proposed": 0.5873935369332891
+      },
+      "paired": {
+        "proposed_vs_factory": {
+          "delta": -0.021174620395842312,
+          "interval_95": [
+            -0.03995228559515366,
+            -0.003398397310785921
+          ],
+          "clusters": 354,
+          "draws": 3000
+        },
+        "proposed_vs_automatic": {
+          "delta": -0.003888929264105278,
+          "interval_95": [
+            -0.00852227353637421,
+            0.0007269072018131946
+          ],
+          "clusters": 354,
+          "draws": 3000
+        }
+      }
+    },
+    "H4": {
+      "exposures": 980,
+      "players": 652,
+      "matching_misses": 150,
+      "misses": 214,
+      "expected": {
+        "factory": 36.14855090000492,
+        "automatic": 74.34279183017497,
+        "proposed": 68.56991515986738
+      },
+      "nll": {
+        "factory": 0.5134076087795889,
+        "automatic": 0.41562358843303976,
+        "proposed": 0.424469232728886
+      },
+      "paired": {
+        "proposed_vs_factory": {
+          "delta": -0.08893837605070294,
+          "interval_95": [
+            -0.10955263304708159,
+            -0.06960175133404471
+          ],
+          "clusters": 652,
+          "draws": 3000
+        },
+        "proposed_vs_automatic": {
+          "delta": 0.0088456442958462,
+          "interval_95": [
+            0.00554994839132782,
+            0.01250821112019794
+          ],
+          "clusters": 652,
+          "draws": 3000
+        }
+      }
+    },
+    "H5": {
+      "exposures": 10494,
+      "players": 2225,
+      "matching_misses": 706,
+      "misses": 1744,
+      "expected": {
+        "factory": 488.0381785205509,
+        "automatic": 489.1672375189087,
+        "proposed": 548.7403551487191
+      },
+      "nll": {
+        "factory": 0.21223432498731748,
+        "automatic": 0.21069489006292966,
+        "proposed": 0.20905219929431018
+      },
+      "paired": {
+        "proposed_vs_factory": {
+          "delta": -0.003182125693007317,
+          "interval_95": [
+            -0.004640930004983627,
+            -0.0017140347959829878
+          ],
+          "clusters": 2225,
+          "draws": 3000
+        },
+        "proposed_vs_automatic": {
+          "delta": -0.0016426907686194583,
+          "interval_95": [
+            -0.0025162635676674464,
+            -0.0007927650471349777
+          ],
+          "clusters": 2225,
+          "draws": 3000
+        }
+      }
+    },
+    "H6": {
+      "exposures": 412,
+      "players": 323,
+      "matching_misses": 20,
+      "misses": 78,
+      "expected": {
+        "factory": 13.66654810179898,
+        "automatic": 13.39278997378642,
+        "proposed": 14.047854632053713
+      },
+      "nll": {
+        "factory": 0.1756704988057661,
+        "automatic": 0.17255694877012315,
+        "proposed": 0.1745530808669334
+      },
+      "paired": {
+        "proposed_vs_factory": {
+          "delta": -0.0011174179388326456,
+          "interval_95": [
+            -0.00951773691927551,
+            0.007771832607772178
+          ],
+          "clusters": 323,
+          "draws": 3000
+        },
+        "proposed_vs_automatic": {
+          "delta": 0.0019961320968102632,
+          "interval_95": [
+            -0.0013708031170160675,
+            0.005100276311928232
+          ],
+          "clusters": 323,
+          "draws": 3000
+        }
+      }
+    }
+  },
+  "proposed_directions": {
+    "H1": {
+      "exposures": 12605,
+      "chosen": 1572,
+      "component_expectation": 1710.327835832355,
+      "forecast": "attract",
+      "residual": {
+        "delta": -0.010974044889516466,
+        "interval_95": [
+          -0.01607349895595882,
+          -0.005754810625537948
+        ],
+        "clusters": 2326,
+        "draws": 3000
+      },
+      "observed_sign": "avoid"
+    },
+    "H2": {
+      "exposures": 4380,
+      "chosen": 881,
+      "component_expectation": 968.4911619559207,
+      "forecast": "attract",
+      "residual": {
+        "delta": -0.01997515113148874,
+        "interval_95": [
+          -0.030619824730052914,
+          -0.009747367365708273
+        ],
+        "clusters": 1526,
+        "draws": 3000
+      },
+      "observed_sign": "avoid"
+    },
+    "H3": {
+      "exposures": 2262,
+      "chosen": 1368,
+      "component_expectation": 1352.858264260576,
+      "forecast": "attract",
+      "residual": {
+        "delta": 0.006693959212831076,
+        "interval_95": [
+          -0.010193082488195969,
+          0.02327713587833568
+        ],
+        "clusters": 1090,
+        "draws": 3000
+      },
+      "observed_sign": "unresolved"
+    },
+    "H4": {
+      "exposures": 1150,
+      "chosen": 780,
+      "component_expectation": 504.35778951109387,
+      "forecast": "attract",
+      "residual": {
+        "delta": 0.23968887868600533,
+        "interval_95": [
+          0.21378425122712313,
+          0.26499351531183973
+        ],
+        "clusters": 737,
+        "draws": 3000
+      },
+      "observed_sign": "attract"
+    },
+    "H5": {
+      "exposures": 12389,
+      "chosen": 3217,
+      "component_expectation": 3038.1322089918276,
+      "forecast": "attract",
+      "residual": {
+        "delta": 0.01443762942999212,
+        "interval_95": [
+          0.00847769781385255,
+          0.02046097759516227
+        ],
+        "clusters": 2348,
+        "draws": 3000
+      },
+      "observed_sign": "attract"
+    },
+    "H6": {
+      "exposures": 897,
+      "chosen": 111,
+      "component_expectation": 120.73234097320528,
+      "forecast": "attract",
+      "residual": {
+        "delta": -0.010849878453963525,
+        "interval_95": [
+          -0.028556365598722478,
+          0.007473025929966104
+        ],
+        "clusters": 606,
+        "draws": 3000
+      },
+      "observed_sign": "unresolved"
+    }
+  },
+  "month": "feb",
+  "seconds": 137.05,
+  "specification_sha256": "68c0157785700d7a3dd6760ff6b6e8082906ca18128d6616e285d0ab83d7d263"
+}

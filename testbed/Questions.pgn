@@ -1,0 +1,29 @@
+[Event "A different reply"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "1"]
+[White "Learner"]
+[Black "Practice opponent"]
+[Result "*"]
+
+1. d4 d5 2. c4 e6 *
+
+[Event "Another meeting"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "2"]
+[White "Learner"]
+[Black "Practice opponent"]
+[Result "*"]
+
+1. d4 d5 2. c4 c6 *
+
+[Event "The same idea under pressure"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "3"]
+[White "Learner"]
+[Black "Practice opponent"]
+[Result "*"]
+
+1. e4 c5 2. c3 Nf6 *

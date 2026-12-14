@@ -1,0 +1,57 @@
+{
+  "castle": {
+    "fen": "rnb1k2r/pppp2pp/5n2/8/1bB5/2N2N2/PPP2PPP/R1B1K2R b KQkq - 5 9",
+    "keep": "d6",
+    "stop": "d5",
+    "plan": "O-O",
+    "punish": "dxc4",
+    "repair": "Bd3",
+    "punish_cp": 387,
+    "repair_cp": -9,
+    "real": "keep",
+    "reason": "The extra step matters. From d5 the pawn attacks the bishop on c4. Castling leaves the bishop there with no immediate recapture. From d6 the pawn attacks c5 instead.",
+    "cue": "If I make my planned move, what will their last move let them take?",
+    "parent_cp": 2,
+    "game_reply": "d5"
+  },
+  "bishop": {
+    "fen": "4r1k1/p4p1p/1p1p2p1/3P2PB/8/2KR3P/PPP2P2/4r3 w - - 0 25",
+    "plan": "Rc8+",
+    "stop": "Bg4",
+    "keep": "Bf3",
+    "punish": "Bxc8",
+    "repair": "R8e4",
+    "contrast": "R8e4",
+    "response": "Bxe4",
+    "real": "stop",
+    "punish_cp": 506,
+    "repair_cp": 325,
+    "response_cp": 191,
+    "parent_cp": -307,
+    "dualproof": true,
+    "reason": "On g4 the bishop looks through f5, e6 and d7 to c8. On f3 it hits e4. Even recapturing on e4 trades a rook for a bishop.",
+    "cue": "Which squares did that bishop start and stop guarding?",
+    "game_reply": "Kb3"
+  },
+  "guard": {
+    "fen": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 2 7",
+    "plan": "a6",
+    "stop": "Na4",
+    "keep": "h3",
+    "punish": "Nxc5",
+    "repair": "Bb6",
+    "real": "keep",
+    "punish_cp": 354,
+    "repair_cp": -12,
+    "parent_cp": 20,
+    "alternatives": [
+      [
+        "Be3",
+        "Bxc5"
+      ]
+    ],
+    "reason": "Both the knight on a4 and the bishop on e3 can take the bishop on c5. Playing a6 leaves it there.",
+    "cue": "What does their last move attack away from my planned move?",
+    "game_reply": "a3"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "patterns": 57,
+  "positions": 169,
+  "accounts": 154,
+  "soundBoth": 103,
+  "swing": 26,
+  "nonPawn": 3,
+  "changedSound": 105,
+  "changedBad": 31,
+  "followSound": 152,
+  "topTwo": 64,
+  "replyGroups": 33,
+  "mostCommonReplyCount": 73,
+  "prototypeSmoke": true
+}

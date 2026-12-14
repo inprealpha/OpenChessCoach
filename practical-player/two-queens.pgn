@@ -1,0 +1,41 @@
+[Event "A queen retreats - A"]
+[Site "Composed study"]
+[Date "????.??.??"]
+[Round "1"]
+[White "Learner"]
+[Black "Coach"]
+[Result "*"]
+[SetUp "1"]
+[FEN "r5k1/pp3ppp/2q4b/8/8/5N2/PP2QPPP/4R1K1 w - - 0 1"]
+
+1. Nd4 Qb6 {Play White. What would you do next?} *
+
+[Event "A queen retreats - B"]
+[Site "Composed study"]
+[Date "????.??.??"]
+[Round "2"]
+[White "Learner"]
+[Black "Coach"]
+[Result "*"]
+[SetUp "1"]
+[FEN "r5k1/pp3ppp/2q4b/8/8/5N2/PP2QPPP/4R1K1 w - - 0 1"]
+
+1. Nd4 Qa4 {Play White. What would you do next?} *
+
+[Event "A queen retreats - Review"]
+[Site "Composed study"]
+[Date "????.??.??"]
+[Round "3"]
+[White "Learner"]
+[Black "Coach"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "r5k1/pp3ppp/2q4b/8/8/5N2/PP2QPPP/4R1K1 w - - 0 1"]
+
+1. Nd4 {The knight attacks the queen on c6. Both queen retreats attack it back.}
+1... Qb6 {The queen has left the diagonal to e8.}
+(1... Qa4 {The queen still covers e8 along a4, b5, c6 and d7.}
+2. Nf5 {The knight leaves danger and attacks the bishop on h6.}
+(2. Qe8+ Rxe8 3. Rxe8+ Qxe8 {Only Black has a queen left.}))
+2. Qe8+ (2. Nf5 {A promising move that passes up mate.})
+2... Rxe8 {The only legal reply.} 3. Rxe8# 1-0

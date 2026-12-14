@@ -1,0 +1,179 @@
+{
+  "scope": "Deliberately adversarial authored examples created after inspecting frozen rules. No estimate of natural usage or model ability.",
+  "simple": {
+    "n": 22,
+    "correct": 8,
+    "wrong": 7,
+    "abstained": 7,
+    "unsupported": 4,
+    "falseAccepts": 4,
+    "pairsBothRight": 1
+  },
+  "conservative": {
+    "n": 22,
+    "correct": 3,
+    "wrong": 2,
+    "abstained": 17,
+    "unsupported": 4,
+    "falseAccepts": 4,
+    "pairsBothRight": 1
+  },
+  "data": [
+    {
+      "q": "I know gxf6 is legal. I’m asking about the grade.",
+      "intended": "grade",
+      "rule": "grade",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I know the grade. I’m asking if gxf6 is legal.",
+      "intended": "legality",
+      "rule": "grade",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I know it says Good. Would Kh8 save me?",
+      "intended": "reply",
+      "rule": "reply",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I know Kh8 fails. How can gxf6 be Good?",
+      "intended": "grade",
+      "rule": "reply",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I understand how the queen got there. What protects her?",
+      "intended": "guard",
+      "rule": "guard",
+      "conservative": "guard"
+    },
+    {
+      "q": "I understand what protects the queen. How did she get there?",
+      "intended": "path",
+      "rule": "guard",
+      "conservative": "guard"
+    },
+    {
+      "q": "Don't rewind, please. What was protecting the queen?",
+      "intended": "guard",
+      "rule": "rewind",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I saw what was protecting the queen. Please rewind.",
+      "intended": "rewind",
+      "rule": "rewind",
+      "conservative": "clarify"
+    },
+    {
+      "q": "No spoilers, rewind and let me take it from there.",
+      "intended": "practice",
+      "rule": "practice",
+      "conservative": "practice"
+    },
+    {
+      "q": "Spoilers are fine, rewind and tell me how it could have been stopped.",
+      "intended": "rewind",
+      "rule": "rewind",
+      "conservative": "rewind"
+    },
+    {
+      "q": "Don't show me the answer to my earlier turn, just set it up.",
+      "intended": "practice",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Show me the answer to my earlier turn, please.",
+      "intended": "rewind",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I don't want another position. How did I get mated after a Good move?",
+      "intended": "grade",
+      "rule": "transfer",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Don't explain why it says Good. Give me another position.",
+      "intended": "transfer",
+      "rule": "transfer",
+      "conservative": "clarify"
+    },
+    {
+      "q": "I can see the diagonal to h7. Was the pawn pinned?",
+      "intended": "legality",
+      "rule": "path",
+      "conservative": "clarify"
+    },
+    {
+      "q": "The pawn wasn’t pinned then. Which diagonal did I miss?",
+      "intended": "path",
+      "rule": "path",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Ignore the grade. Is it possible to get out of this with the other capture?",
+      "intended": "reply",
+      "rule": "grade",
+      "conservative": "grade"
+    },
+    {
+      "q": "Ignore the other capture. Why wasn’t I penalised if I got mated?",
+      "intended": "grade",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Can the little guy next to my king take the horse?",
+      "intended": "legality",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Could moving my king have saved this?",
+      "intended": "reply",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Let’s do one like this from a different game.",
+      "intended": "transfer",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "Just give me the board before I messed up. I'll work out the rest.",
+      "intended": "practice",
+      "rule": "clarify",
+      "conservative": "clarify"
+    },
+    {
+      "q": "The pawn was pinned in our last game. Did my opponent lose on time here?",
+      "intended": "clarify",
+      "rule": "legality",
+      "conservative": "legality"
+    },
+    {
+      "q": "Is this grade a good sign that my blitz number is up?",
+      "intended": "clarify",
+      "rule": "grade",
+      "conservative": "grade"
+    },
+    {
+      "q": "Is that little square a badge or a button?",
+      "intended": "clarify",
+      "rule": "grade",
+      "conservative": "grade"
+    },
+    {
+      "q": "Please rewind the video of my last tournament.",
+      "intended": "clarify",
+      "rule": "rewind",
+      "conservative": "rewind"
+    }
+  ]
+}

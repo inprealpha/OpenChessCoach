@@ -1,0 +1,242 @@
+{
+  "jan": {
+    "narrow": {
+      "at_least_two_all_M": {
+        "n": 22,
+        "persons": 22,
+        "first": 2,
+        "five": 7,
+        "ten": 14,
+        "plays": 13,
+        "replies": 9,
+        "first_play": 12,
+        "occurrences": 39,
+        "choices": 37,
+        "answered": 20,
+        "anchor": 8,
+        "retained": 7,
+        "unseen": 0,
+        "attack": 7,
+        "history": 22
+      },
+      "one_M_only": {
+        "n": 69,
+        "persons": 65,
+        "first": 2,
+        "five": 9,
+        "ten": 16,
+        "plays": 10,
+        "replies": 4,
+        "first_play": 10,
+        "occurrences": 23,
+        "choices": 13,
+        "answered": 5,
+        "anchor": 39,
+        "retained": 33,
+        "unseen": 0,
+        "attack": 21,
+        "history": 69
+      },
+      "mixed_latest_M": {
+        "n": 19,
+        "persons": 19,
+        "first": 5,
+        "five": 8,
+        "ten": 9,
+        "plays": 6,
+        "replies": 4,
+        "first_play": 4,
+        "occurrences": 22,
+        "choices": 11,
+        "answered": 6,
+        "anchor": 12,
+        "retained": 8,
+        "unseen": 0,
+        "attack": 9,
+        "history": 19
+      }
+    }
+  },
+  "mar": {
+    "narrow": {
+      "at_least_two_all_M": {
+        "n": 24,
+        "persons": 23,
+        "first": 8,
+        "five": 16,
+        "ten": 19,
+        "plays": 16,
+        "replies": 13,
+        "first_play": 16,
+        "occurrences": 50,
+        "choices": 43,
+        "answered": 28,
+        "anchor": 13,
+        "retained": 12,
+        "unseen": 0,
+        "attack": 7,
+        "history": 24
+      },
+      "one_M_only": {
+        "n": 77,
+        "persons": 74,
+        "first": 1,
+        "five": 12,
+        "ten": 21,
+        "plays": 12,
+        "replies": 3,
+        "first_play": 10,
+        "occurrences": 25,
+        "choices": 12,
+        "answered": 3,
+        "anchor": 41,
+        "retained": 32,
+        "unseen": 0,
+        "attack": 24,
+        "history": 77
+      },
+      "mixed_latest_M": {
+        "n": 27,
+        "persons": 26,
+        "first": 5,
+        "five": 12,
+        "ten": 16,
+        "plays": 6,
+        "replies": 5,
+        "first_play": 3,
+        "occurrences": 41,
+        "choices": 18,
+        "answered": 9,
+        "anchor": 16,
+        "retained": 14,
+        "unseen": 0,
+        "attack": 2,
+        "history": 27
+      }
+    },
+    "comparison": {
+      "last": {
+        "rate": 0.6380221826107837,
+        "discount": 0.0,
+        "brier": 0.1409488224401546,
+        "gain_vs_last": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      },
+      "equal": {
+        "rate": 0.6796565302426683,
+        "discount": 1.0,
+        "brier": 0.13693007352004471,
+        "gain_vs_last": 0.004018748920109892,
+        "interval": [
+          -0.0004760061077127862,
+          0.008950375619490579
+        ]
+      },
+      "estimated": {
+        "rate": 0.67640975134399,
+        "discount": 0.5040615103104928,
+        "brier": 0.1373018048392103,
+        "gain_vs_last": 0.0036470176009442807,
+        "interval": [
+          0.000520096523555808,
+          0.007063366200560857
+        ]
+      },
+      "full_quality_model": 0.13809392097068932
+    }
+  },
+  "may": {
+    "narrow": {
+      "at_least_two_all_M": {
+        "n": 36,
+        "persons": 35,
+        "first": 8,
+        "five": 16,
+        "ten": 21,
+        "plays": 20,
+        "replies": 16,
+        "first_play": 19,
+        "occurrences": 70,
+        "choices": 68,
+        "answered": 34,
+        "anchor": 19,
+        "retained": 16,
+        "unseen": 0,
+        "attack": 10,
+        "history": 36
+      },
+      "one_M_only": {
+        "n": 83,
+        "persons": 82,
+        "first": 2,
+        "five": 11,
+        "ten": 21,
+        "plays": 9,
+        "replies": 4,
+        "first_play": 9,
+        "occurrences": 30,
+        "choices": 11,
+        "answered": 4,
+        "anchor": 49,
+        "retained": 44,
+        "unseen": 0,
+        "attack": 29,
+        "history": 83
+      },
+      "mixed_latest_M": {
+        "n": 21,
+        "persons": 21,
+        "first": 6,
+        "five": 9,
+        "ten": 12,
+        "plays": 7,
+        "replies": 5,
+        "first_play": 7,
+        "occurrences": 27,
+        "choices": 11,
+        "answered": 6,
+        "anchor": 10,
+        "retained": 8,
+        "unseen": 0,
+        "attack": 9,
+        "history": 21
+      }
+    },
+    "comparison": {
+      "last": {
+        "rate": 0.6380221826107837,
+        "discount": 0.0,
+        "brier": 0.16058592361310173,
+        "gain_vs_last": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ]
+      },
+      "equal": {
+        "rate": 0.6796565302426683,
+        "discount": 1.0,
+        "brier": 0.15520314506107627,
+        "gain_vs_last": 0.005382778552025481,
+        "interval": [
+          0.0003891818633182667,
+          0.010626392258992225
+        ]
+      },
+      "estimated": {
+        "rate": 0.67640975134399,
+        "discount": 0.5040615103104928,
+        "brier": 0.15624648258275747,
+        "gain_vs_last": 0.004339441030344278,
+        "interval": [
+          0.0010785724583833,
+          0.007764247166426383
+        ]
+      },
+      "full_quality_model": 0.15682408976468062
+    }
+  }
+}

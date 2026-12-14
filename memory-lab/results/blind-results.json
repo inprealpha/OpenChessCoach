@@ -1,0 +1,16 @@
+{
+  "synthetic_protocol": true,
+  "legal_public_boards": 4,
+  "checks": {
+    "seen_or_equivalent_rejected": 4,
+    "states_exercised": 16,
+    "public_prompt_variants_per_board": 1,
+    "assistance_closes_as_unknown": true,
+    "expiry_closes_as_unknown": true,
+    "other_review_exposure_closes_as_unknown": true,
+    "review_and_probe_grants_separate": true,
+    "retry_keeps_assignment": true,
+    "both_replies_required": true,
+    "withdrawal_clears_local_trial": true
+  }
+}

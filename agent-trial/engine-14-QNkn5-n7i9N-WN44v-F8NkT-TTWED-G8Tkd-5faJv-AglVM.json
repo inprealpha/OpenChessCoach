@@ -1,0 +1,543 @@
+{
+  "settings": {
+    "depth": 14,
+    "multiPv": 5,
+    "threads": 1
+  },
+  "totalSearches": 13,
+  "records": [
+    {
+      "id": "AglVM",
+      "uci": "g2f3",
+      "depth": 14,
+      "fen": "3rk2r/pp2bppp/8/4p3/4N3/3QBn2/PP3PPP/2R3K1 w k - 1 18",
+      "root": "3rk2r/pp2bppp/8/4p3/3nN3/3QB3/PP3PPP/2R3K1 b k - 0 17",
+      "san": "Nf3+",
+      "status": "legal",
+      "question": "After Nf3+, why can’t I take with the pawn on g2?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 2,
+        "ms": 598,
+        "chars": 2013,
+        "move": {
+          "san": "gxf3",
+          "uci": "g2f3",
+          "evaluation": "-2.92",
+          "grade": "Best",
+          "line": "Rxd3 Rc7 f5 Bc5",
+          "does": "gets out of check by taking Black's knight on f3, the piece giving it; takes Black's knight on f3; leaves White's queen on d3 where Black's rook on d8 can take it and nothing defends it",
+          "result": "White gives up a queen for a knight (gxf3 Rxd3)",
+          "replies": [
+            {
+              "san": "Rxd3",
+              "uci": "d8d3",
+              "evaluation": "+2.61",
+              "grade": "Best",
+              "line": "Rc8+ Rd8 Rc7 Rd7",
+              "does": "takes White's queen on d3; stops guarding c8, the square White's rook goes to next"
+            },
+            {
+              "san": "O-O",
+              "uci": "e8g8",
+              "evaluation": "-5.28",
+              "grade": "Blunder",
+              "line": "Qb3 Kh8 Qxb7 f5",
+              "does": "castles"
+            }
+          ]
+        },
+        "top": {
+          "san": "gxf3",
+          "uci": "g2f3",
+          "evaluation": "-2.92",
+          "grade": "Best",
+          "line": "Rxd3 Rc7 f5 Bc5",
+          "does": "gets out of check by taking Black's knight on f3, the piece giving it; takes Black's knight on f3; leaves White's queen on d3 where Black's rook on d8 can take it and nothing defends it",
+          "result": "White gives up a queen for a knight (gxf3 Rxd3)"
+        }
+      },
+      "render": "The pawn on g2 can legally take on f3. Whether that helps is a separate question.",
+      "grade": "Best"
+    },
+    {
+      "id": "F8NkT",
+      "uci": "e7f6",
+      "depth": 14,
+      "fen": "rn1q1rk1/4bpp1/b1p1pN1p/p7/1p1P4/2PQ4/PPB1NPPP/R4RK1 b - - 3 16",
+      "root": "rn1q1rk1/4bpp1/b1p1p2p/p7/1p1PN3/2PQ4/PPB1NPPP/R4RK1 w - - 2 16",
+      "san": "Nf6+",
+      "status": "legal",
+      "question": "After Nf6+, why can’t I take with the bishop on e7?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 2,
+        "ms": 717,
+        "chars": 1912,
+        "move": {
+          "san": "Bxf6",
+          "uci": "e7f6",
+          "evaluation": "-M1",
+          "grade": "Best",
+          "line": "Qh7#",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2",
+          "replies": [
+            {
+              "san": "Qh7#",
+              "uci": "d3h7",
+              "evaluation": "M1",
+              "grade": "Best",
+              "line": "",
+              "does": "gives checkmate"
+            },
+            {
+              "san": "Qe4",
+              "uci": "d3e4",
+              "evaluation": "-1.85",
+              "grade": "Blunder",
+              "line": "g6 Nf4 Ra7 Rae1"
+            }
+          ]
+        },
+        "top": {
+          "san": "Bxf6",
+          "uci": "e7f6",
+          "evaluation": "-M1",
+          "grade": "Best",
+          "line": "Qh7#",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+        }
+      },
+      "render": "The bishop on e7 can legally take on f6. Whether that helps is a separate question.",
+      "grade": "Best"
+    },
+    {
+      "id": "F8NkT",
+      "uci": "g7f6",
+      "depth": 14,
+      "fen": "rn1q1rk1/4bpp1/b1p1pN1p/p7/1p1P4/2PQ4/PPB1NPPP/R4RK1 b - - 3 16",
+      "root": "rn1q1rk1/4bpp1/b1p1p2p/p7/1p1PN3/2PQ4/PPB1NPPP/R4RK1 w - - 2 16",
+      "san": "Nf6+",
+      "status": "legal",
+      "question": "After Nf6+, why can’t I take with the pawn on g7?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 1,
+        "ms": 2153,
+        "chars": 1921,
+        "move": {
+          "san": "gxf6",
+          "uci": "g7f6",
+          "evaluation": "-M1",
+          "grade": "Good",
+          "line": "Qh7#",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "result": "White's next move is checkmate (gxf6 Qh7#); at the end, Black's own rook on f8 blocks its king in; the queen giving mate on h7 is protected by White's bishop on c2",
+          "replies": [
+            {
+              "san": "Qh7#",
+              "uci": "d3h7",
+              "evaluation": "M1",
+              "grade": "Best",
+              "line": "",
+              "does": "gives checkmate"
+            },
+            {
+              "san": "Qg3+",
+              "uci": "d3g3",
+              "evaluation": "+0.73",
+              "grade": "Blunder",
+              "line": "Kh8 Qh4 Kg7 Qg4+",
+              "does": "gives check"
+            }
+          ]
+        },
+        "top": {
+          "san": "Bxf6",
+          "uci": "e7f6",
+          "evaluation": "-M1",
+          "grade": "Best",
+          "line": "Qh7#",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "result": "White's next move is checkmate (Bxf6 Qh7#); at the end, Black's own pawn on f7 and rook on f8 block its king in; the queen giving mate on h7 is protected by White's bishop on c2"
+        }
+      },
+      "render": "The pawn on g7 can legally take on f6. Whether that helps is a separate question.",
+      "grade": "Good"
+    },
+    {
+      "id": "G8Tkd",
+      "uci": "d7e6",
+      "depth": 14,
+      "fen": "r1bk2nr/ppppqBp1/2n1N2p/4p3/4P3/4B3/PbP2PPP/RN1Q1RK1 b - - 1 9",
+      "root": "r1bk2nr/ppppqBp1/2n4p/4p1N1/4P3/4B3/PbP2PPP/RN1Q1RK1 w - - 0 9",
+      "san": "Ne6+",
+      "status": "new line",
+      "question": "After Ne6+, why can’t I take with the pawn on d7?",
+      "appAskEngine": {
+        "refused": true,
+        "searches": 0,
+        "ms": 0,
+        "chars": 36,
+        "text": "dxe6 is not a legal move after Ne6+."
+      },
+      "render": "Moving the pawn on d7 would expose Black’s king on d8 to the queen on d1. That pawn can’t take on e6."
+    },
+    {
+      "id": "G8Tkd",
+      "uci": "e7e6",
+      "depth": 14,
+      "fen": "r1bk2nr/ppppqBp1/2n1N2p/4p3/4P3/4B3/PbP2PPP/RN1Q1RK1 b - - 1 9",
+      "root": "r1bk2nr/ppppqBp1/2n4p/4p1N1/4P3/4B3/PbP2PPP/RN1Q1RK1 w - - 0 9",
+      "san": "Ne6+",
+      "status": "legal",
+      "question": "After Ne6+, why can’t I take with the queen on e7?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 2,
+        "ms": 6200,
+        "chars": 1316,
+        "move": {
+          "san": "Qxe6",
+          "uci": "e7e6",
+          "evaluation": "-3.87",
+          "grade": "Best",
+          "line": "Bxe6 Nf6 c3 Bxa1",
+          "does": "is the only legal move; gets out of check by taking White's knight on e6, the piece giving it; takes White's knight on e6; puts the queen on e6, where White's bishop on f7 can take it and nothing defends it",
+          "replies": [
+            {
+              "san": "Bxe6",
+              "uci": "f7e6",
+              "evaluation": "+3.71",
+              "grade": "Best",
+              "line": "Nf6 c3 Bxa1 Bc4",
+              "does": "takes Black's queen on e6; leaves White's rook on a1 where Black's bishop on b2 can take it and nothing defends it; can't be taken by Black's pawn on d7, which White's queen on d1 pins to its own king"
+            },
+            {
+              "san": "Bg5+",
+              "uci": "e3g5",
+              "evaluation": "-0.18",
+              "grade": "Blunder",
+              "line": "Nf6 Bxe6 hxg5 c3",
+              "does": "gives check; puts the bishop on g5, where Black's pawn on h6 can take it and nothing defends it"
+            }
+          ]
+        },
+        "top": {
+          "san": "Qxe6",
+          "uci": "e7e6",
+          "evaluation": "-3.87",
+          "grade": "Best",
+          "line": "Bxe6 Nf6 c3 Bxa1",
+          "does": "is the only legal move; gets out of check by taking White's knight on e6, the piece giving it; takes White's knight on e6; puts the queen on e6, where White's bishop on f7 can take it and nothing defends it"
+        }
+      },
+      "render": "The queen on e7 can legally take on e6. Whether that helps is a separate question.",
+      "grade": "Best"
+    },
+    {
+      "id": "TTWED",
+      "uci": "g7f6",
+      "depth": 14,
+      "fen": "r4rk1/1b1q1ppp/p3pN2/2p5/5P2/3BnP2/PP4PP/R2Q1RK1 b - - 3 16",
+      "root": "r4rk1/1b1q1ppp/p3p3/2p5/4NP2/3BnP2/PP4PP/R2Q1RK1 w - - 2 16",
+      "san": "Nf6+",
+      "status": "legal",
+      "question": "After Nf6+, why can’t I take with the pawn on g7?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 2,
+        "ms": 8593,
+        "chars": 1465,
+        "move": {
+          "san": "gxf6",
+          "uci": "g7f6",
+          "evaluation": "-3.89",
+          "grade": "Best",
+          "line": "Bxh7+ Kxh7 Qxd7 Nxf1",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6",
+          "replies": [
+            {
+              "san": "Bxh7+",
+              "uci": "d3h7",
+              "evaluation": "+3.43",
+              "grade": "Best",
+              "line": "Kxh7 Qxd7 Nxf1 Kxf1",
+              "does": "takes Black's pawn on h7; gives check; now White's queen on d1 attacks Black's queen on d7, which nothing defends; puts the bishop on h7, where Black's king on g8 can take it and nothing defends it"
+            },
+            {
+              "san": "Qe2",
+              "uci": "d1e2",
+              "evaluation": "-3.54",
+              "grade": "Blunder",
+              "line": "Qd4 Rfc1 Nd5+ Kh1"
+            }
+          ]
+        },
+        "top": {
+          "san": "gxf6",
+          "uci": "g7f6",
+          "evaluation": "-3.89",
+          "grade": "Best",
+          "line": "Bxh7+ Kxh7 Qxd7 Nxf1",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6"
+        }
+      },
+      "render": "The pawn on g7 can legally take on f6. Whether that helps is a separate question.",
+      "grade": "Best"
+    },
+    {
+      "id": "WN44v",
+      "uci": "e4f6",
+      "depth": 14,
+      "fen": "r3k2r/ppp1qpp1/2n2N2/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R b KQkq - 2 14",
+      "root": "r3k2r/ppp1qppN/2n5/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R w KQkq - 1 14",
+      "san": "Nf6+",
+      "status": "legal",
+      "question": "After Nf6+, why can’t I take with the knight on e4?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 2,
+        "ms": 12431,
+        "chars": 2286,
+        "move": {
+          "san": "Nxf6",
+          "uci": "e4f6",
+          "evaluation": "-5.26",
+          "grade": "Blunder",
+          "line": "Rxh8+ Kd7 Qxf5+ Qe6",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6; leaves Black's bishop on f5 where White's queen on d3 can take it and nothing defends it; leaves Black's rook on h8 where White's rook on h1 can take it and nothing defends it",
+          "replies": [
+            {
+              "san": "Rxh8+",
+              "uci": "h1h8",
+              "evaluation": "+5.05",
+              "grade": "Best",
+              "line": "Kd7 Qxf5+ Qe6 Qxe6+",
+              "does": "takes Black's rook on h8; gives check; once Black's king on e8 steps out of the check, Black's rook on a8 behind it on the same line can be taken"
+            },
+            {
+              "san": "Nd6+",
+              "uci": "b5d6",
+              "evaluation": "-4.70",
+              "grade": "Blunder",
+              "line": "Kd7 Nxf5 Rxh1+ Ke2",
+              "does": "gives check"
+            }
+          ]
+        },
+        "top": {
+          "san": "Qxf6",
+          "uci": "e7f6",
+          "evaluation": "-1.82",
+          "grade": "Best",
+          "line": "Rxh8+ Kd7 Rxa8 a6",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6; leaves Black's rook on h8 where White's rook on h1 can take it and nothing defends it",
+          "result": "Black gives up two rooks for a knight (Qxf6 Rxh8+ Kd7 Rxa8)"
+        }
+      },
+      "render": "The knight on e4 can legally take on f6. Whether that helps is a separate question.",
+      "grade": "Blunder"
+    },
+    {
+      "id": "WN44v",
+      "uci": "e7f6",
+      "depth": 14,
+      "fen": "r3k2r/ppp1qpp1/2n2N2/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R b KQkq - 2 14",
+      "root": "r3k2r/ppp1qppN/2n5/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R w KQkq - 1 14",
+      "san": "Nf6+",
+      "status": "legal",
+      "question": "After Nf6+, why can’t I take with the queen on e7?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 1,
+        "ms": 9161,
+        "chars": 2371,
+        "move": {
+          "san": "Qxf6",
+          "uci": "e7f6",
+          "evaluation": "-1.82",
+          "grade": "Best",
+          "line": "Rxh8+ Kd7 Rxa8 a6",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6; leaves Black's rook on h8 where White's rook on h1 can take it and nothing defends it",
+          "result": "Black gives up two rooks for a knight (Qxf6 Rxh8+ Kd7 Rxa8)",
+          "replies": [
+            {
+              "san": "Rxh8+",
+              "uci": "h1h8",
+              "evaluation": "+1.68",
+              "grade": "Best",
+              "line": "Kd7 Rxa8 a6 Na3",
+              "does": "takes Black's rook on h8; gives check; once Black's king on e8 steps out of the check, Black's rook on a8 behind it on the same line can be taken"
+            },
+            {
+              "san": "Qxe4+",
+              "uci": "d3e4",
+              "evaluation": "-4.30",
+              "grade": "Blunder",
+              "line": "Bxe4 Rxh8+ Kd7 Rxa8",
+              "does": "takes Black's knight on e4; gives check; puts the queen on e4, where Black's pawn on d5 can take it and nothing defends it"
+            }
+          ]
+        },
+        "top": {
+          "san": "Qxf6",
+          "uci": "e7f6",
+          "evaluation": "-1.82",
+          "grade": "Best",
+          "line": "Rxh8+ Kd7 Rxa8 a6",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6; leaves Black's rook on h8 where White's rook on h1 can take it and nothing defends it",
+          "result": "Black gives up two rooks for a knight (Qxf6 Rxh8+ Kd7 Rxa8)"
+        }
+      },
+      "render": "The queen on e7 can legally take on f6. Whether that helps is a separate question.",
+      "grade": "Best"
+    },
+    {
+      "id": "WN44v",
+      "uci": "g7f6",
+      "depth": 14,
+      "fen": "r3k2r/ppp1qpp1/2n2N2/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R b KQkq - 2 14",
+      "root": "r3k2r/ppp1qppN/2n5/1N1p1b2/3Pn3/2PQP1P1/PP3PP1/R3K2R w KQkq - 1 14",
+      "san": "Nf6+",
+      "status": "legal",
+      "question": "After Nf6+, why can’t I take with the pawn on g7?",
+      "appAskEngine": {
+        "refused": false,
+        "searches": 1,
+        "ms": 9492,
+        "chars": 2385,
+        "move": {
+          "san": "gxf6",
+          "uci": "g7f6",
+          "evaluation": "-2.53",
+          "grade": "Inaccuracy",
+          "line": "Rxh8+ Kd7 Rxa8 a6",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6; leaves Black's rook on h8 where White's rook on h1 can take it and nothing defends it",
+          "result": "Black gives up two rooks for a knight (gxf6 Rxh8+ Kd7 Rxa8)",
+          "replies": [
+            {
+              "san": "Rxh8+",
+              "uci": "h1h8",
+              "evaluation": "+2.46",
+              "grade": "Best",
+              "line": "Kd7 Rxa8 Bg6 Qd1",
+              "does": "takes Black's rook on h8; gives check; once Black's king on e8 steps out of the check, Black's rook on a8 behind it on the same line can be taken"
+            },
+            {
+              "san": "Nxc7+",
+              "uci": "b5c7",
+              "evaluation": "-4.73",
+              "grade": "Blunder",
+              "line": "Kd7 Rxh8 Rxh8 Nxd5",
+              "does": "takes Black's pawn on c7; gives check; attacks three pieces at once: Black's king on e8, Black's pawn on d5 and Black's rook on a8"
+            }
+          ]
+        },
+        "top": {
+          "san": "Qxf6",
+          "uci": "e7f6",
+          "evaluation": "-1.82",
+          "grade": "Best",
+          "line": "Rxh8+ Kd7 Rxa8 a6",
+          "does": "gets out of check by taking White's knight on f6, the piece giving it; takes White's knight on f6; leaves Black's rook on h8 where White's rook on h1 can take it and nothing defends it",
+          "result": "Black gives up two rooks for a knight (Qxf6 Rxh8+ Kd7 Rxa8)"
+        }
+      },
+      "render": "The pawn on g7 can legally take on f6. Whether that helps is a separate question.",
+      "grade": "Inaccuracy"
+    },
+    {
+      "id": "QNkn5",
+      "uci": "g7f6",
+      "depth": 14,
+      "fen": "5rk1/1p1b1pp1/pq2pN2/3p2R1/P7/2r5/1P3PPP/2R3K1 b - - 1 24",
+      "root": "4Nrk1/1p1b1pp1/pq2p3/3p2R1/P7/2r5/1P3PPP/2R3K1 w - - 0 24",
+      "san": "Nf6+",
+      "status": "new line",
+      "question": "After Nf6+, why can’t I take with the pawn on g7?",
+      "appAskEngine": {
+        "refused": true,
+        "searches": 0,
+        "ms": 0,
+        "chars": 36,
+        "text": "gxf6 is not a legal move after Nf6+."
+      },
+      "render": "Moving the pawn on g7 would expose Black’s king on g8 to the rook on g5. That pawn can’t take on f6."
+    },
+    {
+      "id": "n7i9N",
+      "uci": "d5f6",
+      "depth": 14,
+      "fen": "r1b2r2/ppp1qppk/2n2N2/3np3/3P4/3B4/PP3PPP/R2Q1RK1 b - - 1 14",
+      "root": "r1b2r2/ppp1qppk/2n5/3np3/3PN3/3B4/PP3PPP/R2Q1RK1 w - - 0 14",
+      "san": "Nf6+",
+      "status": "check remains",
+      "question": "After Nf6+, why can’t I take with the knight on d5?",
+      "appAskEngine": {
+        "refused": true,
+        "searches": 0,
+        "ms": 0,
+        "chars": 36,
+        "text": "Nxf6 is not a legal move after Nf6+."
+      },
+      "render": "The bishop on d3 would still be checking Black’s king on h7. The knight on d5 can’t answer that check by taking on f6."
+    },
+    {
+      "id": "n7i9N",
+      "uci": "e7f6",
+      "depth": 14,
+      "fen": "r1b2r2/ppp1qppk/2n2N2/3np3/3P4/3B4/PP3PPP/R2Q1RK1 b - - 1 14",
+      "root": "r1b2r2/ppp1qppk/2n5/3np3/3PN3/3B4/PP3PPP/R2Q1RK1 w - - 0 14",
+      "san": "Nf6+",
+      "status": "check remains",
+      "question": "After Nf6+, why can’t I take with the queen on e7?",
+      "appAskEngine": {
+        "refused": true,
+        "searches": 0,
+        "ms": 0,
+        "chars": 36,
+        "text": "Qxf6 is not a legal move after Nf6+."
+      },
+      "render": "The bishop on d3 would still be checking Black’s king on h7. The queen on e7 can’t answer that check by taking on f6."
+    },
+    {
+      "id": "n7i9N",
+      "uci": "g7f6",
+      "depth": 14,
+      "fen": "r1b2r2/ppp1qppk/2n2N2/3np3/3P4/3B4/PP3PPP/R2Q1RK1 b - - 1 14",
+      "root": "r1b2r2/ppp1qppk/2n5/3np3/3PN3/3B4/PP3PPP/R2Q1RK1 w - - 0 14",
+      "san": "Nf6+",
+      "status": "check remains",
+      "question": "After Nf6+, why can’t I take with the pawn on g7?",
+      "appAskEngine": {
+        "refused": true,
+        "searches": 0,
+        "ms": 0,
+        "chars": 36,
+        "text": "gxf6 is not a legal move after Nf6+."
+      },
+      "render": "The bishop on d3 would still be checking Black’s king on h7. The pawn on g7 can’t answer that check by taking on f6."
+    },
+    {
+      "id": "5faJv",
+      "uci": "g2f3",
+      "depth": 14,
+      "fen": "6r1/1ppkn3/p7/3PQ3/8/2P2n1P/PP4P1/R5K1 w - - 1 28",
+      "root": "6r1/1ppkn3/p7/3PQ3/8/2P4P/PP1n2P1/R5K1 b - - 0 27",
+      "san": "Nf3+",
+      "status": "new line",
+      "question": "After Nf3+, why can’t I take with the pawn on g2?",
+      "appAskEngine": {
+        "refused": true,
+        "searches": 0,
+        "ms": 0,
+        "chars": 36,
+        "text": "gxf3 is not a legal move after Nf3+."
+      },
+      "render": "Moving the pawn on g2 would expose White’s king on g1 to the rook on g8. That pawn can’t take on f3."
+    }
+  ]
+}

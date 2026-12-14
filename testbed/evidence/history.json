@@ -1,0 +1,100 @@
+{
+  "fen": "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+  "candidate": "f3e5",
+  "all_routes": {
+    "n": 101,
+    "played": 40,
+    "white_accounts": 70,
+    "black_accounts": 59,
+    "mean_white": 1551.8613861386139,
+    "mean_black": 1520.0891089108911,
+    "blitz": 49
+  },
+  "multiple_route_accounts": 12,
+  "routes": [
+    {
+      "order": "e4 e5 Nf3 Bc5 Bc4 Nf6",
+      "all_games": {
+        "n": 35,
+        "played": 5,
+        "white_accounts": 29,
+        "black_accounts": 10,
+        "mean_white": 1572.6,
+        "mean_black": 1532.1714285714286,
+        "blitz": 20
+      },
+      "first_by_white": {
+        "n": 27,
+        "played": 5,
+        "white_accounts": 27,
+        "black_accounts": 9,
+        "mean_white": 1579.2962962962963,
+        "mean_black": 1526.4444444444443,
+        "blitz": 14
+      }
+    },
+    {
+      "order": "e4 e5 Bc4 Nf6 Nf3 Bc5",
+      "all_games": {
+        "n": 26,
+        "played": 15,
+        "white_accounts": 20,
+        "black_accounts": 26,
+        "mean_white": 1501.6153846153845,
+        "mean_black": 1554.1923076923076,
+        "blitz": 13
+      },
+      "first_by_white": {
+        "n": 16,
+        "played": 9,
+        "white_accounts": 16,
+        "black_accounts": 16,
+        "mean_white": 1488.625,
+        "mean_black": 1552.1875,
+        "blitz": 8
+      }
+    },
+    {
+      "order": "e4 e5 Nf3 Nf6 Bc4 Bc5",
+      "all_games": {
+        "n": 24,
+        "played": 10,
+        "white_accounts": 20,
+        "black_accounts": 18,
+        "mean_white": 1591.9583333333333,
+        "mean_black": 1523.0833333333333,
+        "blitz": 11
+      },
+      "first_by_white": {
+        "n": 18,
+        "played": 7,
+        "white_accounts": 18,
+        "black_accounts": 16,
+        "mean_white": 1565.2777777777778,
+        "mean_black": 1528.0,
+        "blitz": 7
+      }
+    },
+    {
+      "order": "e4 e5 Bc4 Bc5 Nf3 Nf6",
+      "all_games": {
+        "n": 16,
+        "played": 10,
+        "white_accounts": 14,
+        "black_accounts": 15,
+        "mean_white": 1528.0,
+        "mean_black": 1433.75,
+        "blitz": 5
+      },
+      "first_by_white": {
+        "n": 9,
+        "played": 4,
+        "white_accounts": 9,
+        "black_accounts": 9,
+        "mean_white": 1516.7777777777778,
+        "mean_black": 1416.7777777777778,
+        "blitz": 3
+      }
+    }
+  ]
+}

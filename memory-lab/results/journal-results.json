@@ -1,0 +1,137 @@
+{
+  "none": {
+    "direct": {
+      "n": 32,
+      "top1": 0,
+      "top3": 0,
+      "offered": 0
+    },
+    "indirect": {
+      "n": 32,
+      "top1": 0,
+      "top3": 0,
+      "offered": 0
+    },
+    "unsupported": {
+      "n": 16,
+      "top1": 0,
+      "top3": 0,
+      "offered": 0
+    }
+  },
+  "last": {
+    "direct": {
+      "n": 32,
+      "top1": 0,
+      "top3": 1,
+      "offered": 32
+    },
+    "indirect": {
+      "n": 32,
+      "top1": 0,
+      "top3": 1,
+      "offered": 32
+    },
+    "unsupported": {
+      "n": 16,
+      "top1": 0,
+      "top3": 0,
+      "offered": 16
+    }
+  },
+  "fts": {
+    "direct": {
+      "n": 32,
+      "top1": 31,
+      "top3": 32,
+      "offered": 32
+    },
+    "indirect": {
+      "n": 32,
+      "top1": 0,
+      "top3": 3,
+      "offered": 32
+    },
+    "unsupported": {
+      "n": 16,
+      "top1": 0,
+      "top3": 0,
+      "offered": 15
+    },
+    "query_ms": [
+      0.0183,
+      0.0393
+    ]
+  },
+  "embedding_index_seconds": 0.31176,
+  "embedding_bytes": 98304,
+  "dense": {
+    "direct": {
+      "n": 32,
+      "top1": 32,
+      "top3": 32,
+      "offered": 32
+    },
+    "indirect": {
+      "n": 32,
+      "top1": 7,
+      "top3": 19,
+      "offered": 32
+    },
+    "unsupported": {
+      "n": 16,
+      "top1": 0,
+      "top3": 0,
+      "offered": 16
+    },
+    "query_ms": [
+      1.9927,
+      22.8348
+    ]
+  },
+  "reciprocal_rank_fusion": {
+    "direct": {
+      "n": 32,
+      "top1": 32,
+      "top3": 32,
+      "offered": 32
+    },
+    "indirect": {
+      "n": 32,
+      "top1": 0,
+      "top3": 8,
+      "offered": 32
+    },
+    "unsupported": {
+      "n": 16,
+      "top1": 0,
+      "top3": 0,
+      "offered": 16
+    }
+  },
+  "examples": [
+    {
+      "question": "What made me stop those very fast late-night games?",
+      "source": "I quit playing bullet after midnight because I was losing sleep.",
+      "dense_nearest": "I quit playing bullet after midnight because I was losing sleep.",
+      "lexical_nearest": "The fast opening course expires at midnight."
+    },
+    {
+      "question": "When should visual hints first appear during an exercise?",
+      "source": "I prefer explanations without arrows until I have tried the puzzle once.",
+      "dense_nearest": "I stop one exercise early when there are recurring notation mistakes.",
+      "lexical_nearest": "I tried a visual exercise in imagining a knight on every square."
+    },
+    {
+      "question": "Whose behavior made me rush my turns?",
+      "source": "I played too fast because the opponent was visibly impatient.",
+      "dense_nearest": "I played too fast because the opponent was visibly impatient.",
+      "lexical_nearest": "I lost track of whose turn it was while calculating a long variation."
+    }
+  ],
+  "unsupported_pair": {
+    "query": "What did the doctor say causes my headache?",
+    "nearest": "I skip the second game of a match if my headache returns.",
+    "cosine": 0.35373
+  }
+}

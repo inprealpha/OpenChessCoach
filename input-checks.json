@@ -1,0 +1,17 @@
+[
+  {
+    "diagrams": "intent/records/diagram-cases.jsonl",
+    "target": "intent/records/cases.jsonl",
+    "sha256": "c6c36d6df0131c8fc05a7c3048494572f8b722e65e9dc120b16ba9063b84e244"
+  },
+  {
+    "diagrams": "intent/records/diagram-posts.jsonl",
+    "target": "intent/records/posts.jsonl",
+    "sha256": "5915dd05cfcd50c3ca4c847e97697b1ae44de40ee507f5ccea86a4d7624904b2"
+  },
+  {
+    "diagrams": "transfer/diagrams.jsonl",
+    "target": "transfer/cases.jsonl",
+    "sha256": "8ad9d0b04571403c066fc4b6f326b95666b04aa7807d16621ff4cbafd7afde09"
+  }
+]

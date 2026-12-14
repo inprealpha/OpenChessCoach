@@ -1,0 +1,230 @@
+{
+ "all": {
+  "count": 67,
+  "boards": 65,
+  "blind": {
+   "forward": {
+    "replacement unsafe": 29,
+    "accepted": 25,
+    "defense only": 6,
+    "changed action or uncompetitive": 2,
+    "no separation": 5,
+    "defense_ok": 31
+   },
+   "reverse": {
+    "defense only": 7,
+    "accepted": 16,
+    "replacement unsafe": 37,
+    "changed action or uncompetitive": 2,
+    "no separation": 5,
+    "defense_ok": 23
+   },
+   "both": 0,
+   "both_defense_ok": 0
+  },
+  "material": {
+   "forward": {
+    "accepted": 46,
+    "replacement unsafe": 3,
+    "abstain": 8,
+    "unsound": 10,
+    "defense_ok": 46
+   },
+   "reverse": {
+    "abstain": 20,
+    "unsound": 18,
+    "replacement unsafe": 5,
+    "accepted": 24,
+    "defense_ok": 24
+   },
+   "both": 17,
+   "both_defense_ok": 17
+  },
+  "restricted": {
+   "forward": {
+    "accepted": 55,
+    "replacement unsafe": 2,
+    "abstain": 8,
+    "unsound": 2,
+    "defense_ok": 55
+   },
+   "reverse": {
+    "abstain": 20,
+    "accepted": 29,
+    "unsound": 14,
+    "replacement unsafe": 3,
+    "no separation": 1,
+    "defense_ok": 29
+   },
+   "both": 24,
+   "both_defense_ok": 24
+  },
+  "chosen": {
+   "forward": {
+    "accepted": 55,
+    "defense only": 12,
+    "defense_ok": 67
+   },
+   "reverse": {
+    "defense only": 19,
+    "accepted": 27,
+    "unsound": 19,
+    "no separation": 2,
+    "defense_ok": 46
+   },
+   "both": 23,
+   "both_defense_ok": 46
+  }
+ },
+ "direct_both": {
+  "count": 34,
+  "boards": 33,
+  "blind": {
+   "forward": {
+    "replacement unsafe": 19,
+    "accepted": 8,
+    "changed action or uncompetitive": 1,
+    "defense only": 3,
+    "no separation": 3,
+    "defense_ok": 11
+   },
+   "reverse": {
+    "accepted": 16,
+    "replacement unsafe": 13,
+    "changed action or uncompetitive": 1,
+    "no separation": 4,
+    "defense_ok": 16
+   },
+   "both": 0,
+   "both_defense_ok": 0
+  },
+  "material": {
+   "forward": {
+    "accepted": 25,
+    "replacement unsafe": 2,
+    "unsound": 3,
+    "abstain": 4,
+    "defense_ok": 25
+   },
+   "reverse": {
+    "unsound": 9,
+    "replacement unsafe": 3,
+    "accepted": 20,
+    "abstain": 2,
+    "defense_ok": 20
+   },
+   "both": 15,
+   "both_defense_ok": 15
+  },
+  "restricted": {
+   "forward": {
+    "accepted": 28,
+    "replacement unsafe": 1,
+    "unsound": 1,
+    "abstain": 4,
+    "defense_ok": 28
+   },
+   "reverse": {
+    "accepted": 25,
+    "unsound": 5,
+    "abstain": 2,
+    "no separation": 1,
+    "replacement unsafe": 1,
+    "defense_ok": 25
+   },
+   "both": 21,
+   "both_defense_ok": 21
+  },
+  "chosen": {
+   "forward": {
+    "accepted": 28,
+    "defense only": 6,
+    "defense_ok": 34
+   },
+   "reverse": {
+    "accepted": 25,
+    "unsound": 6,
+    "defense only": 2,
+    "no separation": 1,
+    "defense_ok": 27
+   },
+   "both": 21,
+   "both_defense_ok": 27
+  }
+ },
+ "direct_one": {
+  "count": 33,
+  "boards": 32,
+  "blind": {
+   "forward": {
+    "replacement unsafe": 10,
+    "defense only": 3,
+    "accepted": 17,
+    "no separation": 2,
+    "changed action or uncompetitive": 1,
+    "defense_ok": 20
+   },
+   "reverse": {
+    "defense only": 7,
+    "replacement unsafe": 24,
+    "no separation": 1,
+    "changed action or uncompetitive": 1,
+    "defense_ok": 7
+   },
+   "both": 0,
+   "both_defense_ok": 0
+  },
+  "material": {
+   "forward": {
+    "accepted": 21,
+    "abstain": 4,
+    "unsound": 7,
+    "replacement unsafe": 1,
+    "defense_ok": 21
+   },
+   "reverse": {
+    "abstain": 18,
+    "accepted": 4,
+    "unsound": 9,
+    "replacement unsafe": 2,
+    "defense_ok": 4
+   },
+   "both": 2,
+   "both_defense_ok": 2
+  },
+  "restricted": {
+   "forward": {
+    "accepted": 27,
+    "abstain": 4,
+    "unsound": 1,
+    "replacement unsafe": 1,
+    "defense_ok": 27
+   },
+   "reverse": {
+    "abstain": 18,
+    "accepted": 4,
+    "unsound": 9,
+    "replacement unsafe": 2,
+    "defense_ok": 4
+   },
+   "both": 3,
+   "both_defense_ok": 3
+  },
+  "chosen": {
+   "forward": {
+    "accepted": 27,
+    "defense only": 6,
+    "defense_ok": 33
+   },
+   "reverse": {
+    "defense only": 17,
+    "no separation": 1,
+    "unsound": 13,
+    "accepted": 2,
+    "defense_ok": 19
+   },
+   "both": 2,
+   "both_defense_ok": 19
+  }
+ }
+}

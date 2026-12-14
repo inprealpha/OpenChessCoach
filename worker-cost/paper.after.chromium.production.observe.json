@@ -1,0 +1,98 @@
+{
+  "appName": "paper",
+  "phase": "after",
+  "browserName": "chromium",
+  "config": "production",
+  "tap": "observe",
+  "entry": "assets/index-Cfs0fMwB.js",
+  "hash": "3c61a88168a0ca00",
+  "verifyHealth": {
+    "healthy": true,
+    "checks": [
+      [
+        "backend",
+        true
+      ],
+      [
+        "version",
+        true
+      ],
+      [
+        "mode",
+        true
+      ],
+      [
+        "web-app",
+        true
+      ],
+      [
+        "pairing-guard",
+        true
+      ],
+      [
+        "pairing",
+        true
+      ],
+      [
+        "tempting-moves",
+        true
+      ]
+    ],
+    "verify": true,
+    "pidMatches": true
+  },
+  "engine": {
+    "depth": 14,
+    "multiPv": 5,
+    "singleThread": false
+  },
+  "version": "141.0.7390.0",
+  "isolation": {
+    "opener": "same-origin",
+    "embedder": "require-corp",
+    "isolated": true,
+    "cores": 3
+  },
+  "boardMove": {
+    "e4": true
+  },
+  "afterMove": {
+    "ms": 11297,
+    "gradeVisible": true,
+    "labels": [
+      "Best"
+    ],
+    "connection": true
+  },
+  "lines": {
+    "depth": [
+      14
+    ],
+    "count": 1,
+    "expanded": 5
+  },
+  "workers": [
+    "stockfish-18-lite.js",
+    "stockfish-18-lite.js",
+    "stockfish-18-lite.js"
+  ],
+  "workerEvents": [
+    {
+      "build": "threaded",
+      "started": 2883,
+      "ready": 2,
+      "commands": [
+        "setoption name Threads value 2",
+        "go depth 4",
+        "setoption name MultiPV value 5",
+        "go depth 14",
+        "setoption name MultiPV value 5",
+        "go depth 14"
+      ],
+      "bestmove": 3,
+      "errors": [],
+      "maxDepth": 14
+    }
+  ],
+  "result": "graded"
+}

@@ -1,0 +1,49 @@
+screen,stem_san,reply_a,reply_b,move_a_uci,move_b_uci,move_a_counter_san,move_b_counter_san,pass_160k,pass_850k,pass_both,gap_A_after_a,gap_A_after_b,gap_B_after_b,gap_B_after_a
+pair-1-20,e4,c5,Nf6,g1f3,e4e5,Nxe4,Nc6,False,True,False,-3,145,14,72
+pair-1-21,e4,d6,Nf6,g1f3,e4e5,Nxe4,dxe5,True,True,True,-1,145,14,142
+pair-1-22,e4,h5,Nf6,g1f3,e4e5,Nxe4,d6,False,True,False,22,145,14,131
+pair-3-20,e4,c5,Nf6,d2d4,e4e5,Nxe4,Nc6,False,True,False,12,139,14,72
+pair-3-21,e4,d6,Nf6,d2d4,e4e5,Nxe4,dxe5,True,True,True,-12,139,14,142
+pair-4-64,e4 e5 Nf3,Nc6,Nf6,f1c4,f3e5,Nxe4,Nxe5,True,True,True,20,101,5,312
+pair-4-65,e4 e5 Nf3,d6,Nf6,f1c4,f3e5,Nxe4,dxe5,True,True,True,36,101,5,488
+pair-5-64,e4 e5 Nf3,Nc6,d5,f1c4,f3e5,dxc4,Nxe5,True,True,True,20,587,13,312
+pair-5-65,e4 e5 Nf3,d6,d5,f1c4,f3e5,dxc4,dxe5,True,True,True,36,587,13,488
+pair-10-21,e4,d6,Nf6,f1c4,e4e5,Nxe4,dxe5,True,False,False,51,172,14,142
+pair-11-35,e4 e5,c4,f4,g8f6,d7d5,fxe5,cxd5,False,False,False,14,88,52,122
+pair-11-36,e4 e5,Nc3,f4,g8f6,d7d5,fxe5,Nxd5,False,False,False,3,88,52,110
+pair-14-64,e4 e5 Nf3,Nc6,d5,f1b5,f3e5,c6,Nxe5,True,True,True,11,121,13,312
+pair-14-65,e4 e5 Nf3,d6,d5,f1b5,f3e5,c6,dxe5,False,False,False,49,121,13,488
+pair-18-21,e4,d6,Nf6,f2f4,e4e5,Nxe4,dxe5,True,True,True,35,205,14,142
+pair-26-61,e4 e5 Nf3 Nc6,Nc3,d4,f8c5,c6d4,dxc5,Nxe5,False,False,False,56,503,56,162
+pair-26-62,e4 e5 Nf3 Nc6,b3,d4,f8c5,c6d4,dxc5,Nxd4,False,False,False,-2,503,56,91
+pair-26-63,e4 e5 Nf3 Nc6,g3,d4,f8c5,c6d4,dxc5,Nxd4,False,False,False,29,503,56,69
+pair-26-79,e4 e5 Nf3 Nc6,Bc4,d4,f8c5,c6d4,dxc5,Nxd4,False,False,False,4,503,56,125
+pair-30-53,d4,c5,d5,e2e4,c1f4,dxe4,cxd4,True,False,False,64,70,12,157
+pair-30-85,d4,c5,d5,e2e4,c1g5,dxe4,cxd4,True,False,False,64,70,36,143
+pair-30-86,d4,e6,d5,e2e4,c1g5,dxe4,Qxg5,True,True,True,-5,70,36,500
+pair-30-142,d4,c5,d5,e2e4,g2g3,dxe4,cxd4,True,False,False,64,70,25,131
+pair-30-150,d4,c5,d5,e2e4,h2h3,dxe4,cxd4,True,False,False,64,70,19,116
+pair-31-53,d4,c5,Nf6,e2e4,c1f4,Nxe4,cxd4,True,False,False,64,94,12,157
+pair-31-85,d4,c5,Nf6,e2e4,c1g5,Nxe4,cxd4,True,False,False,64,94,14,143
+pair-31-86,d4,e6,Nf6,e2e4,c1g5,Nxe4,Qxg5,True,True,True,-5,94,14,500
+pair-31-142,d4,c5,Nf6,e2e4,g2g3,Nxe4,cxd4,True,False,False,64,94,23,131
+pair-31-150,d4,c5,Nf6,e2e4,h2h3,Nxe4,cxd4,True,False,False,64,94,17,116
+pair-32-64,e4 e5 Nf3,Nc6,d5,b1c3,f3e5,d4,Nxe5,True,True,True,22,137,13,312
+pair-32-65,e4 e5 Nf3,d6,d5,b1c3,f3e5,d4,dxe5,True,True,True,37,137,13,488
+pair-43-67,e4 e5 Nf3 Nc6 Bb5,a6,Nge7,b5c6,e1g1,dxc6,axb5,False,True,False,38,92,3,503
+pair-43-155,e4 e5 Nf3 Nc6 Bb5,a6,Nge7,b5c6,c2c3,dxc6,axb5,False,True,False,38,92,31,549
+pair-44-67,e4 e5 Nf3 Nc6 Bb5,a6,Qf6,b5c6,e1g1,dxc6,axb5,True,True,True,38,100,8,503
+pair-44-155,e4 e5 Nf3 Nc6 Bb5,a6,Qf6,b5c6,c2c3,dxc6,axb5,True,True,True,38,100,9,549
+pair-49-232,e4 e6 d4,d5,d6,e4e5,g1f3,dxe5,dxe4,True,True,True,12,131,-9,127
+pair-53-55,d4,e6,c5,c1f4,d4d5,cxd4,exd5,True,True,True,12,157,13,111
+pair-65-89,e4 e5 Nf3,d5,d6,f3e5,c2c3,dxe5,dxe4,False,False,False,13,488,49,171
+pair-65-174,e4 e5 Nf3,Nf6,d6,f3e5,c2c4,dxe5,Nxe4,False,False,False,5,488,67,108
+pair-78-80,e4 e5 Nf3 Nc6 Bc4,Bc5,Nf6,c2c3,f3g5,Nxe4,Qxg5,True,True,True,-4,119,11,430
+pair-78-83,e4 e5 Nf3 Nc6 Bc4,d6,Nf6,c2c3,f3g5,Nxe4,Qxg5,True,True,True,-1,119,11,467
+pair-98-114,e4 e5 Nf3 Nf6,Nc3,d4,b8c6,f6e4,dxe5,Nxe4,True,True,True,2,88,9,270
+pair-103-334,e4 e5 Nf3 Nc6 Bc4 Nf6,Ng5,Nc3,d7d5,f6e4,exd5,Bxf7+,True,True,True,16,152,10,204
+pair-116-231,e4 Nc6,f4,Bc4,d7d5,g8f6,Bxd5,e5,True,True,True,33,192,30,107
+pair-141-256,d4 d5 c4 dxc4,e4,Nc3,b7b5,c7c6,Nxb5,Bxc4,True,True,True,27,103,11,80
+pair-175-249,d4 d5 c4 dxc4 Nc3,Nf6,Nc6,e2e4,d4d5,Qxd4,e6,True,False,False,46,149,5,131
+pair-243-318,e4 e5 Nf3 d6 Bc4 Bg4,O-O,h3,c7c6,g4f3,hxg4,Qxf3,True,True,True,0,443,17,88
+pair-244-293,e4 e5 Nf3 Nc6 Nc3,Bc5,Nf6,f3e5,d2d4,Nxe5,exd4,True,True,True,13,201,2,127

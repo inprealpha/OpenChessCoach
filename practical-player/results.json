@@ -1,0 +1,655 @@
+{
+  "early": {
+    "players": 212,
+    "games": 2042,
+    "n": 9517,
+    "moved": 5776,
+    "severe": 1712,
+    "required": 4584,
+    "wrong": 523,
+    "must_move": 2982,
+    "must_stay": 1602,
+    "mistakenly_moved": 269,
+    "mistakenly_stayed": 254,
+    "severe_wrong": 503,
+    "loss_even_with_right_group": 587,
+    "profile_coverage_both": 212
+  },
+  "later": {
+    "players": 212,
+    "games": 1966,
+    "n": 9102,
+    "moved": 5723,
+    "severe": 1676,
+    "required": 4397,
+    "wrong": 493,
+    "must_move": 2946,
+    "must_stay": 1451,
+    "mistakenly_moved": 265,
+    "mistakenly_stayed": 228,
+    "severe_wrong": 473,
+    "loss_even_with_right_group": 597,
+    "profile_coverage_both": 211
+  },
+  "later_clean": {
+    "players": 212,
+    "games": 1632,
+    "n": 4334,
+    "moved": 2673,
+    "severe": 706,
+    "required": 2168,
+    "wrong": 196,
+    "must_move": 1486,
+    "must_stay": 682,
+    "mistakenly_moved": 94,
+    "mistakenly_stayed": 102,
+    "severe_wrong": 192,
+    "loss_even_with_right_group": 261,
+    "profile_coverage_both": 198
+  },
+  "later_new_opening": {
+    "players": 210,
+    "games": 1315,
+    "n": 6151,
+    "moved": 3892,
+    "severe": 1113,
+    "required": 2964,
+    "wrong": 336,
+    "must_move": 1982,
+    "must_stay": 982,
+    "mistakenly_moved": 188,
+    "mistakenly_stayed": 148,
+    "severe_wrong": 322,
+    "loss_even_with_right_group": 379,
+    "profile_coverage_both": 197
+  },
+  "later_same_piece": {
+    "players": 212,
+    "games": 1533,
+    "n": 3577,
+    "moved": 2537,
+    "severe": 624,
+    "required": 1841,
+    "wrong": 184,
+    "must_move": 1399,
+    "must_stay": 442,
+    "mistakenly_moved": 105,
+    "mistakenly_stayed": 79,
+    "severe_wrong": 175,
+    "loss_even_with_right_group": 248,
+    "profile_coverage_both": 181
+  },
+  "response_depth_median": [
+    11.0,
+    10.0
+  ],
+  "sham_gap_median": 6.95025453,
+  "tests": {
+    "moved": {
+      "players": 212,
+      "n": 9102,
+      "positive": 5723,
+      "context": 0.39881483,
+      "history": 0.40006153,
+      "gain": -0.0012467,
+      "context_brier": 0.1288997,
+      "history_brier": 0.1293183,
+      "brier_gain": -0.00041859,
+      "sham_gain": -0.00209254,
+      "own_vs_sham": 0.00084584,
+      "improving": 98,
+      "directional_derivative": 0.00107657,
+      "interval": [
+        -0.00296185,
+        0.00044008
+      ],
+      "own_vs_sham_interval": [
+        -0.00094505,
+        0.00265394
+      ],
+      "directional_derivative_interval": [
+        -0.00059381,
+        0.00277342
+      ]
+    },
+    "severe": {
+      "players": 212,
+      "n": 9102,
+      "positive": 1676,
+      "context": 0.43418744,
+      "history": 0.43529889,
+      "gain": -0.00111145,
+      "context_brier": 0.13652177,
+      "history_brier": 0.13707318,
+      "brier_gain": -0.00055141,
+      "sham_gain": -0.00220914,
+      "own_vs_sham": 0.0010977,
+      "improving": 106,
+      "directional_derivative": 0.00143385,
+      "interval": [
+        -0.00282715,
+        0.00055649
+      ],
+      "own_vs_sham_interval": [
+        -0.00056831,
+        0.00277129
+      ],
+      "directional_derivative_interval": [
+        -0.00033054,
+        0.00320998
+      ]
+    },
+    "wrong": {
+      "players": 212,
+      "n": 4397,
+      "positive": 493,
+      "context": 0.26465107,
+      "history": 0.26442246,
+      "gain": 0.00022861,
+      "context_brier": 0.07943074,
+      "history_brier": 0.07934603,
+      "brier_gain": 8.471e-05,
+      "sham_gain": -0.00141117,
+      "own_vs_sham": 0.00163978,
+      "improving": 114,
+      "directional_derivative": 0.00113705,
+      "interval": [
+        -0.00109043,
+        0.00155626
+      ],
+      "own_vs_sham_interval": [
+        0.00016965,
+        0.00313071
+      ],
+      "directional_derivative_interval": [
+        -0.00021521,
+        0.0025045
+      ]
+    },
+    "directional": {
+      "players": 212,
+      "n": 4397,
+      "positive": 493,
+      "context": 0.26465107,
+      "history": 0.26612585,
+      "gain": -0.00147478,
+      "context_brier": 0.07943074,
+      "history_brier": 0.07984947,
+      "brier_gain": -0.00041873,
+      "sham_gain": -0.00136571,
+      "own_vs_sham": -0.00010907,
+      "improving": 100,
+      "directional_derivative": -9.04e-05,
+      "interval": [
+        -0.00341191,
+        0.00034834
+      ],
+      "own_vs_sham_interval": [
+        -0.00181365,
+        0.00155314
+      ],
+      "directional_derivative_interval": [
+        -0.00202583,
+        0.00176028
+      ],
+      "one_pick": {
+        "players": 212,
+        "changed": 17,
+        "context_hits": 95,
+        "personal_hits": 97,
+        "gain": 0.00943396,
+        "interval": [
+          -0.02358491,
+          0.04245283
+        ]
+      }
+    },
+    "clean": {
+      "moved": {
+        "players": 212,
+        "n": 4334,
+        "positive": 2673,
+        "context": 0.38008009,
+        "history": 0.38042988,
+        "gain": -0.00034979,
+        "context_brier": 0.12205786,
+        "history_brier": 0.12218826,
+        "brier_gain": -0.0001304,
+        "sham_gain": -0.00218422,
+        "own_vs_sham": 0.00183443,
+        "improving": 107,
+        "directional_derivative": 0.00188153
+      },
+      "severe": {
+        "players": 212,
+        "n": 4334,
+        "positive": 706,
+        "context": 0.41725245,
+        "history": 0.41783065,
+        "gain": -0.00057821,
+        "context_brier": 0.12985994,
+        "history_brier": 0.13006819,
+        "brier_gain": -0.00020825,
+        "sham_gain": -0.00186755,
+        "own_vs_sham": 0.00128934,
+        "improving": 109,
+        "directional_derivative": 0.00189578
+      },
+      "wrong": {
+        "players": 212,
+        "n": 2168,
+        "positive": 196,
+        "context": 0.23643434,
+        "history": 0.23691117,
+        "gain": -0.00047683,
+        "context_brier": 0.06851862,
+        "history_brier": 0.06872226,
+        "brier_gain": -0.00020363,
+        "sham_gain": -0.00067779,
+        "own_vs_sham": 0.00020095,
+        "improving": 100,
+        "directional_derivative": 0.0003158
+      },
+      "directional": {
+        "players": 212,
+        "n": 2168,
+        "positive": 196,
+        "context": 0.23643434,
+        "history": 0.23680187,
+        "gain": -0.00036753,
+        "context_brier": 0.06851862,
+        "history_brier": 0.06849886,
+        "brier_gain": 1.976e-05,
+        "sham_gain": -0.00175877,
+        "own_vs_sham": 0.00139123,
+        "improving": 114,
+        "directional_derivative": 0.000783,
+        "one_pick": {
+          "players": 212,
+          "changed": 14,
+          "context_hits": 69,
+          "personal_hits": 74,
+          "gain": 0.02358491,
+          "interval": null
+        }
+      }
+    },
+    "new_opening": {
+      "moved": {
+        "players": 210,
+        "n": 6151,
+        "positive": 3892,
+        "context": 0.40003865,
+        "history": 0.40105832,
+        "gain": -0.00101967,
+        "context_brier": 0.12952761,
+        "history_brier": 0.12990082,
+        "brier_gain": -0.00037321,
+        "sham_gain": -0.00225797,
+        "own_vs_sham": 0.00123829,
+        "improving": 101,
+        "directional_derivative": 0.00131691
+      },
+      "severe": {
+        "players": 210,
+        "n": 6151,
+        "positive": 1113,
+        "context": 0.4276203,
+        "history": 0.42866538,
+        "gain": -0.00104507,
+        "context_brier": 0.133555,
+        "history_brier": 0.13412526,
+        "brier_gain": -0.00057025,
+        "sham_gain": -0.00264617,
+        "own_vs_sham": 0.0016011,
+        "improving": 111,
+        "directional_derivative": 0.00149354
+      },
+      "wrong": {
+        "players": 210,
+        "n": 2964,
+        "positive": 336,
+        "context": 0.25329046,
+        "history": 0.25378901,
+        "gain": -0.00049855,
+        "context_brier": 0.07525855,
+        "history_brier": 0.0753553,
+        "brier_gain": -9.674e-05,
+        "sham_gain": -0.00160715,
+        "own_vs_sham": 0.00110859,
+        "improving": 102,
+        "directional_derivative": 0.00039776
+      },
+      "directional": {
+        "players": 210,
+        "n": 2964,
+        "positive": 336,
+        "context": 0.25329046,
+        "history": 0.25474314,
+        "gain": -0.00145268,
+        "context_brier": 0.07525855,
+        "history_brier": 0.07570854,
+        "brier_gain": -0.00044999,
+        "sham_gain": -0.00138276,
+        "own_vs_sham": -6.992e-05,
+        "improving": 101,
+        "directional_derivative": -5.815e-05,
+        "one_pick": {
+          "players": 210,
+          "changed": 9,
+          "context_hits": 84,
+          "personal_hits": 86,
+          "gain": 0.00952381,
+          "interval": null
+        }
+      }
+    },
+    "smaller_update": {
+      "moved": {
+        "players": 212,
+        "n": 9102,
+        "positive": 5723,
+        "context": 0.39881483,
+        "history": 0.3987058,
+        "gain": 0.00010903,
+        "context_brier": 0.1288997,
+        "history_brier": 0.1288617,
+        "brier_gain": 3.8e-05,
+        "sham_gain": -9.616e-05,
+        "own_vs_sham": 0.00020519,
+        "improving": 112,
+        "directional_derivative": 0.000288
+      },
+      "severe": {
+        "players": 212,
+        "n": 9102,
+        "positive": 1676,
+        "context": 0.43418744,
+        "history": 0.43396589,
+        "gain": 0.00022155,
+        "context_brier": 0.13652177,
+        "history_brier": 0.1365092,
+        "brier_gain": 1.257e-05,
+        "sham_gain": -8.993e-05,
+        "own_vs_sham": 0.00031148,
+        "improving": 118,
+        "directional_derivative": 0.00042774
+      },
+      "wrong": {
+        "players": 212,
+        "n": 4397,
+        "positive": 493,
+        "context": 0.26465107,
+        "history": 0.26444597,
+        "gain": 0.0002051,
+        "context_brier": 0.07943074,
+        "history_brier": 0.07936305,
+        "brier_gain": 6.769e-05,
+        "sham_gain": -0.00014709,
+        "own_vs_sham": 0.00035219,
+        "improving": 115,
+        "directional_derivative": 0.00024763
+      },
+      "directional": {
+        "players": 212,
+        "n": 4397,
+        "positive": 493,
+        "context": 0.26465107,
+        "history": 0.26480717,
+        "gain": -0.0001561,
+        "context_brier": 0.07943074,
+        "history_brier": 0.07947165,
+        "brier_gain": -4.091e-05,
+        "sham_gain": -8.497e-05,
+        "own_vs_sham": -7.113e-05,
+        "improving": 103,
+        "directional_derivative": -4.901e-05,
+        "one_pick": {
+          "players": 212,
+          "changed": 2,
+          "context_hits": 95,
+          "personal_hits": 96,
+          "gain": 0.00471698,
+          "interval": null
+        }
+      }
+    }
+  },
+  "sensitivity": {
+    "no_maia": {
+      "moved": {
+        "n": 9102,
+        "positive": 5723,
+        "context": 0.46521716,
+        "gain": -0.00230884,
+        "brier_gain": -0.00093183,
+        "own_vs_sham": 0.00044446
+      },
+      "severe": {
+        "n": 9102,
+        "positive": 1676,
+        "context": 0.4519205,
+        "gain": -0.00135895,
+        "brier_gain": -0.00048992,
+        "own_vs_sham": 0.00132333
+      },
+      "wrong": {
+        "n": 4397,
+        "positive": 493,
+        "context": 0.32155191,
+        "gain": 0.00079298,
+        "brier_gain": 0.00010841,
+        "own_vs_sham": 0.00250419
+      },
+      "directional": {
+        "n": 4397,
+        "positive": 493,
+        "context": 0.32155191,
+        "gain": -0.00157188,
+        "brier_gain": -0.00037498,
+        "own_vs_sham": 0.00019017
+      }
+    },
+    "trees": {
+      "moved": {
+        "n": 9102,
+        "positive": 5723,
+        "context": 0.39812555,
+        "gain": -0.00110537,
+        "brier_gain": -0.00039018,
+        "own_vs_sham": 0.00095493
+      },
+      "severe": {
+        "n": 9102,
+        "positive": 1676,
+        "context": 0.42760281,
+        "gain": -0.00109485,
+        "brier_gain": -0.00050834,
+        "own_vs_sham": 0.00122474
+      },
+      "wrong": {
+        "n": 4397,
+        "positive": 493,
+        "context": 0.26948828,
+        "gain": 0.0004045,
+        "brier_gain": 9.971e-05,
+        "own_vs_sham": 0.00166853
+      },
+      "directional": {
+        "n": 4397,
+        "positive": 493,
+        "context": 0.26948828,
+        "gain": -0.00100336,
+        "brier_gain": -0.0003553,
+        "own_vs_sham": 0.00042492
+      }
+    },
+    "threshold_200": {
+      "moved": {
+        "n": 9102,
+        "positive": 5723,
+        "context": 0.39881483,
+        "gain": -0.0012467,
+        "brier_gain": -0.00041859,
+        "own_vs_sham": 0.00084584
+      },
+      "severe": {
+        "n": 9102,
+        "positive": 951,
+        "context": 0.30139604,
+        "gain": -0.00022155,
+        "brier_gain": -0.00030366,
+        "own_vs_sham": 0.00101396
+      },
+      "wrong": {
+        "n": 3154,
+        "positive": 246,
+        "context": 0.21000886,
+        "gain": -0.00055817,
+        "brier_gain": -0.00018769,
+        "own_vs_sham": -0.00014092
+      },
+      "directional": {
+        "n": 3154,
+        "positive": 246,
+        "context": 0.21000886,
+        "gain": -0.00057746,
+        "brier_gain": -0.00020013,
+        "own_vs_sham": 0.00046564
+      }
+    },
+    "learned": {
+      "moved": {
+        "weights": [
+          0.49963046,
+          0.14304171,
+          0.23248866,
+          0.33527983,
+          0.3518644
+        ],
+        "gain": -3.229e-05
+      },
+      "severe": {
+        "weights": [
+          0.78691731,
+          0.38738184,
+          0.17618532,
+          0.33300769,
+          0.43953618
+        ],
+        "gain": -0.00028216
+      },
+      "wrong": {
+        "weights": [
+          1.0,
+          1.0,
+          0.23571052,
+          1.0,
+          1.0
+        ],
+        "gain": 1.151e-05
+      },
+      "directional": {
+        "weights": [
+          0.24097928,
+          0.4036466,
+          0.0835577,
+          0.46300065,
+          0.14103132
+        ],
+        "gain": -0.00019745
+      }
+    },
+    "later_losses_already_extreme": 590,
+    "later_move_score_beats_route_search": 18,
+    "median_early_cues": 44.0,
+    "median_early_decisive": 21.0,
+    "late_opposite_directions": 211,
+    "value_of_maia": {
+      "moved": {
+        "gain": 0.06640234,
+        "interval": [
+          0.05758865,
+          0.07475227
+        ]
+      },
+      "severe": {
+        "gain": 0.01773306,
+        "interval": [
+          0.01325966,
+          0.02207917
+        ]
+      },
+      "wrong": {
+        "gain": 0.05690084,
+        "interval": [
+          0.04670614,
+          0.0674848
+        ]
+      }
+    },
+    "deeper_labels": {
+      "baseline": {
+        "players": 206,
+        "n": 867,
+        "positive": 159,
+        "context": 0.41206993,
+        "gain": -0.00026824
+      },
+      "deeper": {
+        "players": 206,
+        "n": 867,
+        "positive": 158,
+        "context": 0.4537377,
+        "gain": -0.00089402
+      }
+    }
+  },
+  "deep": {
+    "n": 1800,
+    "later_gap_and_loss": 94,
+    "later_loss_within_better": 50,
+    "direction_agreement": 1619,
+    "severe_agreement": 1682,
+    "severe": 306,
+    "severe_confirmed": 250,
+    "severe_deep": 312,
+    "required": 878,
+    "required_confirmed": 782,
+    "required_deep": 867,
+    "reversed": 0,
+    "clean": 831,
+    "clean_confirmed": 747,
+    "depths": [
+      14.0,
+      14.0
+    ]
+  },
+  "reversal": {
+    "opposite": {
+      "players": 211,
+      "earlier_miss": 126,
+      "pairs": 9477
+    },
+    "same_target": {
+      "players": 207,
+      "earlier_miss": 89,
+      "pairs": 2315
+    },
+    "same_attacker": {
+      "players": 143,
+      "earlier_miss": 36,
+      "pairs": 409
+    },
+    "tempting": {
+      "players": 25,
+      "earlier_miss": 8,
+      "pairs": 36
+    },
+    "confirmed": {
+      "players": 14,
+      "earlier_miss": 4,
+      "pairs": 15
+    }
+  }
+}

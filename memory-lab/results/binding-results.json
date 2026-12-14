@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "results": {
+    "unbound_wrong_file_exposed_days": 1,
+    "misrouted_file_rejected": true,
+    "cross_profile_answer_rejected": true,
+    "incorrect_key_rejected": true,
+    "old_snapshot_rejected": true,
+    "raw_backup_rows_after_withdrawal": 1,
+    "current_file_reopened_after_withdrawal": true,
+    "unresolved_commit_rejected": true,
+    "retired_installation_read_rejected": true,
+    "retired_installation_write_rejected": true,
+    "same_revision_replacement_rejects_old_answer": true,
+    "replacement_rejects_old_file": true
+  }
+}

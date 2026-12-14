@@ -1,0 +1,58 @@
+{
+  "uniform_tactics": {
+    "expected_uniform_first": 0.08484,
+    "expected_uniform_hit3": 0.22773,
+    "frozen_recent_tags": [
+      [],
+      [
+        "advancedPawn",
+        "sacrifice"
+      ],
+      [
+        "fork"
+      ]
+    ]
+  },
+  "journal_without_decoys": {
+    "fts": {
+      "direct": {
+        "n": 32,
+        "top1": 32,
+        "top3": 32,
+        "offered": 32
+      },
+      "indirect": {
+        "n": 32,
+        "top1": 3,
+        "top3": 8,
+        "offered": 27
+      },
+      "unsupported": {
+        "n": 16,
+        "top1": 0,
+        "top3": 0,
+        "offered": 15
+      }
+    },
+    "dense": {
+      "direct": {
+        "n": 32,
+        "top1": 32,
+        "top3": 32,
+        "offered": 32
+      },
+      "indirect": {
+        "n": 32,
+        "top1": 18,
+        "top3": 27,
+        "offered": 32
+      },
+      "unsupported": {
+        "n": 16,
+        "top1": 0,
+        "top3": 0,
+        "offered": 16
+      }
+    }
+  }
+}

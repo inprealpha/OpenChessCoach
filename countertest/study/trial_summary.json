@@ -1,0 +1,137 @@
+{
+ "ordinary/23/7/69": {
+  "root": {
+   "best": 85,
+   "eligible": {
+    "Rc8": 97,
+    "Rc7": 12,
+    "Rd6": 0,
+    "Re6": -2
+   }
+  },
+  "forward_repair": {
+   "legal_count": 36,
+   "deep_count": 21,
+   "passes": {
+    "Bc2": -115,
+    "Ne1": -131,
+    "Rc1": -133,
+    "Rd4": -147,
+    "Bd7": -148,
+    "h4": -153,
+    "Rb1": -170
+   }
+  },
+  "forward_reply": {
+   "legal_count": 2,
+   "deep_count": 2,
+   "passes": {
+    "Rxd8": 644
+   }
+  },
+  "reverse_repair": {
+   "legal_count": 36,
+   "deep_count": 4,
+   "passes": {
+    "Rd8+": 6,
+    "Kd4": 1,
+    "Nd4": -70
+   }
+  },
+  "reverse_reply": {
+   "legal_count": 29,
+   "deep_count": 12,
+   "passes": {
+    "Nc3+": 519
+   }
+  }
+ },
+ "ordinary/29/3/31": {
+  "root": {
+   "best": -13,
+   "eligible": {
+    "Qxf6": -13,
+    "gxf6": -68
+   }
+  },
+  "forward_repair": {
+   "legal_count": 34,
+   "deep_count": 28,
+   "passes": {
+    "Nh4": 78,
+    "g3": 44,
+    "Rc1": 42,
+    "Qe2": 41,
+    "Kh1": 40,
+    "a4": 38,
+    "h4": 38,
+    "Qd2": 37,
+    "Qc2": 37,
+    "Re3": 35,
+    "Qd3": 35,
+    "c4": 34,
+    "Rg4": 32,
+    "Qf1": 32,
+    "h3": 31,
+    "Qe1": 30,
+    "Ne1": 26,
+    "a3": 25,
+    "b4": 24,
+    "Rb1": 24,
+    "Re2": 20,
+    "Qc1": 19,
+    "Qb1": 18,
+    "Re1": 15,
+    "Kf1": 13,
+    "Nd2": 8
+   }
+  },
+  "forward_reply": {
+   "legal_count": 28,
+   "deep_count": 3,
+   "passes": {
+    "fxe5": 440
+   }
+  },
+  "reverse_repair": {
+   "legal_count": 34,
+   "deep_count": 28,
+   "passes": {
+    "g3": 28,
+    "Qe2": 26,
+    "Rc1": 11,
+    "Qc1": 9,
+    "h4": 7,
+    "h3": 5,
+    "Qf1": 3,
+    "c4": 3,
+    "Re1": 2,
+    "Qc2": 1,
+    "Qd3": 0,
+    "a4": 0,
+    "Qe1": -2,
+    "Re3": -3,
+    "Ne1": -5,
+    "Qb1": -5,
+    "Qd2": -7,
+    "Ne5": -7,
+    "Rb1": -8,
+    "Kf1": -11,
+    "a3": -11,
+    "Re2": -12,
+    "b4": -13,
+    "Kh1": -14,
+    "Nd2": -24,
+    "Rg4": -30,
+    "g4": -51
+   }
+  },
+  "reverse_reply": {
+   "legal_count": 33,
+   "deep_count": 4,
+   "passes": {
+    "Nxh4": 498
+   }
+  }
+ }
+}

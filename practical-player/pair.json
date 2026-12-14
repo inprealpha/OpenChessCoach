@@ -1,0 +1,115 @@
+{
+  "legal_checks": "passed",
+  "engine": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "nodes": 450000,
+  "lines": {
+    "start": {
+      "*": {
+        "score": "+22",
+        "depth": 20,
+        "line": "1. Ne5 Qc5"
+      },
+      "Nd4": {
+        "score": "+7",
+        "depth": 21,
+        "line": "1. Nd4"
+      },
+      "Ne5": {
+        "score": "+17",
+        "depth": 20,
+        "line": "1. Ne5 Qc8"
+      }
+    },
+    "Nd4": {
+      "*": {
+        "score": "+15",
+        "depth": 21,
+        "line": "1...Qd7 2. Nf5"
+      },
+      "Qb6": {
+        "score": "#+2",
+        "depth": 245,
+        "line": "1...Qb6 2. Qe8+ Rxe8 3. Rxe8#"
+      },
+      "Qa4": {
+        "score": "+26",
+        "depth": 22,
+        "line": "1...Qa4 2. Nf5 Bg5 3. Qe5 Bf6 4. Nh6+ gxh6 5. Qxf6"
+      }
+    },
+    "Nd4 Qb6": {
+      "*": {
+        "score": "#+2",
+        "depth": 245,
+        "line": "2. Qe8+ Rxe8 3. Rxe8#"
+      },
+      "Qe8+": {
+        "score": "#+2",
+        "depth": 245,
+        "line": "2. Qe8+ Rxe8 3. Rxe8#"
+      },
+      "Nf5": {
+        "score": "+190",
+        "depth": 20,
+        "line": "2. Nf5 Qc5"
+      }
+    },
+    "Nd4 Qa4": {
+      "*": {
+        "score": "+25",
+        "depth": 21,
+        "line": "2. Nf5 Bg5"
+      },
+      "Qe8+": {
+        "score": "-749",
+        "depth": 19,
+        "line": "2. Qe8+ Rxe8 3. Rxe8+ Qxe8 4. Nf3 Qd8 5. g3 Qd1+"
+      },
+      "Nf5": {
+        "score": "+25",
+        "depth": 20,
+        "line": "2. Nf5"
+      }
+    }
+  },
+  "weights_sha256": "35ab6f20421d59e1df3b17c5a5016947af4c6761368ef84044a9a9c7619a9a00",
+  "maia_from_diagram": {
+    "start": {
+      "Nd4": 0.25588,
+      "Ne5": 0.255181
+    },
+    "Nd4": {
+      "Qb6": 0.10451,
+      "Qa4": 0.05816
+    },
+    "Nd4 Qb6": {
+      "Qe8+": 0.018137,
+      "Nf5": 0.590726
+    },
+    "Nd4 Qa4": {
+      "Qe8+": 0.004789,
+      "Nf5": 0.455344
+    }
+  },
+  "maia_from_construction": {
+    "start": {
+      "Nd4": 0.119203,
+      "Ne5": 0.280398
+    },
+    "Nd4": {
+      "Qb6": 0.095682,
+      "Qa4": 0.068292
+    },
+    "Nd4 Qb6": {
+      "Qe8+": 0.014243,
+      "Nf5": 0.603458
+    },
+    "Nd4 Qa4": {
+      "Qe8+": 0.00493,
+      "Nf5": 0.445693
+    }
+  }
+}

@@ -1,0 +1,2564 @@
+{
+  "main": {
+    "prior": {
+      "burden": [
+        0.05,
+        0.2,
+        0.23750000000000002
+      ],
+      "hit": [
+        0.25,
+        0.5,
+        0.625
+      ],
+      "order": [
+        2,
+        1,
+        0
+      ]
+    },
+    "mate": {
+      "n": 32,
+      "chance": 31,
+      "chances": 218,
+      "persons_allowed": 11,
+      "allowed": 12,
+      "punished": 10
+    },
+    "fixed": {
+      "recapture": {
+        "n": 32,
+        "legal": 32,
+        "opp": 32,
+        "repeat": 31,
+        "total": 301,
+        "both": 27,
+        "firstmiss": 5,
+        "miss": 10,
+        "twomiss": 2,
+        "reverse": 14,
+        "delay": 1.0
+      },
+      "check": {
+        "n": 32,
+        "legal": 32,
+        "opp": 31,
+        "repeat": 29,
+        "total": 283,
+        "both": 31,
+        "firstmiss": 10,
+        "miss": 24,
+        "twomiss": 10,
+        "reverse": 16,
+        "delay": 1
+      },
+      "piece": {
+        "n": 32,
+        "legal": 32,
+        "opp": 32,
+        "repeat": 31,
+        "total": 463,
+        "both": 31,
+        "firstmiss": 5,
+        "miss": 23,
+        "twomiss": 8,
+        "reverse": 19,
+        "delay": 1.0
+      }
+    },
+    "uniform_expected": {
+      "opp": 31.666666666666668,
+      "miss": 19,
+      "firstmiss": 6.666666666666667,
+      "both": 29.666666666666668,
+      "reverse": 16.333333333333332
+    },
+    "policies": {
+      "0": {
+        "history_miss": 0,
+        "history_repeat": 0,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "rate": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 631,
+            "both": 32,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 13,
+            "reverse": 26,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 16,
+            "total": 256,
+            "both": 16,
+            "firstmiss": 3,
+            "miss": 11,
+            "twomiss": 6,
+            "reverse": 12,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 124,
+            "both": 10,
+            "firstmiss": 0,
+            "miss": 3,
+            "twomiss": 3,
+            "reverse": 5,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        }
+      },
+      "1": {
+        "history_miss": 12,
+        "history_repeat": 0,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 26,
+            "check": 4,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 457,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 21,
+            "twomiss": 7,
+            "reverse": 18,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.1875,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 3,
+            "p": 0.625
+          }
+        },
+        "rate": {
+          "target": {
+            "piece": 22,
+            "check": 8,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 418,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 21,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.21875,
+              0.09375
+            ],
+            "win": 2,
+            "loss": 4,
+            "p": 0.6875
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 27,
+            "check": 3,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 457,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 22,
+            "twomiss": 7,
+            "reverse": 18,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 27,
+            "check": 3,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 457,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 22,
+            "twomiss": 7,
+            "reverse": 18,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 622,
+            "both": 32,
+            "firstmiss": 4,
+            "miss": 24,
+            "twomiss": 13,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 15,
+            "total": 233,
+            "both": 16,
+            "firstmiss": 5,
+            "miss": 11,
+            "twomiss": 6,
+            "reverse": 10,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 122,
+            "both": 10,
+            "firstmiss": 1,
+            "miss": 3,
+            "twomiss": 3,
+            "reverse": 6,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        },
+        "latest_seen": {
+          "n": 12,
+          "legal": 12,
+          "opp": 12,
+          "repeat": 12,
+          "total": 173,
+          "both": 12,
+          "firstmiss": 2,
+          "miss": 8,
+          "twomiss": 4,
+          "reverse": 6,
+          "delay": 1.0
+        },
+        "latest_repeated": {
+          "n": 0,
+          "legal": 0,
+          "opp": 0,
+          "repeat": 0,
+          "total": 0,
+          "both": 0,
+          "firstmiss": 0,
+          "miss": 0,
+          "twomiss": 0,
+          "reverse": 0,
+          "delay": null
+        },
+        "shrink_seen": {
+          "n": 12,
+          "legal": 12,
+          "opp": 12,
+          "repeat": 12,
+          "total": 173,
+          "both": 12,
+          "firstmiss": 2,
+          "miss": 9,
+          "twomiss": 4,
+          "reverse": 6,
+          "delay": 1.0
+        },
+        "shrink_repeated": {
+          "n": 0,
+          "legal": 0,
+          "opp": 0,
+          "repeat": 0,
+          "total": 0,
+          "both": 0,
+          "firstmiss": 0,
+          "miss": 0,
+          "twomiss": 0,
+          "reverse": 0,
+          "delay": null
+        }
+      },
+      "5": {
+        "history_miss": 29,
+        "history_repeat": 15,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 17,
+            "check": 11,
+            "recapture": 4
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 395,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 20,
+            "twomiss": 8,
+            "reverse": 18,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.09375,
+            "ci95": [
+              -0.25,
+              0.0625
+            ],
+            "win": 2,
+            "loss": 5,
+            "p": 0.453125
+          }
+        },
+        "rate": {
+          "target": {
+            "check": 17,
+            "piece": 11,
+            "recapture": 4
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 29,
+            "total": 347,
+            "both": 31,
+            "firstmiss": 7,
+            "miss": 23,
+            "twomiss": 9,
+            "reverse": 16,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              -0.1875,
+              0.15625
+            ],
+            "win": 4,
+            "loss": 4,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 19,
+            "check": 11,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 406,
+            "both": 31,
+            "firstmiss": 6,
+            "miss": 21,
+            "twomiss": 8,
+            "reverse": 18,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.21875,
+              0.09375
+            ],
+            "win": 2,
+            "loss": 4,
+            "p": 0.6875
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 19,
+            "check": 11,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 406,
+            "both": 31,
+            "firstmiss": 6,
+            "miss": 21,
+            "twomiss": 8,
+            "reverse": 18,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.21875,
+              0.09375
+            ],
+            "win": 2,
+            "loss": 4,
+            "p": 0.6875
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 556,
+            "both": 32,
+            "firstmiss": 6,
+            "miss": 24,
+            "twomiss": 12,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 15,
+            "total": 231,
+            "both": 16,
+            "firstmiss": 5,
+            "miss": 11,
+            "twomiss": 5,
+            "reverse": 13,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 122,
+            "both": 10,
+            "firstmiss": 2,
+            "miss": 4,
+            "twomiss": 3,
+            "reverse": 6,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        },
+        "latest_seen": {
+          "n": 29,
+          "legal": 29,
+          "opp": 29,
+          "repeat": 28,
+          "total": 363,
+          "both": 29,
+          "firstmiss": 5,
+          "miss": 19,
+          "twomiss": 8,
+          "reverse": 15,
+          "delay": 1
+        },
+        "latest_repeated": {
+          "n": 14,
+          "legal": 14,
+          "opp": 14,
+          "repeat": 13,
+          "total": 188,
+          "both": 14,
+          "firstmiss": 2,
+          "miss": 9,
+          "twomiss": 5,
+          "reverse": 8,
+          "delay": 1.0
+        },
+        "shrink_seen": {
+          "n": 29,
+          "legal": 29,
+          "opp": 29,
+          "repeat": 28,
+          "total": 374,
+          "both": 29,
+          "firstmiss": 6,
+          "miss": 20,
+          "twomiss": 8,
+          "reverse": 15,
+          "delay": 1
+        },
+        "shrink_repeated": {
+          "n": 15,
+          "legal": 15,
+          "opp": 15,
+          "repeat": 14,
+          "total": 210,
+          "both": 15,
+          "firstmiss": 2,
+          "miss": 10,
+          "twomiss": 5,
+          "reverse": 8,
+          "delay": 1
+        }
+      }
+    }
+  },
+  "low": {
+    "prior": {
+      "burden": [
+        0.05,
+        0.2375,
+        0.25
+      ],
+      "hit": [
+        0.25,
+        0.5,
+        0.6875
+      ],
+      "order": [
+        2,
+        1,
+        0
+      ]
+    },
+    "mate": {
+      "n": 32,
+      "chance": 31,
+      "chances": 218,
+      "persons_allowed": 11,
+      "allowed": 12,
+      "punished": 10
+    },
+    "fixed": {
+      "recapture": {
+        "n": 32,
+        "legal": 32,
+        "opp": 32,
+        "repeat": 31,
+        "total": 301,
+        "both": 27,
+        "firstmiss": 5,
+        "miss": 12,
+        "twomiss": 2,
+        "reverse": 17,
+        "delay": 1.0
+      },
+      "check": {
+        "n": 32,
+        "legal": 32,
+        "opp": 31,
+        "repeat": 29,
+        "total": 283,
+        "both": 31,
+        "firstmiss": 10,
+        "miss": 24,
+        "twomiss": 14,
+        "reverse": 20,
+        "delay": 1
+      },
+      "piece": {
+        "n": 32,
+        "legal": 32,
+        "opp": 32,
+        "repeat": 31,
+        "total": 463,
+        "both": 31,
+        "firstmiss": 5,
+        "miss": 25,
+        "twomiss": 9,
+        "reverse": 24,
+        "delay": 1.0
+      }
+    },
+    "uniform_expected": {
+      "opp": 31.666666666666668,
+      "miss": 20.333333333333332,
+      "firstmiss": 6.666666666666667,
+      "both": 29.666666666666668,
+      "reverse": 20.333333333333332
+    },
+    "policies": {
+      "0": {
+        "history_miss": 0,
+        "history_repeat": 0,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "rate": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 631,
+            "both": 32,
+            "firstmiss": 5,
+            "miss": 28,
+            "twomiss": 13,
+            "reverse": 29,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 16,
+            "total": 256,
+            "both": 16,
+            "firstmiss": 3,
+            "miss": 11,
+            "twomiss": 6,
+            "reverse": 13,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 124,
+            "both": 10,
+            "firstmiss": 0,
+            "miss": 3,
+            "twomiss": 3,
+            "reverse": 6,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        }
+      },
+      "1": {
+        "history_miss": 13,
+        "history_repeat": 0,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "check": 5,
+            "piece": 25,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 452,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 23,
+            "twomiss": 8,
+            "reverse": 22,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.1875,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 3,
+            "p": 0.625
+          }
+        },
+        "rate": {
+          "target": {
+            "check": 9,
+            "piece": 21,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 413,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 23,
+            "twomiss": 9,
+            "reverse": 22,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.21875,
+              0.09375
+            ],
+            "win": 2,
+            "loss": 4,
+            "p": 0.6875
+          }
+        },
+        "count": {
+          "target": {
+            "check": 4,
+            "piece": 26,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 452,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 24,
+            "twomiss": 8,
+            "reverse": 22,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "check": 4,
+            "piece": 26,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 452,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 24,
+            "twomiss": 8,
+            "reverse": 22,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 611,
+            "both": 32,
+            "firstmiss": 4,
+            "miss": 27,
+            "twomiss": 12,
+            "reverse": 27,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 15,
+            "total": 233,
+            "both": 16,
+            "firstmiss": 5,
+            "miss": 11,
+            "twomiss": 6,
+            "reverse": 10,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 122,
+            "both": 10,
+            "firstmiss": 1,
+            "miss": 3,
+            "twomiss": 3,
+            "reverse": 6,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        },
+        "latest_seen": {
+          "n": 13,
+          "legal": 13,
+          "opp": 13,
+          "repeat": 12,
+          "total": 178,
+          "both": 13,
+          "firstmiss": 2,
+          "miss": 9,
+          "twomiss": 4,
+          "reverse": 10,
+          "delay": 1
+        },
+        "latest_repeated": {
+          "n": 0,
+          "legal": 0,
+          "opp": 0,
+          "repeat": 0,
+          "total": 0,
+          "both": 0,
+          "firstmiss": 0,
+          "miss": 0,
+          "twomiss": 0,
+          "reverse": 0,
+          "delay": null
+        },
+        "shrink_seen": {
+          "n": 13,
+          "legal": 13,
+          "opp": 13,
+          "repeat": 12,
+          "total": 178,
+          "both": 13,
+          "firstmiss": 2,
+          "miss": 10,
+          "twomiss": 4,
+          "reverse": 10,
+          "delay": 1
+        },
+        "shrink_repeated": {
+          "n": 0,
+          "legal": 0,
+          "opp": 0,
+          "repeat": 0,
+          "total": 0,
+          "both": 0,
+          "firstmiss": 0,
+          "miss": 0,
+          "twomiss": 0,
+          "reverse": 0,
+          "delay": null
+        }
+      },
+      "5": {
+        "history_miss": 29,
+        "history_repeat": 17,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 25,
+            "twomiss": 9,
+            "reverse": 24,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "check": 13,
+            "piece": 15,
+            "recapture": 4
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 29,
+            "total": 380,
+            "both": 31,
+            "firstmiss": 5,
+            "miss": 20,
+            "twomiss": 9,
+            "reverse": 21,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.15625,
+            "ci95": [
+              -0.3125,
+              0.0
+            ],
+            "win": 1,
+            "loss": 6,
+            "p": 0.125
+          }
+        },
+        "rate": {
+          "target": {
+            "check": 17,
+            "piece": 10,
+            "recapture": 5
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 29,
+            "total": 341,
+            "both": 31,
+            "firstmiss": 9,
+            "miss": 24,
+            "twomiss": 10,
+            "reverse": 22,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.1875,
+              0.125
+            ],
+            "win": 3,
+            "loss": 4,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "check": 11,
+            "piece": 19,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 29,
+            "total": 411,
+            "both": 31,
+            "firstmiss": 6,
+            "miss": 22,
+            "twomiss": 8,
+            "reverse": 23,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.09375,
+            "ci95": [
+              -0.21875,
+              0.03125
+            ],
+            "win": 1,
+            "loss": 4,
+            "p": 0.375
+          }
+        },
+        "shrink": {
+          "target": {
+            "check": 11,
+            "piece": 19,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 29,
+            "total": 411,
+            "both": 31,
+            "firstmiss": 6,
+            "miss": 22,
+            "twomiss": 8,
+            "reverse": 23,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.09375,
+            "ci95": [
+              -0.21875,
+              0.03125
+            ],
+            "win": 1,
+            "loss": 4,
+            "p": 0.375
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 567,
+            "both": 32,
+            "firstmiss": 6,
+            "miss": 26,
+            "twomiss": 10,
+            "reverse": 27,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 16,
+            "repeat": 15,
+            "total": 242,
+            "both": 16,
+            "firstmiss": 5,
+            "miss": 11,
+            "twomiss": 5,
+            "reverse": 12,
+            "delay": 3.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 128,
+            "both": 10,
+            "firstmiss": 1,
+            "miss": 3,
+            "twomiss": 3,
+            "reverse": 7,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        },
+        "latest_seen": {
+          "n": 29,
+          "legal": 29,
+          "opp": 29,
+          "repeat": 27,
+          "total": 348,
+          "both": 29,
+          "firstmiss": 5,
+          "miss": 19,
+          "twomiss": 9,
+          "reverse": 18,
+          "delay": 1
+        },
+        "latest_repeated": {
+          "n": 16,
+          "legal": 16,
+          "opp": 16,
+          "repeat": 14,
+          "total": 202,
+          "both": 16,
+          "firstmiss": 3,
+          "miss": 11,
+          "twomiss": 5,
+          "reverse": 12,
+          "delay": 1.0
+        },
+        "shrink_seen": {
+          "n": 29,
+          "legal": 29,
+          "opp": 29,
+          "repeat": 27,
+          "total": 379,
+          "both": 29,
+          "firstmiss": 6,
+          "miss": 21,
+          "twomiss": 8,
+          "reverse": 20,
+          "delay": 1
+        },
+        "shrink_repeated": {
+          "n": 17,
+          "legal": 17,
+          "opp": 17,
+          "repeat": 15,
+          "total": 224,
+          "both": 17,
+          "firstmiss": 3,
+          "miss": 12,
+          "twomiss": 5,
+          "reverse": 12,
+          "delay": 1
+        }
+      }
+    }
+  },
+  "high": {
+    "prior": {
+      "burden": [
+        0.025,
+        0.15,
+        0.15000000000000002
+      ],
+      "hit": [
+        0.1875,
+        0.4375,
+        0.5625
+      ],
+      "order": [
+        2,
+        1,
+        0
+      ]
+    },
+    "mate": {
+      "n": 32,
+      "chance": 31,
+      "chances": 218,
+      "persons_allowed": 11,
+      "allowed": 12,
+      "punished": 10
+    },
+    "fixed": {
+      "recapture": {
+        "n": 32,
+        "legal": 32,
+        "opp": 32,
+        "repeat": 31,
+        "total": 301,
+        "both": 27,
+        "firstmiss": 3,
+        "miss": 7,
+        "twomiss": 1,
+        "reverse": 9,
+        "delay": 1.0
+      },
+      "check": {
+        "n": 32,
+        "legal": 32,
+        "opp": 31,
+        "repeat": 29,
+        "total": 283,
+        "both": 31,
+        "firstmiss": 8,
+        "miss": 17,
+        "twomiss": 5,
+        "reverse": 11,
+        "delay": 1
+      },
+      "piece": {
+        "n": 32,
+        "legal": 32,
+        "opp": 32,
+        "repeat": 31,
+        "total": 463,
+        "both": 31,
+        "firstmiss": 2,
+        "miss": 18,
+        "twomiss": 4,
+        "reverse": 15,
+        "delay": 1.0
+      }
+    },
+    "uniform_expected": {
+      "opp": 31.666666666666668,
+      "miss": 14,
+      "firstmiss": 4.333333333333333,
+      "both": 29.666666666666668,
+      "reverse": 11.666666666666666
+    },
+    "policies": {
+      "0": {
+        "history_miss": 0,
+        "history_repeat": 0,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "rate": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 631,
+            "both": 32,
+            "firstmiss": 2,
+            "miss": 20,
+            "twomiss": 7,
+            "reverse": 19,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 16,
+            "total": 256,
+            "both": 16,
+            "firstmiss": 2,
+            "miss": 10,
+            "twomiss": 3,
+            "reverse": 9,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 124,
+            "both": 10,
+            "firstmiss": 0,
+            "miss": 3,
+            "twomiss": 2,
+            "reverse": 2,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        }
+      },
+      "1": {
+        "history_miss": 9,
+        "history_repeat": 0,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 25,
+            "check": 5,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 16,
+            "twomiss": 4,
+            "reverse": 13,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.0625,
+            "ci95": [
+              -0.1875,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 3,
+            "p": 0.625
+          }
+        },
+        "rate": {
+          "target": {
+            "piece": 24,
+            "check": 5,
+            "recapture": 3
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 450,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 17,
+            "twomiss": 4,
+            "reverse": 14,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 26,
+            "check": 4,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 17,
+            "twomiss": 4,
+            "reverse": 13,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 26,
+            "check": 4,
+            "recapture": 2
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 17,
+            "twomiss": 4,
+            "reverse": 13,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.03125,
+            "ci95": [
+              -0.125,
+              0.0625
+            ],
+            "win": 1,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 628,
+            "both": 32,
+            "firstmiss": 2,
+            "miss": 20,
+            "twomiss": 7,
+            "reverse": 16,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 15,
+            "total": 233,
+            "both": 16,
+            "firstmiss": 3,
+            "miss": 10,
+            "twomiss": 3,
+            "reverse": 6,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 122,
+            "both": 10,
+            "firstmiss": 1,
+            "miss": 3,
+            "twomiss": 2,
+            "reverse": 2,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        },
+        "latest_seen": {
+          "n": 9,
+          "legal": 9,
+          "opp": 9,
+          "repeat": 9,
+          "total": 129,
+          "both": 9,
+          "firstmiss": 2,
+          "miss": 5,
+          "twomiss": 2,
+          "reverse": 3,
+          "delay": 1
+        },
+        "latest_repeated": {
+          "n": 0,
+          "legal": 0,
+          "opp": 0,
+          "repeat": 0,
+          "total": 0,
+          "both": 0,
+          "firstmiss": 0,
+          "miss": 0,
+          "twomiss": 0,
+          "reverse": 0,
+          "delay": null
+        },
+        "shrink_seen": {
+          "n": 9,
+          "legal": 9,
+          "opp": 9,
+          "repeat": 9,
+          "total": 129,
+          "both": 9,
+          "firstmiss": 2,
+          "miss": 6,
+          "twomiss": 2,
+          "reverse": 3,
+          "delay": 1
+        },
+        "shrink_repeated": {
+          "n": 0,
+          "legal": 0,
+          "opp": 0,
+          "repeat": 0,
+          "total": 0,
+          "both": 0,
+          "firstmiss": 0,
+          "miss": 0,
+          "twomiss": 0,
+          "reverse": 0,
+          "delay": null
+        }
+      },
+      "5": {
+        "history_miss": 24,
+        "history_repeat": 11,
+        "default": {
+          "target": {
+            "piece": 32
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 31,
+            "total": 463,
+            "both": 31,
+            "firstmiss": 2,
+            "miss": 18,
+            "twomiss": 4,
+            "reverse": 15,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "win": 0,
+            "loss": 0,
+            "p": 1
+          }
+        },
+        "latest": {
+          "target": {
+            "piece": 18,
+            "check": 9,
+            "recapture": 5
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 418,
+            "both": 31,
+            "firstmiss": 3,
+            "miss": 15,
+            "twomiss": 5,
+            "reverse": 13,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": -0.09375,
+            "ci95": [
+              -0.25,
+              0.0625
+            ],
+            "win": 2,
+            "loss": 5,
+            "p": 0.453125
+          }
+        },
+        "rate": {
+          "target": {
+            "check": 10,
+            "piece": 16,
+            "recapture": 6
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 29,
+            "total": 389,
+            "both": 31,
+            "firstmiss": 4,
+            "miss": 18,
+            "twomiss": 5,
+            "reverse": 14,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              -0.15625,
+              0.15625
+            ],
+            "win": 3,
+            "loss": 3,
+            "p": 1
+          }
+        },
+        "count": {
+          "target": {
+            "piece": 22,
+            "check": 7,
+            "recapture": 3
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 415,
+            "both": 31,
+            "firstmiss": 3,
+            "miss": 18,
+            "twomiss": 6,
+            "reverse": 13,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              -0.125,
+              0.125
+            ],
+            "win": 2,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "shrink": {
+          "target": {
+            "piece": 22,
+            "check": 7,
+            "recapture": 3
+          },
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 30,
+            "total": 415,
+            "both": 31,
+            "firstmiss": 3,
+            "miss": 18,
+            "twomiss": 6,
+            "reverse": 13,
+            "delay": 1.0
+          },
+          "paired": {
+            "gain": 0,
+            "ci95": [
+              -0.125,
+              0.125
+            ],
+            "win": 2,
+            "loss": 2,
+            "p": 1
+          }
+        },
+        "day0": {
+          "observed": 32,
+          "games": 224,
+          "metrics": {
+            "n": 32,
+            "legal": 32,
+            "opp": 32,
+            "repeat": 32,
+            "total": 570,
+            "both": 32,
+            "firstmiss": 3,
+            "miss": 22,
+            "twomiss": 8,
+            "reverse": 16,
+            "delay": 1.0
+          },
+          "mate": {
+            "n": 32,
+            "chance": 31,
+            "chances": 297,
+            "persons_allowed": 13,
+            "allowed": 21,
+            "punished": 17
+          }
+        },
+        "day2": {
+          "observed": 17,
+          "games": 87,
+          "metrics": {
+            "n": 32,
+            "legal": 17,
+            "opp": 17,
+            "repeat": 15,
+            "total": 228,
+            "both": 16,
+            "firstmiss": 3,
+            "miss": 11,
+            "twomiss": 3,
+            "reverse": 7,
+            "delay": 3
+          },
+          "mate": {
+            "n": 32,
+            "chance": 16,
+            "chances": 152,
+            "persons_allowed": 8,
+            "allowed": 15,
+            "punished": 11
+          }
+        },
+        "day7": {
+          "observed": 11,
+          "games": 41,
+          "metrics": {
+            "n": 32,
+            "legal": 11,
+            "opp": 11,
+            "repeat": 10,
+            "total": 116,
+            "both": 10,
+            "firstmiss": 2,
+            "miss": 4,
+            "twomiss": 2,
+            "reverse": 2,
+            "delay": 4
+          },
+          "mate": {
+            "n": 32,
+            "chance": 10,
+            "chances": 72,
+            "persons_allowed": 6,
+            "allowed": 10,
+            "punished": 8
+          }
+        },
+        "latest_seen": {
+          "n": 24,
+          "legal": 24,
+          "opp": 24,
+          "repeat": 23,
+          "total": 308,
+          "both": 24,
+          "firstmiss": 3,
+          "miss": 12,
+          "twomiss": 5,
+          "reverse": 7,
+          "delay": 1.0
+        },
+        "latest_repeated": {
+          "n": 10,
+          "legal": 10,
+          "opp": 10,
+          "repeat": 9,
+          "total": 141,
+          "both": 10,
+          "firstmiss": 2,
+          "miss": 6,
+          "twomiss": 3,
+          "reverse": 2,
+          "delay": 1.0
+        },
+        "shrink_seen": {
+          "n": 24,
+          "legal": 24,
+          "opp": 24,
+          "repeat": 23,
+          "total": 305,
+          "both": 24,
+          "firstmiss": 3,
+          "miss": 15,
+          "twomiss": 6,
+          "reverse": 7,
+          "delay": 1.0
+        },
+        "shrink_repeated": {
+          "n": 11,
+          "legal": 11,
+          "opp": 11,
+          "repeat": 10,
+          "total": 160,
+          "both": 11,
+          "firstmiss": 2,
+          "miss": 8,
+          "twomiss": 4,
+          "reverse": 3,
+          "delay": 1
+        }
+      }
+    }
+  }
+}

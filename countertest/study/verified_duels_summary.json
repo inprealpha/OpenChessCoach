@@ -1,0 +1,41 @@
+{
+ "all": {
+  "n": 44,
+  "material": {
+   "forward": 34,
+   "reverse": 23,
+   "both": 18
+  },
+  "restricted": {
+   "forward": 38,
+   "reverse": 28,
+   "both": 26
+  }
+ },
+ "direct_both": {
+  "n": 26,
+  "material": {
+   "forward": 22,
+   "reverse": 19,
+   "both": 16
+  },
+  "restricted": {
+   "forward": 24,
+   "reverse": 24,
+   "both": 22
+  }
+ },
+ "direct_one": {
+  "n": 18,
+  "material": {
+   "forward": 12,
+   "reverse": 4,
+   "both": 2
+  },
+  "restricted": {
+   "forward": 14,
+   "reverse": 4,
+   "both": 4
+  }
+ }
+}

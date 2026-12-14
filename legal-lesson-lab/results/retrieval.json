@@ -1,0 +1,140 @@
+{
+  "library_sha256": "a49bf2cdb216f90f4965cfc2c263d78293c76bc3fc7e383d7f35c3fbc1e2ca6b",
+  "patterns": {
+    "01": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "bishop",
+      "start": "h6",
+      "land": "h2",
+      "exit": "h2"
+    },
+    "02": {
+      "question": "flight",
+      "checker": "knight",
+      "guard": "rook",
+      "start": "b4",
+      "land": "a2",
+      "exit": "b1"
+    },
+    "03": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "bishop",
+      "start": "d6",
+      "land": "h2",
+      "exit": "h2"
+    },
+    "04": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "rook",
+      "start": "d6",
+      "land": "h2",
+      "exit": "h2"
+    },
+    "05": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "rook",
+      "start": "d6",
+      "land": "h2",
+      "exit": "h2"
+    },
+    "06": {
+      "question": "take",
+      "checker": "queen",
+      "guard": "knight",
+      "start": "f6",
+      "land": "f2",
+      "exit": "f2"
+    }
+  },
+  "counts": {
+    "sources": 120,
+    "original_unbalanced": 61,
+    "playable": 58,
+    "same_board": 0,
+    "any_witness": 50,
+    "same_checker_and_guard": 35,
+    "same_checker": 42,
+    "same_question": 50,
+    "same_geometry": 4,
+    "original_unstable": 1
+  },
+  "question_presence": {
+    "take": 44,
+    "flight": 10
+  },
+  "representatives": {
+    "01": {
+      "origin": "rbbqk1nr/1p1p1ppp/p1n1p3/8/P1BpP3/2N2N2/1PP2PPP/R1BQ1RK1 w kq - 0 8",
+      "prior": "f3d4",
+      "reply": "d8c7",
+      "capture": "d4c6",
+      "mate": "c7h2",
+      "apparent": "g1h2",
+      "guard": "b8",
+      "role": {
+        "question": "take",
+        "checker": "queen",
+        "guard": "bishop",
+        "start": "c7",
+        "land": "h2",
+        "exit": "h2"
+      }
+    },
+    "06": {
+      "origin": "rn3rk1/p4ppp/2p3q1/2bn1b2/B1N2R2/3PB3/PPP1QPPP/RN4K1 w - - 7 16",
+      "prior": "f4f5",
+      "reply": "d5e3",
+      "capture": "f5c5",
+      "mate": "g6g2",
+      "apparent": "g1g2",
+      "guard": "e3",
+      "role": {
+        "question": "take",
+        "checker": "queen",
+        "guard": "knight",
+        "start": "g6",
+        "land": "g2",
+        "exit": "g2"
+      }
+    },
+    "04": {
+      "origin": "1k1r2r1/p1p3q1/1p2Q3/1N1p2bp/P7/3P3P/1PP2PP1/R3R1K1 w - - 3 22",
+      "prior": "a4a5",
+      "reply": "g5d2",
+      "capture": "a5b6",
+      "mate": "g7g2",
+      "apparent": "g1g2",
+      "guard": "g8",
+      "role": {
+        "question": "take",
+        "checker": "queen",
+        "guard": "rook",
+        "start": "g7",
+        "land": "g2",
+        "exit": "g2"
+      }
+    },
+    "02": {
+      "origin": "7r/2N2k2/p3pN2/2p1n1P1/PbBn4/8/1P3PP1/R4RK1 w - - 1 27",
+      "prior": "c7a6",
+      "reply": "e5c4",
+      "capture": "a6b4",
+      "mate": "d4e2",
+      "apparent": "g1h2",
+      "guard": "h8",
+      "role": {
+        "question": "flight",
+        "checker": "knight",
+        "guard": "rook",
+        "start": "d4",
+        "land": "e2",
+        "exit": "h2"
+      }
+    }
+  },
+  "seconds": 6.441
+}

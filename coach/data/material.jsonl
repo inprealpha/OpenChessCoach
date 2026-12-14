@@ -1,0 +1,61 @@
+{"fen":"1r2k2r/p1p2ppp/2pq1B2/8/3bp1b1/1P3N2/P1P1Q1PP/1R3R1K b k - 0 15","prefix":"g4f3 f1f3 d4f6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"1r4r1/2kp1p1Q/2n1p2n/7q/RpB1P3/1P1P1NP1/2P2P1P/5RK1 b - - 0 25","prefix":"d7d5 e4d5 e6d5 c4d5 h5d5 h7h6 d5f3","before":[["knight"],["pawn"]],"after":[["bishop"],["pawn"]]}
+{"fen":"2kr1bnr/p1pp1p1p/1p3qp1/3bN3/1n2PB2/P1N3P1/1PP2PBP/R2Q1RK1 w - - 0 12","prefix":"c3d5 b4d5 d1d5","before":[["knight"],[]],"after":[["bishop"],[]]}
+{"fen":"2q4k/p2r2p1/1p3p1p/PP6/1N6/1Q5P/3p1PP1/R1rR2K1 b - - 5 32","prefix":"c1a1 d1a1 c8c1 a1c1 d2c1q g1h2 c1f4 h2g1 b6a5","before":[["rook"],[]],"after":[["rook"],[]],"interimText":"Black wins a rook (Rxa1 Rxa1 Qc1+ Rxc1 dxc1=Q+ Kh2 Qf4+ Kg1 bxa5)","finalText":"Black gives up a queen for a rook and a pawn and promotes a pawn to a queen (Rxa1 Rxa1 Qc1+ Rxc1 dxc1=Q+ Kh2 Qf4+ Kg1 bxa5)"}
+{"fen":"2q4k/p2r2p1/1p3p1p/PP6/1N6/1Q5P/3p1PP1/R5K1 b - - 0 33","prefix":"c8c1 a1c1 d2c1q g1h2 c1f4 h2g1 b6a5","before":[["rook"],[]],"after":[["rook"],[]],"interimText":"Black wins a rook (Qc1+ Rxc1 dxc1=Q+ Kh2 Qf4+ Kg1 bxa5)","finalText":"Black gives up a queen for a rook and a pawn and promotes a pawn to a queen (Qc1+ Rxc1 dxc1=Q+ Kh2 Qf4+ Kg1 bxa5)"}
+{"fen":"2r2rk1/1p1q1ppp/p2bpn2/3pP3/P2Q1P2/1PN5/2P3PP/R1B2RK1 b - - 0 14","prefix":"d6c5 d4c5 c8c5 e5f6 c5c3","before":[["queen"],["knight"]],"after":[["queen"],["bishop"]]}
+{"fen":"2r2rk1/1p1q1ppp/p3pn2/2bpP3/P2Q1P2/1PN5/2P3PP/R1B2RK1 w - - 1 15","prefix":"d4c5 c8c5 e5f6 c5c3 f6g7","before":[["knight","pawn"],["queen"]],"after":[["bishop","pawn"],["queen"]]}
+{"fen":"2r3k1/3PQp1p/p4pp1/5q2/8/2P5/PP6/K2R4 b - - 4 31","prefix":"g6g5 d7c8q f5c8 e7f6","before":[[],["rook"]],"after":[[],["rook"]]}
+{"fen":"2r3k1/3PQp1p/p4pp1/5q2/8/2P5/PP6/K2R4 b - - 4 31","prefix":"h7h5 d7c8r f5c8 e7f6","before":[[],["rook"]],"after":[[],["rook"]]}
+{"fen":"2rq1rk1/pp1nBppp/1np1p1b1/4N3/P2PP3/2N5/1P3PPP/R2QRBK1 b - - 0 14","prefix":"d8c7 e5g6 h7g6 e7f8 c8f8","before":[["bishop"],["rook"]],"after":[["knight"],["rook"]]}
+{"fen":"2rq1rk1/pp1nBppp/1np1p1b1/4N3/P2PP3/2N5/1P3PPP/R2QRBK1 b - - 0 14","prefix":"d8e8 e5g6 f7g6 e7f8 e8f8","before":[["bishop"],["rook"]],"after":[["knight"],["rook"]]}
+{"fen":"4Q3/r1P2pbk/1q1B2p1/5b2/1p3P2/1B6/2R3PP/7K w - - 3 31","prefix":"c2c1 b6d6 c7c8r f5c8 e8c8 d6f4","before":[[],["pawn","pawn"]],"after":[[],["pawn","pawn"]]}
+{"fen":"5k2/1r6/3pBBP1/p2Pp3/4P3/8/1p3P2/2n2K2 w - - 1 38","prefix":"f1g2 b2b1q","before":[["pawn"],["queen"]],"after":[["pawn"],["queen"]],"interimText":"White gives up a queen for a pawn (Kg2 b1=Q)","finalText":"Black promotes a pawn to a queen (Kg2 b1=Q)"}
+{"fen":"5k2/1r6/3pBBP1/p2Pp3/4P3/8/1p3P2/2n2K2 w - - 1 38","prefix":"f6h4 b2b1q","before":[["pawn"],["queen"]],"after":[["pawn"],["queen"]],"interimText":"White gives up a queen for a pawn (Bh4 b1=Q)","finalText":"Black promotes a pawn to a queen (Bh4 b1=Q)"}
+{"fen":"5rk1/p3Rpbp/1p4pn/r2n1b2/2B2P2/2P1BNN1/PP4PP/5RK1 w - - 0 21","prefix":"g3f5 h6f5 c4d5 f5e7","before":[["knight"],["rook"]],"after":[["bishop"],["rook"]]}
+{"fen":"6R1/5p1p/3k4/r1bp3p/8/N7/nB1PPP2/4K3 b - - 1 23","prefix":"c5a3 b2a3 a5a3","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"6k1/r1P2pb1/1q1B2p1/8/1p3P2/1B1b4/2R3PP/4Q2K b - - 0 29","prefix":"b6d6 c7c8q g8h7","before":[["bishop","pawn"],["queen"]],"after":[["bishop","pawn"],["queen"]],"interimText":"Black gives up a queen for a bishop and a pawn (Qxd6 c8=Q+ Kh7)","finalText":"Black wins a bishop and White promotes a pawn to a queen (Qxd6 c8=Q+ Kh7)"}
+{"fen":"6k1/r1P2pb1/1q1B2p1/8/1p3P2/1B1b4/2R3PP/4Q2K b - - 0 29","prefix":"g7f8 c7c8q b6d6","before":[["bishop","pawn"],["queen"]],"after":[["bishop","pawn"],["queen"]],"interimText":"Black gives up a queen for a bishop and a pawn (Bf8 c8=Q Qxd6)","finalText":"Black wins a bishop and White promotes a pawn to a queen (Bf8 c8=Q Qxd6)"}
+{"fen":"6k1/r4pb1/1qPB2p1/8/1p3P2/1B1b4/2R3PP/4Q2K w - - 1 29","prefix":"c6c7 b6d6 c7c8q g7f8","before":[["queen"],["bishop","pawn"]],"after":[["queen"],["bishop","pawn"]],"interimText":"White wins a queen for a bishop and a pawn (c7 Qxd6 c8=Q+ Bf8)","finalText":"White loses a bishop and promotes a pawn to a queen (c7 Qxd6 c8=Q+ Bf8)"}
+{"fen":"7k/p2r2p1/1p3p1p/PP6/1N6/1Q5P/3p1PP1/R1q3K1 w - - 1 34","prefix":"a1c1 d2c1q g1h2 c1f4 h2h1 f4f2 a5b6","before":[["pawn"],["rook"]],"after":[["pawn"],["rook"]],"interimText":"White gives up a rook for a pawn (Rxc1 dxc1=Q+ Kh2 Qf4+ Kh1 Qxf2 axb6)","finalText":"White wins a queen for a rook and Black promotes a pawn to a queen (Rxc1 dxc1=Q+ Kh2 Qf4+ Kh1 Qxf2 axb6)"}
+{"fen":"7k/p2r2p1/1p3p1p/PP6/1N6/1Q5P/3p1PP1/R1q3K1 w - - 1 34","prefix":"b3d1 c1a1 d1a1 d2d1q a1d1 d7d1 g1h2 b6a5","before":[[],["rook"]],"after":[[],["rook"]]}
+{"fen":"7k/p2r2p1/1p3p1p/PP6/1N6/7P/3p1PP1/R1qQ2K1 b - - 2 34","prefix":"c1a1 d1a1 d2d1q a1d1 d7d1 g1h2 b6a5","before":[["rook"],[]],"after":[["rook"],[]]}
+{"fen":"7k/p5p1/1p3p1p/PP6/1N1r4/7P/3p1PP1/R1qQ2K1 w - - 3 35","prefix":"d1c1 d2c1q a1c1 d4b4 c1c8 h8h7","before":[["pawn"],["knight"]],"after":[["pawn"],["knight"]]}
+{"fen":"7k/p5p1/1p3p1p/PP6/1N1r4/7P/3p1PP1/R1qQ2K1 w - - 3 35","prefix":"g1h2 c1a1 d1a1 d2d1q","before":[["pawn"],["rook"]],"after":[["pawn"],["rook"]],"interimText":"White gives up a rook for a pawn (Kh2 Qxa1 Qxa1 d1=Q)","finalText":"White wins a queen for a rook and Black promotes a pawn to a queen (Kh2 Qxa1 Qxa1 d1=Q)"}
+{"fen":"8/2Q5/8/6p1/8/2K2p2/5qkp/3Q4 b - - 3 58","prefix":"f2e3 c3b2 h2h1q c7c2 e3e2 d1e2 f3e2 c2e2 g2g3 e2e3","before":[["queen"],["pawn","pawn"]],"after":[["queen"],["pawn","pawn"]],"interimText":"Black wins a queen for two pawns (Qe3+ Kb2 h1=Q Qcc2+ Qe2 Qdxe2+ fxe2 Qxe2+ Kg3 Qe3+)","finalText":"Black loses a pawn and promotes a pawn to a queen (Qe3+ Kb2 h1=Q Qcc2+ Qe2 Qdxe2+ fxe2 Qxe2+ Kg3 Qe3+)"}
+{"fen":"8/2Q5/8/6p1/8/2K2p2/5qkp/3Q4 b - - 3 58","prefix":"h2h1q d1h1 g2h1","before":[["queen"],["pawn"]],"after":[["queen"],["pawn"]]}
+{"fen":"8/2Q5/8/6p1/8/2K2p2/5qkp/3Q4 b - - 3 58","prefix":"h2h1r","before":[["rook"],["pawn"]],"after":[["rook"],["pawn"]],"interimText":"Black wins a rook for a pawn","finalText":"Black promotes a pawn to a rook"}
+{"fen":"8/5p1p/3k4/r1bp3p/6R1/N7/nB1PPP2/4K3 w - - 0 23","prefix":"g4g5 c5a3 b2a3 a5a3 g5h5","before":[["pawn"],["bishop"]],"after":[["pawn"],["knight"]]}
+{"fen":"8/5p1p/3k4/r1bp3p/6R1/N7/nB1PPP2/4K3 w - - 0 23","prefix":"g4h4 c5a3 b2a3 a5a3 h4h5","before":[["pawn"],["bishop"]],"after":[["pawn"],["knight"]]}
+{"fen":"8/6bk/3p2p1/1p1P2Pp/1P2Q2P/q1P5/p2K4/R7 w - - 3 36","prefix":"a1d1 a2a1r d1a1 a3c3 d2e2 c3a1","before":[[],["rook"]],"after":[[],["rook"]]}
+{"fen":"8/6bk/3p2p1/1p1P2Pp/1P2Q2P/q1P5/p2K4/R7 w - - 3 36","prefix":"a1g1 a3c3 d2e2 a2a1r g1a1 c3a1","before":[[],["rook"]],"after":[[],["rook"]]}
+{"fen":"r1N2k2/pppp2b1/n4p1B/7B/4P3/3P4/PPP2PPP/RN2K2R b KQ - 0 15","prefix":"a8c8 h6g7 f8g7","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r1b1k2r/pp1N1ppp/3bpn2/1B5q/Q2P4/2N5/PP3PPP/R1B2RK1 b kq - 0 12","prefix":"c8d7 b5d7 f6d7","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r1b1kbnr/p5pp/3p4/2p1p3/4P2q/BPNP1Pp1/P1P1N2P/R2QK2R w KQkq - 0 13","prefix":"c3d5 g3g2 e1d2 g2h1q d1h1","before":[["pawn"],["rook"]],"after":[["pawn"],["rook"]]}
+{"fen":"r1bqk2r/ppp2pp1/2n2B1p/3p4/1b1P4/2N1P3/PPQ2PPP/R3KBNR b KQkq - 0 8","prefix":"b4c3 c2c3 d8f6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r1bqkb1r/1ppp1Np1/2n2n2/p3p2p/2B1P3/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 6","prefix":"d7d5 f7d8 d5c4 d8c6 b7c6","before":[["knight"],["queen"]],"after":[["bishop"],["queen"]]}
+{"fen":"r1bqkb1r/pp3ppp/2P2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R b KQkq - 0 7","prefix":"c8g4 c6b7 e8e7 b7a8r d8a8","before":[[],["rook"]],"after":[[],["rook"]]}
+{"fen":"r1bqkb1r/pp3ppp/2P2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R b KQkq - 0 7","prefix":"f6d7 c6d7 c8d7 b5d7 d8d7","before":[["pawn"],["bishop"]],"after":[["pawn"],["knight"]]}
+{"fen":"r2q1rk1/p1pbbppp/1pnp1n2/8/2PN4/2N1PB2/PP3PPP/R1BQ1RK1 w - - 0 10","prefix":"f3c6 d7c6 d4c6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r2q1rk1/pppnbppp/3p1n2/4p1Bb/2B1P1P1/2NP1N1P/PPP1QP2/R3K2R b KQ - 0 9","prefix":"h7h6 g5f6 d7f6 g4h5 f6h5","before":[["pawn"],["bishop"]],"after":[["pawn"],["knight"]]}
+{"fen":"r2qk2r/pp3pbp/3pbnp1/2p1p1N1/4P2P/2NPQ1B1/PPn2PP1/R3KB1R w KQkq - 0 11","prefix":"e1d1 c2e3 f2e3 e6g4 f1e2 g4e2 d1e2","before":[["bishop"],["queen"]],"after":[["knight"],["queen"]]}
+{"fen":"r2qkb1r/ppp3pp/2n5/3Bp3/4P3/5b1P/PPP1QPP1/R1B1K2R w KQkq - 0 11","prefix":"d5c6 b7c6 e2f3","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r2qkbr1/p1pbn1p1/1pn1pp1p/4p2Q/3P3N/P1NBB2P/1PP2PP1/R3K2R b KQq - 1 11","prefix":"g7g6 d3g6 g8g6 h4g6 e7g6 h5g6 e8e7","before":[["knight"],["pawn","rook"]],"after":[["bishop"],["pawn","rook"]]}
+{"fen":"r2qkbr1/p1pbn1p1/1pn1pp1p/4p3/3P3N/P1NBB2P/1PP2PP1/R2QK2R w KQq - 0 11","prefix":"d1e2 e5d4 e2h5 g7g6 d3g6 g8g6 h4g6 e7g6 h5g6 e8e7","before":[["rook"],["knight"]],"after":[["rook"],["bishop"]]}
+{"fen":"r2qkbr1/p1pbn1p1/1pn1pp1p/4p3/3P3N/P1NBB2P/1PP2PP1/R2QK2R w KQq - 0 11","prefix":"d1h5 g7g6 d3g6 e7g6 h4g6 g8g6 h5g6 e8e7 g6h7 e7e8","before":[["pawn","rook"],["knight"]],"after":[["pawn","rook"],["bishop"]]}
+{"fen":"r2qkbr1/p1pbn1p1/1pnppp1p/4P3/3P3N/P1NBB2P/1PP2PP1/R2QK2R b KQq - 0 10","prefix":"d6e5 d1h5 g7g6 d3g6 e7g6 h4g6 g8g6 h5g6 e8e7","before":[["knight"],["rook"]],"after":[["bishop"],["rook"]]}
+{"fen":"r2qkbr1/p1pbn3/1pn1ppBp/4p2Q/3P3N/P1N1B2P/1PP2PP1/R3K2R b KQq - 0 12","prefix":"g8g6 h4g6 e7g6 h5g6 e8e7","before":[["knight"],["rook"]],"after":[["bishop"],["rook"]]}
+{"fen":"r2qkbr1/p1pbn3/1pn1pppp/4p2Q/3P3N/P1NBB2P/1PP2PP1/R3K2R w KQq - 0 12","prefix":"d3g6 e7g6 h4g6 g8g6 h5g6 e8e7","before":[["pawn","rook"],["knight"]],"after":[["pawn","rook"],["bishop"]]}
+{"fen":"r2qr1k1/pp1N1ppp/2pb1n2/3p1b2/3P1B2/1PN4P/P1P1BPP1/R2Q1RK1 b - - 0 12","prefix":"d6f4 d7f6 d8f6","before":[["knight"],[]],"after":[["bishop"],[]]}
+{"fen":"r2qr1k1/pp1N1ppp/2pb1n2/3p1b2/3P1B2/1PN4P/P1P1BPP1/R2Q1RK1 b - - 0 12","prefix":"d8d7 f4d6 d7d6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r2qr1k1/pp1N1ppp/2pb1n2/3p1b2/3P1B2/1PN4P/P1P1BPP1/R2Q1RK1 b - - 0 12","prefix":"f6e4 c3e4 d6f4 d7f6 g7f6","before":[["knight"],[]],"after":[["bishop"],[]]}
+{"fen":"r3k2r/p1pqn2p/1bn2p2/1BN3p1/Q2P1p2/2P2N1b/PP4P1/R1BR2K1 b kq - 1 17","prefix":"d7f5 b5c6 e7c6 a4c6 e8f7 g2h3","before":[[],["knight","bishop"]],"after":[[],["knight","knight"]]}
+{"fen":"r3k2r/ppp3pp/2nqbp2/5n2/3P1b2/2PB3P/PP2Q1P1/RNB1NK1R w kq - 12 15","prefix":"d3f5 f4c1 f5e6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r3kb1r/ppp1qp1p/2np1np1/6B1/3P4/2N2P2/bP1QN1PP/2KR1B1R w kq - 0 11","prefix":"g5f6 e7f6 c3a2","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r3r1k1/2q2pb1/p1b1p1pp/1pp1P1BP/2pP4/P4N2/1P1NQP1P/R4RK1 b - - 0 18","prefix":"c6f3 d2f3 h6g5 h5g6 c5d4 f3g5 f7g6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r3r1k1/ppp5/2B4p/2P5/2b3P1/P1N4P/1BPb4/R5RK b - - 0 25","prefix":"d2c3 b2c3 b7c6","before":[["bishop"],[]],"after":[["knight"],[]]}
+{"fen":"r4r1k/pbp1n1pp/8/8/1b6/1QN5/PP2P1PP/R2KBqNR w - - 0 13","prefix":"g1f3 f1h1 b3b4 b7f3 b4e7 a8d8 d1c2","before":[["knight"],["rook"]],"after":[["bishop"],["rook"]]}
+{"fen":"rn1qk1nr/3b1pp1/4p2p/pN1pP3/QbpP4/5N2/PP1BBPPP/R3K2R b KQkq - 1 11","prefix":"d8b6 d2b4 d7b5 b4a5 b6a5 a4a5 a8a5","before":[["bishop"],["pawn"]],"after":[["knight"],["pawn"]]}
+{"fen":"rnb1k1nr/p1pp1ppp/8/1pb1q3/4P3/2N1BN2/PPP2PPP/R2QKB1R b KQkq - 1 6","prefix":"e5c3 b2c3 c5e3 f2e3","before":[["bishop"],["queen"]],"after":[["knight"],["queen"]]}
+{"fen":"rnb1k1nr/pp3ppp/1q2p3/3pP3/1b1P4/P7/5PPP/RNBQKBNR w KQkq - 0 8","prefix":"b1c3 b4c3 c1d2 c3d2 d1d2","before":[[],["bishop"]],"after":[[],["knight"]]}
+{"fen":"rnbq1rk1/ppp1bppp/4p3/3p2B1/2PPN3/4PN2/PP3PPP/R2QKB1R b KQ - 0 7","prefix":"d5e4 g5e7 d8e7","before":[["bishop"],[]],"after":[["knight"],[]]}

@@ -1,0 +1,39 @@
+[Event "An endgame choice - A"]
+[Site "Composed study"]
+[Date "????.??.??"]
+[Round "1"]
+[White "Learner"]
+[Black "Coach"]
+[Result "*"]
+[SetUp "1"]
+[FEN "6k1/pp3p2/7q/6p1/8/1P1RP2P/P4PPN/6K1 w - - 0 1"]
+
+1. Ng4 Qa6 {Your move as White.} *
+
+[Event "An endgame choice - B"]
+[Site "Composed study"]
+[Date "????.??.??"]
+[Round "2"]
+[White "Learner"]
+[Black "Coach"]
+[Result "*"]
+[SetUp "1"]
+[FEN "6k1/pp3p2/7q/6p1/8/1P1RP2P/P4PPN/6K1 w - - 0 1"]
+
+1. Ng4 Qh7 {Your move as White.} *
+
+[Event "An endgame choice - Review"]
+[Site "Composed study"]
+[Date "????.??.??"]
+[Round "3"]
+[White "Learner"]
+[Black "Coach"]
+[Result "*"]
+[SetUp "1"]
+[FEN "6k1/pp3p2/7q/6p1/8/1P1RP2P/P4PPN/6K1 w - - 0 1"]
+
+1. Ng4 Qa6 {The queen attacks d3 and covers f6.}
+(1... Qh7 {The queen attacks d3 but now sits on a fork.}
+2. Nf6+ Kg7 (2... Kf8 3. Nxh7+) (2... Kh8 3. Nxh7) 3. Nxh7 Kxh7
+{The knight has won the queen.})
+2. Rd2 {The rook is safe.} (2. Rd8+ Kg7 3. Rd2 {Also playable.}) (2. Nf6+ Qxf6 {The queen can take the knight.}) *

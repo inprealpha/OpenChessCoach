@@ -1,0 +1,60 @@
+{
+  "source_total": 120,
+  "playable": 58,
+  "bank_first": 35,
+  "bank_miss": 23,
+  "after_source_screen_ms": {
+    "p50": 0.2623,
+    "p95": 0.4006
+  },
+  "policies": {
+    "shuffle": {
+      "exact_new": 6,
+      "bank_and_new": 4,
+      "only_new": 2,
+      "only_bank": 31,
+      "combined": 37,
+      "neither": 21
+    },
+    "near": {
+      "exact_new": 8,
+      "bank_and_new": 4,
+      "only_new": 4,
+      "only_bank": 31,
+      "combined": 39,
+      "neither": 19
+    },
+    "shallow": {
+      "exact_new": 9,
+      "bank_and_new": 4,
+      "only_new": 5,
+      "only_bank": 31,
+      "combined": 40,
+      "neither": 18
+    },
+    "double": {
+      "exact_new": 8,
+      "bank_and_new": 3,
+      "only_new": 5,
+      "only_bank": 32,
+      "combined": 40,
+      "neither": 18
+    },
+    "proposal": {
+      "exact_new": 9,
+      "bank_and_new": 5,
+      "only_new": 4,
+      "only_bank": 30,
+      "combined": 39,
+      "neither": 19
+    },
+    "hybrid": {
+      "exact_new": 10,
+      "bank_and_new": 4,
+      "only_new": 6,
+      "only_bank": 31,
+      "combined": 41,
+      "neither": 17
+    }
+  }
+}

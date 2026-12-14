@@ -1,0 +1,165 @@
+{
+  "origin": "7k/1p2q1p1/p1p4p/2P4B/1P1P3b/P6P/6P1/5Q1K b - - 0 31",
+  "prior": "e7e3",
+  "reply": "h5g6",
+  "sibling": "h5g4",
+  "capture": "e3d4",
+  "mate": "f1f8",
+  "screens": [
+    {
+      "best": {
+        "move": "h4f6",
+        "cp": -17,
+        "mate": null,
+        "line": [
+          "h4f6",
+          "g4c8"
+        ],
+        "depth": 9,
+        "nodes": 3502,
+        "bound": "upper"
+      },
+      "candidate": {
+        "move": "e3d4",
+        "cp": -8,
+        "mate": null,
+        "line": [
+          "e3d4",
+          "f1f8",
+          "h8h7",
+          "g4f5",
+          "g7g6"
+        ],
+        "depth": 10,
+        "nodes": 3502,
+        "bound": ""
+      },
+      "previous": {
+        "move": "f1f8",
+        "cp": 67,
+        "mate": null,
+        "line": [
+          "f1f8",
+          "h8h7"
+        ],
+        "depth": 10,
+        "nodes": 3503,
+        "bound": "upper"
+      }
+    },
+    {
+      "best": {
+        "move": "h4f6",
+        "cp": -19,
+        "mate": null,
+        "line": [
+          "h4f6",
+          "g4c8",
+          "e3a3",
+          "f1e1",
+          "g7g6"
+        ],
+        "depth": 14,
+        "nodes": 18000,
+        "bound": ""
+      },
+      "candidate": {
+        "move": "e3d4",
+        "cp": -93,
+        "mate": null,
+        "line": [
+          "e3d4",
+          "f1f8"
+        ],
+        "depth": 13,
+        "nodes": 18011,
+        "bound": "upper"
+      },
+      "previous": {
+        "move": "f1f8",
+        "cp": 42,
+        "mate": null,
+        "line": [
+          "f1f8",
+          "h8h7",
+          "f8f5",
+          "h7h8",
+          "f5c8"
+        ],
+        "depth": 13,
+        "nodes": 18011,
+        "bound": ""
+      }
+    }
+  ],
+  "deeper": [
+    {
+      "best": {
+        "move": "h4f6",
+        "cp": -17,
+        "mate": null,
+        "line": [
+          "h4f6",
+          "g4c8",
+          "e3a3",
+          "f1e1",
+          "g7g6",
+          "c8b7"
+        ],
+        "depth": 12,
+        "nodes": 14246,
+        "bound": ""
+      },
+      "capture": {
+        "move": "e3d4",
+        "cp": -59,
+        "mate": null,
+        "line": [
+          "e3d4",
+          "f1f8",
+          "h8h7",
+          "g4f5",
+          "g7g6",
+          "f8f7"
+        ],
+        "depth": 12,
+        "nodes": 9407,
+        "bound": ""
+      }
+    },
+    {
+      "best": {
+        "move": "h4f6",
+        "cp": -22,
+        "mate": null,
+        "line": [
+          "h4f6",
+          "d4d5",
+          "c6d5",
+          "g4c8",
+          "e3a3",
+          "c8b7"
+        ],
+        "depth": 15,
+        "nodes": 61316,
+        "bound": ""
+      },
+      "capture": {
+        "move": "e3d4",
+        "cp": -212,
+        "mate": null,
+        "line": [
+          "e3d4",
+          "f1f8",
+          "h8h7",
+          "g4f5",
+          "g7g6",
+          "f8f7"
+        ],
+        "depth": 15,
+        "nodes": 213689,
+        "bound": ""
+      }
+    }
+  ]
+}

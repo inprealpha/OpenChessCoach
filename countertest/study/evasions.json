@@ -1,0 +1,193 @@
+[
+ {
+  "evasion": "Be4",
+  "uci": "c2e4",
+  "recaptures": [],
+  "reply": {
+   "cp": 774,
+   "pv": [
+    "c3d1",
+    "e3d2",
+    "e6d6",
+    "d2e2",
+    "b7e4",
+    "f3d2"
+   ],
+   "nodes": 350048,
+   "san": "36...Nxd1+ 37. Kd2 Rd6+ 38. Ke2 Bxe4 39. Nd2"
+  },
+  "best": {
+   "cp": 784,
+   "pv": [
+    "c3d1",
+    "e3d2",
+    "e6d6",
+    "d2e1",
+    "b7e4",
+    "f3d2"
+   ],
+   "nodes": 350148
+  }
+ },
+ {
+  "evasion": "Kd2",
+  "uci": "e3d2",
+  "recaptures": [
+   "Kxd1",
+   "Bxd1"
+  ],
+  "reply": {
+   "cp": 506,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "e6d6",
+    "d2e1",
+    "d6d5",
+    "f3d2"
+   ],
+   "nodes": 350137,
+   "san": "36...Nxd1 37. Bxd1 Rd6+ 38. Ke1 Rd5 39. Nd2"
+  },
+  "best": {
+   "cp": 511,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "e6d6",
+    "d2e1",
+    "d6d5",
+    "f3d2"
+   ],
+   "nodes": 350205
+  }
+ },
+ {
+  "evasion": "Kd4",
+  "uci": "e3d4",
+  "recaptures": [
+   "Bxd1"
+  ],
+  "reply": {
+   "cp": 633,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "e6d6",
+    "d4c4",
+    "d6d1",
+    "b2b4"
+   ],
+   "nodes": 350071,
+   "san": "36...Nxd1 37. Bxd1 Rd6+ 38. Kxc4 Rxd1 39. b4"
+  },
+  "best": {
+   "cp": 629,
+   "pv": [
+    "c3d1",
+    "b2b4",
+    "d1e3",
+    "c2a4",
+    "e6e4",
+    "d4c5"
+   ],
+   "nodes": 350422
+  }
+ },
+ {
+  "evasion": "Kf2",
+  "uci": "e3f2",
+  "recaptures": [
+   "Bxd1"
+  ],
+  "reply": {
+   "cp": 499,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "b7f3",
+    "f2f3",
+    "e6e5",
+    "d1e2"
+   ],
+   "nodes": 350267,
+   "san": "36...Nxd1+ 37. Bxd1 Bxf3 38. Kxf3 Re5 39. Be2"
+  },
+  "best": {
+   "cp": 517,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "b7f3",
+    "f2f3",
+    "e6e5",
+    "d1e2"
+   ],
+   "nodes": 350401
+  }
+ },
+ {
+  "evasion": "Kf4",
+  "uci": "e3f4",
+  "recaptures": [
+   "Bxd1"
+  ],
+  "reply": {
+   "cp": 531,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "e6e4",
+    "f4g3",
+    "b7d5",
+    "g3f2"
+   ],
+   "nodes": 350142,
+   "san": "36...Nxd1 37. Bxd1 Re4+ 38. Kg3 Bd5 39. Kf2"
+  },
+  "best": {
+   "cp": 527,
+   "pv": [
+    "c3d1",
+    "c2d1",
+    "c4c3",
+    "b2c3",
+    "e6e4",
+    "f4g3"
+   ],
+   "nodes": 350125
+  }
+ },
+ {
+  "evasion": "Ne5",
+  "uci": "f3e5",
+  "recaptures": [
+   "Bxd1"
+  ],
+  "reply": {
+   "cp": 674,
+   "pv": [
+    "c3d1",
+    "e3d4",
+    "d1b2",
+    "g2g3",
+    "g7g6",
+    "e5c4"
+   ],
+   "nodes": 350373,
+   "san": "36...Nxd1+ 37. Kd4 Nxb2 38. g3 g6 39. Nxc4"
+  },
+  "best": {
+   "cp": 671,
+   "pv": [
+    "c3d1",
+    "e3d4",
+    "d1b2",
+    "e5f3",
+    "e6d6",
+    "d4c5"
+   ],
+   "nodes": 350066
+  }
+ }
+]

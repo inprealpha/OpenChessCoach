@@ -1,0 +1,238 @@
+{
+  "prior_inaccuracies": 701,
+  "answered": 699,
+  "all": {
+    "n": 699,
+    "accounts": 439,
+    "counts": {
+      "close": 443,
+      "miss": 199,
+      "other": 57
+    },
+    "miss_fraction": [
+      0.28469241773962806,
+      0.24628948190966402,
+      0.32305541015039135
+    ],
+    "matched": {
+      "n": 47,
+      "distinct_positions": 16,
+      "largest_position_n": 11,
+      "learner_abs_rating_gap": 39.06382978723404,
+      "opponent_abs_rating_gap": 39.38297872340426,
+      "blitz": 16,
+      "risky": {
+        "wdl": [
+          21,
+          1,
+          25
+        ],
+        "elo": 1551.404255319149,
+        "rival": 1536.6382978723404
+      },
+      "safer": {
+        "wdl": [
+          26,
+          1,
+          20
+        ],
+        "elo": 1550.8085106382978,
+        "rival": 1544.8297872340424
+      },
+      "wins_safer_minus_risky": [
+        0.10638297872340426,
+        -0.10638297872340424,
+        0.3191489361702127
+      ],
+      "score_safer_minus_risky": [
+        0.10638297872340426,
+        -0.10638297872340423,
+        0.32978723404255317
+      ],
+      "adjusted_safer_minus_risky": [
+        0.11677438741020787,
+        -0.09195901715974104,
+        0.33288676144808055
+      ]
+    }
+  },
+  "edge_75": {
+    "n": 688,
+    "accounts": 432,
+    "counts": {
+      "close": 435,
+      "miss": 197,
+      "other": 56
+    },
+    "miss_fraction": [
+      0.2863372093023256,
+      0.24768948824343012,
+      0.327197398918362
+    ],
+    "matched": {
+      "n": 47,
+      "distinct_positions": 16,
+      "largest_position_n": 11,
+      "learner_abs_rating_gap": 39.06382978723404,
+      "opponent_abs_rating_gap": 39.38297872340426,
+      "blitz": 16,
+      "risky": {
+        "wdl": [
+          21,
+          1,
+          25
+        ],
+        "elo": 1551.404255319149,
+        "rival": 1536.6382978723404
+      },
+      "safer": {
+        "wdl": [
+          26,
+          1,
+          20
+        ],
+        "elo": 1550.8085106382978,
+        "rival": 1544.8297872340424
+      },
+      "wins_safer_minus_risky": [
+        0.10638297872340426,
+        -0.10638297872340424,
+        0.3191489361702127
+      ],
+      "score_safer_minus_risky": [
+        0.10638297872340426,
+        -0.10638297872340423,
+        0.32978723404255317
+      ],
+      "adjusted_safer_minus_risky": [
+        0.11677438741020787,
+        -0.09195901715974104,
+        0.33288676144808055
+      ]
+    }
+  },
+  "examples": [
+    {
+      "opening": "e4 c5 Bc4 Nc6 Qh5",
+      "opportunities": 76,
+      "best": "e6",
+      "cp": 146,
+      "played_best": 60,
+      "counts": {
+        "close": 60,
+        "miss": 16
+      }
+    },
+    {
+      "opening": "e4 e5 Nf3 Nc6 c3 Bc5",
+      "opportunities": 70,
+      "best": "d4",
+      "cp": 113,
+      "played_best": 44,
+      "counts": {
+        "miss": 18,
+        "close": 44,
+        "other": 8
+      }
+    },
+    {
+      "opening": "e4 e5 f4 exf4 Nf3 Bc5",
+      "opportunities": 52,
+      "best": "d4",
+      "cp": 107,
+      "played_best": 35,
+      "counts": {
+        "close": 35,
+        "other": 16,
+        "miss": 1
+      }
+    },
+    {
+      "opening": "e4 e5 Bc4 Bc5 Bxf7+",
+      "opportunities": 37,
+      "best": "Kxf7",
+      "cp": 277,
+      "played_best": 37,
+      "counts": {
+        "close": 37
+      }
+    },
+    {
+      "opening": "e4 e5 Nf3 Bc5 Bc4 Nf6",
+      "opportunities": 35,
+      "best": "Nxe5",
+      "cp": 153,
+      "played_best": 5,
+      "counts": {
+        "close": 5,
+        "miss": 30
+      }
+    },
+    {
+      "opening": "e4 e5 Nf3 Bc5 Bc4 Bxf2+",
+      "opportunities": 30,
+      "best": "Kxf2",
+      "cp": 388,
+      "played_best": 30,
+      "counts": {
+        "close": 30
+      }
+    },
+    {
+      "opening": "d4 d5 c4 dxc4 Nc3 Bf5",
+      "opportunities": 26,
+      "best": "e4",
+      "cp": 207,
+      "played_best": 17,
+      "counts": {
+        "close": 17,
+        "miss": 9
+      }
+    },
+    {
+      "opening": "e4 e5 Bc4 Nf6 Nf3 Bc5",
+      "opportunities": 26,
+      "best": "Nxe5",
+      "cp": 153,
+      "played_best": 15,
+      "counts": {
+        "close": 15,
+        "miss": 11
+      }
+    },
+    {
+      "opening": "e4 e5 Nf3 Nf6 Bc4 Bc5",
+      "opportunities": 24,
+      "best": "Nxe5",
+      "cp": 153,
+      "played_best": 10,
+      "counts": {
+        "close": 10,
+        "miss": 14
+      }
+    },
+    {
+      "opening": "e4 d5 exd5 Qxd5 d4 Qe6+",
+      "opportunities": 20,
+      "best": "Be2",
+      "cp": 141,
+      "played_best": 8,
+      "counts": {
+        "close": 8,
+        "other": 11,
+        "miss": 1
+      }
+    },
+    {
+      "opening": "e4 e5 Nf3 Nc6 Bb5 d6 d4 a6",
+      "opportunities": 20,
+      "best": "Bxc6+",
+      "cp": 180,
+      "played_best": 15,
+      "counts": {
+        "close": 15,
+        "miss": 5
+      }
+    }
+  ]
+}

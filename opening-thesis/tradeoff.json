@@ -1,0 +1,416 @@
+{
+  "supply": {
+    "multiple": 101,
+    "bothKinds": 58,
+    "direct": 75
+  },
+  "directByHistory": {
+    "mixed_latest_M": {
+      "n": 10,
+      "either_1": 8,
+      "changed_1": 3,
+      "either_5": 10,
+      "changed_5": 5,
+      "either_10": 10,
+      "changed_10": 5,
+      "usual": 9,
+      "both": 4,
+      "usualPlayed": 8,
+      "habitPlayed": 0,
+      "replyPlayed": 0,
+      "triedAlternative": 1,
+      "firstHabit": 0,
+      "firstAlternative": 1
+    },
+    "at_least_two_all_M": {
+      "n": 13,
+      "either_1": 6,
+      "changed_1": 1,
+      "either_5": 12,
+      "changed_5": 5,
+      "either_10": 13,
+      "changed_10": 6,
+      "usual": 12,
+      "both": 5,
+      "usualPlayed": 11,
+      "habitPlayed": 5,
+      "replyPlayed": 4,
+      "triedAlternative": 0,
+      "firstHabit": 4,
+      "firstAlternative": 0
+    },
+    "one_M_only": {
+      "n": 55,
+      "either_1": 15,
+      "changed_1": 1,
+      "either_5": 41,
+      "changed_5": 10,
+      "either_10": 52,
+      "changed_10": 17,
+      "usual": 52,
+      "both": 17,
+      "usualPlayed": 49,
+      "habitPlayed": 8,
+      "replyPlayed": 3,
+      "triedAlternative": 5,
+      "firstHabit": 8,
+      "firstAlternative": 5
+    }
+  },
+  "policies": {
+    "tested": {
+      "counts": {
+        "either_1": 147,
+        "changed_1": 17,
+        "either_5": 331,
+        "changed_5": 72,
+        "either_10": 393,
+        "changed_10": 132,
+        "usual": 367,
+        "both": 106,
+        "usualPlayed": 339,
+        "habitPlayed": 28,
+        "replyPlayed": 19,
+        "triedAlternative": 68,
+        "firstHabit": 26,
+        "firstAlternative": 64,
+        "switched": 0,
+        "twoWay": 101,
+        "shared": 80,
+        "n": 436
+      },
+      "gains": {
+        "either_1": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "changed_1": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "either_10": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "changed_10": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "habitPlayed": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "persistent": {
+      "counts": {
+        "either_1": 147,
+        "changed_1": 17,
+        "either_5": 331,
+        "changed_5": 71,
+        "either_10": 393,
+        "changed_10": 131,
+        "usual": 367,
+        "both": 105,
+        "usualPlayed": 338,
+        "habitPlayed": 27,
+        "replyPlayed": 18,
+        "triedAlternative": 68,
+        "firstHabit": 25,
+        "firstAlternative": 64,
+        "switched": 2,
+        "twoWay": 100,
+        "shared": 79,
+        "n": 436
+      },
+      "gains": {
+        "either_1": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "changed_1": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "either_10": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "changed_10": {
+          "delta": -0.0022935779816513763,
+          "interval": [
+            -0.007009345794392523,
+            0.0
+          ]
+        },
+        "habitPlayed": {
+          "delta": -0.0022935779816513763,
+          "interval": [
+            -0.007009345794392523,
+            0.0
+          ]
+        }
+      }
+    },
+    "byCount": {
+      "counts": {
+        "either_1": 147,
+        "changed_1": 17,
+        "either_5": 331,
+        "changed_5": 69,
+        "either_10": 394,
+        "changed_10": 130,
+        "usual": 372,
+        "both": 108,
+        "usualPlayed": 345,
+        "habitPlayed": 28,
+        "replyPlayed": 19,
+        "triedAlternative": 66,
+        "firstHabit": 26,
+        "firstAlternative": 62,
+        "switched": 11,
+        "twoWay": 97,
+        "shared": 77,
+        "n": 436
+      },
+      "gains": {
+        "either_1": {
+          "delta": 0.0,
+          "interval": [
+            -0.009237875288683603,
+            0.009174311926605505
+          ]
+        },
+        "changed_1": {
+          "delta": 0.0,
+          "interval": [
+            -0.0069124423963133645,
+            0.006802721088435374
+          ]
+        },
+        "either_10": {
+          "delta": 0.0022935779816513763,
+          "interval": [
+            0.0,
+            0.00702576112412178
+          ]
+        },
+        "changed_10": {
+          "delta": -0.0045871559633027525,
+          "interval": [
+            -0.013824884792626729,
+            0.0044943820224719105
+          ]
+        },
+        "habitPlayed": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "byRecency": {
+      "counts": {
+        "either_1": 145,
+        "changed_1": 16,
+        "either_5": 330,
+        "changed_5": 70,
+        "either_10": 392,
+        "changed_10": 132,
+        "usual": 366,
+        "both": 106,
+        "usualPlayed": 340,
+        "habitPlayed": 28,
+        "replyPlayed": 19,
+        "triedAlternative": 66,
+        "firstHabit": 26,
+        "firstAlternative": 62,
+        "switched": 10,
+        "twoWay": 102,
+        "shared": 80,
+        "n": 436
+      },
+      "gains": {
+        "either_1": {
+          "delta": -0.0045871559633027525,
+          "interval": [
+            -0.013921113689095127,
+            0.004505014063837595
+          ]
+        },
+        "changed_1": {
+          "delta": -0.0022935779816513763,
+          "interval": [
+            -0.007009345794392523,
+            0.0
+          ]
+        },
+        "either_10": {
+          "delta": -0.0022935779816513763,
+          "interval": [
+            -0.00702576112412178,
+            0.0
+          ]
+        },
+        "changed_10": {
+          "delta": 0.0,
+          "interval": [
+            -0.006880733944954129,
+            0.00684931506849315
+          ]
+        },
+        "habitPlayed": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "reciprocal": {
+      "counts": {
+        "either_1": 141,
+        "changed_1": 17,
+        "either_5": 322,
+        "changed_5": 74,
+        "either_10": 384,
+        "changed_10": 133,
+        "usual": 357,
+        "both": 106,
+        "usualPlayed": 326,
+        "habitPlayed": 31,
+        "replyPlayed": 20,
+        "triedAlternative": 62,
+        "firstHabit": 29,
+        "firstAlternative": 59,
+        "switched": 36,
+        "twoWay": 137,
+        "shared": 113,
+        "n": 436
+      },
+      "gains": {
+        "either_1": {
+          "delta": -0.013761467889908258,
+          "interval": [
+            -0.02727272727272727,
+            -0.0022727272727272726
+          ]
+        },
+        "changed_1": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "either_10": {
+          "delta": -0.020642201834862386,
+          "interval": [
+            -0.03488372093023256,
+            -0.009069781758857387
+          ]
+        },
+        "changed_10": {
+          "delta": 0.0022935779816513763,
+          "interval": [
+            -0.01141552511415525,
+            0.016055045871559634
+          ]
+        },
+        "habitPlayed": {
+          "delta": 0.006880733944954129,
+          "interval": [
+            -0.0023257169187401745,
+            0.017977528089887642
+          ]
+        }
+      }
+    },
+    "shared": {
+      "counts": {
+        "either_1": 141,
+        "changed_1": 17,
+        "either_5": 324,
+        "changed_5": 74,
+        "either_10": 387,
+        "changed_10": 134,
+        "usual": 360,
+        "both": 107,
+        "usualPlayed": 329,
+        "habitPlayed": 31,
+        "replyPlayed": 20,
+        "triedAlternative": 63,
+        "firstHabit": 29,
+        "firstAlternative": 60,
+        "switched": 33,
+        "twoWay": 134,
+        "shared": 113,
+        "n": 436
+      },
+      "gains": {
+        "either_1": {
+          "delta": -0.013761467889908258,
+          "interval": [
+            -0.02727272727272727,
+            -0.0022727272727272726
+          ]
+        },
+        "changed_1": {
+          "delta": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        },
+        "either_10": {
+          "delta": -0.013761467889908258,
+          "interval": [
+            -0.025404157043879907,
+            -0.004524886877828055
+          ]
+        },
+        "changed_10": {
+          "delta": 0.0045871559633027525,
+          "interval": [
+            -0.007009756177635755,
+            0.018140589569160998
+          ]
+        },
+        "habitPlayed": {
+          "delta": 0.006880733944954129,
+          "interval": [
+            -0.0023257169187401745,
+            0.017977528089887642
+          ]
+        }
+      }
+    }
+  }
+}

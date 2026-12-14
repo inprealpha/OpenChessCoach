@@ -1,0 +1,186 @@
+[
+  {
+    "predicates": [
+      "same_piece",
+      "standing_capture"
+    ],
+    "direction": "attract",
+    "earlier": {
+      "n": 2314,
+      "status": "unresolved",
+      "selected": 298,
+      "component_forecast": 317.14,
+      "residual_pp": -0.83,
+      "interval_pp": [
+        -2.04,
+        0.37
+      ]
+    },
+    "later": {
+      "n": 4082,
+      "status": "unresolved",
+      "selected": 527,
+      "component_forecast": 550.88,
+      "residual_pp": -0.58,
+      "interval_pp": [
+        -1.41,
+        0.27
+      ]
+    },
+    "decision": "insufficient support"
+  },
+  {
+    "predicates": [
+      "same_piece",
+      "standing_capture",
+      "fresh",
+      "valuable"
+    ],
+    "direction": "attract",
+    "earlier": {
+      "n": 769,
+      "status": "unresolved",
+      "selected": 175,
+      "component_forecast": 176.93,
+      "residual_pp": -0.25,
+      "interval_pp": [
+        -2.97,
+        2.44
+      ]
+    },
+    "later": {
+      "n": 1388,
+      "status": "unresolved",
+      "selected": 297,
+      "component_forecast": 302.16,
+      "residual_pp": -0.37,
+      "interval_pp": [
+        -2.16,
+        1.49
+      ]
+    },
+    "decision": "insufficient support"
+  },
+  {
+    "predicates": [
+      "take_back",
+      "stationary"
+    ],
+    "direction": "attract",
+    "earlier": {
+      "n": 422,
+      "status": "unresolved",
+      "selected": 245,
+      "component_forecast": 252.9,
+      "residual_pp": -1.87,
+      "interval_pp": [
+        -5.51,
+        1.94
+      ]
+    },
+    "later": {
+      "n": 706,
+      "status": "unresolved",
+      "selected": 436,
+      "component_forecast": 426.82,
+      "residual_pp": 1.3,
+      "interval_pp": [
+        -1.57,
+        4.11
+      ]
+    },
+    "decision": "insufficient support"
+  },
+  {
+    "predicates": [
+      "queen",
+      "in_danger",
+      "stationary"
+    ],
+    "direction": "attract",
+    "earlier": {
+      "n": 212,
+      "status": "attract",
+      "selected": 129,
+      "component_forecast": 90.12,
+      "residual_pp": 18.34,
+      "interval_pp": [
+        12.26,
+        24.06
+      ]
+    },
+    "later": {
+      "n": 375,
+      "status": "attract",
+      "selected": 243,
+      "component_forecast": 166.12,
+      "residual_pp": 20.5,
+      "interval_pp": [
+        16.03,
+        24.97
+      ]
+    },
+    "decision": "check on fresh data"
+  },
+  {
+    "predicates": [
+      "stationary",
+      "capture",
+      "no_check"
+    ],
+    "direction": "attract",
+    "earlier": {
+      "n": 2202,
+      "status": "unresolved",
+      "selected": 566,
+      "component_forecast": 553.73,
+      "residual_pp": 0.56,
+      "interval_pp": [
+        -0.69,
+        1.81
+      ]
+    },
+    "later": {
+      "n": 3966,
+      "status": "attract",
+      "selected": 1020,
+      "component_forecast": 966.0,
+      "residual_pp": 1.36,
+      "interval_pp": [
+        0.38,
+        2.33
+      ]
+    },
+    "decision": "insufficient support"
+  },
+  {
+    "predicates": [
+      "same_piece",
+      "exposed_capture"
+    ],
+    "direction": "attract",
+    "earlier": {
+      "n": 180,
+      "status": "unresolved",
+      "selected": 24,
+      "component_forecast": 23.69,
+      "residual_pp": 0.17,
+      "interval_pp": [
+        -3.92,
+        4.33
+      ]
+    },
+    "later": {
+      "n": 307,
+      "status": "unresolved",
+      "selected": 41,
+      "component_forecast": 41.21,
+      "residual_pp": -0.07,
+      "interval_pp": [
+        -2.75,
+        2.69
+      ]
+    },
+    "decision": "insufficient support"
+  }
+]

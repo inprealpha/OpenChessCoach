@@ -1,0 +1,141 @@
+{
+  "node": "v24.22.3",
+  "platform": "linux",
+  "architecture": "x64",
+  "coresAvailable": 2,
+  "selectorFileSha256": "946fd8fd1392cdd40635dc1e59e8618d3cce07e2d85a85620479465b1d1a699c",
+  "launches": 8,
+  "setup": {
+    "noMomentColdControl": true,
+    "savedReviewMoments": 4
+  },
+  "verified": {
+    "coldOffers": 8,
+    "modelLoadsDuringNewReviews": 8,
+    "warmOffers": 24,
+    "warmForecasts": 96,
+    "reopens": 32
+  },
+  "milliseconds": {
+    "reopen": {
+      "n": 32,
+      "p50": 3.63,
+      "p95": 33.13
+    },
+    "fixtureStart": {
+      "n": 8,
+      "p50": 36.91,
+      "p95": 115.38
+    },
+    "modelFileCheck": {
+      "n": 8,
+      "p50": 16.22,
+      "p95": 35.9
+    },
+    "coldOffer": {
+      "n": 8,
+      "p50": 10.77,
+      "p95": 23.04
+    },
+    "coldOfferProcessCpu": {
+      "n": 8,
+      "p50": 16.1,
+      "p95": 32.49
+    },
+    "runtimeAndSession": {
+      "n": 8,
+      "p50": 731.58,
+      "p95": 1375.71
+    },
+    "firstNewReview": {
+      "n": 8,
+      "p50": 4680.32,
+      "p95": 7008.35
+    },
+    "firstReviewForecast": {
+      "n": 8,
+      "p50": 839.09,
+      "p95": 1605.36
+    },
+    "firstWarmOffer": {
+      "n": 8,
+      "p50": 195.51,
+      "p95": 381.42
+    },
+    "firstWarmOfferProcessCpu": {
+      "n": 8,
+      "p50": 317.8,
+      "p95": 409.38
+    },
+    "firstWarmOfferMaia": {
+      "n": 8,
+      "p50": 187.26,
+      "p95": 364.8
+    },
+    "firstWarmCall1": {
+      "n": 8,
+      "p50": 29.64,
+      "p95": 73.51
+    },
+    "firstWarmCall2": {
+      "n": 8,
+      "p50": 34.65,
+      "p95": 73.89
+    },
+    "firstWarmCall3": {
+      "n": 8,
+      "p50": 55.17,
+      "p95": 117.02
+    },
+    "firstWarmCall4": {
+      "n": 8,
+      "p50": 37.82,
+      "p95": 148.76
+    },
+    "sameGameWarmMinusCold": {
+      "n": 8,
+      "p50": 186.71,
+      "p95": 364.48
+    },
+    "secondNewReview": {
+      "n": 8,
+      "p50": 143.97,
+      "p95": 305.12
+    },
+    "nextReviewForecast": {
+      "n": 8,
+      "p50": 40.35,
+      "p95": 102.41
+    },
+    "secondWarmOffer": {
+      "n": 8,
+      "p50": 151.94,
+      "p95": 211.39
+    },
+    "secondWarmOfferProcessCpu": {
+      "n": 8,
+      "p50": 233.12,
+      "p95": 248.31
+    },
+    "secondWarmOfferMaia": {
+      "n": 8,
+      "p50": 148.5,
+      "p95": 206.44
+    },
+    "noMomentWarmOffer": {
+      "n": 8,
+      "p50": 127.48,
+      "p95": 205.08
+    },
+    "noMomentWarmOfferProcessCpu": {
+      "n": 8,
+      "p50": 144.02,
+      "p95": 265.36
+    },
+    "noMomentWarmOfferMaia": {
+      "n": 8,
+      "p50": 123.77,
+      "p95": 199.77
+    }
+  }
+}

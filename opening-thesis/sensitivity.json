@@ -1,0 +1,326 @@
+{
+  "historicalPrefixDiffersFromExactBoard": {
+    "jan": 7,
+    "mar": 8
+  },
+  "newOpponent": {
+    "summary": {
+      "n": 630,
+      "people": 416,
+      "rating": 1574,
+      "expected_m": 35.9,
+      "played_m": 60,
+      "expected_merit": 480.7,
+      "merit": 456,
+      "same": 252,
+      "dual": 397,
+      "dual_success": 233
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.1763940823381522
+      },
+      "previous_action": {
+        "brier": 0.16282641944269188,
+        "gain": 0.013567662895460304,
+        "interval": [
+          0.005264349654432665,
+          0.02194910113917004
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.13903296673187607,
+        "gain": 0.03736111560627613,
+        "interval": [
+          0.023709997355012405,
+          0.05112149965524523
+        ],
+        "gain_vs_action": 0.023793452710815816,
+        "interval_vs_action": [
+          0.012643528513091896,
+          0.035383074836130755
+        ]
+      }
+    }
+  },
+  "earlierOpponent": {
+    "summary": {
+      "n": 141,
+      "people": 129,
+      "rating": 1618,
+      "expected_m": 7.9,
+      "played_m": 13,
+      "expected_merit": 109.6,
+      "merit": 101,
+      "same": 49,
+      "dual": 93,
+      "dual_success": 54
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.1820654452376836
+      },
+      "previous_action": {
+        "brier": 0.1754023884129764,
+        "gain": 0.006663056824707197,
+        "interval": [
+          -0.010968206383860424,
+          0.024728131177878924
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.15365111122167086,
+        "gain": 0.028414334016012732,
+        "interval": [
+          -0.000895293137105227,
+          0.05775914234759034
+        ],
+        "gain_vs_action": 0.021751277191305537,
+        "interval_vs_action": [
+          -0.0020572908547500644,
+          0.04601243522034143
+        ]
+      }
+    }
+  },
+  "withoutScandinavian": {
+    "summary": {
+      "n": 565,
+      "people": 374,
+      "rating": 1585,
+      "expected_m": 32.1,
+      "played_m": 63,
+      "expected_merit": 442.4,
+      "merit": 407,
+      "same": 204,
+      "dual": 310,
+      "dual_success": 178
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.17125517706936907
+      },
+      "previous_action": {
+        "brier": 0.15751837005821856,
+        "gain": 0.013736807011150499,
+        "interval": [
+          0.005172425131574121,
+          0.02287768297978837
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.14033769781992222,
+        "gain": 0.03091747924944687,
+        "interval": [
+          0.01700746138977991,
+          0.044970017918923716
+        ],
+        "gain_vs_action": 0.017180672238296366,
+        "interval_vs_action": [
+          0.006209701565292717,
+          0.02823952548199229
+        ]
+      }
+    }
+  },
+  "withoutFirstTwo": {
+    "summary": {
+      "n": 532,
+      "people": 364,
+      "rating": 1588,
+      "expected_m": 31.2,
+      "played_m": 61,
+      "expected_merit": 410.5,
+      "merit": 376,
+      "same": 178,
+      "dual": 293,
+      "dual_success": 167
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.17822082293508812
+      },
+      "previous_action": {
+        "brier": 0.1656102112818727,
+        "gain": 0.01261061165321541,
+        "interval": [
+          0.00362409931410861,
+          0.021737495064845708
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.14740303474324143,
+        "gain": 0.030817788191846687,
+        "interval": [
+          0.015506255447678545,
+          0.04521881543653626
+        ],
+        "gain_vs_action": 0.018207176538631277,
+        "interval_vs_action": [
+          0.006205702630058452,
+          0.03058189286178029
+        ]
+      }
+    }
+  },
+  "turn2": {
+    "summary": {
+      "n": 539,
+      "people": 393,
+      "rating": 1574,
+      "expected_m": 25.4,
+      "played_m": 48,
+      "expected_merit": 410.2,
+      "merit": 378,
+      "same": 221,
+      "dual": 370,
+      "dual_success": 210
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.191666579184983
+      },
+      "previous_action": {
+        "brier": 0.17601343398887892,
+        "gain": 0.015653145196104067,
+        "interval": [
+          0.005966605355029012,
+          0.025245184120949025
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.15066067278875186,
+        "gain": 0.04100590639623112,
+        "interval": [
+          0.025159343974882866,
+          0.057439900044617014
+        ],
+        "gain_vs_action": 0.025352761200127045,
+        "interval_vs_action": [
+          0.01217599819923152,
+          0.03897292602101682
+        ]
+      }
+    }
+  },
+  "turn3plus": {
+    "summary": {
+      "n": 232,
+      "people": 182,
+      "rating": 1599,
+      "expected_m": 18.4,
+      "played_m": 25,
+      "expected_merit": 180.1,
+      "merit": 179,
+      "same": 80,
+      "dual": 120,
+      "dual_success": 77
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.14435867875363553
+      },
+      "previous_action": {
+        "brier": 0.13983250040999926,
+        "gain": 0.00452617834363626,
+        "interval": [
+          -0.006881627114939496,
+          0.016111632263608833
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.12090290125086318,
+        "gain": 0.02345577750277232,
+        "interval": [
+          0.005977931146371315,
+          0.04110475383267741
+        ],
+        "gain_vs_action": 0.018929599159136064,
+        "interval_vs_action": [
+          0.005173485431979226,
+          0.033707123391050045
+        ]
+      }
+    }
+  },
+  "turn4plus": {
+    "summary": {
+      "n": 54,
+      "people": 48,
+      "rating": 1614,
+      "expected_m": 3.2,
+      "played_m": 7,
+      "expected_merit": 42.0,
+      "merit": 39,
+      "same": 13,
+      "dual": 16,
+      "dual_success": 9
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.15295782628718033
+      },
+      "previous_action": {
+        "brier": 0.1563908153300942,
+        "gain": -0.003432989042913865,
+        "interval": [
+          -0.011865111227518833,
+          0.004887707464004248
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.14003458765029414,
+        "gain": 0.012923238636886185,
+        "interval": [
+          -0.007106267610797635,
+          0.03318109831090296
+        ],
+        "gain_vs_action": 0.016356227679800044,
+        "interval_vs_action": [
+          0.0017140677945891854,
+          0.03315192811449608
+        ]
+      }
+    }
+  },
+  "hasHistory": {
+    "summary": {
+      "n": 419,
+      "people": 304,
+      "rating": 1576,
+      "expected_m": 20.3,
+      "played_m": 43,
+      "expected_merit": 336.2,
+      "merit": 306,
+      "same": 301,
+      "dual": 256,
+      "dual_success": 158
+    },
+    "comparison": {
+      "maia_rating": {
+        "brier": 0.17630398326863428
+      },
+      "previous_action": {
+        "brier": 0.15374703071292284,
+        "gain": 0.022556952555711444,
+        "interval": [
+          0.008915204847390711,
+          0.03616631768527371
+        ]
+      },
+      "previous_quality": {
+        "brier": 0.11051684951533883,
+        "gain": 0.06578713375329545,
+        "interval": [
+          0.04371401489805548,
+          0.08771314433939417
+        ],
+        "gain_vs_action": 0.04323018119758402,
+        "interval_vs_action": [
+          0.025068399595177333,
+          0.06187839212372033
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,503 @@
+{
+  "plan_sha256": "c22f57aba20b850140499f24885e49b2a5cf924686f4275f3a683e54ea4d147a",
+  "candidates": 1097970,
+  "splits": {
+    "fit": {
+      "rows": 16070,
+      "people": 2023,
+      "games": 14947,
+      "miss": 2389,
+      "rate": 0.14866210329807095
+    },
+    "calibrate": {
+      "rows": 2871,
+      "people": 942,
+      "games": 2687,
+      "miss": 421,
+      "rate": 0.1466388018112156
+    },
+    "select": {
+      "rows": 3328,
+      "people": 946,
+      "games": 3084,
+      "miss": 473,
+      "rate": 0.14212740384615385
+    },
+    "test": {
+      "rows": 10889,
+      "people": 1743,
+      "games": 10103,
+      "miss": 1570,
+      "rate": 0.1441822022224263
+    }
+  },
+  "recurring_test_players": 976,
+  "test_rows_with_train": 7993,
+  "test_move_forecasts": {
+    "core": {
+      "test_move_log_loss": 2.164219856262207,
+      "test_top1_including_ties": 0.33942510790706215
+    },
+    "components": {
+      "test_move_log_loss": 2.160421371459961,
+      "test_top1_including_ties": 0.3377720635503719
+    },
+    "ideas": {
+      "test_move_log_loss": 2.1546897888183594,
+      "test_top1_including_ties": 0.33841491413352925
+    },
+    "placebo": {
+      "test_move_log_loss": 2.1604418754577637,
+      "test_top1_including_ties": 0.3362108549912756
+    }
+  },
+  "selection_log_loss": {
+    "constant": 0.40897741344999766,
+    "personal_rate": 0.4022765067124089,
+    "position_core": 0.36911689714152096,
+    "choice_core": 0.3837066179698737,
+    "combined_core": 0.3628147709994992,
+    "personal_core": 0.3625062758719351,
+    "position_components": 0.3651630634133814,
+    "choice_components": 0.38323370336638224,
+    "combined_components": 0.35979024227702977,
+    "personal_components": 0.35965991287076676,
+    "position_ideas": 0.3664214404666618,
+    "choice_ideas": 0.38342835660051083,
+    "combined_ideas": 0.36068319441403296,
+    "personal_ideas": 0.3604988332465278,
+    "position_placebo": 0.36443100287413444,
+    "choice_placebo": 0.38322024164744867,
+    "combined_placebo": 0.35928486753448596,
+    "personal_placebo": 0.35909077627258496
+  },
+  "selected": {
+    "baseline": "personal_components",
+    "augmented": "personal_ideas"
+  },
+  "test_scores": {
+    "constant": {
+      "n": 10889,
+      "log_loss": 0.41256331019367004,
+      "brier": 0.12341376429836523,
+      "mean_risk": 0.14866210329807092,
+      "high_decile_rate": 0.1479779411764706,
+      "high_decile_n": 1088
+    },
+    "personal_rate": {
+      "n": 10889,
+      "log_loss": 0.40768029337330935,
+      "brier": 0.12215712574490338,
+      "mean_risk": 0.14950442639851896,
+      "high_decile_rate": 0.2113970588235294,
+      "high_decile_n": 1088
+    },
+    "position_core": {
+      "n": 10889,
+      "log_loss": 0.3696162758442611,
+      "brier": 0.11215144090649087,
+      "mean_risk": 0.1483490560938726,
+      "high_decile_rate": 0.38235294117647056,
+      "high_decile_n": 1088
+    },
+    "choice_core": {
+      "n": 10889,
+      "log_loss": 0.396600997897754,
+      "brier": 0.11998295139878352,
+      "mean_risk": 0.14990417312973764,
+      "high_decile_rate": 0.32169117647058826,
+      "high_decile_n": 1088
+    },
+    "combined_core": {
+      "n": 10889,
+      "log_loss": 0.3674385407199665,
+      "brier": 0.11155952087590576,
+      "mean_risk": 0.1466673103765267,
+      "high_decile_rate": 0.39797794117647056,
+      "high_decile_n": 1088
+    },
+    "personal_core": {
+      "n": 10889,
+      "log_loss": 0.3680293411239342,
+      "brier": 0.1120212567818896,
+      "mean_risk": 0.1482863889201277,
+      "high_decile_rate": 0.3851102941176471,
+      "high_decile_n": 1088
+    },
+    "position_components": {
+      "n": 10889,
+      "log_loss": 0.3691710856206133,
+      "brier": 0.11208021265218886,
+      "mean_risk": 0.14803924766750892,
+      "high_decile_rate": 0.3952205882352941,
+      "high_decile_n": 1088
+    },
+    "choice_components": {
+      "n": 10889,
+      "log_loss": 0.39704365254569496,
+      "brier": 0.1202413151228462,
+      "mean_risk": 0.14992159244879372,
+      "high_decile_rate": 0.3134191176470588,
+      "high_decile_n": 1088
+    },
+    "combined_components": {
+      "n": 10889,
+      "log_loss": 0.3666583005588467,
+      "brier": 0.11136773202909596,
+      "mean_risk": 0.1464854070680113,
+      "high_decile_rate": 0.4016544117647059,
+      "high_decile_n": 1088
+    },
+    "personal_components": {
+      "n": 10889,
+      "log_loss": 0.3673622262899654,
+      "brier": 0.11190343462395284,
+      "mean_risk": 0.14814278555317026,
+      "high_decile_rate": 0.3795955882352941,
+      "high_decile_n": 1088
+    },
+    "position_ideas": {
+      "n": 10889,
+      "log_loss": 0.3695671708668555,
+      "brier": 0.11216179098484154,
+      "mean_risk": 0.14757629785937504,
+      "high_decile_rate": 0.39246323529411764,
+      "high_decile_n": 1088
+    },
+    "choice_ideas": {
+      "n": 10889,
+      "log_loss": 0.397233514242934,
+      "brier": 0.12034889141637066,
+      "mean_risk": 0.1497266474225334,
+      "high_decile_rate": 0.31433823529411764,
+      "high_decile_n": 1088
+    },
+    "combined_ideas": {
+      "n": 10889,
+      "log_loss": 0.3667683214738889,
+      "brier": 0.11136960286068788,
+      "mean_risk": 0.14614136510543507,
+      "high_decile_rate": 0.39797794117647056,
+      "high_decile_n": 1088
+    },
+    "personal_ideas": {
+      "n": 10889,
+      "log_loss": 0.3674098569321552,
+      "brier": 0.11190050876841597,
+      "mean_risk": 0.14777323317916702,
+      "high_decile_rate": 0.3786764705882353,
+      "high_decile_n": 1088
+    },
+    "position_placebo": {
+      "n": 10889,
+      "log_loss": 0.36915569735785914,
+      "brier": 0.11207781228526911,
+      "mean_risk": 0.14804978694088602,
+      "high_decile_rate": 0.38327205882352944,
+      "high_decile_n": 1088
+    },
+    "choice_placebo": {
+      "n": 10889,
+      "log_loss": 0.3970444796192098,
+      "brier": 0.12024760869340763,
+      "mean_risk": 0.1499488062686079,
+      "high_decile_rate": 0.31525735294117646,
+      "high_decile_n": 1088
+    },
+    "combined_placebo": {
+      "n": 10889,
+      "log_loss": 0.3667517055442203,
+      "brier": 0.1114082981540749,
+      "mean_risk": 0.14662084810070586,
+      "high_decile_rate": 0.39797794117647056,
+      "high_decile_n": 1088
+    },
+    "personal_placebo": {
+      "n": 10889,
+      "log_loss": 0.3674097426654234,
+      "brier": 0.1119397760614444,
+      "mean_risk": 0.14819460001212323,
+      "high_decile_rate": 0.38235294117647056,
+      "high_decile_n": 1088
+    }
+  },
+  "paired_log_loss": {
+    "personal_ideas vs personal_components": {
+      "delta": 4.763064218983308e-05,
+      "interval_95": [
+        -0.0006942925877192652,
+        0.0007734817474584158
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    },
+    "choice_ideas vs choice_components": {
+      "delta": 0.00018986169723899212,
+      "interval_95": [
+        -0.0006340217408069487,
+        0.0010562132384954708
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    },
+    "position_ideas vs position_components": {
+      "delta": 0.0003960852462421457,
+      "interval_95": [
+        -0.0005290925632264947,
+        0.0012991357189360826
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    },
+    "combined_ideas vs combined_components": {
+      "delta": 0.00011002091504219317,
+      "interval_95": [
+        -0.0006282996099346346,
+        0.0008195179787394135
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    },
+    "choice_components vs choice_core": {
+      "delta": 0.000442654647940945,
+      "interval_95": [
+        -0.0005341386033336905,
+        0.0014585027252498168
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    },
+    "combined_placebo vs combined_components": {
+      "delta": 9.340498537365041e-05,
+      "interval_95": [
+        -0.0003741896997972701,
+        0.0005773463001106302
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    },
+    "personal_components vs combined_components": {
+      "delta": 0.0007039257311186869,
+      "interval_95": [
+        -0.0010727721475352486,
+        0.002428651482113397
+      ],
+      "clusters": 1743,
+      "draws": 3000
+    }
+  },
+  "hypotheses": {
+    "H1": {
+      "available": 3064,
+      "all_misses": 451,
+      "matching_misses": 147,
+      "all_miss_rate": 0.14719321148825065,
+      "outside_rate": 0.14300319488817892,
+      "expected_matching": {
+        "core": 101.39078582772345,
+        "components": 129.77084237773306,
+        "ideas": 122.53323353454289,
+        "placebo": 129.8517177726062
+      },
+      "gated": {
+        "exposures": 6246,
+        "failures": 327,
+        "people": 1555,
+        "four_or_more": 539,
+        "repeated_misses": 44,
+        "future_all": {
+          "n": 3064,
+          "people": 1122,
+          "observed": 147,
+          "predicted": 122.53323353454289,
+          "population": 0.17598289871681635,
+          "personal": 0.17697727925247125
+        },
+        "future_qualified": {
+          "n": 155,
+          "people": 34,
+          "observed": 8,
+          "predicted": 7.414917457634147,
+          "population": 0.17253632945509675,
+          "personal": 0.1844680174746638
+        }
+      }
+    },
+    "H2": {
+      "available": 821,
+      "all_misses": 136,
+      "matching_misses": 71,
+      "all_miss_rate": 0.1656516443361754,
+      "outside_rate": 0.14243146603098927,
+      "expected_matching": {
+        "core": 49.452464837464504,
+        "components": 61.89760569821374,
+        "ideas": 53.90001281315199,
+        "placebo": 61.950335429508414
+      },
+      "gated": {
+        "exposures": 1656,
+        "failures": 145,
+        "people": 871,
+        "four_or_more": 90,
+        "repeated_misses": 8,
+        "future_all": {
+          "n": 821,
+          "people": 532,
+          "observed": 71,
+          "predicted": 53.90001281315199,
+          "population": 0.3035841011190531,
+          "personal": 0.30423302483113895
+        },
+        "future_qualified": {
+          "n": 5,
+          "people": 3,
+          "observed": 0,
+          "predicted": 0.20921393658500165,
+          "population": 0.043333368821361476,
+          "personal": 0.08760332082565979
+        }
+      }
+    },
+    "H3": {
+      "available": 149,
+      "all_misses": 54,
+      "matching_misses": 46,
+      "all_miss_rate": 0.3624161073825503,
+      "outside_rate": 0.14115456238361265,
+      "expected_matching": {
+        "core": 26.380669935722835,
+        "components": 28.456134863372426,
+        "ideas": 30.36037939117523,
+        "placebo": 28.471731389086926
+      },
+      "gated": {
+        "exposures": 291,
+        "failures": 78,
+        "people": 234,
+        "four_or_more": 3,
+        "repeated_misses": 2,
+        "future_all": {
+          "n": 149,
+          "people": 136,
+          "observed": 46,
+          "predicted": 30.36037939117523,
+          "population": 0.6239537577877572,
+          "personal": 0.6193713919971253
+        },
+        "future_qualified": {
+          "n": 3,
+          "people": 2,
+          "observed": 2,
+          "predicted": 0.615420326590538,
+          "population": 1.3429132905825991,
+          "personal": 1.1187785743734013
+        }
+      }
+    },
+    "H4": {
+      "available": 316,
+      "all_misses": 67,
+      "matching_misses": 54,
+      "all_miss_rate": 0.2120253164556962,
+      "outside_rate": 0.1421545445947224,
+      "expected_matching": {
+        "core": 10.84411248730612,
+        "components": 11.787020769610535,
+        "ideas": 22.242242407402955,
+        "placebo": 11.792275402665837
+      },
+      "gated": {
+        "exposures": 656,
+        "failures": 89,
+        "people": 457,
+        "four_or_more": 13,
+        "repeated_misses": 3,
+        "future_all": {
+          "n": 316,
+          "people": 255,
+          "observed": 54,
+          "predicted": 22.242242407402955,
+          "population": 0.480579008512896,
+          "personal": 0.47962002245479596
+        },
+        "future_qualified": {
+          "n": 6,
+          "people": 2,
+          "observed": 0,
+          "predicted": 0.6302729593589902,
+          "population": 0.12139582908148687,
+          "personal": 0.15934240109838352
+        }
+      }
+    },
+    "H5": {
+      "available": 3388,
+      "all_misses": 553,
+      "matching_misses": 223,
+      "all_miss_rate": 0.16322314049586778,
+      "outside_rate": 0.13558192241034528,
+      "expected_matching": {
+        "core": 148.8978807103158,
+        "components": 163.5525448266344,
+        "ideas": 183.1928319429926,
+        "placebo": 163.60841893178804
+      },
+      "gated": {
+        "exposures": 6860,
+        "failures": 475,
+        "people": 1654,
+        "four_or_more": 606,
+        "repeated_misses": 65,
+        "future_all": {
+          "n": 3388,
+          "people": 1145,
+          "observed": 223,
+          "predicted": 183.1928319429926,
+          "population": 0.20782246651243103,
+          "personal": 0.20825430289264868
+        },
+        "future_qualified": {
+          "n": 297,
+          "people": 53,
+          "observed": 22,
+          "predicted": 19.477974440731487,
+          "population": 0.21651023337675707,
+          "personal": 0.21767230134656163
+        }
+      }
+    },
+    "H6": {
+      "available": 157,
+      "all_misses": 34,
+      "matching_misses": 10,
+      "all_miss_rate": 0.21656050955414013,
+      "outside_rate": 0.14312336936265374,
+      "expected_matching": {
+        "core": 4.2002698590004,
+        "components": 7.318928932487324,
+        "ideas": 7.592681198657374,
+        "placebo": 7.312944279248768
+      },
+      "gated": {
+        "exposures": 333,
+        "failures": 23,
+        "people": 266,
+        "four_or_more": 3,
+        "repeated_misses": 0,
+        "future_all": {
+          "n": 157,
+          "people": 138,
+          "observed": 10,
+          "predicted": 7.592681198657374,
+          "population": 0.18074369682422037,
+          "personal": 0.18158074828245568
+        },
+        "future_qualified": {
+          "n": 0
+        }
+      }
+    }
+  },
+  "runtime_seconds": 7.81
+}

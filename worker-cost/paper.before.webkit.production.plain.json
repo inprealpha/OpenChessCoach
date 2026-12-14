@@ -1,0 +1,75 @@
+{
+  "appName": "paper",
+  "phase": "before",
+  "browserName": "webkit",
+  "config": "production",
+  "tap": "plain",
+  "entry": "assets/index-DzQZz8jB.js",
+  "hash": "3ee00c2bce35b819",
+  "verifyHealth": {
+    "healthy": true,
+    "checks": [
+      [
+        "backend",
+        true
+      ],
+      [
+        "version",
+        true
+      ],
+      [
+        "mode",
+        true
+      ],
+      [
+        "web-app",
+        true
+      ],
+      [
+        "pairing-guard",
+        true
+      ],
+      [
+        "pairing",
+        true
+      ],
+      [
+        "tempting-moves",
+        true
+      ]
+    ],
+    "verify": true,
+    "pidMatches": true
+  },
+  "engine": {
+    "depth": 14,
+    "multiPv": 5,
+    "singleThread": false
+  },
+  "version": "26.0",
+  "isolation": {
+    "opener": "same-origin",
+    "embedder": "require-corp",
+    "isolated": true,
+    "cores": 4
+  },
+  "boardMove": {
+    "e4": true
+  },
+  "afterMove": {
+    "ms": 25115,
+    "gradeVisible": false,
+    "labels": [
+      "ungraded"
+    ],
+    "connection": true
+  },
+  "lines": {
+    "depth": [],
+    "count": 0
+  },
+  "workers": [
+    "stockfish-18-lite.js"
+  ],
+  "result": "ungraded"
+}

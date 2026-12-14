@@ -1,0 +1,287 @@
+{
+  "evidence": [
+    {
+      "name": "rook",
+      "actual": "31.Kh1 h5",
+      "grade": "Inaccuracy",
+      "side": "white",
+      "savedBest": [
+        "R8e5",
+        "Qd7",
+        "R1e2",
+        "b5",
+        "Be1"
+      ],
+      "savedScore": {
+        "cp": 481
+      },
+      "paper": null,
+      "table": {
+        "short": "White can move the rook to e5."
+      },
+      "tested": {
+        "line": [
+          "R8e5",
+          "h5",
+          "Rxh5+"
+        ],
+        "grade": "Blunder",
+        "score": {
+          "cp": -107
+        },
+        "reply": "Qxh5",
+        "better": "Qe4",
+        "betterScore": {
+          "cp": 494
+        }
+      }
+    },
+    {
+      "name": "queen",
+      "actual": "8.Nd2 c6",
+      "grade": "Inaccuracy",
+      "side": "white",
+      "savedBest": [
+        "Qxb7",
+        "Qb4+",
+        "Qxb4",
+        "Bxb4+",
+        "Bd2"
+      ],
+      "savedScore": {
+        "cp": 210
+      },
+      "paper": null,
+      "table": {
+        "short": "White can take the pawn on b7."
+      },
+      "tested": {
+        "line": [
+          "Qxb7",
+          "c6",
+          "Qxc6+"
+        ],
+        "grade": "Blunder",
+        "score": {
+          "cp": -496
+        },
+        "reply": "Nxc6",
+        "better": "Qxa8",
+        "betterScore": {
+          "cp": 369
+        }
+      }
+    },
+    {
+      "name": "recapture",
+      "actual": "10...Qh4 11.Bxd5+",
+      "grade": "Blunder",
+      "side": "black",
+      "savedBest": [
+        "Nxa1",
+        "Bxd5+",
+        "Kd7",
+        "Qf5+",
+        "Kd6"
+      ],
+      "savedScore": {
+        "cp": -6
+      },
+      "paper": null,
+      "table": {
+        "short": "Black can take the rook on a1."
+      },
+      "tested": {
+        "line": [
+          "Nxa1",
+          "Bxd5+",
+          "Qxd5"
+        ],
+        "grade": "Blunder",
+        "score": {
+          "cp": -341
+        },
+        "reply": "Qxd5+",
+        "better": "Kd7",
+        "betterScore": {
+          "cp": -11
+        }
+      }
+    },
+    {
+      "name": "mate",
+      "actual": "1.Bg8 Rxg8#",
+      "grade": "Blunder",
+      "side": "white",
+      "savedBest": [
+        "axb3",
+        "exd3",
+        "exd3",
+        "Ra8",
+        "f3"
+      ],
+      "savedScore": {
+        "cp": 484
+      },
+      "paper": {
+        "short": "After Bg8, Black has mate in 1.",
+        "played": "After Bg8, Black can mate with 1… Rxg8#.",
+        "better": "After 1. axb3 Rg8+, White has 1 legal reply."
+      },
+      "table": {
+        "short": "After Bg8, Black has mate in 1.",
+        "played": "After Bg8, Black can mate with 1… Rxg8#.",
+        "better": "After 1. axb3 Rg8+, White has 1 legal reply."
+      }
+    },
+    {
+      "name": "disagreement",
+      "actual": "18.Bxb6 Bxc4+",
+      "grade": "Blunder",
+      "side": "white",
+      "savedBest": [
+        "Qxc3",
+        "Bxc4+",
+        "Qxc4",
+        "Qa5",
+        "h4"
+      ],
+      "savedScore": {
+        "cp": 229
+      },
+      "paper": {
+        "short": "Qxc3 lets you take back if the e6 bishop takes on c4.",
+        "played": "After Bxb6, Bxc4+ takes your bishop. You can’t take back on c4.",
+        "better": "If Black plays Bxc4+, your queen on c3 can take back."
+      },
+      "table": {
+        "short": "Take the knight. If …Bxc4+, play Qxc4."
+      },
+      "replyGrades": [
+        {
+          "source": "Review line",
+          "reply": "18… Bxc4+",
+          "side": "black",
+          "grade": "Blunder",
+          "score": {
+            "cp": -239
+          }
+        },
+        {
+          "source": "Coach’s check",
+          "reply": "18… Qxc5",
+          "side": "black",
+          "grade": "Best",
+          "score": {
+            "cp": 197
+          }
+        }
+      ]
+    },
+    {
+      "name": "exchange",
+      "actual": "4.Bf4 exf4",
+      "grade": "Blunder",
+      "side": "white",
+      "savedBest": [
+        "dxe5",
+        "Bxf3",
+        "Qxf3",
+        "dxe5",
+        "Qb3"
+      ],
+      "savedScore": {
+        "cp": 103
+      },
+      "paper": {
+        "short": "After Bf4, Black can take your bishop on f4. dxe5 avoids that.",
+        "played": "After Bf4, exf4 takes your bishop. You can’t take back.",
+        "better": "After dxe5, Black can’t take your bishop on c1 right away."
+      },
+      "table": {
+        "played": "The pawn takes your bishop.",
+        "better": "Take the pawn on e5 first. If Black takes the knight with …Bxf3, Qxf3 takes back."
+      }
+    },
+    {
+      "name": "mateCount",
+      "actual": "5...Bxd1 6.Bxf7+ Ke7 7.Nd5#",
+      "grade": "Blunder",
+      "side": "black",
+      "savedBest": [
+        "dxe5",
+        "Qxg4",
+        "Bg7",
+        "d3",
+        "Nc6"
+      ],
+      "savedScore": {
+        "cp": -169
+      },
+      "paper": {
+        "short": "After Bxd1, White has mate in 2.",
+        "played": "After Bxd1, White has a forced mate. One line is 6. Bxf7+ Ke7 7. Nd5#.",
+        "better": "After 5… dxe5 6. Bxf7+ Ke7 7. Nd5+, Black has 4 legal replies."
+      },
+      "table": {
+        "short": "After Bxd1, White has mate in 2.",
+        "played": "After Bxd1, White has a forced mate. One line is 6. Bxf7+ Ke7 7. Nd5#.",
+        "better": "After 5… dxe5 6. Bxf7+ Ke7 7. Nd5+, Black has 4 legal replies."
+      },
+      "afterCheck": {
+        "paper": "White M1",
+        "table": {
+          "score": {
+            "mate": 1
+          },
+          "pov": "white"
+        },
+        "replies": [
+          "e8e7"
+        ],
+        "finish": [
+          "Ke7",
+          "Nd5#"
+        ]
+      }
+    }
+  ],
+  "claims": [
+    {
+      "initial": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "moves": [
+        "Nf3",
+        "Nf6",
+        "Ng1",
+        "Ng8",
+        "Nf3",
+        "Nf6",
+        "Ng1",
+        "Ng8",
+        "f3",
+        "e5",
+        "g4",
+        "Qh4#"
+      ],
+      "atPly": 8,
+      "ruleResult": "repetition",
+      "parsed": 12,
+      "graded": 12
+    },
+    {
+      "initial": "7k/7n/8/8/8/8/8/K3R3 w - - 98 60",
+      "moves": [
+        "Re4",
+        "Nf6",
+        "Rh4+",
+        "Nh7",
+        "Rxh7+",
+        "Kxh7"
+      ],
+      "atPly": 2,
+      "ruleResult": "draw",
+      "parsed": 6,
+      "graded": 2
+    }
+  ]
+}

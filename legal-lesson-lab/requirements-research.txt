@@ -1,0 +1,6 @@
+-r requirements.txt
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0
+zstandard==0.25.0
+tiktoken==0.12.0

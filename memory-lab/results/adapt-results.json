@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "source_replay": {
+    "qualifying_decisions": [
+      1,
+      2,
+      2
+    ],
+    "log2_odds": [
+      0.7462690490562978,
+      0.13894560212646428,
+      0.0
+    ],
+    "castle_probabilities": [
+      0.39809154667617785,
+      0.5094708663160094,
+      0.55
+    ],
+    "stale_after_first_withdrawal": 0.5015475881513818
+  },
+  "abrupt_change": {
+    "binary_sequences": 1024,
+    "full_excess_vs_best": 0.9999999664853725,
+    "last_eight_excess_vs_a": 25.359399978023866,
+    "last_eight_excess_after_reset_vs_a": 0.9999999664853683
+  }
+}

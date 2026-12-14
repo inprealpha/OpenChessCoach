@@ -1,0 +1,7930 @@
+{
+  "engine": "Stockfish 17.1",
+  "depth": 22,
+  "depthHashMB": 16,
+  "fixedNodes": [
+    160000,
+    850000
+  ],
+  "nodeHashMB": 8,
+  "threads": 1,
+  "convention": "Fresh game per FEN. Root and successor scores in centipawns. Loss is the decline in Lichess winning chances, with zero for the top move.",
+  "cases": {
+    "italian-f6": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Bc5",
+          "c3"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "c3",
+          "Nxe4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Ng5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 774292,
+            "pv": [
+              "g8f6",
+              "f3g5",
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3"
+            ],
+            "san": [
+              "Nf6",
+              "Ng5",
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 17,
+            "depth": 22,
+            "nodes": 791806,
+            "pv": [
+              "e1g1",
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "a2a4",
+              "c5b6",
+              "b1c3",
+              "h7h6",
+              "c3d5",
+              "e8g8"
+            ],
+            "san": [
+              "O-O",
+              "Nf6",
+              "d3",
+              "d6",
+              "a4",
+              "Bb6",
+              "Nc3",
+              "h6",
+              "Nd5",
+              "O-O"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 23,
+            "depth": 22,
+            "nodes": 942430,
+            "pv": [
+              "d2d3",
+              "f8c5",
+              "c2c3",
+              "e8g8",
+              "e1g1",
+              "c5b6",
+              "b2b4",
+              "d7d6",
+              "a2a4",
+              "a7a5"
+            ],
+            "san": [
+              "d3",
+              "Bc5",
+              "c3",
+              "O-O",
+              "O-O",
+              "Bb6",
+              "b4",
+              "d6",
+              "a4",
+              "a5"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+            "sideToMoveCp": -28,
+            "depth": 22,
+            "nodes": 705857,
+            "pv": [
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "e1g1",
+              "a7a6",
+              "b1d2",
+              "c5a7",
+              "f1e1",
+              "e8g8",
+              "d2f1"
+            ],
+            "san": [
+              "Nf6",
+              "d3",
+              "d6",
+              "O-O",
+              "a6",
+              "Nbd2",
+              "Ba7",
+              "Re1",
+              "O-O",
+              "Nf1"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+            "sideToMoveCp": 85,
+            "depth": 22,
+            "nodes": 950022,
+            "pv": [
+              "f6e4",
+              "c4d5",
+              "e4f6",
+              "d5c6",
+              "d7c6",
+              "f3e5",
+              "f6d7",
+              "e5d7",
+              "d8e7",
+              "d1e2"
+            ],
+            "san": [
+              "Nxe4",
+              "Bd5",
+              "Nf6",
+              "Bxc6",
+              "dxc6",
+              "Nxe5",
+              "Nd7",
+              "Nxd7",
+              "Qe7+",
+              "Qe2"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+            "sideToMoveCp": 1,
+            "depth": 22,
+            "nodes": 311262,
+            "pv": [
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3",
+              "f6d5",
+              "h2h4"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3",
+              "Nd5",
+              "h4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 0 5",
+            "sideToMoveCp": -86,
+            "depth": 22,
+            "nodes": 1144573,
+            "pv": [
+              "c4d5",
+              "e4f6",
+              "d5c6",
+              "d7c6",
+              "f3e5",
+              "f6d7",
+              "e5d7",
+              "d8e7",
+              "d7e5",
+              "e7e5"
+            ],
+            "san": [
+              "Bd5",
+              "Nf6",
+              "Bxc6",
+              "dxc6",
+              "Nxe5",
+              "Nd7",
+              "Nxd7",
+              "Qe7+",
+              "Ne5",
+              "Qxe5+"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -11,
+            "top": false,
+            "loss": 0
+          },
+          "changed": {
+            "gap": 108,
+            "top": false,
+            "loss": 0.19754
+          },
+          "adjustment": {
+            "gap": 24,
+            "top": false,
+            "loss": 0.04416
+          },
+          "counter": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 1,
+            "top": false,
+            "loss": 0.00184
+          },
+          "openingB": {
+            "gap": 7,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -3,
+            "changedGap": 109,
+            "alternativeGap": 19,
+            "counterGap": 0,
+            "best": "d2d3",
+            "reply": "f6e4",
+            "usualScore": 19,
+            "afterUsual": 22,
+            "changedScore": 27,
+            "afterHabit": -82,
+            "depths": [
+              15,
+              18,
+              16,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": -4,
+            "changedGap": 119,
+            "alternativeGap": 11,
+            "counterGap": 0,
+            "best": "d2d3",
+            "reply": "f6e4",
+            "usualScore": 20,
+            "afterUsual": 24,
+            "changedScore": 27,
+            "afterHabit": -92,
+            "depths": [
+              25,
+              23,
+              22,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "b1c3": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4",
+            "sideToMoveCp": 10,
+            "depth": 22,
+            "nodes": 819065,
+            "pv": [
+              "f6e4",
+              "c3e4",
+              "d7d5",
+              "c4d3",
+              "d5e4",
+              "d3e4",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "f1e1"
+            ],
+            "san": [
+              "Nxe4",
+              "Nxe4",
+              "d5",
+              "Bd3",
+              "dxe4",
+              "Bxe4",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "Re1"
+            ],
+            "loss": 0.060727,
+            "nodeGaps": {
+              "160000": 40,
+              "850000": 42
+            }
+          }
+        }
+      },
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Ng5"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Bc5",
+          "Ng5",
+          "Qxg5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Bc5",
+          "c3"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 774292,
+            "pv": [
+              "g8f6",
+              "f3g5",
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3"
+            ],
+            "san": [
+              "Nf6",
+              "Ng5",
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 23,
+            "depth": 22,
+            "nodes": 942430,
+            "pv": [
+              "d2d3",
+              "f8c5",
+              "c2c3",
+              "e8g8",
+              "e1g1",
+              "c5b6",
+              "b2b4",
+              "d7d6",
+              "a2a4",
+              "a7a5"
+            ],
+            "san": [
+              "d3",
+              "Bc5",
+              "c3",
+              "O-O",
+              "O-O",
+              "Bb6",
+              "b4",
+              "d6",
+              "a4",
+              "a5"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 17,
+            "depth": 22,
+            "nodes": 791806,
+            "pv": [
+              "e1g1",
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "a2a4",
+              "c5b6",
+              "b1c3",
+              "h7h6",
+              "c3d5",
+              "e8g8"
+            ],
+            "san": [
+              "O-O",
+              "Nf6",
+              "d3",
+              "d6",
+              "a4",
+              "Bb6",
+              "Nc3",
+              "h6",
+              "Nd5",
+              "O-O"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+            "sideToMoveCp": 1,
+            "depth": 22,
+            "nodes": 311262,
+            "pv": [
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3",
+              "f6d5",
+              "h2h4"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3",
+              "Nd5",
+              "h4"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+            "sideToMoveCp": 406,
+            "depth": 22,
+            "nodes": 958210,
+            "pv": [
+              "d8g5",
+              "e1g1",
+              "g5h4",
+              "d2d4",
+              "c6d4",
+              "c2c3",
+              "d4e6",
+              "b1d2",
+              "g8f6",
+              "b2b4"
+            ],
+            "san": [
+              "Qxg5",
+              "O-O",
+              "Qh4",
+              "d4",
+              "Nxd4",
+              "c3",
+              "Ne6",
+              "Nd2",
+              "Nf6",
+              "b4"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+            "sideToMoveCp": -28,
+            "depth": 22,
+            "nodes": 705857,
+            "pv": [
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "e1g1",
+              "a7a6",
+              "b1d2",
+              "c5a7",
+              "f1e1",
+              "e8g8",
+              "d2f1"
+            ],
+            "san": [
+              "Nf6",
+              "d3",
+              "d6",
+              "O-O",
+              "a6",
+              "Nbd2",
+              "Ba7",
+              "Re1",
+              "O-O",
+              "Nf1"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1b1k1nr/pppp1ppp/2n5/2b1p1q1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+            "sideToMoveCp": -400,
+            "depth": 22,
+            "nodes": 1182377,
+            "pv": [
+              "e1g1",
+              "g5g6",
+              "b1c3",
+              "g8f6",
+              "c3d5",
+              "e8g8",
+              "c2c3",
+              "f6d5",
+              "e4d5",
+              "c6e7"
+            ],
+            "san": [
+              "O-O",
+              "Qg6",
+              "Nc3",
+              "Nf6",
+              "Nd5",
+              "O-O",
+              "c3",
+              "Nxd5",
+              "exd5",
+              "Ne7"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 24,
+            "top": false,
+            "loss": 0.04416
+          },
+          "changed": {
+            "gap": 423,
+            "top": false,
+            "loss": 0.66492
+          },
+          "adjustment": {
+            "gap": -11,
+            "top": false,
+            "loss": 0
+          },
+          "counter": {
+            "gap": 6,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 7,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 1,
+            "top": false,
+            "loss": 0.00184
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 19,
+            "changedGap": 408,
+            "alternativeGap": -3,
+            "counterGap": 0,
+            "best": "e1g1",
+            "reply": "d8g5",
+            "usualScore": 27,
+            "afterUsual": 8,
+            "changedScore": 19,
+            "afterHabit": -389,
+            "depths": [
+              16,
+              18,
+              15,
+              20
+            ]
+          },
+          "850000": {
+            "usualGap": 11,
+            "changedGap": 430,
+            "alternativeGap": -4,
+            "counterGap": 0,
+            "best": "e1g1",
+            "reply": "d8g5",
+            "usualScore": 27,
+            "afterUsual": 16,
+            "changedScore": 20,
+            "afterHabit": -410,
+            "depths": [
+              22,
+              22,
+              25,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "d2d3": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 4",
+            "sideToMoveCp": -25,
+            "depth": 22,
+            "nodes": 411061,
+            "pv": [
+              "g8f6",
+              "c2c3",
+              "d7d6",
+              "e1g1",
+              "a7a6",
+              "b1d2",
+              "c5a7",
+              "c4b3",
+              "h7h6",
+              "d2c4"
+            ],
+            "san": [
+              "Nf6",
+              "c3",
+              "d6",
+              "O-O",
+              "a6",
+              "Nbd2",
+              "Ba7",
+              "Bb3",
+              "h6",
+              "Nc4"
+            ],
+            "loss": 0,
+            "nodeGaps": {
+              "160000": -1,
+              "850000": -1
+            }
+          },
+          "b1c3": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4",
+            "sideToMoveCp": -15,
+            "depth": 22,
+            "nodes": 681085,
+            "pv": [
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "c3a4",
+              "c5b6",
+              "a2a3",
+              "h7h6",
+              "a4b6",
+              "a7b6",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "d3",
+              "d6",
+              "Na4",
+              "Bb6",
+              "a3",
+              "h6",
+              "Nxb6",
+              "axb6",
+              "O-O"
+            ],
+            "loss": 0.003679,
+            "nodeGaps": {
+              "160000": 4,
+              "850000": 16
+            }
+          }
+        }
+      }
+    ],
+    "open-game-knight": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Bc4",
+          "Nxe4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -31,
+            "depth": 22,
+            "nodes": 1012826,
+            "pv": [
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "d2d4",
+              "f6e4",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "d4",
+              "Nxe4",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 38,
+            "depth": 22,
+            "nodes": 869855,
+            "pv": [
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5",
+              "a4b3",
+              "d7d5"
+            ],
+            "san": [
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5",
+              "Bb3",
+              "d5"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 45,
+            "depth": 22,
+            "nodes": 578681,
+            "pv": [
+              "f3e5",
+              "d7d6",
+              "e5f3",
+              "f6e4",
+              "d2d4",
+              "d6d5",
+              "f1d3",
+              "f8d6",
+              "e1g1",
+              "e8g8"
+            ],
+            "san": [
+              "Nxe5",
+              "d6",
+              "Nf3",
+              "Nxe4",
+              "d4",
+              "d5",
+              "Bd3",
+              "Bd6",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 774292,
+            "pv": [
+              "g8f6",
+              "f3g5",
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3"
+            ],
+            "san": [
+              "Nf6",
+              "Ng5",
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "sideToMoveCp": 42,
+            "depth": 22,
+            "nodes": 1152742,
+            "pv": [
+              "f6e4",
+              "f3e5",
+              "d7d5",
+              "c4e2",
+              "f8d6",
+              "e5f3",
+              "e8g8",
+              "d2d3",
+              "e4f6",
+              "e1g1"
+            ],
+            "san": [
+              "Nxe4",
+              "Nxe5",
+              "d5",
+              "Be2",
+              "Bd6",
+              "Nf3",
+              "O-O",
+              "d3",
+              "Nf6",
+              "O-O"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3",
+            "sideToMoveCp": -44,
+            "depth": 22,
+            "nodes": 563228,
+            "pv": [
+              "d7d6",
+              "e5f3",
+              "f6e4",
+              "d2d4",
+              "d6d5",
+              "f1d3",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "c2c4"
+            ],
+            "san": [
+              "d6",
+              "Nf3",
+              "Nxe4",
+              "d4",
+              "d5",
+              "Bd3",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "c4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkb1r/pppp1ppp/8/4p3/2B1n3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+            "sideToMoveCp": -57,
+            "depth": 22,
+            "nodes": 1790632,
+            "pv": [
+              "d2d3",
+              "e4c5",
+              "b1c3",
+              "c7c6",
+              "f3e5",
+              "d7d5",
+              "c4b3",
+              "f8d6",
+              "e1g1",
+              "c5b3"
+            ],
+            "san": [
+              "d3",
+              "Nc5",
+              "Nc3",
+              "c6",
+              "Nxe5",
+              "d5",
+              "Bb3",
+              "Bd6",
+              "O-O",
+              "Nxb3"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 22,
+            "top": false,
+            "loss": 0.0404
+          },
+          "changed": {
+            "gap": 87,
+            "top": false,
+            "loss": 0.15983
+          },
+          "adjustment": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -15,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 7,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 14,
+            "top": false,
+            "loss": 0.02565
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 17,
+            "changedGap": 88,
+            "alternativeGap": -8,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "f6e4",
+            "usualScore": 40,
+            "afterUsual": 23,
+            "changedScore": 36,
+            "afterHabit": -52,
+            "depths": [
+              18,
+              17,
+              17,
+              16
+            ]
+          },
+          "850000": {
+            "usualGap": 20,
+            "changedGap": 101,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "f3e5",
+            "reply": "f6e4",
+            "usualScore": 36,
+            "afterUsual": 16,
+            "changedScore": 44,
+            "afterHabit": -57,
+            "depths": [
+              22,
+              22,
+              24,
+              21
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "b1c3": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3",
+            "sideToMoveCp": -20,
+            "depth": 22,
+            "nodes": 570773,
+            "pv": [
+              "b8c6",
+              "f1b5",
+              "f8b4",
+              "e1g1",
+              "e8g8",
+              "d2d3",
+              "d7d6",
+              "c3e2",
+              "c8g4",
+              "b5c6"
+            ],
+            "san": [
+              "Nc6",
+              "Bb5",
+              "Bb4",
+              "O-O",
+              "O-O",
+              "d3",
+              "d6",
+              "Ne2",
+              "Bg4",
+              "Bxc6"
+            ],
+            "loss": 0.045854,
+            "nodeGaps": {
+              "160000": 11,
+              "850000": 27
+            }
+          }
+        }
+      },
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nxe5",
+          "Nxe5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -31,
+            "depth": 22,
+            "nodes": 1012826,
+            "pv": [
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "d2d4",
+              "f6e4",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "d4",
+              "Nxe4",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 45,
+            "depth": 22,
+            "nodes": 578681,
+            "pv": [
+              "f3e5",
+              "d7d6",
+              "e5f3",
+              "f6e4",
+              "d2d4",
+              "d6d5",
+              "f1d3",
+              "f8d6",
+              "e1g1",
+              "e8g8"
+            ],
+            "san": [
+              "Nxe5",
+              "d6",
+              "Nf3",
+              "Nxe4",
+              "d4",
+              "d5",
+              "Bd3",
+              "Bd6",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 38,
+            "depth": 22,
+            "nodes": 869855,
+            "pv": [
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5",
+              "a4b3",
+              "d7d5"
+            ],
+            "san": [
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5",
+              "Bb3",
+              "d5"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3",
+            "sideToMoveCp": -44,
+            "depth": 22,
+            "nodes": 563228,
+            "pv": [
+              "d7d6",
+              "e5f3",
+              "f6e4",
+              "d2d4",
+              "d6d5",
+              "f1d3",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "c2c4"
+            ],
+            "san": [
+              "d6",
+              "Nf3",
+              "Nxe4",
+              "d4",
+              "d5",
+              "Bd3",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "c4"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3",
+            "sideToMoveCp": 291,
+            "depth": 22,
+            "nodes": 627970,
+            "pv": [
+              "c6e5",
+              "d2d4",
+              "e5g6",
+              "b1c3",
+              "f8b4",
+              "f1d3",
+              "d7d5",
+              "e4e5",
+              "g8e7",
+              "e1g1"
+            ],
+            "san": [
+              "Nxe5",
+              "d4",
+              "Ng6",
+              "Nc3",
+              "Bb4",
+              "Bd3",
+              "d5",
+              "e5",
+              "N8e7",
+              "O-O"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 774292,
+            "pv": [
+              "g8f6",
+              "f3g5",
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3"
+            ],
+            "san": [
+              "Nf6",
+              "Ng5",
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkbnr/pppp1ppp/8/4n3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 0 4",
+            "sideToMoveCp": -281,
+            "depth": 22,
+            "nodes": 924009,
+            "pv": [
+              "d2d4",
+              "e5g6",
+              "c2c4",
+              "f8b4",
+              "b1c3",
+              "c7c5",
+              "a2a3",
+              "c5d4",
+              "a3b4",
+              "d4c3"
+            ],
+            "san": [
+              "d4",
+              "Ng6",
+              "c4",
+              "Bb4+",
+              "Nc3",
+              "c5",
+              "a3",
+              "cxd4",
+              "axb4",
+              "dxc3"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 329,
+            "top": false,
+            "loss": 0.5596
+          },
+          "adjustment": {
+            "gap": 22,
+            "top": false,
+            "loss": 0.0404
+          },
+          "counter": {
+            "gap": 10,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 14,
+            "top": false,
+            "loss": 0.02565
+          },
+          "openingB": {
+            "gap": 7,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -8,
+            "changedGap": 327,
+            "alternativeGap": 17,
+            "counterGap": 0,
+            "best": "f1b5",
+            "reply": "c6e5",
+            "usualScore": 36,
+            "afterUsual": 44,
+            "changedScore": 40,
+            "afterHabit": -287,
+            "depths": [
+              17,
+              17,
+              18,
+              20
+            ]
+          },
+          "850000": {
+            "usualGap": 5,
+            "changedGap": 312,
+            "alternativeGap": 20,
+            "counterGap": 0,
+            "best": "f1b5",
+            "reply": "c6e5",
+            "usualScore": 44,
+            "afterUsual": 39,
+            "changedScore": 36,
+            "afterHabit": -276,
+            "depths": [
+              24,
+              24,
+              22,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "d2d4": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
+            "sideToMoveCp": -17,
+            "depth": 22,
+            "nodes": 837546,
+            "pv": [
+              "e5d4",
+              "f3d4",
+              "g8f6",
+              "d4c6",
+              "b7c6",
+              "e4e5",
+              "d8e7",
+              "d1e2",
+              "f6d5",
+              "g2g3"
+            ],
+            "san": [
+              "exd4",
+              "Nxd4",
+              "Nf6",
+              "Nxc6",
+              "bxc6",
+              "e5",
+              "Qe7",
+              "Qe2",
+              "Nd5",
+              "g3"
+            ],
+            "loss": 0.038558,
+            "nodeGaps": {
+              "160000": 21,
+              "850000": 29
+            }
+          },
+          "b1c3": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3",
+            "sideToMoveCp": -11,
+            "depth": 22,
+            "nodes": 749552,
+            "pv": [
+              "g8f6",
+              "d2d4",
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "e8g8",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "d4",
+              "exd4",
+              "Nxd4",
+              "Bb4",
+              "Nxc6",
+              "bxc6",
+              "Bd3",
+              "O-O",
+              "O-O"
+            ],
+            "loss": 0.049597,
+            "nodeGaps": {
+              "160000": 23,
+              "850000": 22
+            }
+          }
+        }
+      }
+    ],
+    "e-pawn-squares": [
+      {
+        "usualSan": [
+          "e4",
+          "d6",
+          "Nf3"
+        ],
+        "changedSan": [
+          "e4",
+          "Nf6",
+          "Nf3",
+          "Nxe4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "Nf6",
+          "e5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -40,
+            "depth": 22,
+            "nodes": 771145,
+            "pv": [
+              "e7e5",
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "e5",
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 47,
+            "depth": 22,
+            "nodes": 461616,
+            "pv": [
+              "d2d4",
+              "e7e5",
+              "b1c3",
+              "g8f6",
+              "g1f3",
+              "e5d4",
+              "d1d4",
+              "b8c6",
+              "f1b5",
+              "f8e7"
+            ],
+            "san": [
+              "d4",
+              "e5",
+              "Nc3",
+              "Nf6",
+              "Nf3",
+              "exd4",
+              "Qxd4",
+              "Nc6",
+              "Bb5",
+              "Be7"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2",
+            "sideToMoveCp": 77,
+            "depth": 22,
+            "nodes": 988153,
+            "pv": [
+              "e4e5",
+              "f6d5",
+              "c2c4",
+              "d5b6",
+              "d2d4",
+              "d7d6",
+              "f2f4",
+              "d6e5",
+              "f4e5",
+              "b8c6"
+            ],
+            "san": [
+              "e5",
+              "Nd5",
+              "c4",
+              "Nb6",
+              "d4",
+              "d6",
+              "f4",
+              "dxe5",
+              "fxe5",
+              "Nc6"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/ppp1pppp/3p4/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -47,
+            "depth": 22,
+            "nodes": 882645,
+            "pv": [
+              "g8f6",
+              "b1c3",
+              "c7c5",
+              "d2d4",
+              "c5d4",
+              "f3d4",
+              "a7a6",
+              "c1e3",
+              "e7e5",
+              "d4b3"
+            ],
+            "san": [
+              "Nf6",
+              "Nc3",
+              "c5",
+              "d4",
+              "cxd4",
+              "Nxd4",
+              "a6",
+              "Be3",
+              "e5",
+              "Nb3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 2 2",
+            "sideToMoveCp": 73,
+            "depth": 22,
+            "nodes": 437051,
+            "pv": [
+              "f6e4",
+              "d2d4",
+              "g7g6",
+              "f1d3",
+              "e4f6",
+              "c2c4",
+              "f8g7",
+              "b1c3",
+              "e8g8",
+              "e1g1"
+            ],
+            "san": [
+              "Nxe4",
+              "d4",
+              "g6",
+              "Bd3",
+              "Nf6",
+              "c4",
+              "Bg7",
+              "Nc3",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkb1r/pppppppp/5n2/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -73,
+            "depth": 22,
+            "nodes": 1095577,
+            "pv": [
+              "f6d5",
+              "d2d4",
+              "d7d6",
+              "c2c4",
+              "d5b6",
+              "f2f4",
+              "d6e5",
+              "f4e5",
+              "c8f5",
+              "b1c3"
+            ],
+            "san": [
+              "Nd5",
+              "d4",
+              "d6",
+              "c4",
+              "Nb6",
+              "f4",
+              "dxe5",
+              "fxe5",
+              "Bf5",
+              "Nc3"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkb1r/pppppppp/8/8/4n3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+            "sideToMoveCp": -67,
+            "depth": 22,
+            "nodes": 800357,
+            "pv": [
+              "d2d4",
+              "g7g6",
+              "f1d3",
+              "e4f6",
+              "c2c4",
+              "f8g7",
+              "e1g1",
+              "d7d6",
+              "f1e1",
+              "e8g8"
+            ],
+            "san": [
+              "d4",
+              "g6",
+              "Bd3",
+              "Nf6",
+              "c4",
+              "Bg7",
+              "O-O",
+              "d6",
+              "Re1",
+              "O-O"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 0,
+            "top": false,
+            "loss": 0
+          },
+          "changed": {
+            "gap": 150,
+            "top": false,
+            "loss": 0.27441
+          },
+          "adjustment": {
+            "gap": 4,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 6,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 7,
+            "top": false,
+            "loss": 0.0128
+          },
+          "openingB": {
+            "gap": 37,
+            "top": false,
+            "loss": 0.06731
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 2,
+            "changedGap": 133,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "e4e5",
+            "reply": "f6e4",
+            "usualScore": 40,
+            "afterUsual": 38,
+            "changedScore": 69,
+            "afterHabit": -64,
+            "depths": [
+              17,
+              17,
+              17,
+              19
+            ]
+          },
+          "850000": {
+            "usualGap": -1,
+            "changedGap": 145,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "e4e5",
+            "reply": "f6e4",
+            "usualScore": 47,
+            "afterUsual": 48,
+            "changedScore": 73,
+            "afterHabit": -72,
+            "depths": [
+              23,
+              22,
+              22,
+              27
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      },
+      {
+        "usualSan": [
+          "e4",
+          "Nf6",
+          "e5"
+        ],
+        "changedSan": [
+          "e4",
+          "d6",
+          "e5",
+          "dxe5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "d6",
+          "Nf3"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -40,
+            "depth": 22,
+            "nodes": 771145,
+            "pv": [
+              "e7e5",
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "e5",
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2",
+            "sideToMoveCp": 77,
+            "depth": 22,
+            "nodes": 988153,
+            "pv": [
+              "e4e5",
+              "f6d5",
+              "c2c4",
+              "d5b6",
+              "d2d4",
+              "d7d6",
+              "f2f4",
+              "d6e5",
+              "f4e5",
+              "b8c6"
+            ],
+            "san": [
+              "e5",
+              "Nd5",
+              "c4",
+              "Nb6",
+              "d4",
+              "d6",
+              "f4",
+              "dxe5",
+              "fxe5",
+              "Nc6"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 47,
+            "depth": 22,
+            "nodes": 461616,
+            "pv": [
+              "d2d4",
+              "e7e5",
+              "b1c3",
+              "g8f6",
+              "g1f3",
+              "e5d4",
+              "d1d4",
+              "b8c6",
+              "f1b5",
+              "f8e7"
+            ],
+            "san": [
+              "d4",
+              "e5",
+              "Nc3",
+              "Nf6",
+              "Nf3",
+              "exd4",
+              "Qxd4",
+              "Nc6",
+              "Bb5",
+              "Be7"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkb1r/pppppppp/5n2/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -73,
+            "depth": 22,
+            "nodes": 1095577,
+            "pv": [
+              "f6d5",
+              "d2d4",
+              "d7d6",
+              "c2c4",
+              "d5b6",
+              "f2f4",
+              "d6e5",
+              "f4e5",
+              "c8f5",
+              "b1c3"
+            ],
+            "san": [
+              "Nd5",
+              "d4",
+              "d6",
+              "c4",
+              "Nb6",
+              "f4",
+              "dxe5",
+              "fxe5",
+              "Bf5",
+              "Nc3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/ppp1pppp/3p4/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": 131,
+            "depth": 22,
+            "nodes": 1103501,
+            "pv": [
+              "d6e5",
+              "d2d3",
+              "b8c6",
+              "b1d2",
+              "c8f5",
+              "f1e2",
+              "g8f6",
+              "g1f3",
+              "e7e6",
+              "e1g1"
+            ],
+            "san": [
+              "dxe5",
+              "d3",
+              "Nc6",
+              "Nd2",
+              "Bf5",
+              "Be2",
+              "Nf6",
+              "Ngf3",
+              "e6",
+              "O-O"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/ppp1pppp/3p4/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -47,
+            "depth": 22,
+            "nodes": 882645,
+            "pv": [
+              "g8f6",
+              "b1c3",
+              "c7c5",
+              "d2d4",
+              "c5d4",
+              "f3d4",
+              "a7a6",
+              "c1e3",
+              "e7e5",
+              "d4b3"
+            ],
+            "san": [
+              "Nf6",
+              "Nc3",
+              "c5",
+              "d4",
+              "cxd4",
+              "Nxd4",
+              "a6",
+              "Be3",
+              "e5",
+              "Nb3"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkbnr/ppp1pppp/8/4p3/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": -121,
+            "depth": 22,
+            "nodes": 985983,
+            "pv": [
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "e5e4",
+              "f3e5",
+              "d8d5",
+              "b5c6",
+              "b7c6",
+              "f2f4",
+              "e4f3"
+            ],
+            "san": [
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "e4",
+              "Ne5",
+              "Qd5",
+              "Bxc6+",
+              "bxc6",
+              "f4",
+              "exf3"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 4,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 178,
+            "top": false,
+            "loss": 0.32292
+          },
+          "adjustment": {
+            "gap": 0,
+            "top": false,
+            "loss": 0
+          },
+          "counter": {
+            "gap": 10,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 37,
+            "top": false,
+            "loss": 0.06731
+          },
+          "openingB": {
+            "gap": 7,
+            "top": false,
+            "loss": 0.0128
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 13,
+            "changedGap": 165,
+            "alternativeGap": 2,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "d6e5",
+            "usualScore": 69,
+            "afterUsual": 56,
+            "changedScore": 40,
+            "afterHabit": -125,
+            "depths": [
+              17,
+              17,
+              17,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": 14,
+            "changedGap": 142,
+            "alternativeGap": -1,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "d6e5",
+            "usualScore": 73,
+            "afterUsual": 59,
+            "changedScore": 47,
+            "afterHabit": -95,
+            "depths": [
+              22,
+              23,
+              23,
+              21
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "queens-pawn-diagonal": [
+      {
+        "usualSan": [
+          "d4",
+          "e6",
+          "e4"
+        ],
+        "changedSan": [
+          "d4",
+          "Nf6",
+          "e4",
+          "Nxe4"
+        ],
+        "adjustedSan": [
+          "d4",
+          "Nf6",
+          "Bg5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -24,
+            "depth": 22,
+            "nodes": 736087,
+            "pv": [
+              "g8f6",
+              "c2c4",
+              "e7e6",
+              "g1f3",
+              "d7d5",
+              "g2g3",
+              "d5c4",
+              "f1g2",
+              "c7c5",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "c4",
+              "e6",
+              "Nf3",
+              "d5",
+              "g3",
+              "dxc4",
+              "Bg2",
+              "c5",
+              "O-O"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 36,
+            "depth": 22,
+            "nodes": 670398,
+            "pv": [
+              "e2e4",
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "f8e7",
+              "g5f6",
+              "g7f6"
+            ],
+            "san": [
+              "e4",
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Be7",
+              "Bxf6",
+              "gxf6"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2",
+            "sideToMoveCp": 22,
+            "depth": 22,
+            "nodes": 514704,
+            "pv": [
+              "c2c4",
+              "e7e6",
+              "g1f3",
+              "d7d5",
+              "b1c3",
+              "c7c5",
+              "c4d5",
+              "c5d4",
+              "d1d4",
+              "e6d5"
+            ],
+            "san": [
+              "c4",
+              "e6",
+              "Nf3",
+              "d5",
+              "Nc3",
+              "c5",
+              "cxd5",
+              "cxd4",
+              "Qxd4",
+              "exd5"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -41,
+            "depth": 22,
+            "nodes": 729840,
+            "pv": [
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "b8d7",
+              "g1f3",
+              "f8e7",
+              "e4f6"
+            ],
+            "san": [
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Nbd7",
+              "Nf3",
+              "Be7",
+              "Nxf6+"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": 68,
+            "depth": 22,
+            "nodes": 875344,
+            "pv": [
+              "f6e4",
+              "g1f3",
+              "e4f6",
+              "c2c4",
+              "g7g6",
+              "f1d3",
+              "f8g7",
+              "b1c3",
+              "d7d6",
+              "e1g1"
+            ],
+            "san": [
+              "Nxe4",
+              "Nf3",
+              "Nf6",
+              "c4",
+              "g6",
+              "Bd3",
+              "Bg7",
+              "Nc3",
+              "d6",
+              "O-O"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkb1r/pppppppp/5n2/6B1/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 2 2",
+            "sideToMoveCp": -10,
+            "depth": 22,
+            "nodes": 695040,
+            "pv": [
+              "d7d5",
+              "e2e3",
+              "c7c5",
+              "g5f6",
+              "g7f6",
+              "d4c5",
+              "b8c6",
+              "a2a3",
+              "e7e5",
+              "b1c3"
+            ],
+            "san": [
+              "d5",
+              "e3",
+              "c5",
+              "Bxf6",
+              "gxf6",
+              "dxc5",
+              "Nc6",
+              "a3",
+              "e5",
+              "Nc3"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkb1r/pppppppp/8/8/3Pn3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": -67,
+            "depth": 22,
+            "nodes": 600707,
+            "pv": [
+              "g1f3",
+              "g7g6",
+              "c2c4",
+              "d7d6",
+              "f1d3",
+              "e4f6",
+              "b1c3",
+              "f8g7",
+              "h2h3",
+              "e8g8"
+            ],
+            "san": [
+              "Nf3",
+              "g6",
+              "c4",
+              "d6",
+              "Bd3",
+              "Nf6",
+              "Nc3",
+              "Bg7",
+              "h3",
+              "O-O"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -5,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 90,
+            "top": false,
+            "loss": 0.16502
+          },
+          "adjustment": {
+            "gap": 12,
+            "top": false,
+            "loss": 0.02207
+          },
+          "counter": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 12,
+            "top": false,
+            "loss": 0.02202
+          },
+          "openingB": {
+            "gap": -2,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 0,
+            "changedGap": 87,
+            "alternativeGap": 8,
+            "counterGap": 0,
+            "best": "c2c4",
+            "reply": "f6e4",
+            "usualScore": 37,
+            "afterUsual": 37,
+            "changedScore": 21,
+            "afterHabit": -66,
+            "depths": [
+              17,
+              16,
+              17,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": -5,
+            "changedGap": 94,
+            "alternativeGap": 14,
+            "counterGap": 0,
+            "best": "c2c4",
+            "reply": "f6e4",
+            "usualScore": 38,
+            "afterUsual": 43,
+            "changedScore": 28,
+            "afterHabit": -66,
+            "depths": [
+              23,
+              23,
+              23,
+              25
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "c1f4": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 2 2",
+            "sideToMoveCp": -17,
+            "depth": 22,
+            "nodes": 645966,
+            "pv": [
+              "e7e6",
+              "e2e3",
+              "d7d5",
+              "g1f3",
+              "f8d6",
+              "f4d6",
+              "c7d6",
+              "c2c4",
+              "d5c4",
+              "f1c4"
+            ],
+            "san": [
+              "e6",
+              "e3",
+              "d5",
+              "Nf3",
+              "Bd6",
+              "Bxd6",
+              "cxd6",
+              "c4",
+              "dxc4",
+              "Bxc4"
+            ],
+            "loss": 0.009193,
+            "nodeGaps": {
+              "160000": 0,
+              "850000": 12
+            }
+          },
+          "g1f3": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 2 2",
+            "sideToMoveCp": -24,
+            "depth": 22,
+            "nodes": 501538,
+            "pv": [
+              "d7d5",
+              "c2c4",
+              "e7e6",
+              "c4d5",
+              "e6d5",
+              "b1c3",
+              "c7c6",
+              "d1c2",
+              "b8a6",
+              "c1g5"
+            ],
+            "san": [
+              "d5",
+              "c4",
+              "e6",
+              "cxd5",
+              "exd5",
+              "Nc3",
+              "c6",
+              "Qc2",
+              "Na6",
+              "Bg5"
+            ],
+            "loss": 0,
+            "nodeGaps": {
+              "160000": 1,
+              "850000": 2
+            }
+          }
+        }
+      },
+      {
+        "usualSan": [
+          "d4",
+          "Nf6",
+          "Bg5"
+        ],
+        "changedSan": [
+          "d4",
+          "e6",
+          "Bg5",
+          "Qxg5"
+        ],
+        "adjustedSan": [
+          "d4",
+          "e6",
+          "e4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -24,
+            "depth": 22,
+            "nodes": 736087,
+            "pv": [
+              "g8f6",
+              "c2c4",
+              "e7e6",
+              "g1f3",
+              "d7d5",
+              "g2g3",
+              "d5c4",
+              "f1g2",
+              "c7c5",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "c4",
+              "e6",
+              "Nf3",
+              "d5",
+              "g3",
+              "dxc4",
+              "Bg2",
+              "c5",
+              "O-O"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2",
+            "sideToMoveCp": 22,
+            "depth": 22,
+            "nodes": 514704,
+            "pv": [
+              "c2c4",
+              "e7e6",
+              "g1f3",
+              "d7d5",
+              "b1c3",
+              "c7c5",
+              "c4d5",
+              "c5d4",
+              "d1d4",
+              "e6d5"
+            ],
+            "san": [
+              "c4",
+              "e6",
+              "Nf3",
+              "d5",
+              "Nc3",
+              "c5",
+              "cxd5",
+              "cxd4",
+              "Qxd4",
+              "exd5"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 36,
+            "depth": 22,
+            "nodes": 670398,
+            "pv": [
+              "e2e4",
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "f8e7",
+              "g5f6",
+              "g7f6"
+            ],
+            "san": [
+              "e4",
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Be7",
+              "Bxf6",
+              "gxf6"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkb1r/pppppppp/5n2/6B1/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 2 2",
+            "sideToMoveCp": -10,
+            "depth": 22,
+            "nodes": 695040,
+            "pv": [
+              "d7d5",
+              "e2e3",
+              "c7c5",
+              "g5f6",
+              "g7f6",
+              "d4c5",
+              "b8c6",
+              "a2a3",
+              "e7e5",
+              "b1c3"
+            ],
+            "san": [
+              "d5",
+              "e3",
+              "c5",
+              "Bxf6",
+              "gxf6",
+              "dxc5",
+              "Nc6",
+              "a3",
+              "e5",
+              "Nc3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/6B1/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2",
+            "sideToMoveCp": 456,
+            "depth": 22,
+            "nodes": 1501831,
+            "pv": [
+              "d8g5",
+              "e2e4",
+              "g5d8",
+              "g1f3",
+              "d7d5",
+              "d1e2",
+              "g8f6",
+              "e4d5",
+              "f8e7",
+              "d5e6"
+            ],
+            "san": [
+              "Qxg5",
+              "e4",
+              "Qd8",
+              "Nf3",
+              "d5",
+              "Qe2",
+              "Nf6",
+              "exd5",
+              "Be7",
+              "dxe6"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -41,
+            "depth": 22,
+            "nodes": 729840,
+            "pv": [
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "b8d7",
+              "g1f3",
+              "f8e7",
+              "e4f6"
+            ],
+            "san": [
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Nbd7",
+              "Nf3",
+              "Be7",
+              "Nxf6+"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnb1kbnr/pppp1ppp/4p3/6q1/3P4/8/PPP1PPPP/RN1QKBNR w KQkq - 0 3",
+            "sideToMoveCp": -451,
+            "depth": 22,
+            "nodes": 2129986,
+            "pv": [
+              "e2e4",
+              "d7d5",
+              "g1f3",
+              "g5d8",
+              "b1d2",
+              "g8f6",
+              "e4e5",
+              "f6e4",
+              "f1d3",
+              "e4d2"
+            ],
+            "san": [
+              "e4",
+              "d5",
+              "Nf3",
+              "Qd8",
+              "Nbd2",
+              "Nf6",
+              "e5",
+              "Ne4",
+              "Bd3",
+              "Nxd2"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 12,
+            "top": false,
+            "loss": 0.02207
+          },
+          "changed": {
+            "gap": 492,
+            "top": false,
+            "loss": 0.75173
+          },
+          "adjustment": {
+            "gap": -5,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 5,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": -2,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 12,
+            "top": false,
+            "loss": 0.02202
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 8,
+            "changedGap": 508,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "e2e4",
+            "reply": "d8g5",
+            "usualScore": 21,
+            "afterUsual": 13,
+            "changedScore": 37,
+            "afterHabit": -471,
+            "depths": [
+              17,
+              15,
+              17,
+              19
+            ]
+          },
+          "850000": {
+            "usualGap": 14,
+            "changedGap": 500,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "e2e4",
+            "reply": "d8g5",
+            "usualScore": 28,
+            "afterUsual": 14,
+            "changedScore": 38,
+            "afterHabit": -462,
+            "depths": [
+              23,
+              22,
+              23,
+              21
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "c2c4": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -25,
+            "depth": 22,
+            "nodes": 730287,
+            "pv": [
+              "g8f6",
+              "g1f3",
+              "d7d5",
+              "b1c3",
+              "c7c5",
+              "c4d5",
+              "c5d4",
+              "d1d4",
+              "e6d5",
+              "e2e4"
+            ],
+            "san": [
+              "Nf6",
+              "Nf3",
+              "d5",
+              "Nc3",
+              "c5",
+              "cxd5",
+              "cxd4",
+              "Qxd4",
+              "exd5",
+              "e4"
+            ],
+            "loss": 0.020187,
+            "nodeGaps": {
+              "160000": 15,
+              "850000": 13
+            }
+          },
+          "c1f4": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2",
+            "sideToMoveCp": -17,
+            "depth": 22,
+            "nodes": 848968,
+            "pv": [
+              "d7d5",
+              "e2e3",
+              "g8f6",
+              "g1f3",
+              "c7c5",
+              "c2c3",
+              "f8d6",
+              "f1b5",
+              "b8c6",
+              "d1a4"
+            ],
+            "san": [
+              "d5",
+              "e3",
+              "Nf6",
+              "Nf3",
+              "c5",
+              "c3",
+              "Bd6",
+              "Bb5+",
+              "Nc6",
+              "Qa4"
+            ],
+            "loss": 0.034893,
+            "nodeGaps": {
+              "160000": 18,
+              "850000": 12
+            }
+          }
+        }
+      }
+    ],
+    "french-pawn-step": [
+      {
+        "usualSan": [
+          "e4",
+          "e6",
+          "d4",
+          "d5",
+          "e5"
+        ],
+        "changedSan": [
+          "e4",
+          "e6",
+          "d4",
+          "d6",
+          "e5",
+          "dxe5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e6",
+          "d4",
+          "d6",
+          "Nf3"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -41,
+            "depth": 22,
+            "nodes": 729840,
+            "pv": [
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "b8d7",
+              "g1f3",
+              "f8e7",
+              "e4f6"
+            ],
+            "san": [
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Nbd7",
+              "Nf3",
+              "Be7",
+              "Nxf6+"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": 42,
+            "depth": 22,
+            "nodes": 701147,
+            "pv": [
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "f8e7",
+              "g5f6",
+              "e7f6",
+              "g1f3",
+              "e8g8"
+            ],
+            "san": [
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Be7",
+              "Bxf6",
+              "Bxf6",
+              "Nf3",
+              "O-O"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/8/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": 71,
+            "depth": 22,
+            "nodes": 999397,
+            "pv": [
+              "g1f3",
+              "g8f6",
+              "f1d3",
+              "b8d7",
+              "e1g1",
+              "e6e5",
+              "c2c3",
+              "g7g6",
+              "f1e1",
+              "f8g7"
+            ],
+            "san": [
+              "Nf3",
+              "Nf6",
+              "Bd3",
+              "Nbd7",
+              "O-O",
+              "e5",
+              "c3",
+              "g6",
+              "Re1",
+              "Bg7"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+            "sideToMoveCp": -34,
+            "depth": 22,
+            "nodes": 447795,
+            "pv": [
+              "c7c5",
+              "c2c3",
+              "b8c6",
+              "g1f3",
+              "c8d7",
+              "f1e2",
+              "g8e7",
+              "e1g1",
+              "c5d4",
+              "c3d4"
+            ],
+            "san": [
+              "c5",
+              "c3",
+              "Nc6",
+              "Nf3",
+              "Bd7",
+              "Be2",
+              "Nge7",
+              "O-O",
+              "cxd4",
+              "cxd4"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/4P3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+            "sideToMoveCp": 61,
+            "depth": 22,
+            "nodes": 842941,
+            "pv": [
+              "d6e5",
+              "d4e5",
+              "d8d1",
+              "e1d1",
+              "b7b6",
+              "f1b5",
+              "b8d7",
+              "b5c6",
+              "a8b8",
+              "f2f4"
+            ],
+            "san": [
+              "dxe5",
+              "dxe5",
+              "Qxd1+",
+              "Kxd1",
+              "b6",
+              "Bb5+",
+              "Nd7",
+              "Bc6",
+              "Rb8",
+              "f4"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/8/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 1 3",
+            "sideToMoveCp": -86,
+            "depth": 22,
+            "nodes": 532415,
+            "pv": [
+              "d6d5",
+              "b1d2",
+              "g8f6",
+              "e4e5",
+              "f6d7",
+              "c2c3",
+              "c7c5",
+              "f1d3",
+              "c5d4",
+              "c3d4"
+            ],
+            "san": [
+              "d5",
+              "Nbd2",
+              "Nf6",
+              "e5",
+              "Nfd7",
+              "c3",
+              "c5",
+              "Bd3",
+              "cxd4",
+              "cxd4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/4p3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 4",
+            "sideToMoveCp": -63,
+            "depth": 22,
+            "nodes": 831044,
+            "pv": [
+              "d4e5",
+              "d8d1",
+              "e1d1",
+              "b8c6",
+              "g1f3",
+              "b7b6",
+              "c2c3",
+              "c8b7",
+              "c1f4",
+              "e8c8"
+            ],
+            "san": [
+              "dxe5",
+              "Qxd1+",
+              "Kxd1",
+              "Nc6",
+              "Nf3",
+              "b6",
+              "c3",
+              "Bb7",
+              "Bf4",
+              "O-O-O+"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 8,
+            "top": false,
+            "loss": 0.01466
+          },
+          "changed": {
+            "gap": 132,
+            "top": false,
+            "loss": 0.24181
+          },
+          "adjustment": {
+            "gap": -15,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -2,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 30,
+            "top": false,
+            "loss": 0.05463
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 1,
+            "changedGap": 135,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "g1f3",
+            "reply": "d6e5",
+            "usualScore": 37,
+            "afterUsual": 36,
+            "changedScore": 82,
+            "afterHabit": -53,
+            "depths": [
+              17,
+              17,
+              16,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": 12,
+            "changedGap": 131,
+            "alternativeGap": -9,
+            "counterGap": 0,
+            "best": "f1d3",
+            "reply": "d6e5",
+            "usualScore": 48,
+            "afterUsual": 36,
+            "changedScore": 72,
+            "afterHabit": -59,
+            "depths": [
+              23,
+              23,
+              22,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "c2c4": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/8/2PPP3/8/PP3PPP/RNBQKBNR b KQkq - 0 3",
+            "sideToMoveCp": -47,
+            "depth": 22,
+            "nodes": 747869,
+            "pv": [
+              "d6d5",
+              "e4d5",
+              "e6d5",
+              "c4d5",
+              "g8f6",
+              "b1c3",
+              "f6d5",
+              "f1c4",
+              "d5c3",
+              "b2c3"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "exd5",
+              "cxd5",
+              "Nf6",
+              "Nc3",
+              "Nxd5",
+              "Bc4",
+              "Nxc3",
+              "bxc3"
+            ],
+            "loss": 0.043661,
+            "nodeGaps": {
+              "160000": 37,
+              "850000": 24
+            }
+          },
+          "b1c3": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/8/3PP3/2N5/PPP2PPP/R1BQKBNR b KQkq - 1 3",
+            "sideToMoveCp": -64,
+            "depth": 22,
+            "nodes": 1517455,
+            "pv": [
+              "g8f6",
+              "g1f3",
+              "f8e7",
+              "f1d3",
+              "b8d7",
+              "g2g4",
+              "c7c6",
+              "g4g5",
+              "f6h5",
+              "c1e3"
+            ],
+            "san": [
+              "Nf6",
+              "Nf3",
+              "Be7",
+              "Bd3",
+              "Nbd7",
+              "g4",
+              "c6",
+              "g5",
+              "Nh5",
+              "Be3"
+            ],
+            "loss": 0.01269,
+            "nodeGaps": {
+              "160000": 6,
+              "850000": 8
+            }
+          }
+        }
+      },
+      {
+        "usualSan": [
+          "e4",
+          "e6",
+          "d4",
+          "d6",
+          "Nf3"
+        ],
+        "changedSan": [
+          "e4",
+          "e6",
+          "d4",
+          "d5",
+          "Nf3",
+          "dxe4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e6",
+          "d4",
+          "d5",
+          "e5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -41,
+            "depth": 22,
+            "nodes": 729840,
+            "pv": [
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "b8d7",
+              "g1f3",
+              "f8e7",
+              "e4f6"
+            ],
+            "san": [
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Nbd7",
+              "Nf3",
+              "Be7",
+              "Nxf6+"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/8/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": 71,
+            "depth": 22,
+            "nodes": 999397,
+            "pv": [
+              "g1f3",
+              "g8f6",
+              "f1d3",
+              "b8d7",
+              "e1g1",
+              "e6e5",
+              "c2c3",
+              "g7g6",
+              "f1e1",
+              "f8g7"
+            ],
+            "san": [
+              "Nf3",
+              "Nf6",
+              "Bd3",
+              "Nbd7",
+              "O-O",
+              "e5",
+              "c3",
+              "g6",
+              "Re1",
+              "Bg7"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": 42,
+            "depth": 22,
+            "nodes": 701147,
+            "pv": [
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "f8e7",
+              "g5f6",
+              "e7f6",
+              "g1f3",
+              "e8g8"
+            ],
+            "san": [
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Be7",
+              "Bxf6",
+              "Bxf6",
+              "Nf3",
+              "O-O"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/ppp2ppp/3pp3/8/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 1 3",
+            "sideToMoveCp": -86,
+            "depth": 22,
+            "nodes": 532415,
+            "pv": [
+              "d6d5",
+              "b1d2",
+              "g8f6",
+              "e4e5",
+              "f6d7",
+              "c2c3",
+              "c7c5",
+              "f1d3",
+              "c5d4",
+              "c3d4"
+            ],
+            "san": [
+              "d5",
+              "Nbd2",
+              "Nf6",
+              "e5",
+              "Nfd7",
+              "c3",
+              "c5",
+              "Bd3",
+              "cxd4",
+              "cxd4"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 1 3",
+            "sideToMoveCp": 88,
+            "depth": 22,
+            "nodes": 1683729,
+            "pv": [
+              "d5e4",
+              "f3e5",
+              "g8e7",
+              "d1h5",
+              "g7g6",
+              "h5h4",
+              "f8g7",
+              "h4e4",
+              "e8g8",
+              "c2c3"
+            ],
+            "san": [
+              "dxe4",
+              "Ne5",
+              "Ne7",
+              "Qh5",
+              "g6",
+              "Qh4",
+              "Bg7",
+              "Qxe4",
+              "O-O",
+              "c3"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+            "sideToMoveCp": -34,
+            "depth": 22,
+            "nodes": 447795,
+            "pv": [
+              "c7c5",
+              "c2c3",
+              "b8c6",
+              "g1f3",
+              "c8d7",
+              "f1e2",
+              "g8e7",
+              "e1g1",
+              "c5d4",
+              "c3d4"
+            ],
+            "san": [
+              "c5",
+              "c3",
+              "Nc6",
+              "Nf3",
+              "Bd7",
+              "Be2",
+              "Nge7",
+              "O-O",
+              "cxd4",
+              "cxd4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/8/3Pp3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+            "sideToMoveCp": -85,
+            "depth": 22,
+            "nodes": 1018464,
+            "pv": [
+              "f3e5",
+              "g8f6",
+              "f1e2",
+              "f8e7",
+              "b1c3",
+              "e8g8",
+              "e1g1",
+              "b8c6",
+              "e5c6",
+              "b7c6"
+            ],
+            "san": [
+              "Ne5",
+              "Nf6",
+              "Be2",
+              "Be7",
+              "Nc3",
+              "O-O",
+              "O-O",
+              "Nc6",
+              "Nxc6",
+              "bxc6"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -15,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 130,
+            "top": false,
+            "loss": 0.23778
+          },
+          "adjustment": {
+            "gap": 8,
+            "top": false,
+            "loss": 0.01466
+          },
+          "counter": {
+            "gap": 3,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 30,
+            "top": false,
+            "loss": 0.05463
+          },
+          "openingB": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -11,
+            "changedGap": 117,
+            "alternativeGap": 1,
+            "counterGap": 0,
+            "best": "b1c3",
+            "reply": "d5e4",
+            "usualScore": 82,
+            "afterUsual": 93,
+            "changedScore": 37,
+            "afterHabit": -80,
+            "depths": [
+              16,
+              18,
+              17,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": -9,
+            "changedGap": 127,
+            "alternativeGap": 12,
+            "counterGap": 0,
+            "best": "b1c3",
+            "reply": "d5e4",
+            "usualScore": 72,
+            "afterUsual": 81,
+            "changedScore": 48,
+            "afterHabit": -79,
+            "depths": [
+              22,
+              23,
+              23,
+              21
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "e4d5": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+            "sideToMoveCp": -17,
+            "depth": 22,
+            "nodes": 401164,
+            "pv": [
+              "e6d5",
+              "g1f3",
+              "g8f6",
+              "f1d3",
+              "f8d6",
+              "d1e2",
+              "d8e7",
+              "e2e7",
+              "d6e7",
+              "e1g1"
+            ],
+            "san": [
+              "exd5",
+              "Nf3",
+              "Nf6",
+              "Bd3",
+              "Bd6",
+              "Qe2+",
+              "Qe7",
+              "Qxe7+",
+              "Bxe7",
+              "O-O"
+            ],
+            "loss": 0.045882,
+            "nodeGaps": {
+              "160000": 21,
+              "850000": 28
+            }
+          }
+        }
+      }
+    ],
+    "two-knights-fork": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Ng5",
+          "d5"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Nc3",
+          "d5",
+          "exd5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Nc3",
+          "Nxe4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 23,
+            "depth": 22,
+            "nodes": 942430,
+            "pv": [
+              "d2d3",
+              "f8c5",
+              "c2c3",
+              "e8g8",
+              "e1g1",
+              "c5b6",
+              "b2b4",
+              "d7d6",
+              "a2a4",
+              "a7a5"
+            ],
+            "san": [
+              "d3",
+              "Bc5",
+              "c3",
+              "O-O",
+              "O-O",
+              "Bb6",
+              "b4",
+              "d6",
+              "a4",
+              "a5"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+            "sideToMoveCp": 1,
+            "depth": 22,
+            "nodes": 311262,
+            "pv": [
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3",
+              "f6d5",
+              "h2h4"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3",
+              "Nd5",
+              "h4"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4",
+            "sideToMoveCp": 10,
+            "depth": 22,
+            "nodes": 819065,
+            "pv": [
+              "f6e4",
+              "c3e4",
+              "d7d5",
+              "c4d3",
+              "d5e4",
+              "d3e4",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "f1e1"
+            ],
+            "san": [
+              "Nxe4",
+              "Nxe4",
+              "d5",
+              "Bd3",
+              "dxe4",
+              "Bxe4",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "Re1"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkb1r/ppp2ppp/2n2n2/3pp1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+            "sideToMoveCp": 20,
+            "depth": 22,
+            "nodes": 843833,
+            "pv": [
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3",
+              "f6d5",
+              "g5f3",
+              "f8d6"
+            ],
+            "san": [
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3",
+              "Nd5",
+              "Nf3",
+              "Bd6"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkb1r/ppp2ppp/2n2n2/3pp3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+            "sideToMoveCp": 138,
+            "depth": 22,
+            "nodes": 1126437,
+            "pv": [
+              "e4d5",
+              "c6d4",
+              "h2h3",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "d2d3",
+              "h7h6",
+              "f3d4",
+              "e5d4"
+            ],
+            "san": [
+              "exd5",
+              "Nd4",
+              "h3",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "d3",
+              "h6",
+              "Nxd4",
+              "exd4"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 679213,
+            "pv": [
+              "c3e4",
+              "d7d5",
+              "c4d3",
+              "d5e4",
+              "d3e4",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "f1e1",
+              "c8g4"
+            ],
+            "san": [
+              "Nxe4",
+              "d5",
+              "Bd3",
+              "dxe4",
+              "Bxe4",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "Re1",
+              "Bg4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp3/2B5/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 0 5",
+            "sideToMoveCp": -132,
+            "depth": 22,
+            "nodes": 562857,
+            "pv": [
+              "c6d4",
+              "h2h3",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "d2d3",
+              "a7a6",
+              "a2a4",
+              "h7h6",
+              "f1e1"
+            ],
+            "san": [
+              "Nd4",
+              "h3",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "d3",
+              "a6",
+              "a4",
+              "h6",
+              "Re1"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 21,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 148,
+            "top": false,
+            "loss": 0.26714
+          },
+          "adjustment": {
+            "gap": -6,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 6,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 24,
+            "top": false,
+            "loss": 0.04416
+          },
+          "openingB": {
+            "gap": 33,
+            "top": false,
+            "loss": 0.06073
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 4,
+            "changedGap": 148,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "f6e4",
+            "reply": "e4d5",
+            "usualScore": -8,
+            "afterUsual": -12,
+            "changedScore": 13,
+            "afterHabit": -135,
+            "depths": [
+              18,
+              16,
+              16,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": 16,
+            "changedGap": 152,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "f6e4",
+            "reply": "e4d5",
+            "usualScore": -16,
+            "afterUsual": -32,
+            "changedScore": 15,
+            "afterHabit": -137,
+            "depths": [
+              22,
+              23,
+              25,
+              22
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "f8c5": {
+            "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5",
+            "sideToMoveCp": 14,
+            "depth": 22,
+            "nodes": 800610,
+            "pv": [
+              "d2d3",
+              "e8g8",
+              "c1g5",
+              "h7h6",
+              "g5h4",
+              "c5e7",
+              "a2a4",
+              "d7d6",
+              "a4a5",
+              "a8b8"
+            ],
+            "san": [
+              "d3",
+              "O-O",
+              "Bg5",
+              "h6",
+              "Bh4",
+              "Be7",
+              "a4",
+              "d6",
+              "a5",
+              "Rb8"
+            ],
+            "loss": 0.044177,
+            "nodeGaps": {
+              "160000": 24,
+              "850000": 26
+            }
+          }
+        }
+      },
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Nc3",
+          "Nxe4"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Ng5",
+          "Nxe4",
+          "Bxf7+"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "Ng5",
+          "d5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 23,
+            "depth": 22,
+            "nodes": 942430,
+            "pv": [
+              "d2d3",
+              "f8c5",
+              "c2c3",
+              "e8g8",
+              "e1g1",
+              "c5b6",
+              "b2b4",
+              "d7d6",
+              "a2a4",
+              "a7a5"
+            ],
+            "san": [
+              "d3",
+              "Bc5",
+              "c3",
+              "O-O",
+              "O-O",
+              "Bb6",
+              "b4",
+              "d6",
+              "a4",
+              "a5"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4",
+            "sideToMoveCp": 10,
+            "depth": 22,
+            "nodes": 819065,
+            "pv": [
+              "f6e4",
+              "c3e4",
+              "d7d5",
+              "c4d3",
+              "d5e4",
+              "d3e4",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "f1e1"
+            ],
+            "san": [
+              "Nxe4",
+              "Nxe4",
+              "d5",
+              "Bd3",
+              "dxe4",
+              "Bxe4",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "Re1"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+            "sideToMoveCp": 1,
+            "depth": 22,
+            "nodes": 311262,
+            "pv": [
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3",
+              "f6d5",
+              "h2h4"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3",
+              "Nd5",
+              "h4"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n5/4p3/2B1n3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 679213,
+            "pv": [
+              "c3e4",
+              "d7d5",
+              "c4d3",
+              "d5e4",
+              "d3e4",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "f1e1",
+              "c8g4"
+            ],
+            "san": [
+              "Nxe4",
+              "d5",
+              "Bd3",
+              "dxe4",
+              "Bxe4",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "Re1",
+              "Bg4"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkb1r/pppp1ppp/2n5/4p1N1/2B1n3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+            "sideToMoveCp": 227,
+            "depth": 22,
+            "nodes": 963183,
+            "pv": [
+              "c4f7",
+              "e8e7",
+              "d2d4",
+              "h7h6",
+              "g5e4",
+              "e7f7",
+              "d4d5",
+              "c6d4",
+              "c2c3",
+              "d4b5"
+            ],
+            "san": [
+              "Bxf7+",
+              "Ke7",
+              "d4",
+              "h6",
+              "Nxe4",
+              "Kxf7",
+              "d5",
+              "Nd4",
+              "c3",
+              "Nb5"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkb1r/ppp2ppp/2n2n2/3pp1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+            "sideToMoveCp": 20,
+            "depth": 22,
+            "nodes": 843833,
+            "pv": [
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3",
+              "f6d5",
+              "g5f3",
+              "f8d6"
+            ],
+            "san": [
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3",
+              "Nd5",
+              "Nf3",
+              "Bd6"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkb1r/pppp1Bpp/2n5/4p1N1/4n3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+            "sideToMoveCp": -220,
+            "depth": 22,
+            "nodes": 1361230,
+            "pv": [
+              "e8e7",
+              "d2d4",
+              "h7h6",
+              "g5e4",
+              "e7f7",
+              "d4d5",
+              "c6d4",
+              "c2c3",
+              "d8h4",
+              "e4g3"
+            ],
+            "san": [
+              "Ke7",
+              "d4",
+              "h6",
+              "Nxe4",
+              "Kxf7",
+              "d5",
+              "Nd4",
+              "c3",
+              "Qh4",
+              "Ng3"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -6,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 228,
+            "top": false,
+            "loss": 0.39701
+          },
+          "adjustment": {
+            "gap": 21,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 7,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 33,
+            "top": false,
+            "loss": 0.06073
+          },
+          "openingB": {
+            "gap": 24,
+            "top": false,
+            "loss": 0.04416
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -6,
+            "changedGap": 199,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d7d5",
+            "reply": "c4f7",
+            "usualScore": 13,
+            "afterUsual": 19,
+            "changedScore": -8,
+            "afterHabit": -207,
+            "depths": [
+              16,
+              15,
+              18,
+              20
+            ]
+          },
+          "850000": {
+            "usualGap": 10,
+            "changedGap": 204,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d7d5",
+            "reply": "c4f7",
+            "usualScore": 15,
+            "afterUsual": 5,
+            "changedScore": -16,
+            "afterHabit": -220,
+            "depths": [
+              25,
+              24,
+              22,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "four-knights-fork": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nc3",
+          "Bc5",
+          "Nxe5"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nc3",
+          "Nf6",
+          "Nxe5",
+          "Nxe5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nc3",
+          "Nf6",
+          "d4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3",
+            "sideToMoveCp": -11,
+            "depth": 22,
+            "nodes": 749552,
+            "pv": [
+              "g8f6",
+              "d2d4",
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "e8g8",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "d4",
+              "exd4",
+              "Nxd4",
+              "Bb4",
+              "Nxc6",
+              "bxc6",
+              "Bd3",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4",
+            "sideToMoveCp": 69,
+            "depth": 22,
+            "nodes": 1105571,
+            "pv": [
+              "f3e5",
+              "c6e5",
+              "d2d4",
+              "c5d6",
+              "d4e5",
+              "d6e5",
+              "f1d3",
+              "g8f6",
+              "e1g1",
+              "d7d6"
+            ],
+            "san": [
+              "Nxe5",
+              "Nxe5",
+              "d4",
+              "Bd6",
+              "dxe5",
+              "Bxe5",
+              "Bd3",
+              "Nf6",
+              "O-O",
+              "d6"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4",
+            "sideToMoveCp": 12,
+            "depth": 22,
+            "nodes": 883226,
+            "pv": [
+              "f1b5",
+              "c6d4",
+              "f3d4",
+              "e5d4",
+              "e4e5",
+              "d4c3",
+              "e5f6",
+              "d8f6",
+              "d2c3",
+              "f8c5"
+            ],
+            "san": [
+              "Bb5",
+              "Nd4",
+              "Nxd4",
+              "exd4",
+              "e5",
+              "dxc3",
+              "exf6",
+              "Qxf6",
+              "dxc3",
+              "Bc5"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -57,
+            "depth": 22,
+            "nodes": 1452384,
+            "pv": [
+              "c6e5",
+              "d2d4",
+              "c5d6",
+              "d4e5",
+              "d6e5",
+              "f1d3",
+              "d7d6",
+              "h2h3",
+              "e5c3",
+              "b2c3"
+            ],
+            "san": [
+              "Nxe5",
+              "d4",
+              "Bd6",
+              "dxe5",
+              "Bxe5",
+              "Bd3",
+              "d6",
+              "h3",
+              "Bxc3+",
+              "bxc3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4",
+            "sideToMoveCp": 172,
+            "depth": 22,
+            "nodes": 896119,
+            "pv": [
+              "c6e5",
+              "d2d4",
+              "e5g6",
+              "e4e5",
+              "f6g8",
+              "f1c4",
+              "d7d5",
+              "c4d5",
+              "g8e7",
+              "c1g5"
+            ],
+            "san": [
+              "Nxe5",
+              "d4",
+              "Ng6",
+              "e5",
+              "Ng8",
+              "Bc4",
+              "d5",
+              "Bxd5",
+              "N8e7",
+              "Bg5"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -14,
+            "depth": 22,
+            "nodes": 441825,
+            "pv": [
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "d7d5",
+              "e4d5",
+              "e8g8",
+              "e1g1"
+            ],
+            "san": [
+              "exd4",
+              "Nxd4",
+              "Bb4",
+              "Nxc6",
+              "bxc6",
+              "Bd3",
+              "d5",
+              "exd5",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkb1r/pppp1ppp/5n2/4n3/4P3/2N5/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
+            "sideToMoveCp": -184,
+            "depth": 22,
+            "nodes": 629172,
+            "pv": [
+              "d2d4",
+              "e5g6",
+              "e4e5",
+              "f6g8",
+              "f1c4",
+              "d7d5",
+              "c4d5",
+              "g8e7",
+              "d5e4",
+              "e7f5"
+            ],
+            "san": [
+              "d4",
+              "Ng6",
+              "e5",
+              "Ng8",
+              "Bc4",
+              "d5",
+              "Bxd5",
+              "N8e7",
+              "Be4",
+              "Nf5"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 12,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 184,
+            "top": false,
+            "loss": 0.32857
+          },
+          "adjustment": {
+            "gap": -2,
+            "top": false,
+            "loss": 0
+          },
+          "counter": {
+            "gap": -12,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 58,
+            "top": false,
+            "loss": 0.1061
+          },
+          "openingB": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -11,
+            "changedGap": 207,
+            "alternativeGap": 8,
+            "counterGap": 0,
+            "best": "f1b5",
+            "reply": "c6e5",
+            "usualScore": 65,
+            "afterUsual": 76,
+            "changedScore": 24,
+            "afterHabit": -183,
+            "depths": [
+              16,
+              16,
+              18,
+              18
+            ]
+          },
+          "850000": {
+            "usualGap": 13,
+            "changedGap": 201,
+            "alternativeGap": 2,
+            "counterGap": 0,
+            "best": "f1b5",
+            "reply": "c6e5",
+            "usualScore": 70,
+            "afterUsual": 57,
+            "changedScore": 19,
+            "afterHabit": -182,
+            "depths": [
+              23,
+              21,
+              24,
+              24
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "f1c4": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4",
+            "sideToMoveCp": 10,
+            "depth": 22,
+            "nodes": 819065,
+            "pv": [
+              "f6e4",
+              "c3e4",
+              "d7d5",
+              "c4d3",
+              "d5e4",
+              "d3e4",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "f1e1"
+            ],
+            "san": [
+              "Nxe4",
+              "Nxe4",
+              "d5",
+              "Bd3",
+              "dxe4",
+              "Bxe4",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "Re1"
+            ],
+            "loss": 0.040497,
+            "nodeGaps": {
+              "160000": 37,
+              "850000": 34
+            }
+          }
+        }
+      },
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nc3",
+          "Nf6",
+          "d4"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nc3",
+          "Bc5",
+          "d4",
+          "exd4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Nc3",
+          "Bc5",
+          "Nxe5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3",
+            "sideToMoveCp": -11,
+            "depth": 22,
+            "nodes": 749552,
+            "pv": [
+              "g8f6",
+              "d2d4",
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "e8g8",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "d4",
+              "exd4",
+              "Nxd4",
+              "Bb4",
+              "Nxc6",
+              "bxc6",
+              "Bd3",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4",
+            "sideToMoveCp": 12,
+            "depth": 22,
+            "nodes": 883226,
+            "pv": [
+              "f1b5",
+              "c6d4",
+              "f3d4",
+              "e5d4",
+              "e4e5",
+              "d4c3",
+              "e5f6",
+              "d8f6",
+              "d2c3",
+              "f8c5"
+            ],
+            "san": [
+              "Bb5",
+              "Nd4",
+              "Nxd4",
+              "exd4",
+              "e5",
+              "dxc3",
+              "exf6",
+              "Qxf6",
+              "dxc3",
+              "Bc5"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4",
+            "sideToMoveCp": 69,
+            "depth": 22,
+            "nodes": 1105571,
+            "pv": [
+              "f3e5",
+              "c6e5",
+              "d2d4",
+              "c5d6",
+              "d4e5",
+              "d6e5",
+              "f1d3",
+              "g8f6",
+              "e1g1",
+              "d7d6"
+            ],
+            "san": [
+              "Nxe5",
+              "Nxe5",
+              "d4",
+              "Bd6",
+              "dxe5",
+              "Bxe5",
+              "Bd3",
+              "Nf6",
+              "O-O",
+              "d6"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -14,
+            "depth": 22,
+            "nodes": 441825,
+            "pv": [
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "d7d5",
+              "e4d5",
+              "e8g8",
+              "e1g1"
+            ],
+            "san": [
+              "exd4",
+              "Nxd4",
+              "Bb4",
+              "Nxc6",
+              "bxc6",
+              "Bd3",
+              "d5",
+              "exd5",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq - 0 4",
+            "sideToMoveCp": 63,
+            "depth": 22,
+            "nodes": 1151233,
+            "pv": [
+              "e5d4",
+              "c3d5",
+              "g8e7",
+              "f1c4",
+              "h7h6",
+              "e1g1",
+              "e8g8",
+              "b2b4",
+              "c6b4",
+              "d5b4"
+            ],
+            "san": [
+              "exd4",
+              "Nd5",
+              "Nge7",
+              "Bc4",
+              "h6",
+              "O-O",
+              "O-O",
+              "b4",
+              "Nxb4",
+              "Nxb4"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1N3/4P3/2N5/PPPP1PPP/R1BQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -57,
+            "depth": 22,
+            "nodes": 1452384,
+            "pv": [
+              "c6e5",
+              "d2d4",
+              "c5d6",
+              "d4e5",
+              "d6e5",
+              "f1d3",
+              "d7d6",
+              "h2h3",
+              "e5c3",
+              "b2c3"
+            ],
+            "san": [
+              "Nxe5",
+              "d4",
+              "Bd6",
+              "dxe5",
+              "Bxe5",
+              "Bd3",
+              "d6",
+              "h3",
+              "Bxc3+",
+              "bxc3"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 5",
+            "sideToMoveCp": -70,
+            "depth": 22,
+            "nodes": 2131162,
+            "pv": [
+              "c3d5",
+              "g8e7",
+              "f1c4",
+              "h7h6",
+              "e1g1",
+              "e8g8",
+              "b2b4",
+              "c6b4",
+              "d5b4",
+              "c5b4"
+            ],
+            "san": [
+              "Nd5",
+              "Nge7",
+              "Bc4",
+              "h6",
+              "O-O",
+              "O-O",
+              "b4",
+              "Nxb4",
+              "Nxb4",
+              "Bxb4"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -2,
+            "top": false,
+            "loss": 0
+          },
+          "changed": {
+            "gap": 132,
+            "top": false,
+            "loss": 0.24182
+          },
+          "adjustment": {
+            "gap": 12,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -7,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 58,
+            "top": false,
+            "loss": 0.1061
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 8,
+            "changedGap": 105,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "f3e5",
+            "reply": "e5d4",
+            "usualScore": 24,
+            "afterUsual": 16,
+            "changedScore": 65,
+            "afterHabit": -40,
+            "depths": [
+              18,
+              18,
+              16,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": 2,
+            "changedGap": 127,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "f3e5",
+            "reply": "e5d4",
+            "usualScore": 19,
+            "afterUsual": 17,
+            "changedScore": 70,
+            "afterHabit": -57,
+            "depths": [
+              24,
+              26,
+              23,
+              20
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "bishop-against-e6": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Bc4"
+        ],
+        "changedSan": [
+          "e4",
+          "e6",
+          "Bc4",
+          "d5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e6",
+          "d4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -40,
+            "depth": 22,
+            "nodes": 771145,
+            "pv": [
+              "e7e5",
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "e5",
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 39,
+            "depth": 22,
+            "nodes": 654110,
+            "pv": [
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5"
+            ],
+            "san": [
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 30,
+            "depth": 22,
+            "nodes": 841105,
+            "pv": [
+              "d2d4",
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "f8e7",
+              "g5f6",
+              "e7f6"
+            ],
+            "san": [
+              "d4",
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Be7",
+              "Bxf6",
+              "Bxf6"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+            "sideToMoveCp": -8,
+            "depth": 22,
+            "nodes": 426845,
+            "pv": [
+              "g8f6",
+              "d2d3",
+              "c7c6",
+              "g1f3",
+              "d7d5",
+              "c4b3",
+              "a7a5",
+              "a2a4",
+              "f8b4",
+              "c2c3"
+            ],
+            "san": [
+              "Nf6",
+              "d3",
+              "c6",
+              "Nf3",
+              "d5",
+              "Bb3",
+              "a5",
+              "a4",
+              "Bb4+",
+              "c3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+            "sideToMoveCp": 29,
+            "depth": 22,
+            "nodes": 383674,
+            "pv": [
+              "d7d5",
+              "e4d5",
+              "e6d5",
+              "c4e2",
+              "g8f6",
+              "d2d4",
+              "f8d6",
+              "c1g5",
+              "h7h6",
+              "g5h4"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "exd5",
+              "Be2",
+              "Nf6",
+              "d4",
+              "Bd6",
+              "Bg5",
+              "h6",
+              "Bh4"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -41,
+            "depth": 22,
+            "nodes": 729840,
+            "pv": [
+              "d7d5",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "d5e4",
+              "c3e4",
+              "b8d7",
+              "g1f3",
+              "f8e7",
+              "e4f6"
+            ],
+            "san": [
+              "d5",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "dxe4",
+              "Nxe4",
+              "Nbd7",
+              "Nf3",
+              "Be7",
+              "Nxf6+"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 3",
+            "sideToMoveCp": -24,
+            "depth": 22,
+            "nodes": 243492,
+            "pv": [
+              "e4d5",
+              "e6d5",
+              "c4e2",
+              "g8f6",
+              "g1f3",
+              "f8d6",
+              "e1g1",
+              "e8g8",
+              "d2d4",
+              "h7h6"
+            ],
+            "san": [
+              "exd5",
+              "exd5",
+              "Be2",
+              "Nf6",
+              "Nf3",
+              "Bd6",
+              "O-O",
+              "O-O",
+              "d4",
+              "h6"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 31,
+            "top": false,
+            "loss": 0.05695
+          },
+          "changed": {
+            "gap": 59,
+            "top": false,
+            "loss": 0.10851
+          },
+          "adjustment": {
+            "gap": -11,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 5,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": -10,
+            "top": false,
+            "loss": 0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 38,
+            "changedGap": 66,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "d7d5",
+            "usualScore": 38,
+            "afterUsual": 0,
+            "changedScore": 34,
+            "afterHabit": -32,
+            "depths": [
+              17,
+              19,
+              16,
+              20
+            ]
+          },
+          "850000": {
+            "usualGap": 30,
+            "changedGap": 74,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "d7d5",
+            "usualScore": 35,
+            "afterUsual": 5,
+            "changedScore": 42,
+            "afterHabit": -32,
+            "depths": [
+              22,
+              23,
+              24,
+              27
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "g1f3": {
+            "fen": "rnbqkbnr/pppp1ppp/4p3/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -20,
+            "depth": 22,
+            "nodes": 636480,
+            "pv": [
+              "d7d5",
+              "e4e5",
+              "c7c5",
+              "c2c3",
+              "d5d4",
+              "g2g3",
+              "b8c6",
+              "d2d3",
+              "g8e7",
+              "f1g2"
+            ],
+            "san": [
+              "d5",
+              "e5",
+              "c5",
+              "c3",
+              "d4",
+              "g3",
+              "Nc6",
+              "d3",
+              "Nge7",
+              "Bg2"
+            ],
+            "loss": 0.018371,
+            "nodeGaps": {
+              "160000": 1,
+              "850000": 6
+            }
+          }
+        }
+      }
+    ],
+    "bishop-against-c6": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Bc4"
+        ],
+        "changedSan": [
+          "e4",
+          "c6",
+          "Bc4",
+          "d5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "c6",
+          "d4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -40,
+            "depth": 22,
+            "nodes": 771145,
+            "pv": [
+              "e7e5",
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "e5",
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 39,
+            "depth": 22,
+            "nodes": 654110,
+            "pv": [
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5"
+            ],
+            "san": [
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 41,
+            "depth": 22,
+            "nodes": 1133690,
+            "pv": [
+              "d2d4",
+              "d7d5",
+              "e4e5",
+              "c8f5",
+              "g1f3",
+              "e7e6",
+              "f1e2",
+              "g8e7",
+              "c2c3",
+              "b8d7"
+            ],
+            "san": [
+              "d4",
+              "d5",
+              "e5",
+              "Bf5",
+              "Nf3",
+              "e6",
+              "Be2",
+              "Ne7",
+              "c3",
+              "Nd7"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+            "sideToMoveCp": -8,
+            "depth": 22,
+            "nodes": 426845,
+            "pv": [
+              "g8f6",
+              "d2d3",
+              "c7c6",
+              "g1f3",
+              "d7d5",
+              "c4b3",
+              "a7a5",
+              "a2a4",
+              "f8b4",
+              "c2c3"
+            ],
+            "san": [
+              "Nf6",
+              "d3",
+              "c6",
+              "Nf3",
+              "d5",
+              "Bb3",
+              "a5",
+              "a4",
+              "Bb4+",
+              "c3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/pp1ppppp/2p5/8/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+            "sideToMoveCp": 35,
+            "depth": 22,
+            "nodes": 429824,
+            "pv": [
+              "d7d5",
+              "e4d5",
+              "c6d5",
+              "c4b5",
+              "c8d7",
+              "b5e2",
+              "b8c6",
+              "d2d4",
+              "d7f5",
+              "c2c3"
+            ],
+            "san": [
+              "d5",
+              "exd5",
+              "cxd5",
+              "Bb5+",
+              "Bd7",
+              "Be2",
+              "Nc6",
+              "d4",
+              "Bf5",
+              "c3"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/pp1ppppp/2p5/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -45,
+            "depth": 22,
+            "nodes": 1130017,
+            "pv": [
+              "d7d5",
+              "e4e5",
+              "c8f5",
+              "g1f3",
+              "e7e6",
+              "f1e2",
+              "c6c5",
+              "c1e3",
+              "d8b6",
+              "b1c3"
+            ],
+            "san": [
+              "d5",
+              "e5",
+              "Bf5",
+              "Nf3",
+              "e6",
+              "Be2",
+              "c5",
+              "Be3",
+              "Qb6",
+              "Nc3"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkbnr/pp2pppp/2p5/3p4/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 3",
+            "sideToMoveCp": -32,
+            "depth": 22,
+            "nodes": 376032,
+            "pv": [
+              "e4d5",
+              "c6d5",
+              "c4b3",
+              "c8f5",
+              "d2d4",
+              "b8c6",
+              "g1f3",
+              "e7e6",
+              "c1f4",
+              "g8e7"
+            ],
+            "san": [
+              "exd5",
+              "cxd5",
+              "Bb3",
+              "Bf5",
+              "d4",
+              "Nc6",
+              "Nf3",
+              "e6",
+              "Bf4",
+              "Nge7"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 31,
+            "top": false,
+            "loss": 0.05695
+          },
+          "changed": {
+            "gap": 76,
+            "top": false,
+            "loss": 0.13969
+          },
+          "adjustment": {
+            "gap": -4,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 3,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 1,
+            "top": false,
+            "loss": 0.00183
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 38,
+            "changedGap": 81,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "d7d5",
+            "usualScore": 38,
+            "afterUsual": 0,
+            "changedScore": 47,
+            "afterHabit": -34,
+            "depths": [
+              17,
+              19,
+              16,
+              20
+            ]
+          },
+          "850000": {
+            "usualGap": 30,
+            "changedGap": 78,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d2d4",
+            "reply": "d7d5",
+            "usualScore": 35,
+            "afterUsual": 5,
+            "changedScore": 42,
+            "afterHabit": -36,
+            "depths": [
+              22,
+              23,
+              23,
+              25
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "g1f3": {
+            "fen": "rnbqkbnr/pp1ppppp/2p5/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -25,
+            "depth": 22,
+            "nodes": 1080967,
+            "pv": [
+              "d7d5",
+              "b1c3",
+              "c8g4",
+              "h2h3",
+              "g4f3",
+              "d1f3",
+              "e7e6",
+              "d2d4",
+              "d5e4",
+              "c3e4"
+            ],
+            "san": [
+              "d5",
+              "Nc3",
+              "Bg4",
+              "h3",
+              "Bxf3",
+              "Qxf3",
+              "e6",
+              "d4",
+              "dxe4",
+              "Nxe4"
+            ],
+            "loss": 0.029346,
+            "nodeGaps": {
+              "160000": 15,
+              "850000": 15
+            }
+          }
+        }
+      }
+    ],
+    "scandinavian-knight": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3"
+        ],
+        "changedSan": [
+          "e4",
+          "d5",
+          "Nf3",
+          "dxe4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "d5",
+          "exd5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "sideToMoveCp": -40,
+            "depth": 22,
+            "nodes": 771145,
+            "pv": [
+              "e7e5",
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "e5",
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 39,
+            "depth": 22,
+            "nodes": 654110,
+            "pv": [
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5"
+            ],
+            "san": [
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 58,
+            "depth": 22,
+            "nodes": 513488,
+            "pv": [
+              "e4d5",
+              "g8f6",
+              "d2d4",
+              "f6d5",
+              "g1f3",
+              "c8f5",
+              "f1d3",
+              "f5d3",
+              "d1d3",
+              "e7e6"
+            ],
+            "san": [
+              "exd5",
+              "Nf6",
+              "d4",
+              "Nxd5",
+              "Nf3",
+              "Bf5",
+              "Bd3",
+              "Bxd3",
+              "Qxd3",
+              "e6"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -31,
+            "depth": 22,
+            "nodes": 1012826,
+            "pv": [
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "d2d4",
+              "f6e4",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "d4",
+              "Nxe4",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/ppp1pppp/8/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": 98,
+            "depth": 22,
+            "nodes": 1016248,
+            "pv": [
+              "d5e4",
+              "f3g5",
+              "e7e5",
+              "d2d4",
+              "e4d3",
+              "f1d3",
+              "f8e7",
+              "g5f3",
+              "b8c6",
+              "e1g1"
+            ],
+            "san": [
+              "dxe4",
+              "Ng5",
+              "e5",
+              "d4",
+              "exd3",
+              "Bxd3",
+              "Be7",
+              "Nf3",
+              "Nc6",
+              "O-O"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -64,
+            "depth": 22,
+            "nodes": 855205,
+            "pv": [
+              "g8f6",
+              "d2d4",
+              "f6d5",
+              "g1f3",
+              "c8f5",
+              "f1d3",
+              "f5d3",
+              "d1d3",
+              "e7e6",
+              "e1g1"
+            ],
+            "san": [
+              "Nf6",
+              "d4",
+              "Nxd5",
+              "Nf3",
+              "Bf5",
+              "Bd3",
+              "Bxd3",
+              "Qxd3",
+              "e6",
+              "O-O"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqkbnr/ppp1pppp/8/8/4p3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+            "sideToMoveCp": -101,
+            "depth": 22,
+            "nodes": 1351437,
+            "pv": [
+              "f3g5",
+              "e7e5",
+              "d2d4",
+              "e4d3",
+              "f1d3",
+              "f8e7",
+              "g5f3",
+              "b8c6",
+              "e1g1",
+              "e7d6"
+            ],
+            "san": [
+              "Ng5",
+              "e5",
+              "d4",
+              "exd3",
+              "Bxd3",
+              "Be7",
+              "Nf3",
+              "Nc6",
+              "O-O",
+              "Bd6"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 8,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 156,
+            "top": false,
+            "loss": 0.28487
+          },
+          "adjustment": {
+            "gap": -6,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -3,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 18,
+            "top": false,
+            "loss": 0.03287
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -3,
+            "changedGap": 159,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "e4d5",
+            "reply": "d5e4",
+            "usualScore": 38,
+            "afterUsual": 41,
+            "changedScore": 65,
+            "afterHabit": -94,
+            "depths": [
+              17,
+              18,
+              17,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": -5,
+            "changedGap": 164,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "e4d5",
+            "reply": "d5e4",
+            "usualScore": 35,
+            "afterUsual": 40,
+            "changedScore": 70,
+            "afterHabit": -94,
+            "depths": [
+              22,
+              23,
+              25,
+              22
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "sicilian-d-pawn": [
+      {
+        "usualSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "Nc6"
+        ],
+        "changedSan": [
+          "e4",
+          "c5",
+          "d4",
+          "Nc6",
+          "d5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "c5",
+          "d4",
+          "cxd4"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 36,
+            "depth": 22,
+            "nodes": 713703,
+            "pv": [
+              "g1f3",
+              "d7d6",
+              "d2d4",
+              "c5d4",
+              "f3d4",
+              "g8f6",
+              "b1c3",
+              "a7a6",
+              "c1e3",
+              "e7e5"
+            ],
+            "san": [
+              "Nf3",
+              "d6",
+              "d4",
+              "cxd4",
+              "Nxd4",
+              "Nf6",
+              "Nc3",
+              "a6",
+              "Be3",
+              "e5"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -35,
+            "depth": 22,
+            "nodes": 1020972,
+            "pv": [
+              "b8c6",
+              "d2d4",
+              "c5d4",
+              "f3d4",
+              "g8f6",
+              "b1c3",
+              "e7e5",
+              "d4b5",
+              "d7d6",
+              "c1g5"
+            ],
+            "san": [
+              "Nc6",
+              "d4",
+              "cxd4",
+              "Nxd4",
+              "Nf6",
+              "Nc3",
+              "e5",
+              "Ndb5",
+              "d6",
+              "Bg5"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/pp1ppppp/8/2p5/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -22,
+            "depth": 22,
+            "nodes": 945558,
+            "pv": [
+              "c5d4",
+              "g1f3",
+              "e7e5",
+              "c2c3",
+              "b8c6",
+              "f1c4",
+              "g8f6",
+              "f3g5",
+              "d7d5",
+              "e4d5"
+            ],
+            "san": [
+              "cxd4",
+              "Nf3",
+              "e5",
+              "c3",
+              "Nc6",
+              "Bc4",
+              "Nf6",
+              "Ng5",
+              "d5",
+              "exd5"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkbnr/pp1ppppp/2n5/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 37,
+            "depth": 22,
+            "nodes": 815923,
+            "pv": [
+              "f1b5",
+              "g7g6",
+              "e1g1",
+              "f8g7",
+              "c2c3",
+              "g8f6",
+              "f1e1",
+              "e8g8",
+              "d2d4",
+              "d7d5"
+            ],
+            "san": [
+              "Bb5",
+              "g6",
+              "O-O",
+              "Bg7",
+              "c3",
+              "Nf6",
+              "Re1",
+              "O-O",
+              "d4",
+              "d5"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkbnr/pp1ppppp/2n5/2p5/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 1 3",
+            "sideToMoveCp": 165,
+            "depth": 22,
+            "nodes": 1001279,
+            "pv": [
+              "d4d5",
+              "c6a5",
+              "c1d2",
+              "g8f6",
+              "b1c3",
+              "d7d6",
+              "f2f4",
+              "g7g6",
+              "e4e5",
+              "f6d7"
+            ],
+            "san": [
+              "d5",
+              "Na5",
+              "Bd2",
+              "Nf6",
+              "Nc3",
+              "d6",
+              "f4",
+              "g6",
+              "e5",
+              "Nd7"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/pp1ppppp/8/8/3pP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": 17,
+            "depth": 22,
+            "nodes": 1054167,
+            "pv": [
+              "g1f3",
+              "e7e5",
+              "c2c3",
+              "b8c6",
+              "c3d4",
+              "e5d4",
+              "f3d4",
+              "g8f6",
+              "b1c3",
+              "f8b4"
+            ],
+            "san": [
+              "Nf3",
+              "e5",
+              "c3",
+              "Nc6",
+              "cxd4",
+              "exd4",
+              "Nxd4",
+              "Nf6",
+              "Nc3",
+              "Bb4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkbnr/pp1ppppp/2n5/2pP4/4P3/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+            "sideToMoveCp": -177,
+            "depth": 22,
+            "nodes": 938790,
+            "pv": [
+              "c6b8",
+              "b1c3",
+              "d7d6",
+              "f2f4",
+              "g7g6",
+              "g1f3",
+              "f8g7",
+              "a2a4",
+              "g8f6",
+              "f1b5"
+            ],
+            "san": [
+              "Nb8",
+              "Nc3",
+              "d6",
+              "f4",
+              "g6",
+              "Nf3",
+              "Bg7",
+              "a4",
+              "Nf6",
+              "Bb5+"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 2,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 143,
+            "top": false,
+            "loss": 0.25428
+          },
+          "adjustment": {
+            "gap": -5,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -12,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 14,
+            "top": false,
+            "loss": 0.0257
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 9,
+            "changedGap": 134,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "c5d4",
+            "reply": "d4d5",
+            "usualScore": -27,
+            "afterUsual": -36,
+            "changedScore": -36,
+            "afterHabit": -170,
+            "depths": [
+              18,
+              16,
+              16,
+              19
+            ]
+          },
+          "850000": {
+            "usualGap": -2,
+            "changedGap": 157,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "c5d4",
+            "reply": "d4d5",
+            "usualScore": -36,
+            "afterUsual": -34,
+            "changedScore": -21,
+            "afterHabit": -178,
+            "depths": [
+              23,
+              22,
+              23,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "queen-on-d8": [
+      {
+        "usualSan": [
+          "d4",
+          "d5",
+          "c4",
+          "e6"
+        ],
+        "changedSan": [
+          "d4",
+          "d5",
+          "Bg5",
+          "e6",
+          "Bxd8"
+        ],
+        "adjustedSan": [
+          "d4",
+          "d5",
+          "Bg5",
+          "c5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 25,
+            "depth": 22,
+            "nodes": 470277,
+            "pv": [
+              "c2c4",
+              "e7e6",
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "f8e7",
+              "e2e3",
+              "e8g8",
+              "g1f3",
+              "d5c4"
+            ],
+            "san": [
+              "c4",
+              "e6",
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "Be7",
+              "e3",
+              "O-O",
+              "Nf3",
+              "dxc4"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+            "sideToMoveCp": -25,
+            "depth": 22,
+            "nodes": 489876,
+            "pv": [
+              "e7e6",
+              "b1c3",
+              "g8f6",
+              "c4d5",
+              "e6d5",
+              "c1g5",
+              "c7c6",
+              "e2e3",
+              "c8f5",
+              "d1b3"
+            ],
+            "san": [
+              "e6",
+              "Nc3",
+              "Nf6",
+              "cxd5",
+              "exd5",
+              "Bg5",
+              "c6",
+              "e3",
+              "Bf5",
+              "Qb3"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/ppp1pppp/8/3p2B1/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2",
+            "sideToMoveCp": 21,
+            "depth": 22,
+            "nodes": 762106,
+            "pv": [
+              "f7f6",
+              "g5f4",
+              "b8c6",
+              "f4g3",
+              "e7e5",
+              "d4e5",
+              "f6e5",
+              "e2e4",
+              "g8f6",
+              "e4d5"
+            ],
+            "san": [
+              "f6",
+              "Bf4",
+              "Nc6",
+              "Bg3",
+              "e5",
+              "dxe5",
+              "fxe5",
+              "e4",
+              "Nf6",
+              "exd5"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+            "sideToMoveCp": 24,
+            "depth": 22,
+            "nodes": 638338,
+            "pv": [
+              "b1c3",
+              "g8f6",
+              "c1g5",
+              "f8e7",
+              "g1f3",
+              "h7h6",
+              "g5h4",
+              "d5c4",
+              "e2e3",
+              "f6d5"
+            ],
+            "san": [
+              "Nc3",
+              "Nf6",
+              "Bg5",
+              "Be7",
+              "Nf3",
+              "h6",
+              "Bh4",
+              "dxc4",
+              "e3",
+              "Nd5"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqkbnr/ppp2ppp/4p3/3p2B1/3P4/8/PPP1PPPP/RN1QKBNR w KQkq - 0 3",
+            "sideToMoveCp": 622,
+            "depth": 22,
+            "nodes": 871583,
+            "pv": [
+              "g5d8",
+              "e8d8",
+              "g1f3",
+              "g8f6",
+              "e2e3",
+              "d8e8",
+              "a2a3",
+              "b8d7",
+              "c2c4",
+              "f6e4"
+            ],
+            "san": [
+              "Bxd8",
+              "Kxd8",
+              "Nf3",
+              "Nf6",
+              "e3",
+              "Ke8",
+              "a3",
+              "Nbd7",
+              "c4",
+              "Ne4"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkbnr/pp2pppp/8/2pp2B1/3P4/8/PPP1PPPP/RN1QKBNR w KQkq - 0 3",
+            "sideToMoveCp": -10,
+            "depth": 22,
+            "nodes": 1061034,
+            "pv": [
+              "e2e3",
+              "b8c6",
+              "g1f3",
+              "f7f6",
+              "g5f4",
+              "g7g5",
+              "f4g3",
+              "h7h5",
+              "h2h3",
+              "h5h4"
+            ],
+            "san": [
+              "e3",
+              "Nc6",
+              "Nf3",
+              "f6",
+              "Bf4",
+              "g5",
+              "Bg3",
+              "h5",
+              "h3",
+              "h4"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbBkbnr/ppp2ppp/4p3/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 0 3",
+            "sideToMoveCp": -623,
+            "depth": 22,
+            "nodes": 891210,
+            "pv": [
+              "e8d8",
+              "e2e3",
+              "b8c6",
+              "g1f3",
+              "f8d6",
+              "b1c3",
+              "g8f6",
+              "f1b5",
+              "d8e8",
+              "d1b1"
+            ],
+            "san": [
+              "Kxd8",
+              "e3",
+              "Nc6",
+              "Nf3",
+              "Bd6",
+              "Nc3",
+              "Nf6",
+              "Bb5",
+              "Ke8",
+              "Qb1"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 643,
+            "top": false,
+            "loss": 0.85478
+          },
+          "adjustment": {
+            "gap": 11,
+            "top": false,
+            "loss": 0.02023
+          },
+          "counter": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 0,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 46,
+            "top": false,
+            "loss": 0.08464
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 3,
+            "changedGap": 627,
+            "alternativeGap": -12,
+            "counterGap": 0,
+            "best": "f7f6",
+            "reply": "g5d8",
+            "usualScore": -24,
+            "afterUsual": -27,
+            "changedScore": 10,
+            "afterHabit": -617,
+            "depths": [
+              18,
+              18,
+              16,
+              18
+            ]
+          },
+          "850000": {
+            "usualGap": -8,
+            "changedGap": 628,
+            "alternativeGap": -5,
+            "counterGap": 0,
+            "best": "f7f6",
+            "reply": "g5d8",
+            "usualScore": -28,
+            "afterUsual": -20,
+            "changedScore": 12,
+            "afterHabit": -616,
+            "depths": [
+              24,
+              22,
+              20,
+              22
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "b8c6": {
+            "fen": "r1bqkbnr/ppp1pppp/2n5/3p2B1/3P4/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3",
+            "sideToMoveCp": -18,
+            "depth": 22,
+            "nodes": 1408539,
+            "pv": [
+              "c2c4",
+              "f7f6",
+              "g5d2",
+              "c6d4",
+              "e2e3",
+              "d4c6",
+              "d1h5",
+              "g7g6",
+              "h5d5",
+              "c8d7"
+            ],
+            "san": [
+              "c4",
+              "f6",
+              "Bd2",
+              "Nxd4",
+              "e3",
+              "Nc6",
+              "Qh5+",
+              "g6",
+              "Qxd5",
+              "Bd7"
+            ],
+            "loss": 0.005516,
+            "nodeGaps": {
+              "160000": -5,
+              "850000": -1
+            }
+          },
+          "h7h6": {
+            "fen": "rnbqkbnr/ppp1ppp1/7p/3p2B1/3P4/8/PPP1PPPP/RN1QKBNR w KQkq - 0 3",
+            "sideToMoveCp": -2,
+            "depth": 22,
+            "nodes": 712109,
+            "pv": [
+              "g5f4",
+              "c7c5",
+              "e2e3",
+              "b8c6",
+              "g1f3",
+              "c5d4",
+              "f3d4",
+              "e7e6",
+              "d4c6",
+              "b7c6"
+            ],
+            "san": [
+              "Bf4",
+              "c5",
+              "e3",
+              "Nc6",
+              "Nf3",
+              "cxd4",
+              "Nxd4",
+              "e6",
+              "Nxc6",
+              "bxc6"
+            ],
+            "loss": 0.034961,
+            "nodeGaps": {
+              "160000": 2,
+              "850000": 1
+            }
+          }
+        }
+      }
+    ],
+    "bishop-on-c5": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Bc5"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "c3",
+          "Bc5",
+          "d4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "c3",
+          "d5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 38,
+            "depth": 22,
+            "nodes": 869855,
+            "pv": [
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5",
+              "a4b3",
+              "d7d5"
+            ],
+            "san": [
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5",
+              "Bb3",
+              "d5"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+            "sideToMoveCp": -16,
+            "depth": 22,
+            "nodes": 774292,
+            "pv": [
+              "g8f6",
+              "f3g5",
+              "d7d5",
+              "e4d5",
+              "c6a5",
+              "c4b5",
+              "c7c6",
+              "d5c6",
+              "b7c6",
+              "b5d3"
+            ],
+            "san": [
+              "Nf6",
+              "Ng5",
+              "d5",
+              "exd5",
+              "Na5",
+              "Bb5+",
+              "c6",
+              "dxc6",
+              "bxc6",
+              "Bd3"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2P2N2/PP1P1PPP/RNBQKB1R b KQkq - 0 3",
+            "sideToMoveCp": 34,
+            "depth": 22,
+            "nodes": 943341,
+            "pv": [
+              "d7d5",
+              "d1a4",
+              "c8d7",
+              "e4d5",
+              "c6d4",
+              "a4d1",
+              "d4f3",
+              "d1f3",
+              "g8f6",
+              "f1c4"
+            ],
+            "san": [
+              "d5",
+              "Qa4",
+              "Bd7",
+              "exd5",
+              "Nd4",
+              "Qd1",
+              "Nxf3+",
+              "Qxf3",
+              "Nf6",
+              "Bc4"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+            "sideToMoveCp": 17,
+            "depth": 22,
+            "nodes": 791806,
+            "pv": [
+              "e1g1",
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "a2a4",
+              "c5b6",
+              "b1c3",
+              "h7h6",
+              "c3d5",
+              "e8g8"
+            ],
+            "san": [
+              "O-O",
+              "Nf6",
+              "d3",
+              "d6",
+              "a4",
+              "Bb6",
+              "Nc3",
+              "h6",
+              "Nd5",
+              "O-O"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/4P3/2P2N2/PP1P1PPP/RNBQKB1R w KQkq - 1 4",
+            "sideToMoveCp": 104,
+            "depth": 22,
+            "nodes": 888074,
+            "pv": [
+              "d2d4",
+              "e5d4",
+              "c3d4",
+              "c5b4",
+              "b1c3",
+              "d7d5",
+              "e4d5",
+              "d8d5",
+              "f1e2",
+              "g8f6"
+            ],
+            "san": [
+              "d4",
+              "exd4",
+              "cxd4",
+              "Bb4+",
+              "Nc3",
+              "d5",
+              "exd5",
+              "Qxd5",
+              "Be2",
+              "Nf6"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkbnr/ppp2ppp/2n5/3pp3/4P3/2P2N2/PP1P1PPP/RNBQKB1R w KQkq - 0 4",
+            "sideToMoveCp": -26,
+            "depth": 22,
+            "nodes": 1062821,
+            "pv": [
+              "d2d3",
+              "g8f6",
+              "b1d2",
+              "a7a5",
+              "f1e2",
+              "f8c5",
+              "e4d5",
+              "d8d5",
+              "e1g1",
+              "e8g8"
+            ],
+            "san": [
+              "d3",
+              "Nf6",
+              "Nbd2",
+              "a5",
+              "Be2",
+              "Bc5",
+              "exd5",
+              "Qxd5",
+              "O-O",
+              "O-O"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/3PP3/2P2N2/PP3PPP/RNBQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -98,
+            "depth": 22,
+            "nodes": 990646,
+            "pv": [
+              "e5d4",
+              "c3d4",
+              "c5b6",
+              "b1c3",
+              "d7d6",
+              "h2h3",
+              "g8e7",
+              "f1c4",
+              "h7h6",
+              "e1g1"
+            ],
+            "san": [
+              "exd4",
+              "cxd4",
+              "Bb6",
+              "Nc3",
+              "d6",
+              "h3",
+              "Nge7",
+              "Bc4",
+              "h6",
+              "O-O"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 1,
+            "top": false,
+            "loss": 0.00184
+          },
+          "changed": {
+            "gap": 138,
+            "top": false,
+            "loss": 0.25168
+          },
+          "adjustment": {
+            "gap": 8,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 6,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 22,
+            "top": false,
+            "loss": 0.0404
+          },
+          "openingB": {
+            "gap": 72,
+            "top": false,
+            "loss": 0.13236
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": -4,
+            "changedGap": 114,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d7d5",
+            "reply": "d2d4",
+            "usualScore": -23,
+            "afterUsual": -19,
+            "changedScore": 19,
+            "afterHabit": -95,
+            "depths": [
+              17,
+              15,
+              17,
+              17
+            ]
+          },
+          "850000": {
+            "usualGap": 4,
+            "changedGap": 105,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "d7d5",
+            "reply": "d2d4",
+            "usualScore": -16,
+            "afterUsual": -20,
+            "changedScore": 24,
+            "afterHabit": -81,
+            "depths": [
+              22,
+              25,
+              22,
+              21
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "g8f6": {
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2P2N2/PP1P1PPP/RNBQKB1R w KQkq - 1 4",
+            "sideToMoveCp": -12,
+            "depth": 22,
+            "nodes": 758506,
+            "pv": [
+              "d2d4",
+              "f6e4",
+              "f1d3",
+              "d7d5",
+              "f3e5",
+              "c6e5",
+              "d4e5",
+              "f8c5",
+              "e1g1",
+              "e8g8"
+            ],
+            "san": [
+              "d4",
+              "Nxe4",
+              "Bd3",
+              "d5",
+              "Nxe5",
+              "Nxe5",
+              "dxe5",
+              "Bc5",
+              "O-O",
+              "O-O"
+            ],
+            "loss": 0.040425,
+            "nodeGaps": {
+              "160000": 2,
+              "850000": 7
+            }
+          }
+        }
+      }
+    ],
+    "sicilian-g7": [
+      {
+        "usualSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "g6",
+          "d4",
+          "cxd4",
+          "Nxd4",
+          "Bg7"
+        ],
+        "changedSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "g6",
+          "d4",
+          "cxd4",
+          "Qxd4",
+          "Bg7",
+          "Qxg7"
+        ],
+        "adjustedSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "g6",
+          "d4",
+          "cxd4",
+          "Qxd4",
+          "Nf6"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pp1ppp1p/6p1/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+            "sideToMoveCp": 38,
+            "depth": 22,
+            "nodes": 422185,
+            "pv": [
+              "d1d4",
+              "g8f6",
+              "d4a4",
+              "b8c6",
+              "b1c3",
+              "d7d6",
+              "e4e5",
+              "d6e5",
+              "f3e5",
+              "c8d7"
+            ],
+            "san": [
+              "Qxd4",
+              "Nf6",
+              "Qa4",
+              "Nc6",
+              "Nc3",
+              "d6",
+              "e5",
+              "dxe5",
+              "Nxe5",
+              "Bd7"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pp1ppp1p/6p1/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -39,
+            "depth": 22,
+            "nodes": 1093191,
+            "pv": [
+              "f8g7",
+              "b1c3",
+              "b8c6",
+              "c1e3",
+              "g8f6",
+              "f1c4",
+              "e8g8",
+              "c4b3",
+              "a7a5",
+              "a2a4"
+            ],
+            "san": [
+              "Bg7",
+              "Nc3",
+              "Nc6",
+              "Be3",
+              "Nf6",
+              "Bc4",
+              "O-O",
+              "Bb3",
+              "a5",
+              "a4"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/pp1ppp1p/6p1/8/3QP3/5N2/PPP2PPP/RNB1KB1R b KQkq - 0 4",
+            "sideToMoveCp": -39,
+            "depth": 22,
+            "nodes": 604085,
+            "pv": [
+              "g8f6",
+              "e4e5",
+              "b8c6",
+              "d4a4",
+              "f6d5",
+              "a4b3",
+              "d5c7",
+              "b1c3",
+              "f8g7",
+              "c1f4"
+            ],
+            "san": [
+              "Nf6",
+              "e5",
+              "Nc6",
+              "Qa4",
+              "Nd5",
+              "Qb3",
+              "Nc7",
+              "Nc3",
+              "Bg7",
+              "Bf4"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqk1nr/pp1pppbp/6p1/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+            "sideToMoveCp": 31,
+            "depth": 22,
+            "nodes": 1332832,
+            "pv": [
+              "b1c3",
+              "b8c6",
+              "c1e3",
+              "g8f6",
+              "f1c4",
+              "e8g8",
+              "c4b3",
+              "f6g4",
+              "d1g4",
+              "c6d4"
+            ],
+            "san": [
+              "Nc3",
+              "Nc6",
+              "Be3",
+              "Nf6",
+              "Bc4",
+              "O-O",
+              "Bb3",
+              "Ng4",
+              "Qxg4",
+              "Nxd4"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqk1nr/pp1pppbp/6p1/8/3QP3/5N2/PPP2PPP/RNB1KB1R w KQkq - 1 5",
+            "sideToMoveCp": 820,
+            "depth": 22,
+            "nodes": 2024826,
+            "pv": [
+              "d4g7",
+              "d7d6",
+              "g7h8",
+              "e8d7",
+              "h8h7",
+              "d8f8",
+              "b1c3",
+              "b8c6",
+              "h7h4",
+              "d7e8"
+            ],
+            "san": [
+              "Qxg7",
+              "d6",
+              "Qxh8",
+              "Kd7",
+              "Qxh7",
+              "Qf8",
+              "Nc3",
+              "Nc6",
+              "Qh4",
+              "Ke8"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "rnbqkb1r/pp1ppp1p/5np1/8/3QP3/5N2/PPP2PPP/RNB1KB1R w KQkq - 1 5",
+            "sideToMoveCp": 36,
+            "depth": 22,
+            "nodes": 599365,
+            "pv": [
+              "b1c3",
+              "b8c6",
+              "d4a4",
+              "d7d6",
+              "e4e5",
+              "d6e5",
+              "f3e5",
+              "c8d7",
+              "e5d7",
+              "d8d7"
+            ],
+            "san": [
+              "Nc3",
+              "Nc6",
+              "Qa4",
+              "d6",
+              "e5",
+              "dxe5",
+              "Nxe5",
+              "Bd7",
+              "Nxd7",
+              "Qxd7"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqk1nr/pp1pppQp/6p1/8/4P3/5N2/PPP2PPP/RNB1KB1R b KQkq - 0 5",
+            "sideToMoveCp": -822,
+            "depth": 22,
+            "nodes": 2055170,
+            "pv": [
+              "d7d6",
+              "g7h8",
+              "e8d7",
+              "h8h7",
+              "d8f8",
+              "b1c3",
+              "b8c6",
+              "h7h4",
+              "d7e8",
+              "c3d5"
+            ],
+            "san": [
+              "d6",
+              "Qxh8",
+              "Kd7",
+              "Qxh7",
+              "Qf8",
+              "Nc3",
+              "Nc6",
+              "Qh4",
+              "Ke8",
+              "Nd5"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": -8,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 781,
+            "top": false,
+            "loss": 0.8352
+          },
+          "adjustment": {
+            "gap": -3,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -2,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": -1,
+            "top": false,
+            "loss": 0
+          },
+          "openingB": {
+            "gap": -1,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 20,
+            "changedGap": 766,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "g8f6",
+            "reply": "d4g7",
+            "usualScore": -24,
+            "afterUsual": -44,
+            "changedScore": -37,
+            "afterHabit": -803,
+            "depths": [
+              18,
+              18,
+              17,
+              19
+            ]
+          },
+          "850000": {
+            "usualGap": -6,
+            "changedGap": 777,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "g8f6",
+            "reply": "d4g7",
+            "usualScore": -50,
+            "afterUsual": -44,
+            "changedScore": -32,
+            "afterHabit": -809,
+            "depths": [
+              21,
+              22,
+              22,
+              20
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "sicilian-d4": [
+      {
+        "usualSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "cxd4",
+          "Nxd4",
+          "Nf6",
+          "Nc3"
+        ],
+        "changedSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "cxd4",
+          "Nxd4",
+          "e5",
+          "Nc3",
+          "exd4"
+        ],
+        "adjustedSan": [
+          "e4",
+          "c5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "cxd4",
+          "Nxd4",
+          "e5",
+          "Nb5"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "r1bqkbnr/pp1ppppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+            "sideToMoveCp": -30,
+            "depth": 22,
+            "nodes": 775621,
+            "pv": [
+              "g8f6",
+              "b1c3",
+              "e7e5",
+              "d4b5",
+              "d7d6",
+              "c1g5",
+              "a7a6",
+              "b5a3",
+              "b7b5",
+              "c3d5"
+            ],
+            "san": [
+              "Nf6",
+              "Nc3",
+              "e5",
+              "Ndb5",
+              "d6",
+              "Bg5",
+              "a6",
+              "Na3",
+              "b5",
+              "Nd5"
+            ]
+          },
+          "usual": {
+            "fen": "r1bqkb1r/pp1ppppp/2n2n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+            "sideToMoveCp": 40,
+            "depth": 22,
+            "nodes": 411925,
+            "pv": [
+              "b1c3",
+              "e7e5",
+              "d4b5",
+              "d7d6",
+              "c1g5",
+              "a7a6",
+              "b5a3",
+              "b7b5",
+              "c3d5",
+              "f8e7"
+            ],
+            "san": [
+              "Nc3",
+              "e5",
+              "Ndb5",
+              "d6",
+              "Bg5",
+              "a6",
+              "Na3",
+              "b5",
+              "Nd5",
+              "Be7"
+            ]
+          },
+          "changed": {
+            "fen": "r1bqkbnr/pp1p1ppp/2n5/4p3/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 0 5",
+            "sideToMoveCp": 53,
+            "depth": 22,
+            "nodes": 560070,
+            "pv": [
+              "d4b5",
+              "d7d6",
+              "c2c4",
+              "f8e7",
+              "b5c3",
+              "c8e6",
+              "f1e2",
+              "e7g5",
+              "b1a3",
+              "g5c1"
+            ],
+            "san": [
+              "Nb5",
+              "d6",
+              "c4",
+              "Be7",
+              "N5c3",
+              "Be6",
+              "Be2",
+              "Bg5",
+              "Na3",
+              "Bxc1"
+            ]
+          },
+          "afterUsual": {
+            "fen": "r1bqkb1r/pp1ppppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+            "sideToMoveCp": -30,
+            "depth": 22,
+            "nodes": 690401,
+            "pv": [
+              "e7e5",
+              "d4b5",
+              "d7d6",
+              "c1g5",
+              "a7a6",
+              "b5a3",
+              "b7b5",
+              "c3d5",
+              "f8e7",
+              "g5f6"
+            ],
+            "san": [
+              "e5",
+              "Ndb5",
+              "d6",
+              "Bg5",
+              "a6",
+              "Na3",
+              "b5",
+              "Nd5",
+              "Be7",
+              "Bxf6"
+            ]
+          },
+          "afterHabit": {
+            "fen": "r1bqkbnr/pp1p1ppp/2n5/4p3/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 1 5",
+            "sideToMoveCp": 363,
+            "depth": 22,
+            "nodes": 1107130,
+            "pv": [
+              "c6d4",
+              "f1c4",
+              "g8f6",
+              "f2f4",
+              "d7d6",
+              "c3d5",
+              "f8e7",
+              "f4f5",
+              "h7h6",
+              "c2c3"
+            ],
+            "san": [
+              "Nxd4",
+              "Bc4",
+              "Nf6",
+              "f4",
+              "d6",
+              "Nd5",
+              "Be7",
+              "f5",
+              "h6",
+              "c3"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkbnr/pp1p1ppp/2n5/1N2p3/4P3/8/PPP2PPP/RNBQKB1R b KQkq - 1 5",
+            "sideToMoveCp": -43,
+            "depth": 22,
+            "nodes": 745352,
+            "pv": [
+              "d7d6",
+              "c2c4",
+              "f8e7",
+              "b5c3",
+              "c8e6",
+              "f1e2",
+              "e7g5",
+              "b1a3",
+              "g5c1",
+              "a1c1"
+            ],
+            "san": [
+              "d6",
+              "c4",
+              "Be7",
+              "N5c3",
+              "Be6",
+              "Be2",
+              "Bg5",
+              "Na3",
+              "Bxc1",
+              "Rxc1"
+            ]
+          },
+          "afterCounter": {
+            "fen": "r1bqkbnr/pp1p1ppp/2n5/8/3pP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+            "sideToMoveCp": -364,
+            "depth": 22,
+            "nodes": 947912,
+            "pv": [
+              "c3d5",
+              "f8b4",
+              "c2c3",
+              "d4c3",
+              "d5b4",
+              "c6b4",
+              "c1f4",
+              "d8e7",
+              "f4d6",
+              "e7e4"
+            ],
+            "san": [
+              "Nd5",
+              "Bb4+",
+              "c3",
+              "dxc3",
+              "Nxb4",
+              "Nxb4",
+              "Bf4",
+              "Qe7",
+              "Bd6",
+              "Qxe4+"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 10,
+            "top": true,
+            "loss": 0.0
+          },
+          "changed": {
+            "gap": 416,
+            "top": false,
+            "loss": 0.68113
+          },
+          "adjustment": {
+            "gap": 10,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": -1,
+            "top": false,
+            "loss": 0
+          },
+          "openingA": {
+            "gap": 10,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingB": {
+            "gap": 23,
+            "top": false,
+            "loss": 0.04209
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 19,
+            "changedGap": 421,
+            "alternativeGap": 0,
+            "counterGap": -5,
+            "best": "d4b5",
+            "reply": "c6d4",
+            "usualScore": 49,
+            "afterUsual": 30,
+            "changedScore": 55,
+            "afterHabit": -366,
+            "depths": [
+              17,
+              18,
+              19,
+              19
+            ]
+          },
+          "850000": {
+            "usualGap": 11,
+            "changedGap": 394,
+            "alternativeGap": 0,
+            "counterGap": -12,
+            "best": "d4b5",
+            "reply": "c6d4",
+            "usualScore": 38,
+            "afterUsual": 27,
+            "changedScore": 40,
+            "afterHabit": -354,
+            "depths": [
+              22,
+              24,
+              22,
+              22
+            ]
+          }
+        },
+        "otherSoundChecks": {}
+      }
+    ],
+    "bishop-and-e5": [
+      {
+        "usualSan": [
+          "e4",
+          "e5",
+          "Bc4",
+          "Bc5"
+        ],
+        "changedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Bc5",
+          "Nxe5"
+        ],
+        "adjustedSan": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6"
+        ],
+        "depthSearch": {
+          "parent": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+            "sideToMoveCp": 39,
+            "depth": 22,
+            "nodes": 654110,
+            "pv": [
+              "g1f3",
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5"
+            ],
+            "san": [
+              "Nf3",
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5"
+            ]
+          },
+          "usual": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+            "sideToMoveCp": -8,
+            "depth": 22,
+            "nodes": 426845,
+            "pv": [
+              "g8f6",
+              "d2d3",
+              "c7c6",
+              "g1f3",
+              "d7d5",
+              "c4b3",
+              "a7a5",
+              "a2a4",
+              "f8b4",
+              "c2c3"
+            ],
+            "san": [
+              "Nf6",
+              "d3",
+              "c6",
+              "Nf3",
+              "d5",
+              "Bb3",
+              "a5",
+              "a4",
+              "Bb4+",
+              "c3"
+            ]
+          },
+          "changed": {
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+            "sideToMoveCp": -31,
+            "depth": 22,
+            "nodes": 1012826,
+            "pv": [
+              "b8c6",
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "d2d4",
+              "f6e4",
+              "e1g1",
+              "b7b5",
+              "a4b3"
+            ],
+            "san": [
+              "Nc6",
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "d4",
+              "Nxe4",
+              "O-O",
+              "b5",
+              "Bb3"
+            ]
+          },
+          "afterUsual": {
+            "fen": "rnbqk1nr/pppp1ppp/8/2b1p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+            "sideToMoveCp": 21,
+            "depth": 22,
+            "nodes": 1524885,
+            "pv": [
+              "g1f3",
+              "b8c6",
+              "c2c3",
+              "g8f6",
+              "d2d3",
+              "d7d6",
+              "e1g1",
+              "h7h6",
+              "a2a4",
+              "a7a5"
+            ],
+            "san": [
+              "Nf3",
+              "Nc6",
+              "c3",
+              "Nf6",
+              "d3",
+              "d6",
+              "O-O",
+              "h6",
+              "a4",
+              "a5"
+            ]
+          },
+          "afterHabit": {
+            "fen": "rnbqk1nr/pppp1ppp/8/2b1p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 184,
+            "depth": 22,
+            "nodes": 902900,
+            "pv": [
+              "f3e5",
+              "d7d6",
+              "e5f3",
+              "g8f6",
+              "d2d3",
+              "e8g8",
+              "f1e2",
+              "f8e8",
+              "c2c3",
+              "h7h6"
+            ],
+            "san": [
+              "Nxe5",
+              "d6",
+              "Nf3",
+              "Nf6",
+              "d3",
+              "O-O",
+              "Be2",
+              "Re8",
+              "c3",
+              "h6"
+            ]
+          },
+          "afterAdjustment": {
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 38,
+            "depth": 22,
+            "nodes": 869855,
+            "pv": [
+              "f1b5",
+              "a7a6",
+              "b5a4",
+              "g8f6",
+              "e1g1",
+              "f6e4",
+              "d2d4",
+              "b7b5",
+              "a4b3",
+              "d7d5"
+            ],
+            "san": [
+              "Bb5",
+              "a6",
+              "Ba4",
+              "Nf6",
+              "O-O",
+              "Nxe4",
+              "d4",
+              "b5",
+              "Bb3",
+              "d5"
+            ]
+          },
+          "afterCounter": {
+            "fen": "rnbqk1nr/pppp1ppp/8/2b1N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3",
+            "sideToMoveCp": -170,
+            "depth": 22,
+            "nodes": 1226958,
+            "pv": [
+              "b8c6",
+              "e5f3",
+              "d7d5",
+              "e4d5",
+              "d8d5",
+              "f1e2",
+              "c6d4",
+              "f3d4",
+              "d5d4",
+              "e1g1"
+            ],
+            "san": [
+              "Nc6",
+              "Nf3",
+              "d5",
+              "exd5",
+              "Qxd5",
+              "Be2",
+              "Nd4",
+              "Nxd4",
+              "Qxd4",
+              "O-O"
+            ]
+          }
+        },
+        "checks": {
+          "usual": {
+            "gap": 13,
+            "top": false,
+            "loss": 0.02392
+          },
+          "changed": {
+            "gap": 153,
+            "top": false,
+            "loss": 0.26935
+          },
+          "adjustment": {
+            "gap": 7,
+            "top": true,
+            "loss": 0.0
+          },
+          "counter": {
+            "gap": 14,
+            "top": true,
+            "loss": 0.0
+          },
+          "openingA": {
+            "gap": 31,
+            "top": false,
+            "loss": 0.05695
+          },
+          "openingB": {
+            "gap": 8,
+            "top": true,
+            "loss": 0.0
+          },
+          "allPassed": true
+        },
+        "nodeChecks": {
+          "160000": {
+            "usualGap": 27,
+            "changedGap": 154,
+            "alternativeGap": -1,
+            "counterGap": 0,
+            "best": "g8f6",
+            "reply": "f3e5",
+            "usualScore": 0,
+            "afterUsual": -27,
+            "changedScore": -41,
+            "afterHabit": -195,
+            "depths": [
+              19,
+              15,
+              18,
+              18
+            ]
+          },
+          "850000": {
+            "usualGap": 12,
+            "changedGap": 136,
+            "alternativeGap": 0,
+            "counterGap": 0,
+            "best": "b8c6",
+            "reply": "f3e5",
+            "usualScore": -5,
+            "afterUsual": -17,
+            "changedScore": -40,
+            "afterHabit": -176,
+            "depths": [
+              23,
+              20,
+              23,
+              23
+            ]
+          }
+        },
+        "otherSoundChecks": {
+          "d7d6": {
+            "fen": "rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+            "sideToMoveCp": 62,
+            "depth": 22,
+            "nodes": 981709,
+            "pv": [
+              "d2d4",
+              "e5d4",
+              "f3d4",
+              "f8e7",
+              "b1c3",
+              "g8f6",
+              "c1f4",
+              "e8g8",
+              "d1d2",
+              "b8c6"
+            ],
+            "san": [
+              "d4",
+              "exd4",
+              "Nxd4",
+              "Be7",
+              "Nc3",
+              "Nf6",
+              "Bf4",
+              "O-O",
+              "Qd2",
+              "Nc6"
+            ],
+            "loss": 0.056641,
+            "nodeGaps": {
+              "160000": 29,
+              "850000": 30
+            }
+          },
+          "g8f6": {
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+            "sideToMoveCp": 45,
+            "depth": 22,
+            "nodes": 578681,
+            "pv": [
+              "f3e5",
+              "d7d6",
+              "e5f3",
+              "f6e4",
+              "d2d4",
+              "d6d5",
+              "f1d3",
+              "f8d6",
+              "e1g1",
+              "e8g8"
+            ],
+            "san": [
+              "Nxe5",
+              "d6",
+              "Nf3",
+              "Nxe4",
+              "d4",
+              "d5",
+              "Bd3",
+              "Bd6",
+              "O-O",
+              "O-O"
+            ],
+            "loss": 0.025647,
+            "nodeGaps": {
+              "160000": 0,
+              "850000": 4
+            }
+          }
+        }
+      }
+    ]
+  }
+}

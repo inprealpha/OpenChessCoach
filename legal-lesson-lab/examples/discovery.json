@@ -1,0 +1,99 @@
+{
+  "task": "Design falsifiable chess decision tests. A position offers a choice about mate in one. Forecast an action someone might take and choose a comparison search. The examples come from different players. Never infer a motive or create a personal label.",
+  "return": "One JSON array of at most six objects. No other keys. Each object contains if (1\u20134 distinct predicates, all required), forecast (attract or avoid), compare (1\u20133 ranking criteria), ask (reply_first or both_moves). For reply_first prefer preserving the exact opponent checking move.",
+  "features": {
+    "same_piece": "the player just moved this same piece",
+    "standing_capture": "the same target was under attack before their reply",
+    "fresh": "our prior move started this attack",
+    "valuable": "target worth at least three",
+    "take_back": "recaptures the last capturer",
+    "queen": "move a queen",
+    "in_danger": "piece is attacked",
+    "stationary": "all mating pieces stayed put on the last move",
+    "capture": "take an enemy piece",
+    "no_check": "not check",
+    "exposed_capture": "their last move opened our line to this target"
+  },
+  "comparison": [
+    "same_actor",
+    "same_landing",
+    "near_landing",
+    "keep_trade",
+    "keep_attack"
+  ],
+  "examples": [
+    {
+      "move": "dxe6",
+      "features": [
+        "same_piece",
+        "standing_capture",
+        "fresh",
+        "in_danger",
+        "stationary",
+        "capture",
+        "no_check"
+      ],
+      "permits_mate": true
+    },
+    {
+      "move": "Bxd5",
+      "features": [
+        "same_piece",
+        "standing_capture",
+        "fresh",
+        "stationary",
+        "capture",
+        "no_check"
+      ],
+      "permits_mate": true
+    },
+    {
+      "move": "Bxd8",
+      "features": [
+        "same_piece",
+        "exposed_capture",
+        "valuable",
+        "in_danger",
+        "capture",
+        "no_check"
+      ],
+      "permits_mate": true
+    },
+    {
+      "move": "Nxf1",
+      "features": [
+        "same_piece",
+        "standing_capture",
+        "fresh",
+        "valuable",
+        "capture",
+        "no_check"
+      ],
+      "permits_mate": true
+    },
+    {
+      "move": "Nxe2",
+      "features": [
+        "same_piece",
+        "standing_capture",
+        "fresh",
+        "valuable",
+        "stationary",
+        "capture",
+        "no_check"
+      ],
+      "permits_mate": false
+    },
+    {
+      "move": "Rxe7",
+      "features": [
+        "same_piece",
+        "standing_capture",
+        "fresh",
+        "capture",
+        "no_check"
+      ],
+      "permits_mate": false
+    }
+  ]
+}

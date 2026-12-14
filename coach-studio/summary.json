@@ -1,0 +1,251 @@
+{
+  "purpose": "Synthetic and public game feasibility measures only",
+  "full": [
+    {
+      "group": "2013-01",
+      "full": true,
+      "decisions": 15489,
+      "special": 778,
+      "usable": 8573,
+      "siblings": 28191,
+      "actualCapturable": 4380,
+      "actualCheck": 1278,
+      "actualMate": 80,
+      "actualMatedNext": 131,
+      "nearest": {
+        "capture": 974,
+        "line": 85,
+        "mate": 21,
+        "mateNext": 48,
+        "any": 1028
+      },
+      "found": {
+        "capture": 1716,
+        "line": 135,
+        "mate": 25,
+        "mateNext": 107,
+        "any": 1805
+      },
+      "recordsWith": {
+        "capture": 245,
+        "line": 99,
+        "mate": 25,
+        "mateNext": 77,
+        "any": 245
+      },
+      "records": 250
+    },
+    {
+      "group": "2025-01",
+      "full": true,
+      "decisions": 15856,
+      "special": 832,
+      "usable": 8864,
+      "siblings": 29946,
+      "actualCapturable": 4681,
+      "actualCheck": 1136,
+      "actualMate": 63,
+      "actualMatedNext": 95,
+      "nearest": {
+        "capture": 877,
+        "line": 76,
+        "mate": 13,
+        "mateNext": 33,
+        "any": 914
+      },
+      "found": {
+        "capture": 1660,
+        "line": 123,
+        "mate": 21,
+        "mateNext": 89,
+        "any": 1721
+      },
+      "recordsWith": {
+        "capture": 243,
+        "line": 96,
+        "mate": 21,
+        "mateNext": 60,
+        "any": 243
+      },
+      "records": 250
+    },
+    {
+      "group": "puzzles",
+      "full": true,
+      "decisions": 959,
+      "special": 24,
+      "usable": 449,
+      "siblings": 1914,
+      "actualCapturable": 436,
+      "actualCheck": 655,
+      "actualMate": 56,
+      "actualMatedNext": 0,
+      "nearest": {
+        "capture": 55,
+        "line": 7,
+        "mate": 8,
+        "mateNext": 0,
+        "any": 58
+      },
+      "found": {
+        "capture": 109,
+        "line": 12,
+        "mate": 14,
+        "mateNext": 1,
+        "any": 112
+      },
+      "recordsWith": {
+        "capture": 109,
+        "line": 12,
+        "mate": 14,
+        "mateNext": 1,
+        "any": 112
+      },
+      "exactMate2": 124,
+      "preservedReplyBrokenMate": 12,
+      "records": 959
+    },
+    {
+      "pairs": 32304,
+      "total_ms": 7883.9265,
+      "p50_ms": 0.0499,
+      "p95_ms": 0.4133,
+      "p99_ms": 3.4849,
+      "max_ms": 146.8726
+    }
+  ],
+  "fast": [
+    {
+      "group": "2013-01",
+      "full": false,
+      "decisions": 15489,
+      "special": 778,
+      "usable": 8573,
+      "siblings": 28191,
+      "actualCapturable": 4380,
+      "actualCheck": 1278,
+      "actualMate": 80,
+      "nearest": {
+        "capture": 974,
+        "line": 85,
+        "mate": 21,
+        "any": 986
+      },
+      "found": {
+        "capture": 1716,
+        "line": 135,
+        "mate": 25,
+        "any": 1728
+      },
+      "recordsWith": {
+        "capture": 245,
+        "line": 99,
+        "mate": 25,
+        "any": 245
+      },
+      "records": 250
+    },
+    {
+      "group": "2025-01",
+      "full": false,
+      "decisions": 15856,
+      "special": 832,
+      "usable": 8864,
+      "siblings": 29946,
+      "actualCapturable": 4681,
+      "actualCheck": 1136,
+      "actualMate": 63,
+      "nearest": {
+        "capture": 877,
+        "line": 76,
+        "mate": 13,
+        "any": 885
+      },
+      "found": {
+        "capture": 1660,
+        "line": 123,
+        "mate": 21,
+        "any": 1668
+      },
+      "recordsWith": {
+        "capture": 243,
+        "line": 96,
+        "mate": 21,
+        "any": 243
+      },
+      "records": 250
+    },
+    {
+      "group": "puzzles",
+      "full": false,
+      "decisions": 959,
+      "special": 24,
+      "usable": 449,
+      "siblings": 1914,
+      "actualCapturable": 436,
+      "actualCheck": 655,
+      "actualMate": 56,
+      "nearest": {
+        "capture": 55,
+        "line": 7,
+        "mate": 8,
+        "any": 58
+      },
+      "found": {
+        "capture": 109,
+        "line": 12,
+        "mate": 14,
+        "any": 112
+      },
+      "recordsWith": {
+        "capture": 109,
+        "line": 12,
+        "mate": 14,
+        "any": 112
+      },
+      "exactMate2": 124,
+      "preservedReplyBrokenMate": 12,
+      "records": 959
+    },
+    {
+      "pairs": 32304,
+      "total_ms": 1295.4097,
+      "p50_ms": 0.0143,
+      "p95_ms": 0.086,
+      "p99_ms": 0.2146,
+      "max_ms": 27.7943
+    }
+  ],
+  "reserved": [
+    {
+      "month": "2013-01",
+      "games": 450,
+      "decisions": 26092,
+      "flips": 3011,
+      "line": 238,
+      "transposes": 2397,
+      "tactical": 866,
+      "lineTransposes": 209,
+      "lineTactical": 49
+    },
+    {
+      "month": "2025-01",
+      "games": 450,
+      "decisions": 29224,
+      "flips": 3454,
+      "line": 221,
+      "transposes": 2773,
+      "tactical": 927,
+      "lineTransposes": 186,
+      "lineTactical": 41
+    }
+  ],
+  "parity": {
+    "positions": 408,
+    "matching_ordered_top3": 408
+  },
+  "Stockfish_perft": {
+    "comparisons": 1034,
+    "distinct_FENs": 1021
+  }
+}

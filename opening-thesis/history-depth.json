@@ -1,0 +1,196 @@
+{
+  "mar": {
+    "buckets": {
+      "new": {
+        "n": 352,
+        "people": 286,
+        "rating": 1589,
+        "expected_m": 23.5,
+        "played_m": 30,
+        "expected_merit": 254.1,
+        "merit": 251,
+        "same": 0,
+        "dual": 234,
+        "dual_success": 129
+      },
+      "all_weak": {
+        "n": 48,
+        "people": 47,
+        "rating": 1499,
+        "expected_m": 2.6,
+        "played_m": 17,
+        "expected_merit": 36.7,
+        "merit": 7,
+        "same": 32,
+        "dual": 29,
+        "dual_success": 1
+      },
+      "mixed_latest_weak": {
+        "n": 20,
+        "people": 20,
+        "rating": 1557,
+        "expected_m": 1.1,
+        "played_m": 3,
+        "expected_merit": 16.2,
+        "merit": 11,
+        "same": 6,
+        "dual": 11,
+        "dual_success": 2
+      },
+      "all_viable": {
+        "n": 147,
+        "people": 118,
+        "rating": 1601,
+        "expected_m": 5.5,
+        "played_m": 5,
+        "expected_merit": 129.3,
+        "merit": 138,
+        "same": 121,
+        "dual": 85,
+        "dual_success": 69
+      },
+      "one_viable": {
+        "n": 131,
+        "people": 118,
+        "rating": 1611,
+        "expected_m": 6.4,
+        "played_m": 2,
+        "expected_merit": 101.5,
+        "merit": 121,
+        "same": 105,
+        "dual": 87,
+        "dual_success": 70
+      },
+      "one_weak": {
+        "n": 56,
+        "people": 54,
+        "rating": 1514,
+        "expected_m": 3.9,
+        "played_m": 13,
+        "expected_merit": 38.6,
+        "merit": 17,
+        "same": 27,
+        "dual": 35,
+        "dual_success": 10
+      },
+      "mixed_latest_viable": {
+        "n": 17,
+        "people": 17,
+        "rating": 1526,
+        "expected_m": 0.8,
+        "played_m": 3,
+        "expected_merit": 14.0,
+        "merit": 12,
+        "same": 10,
+        "dual": 9,
+        "dual_success": 6
+      }
+    },
+    "comparison": {
+      "brier_latest": 0.1417063238953794,
+      "brier_all": 0.13809392097068932,
+      "gain": 0.0036124029246900904,
+      "interval": [
+        0.001154564984071946,
+        0.006172004215590786
+      ]
+    }
+  },
+  "may": {
+    "buckets": {
+      "all_viable": {
+        "n": 154,
+        "people": 134,
+        "rating": 1611,
+        "expected_m": 4.6,
+        "played_m": 8,
+        "expected_merit": 134.7,
+        "merit": 140,
+        "same": 128,
+        "dual": 76,
+        "dual_success": 50
+      },
+      "new": {
+        "n": 397,
+        "people": 311,
+        "rating": 1595,
+        "expected_m": 26.7,
+        "played_m": 49,
+        "expected_merit": 283.3,
+        "merit": 273,
+        "same": 0,
+        "dual": 249,
+        "dual_success": 135
+      },
+      "all_weak": {
+        "n": 58,
+        "people": 55,
+        "rating": 1552,
+        "expected_m": 3.4,
+        "played_m": 25,
+        "expected_merit": 43.6,
+        "merit": 3,
+        "same": 46,
+        "dual": 33,
+        "dual_success": 1
+      },
+      "one_viable": {
+        "n": 155,
+        "people": 143,
+        "rating": 1572,
+        "expected_m": 8.4,
+        "played_m": 9,
+        "expected_merit": 119.7,
+        "merit": 134,
+        "same": 119,
+        "dual": 93,
+        "dual_success": 58
+      },
+      "mixed_latest_viable": {
+        "n": 39,
+        "people": 38,
+        "rating": 1629,
+        "expected_m": 2.0,
+        "played_m": 9,
+        "expected_merit": 31.7,
+        "merit": 24,
+        "same": 21,
+        "dual": 21,
+        "dual_success": 9
+      },
+      "one_weak": {
+        "n": 65,
+        "people": 63,
+        "rating": 1537,
+        "expected_m": 3.4,
+        "played_m": 14,
+        "expected_merit": 45.5,
+        "merit": 19,
+        "same": 32,
+        "dual": 48,
+        "dual_success": 10
+      },
+      "mixed_latest_weak": {
+        "n": 17,
+        "people": 17,
+        "rating": 1613,
+        "expected_m": 0.9,
+        "played_m": 6,
+        "expected_merit": 13.4,
+        "merit": 7,
+        "same": 9,
+        "dual": 9,
+        "dual_success": 2
+      }
+    },
+    "comparison": {
+      "brier_latest": 0.16363954866924327,
+      "brier_all": 0.15682408976468062,
+      "gain": 0.006815458904562667,
+      "interval": [
+        0.004207242895402941,
+        0.009569716875482078
+      ]
+    }
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "window": {
+    "all": {
+      "cases": 218,
+      "people": 31,
+      "two_games": 27,
+      "miss": 12,
+      "miss_people": 11,
+      "punished": 10
+    },
+    "available": {
+      "cases": 181,
+      "people": 31,
+      "two_games": 24,
+      "miss": 4,
+      "miss_people": 4,
+      "punished": 4
+    },
+    "human": {
+      "cases": 52,
+      "people": 19,
+      "two_games": 12,
+      "miss": 4,
+      "miss_people": 4,
+      "punished": 4
+    },
+    "risk3": {
+      "cases": 52,
+      "people": 19,
+      "two_games": 12,
+      "miss": 4,
+      "miss_people": 4,
+      "punished": 4
+    },
+    "risk1": {
+      "cases": 9,
+      "people": 7,
+      "two_games": 1,
+      "miss": 2,
+      "miss_people": 2,
+      "punished": 2
+    },
+    "forced": {
+      "cases": 56,
+      "people": 22,
+      "two_games": 14,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 3
+    },
+    "within300": {
+      "cases": 70,
+      "people": 26,
+      "two_games": 9,
+      "miss": 2,
+      "miss_people": 2,
+      "punished": 2
+    },
+    "both300": {
+      "cases": 22,
+      "people": 15,
+      "two_games": 3,
+      "miss": 2,
+      "miss_people": 2,
+      "punished": 2
+    },
+    "unranked": {
+      "cases": 37,
+      "people": 16,
+      "two_games": 6,
+      "miss": 8,
+      "miss_people": 7,
+      "punished": 6
+    },
+    "already_mated": {
+      "cases": 9,
+      "people": 8,
+      "two_games": 0,
+      "miss": 5,
+      "miss_people": 5,
+      "punished": 3
+    },
+    "deep_deficit": {
+      "cases": 6,
+      "people": 5,
+      "two_games": 1,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 3
+    },
+    "random": {
+      "cases": 65.99681098592521,
+      "people": 25.289542196295375,
+      "miss": 2.9978376716540276
+    },
+    "at_random": {
+      "cases": 45.180181428582046,
+      "people": 21.212151478130167,
+      "miss": 1.9923925667828106
+    }
+  },
+  "day2": {
+    "all": {
+      "cases": 152,
+      "people": 16,
+      "two_games": 13,
+      "miss": 15,
+      "miss_people": 8,
+      "punished": 11
+    },
+    "available": {
+      "cases": 128,
+      "people": 16,
+      "two_games": 13,
+      "miss": 5,
+      "miss_people": 5,
+      "punished": 4
+    },
+    "human": {
+      "cases": 40,
+      "people": 12,
+      "two_games": 9,
+      "miss": 5,
+      "miss_people": 5,
+      "punished": 4
+    },
+    "risk3": {
+      "cases": 40,
+      "people": 12,
+      "two_games": 9,
+      "miss": 5,
+      "miss_people": 5,
+      "punished": 4
+    },
+    "risk1": {
+      "cases": 10,
+      "people": 8,
+      "two_games": 0,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 3
+    },
+    "forced": {
+      "cases": 41,
+      "people": 14,
+      "two_games": 7,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 3
+    },
+    "within300": {
+      "cases": 67,
+      "people": 16,
+      "two_games": 9,
+      "miss": 2,
+      "miss_people": 2,
+      "punished": 2
+    },
+    "both300": {
+      "cases": 16,
+      "people": 9,
+      "two_games": 2,
+      "miss": 2,
+      "miss_people": 2,
+      "punished": 2
+    },
+    "unranked": {
+      "cases": 24,
+      "people": 7,
+      "two_games": 5,
+      "miss": 10,
+      "miss_people": 6,
+      "punished": 7
+    },
+    "already_mated": {
+      "cases": 12,
+      "people": 6,
+      "two_games": 3,
+      "miss": 6,
+      "miss_people": 5,
+      "punished": 3
+    },
+    "deep_deficit": {
+      "cases": 4,
+      "people": 3,
+      "two_games": 1,
+      "miss": 2,
+      "miss_people": 2,
+      "punished": 2
+    },
+    "random": {
+      "cases": 43.62611046035813,
+      "people": 14.147865330849525,
+      "miss": 3.2644866642309096
+    },
+    "at_random": {
+      "cases": 26.46487770364251,
+      "people": 11.234512689726387,
+      "miss": 1.8988612836438923
+    }
+  },
+  "day7": {
+    "all": {
+      "cases": 72,
+      "people": 10,
+      "two_games": 4,
+      "miss": 10,
+      "miss_people": 6,
+      "punished": 8
+    },
+    "available": {
+      "cases": 56,
+      "people": 9,
+      "two_games": 4,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 2
+    },
+    "human": {
+      "cases": 16,
+      "people": 7,
+      "two_games": 2,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 2
+    },
+    "risk3": {
+      "cases": 16,
+      "people": 7,
+      "two_games": 2,
+      "miss": 3,
+      "miss_people": 3,
+      "punished": 2
+    },
+    "risk1": {
+      "cases": 3,
+      "people": 3,
+      "two_games": 0,
+      "miss": 1,
+      "miss_people": 1,
+      "punished": 1
+    },
+    "forced": {
+      "cases": 19,
+      "people": 8,
+      "two_games": 2,
+      "miss": 1,
+      "miss_people": 1,
+      "punished": 1
+    },
+    "within300": {
+      "cases": 26,
+      "people": 8,
+      "two_games": 3,
+      "miss": 1,
+      "miss_people": 1,
+      "punished": 1
+    },
+    "both300": {
+      "cases": 6,
+      "people": 4,
+      "two_games": 0,
+      "miss": 1,
+      "miss_people": 1,
+      "punished": 1
+    },
+    "unranked": {
+      "cases": 16,
+      "people": 5,
+      "two_games": 3,
+      "miss": 7,
+      "miss_people": 5,
+      "punished": 6
+    },
+    "already_mated": {
+      "cases": 8,
+      "people": 5,
+      "two_games": 1,
+      "miss": 4,
+      "miss_people": 3,
+      "punished": 3
+    },
+    "deep_deficit": {
+      "cases": 3,
+      "people": 2,
+      "two_games": 1,
+      "miss": 1,
+      "miss_people": 1,
+      "punished": 1
+    },
+    "random": {
+      "cases": 18.490915879654597,
+      "people": 7.498712954720128,
+      "miss": 1.5434782608695652
+    },
+    "at_random": {
+      "cases": 12.276334487194172,
+      "people": 5.502001821406079,
+      "miss": 0.9369565217391305
+    }
+  }
+}

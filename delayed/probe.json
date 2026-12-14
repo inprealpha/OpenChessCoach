@@ -1,0 +1,47 @@
+{
+  "origin": [
+    "starter without history",
+    "single observation",
+    "repeated observation"
+  ],
+  "source_mates": [
+    "Qxh7#"
+  ],
+  "source_alternative": [],
+  "day2": {
+    "status": "pending",
+    "reserved": 2,
+    "submitted": 0
+  },
+  "scripted_day7": {
+    "status": "completed",
+    "reserved": 2,
+    "valid": 2,
+    "survived": 1,
+    "unobserved": 0,
+    "intervening_practice": false,
+    "pair_pass": 0,
+    "details": [
+      {
+        "source": "B",
+        "offered": 168,
+        "committed": 168,
+        "excludes": null,
+        "choice": "d2f3",
+        "survived": true,
+        "mating_replies": []
+      },
+      {
+        "source": "C",
+        "offered": 168,
+        "committed": 168,
+        "excludes": null,
+        "choice": "g4f5",
+        "survived": false,
+        "mating_replies": [
+          "Rxd1#"
+        ]
+      }
+    ]
+  }
+}

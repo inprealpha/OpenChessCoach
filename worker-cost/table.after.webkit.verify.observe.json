@@ -1,0 +1,94 @@
+{
+  "appName": "table",
+  "phase": "after",
+  "browserName": "webkit",
+  "config": "verify",
+  "tap": "observe",
+  "entry": "assets/index-Bf3Q8yNh.js",
+  "hash": "f63b168eb4563abe",
+  "verifyHealth": {
+    "healthy": true,
+    "checks": [
+      [
+        "backend",
+        true
+      ],
+      [
+        "version",
+        true
+      ],
+      [
+        "mode",
+        true
+      ],
+      [
+        "web-app",
+        true
+      ],
+      [
+        "pairing-guard",
+        true
+      ],
+      [
+        "pairing",
+        true
+      ],
+      [
+        "tempting-moves",
+        true
+      ]
+    ],
+    "verify": true,
+    "pidMatches": true
+  },
+  "engine": {
+    "depth": 10,
+    "multiPv": 5,
+    "singleThread": true
+  },
+  "version": "26.0",
+  "isolation": {
+    "opener": "same-origin",
+    "embedder": "require-corp",
+    "isolated": true,
+    "cores": 4
+  },
+  "boardMove": {
+    "e4": true
+  },
+  "afterMove": {
+    "ms": 812,
+    "gradeVisible": true,
+    "labels": [
+      "Best"
+    ],
+    "connection": true
+  },
+  "lines": {
+    "depth": [
+      10
+    ],
+    "count": 1,
+    "expanded": 5
+  },
+  "workers": [
+    "stockfish-18-lite-single.js"
+  ],
+  "workerEvents": [
+    {
+      "build": "single",
+      "started": 3892,
+      "ready": 1,
+      "commands": [
+        "setoption name MultiPV value 5",
+        "go depth 10",
+        "setoption name MultiPV value 5",
+        "go depth 10"
+      ],
+      "bestmove": 2,
+      "errors": [],
+      "maxDepth": 10
+    }
+  ],
+  "result": "graded"
+}

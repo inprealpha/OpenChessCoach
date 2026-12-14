@@ -1,0 +1,56 @@
+{
+  "engine": "Stockfish 17.1",
+  "study_checks": {
+    "01": {
+      "same_defense": true,
+      "same_escapes": true,
+      "same_scores": true
+    },
+    "02": {
+      "same_defense": true,
+      "same_escapes": true,
+      "same_scores": true
+    },
+    "03": {
+      "same_defense": true,
+      "same_escapes": true,
+      "same_scores": true
+    },
+    "04": {
+      "same_defense": true,
+      "same_escapes": true,
+      "same_scores": true
+    },
+    "05": {
+      "same_defense": true,
+      "same_escapes": true,
+      "same_scores": true
+    },
+    "06": {
+      "same_defense": true,
+      "same_escapes": true,
+      "same_scores": true
+    }
+  },
+  "transfer_checks": {
+    "01": {
+      "same_defense": true,
+      "same_scores": true
+    },
+    "06": {
+      "same_defense": true,
+      "same_scores": true
+    },
+    "04": {
+      "same_defense": true,
+      "same_scores": true
+    },
+    "02": {
+      "same_defense": true,
+      "same_scores": true
+    }
+  },
+  "known_decoy_rejected": true,
+  "all_match": true,
+  "wall_seconds": 19.022
+}

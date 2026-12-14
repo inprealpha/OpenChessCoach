@@ -1,0 +1,26 @@
+Illustrative replay. The games are public. All statements and attempts are synthetic.
+Day 1 · At the end of a game as Black
+Coach   What did you expect White to play after your knight went to a6? You can skip this.
+Player  I thought they would fork me on c7. My knight can take it.
+Coach   Your knight does answer the immediate fork. Take White. Would you play the fork straight away?
+Player  Wait, I did see Bxa6. I planned to take the bishop back.
+Coach   You had already seen the bishop. After the pawn takes it back, what would you play as White?
+Player  Nxc7+ and I thought my king could go to d8. Can we finish next time?
+Day 4 · Resuming with permission
+Coach   Try your king move on d8. Which square did the checking knight just leave?
+Player  d5. That opens the rook. The king has to go to f8.
+Coach   Yes. Kf8 is the only legal reply. Finish it as White.
+Player  Rd8#
+Coach   I found a version where your king can go to d8. Try the same moves with 7...Nfd7.
+Player  Now the knight on d7 blocks the rook. I can move to d8, though I am still in trouble.
+Day 12 · One new board, no hint about the earlier game
+Coach   What would you play for White, and what reply do you expect?
+Player  I’d take on d6 with the knight. Black can play Qxd6.
+Coach   Yes. Which change to Black’s last move could turn that check into mate?
+Player  The bishop could have gone to d7. It would get in the queen’s way and take the king’s square.
+Day 29 · Another game
+Coach   Imagine the queen taking on f7 here. What happens next?
+Player  That looks like mate.
+Coach   Which piece is meant to protect the queen? Trace its path.
+Player  The pawn on e6 blocks the bishop, so I can take the queen.
+Private record · 2 first predictions on fresh games, one right. A hint helped on one retry. Cause and strategy preference still open.

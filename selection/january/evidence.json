@@ -1,0 +1,837 @@
+{
+  "coverage": [
+    {
+      "available": 190,
+      "callsListed": 653,
+      "callsWeighted": 726,
+      "eligible": 4012,
+      "games": 192,
+      "labeled": 552,
+      "roots": 4623
+    },
+    {
+      "available": 192,
+      "callsListed": 713,
+      "callsWeighted": 762,
+      "eligible": 4347,
+      "games": 192,
+      "labeled": 551,
+      "roots": 4872
+    },
+    {
+      "available": 192,
+      "callsListed": 722,
+      "callsWeighted": 761,
+      "eligible": 5080,
+      "games": 192,
+      "labeled": 553,
+      "roots": 5572
+    },
+    {
+      "available": 192,
+      "callsListed": 738,
+      "callsWeighted": 763,
+      "eligible": 5286,
+      "games": 192,
+      "labeled": 567,
+      "roots": 5673
+    }
+  ],
+  "methods": {
+    "all": [
+      {
+        "errors": 130,
+        "lossSum": 26.27106661,
+        "outside": 83,
+        "outsideErrors": 72,
+        "severe": 96
+      },
+      {
+        "errors": 123,
+        "lossSum": 20.69737162,
+        "outside": 73,
+        "outsideErrors": 68,
+        "severe": 90
+      },
+      {
+        "errors": 115,
+        "lossSum": 21.4507092,
+        "outside": 60,
+        "outsideErrors": 56,
+        "severe": 81
+      },
+      {
+        "errors": 97,
+        "lossSum": 16.46610421,
+        "outside": 45,
+        "outsideErrors": 43,
+        "severe": 68
+      }
+    ],
+    "flatListed": [
+      {
+        "errors": 133,
+        "lossSum": 26.53041299,
+        "outside": 56,
+        "outsideErrors": 53,
+        "severe": 94
+      },
+      {
+        "errors": 114,
+        "lossSum": 19.53148163,
+        "outside": 45,
+        "outsideErrors": 42,
+        "severe": 80
+      },
+      {
+        "errors": 103,
+        "lossSum": 17.51913278,
+        "outside": 29,
+        "outsideErrors": 29,
+        "severe": 71
+      },
+      {
+        "errors": 80,
+        "lossSum": 14.12441894,
+        "outside": 18,
+        "outsideErrors": 18,
+        "severe": 52
+      }
+    ],
+    "flatWeighted": [
+      {
+        "errors": 127,
+        "lossSum": 24.05989838,
+        "outside": 71,
+        "outsideErrors": 62,
+        "severe": 86
+      },
+      {
+        "errors": 125,
+        "lossSum": 20.65624301,
+        "outside": 63,
+        "outsideErrors": 58,
+        "severe": 90
+      },
+      {
+        "errors": 117,
+        "lossSum": 20.4095159,
+        "outside": 50,
+        "outsideErrors": 48,
+        "severe": 79
+      },
+      {
+        "errors": 97,
+        "lossSum": 16.40245983,
+        "outside": 36,
+        "outsideErrors": 35,
+        "severe": 64
+      }
+    ],
+    "listed": [
+      {
+        "errors": 132,
+        "lossSum": 26.93218436,
+        "outside": 54,
+        "outsideErrors": 51,
+        "severe": 97
+      },
+      {
+        "errors": 114,
+        "lossSum": 19.49198772,
+        "outside": 45,
+        "outsideErrors": 42,
+        "severe": 81
+      },
+      {
+        "errors": 104,
+        "lossSum": 17.62058628,
+        "outside": 28,
+        "outsideErrors": 28,
+        "severe": 72
+      },
+      {
+        "errors": 85,
+        "lossSum": 14.88842734,
+        "outside": 19,
+        "outsideErrors": 19,
+        "severe": 57
+      }
+    ],
+    "matched": [
+      {
+        "errors": 137,
+        "lossSum": 27.62255874,
+        "outside": 70,
+        "outsideErrors": 67,
+        "severe": 102
+      },
+      {
+        "errors": 123,
+        "lossSum": 20.34392935,
+        "outside": 59,
+        "outsideErrors": 56,
+        "severe": 90
+      },
+      {
+        "errors": 116,
+        "lossSum": 20.93831595,
+        "outside": 46,
+        "outsideErrors": 46,
+        "severe": 81
+      },
+      {
+        "errors": 95,
+        "lossSum": 15.93797142,
+        "outside": 34,
+        "outsideErrors": 34,
+        "severe": 64
+      }
+    ],
+    "share": [
+      {
+        "errors": 95,
+        "lossSum": 21.66245935,
+        "outside": 49,
+        "outsideErrors": 47,
+        "severe": 72
+      },
+      {
+        "errors": 95,
+        "lossSum": 21.99891405,
+        "outside": 51,
+        "outsideErrors": 47,
+        "severe": 74
+      },
+      {
+        "errors": 84,
+        "lossSum": 18.29293998,
+        "outside": 38,
+        "outsideErrors": 38,
+        "severe": 64
+      },
+      {
+        "errors": 50,
+        "lossSum": 9.47598975,
+        "outside": 20,
+        "outsideErrors": 19,
+        "severe": 32
+      }
+    ],
+    "uniform": [
+      {
+        "errors": 59,
+        "lossSum": 9.63965688,
+        "outside": 62,
+        "outsideErrors": 38,
+        "severe": 34
+      },
+      {
+        "errors": 54,
+        "lossSum": 10.41191222,
+        "outside": 61,
+        "outsideErrors": 36,
+        "severe": 33
+      },
+      {
+        "errors": 44,
+        "lossSum": 8.82506021,
+        "outside": 45,
+        "outsideErrors": 27,
+        "severe": 26
+      },
+      {
+        "errors": 37,
+        "lossSum": 7.07533498,
+        "outside": 38,
+        "outsideErrors": 22,
+        "severe": 20
+      }
+    ],
+    "weighted": [
+      {
+        "errors": 135,
+        "lossSum": 26.93457859,
+        "outside": 72,
+        "outsideErrors": 66,
+        "severe": 100
+      },
+      {
+        "errors": 123,
+        "lossSum": 20.47752362,
+        "outside": 61,
+        "outsideErrors": 56,
+        "severe": 89
+      },
+      {
+        "errors": 118,
+        "lossSum": 20.98439583,
+        "outside": 52,
+        "outsideErrors": 49,
+        "severe": 81
+      },
+      {
+        "errors": 96,
+        "lossSum": 15.73527296,
+        "outside": 36,
+        "outsideErrors": 35,
+        "severe": 64
+      }
+    ]
+  },
+  "pairs": {
+    "all-listed": [
+      {
+        "errors": [
+          19,
+          152,
+          21
+        ],
+        "same": 102,
+        "severe": [
+          19,
+          153,
+          20
+        ]
+      },
+      {
+        "errors": [
+          20,
+          161,
+          11
+        ],
+        "same": 114,
+        "severe": [
+          21,
+          159,
+          12
+        ]
+      },
+      {
+        "errors": [
+          23,
+          157,
+          12
+        ],
+        "same": 115,
+        "severe": [
+          21,
+          159,
+          12
+        ]
+      },
+      {
+        "errors": [
+          23,
+          158,
+          11
+        ],
+        "same": 120,
+        "severe": [
+          23,
+          157,
+          12
+        ]
+      }
+    ],
+    "flatWeighted-flatListed": [
+      {
+        "errors": [
+          8,
+          170,
+          14
+        ],
+        "same": 141,
+        "severe": [
+          7,
+          170,
+          15
+        ]
+      },
+      {
+        "errors": [
+          16,
+          171,
+          5
+        ],
+        "same": 146,
+        "severe": [
+          17,
+          168,
+          7
+        ]
+      },
+      {
+        "errors": [
+          18,
+          170,
+          4
+        ],
+        "same": 144,
+        "severe": [
+          13,
+          174,
+          5
+        ]
+      },
+      {
+        "errors": [
+          22,
+          165,
+          5
+        ],
+        "same": 142,
+        "severe": [
+          19,
+          166,
+          7
+        ]
+      }
+    ],
+    "listed-flatListed": [
+      {
+        "errors": [
+          4,
+          183,
+          5
+        ],
+        "same": 166,
+        "severe": [
+          7,
+          181,
+          4
+        ]
+      },
+      {
+        "errors": [
+          2,
+          188,
+          2
+        ],
+        "same": 183,
+        "severe": [
+          2,
+          189,
+          1
+        ]
+      },
+      {
+        "errors": [
+          2,
+          189,
+          1
+        ],
+        "same": 187,
+        "severe": [
+          2,
+          189,
+          1
+        ]
+      },
+      {
+        "errors": [
+          8,
+          181,
+          3
+        ],
+        "same": 169,
+        "severe": [
+          7,
+          183,
+          2
+        ]
+      }
+    ],
+    "listed-share": [
+      {
+        "errors": [
+          53,
+          123,
+          16
+        ],
+        "same": 70,
+        "severe": [
+          44,
+          129,
+          19
+        ]
+      },
+      {
+        "errors": [
+          37,
+          137,
+          18
+        ],
+        "same": 66,
+        "severe": [
+          32,
+          135,
+          25
+        ]
+      },
+      {
+        "errors": [
+          37,
+          138,
+          17
+        ],
+        "same": 65,
+        "severe": [
+          30,
+          140,
+          22
+        ]
+      },
+      {
+        "errors": [
+          47,
+          133,
+          12
+        ],
+        "same": 60,
+        "severe": [
+          33,
+          151,
+          8
+        ]
+      }
+    ],
+    "listed-uniform": [
+      {
+        "errors": [
+          83,
+          99,
+          10
+        ],
+        "same": 22,
+        "severe": [
+          74,
+          107,
+          11
+        ]
+      },
+      {
+        "errors": [
+          72,
+          108,
+          12
+        ],
+        "same": 19,
+        "severe": [
+          61,
+          118,
+          13
+        ]
+      },
+      {
+        "errors": [
+          75,
+          102,
+          15
+        ],
+        "same": 17,
+        "severe": [
+          61,
+          116,
+          15
+        ]
+      },
+      {
+        "errors": [
+          64,
+          112,
+          16
+        ],
+        "same": 9,
+        "severe": [
+          47,
+          135,
+          10
+        ]
+      }
+    ],
+    "matched-listed": [
+      {
+        "errors": [
+          12,
+          173,
+          7
+        ],
+        "same": 147,
+        "severe": [
+          13,
+          171,
+          8
+        ]
+      },
+      {
+        "errors": [
+          13,
+          175,
+          4
+        ],
+        "same": 151,
+        "severe": [
+          13,
+          175,
+          4
+        ]
+      },
+      {
+        "errors": [
+          15,
+          174,
+          3
+        ],
+        "same": 151,
+        "severe": [
+          13,
+          175,
+          4
+        ]
+      },
+      {
+        "errors": [
+          15,
+          172,
+          5
+        ],
+        "same": 157,
+        "severe": [
+          12,
+          175,
+          5
+        ]
+      }
+    ],
+    "weighted-all": [
+      {
+        "errors": [
+          13,
+          171,
+          8
+        ],
+        "same": 150,
+        "severe": [
+          11,
+          174,
+          7
+        ]
+      },
+      {
+        "errors": [
+          6,
+          180,
+          6
+        ],
+        "same": 162,
+        "severe": [
+          7,
+          177,
+          8
+        ]
+      },
+      {
+        "errors": [
+          8,
+          179,
+          5
+        ],
+        "same": 163,
+        "severe": [
+          7,
+          178,
+          7
+        ]
+      },
+      {
+        "errors": [
+          6,
+          179,
+          7
+        ],
+        "same": 160,
+        "severe": [
+          6,
+          176,
+          10
+        ]
+      }
+    ],
+    "weighted-flatWeighted": [
+      {
+        "errors": [
+          12,
+          176,
+          4
+        ],
+        "same": 153,
+        "severe": [
+          17,
+          172,
+          3
+        ]
+      },
+      {
+        "errors": [
+          0,
+          190,
+          2
+        ],
+        "same": 187,
+        "severe": [
+          0,
+          191,
+          1
+        ]
+      },
+      {
+        "errors": [
+          1,
+          191,
+          0
+        ],
+        "same": 186,
+        "severe": [
+          2,
+          190,
+          0
+        ]
+      },
+      {
+        "errors": [
+          3,
+          185,
+          4
+        ],
+        "same": 173,
+        "severe": [
+          3,
+          186,
+          3
+        ]
+      }
+    ],
+    "weighted-listed": [
+      {
+        "errors": [
+          13,
+          169,
+          10
+        ],
+        "same": 140,
+        "severe": [
+          14,
+          167,
+          11
+        ]
+      },
+      {
+        "errors": [
+          15,
+          171,
+          6
+        ],
+        "same": 142,
+        "severe": [
+          15,
+          170,
+          7
+        ]
+      },
+      {
+        "errors": [
+          18,
+          170,
+          4
+        ],
+        "same": 142,
+        "severe": [
+          14,
+          173,
+          5
+        ]
+      },
+      {
+        "errors": [
+          16,
+          171,
+          5
+        ],
+        "same": 152,
+        "severe": [
+          13,
+          173,
+          6
+        ]
+      }
+    ],
+    "weighted-matched": [
+      {
+        "errors": [
+          1,
+          188,
+          3
+        ],
+        "same": 182,
+        "severe": [
+          1,
+          188,
+          3
+        ]
+      },
+      {
+        "errors": [
+          2,
+          188,
+          2
+        ],
+        "same": 180,
+        "severe": [
+          2,
+          187,
+          3
+        ]
+      },
+      {
+        "errors": [
+          3,
+          188,
+          1
+        ],
+        "same": 182,
+        "severe": [
+          1,
+          190,
+          1
+        ]
+      },
+      {
+        "errors": [
+          1,
+          191,
+          0
+        ],
+        "same": 186,
+        "severe": [
+          1,
+          190,
+          1
+        ]
+      }
+    ]
+  },
+  "run": {
+    "node": [
+      "v24.22.1"
+    ],
+    "parts": 1,
+    "stamp": "7dd0fcb246c643992400866c6d2e698288bba642bff337c02d1ce72f7289334b"
+  },
+  "siteCounts": [
+    2082,
+    23703,
+    37824,
+    5717
+  ]
+}

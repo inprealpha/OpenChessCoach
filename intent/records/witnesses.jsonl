@@ -1,0 +1,379 @@
+{"index":0,"status":"capture","capture":"f6d7 a1a2 f7f6 a2a1 f6e5","challenge":"f6d7 a1a2 f7f6","seconds":0.194943}
+{"index":1,"status":"capture","capture":"g2g3 a8b7 g3f4","challenge":"g2g3","seconds":0.001152}
+{"index":2,"status":"capture","capture":"g2g3 a8b7 g3f4","challenge":"g2g3","seconds":0.013523}
+{"index":3,"status":"capture","capture":"f2f3 a5a3 f3e4","challenge":"f2f3","seconds":0.000962}
+{"index":4,"status":"capture","capture":"a2a3 a5a4 a3b4","challenge":"a2a3","seconds":0.000778}
+{"index":5,"status":"capture","capture":"f2f3 a5a3 f3g4","challenge":"f2f3","seconds":0.052933}
+{"index":6,"status":"immune","seconds":9.1e-05}
+{"index":7,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.102773}
+{"index":8,"status":"capture","capture":"f7f6 a2a3 f6g5","challenge":"f7f6","seconds":0.000488}
+{"index":9,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.000592}
+{"index":10,"status":"capture","capture":"h2h3 a5a4 h3g4","challenge":"h2h3","seconds":0.000489}
+{"index":11,"status":"capture","capture":"a1a2 h5f3 g2f3 a6a5 f3e4","challenge":"a1a2 h5f3 g2f3","seconds":0.01832}
+{"index":12,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.201452}
+{"index":13,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.282298}
+{"index":14,"status":"capture","capture":"f7f6 a1b1 f6e5","challenge":"f7f6","seconds":0.000501}
+{"index":15,"status":"immune","seconds":7.6e-05}
+{"index":16,"status":"immune","seconds":5.1e-05}
+{"index":17,"status":"immune","seconds":6.4e-05}
+{"index":18,"status":"capture","capture":"d3c4 d5c4 c3a2 c4c3 b2c3 a7a5 c3d4","challenge":"d3c4 d5c4 c3a2 c4c3 b2c3","volunteer":"d5","piece":"pawn","tested":22,"seconds":0.418754}
+{"index":19,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.091709}
+{"index":20,"status":"capture","capture":"c3a4 f8b4 a4c3 b4c3 b2c3 a7a5 c3d4","challenge":"c3a4 f8b4 a4c3 b4c3 b2c3","volunteer":"f8","piece":"bishop","tested":2,"seconds":0.492561}
+{"index":21,"status":"capture","capture":"f2f3 a7a5 f3g4","challenge":"f2f3","seconds":0.020763}
+{"index":22,"status":"capture","capture":"f2f3 a7a5 f3g4","challenge":"f2f3","seconds":0.000585}
+{"index":23,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000479}
+{"index":24,"status":"capture","capture":"e7e6 a1b1 e6d5","challenge":"e7e6","seconds":0.00056}
+{"index":25,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.153151}
+{"index":26,"status":"capture","capture":"a2a3 a5a4 a3b4","challenge":"a2a3","seconds":0.000836}
+{"index":27,"status":"capture","capture":"a2a3 a6b5 a3b4","challenge":"a2a3","seconds":0.000882}
+{"index":28,"status":"immune","seconds":0.000119}
+{"index":29,"status":"capture","capture":"a2a3 a8a5 a3b4","challenge":"a2a3","seconds":0.013099}
+{"index":30,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000806}
+{"index":31,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000495}
+{"index":32,"status":"capture","capture":"f6g5","challenge":"f6g5","seconds":0.00052}
+{"index":33,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.276976}
+{"index":34,"status":"capture","capture":"e7e6 a1b1 e6d5","challenge":"e7e6","seconds":0.0009}
+{"index":35,"status":"immune","seconds":8.8e-05}
+{"index":36,"status":"capture","capture":"f2f3 a6a5 f3e4","challenge":"f2f3","seconds":0.000683}
+{"index":37,"status":"capture","capture":"f2f3 a6a5 f3e4","challenge":"f2f3","seconds":0.017152}
+{"index":38,"status":"capture","capture":"d8d5 c4d5 a6a5 d5d6 c7d6 a1b1 d6c5","challenge":"d8d5 c4d5 a6a5 d5d6 c7d6","volunteer":"c4","piece":"pawn","tested":28,"seconds":0.129394}
+{"index":39,"status":"immune","seconds":0.000118}
+{"index":40,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.001}
+{"index":41,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.224877}
+{"index":42,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.279209}
+{"index":43,"status":"capture","capture":"f6e4 a1b1 f7f6 a2a3 f6e5","challenge":"f6e4 a1b1 f7f6","seconds":0.33097}
+{"index":44,"status":"capture","capture":"f3e5 a6a5 f2f3 a5a4 f3e4","challenge":"f3e5 a6a5 f2f3","seconds":0.463774}
+{"index":45,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.017084}
+{"index":46,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.216699}
+{"index":47,"status":"capture","capture":"a1b1 g4f3 g2f3 a7a5 f3e4","challenge":"a1b1 g4f3 g2f3","seconds":0.013041}
+{"index":48,"status":"capture","capture":"h7h6 a2a3 h6g5","challenge":"h7h6","seconds":0.000599}
+{"index":49,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.044416}
+{"index":50,"status":"capture","capture":"e7e6 a1a2 e6d5","challenge":"e7e6","seconds":0.000785}
+{"index":51,"status":"capture","capture":"e7e6 a1b1 e6d5","challenge":"e7e6","seconds":0.000768}
+{"index":52,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.114497}
+{"index":53,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.118186}
+{"index":54,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000602}
+{"index":55,"status":"capture","capture":"f2f3 a7a5 f3g4","challenge":"f2f3","seconds":0.000477}
+{"index":56,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.00047}
+{"index":57,"status":"capture","capture":"a6a3 b2b3 a7a6 b3b4 a6b5","challenge":"a6a3 b2b3 a7a6","seconds":0.001104}
+{"index":58,"status":"immune","seconds":0.000118}
+{"index":59,"status":"capture","capture":"c2c3 a5a4 c3d4","challenge":"c2c3","seconds":0.000545}
+{"index":60,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.29986}
+{"index":61,"status":"capture","capture":"f6e7 a1a2 f7f6 a2a1 f6e5","challenge":"f6e7 a1a2 f7f6","seconds":0.226894}
+{"index":62,"status":"capture","capture":"f6e7 a1a2 f7f6 a2a1 f6e5","challenge":"f6e7 a1a2 f7f6","seconds":0.133128}
+{"index":63,"status":"capture","capture":"g7g6 c8a8 g6f5","challenge":"g7g6","seconds":0.001096}
+{"index":64,"status":"immune","seconds":0.000101}
+{"index":65,"status":"immune","seconds":0.000112}
+{"index":66,"status":"immune","seconds":0.000155}
+{"index":67,"status":"immune","seconds":0.00011}
+{"index":68,"status":"capture","capture":"h7h6 a2a3 h6g5","challenge":"h7h6","seconds":0.000783}
+{"index":69,"status":"capture","capture":"a2a3 d8d3 c2d3 a7a5 d3e4","challenge":"a2a3 d8d3 c2d3","seconds":0.014533}
+{"index":70,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000952}
+{"index":71,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000932}
+{"index":72,"status":"capture","capture":"f2f3 a7a5 f3e4","challenge":"f2f3","seconds":0.000886}
+{"index":73,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.20008}
+{"index":74,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.24723}
+{"index":75,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.303063}
+{"index":76,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.257646}
+{"index":77,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.409477}
+{"index":78,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.420089}
+{"index":79,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000641}
+{"index":80,"status":"capture","capture":"g7g6 a1b1 g6f5","challenge":"g7g6","seconds":0.000608}
+{"index":81,"status":"capture","capture":"a6a5 d1g4 a5a4 g4e6 f7e6 a1b1 e6d5","challenge":"a6a5 d1g4 a5a4 g4e6 f7e6","volunteer":"d1","piece":"queen","tested":549,"seconds":0.80589}
+{"index":82,"status":"capture","capture":"f7f6 a1a2 f6e5","challenge":"f7f6","seconds":0.017051}
+{"index":83,"status":"capture","capture":"g7g6 a1a2 g6f5","challenge":"g7g6","seconds":0.000862}
+{"index":84,"status":"capture","capture":"g7g6 a1a2 g6f5","challenge":"g7g6","seconds":0.000816}
+{"index":85,"status":"capture","capture":"a1b1 c8g4 a3b5 g4f3 g2f3 a7a5 f3e4","challenge":"a1b1 c8g4 a3b5 g4f3 g2f3","volunteer":"c8","piece":"bishop","tested":2,"seconds":0.7935}
+{"index":86,"status":"immune","seconds":8.5e-05}
+{"index":87,"status":"capture","capture":"g6f5","challenge":"g6f5","seconds":0.000339}
+{"index":88,"status":"capture","capture":"e7e6 a3a4 e6d5","challenge":"e7e6","seconds":0.000573}
+{"index":89,"status":"capture","capture":"e7e6 a3a4 e6d5","challenge":"e7e6","seconds":0.000491}
+{"index":90,"status":"immune","seconds":0.000102}
+{"index":91,"status":"capture","capture":"c3a2 a7a5 c2c3 a5a4 c3d4","challenge":"c3a2 a7a5 c2c3","seconds":0.101346}
+{"index":92,"status":"capture","capture":"c6a5 a1b1 c7c6 a2b3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.087507}
+{"index":93,"status":"capture","capture":"c6a5 a1b1 c7c6 a2b3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.092105}
+{"index":94,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000526}
+{"index":95,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000505}
+{"index":96,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.077128}
+{"index":97,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000741}
+{"index":98,"status":"immune","seconds":0.000104}
+{"index":99,"status":"capture","capture":"h7h6 a1a2 h6g5","challenge":"h7h6","seconds":0.000706}
+{"index":100,"status":"capture","capture":"a7a6 a1a2 a6b5","challenge":"a7a6","seconds":0.026413}
+{"index":101,"status":"capture","capture":"a7a6 a1a2 a6b5","challenge":"a7a6","seconds":0.000795}
+{"index":102,"status":"capture","capture":"h7h6 a1a2 h6g5","challenge":"h7h6","seconds":0.056331}
+{"index":103,"status":"immune","seconds":0.000126}
+{"index":104,"status":"capture","capture":"a7a6 a1a2 a6b5","challenge":"a7a6","seconds":0.000866}
+{"index":105,"status":"capture","capture":"a7a6 a1a2 a6b5","challenge":"a7a6","seconds":0.000772}
+{"index":106,"status":"capture","capture":"c7c6 a4a5 c6b5","challenge":"c7c6","seconds":0.036972}
+{"index":107,"status":"immune","seconds":8.6e-05}
+{"index":108,"status":"capture","capture":"b6a8 a6f6 e7f6 a4a5 f6g5","challenge":"b6a8 a6f6 e7f6","seconds":0.04755}
+{"index":109,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000609}
+{"index":110,"status":"capture","capture":"c3a4 f6d5 a1b1 d5c3 b2c3 a7a5 c3d4","challenge":"c3a4 f6d5 a1b1 d5c3 b2c3","volunteer":"f6","piece":"knight","tested":78,"seconds":0.495413}
+{"index":111,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000712}
+{"index":112,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000707}
+{"index":113,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000756}
+{"index":114,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.019149}
+{"index":115,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.009099}
+{"index":116,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000559}
+{"index":117,"status":"capture","capture":"a7a6 a2a3 a6b5","challenge":"a7a6","seconds":0.000564}
+{"index":118,"status":"capture","capture":"a7a6 a2a3 a6b5","challenge":"a7a6","seconds":0.045186}
+{"index":119,"status":"capture","capture":"c3b1 a8a5 c2c3 a5a6 c3d4","challenge":"c3b1 a8a5 c2c3","seconds":0.201231}
+{"index":120,"status":"capture","capture":"c6a5 f3d4 a5b3 d4c6 d7c6 a1b1 c6b5","challenge":"c6a5 f3d4 a5b3 d4c6 d7c6","volunteer":"f3","piece":"knight","tested":37,"seconds":0.655879}
+{"index":121,"status":"capture","capture":"c6a5 f3d4 a4a3 d4c6 d7c6 a1b1 c6b5","challenge":"c6a5 f3d4 a4a3 d4c6 d7c6","volunteer":"f3","piece":"knight","tested":37,"seconds":0.744283}
+{"index":122,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.219689}
+{"index":123,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.202308}
+{"index":124,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.311251}
+{"index":125,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.246797}
+{"index":126,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.270634}
+{"index":127,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.219434}
+{"index":128,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.040875}
+{"index":129,"status":"capture","capture":"f6e4 a1b1 f7f6 a2a3 f6e5","challenge":"f6e4 a1b1 f7f6","seconds":0.138364}
+{"index":130,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.318596}
+{"index":131,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000428}
+{"index":132,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000471}
+{"index":133,"status":"capture","capture":"f7f6 a1b1 f6g5","challenge":"f7f6","seconds":0.038542}
+{"index":134,"status":"capture","capture":"f7f6 a1b1 f6g5","challenge":"f7f6","seconds":0.000768}
+{"index":135,"status":"capture","capture":"a7a5 g6f5 g7h6 a1b1 h6g5","challenge":"a7a5 g6f5 g7h6","seconds":0.010232}
+{"index":136,"status":"capture","capture":"a7a5 g6f5 g7h6 a1b1 h6g5","challenge":"a7a5 g6f5 g7h6","seconds":0.007462}
+{"index":137,"status":"capture","capture":"a7a5 g6f6 g7f6 a1b1 f6g5","challenge":"a7a5 g6f6 g7f6","seconds":0.006983}
+{"index":138,"status":"immune","seconds":0.0001}
+{"index":139,"status":"immune","seconds":0.000175}
+{"index":140,"status":"capture","capture":"a4b2 d6d5 b2a4 d5e4 a4b2 e4e3 f2e3 a7a5 e3d4","challenge":"a4b2 d6d5 b2a4 d5e4 a4b2 e4e3 f2e3","volunteer":"d6","piece":"pawn","tested":50,"seconds":0.12586}
+{"index":141,"status":"capture","capture":"a4b2 d6d5 b2a4 d5e4 a4b2 e4e3 f2e3 a7a5 e3d4","challenge":"a4b2 d6d5 b2a4 d5e4 a4b2 e4e3 f2e3","volunteer":"d6","piece":"pawn","tested":48,"seconds":0.194632}
+{"index":142,"status":"capture","capture":"a4b2 d6d5 b2a4 d5e4 a4b2 e4e3 f2e3 a7a5 e3d4","challenge":"a4b2 d6d5 b2a4 d5e4 a4b2 e4e3 f2e3","volunteer":"d6","piece":"pawn","tested":411,"seconds":0.241363}
+{"index":143,"status":"capture","capture":"f2f3 b7b5 f3g4","challenge":"f2f3","seconds":0.000824}
+{"index":144,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.127851}
+{"index":145,"status":"capture","capture":"d8d6 c5d6 c7d6 a1b1 d6e5","challenge":"d8d6 c5d6 c7d6","seconds":0.076766}
+{"index":146,"status":"capture","capture":"a7a5 g5f6 g7f6 a1b1 f6e5","challenge":"a7a5 g5f6 g7f6","seconds":0.010148}
+{"index":147,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.192262}
+{"index":148,"status":"capture","capture":"a7a6 a4a5 a6b5","challenge":"a7a6","seconds":0.000875}
+{"index":149,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.232309}
+{"index":150,"status":"capture","capture":"a2a3 a6a5 a3b4","challenge":"a2a3","seconds":0.014072}
+{"index":151,"status":"capture","capture":"c7c6 a1b1 c6d5","challenge":"c7c6","seconds":0.000517}
+{"index":152,"status":"capture","capture":"b3c4 d5c4 a1a2 c4c3 b2c3 a8a6 c3b4","challenge":"b3c4 d5c4 a1a2 c4c3 b2c3","volunteer":"d5","piece":"pawn","tested":45,"seconds":0.264294}
+{"index":153,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.030252}
+{"index":154,"status":"capture","capture":"f6e4 a1b1 f7f6 a2a3 f6e5","challenge":"f6e4 a1b1 f7f6","seconds":0.176561}
+{"index":155,"status":"capture","capture":"f6e4 a1b1 f7f6 a2a3 f6e5","challenge":"f6e4 a1b1 f7f6","seconds":0.220731}
+{"index":156,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.265802}
+{"index":157,"status":"capture","capture":"c7c6 a1a2 c6d5","challenge":"c7c6","seconds":0.000478}
+{"index":158,"status":"immune","seconds":0.000138}
+{"index":159,"status":"immune","seconds":6.3e-05}
+{"index":160,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.036998}
+{"index":161,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000887}
+{"index":162,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000793}
+{"index":163,"status":"capture","capture":"f7f6 a2a3 f6g5","challenge":"f7f6","seconds":0.014669}
+{"index":164,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.000997}
+{"index":165,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.000867}
+{"index":166,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.000695}
+{"index":167,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000761}
+{"index":168,"status":"immune","seconds":0.002737}
+{"index":169,"status":"capture","capture":"a7a6 a2a3 a6b5","challenge":"a7a6","seconds":0.005095}
+{"index":170,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.1963}
+{"index":171,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.000584}
+{"index":172,"status":"capture","capture":"f6d7 a2a3 f7f6 a3a4 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.26733}
+{"index":173,"status":"capture","capture":"a6a5 g5f6 g7f6 a2a3 f6e5","challenge":"a6a5 g5f6 g7f6","seconds":0.003737}
+{"index":174,"status":"capture","capture":"f2f3 a6a5 f3e4","challenge":"f2f3","seconds":0.001023}
+{"index":175,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.000832}
+{"index":176,"status":"capture","capture":"f7f6 a3a4 f6e5","challenge":"f7f6","seconds":0.040293}
+{"index":177,"status":"capture","capture":"g7g6 a1b1 g6f5","challenge":"g7g6","seconds":0.000639}
+{"index":178,"status":"capture","capture":"f2f3 a7a5 f3g4","challenge":"f2f3","seconds":0.000515}
+{"index":179,"status":"immune","seconds":8.4e-05}
+{"index":180,"status":"capture","capture":"b7b6 a3a4 b6c5","challenge":"b7b6","seconds":0.000609}
+{"index":181,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.157793}
+{"index":182,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.244899}
+{"index":183,"status":"capture","capture":"f2f3 a7a5 f3e4","challenge":"f2f3","seconds":0.000794}
+{"index":184,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.032263}
+{"index":185,"status":"capture","capture":"g2g3 a7a5 g3f4","challenge":"g2g3","seconds":0.000794}
+{"index":186,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000745}
+{"index":187,"status":"capture","capture":"g2g3 a7a5 g3f4","challenge":"g2g3","seconds":0.000974}
+{"index":188,"status":"capture","capture":"c3a4 a6a5 c2c3 a8a6 c3d4","challenge":"c3a4 a6a5 c2c3","seconds":0.09498}
+{"index":189,"status":"capture","capture":"c3a4 a6a5 c2c3 a8a6 c3d4","challenge":"c3a4 a6a5 c2c3","seconds":0.06952}
+{"index":190,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.192411}
+{"index":191,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.013041}
+{"index":192,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000717}
+{"index":193,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000707}
+{"index":194,"status":"immune","seconds":0.000118}
+{"index":195,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.219218}
+{"index":196,"status":"immune","seconds":0.000161}
+{"index":197,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.10994}
+{"index":198,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.127382}
+{"index":199,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.282239}
+{"index":200,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.034608}
+{"index":201,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.070671}
+{"index":202,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.09657}
+{"index":203,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.065817}
+{"index":204,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.009}
+{"index":205,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.199509}
+{"index":206,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000725}
+{"index":207,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.00078}
+{"index":208,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000789}
+{"index":209,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.086263}
+{"index":210,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.009202}
+{"index":211,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000939}
+{"index":212,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000824}
+{"index":213,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.011839}
+{"index":214,"status":"capture","capture":"a2a3 a6a5 a3b4","challenge":"a2a3","seconds":0.005868}
+{"index":215,"status":"capture","capture":"c3a4 a6a5 c2c3 a8a6 c3d4","challenge":"c3a4 a6a5 c2c3","seconds":0.108672}
+{"index":216,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000757}
+{"index":217,"status":"capture","capture":"h2h3 a5a4 h3g4","challenge":"h2h3","seconds":0.047094}
+{"index":218,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.001082}
+{"index":219,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.000627}
+{"index":220,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.000661}
+{"index":221,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.012955}
+{"index":222,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.001265}
+{"index":223,"status":"capture","capture":"h7h6 a2a3 h6g5","challenge":"h7h6","seconds":0.000687}
+{"index":224,"status":"capture","capture":"d2d3 c4d3 c2d3 a6a5 d3e4","challenge":"d2d3 c4d3 c2d3","seconds":0.158105}
+{"index":225,"status":"capture","capture":"f3e5 a6a5 f2f3 a8a6 f3e4","challenge":"f3e5 a6a5 f2f3","seconds":0.252792}
+{"index":226,"status":"capture","capture":"f6d7 a1a2 f7f6 a2a1 f6e5","challenge":"f6d7 a1a2 f7f6","seconds":0.208591}
+{"index":227,"status":"capture","capture":"f3e1 a6a5 f2f3 a8a6 f3e4","challenge":"f3e1 a6a5 f2f3","seconds":0.275306}
+{"index":228,"status":"capture","capture":"a1a2 g4f3 g2f3 a6a5 f3e4","challenge":"a1a2 g4f3 g2f3","seconds":0.0126}
+{"index":229,"status":"capture","capture":"f6d7 a1a2 f7f6 a2a1 f6e5","challenge":"f6d7 a1a2 f7f6","seconds":0.212692}
+{"index":230,"status":"capture","capture":"f2f3 a6a5 f3e4","challenge":"f2f3","seconds":0.046521}
+{"index":231,"status":"capture","capture":"f7f6 a1b1 f6g5","challenge":"f7f6","seconds":0.006298}
+{"index":232,"status":"capture","capture":"f7f6 a1b1 f6e5","challenge":"f7f6","seconds":0.000598}
+{"index":233,"status":"capture","capture":"a7a5 b3a3 f7f6 a1b1 f6g5","challenge":"a7a5 b3a3 f7f6","seconds":0.001076}
+{"index":234,"status":"capture","capture":"f7f6 a2a3 f6g5","challenge":"f7f6","seconds":0.00977}
+{"index":235,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.000813}
+{"index":236,"status":"immune","seconds":7.8e-05}
+{"index":237,"status":"capture","capture":"a2a3 e5e4 a3a4 e4e3 d2e3 a7a5 e3d4","challenge":"a2a3 e5e4 a3a4 e4e3 d2e3","volunteer":"e5","piece":"pawn","tested":2,"seconds":0.195495}
+{"index":238,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.004578}
+{"index":239,"status":"capture","capture":"h7h6 a2a3 h6g5","challenge":"h7h6","seconds":0.00049}
+{"index":240,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000478}
+{"index":241,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.017794}
+{"index":242,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.068143}
+{"index":243,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.119679}
+{"index":244,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.200805}
+{"index":245,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.00053}
+{"index":246,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.000491}
+{"index":247,"status":"capture","capture":"e2c4 d5c4 a1a2 c4c3 b2c3 a7a5 c3b4","challenge":"e2c4 d5c4 a1a2 c4c3 b2c3","volunteer":"d5","piece":"pawn","tested":21,"seconds":0.204627}
+{"index":248,"status":"capture","capture":"d2c4 d5c4 a1a2 c4c3 b2c3 a7a5 c3b4","challenge":"d2c4 d5c4 a1a2 c4c3 b2c3","volunteer":"d5","piece":"pawn","tested":11,"seconds":0.279242}
+{"index":249,"status":"immune","seconds":0.000227}
+{"index":250,"status":"capture","capture":"a7a5 f4d6 e7d6 a1b1 d6c5","challenge":"a7a5 f4d6 e7d6","seconds":0.021307}
+{"index":251,"status":"capture","capture":"a7a5 f4d6 e7d6 a1b1 d6c5","challenge":"a7a5 f4d6 e7d6","seconds":0.012943}
+{"index":252,"status":"immune","seconds":9.1e-05}
+{"index":253,"status":"capture","capture":"g7g6 a3a4 g6f5","challenge":"g7g6","seconds":0.000528}
+{"index":254,"status":"immune","seconds":0.000154}
+{"index":255,"status":"capture","capture":"a7a6 a3a4 a6b5","challenge":"a7a6","seconds":0.000836}
+{"index":256,"status":"immune","seconds":0.000115}
+{"index":257,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.000645}
+{"index":258,"status":"capture","capture":"g2g3 a7a5 g3f4","challenge":"g2g3","seconds":0.000581}
+{"index":259,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000606}
+{"index":260,"status":"capture","capture":"c6a7 a1a2 c7c6 a2a1 c6b5","challenge":"c6a7 a1a2 c7c6","seconds":0.103191}
+{"index":261,"status":"capture","capture":"c6a7 a3a4 c7c6 b2b3 c6b5","challenge":"c6a7 a3a4 c7c6","seconds":0.195681}
+{"index":262,"status":"capture","capture":"c6a7 a3a4 c7c6 b2b3 c6b5","challenge":"c6a7 a3a4 c7c6","seconds":0.188986}
+{"index":263,"status":"capture","capture":"f6c3 b2b3 f7f6 b3b4 f6g5","challenge":"f6c3 b2b3 f7f6","seconds":0.200594}
+{"index":264,"status":"capture","capture":"c6a4 b4c5 a4b3 c5c6 b7c6 a1a2 c6d5","challenge":"c6a4 b4c5 a4b3 c5c6 b7c6","volunteer":"b4","piece":"pawn","tested":2,"seconds":0.399159}
+{"index":265,"status":"capture","capture":"h2h3 a8a7 h3g4","challenge":"h2h3","seconds":0.000755}
+{"index":266,"status":"capture","capture":"h2h3 a8a7 h3g4","challenge":"h2h3","seconds":0.013051}
+{"index":267,"status":"capture","capture":"g7g6 d1a1 g6f5","challenge":"g7g6","seconds":0.000865}
+{"index":268,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.416161}
+{"index":269,"status":"capture","capture":"c2c3 a2a1 c3d4","challenge":"c2c3","seconds":0.048457}
+{"index":270,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.044282}
+{"index":271,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000677}
+{"index":272,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.0007}
+{"index":273,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000614}
+{"index":274,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000657}
+{"index":275,"status":"capture","capture":"e7c5 d4c5 d8d6 c5d6 c7d6 a1b1 d6e5","challenge":"e7c5 d4c5 d8d6 c5d6 c7d6","volunteer":"d4","piece":"pawn","tested":32,"seconds":0.256002}
+{"index":276,"status":"capture","capture":"f2f3 a7a5 f3g4","challenge":"f2f3","seconds":0.000646}
+{"index":277,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.239878}
+{"index":278,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000891}
+{"index":279,"status":"capture","capture":"f3d2 a7a5 f2f3 a5a4 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.261101}
+{"index":280,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.000854}
+{"index":281,"status":"immune","seconds":0.000145}
+{"index":282,"status":"capture","capture":"f2f3 a7a5 f3e4","challenge":"f2f3","seconds":0.000931}
+{"index":283,"status":"capture","capture":"f2f3 a7a5 f3e4","challenge":"f2f3","seconds":0.000817}
+{"index":284,"status":"capture","capture":"f2f3 a7a5 f3e4","challenge":"f2f3","seconds":0.013079}
+{"index":285,"status":"capture","capture":"a1b1 g4f3 g2f3 a7a5 f3e4","challenge":"a1b1 g4f3 g2f3","seconds":0.013744}
+{"index":286,"status":"capture","capture":"a1b1 g4f3 g2f3 a7a5 f3e4","challenge":"a1b1 g4f3 g2f3","seconds":0.061236}
+{"index":287,"status":"capture","capture":"f2f3 b7b5 f3e4","challenge":"f2f3","seconds":0.00693}
+{"index":288,"status":"capture","capture":"f2f3 b7b5 f3g4","challenge":"f2f3","seconds":0.000964}
+{"index":289,"status":"capture","capture":"f2f3 a7a5 f3e4","challenge":"f2f3","seconds":0.000688}
+{"index":290,"status":"immune","seconds":0.000136}
+{"index":291,"status":"immune","seconds":0.000113}
+{"index":292,"status":"capture","capture":"a2a3 a6a4 a3b4","challenge":"a2a3","seconds":0.000898}
+{"index":293,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.012865}
+{"index":294,"status":"capture","capture":"a7a6 a1a2 a6b5","challenge":"a7a6","seconds":0.000956}
+{"index":295,"status":"capture","capture":"f7f6 a1b1 f6g5","challenge":"f7f6","seconds":0.000782}
+{"index":296,"status":"capture","capture":"f7f6 a3b2 f6e5","challenge":"f7f6","seconds":0.000738}
+{"index":297,"status":"capture","capture":"h2h3 a6a5 h3g4","challenge":"h2h3","seconds":0.000848}
+{"index":298,"status":"immune","seconds":0.000126}
+{"index":299,"status":"immune","seconds":0.000124}
+{"index":300,"status":"capture","capture":"c3a2 a7a5 c2c3 a5a4 c3d4","challenge":"c3a2 a7a5 c2c3","seconds":0.09457}
+{"index":301,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000517}
+{"index":302,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000575}
+{"index":303,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000452}
+{"index":304,"status":"capture","capture":"a7a6 a2a3 a6b5","challenge":"a7a6","seconds":0.012865}
+{"index":305,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000573}
+{"index":306,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000556}
+{"index":307,"status":"immune","seconds":0.000163}
+{"index":308,"status":"capture","capture":"a2a1 b5b6 a7b6 c1b1 b6c5","challenge":"a2a1 b5b6 a7b6","seconds":0.00136}
+{"index":309,"status":"immune","seconds":0.000136}
+{"index":310,"status":"immune","seconds":0.000125}
+{"index":311,"status":"capture","capture":"f3d2 a5a3 f2f3 a3a4 f3e4","challenge":"f3d2 a5a3 f2f3","seconds":0.203061}
+{"index":312,"status":"capture","capture":"f6d5 a1b1 f7f6 a2a3 f6e5","challenge":"f6d5 a1b1 f7f6","seconds":0.262369}
+{"index":313,"status":"capture","capture":"f6d5 a1b1 f7f6 a2a3 f6e5","challenge":"f6d5 a1b1 f7f6","seconds":0.210696}
+{"index":314,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.00055}
+{"index":315,"status":"capture","capture":"f6d5 a1b1 f7f6 a2a3 f6e5","challenge":"f6d5 a1b1 f7f6","seconds":0.196121}
+{"index":316,"status":"capture","capture":"f6d5 a1b1 f7f6 a2a3 f6g5","challenge":"f6d5 a1b1 f7f6","seconds":0.411334}
+{"index":317,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.000909}
+{"index":318,"status":"immune","seconds":0.012284}
+{"index":319,"status":"capture","capture":"g7g6 a1b1 g6f5","challenge":"g7g6","seconds":0.001046}
+{"index":320,"status":"capture","capture":"g7g6 a1b1 g6f5","challenge":"g7g6","seconds":0.000855}
+{"index":321,"status":"capture","capture":"f2f3 a8a3 f3g4","challenge":"f2f3","seconds":0.040319}
+{"index":322,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6b5","challenge":"c6a5 a1b1 c7c6","seconds":0.137047}
+{"index":323,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6b5","challenge":"c6a5 a1b1 c7c6","seconds":0.183586}
+{"index":324,"status":"capture","capture":"f6d5 a1b1 f7f6 a2a3 f6e5","challenge":"f6d5 a1b1 f7f6","seconds":0.330791}
+{"index":325,"status":"capture","capture":"f6d5 a1a2 f7f6 a2a1 f6e5","challenge":"f6d5 a1a2 f7f6","seconds":0.20522}
+{"index":326,"status":"capture","capture":"d1d3 c4d3 e2d3 a7a5 d3e4","challenge":"d1d3 c4d3 e2d3","seconds":0.088899}
+{"index":327,"status":"capture","capture":"f3d2 a7a5 f2f3 a8a6 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.104022}
+{"index":328,"status":"capture","capture":"f3d2 a7a5 f2f3 a8a6 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.414462}
+{"index":329,"status":"capture","capture":"f3d2 a7a5 f2f3 a8a6 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.645573}
+{"index":330,"status":"capture","capture":"f3d2 a7a5 f2f3 a8a6 f3e4","challenge":"f3d2 a7a5 f2f3","seconds":0.490842}
+{"index":331,"status":"capture","capture":"a7a5 g5f6 g7f6 a1a2 f6e5","challenge":"a7a5 g5f6 g7f6","seconds":0.026045}
+{"index":332,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.001373}
+{"index":333,"status":"immune","seconds":7.3e-05}
+{"index":334,"status":"capture","capture":"f6d7 a2a3 f7f6 a1a2 f6e5","challenge":"f6d7 a2a3 f7f6","seconds":0.201665}
+{"index":335,"status":"capture","capture":"f6d7 a1b1 f7f6 a2a3 f6e5","challenge":"f6d7 a1b1 f7f6","seconds":0.239509}
+{"index":336,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.001433}
+{"index":337,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.000939}
+{"index":338,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000621}
+{"index":339,"status":"immune","seconds":8.2e-05}
+{"index":340,"status":"immune","seconds":0.000282}
+{"index":341,"status":"capture","capture":"f3e5 a7a5 f2f3 a5a4 f3e4","challenge":"f3e5 a7a5 f2f3","seconds":0.350217}
+{"index":342,"status":"capture","capture":"f3e5 a7a5 f2f3 a5a4 f3e4","challenge":"f3e5 a7a5 f2f3","seconds":0.351636}
+{"index":343,"status":"capture","capture":"f3e5 a7a5 f2f3 a8a6 f3e4","challenge":"f3e5 a7a5 f2f3","seconds":0.261971}
+{"index":344,"status":"capture","capture":"a7a5 f4d6 c7d6 a1a2 d6c5","challenge":"a7a5 f4d6 c7d6","seconds":0.010863}
+{"index":345,"status":"capture","capture":"f3e5 a7a5 f2f3 a5a4 f3e4","challenge":"f3e5 a7a5 f2f3","seconds":0.223577}
+{"index":346,"status":"capture","capture":"f3e5 a7a5 f2f3 a5a4 f3e4","challenge":"f3e5 a7a5 f2f3","seconds":0.269672}
+{"index":347,"status":"capture","capture":"f3e5 a6a5 f2f3 b6b5 f3e4","challenge":"f3e5 a6a5 f2f3","seconds":0.197622}
+{"index":348,"status":"capture","capture":"f3e5 a6a5 f2f3 a5a4 f3e4","challenge":"f3e5 a6a5 f2f3","seconds":0.337081}
+{"index":349,"status":"capture","capture":"f3e5 a6a5 f2f3 a5a4 f3e4","challenge":"f3e5 a6a5 f2f3","seconds":0.413804}
+{"index":350,"status":"capture","capture":"f6d7 a1a2 f7f6 a2a1 f6e5","challenge":"f6d7 a1a2 f7f6","seconds":0.173142}
+{"index":351,"status":"capture","capture":"f3d2 b7b6 f2f3 b8a8 f3e4","challenge":"f3d2 b7b6 f2f3","seconds":0.356296}
+{"index":352,"status":"capture","capture":"f6d7 c2c3 f7f6 c3c4 f6e5","challenge":"f6d7 c2c3 f7f6","seconds":0.149024}
+{"index":353,"status":"capture","capture":"f2f3 a6a1 f3e4","challenge":"f2f3","seconds":0.000657}
+{"index":354,"status":"immune","seconds":8.2e-05}
+{"index":355,"status":"immune","seconds":0.000132}
+{"index":356,"status":"capture","capture":"b7b6 c2c3 b6c5","challenge":"b7b6","seconds":0.000592}
+{"index":357,"status":"immune","seconds":6.6e-05}
+{"index":358,"status":"immune","seconds":5.7e-05}
+{"index":359,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.282163}
+{"index":360,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.191017}
+{"index":361,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000565}
+{"index":362,"status":"capture","capture":"c3a4 a7a5 c2c3 a8a6 c3d4","challenge":"c3a4 a7a5 c2c3","seconds":0.105552}
+{"index":363,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000521}
+{"index":364,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.097684}
+{"index":365,"status":"capture","capture":"h7h6 a1b1 h6g5","challenge":"h7h6","seconds":0.000544}
+{"index":366,"status":"immune","seconds":0.000106}
+{"index":367,"status":"capture","capture":"a7a6 a1b1 a6b5","challenge":"a7a6","seconds":0.000573}
+{"index":368,"status":"capture","capture":"h2h3 a7a5 h3g4","challenge":"h2h3","seconds":0.000517}
+{"index":369,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.069019}
+{"index":370,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.086947}
+{"index":371,"status":"capture","capture":"a2a3 a7a5 a3b4","challenge":"a2a3","seconds":0.000523}
+{"index":372,"status":"capture","capture":"a2a3 a6a5 a3b4","challenge":"a2a3","seconds":0.000473}
+{"index":373,"status":"capture","capture":"a2a3 a6a5 a3b4","challenge":"a2a3","seconds":0.000463}
+{"index":374,"status":"capture","capture":"f6g5","challenge":"f6g5","seconds":0.020599}
+{"index":375,"status":"capture","capture":"f6e5","challenge":"f6e5","seconds":0.000323}
+{"index":376,"status":"capture","capture":"c6a5 a1b1 c7c6 a2a3 c6d5","challenge":"c6a5 a1b1 c7c6","seconds":0.077488}
+{"index":377,"status":"capture","capture":"f7f6 a2a3 f6e5","challenge":"f7f6","seconds":0.000686}
+{"index":378,"status":"capture","capture":"c2c3 a7a5 c3d4","challenge":"c2c3","seconds":0.017495}

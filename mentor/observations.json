@@ -1,0 +1,2555 @@
+{
+  "later": [
+    {
+      "count": 3394,
+      "large_loss": false,
+      "threat": false,
+      "top_reply": false
+    },
+    {
+      "count": 232,
+      "large_loss": true,
+      "threat": false,
+      "top_reply": false
+    },
+    {
+      "count": 749,
+      "large_loss": false,
+      "threat": true,
+      "top_reply": false
+    },
+    {
+      "count": 6,
+      "large_loss": false,
+      "threat": true,
+      "top_reply": true
+    },
+    {
+      "count": 50,
+      "large_loss": true,
+      "threat": true,
+      "top_reply": false
+    },
+    {
+      "count": 16,
+      "large_loss": true,
+      "threat": true,
+      "top_reply": true
+    }
+  ],
+  "policy": {
+    "ordinary/16/0/39": {
+      "actual": 8,
+      "alternative": 3,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "c4a5",
+      "same_action": false,
+      "scores": {
+        "other": -428,
+        "parent": -425,
+        "repair": 425,
+        "reply": 638
+      },
+      "setup": "a5c4"
+    },
+    "ordinary/16/11/14": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d5g8",
+      "setup": "d1d5"
+    },
+    "ordinary/16/2/46": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "d1g4",
+      "setup": "b2a1"
+    },
+    "ordinary/16/4/23": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b5f1",
+      "setup": "d7b5"
+    },
+    "ordinary/16/5/33": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "e8f7",
+      "setup": "c8d7"
+    },
+    "ordinary/16/6/16": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "f3h2",
+      "setup": "g1f3"
+    },
+    "ordinary/17/0/27": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "a6b5",
+      "setup": "b8d7"
+    },
+    "ordinary/17/1/9": {
+      "actual": 18,
+      "alternative": 5,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "d6e5",
+      "same_action": true,
+      "scores": {
+        "other": -19,
+        "parent": 98,
+        "repair": 20,
+        "reply": 431
+      },
+      "setup": "f8d6"
+    },
+    "ordinary/17/11/18": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d5c6",
+      "setup": "e4d5"
+    },
+    "ordinary/17/2/19": {
+      "actual": 6,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d5c4",
+      "setup": "d7d5"
+    },
+    "ordinary/17/5/11": {
+      "actual": 2,
+      "alternative": 12,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e6d5",
+      "same_action": true,
+      "scores": {
+        "other": -131,
+        "parent": -78,
+        "repair": 121,
+        "reply": -22
+      },
+      "setup": "e7e6"
+    },
+    "ordinary/17/7/22": {
+      "actual": 3,
+      "alternative": 6,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d4c6",
+      "same_action": true,
+      "scores": {
+        "other": -445,
+        "parent": -338,
+        "repair": 424,
+        "reply": -372
+      },
+      "setup": "e2d4"
+    },
+    "ordinary/17/8/12": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "h3g4",
+      "setup": "h2h3"
+    },
+    "ordinary/18/0/55": {
+      "actual": 6,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "a8a7",
+      "setup": "a6b5"
+    },
+    "ordinary/18/1/9": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "a7a6",
+      "setup": "g8f6"
+    },
+    "ordinary/18/11/23": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "g5f6",
+      "setup": "e7g5"
+    },
+    "ordinary/18/2/13": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "c8d7",
+      "setup": "f8g7"
+    },
+    "ordinary/18/4/19": {
+      "actual": 1,
+      "alternative": 7,
+      "punishment": 1,
+      "reply": "e8g8",
+      "setup": "g8f6"
+    },
+    "ordinary/18/5/42": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d6e6",
+      "setup": "d2d6"
+    },
+    "ordinary/18/6/9": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "a7a6",
+      "setup": "g8f6"
+    },
+    "ordinary/18/7/81": {
+      "actual": 3,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "a5a7",
+      "setup": "d2a5"
+    },
+    "ordinary/18/8/17": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c3d1",
+      "setup": "e4c3"
+    },
+    "ordinary/18/9/12": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "d2d3",
+      "setup": "f1c4"
+    },
+    "ordinary/19/1/201": {
+      "actual": 4,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "g7g6",
+      "same_action": true,
+      "scores": {
+        "other": 0,
+        "parent": -2,
+        "repair": 7,
+        "reply": -2
+      },
+      "setup": "a7b8"
+    },
+    "ordinary/19/11/67": {
+      "actual": 2,
+      "alternative": 6,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "b4e4",
+      "same_action": true,
+      "scores": {
+        "other": -425,
+        "parent": -418,
+        "repair": 412,
+        "reply": 39
+      },
+      "setup": "a5a4"
+    },
+    "ordinary/19/3/37": {
+      "actual": 6,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d8d3",
+      "same_action": true,
+      "scores": {
+        "other": -44,
+        "parent": -12,
+        "repair": 48,
+        "reply": 8
+      },
+      "setup": "d7e8"
+    },
+    "ordinary/19/4/20": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "f3e5",
+      "setup": "e4d5"
+    },
+    "ordinary/19/5/19": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "h7h6",
+      "setup": "b8d7"
+    },
+    "ordinary/19/6/21": {
+      "actual": 1,
+      "alternative": 7,
+      "punishment": 1,
+      "reply": "f8a3",
+      "setup": "e7e6"
+    },
+    "ordinary/19/7/18": {
+      "actual": 8,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d1c2",
+      "same_action": true,
+      "scores": {
+        "other": -71,
+        "parent": -71,
+        "repair": 64,
+        "reply": -25
+      },
+      "setup": "c2c3"
+    },
+    "ordinary/19/8/18": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "d1c2",
+      "setup": "h4g3"
+    },
+    "ordinary/19/9/15": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b5c4",
+      "setup": "b7b5"
+    },
+    "ordinary/20/1/22": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "a2a3",
+      "setup": "b5c6"
+    },
+    "ordinary/20/11/13": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "c6d4",
+      "setup": "b8c6"
+    },
+    "ordinary/20/2/42": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "c1h6",
+      "setup": "e3e4"
+    },
+    "ordinary/20/3/21": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e5h2",
+      "setup": "f8d6"
+    },
+    "ordinary/20/5/50": {
+      "actual": 1,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 3,
+      "reply": "c3d2",
+      "same_action": true,
+      "scores": {
+        "other": -311,
+        "parent": -305,
+        "repair": 341,
+        "reply": -309
+      },
+      "setup": "h5g4"
+    },
+    "ordinary/20/7/9": {
+      "actual": 1,
+      "alternative": 7,
+      "punishment": 2,
+      "reply": "c8e6",
+      "setup": "g8f6"
+    },
+    "ordinary/20/8/27": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "a8a5",
+      "setup": "a6c5"
+    },
+    "ordinary/20/9/64": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f4g5",
+      "same_action": true,
+      "scores": {
+        "other": -107,
+        "parent": -94,
+        "repair": 112,
+        "reply": -32
+      },
+      "setup": "f3f4"
+    },
+    "ordinary/21/1/39": {
+      "actual": 8,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c6b5",
+      "setup": "a4b3"
+    },
+    "ordinary/21/11/47": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "g8g7",
+      "setup": "f8g8"
+    },
+    "ordinary/21/2/16": {
+      "actual": 1,
+      "alternative": 21,
+      "punishment": 1,
+      "reply": "f3d4",
+      "setup": "g1f3"
+    },
+    "ordinary/21/3/33": {
+      "actual": 1,
+      "alternative": 9,
+      "punishment": 1,
+      "reply": "h8f8",
+      "setup": "f8d6"
+    },
+    "ordinary/21/4/84": {
+      "actual": 3,
+      "alternative": 4,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e7a7",
+      "same_action": true,
+      "scores": {
+        "other": 191,
+        "parent": 185,
+        "repair": -193,
+        "reply": 400
+      },
+      "setup": "e1e7"
+    },
+    "ordinary/21/6/21": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f6d5",
+      "same_action": true,
+      "scores": {
+        "other": -355,
+        "parent": -161,
+        "repair": 355,
+        "reply": -356
+      },
+      "setup": "e8g8"
+    },
+    "ordinary/21/7/15": {
+      "actual": 3,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b5a4",
+      "setup": "b7b5"
+    },
+    "ordinary/21/8/15": {
+      "actual": 3,
+      "alternative": 8,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f6d5",
+      "same_action": true,
+      "scores": {
+        "other": 92,
+        "parent": 93,
+        "repair": -97,
+        "reply": 95
+      },
+      "setup": "e8g8"
+    },
+    "ordinary/21/9/20": {
+      "actual": 6,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d3d4",
+      "same_action": true,
+      "scores": {
+        "other": 82,
+        "parent": 70,
+        "repair": -67,
+        "reply": 54
+      },
+      "setup": "d1c2"
+    },
+    "ordinary/22/10/10": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d4c5",
+      "setup": "d2d4"
+    },
+    "ordinary/22/11/17": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "f8e7",
+      "setup": "g8f6"
+    },
+    "ordinary/22/2/47": {
+      "actual": 6,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e5f3",
+      "same_action": true,
+      "scores": {
+        "other": -190,
+        "parent": -156,
+        "repair": 207,
+        "reply": 334
+      },
+      "setup": "h8g8"
+    },
+    "ordinary/22/3/28": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e4d5",
+      "setup": "e3e4"
+    },
+    "ordinary/22/4/31": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "b7e4",
+      "setup": "f6f5"
+    },
+    "ordinary/22/5/22": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f2f4",
+      "setup": "b1c3"
+    },
+    "ordinary/22/6/45": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "f6f5",
+      "setup": "a8a4"
+    },
+    "ordinary/22/7/10": {
+      "actual": 1,
+      "alternative": 8,
+      "punishment": 1,
+      "reply": "g1f3",
+      "setup": "h2h3"
+    },
+    "ordinary/22/8/35": {
+      "actual": 1,
+      "alternative": 8,
+      "punishment": 1,
+      "reply": "e5c6",
+      "setup": "a8b8"
+    },
+    "ordinary/23/0/14": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "d4c6",
+      "setup": "f3d4"
+    },
+    "ordinary/23/1/57": {
+      "actual": 8,
+      "alternative": 5,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "c6b5",
+      "same_action": true,
+      "scores": {
+        "other": -131,
+        "parent": -40,
+        "repair": 149,
+        "reply": 533
+      },
+      "setup": "c7d6"
+    },
+    "ordinary/23/11/37": {
+      "actual": 8,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d5c3",
+      "same_action": true,
+      "scores": {
+        "other": -56,
+        "parent": -13,
+        "repair": 49,
+        "reply": -1
+      },
+      "setup": "f6d5"
+    },
+    "ordinary/23/2/18": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "h3g4",
+      "setup": "h2h3"
+    },
+    "ordinary/23/3/35": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "d4e3",
+      "same_action": true,
+      "scores": {
+        "other": 20,
+        "parent": 29,
+        "repair": -24,
+        "reply": 532
+      },
+      "setup": "c5d4"
+    },
+    "ordinary/23/4/28": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d4c6",
+      "setup": "f3d4"
+    },
+    "ordinary/23/5/10": {
+      "actual": 4,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e2e3",
+      "same_action": true,
+      "scores": {
+        "other": 14,
+        "parent": 20,
+        "repair": -1,
+        "reply": -34
+      },
+      "setup": "c1g5"
+    },
+    "ordinary/23/6/21": {
+      "actual": 4,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "b4d2",
+      "same_action": true,
+      "scores": {
+        "other": -374,
+        "parent": -258,
+        "repair": 357,
+        "reply": -370
+      },
+      "setup": "f8b4"
+    },
+    "ordinary/23/7/69": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "g8h7",
+      "setup": "c6e6"
+    },
+    "ordinary/23/8/12": {
+      "actual": 3,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e1g1",
+      "same_action": true,
+      "scores": {
+        "other": -393,
+        "parent": 15,
+        "repair": 392,
+        "reply": 142
+      },
+      "setup": "f3e5"
+    },
+    "ordinary/23/9/9": {
+      "actual": 8,
+      "alternative": 4,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c8d7",
+      "same_action": true,
+      "scores": {
+        "other": -43,
+        "parent": -40,
+        "repair": 46,
+        "reply": -41
+      },
+      "setup": "e7e6"
+    },
+    "ordinary/24/0/45": {
+      "actual": 1,
+      "alternative": 11,
+      "punishment": 1,
+      "reply": "f7e6",
+      "setup": "e8f7"
+    },
+    "ordinary/24/1/11": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d5c4",
+      "setup": "d7d5"
+    },
+    "ordinary/24/10/10": {
+      "actual": 4,
+      "alternative": 6,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e1c1",
+      "same_action": true,
+      "scores": {
+        "other": -48,
+        "parent": -18,
+        "repair": 44,
+        "reply": -209
+      },
+      "setup": "d1d2"
+    },
+    "ordinary/24/11/9": {
+      "actual": 15,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e8f7",
+      "setup": "d7d5"
+    },
+    "ordinary/24/2/42": {
+      "actual": 1,
+      "alternative": 13,
+      "punishment": 1,
+      "reply": "c3d5",
+      "setup": "d2e3"
+    },
+    "ordinary/24/4/31": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c6e4",
+      "setup": "d7c6"
+    },
+    "ordinary/24/5/66": {
+      "actual": 4,
+      "alternative": 15,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d1d3",
+      "same_action": true,
+      "scores": {
+        "other": -1,
+        "parent": 7,
+        "repair": 7,
+        "reply": -14
+      },
+      "setup": "b4a5"
+    },
+    "ordinary/24/6/16": {
+      "actual": 7,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b4c5",
+      "setup": "b2b4"
+    },
+    "ordinary/24/9/13": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "e7e6",
+      "setup": "b8c6"
+    },
+    "ordinary/25/11/12": {
+      "actual": 2,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c1f4",
+      "same_action": true,
+      "scores": {
+        "other": 166,
+        "parent": 163,
+        "repair": -154,
+        "reply": 358
+      },
+      "setup": "b1c3"
+    },
+    "ordinary/25/2/21": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "h5g6",
+      "setup": "g4h5"
+    },
+    "ordinary/25/3/31": {
+      "actual": 8,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c8b8",
+      "same_action": true,
+      "scores": {
+        "other": -359,
+        "parent": -309,
+        "repair": 376,
+        "reply": -413
+      },
+      "setup": "e8c8"
+    },
+    "ordinary/25/5/24": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "a1d4",
+      "setup": "a4c5"
+    },
+    "ordinary/25/6/9": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "c8d7",
+      "setup": "b8c6"
+    },
+    "ordinary/25/7/11": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "g7g6",
+      "setup": "g8f6"
+    },
+    "ordinary/25/8/11": {
+      "actual": 1,
+      "alternative": 11,
+      "punishment": 1,
+      "reply": "c7c5",
+      "setup": "e8g8"
+    },
+    "ordinary/25/9/15": {
+      "actual": 5,
+      "alternative": 11,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c7c6",
+      "same_action": true,
+      "scores": {
+        "other": 51,
+        "parent": 81,
+        "repair": -48,
+        "reply": 58
+      },
+      "setup": "f8c5"
+    },
+    "ordinary/26/1/19": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "e8g8",
+      "setup": "f8e7"
+    },
+    "ordinary/26/10/44": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "d2d3",
+      "setup": "b2d2"
+    },
+    "ordinary/26/11/66": {
+      "actual": 1,
+      "alternative": 13,
+      "punishment": 1,
+      "reply": "e2e3",
+      "setup": "a1d1"
+    },
+    "ordinary/26/3/34": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "a3e7",
+      "setup": "c1a3"
+    },
+    "ordinary/26/5/49": {
+      "actual": 2,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h8c8",
+      "same_action": true,
+      "scores": {
+        "other": -458,
+        "parent": -465,
+        "repair": 447,
+        "reply": -470
+      },
+      "setup": "f8a8"
+    },
+    "ordinary/26/6/38": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "g4g5",
+      "setup": "e3e4"
+    },
+    "ordinary/26/7/30": {
+      "actual": 4,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d4f6",
+      "same_action": true,
+      "scores": {
+        "other": 15,
+        "parent": 1,
+        "repair": -15,
+        "reply": 51
+      },
+      "setup": "d1d4"
+    },
+    "ordinary/26/8/27": {
+      "actual": 3,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c6d4",
+      "same_action": true,
+      "scores": {
+        "other": 79,
+        "parent": 80,
+        "repair": -82,
+        "reply": 98
+      },
+      "setup": "b8c6"
+    },
+    "ordinary/26/9/51": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 2,
+      "reply": "f8g8",
+      "setup": "e4d5"
+    },
+    "ordinary/27/0/25": {
+      "actual": 1,
+      "alternative": 8,
+      "punishment": 1,
+      "reply": "b8c6",
+      "setup": "e8g8"
+    },
+    "ordinary/27/1/12": {
+      "actual": 2,
+      "alternative": 6,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "e3d4",
+      "same_action": true,
+      "scores": {
+        "other": -29,
+        "parent": -30,
+        "repair": 26,
+        "reply": 603
+      },
+      "setup": "e2e3"
+    },
+    "ordinary/27/10/22": {
+      "actual": 25,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h2h3",
+      "same_action": true,
+      "scores": {
+        "other": 26,
+        "parent": 28,
+        "repair": -29,
+        "reply": 14
+      },
+      "setup": "f1e1"
+    },
+    "ordinary/27/11/17": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "g8f6",
+      "setup": "e8c8"
+    },
+    "ordinary/27/2/13": {
+      "actual": 3,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e4d2",
+      "setup": "f6e4"
+    },
+    "ordinary/27/5/10": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "g1f3",
+      "setup": "d2d4"
+    },
+    "ordinary/27/6/27": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e6d5",
+      "setup": "c8e6"
+    },
+    "ordinary/27/7/82": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "c4b2",
+      "setup": "a3c4"
+    },
+    "ordinary/27/8/27": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b5c4",
+      "setup": "b7b5"
+    },
+    "ordinary/27/9/14": {
+      "actual": 2,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d2d3",
+      "same_action": true,
+      "scores": {
+        "other": -70,
+        "parent": -85,
+        "repair": 60,
+        "reply": -29
+      },
+      "setup": "e1g1"
+    },
+    "ordinary/28/0/22": {
+      "actual": 1,
+      "alternative": 16,
+      "punishment": 1,
+      "reply": "e1g1",
+      "setup": "f1g2"
+    },
+    "ordinary/28/1/13": {
+      "actual": 2,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "b4c5",
+      "same_action": true,
+      "scores": {
+        "other": -256,
+        "parent": -36,
+        "repair": 241,
+        "reply": -245
+      },
+      "setup": "e8g8"
+    },
+    "ordinary/28/11/62": {
+      "actual": 2,
+      "alternative": 9,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "b1a2",
+      "same_action": true,
+      "scores": {
+        "other": -348,
+        "parent": -291,
+        "repair": 338,
+        "reply": 316
+      },
+      "setup": "d1b1"
+    },
+    "ordinary/28/2/38": {
+      "actual": 8,
+      "alternative": 10,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h2h3",
+      "same_action": true,
+      "scores": {
+        "other": -22,
+        "parent": 12,
+        "repair": 28,
+        "reply": -55
+      },
+      "setup": "g6h5"
+    },
+    "ordinary/28/3/43": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "e4d5",
+      "setup": "d3e4"
+    },
+    "ordinary/28/6/11": {
+      "actual": 1,
+      "alternative": 13,
+      "punishment": 1,
+      "reply": "g6f6",
+      "setup": "f8b4"
+    },
+    "ordinary/28/8/39": {
+      "actual": 8,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "a2a1",
+      "same_action": true,
+      "scores": {
+        "other": -296,
+        "parent": 7,
+        "repair": 300,
+        "reply": 50
+      },
+      "setup": "a8a2"
+    },
+    "ordinary/29/11/13": {
+      "actual": 14,
+      "alternative": 2,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "f6d5",
+      "same_action": true,
+      "scores": {
+        "other": -51,
+        "parent": -8,
+        "repair": 34,
+        "reply": 561
+      },
+      "setup": "g8f6"
+    },
+    "ordinary/29/2/17": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c8b7",
+      "setup": "g8f6"
+    },
+    "ordinary/29/3/31": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "g6e5",
+      "setup": "d8f6"
+    },
+    "ordinary/29/4/29": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "g7g6",
+      "setup": "e8g8"
+    },
+    "ordinary/29/5/17": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e8d8",
+      "setup": "c7c6"
+    },
+    "ordinary/29/7/15": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c6d4",
+      "setup": "b8c6"
+    },
+    "ordinary/29/8/19": {
+      "actual": 1,
+      "alternative": 15,
+      "punishment": 1,
+      "reply": "b5c4",
+      "setup": "b7b5"
+    },
+    "ordinary/29/9/15": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "e8g8",
+      "setup": "f8e7"
+    },
+    "ordinary/30/0/25": {
+      "actual": 3,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c6b5",
+      "setup": "e8g8"
+    },
+    "ordinary/30/10/24": {
+      "actual": 3,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "g5f6",
+      "same_action": true,
+      "scores": {
+        "other": -38,
+        "parent": -15,
+        "repair": 43,
+        "reply": -55
+      },
+      "setup": "c1g5"
+    },
+    "ordinary/30/11/44": {
+      "actual": 4,
+      "alternative": 6,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f1e1",
+      "same_action": true,
+      "scores": {
+        "other": -121,
+        "parent": -32,
+        "repair": 98,
+        "reply": -237
+      },
+      "setup": "a1c1"
+    },
+    "ordinary/30/2/93": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "f6g7",
+      "setup": "f5f6"
+    },
+    "ordinary/30/3/10": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "e5f6",
+      "same_action": true,
+      "scores": {
+        "other": 82,
+        "parent": 75,
+        "repair": -78,
+        "reply": 532
+      },
+      "setup": "d4e5"
+    },
+    "ordinary/30/4/24": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "a2a3",
+      "setup": "g1e2"
+    },
+    "ordinary/30/5/32": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b5c7",
+      "setup": "d4b5"
+    },
+    "ordinary/30/6/31": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "c5d4",
+      "setup": "a8c8"
+    },
+    "ordinary/30/7/22": {
+      "actual": 3,
+      "alternative": 4,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "a1a2",
+      "same_action": true,
+      "scores": {
+        "other": -88,
+        "parent": -61,
+        "repair": 84,
+        "reply": 656
+      },
+      "setup": "c2c3"
+    },
+    "ordinary/30/8/19": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e5f4",
+      "setup": "e7e5"
+    },
+    "ordinary/30/9/15": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "b8d7",
+      "setup": "e8g8"
+    },
+    "ordinary/31/0/58": {
+      "actual": 2,
+      "alternative": 22,
+      "punishment": 1,
+      "reply": "h5f6",
+      "setup": "g3h5"
+    },
+    "ordinary/31/1/46": {
+      "actual": 8,
+      "alternative": 7,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "e4d5",
+      "same_action": true,
+      "scores": {
+        "other": 0,
+        "parent": 111,
+        "repair": 0,
+        "reply": 450
+      },
+      "setup": "d3e3"
+    },
+    "ordinary/31/10/24": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "f3h5",
+      "setup": "g3f4"
+    },
+    "ordinary/31/11/31": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "g4d7",
+      "setup": "c6d5"
+    },
+    "ordinary/31/2/11": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "b8c6",
+      "same_action": true,
+      "scores": {
+        "other": 11,
+        "parent": 20,
+        "repair": -5,
+        "reply": 92
+      },
+      "setup": "a7a6"
+    },
+    "ordinary/31/3/12": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d5c6",
+      "setup": "c4d5"
+    },
+    "ordinary/31/4/14": {
+      "actual": 2,
+      "alternative": 6,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "e3c5",
+      "same_action": true,
+      "scores": {
+        "other": 6,
+        "parent": 10,
+        "repair": -7,
+        "reply": 478
+      },
+      "setup": "c1e3"
+    },
+    "ordinary/31/5/17": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "d6e7",
+      "setup": "e8g8"
+    },
+    "ordinary/31/6/42": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f1e1",
+      "setup": "e1e3"
+    },
+    "ordinary/31/7/15": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f8e7",
+      "setup": "g8f6"
+    },
+    "ordinary/31/8/9": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d4c3",
+      "setup": "e5d4"
+    },
+    "ordinary/31/9/32": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "c3b4",
+      "setup": "c2c3"
+    },
+    "ordinary/32/0/31": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "c6e5",
+      "setup": "c8b8"
+    },
+    "ordinary/32/1/13": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h4g3",
+      "same_action": true,
+      "scores": {
+        "other": -91,
+        "parent": 62,
+        "repair": 99,
+        "reply": 253
+      },
+      "setup": "g5h4"
+    },
+    "ordinary/32/10/26": {
+      "actual": 2,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c2c3",
+      "same_action": true,
+      "scores": {
+        "other": 5,
+        "parent": 13,
+        "repair": -5,
+        "reply": 13
+      },
+      "setup": "c3e4"
+    },
+    "ordinary/32/11/37": {
+      "actual": 8,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c5d4",
+      "same_action": true,
+      "scores": {
+        "other": -5,
+        "parent": 4,
+        "repair": 5,
+        "reply": 96
+      },
+      "setup": "e8g8"
+    },
+    "ordinary/32/5/24": {
+      "actual": 7,
+      "alternative": 8,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c6f3",
+      "same_action": true,
+      "scores": {
+        "other": -80,
+        "parent": 120,
+        "repair": 63,
+        "reply": -77
+      },
+      "setup": "b2b3"
+    },
+    "ordinary/32/6/49": {
+      "actual": 4,
+      "alternative": 3,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "c6f3",
+      "same_action": true,
+      "scores": {
+        "other": -289,
+        "parent": 47,
+        "repair": 281,
+        "reply": 693
+      },
+      "setup": "d7c6"
+    },
+    "ordinary/32/9/21": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "b8c6",
+      "setup": "c7c5"
+    },
+    "ordinary/33/2/14": {
+      "actual": 3,
+      "alternative": 4,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c3d5",
+      "same_action": true,
+      "scores": {
+        "other": -20,
+        "parent": -15,
+        "repair": 18,
+        "reply": 39
+      },
+      "setup": "b1c3"
+    },
+    "ordinary/33/5/13": {
+      "actual": 7,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f8e7",
+      "same_action": true,
+      "scores": {
+        "other": -92,
+        "parent": -93,
+        "repair": 102,
+        "reply": -103
+      },
+      "setup": "g8f6"
+    },
+    "ordinary/33/6/20": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "a2a3",
+      "setup": "e1g1"
+    },
+    "ordinary/33/7/21": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "e5f4",
+      "setup": "g8f6"
+    },
+    "ordinary/33/8/10": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c3b4",
+      "setup": "c2c3"
+    },
+    "ordinary/33/9/15": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "h6g5",
+      "setup": "h7h6"
+    },
+    "ordinary/34/0/9": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "a6b5",
+      "setup": "a7a6"
+    },
+    "ordinary/34/11/13": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "e7e6",
+      "setup": "b5b4"
+    },
+    "ordinary/34/2/32": {
+      "actual": 3,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e4d6",
+      "setup": "c3e4"
+    },
+    "ordinary/34/3/34": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "f4d5",
+      "setup": "d3f4"
+    },
+    "ordinary/34/7/18": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "b1c3",
+      "setup": "g5e4"
+    },
+    "ordinary/34/8/25": {
+      "actual": 1,
+      "alternative": 7,
+      "punishment": 1,
+      "reply": "g7g6",
+      "setup": "b8c6"
+    },
+    "ordinary/34/9/40": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e2a6",
+      "setup": "c4c5"
+    },
+    "ordinary/35/0/23": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "d8e7",
+      "setup": "g7g6"
+    },
+    "ordinary/35/1/10": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e4e5",
+      "setup": "g1f3"
+    },
+    "ordinary/35/10/22": {
+      "actual": 1,
+      "alternative": 16,
+      "punishment": 1,
+      "reply": "c3e4",
+      "setup": "d3d4"
+    },
+    "ordinary/35/11/23": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "d8e8",
+      "setup": "e5e4"
+    },
+    "ordinary/35/2/21": {
+      "actual": 7,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "b8d7",
+      "same_action": true,
+      "scores": {
+        "other": -205,
+        "parent": -139,
+        "repair": 208,
+        "reply": -203
+      },
+      "setup": "d8c7"
+    },
+    "ordinary/35/3/14": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "f3e4",
+      "setup": "f2f3"
+    },
+    "ordinary/35/4/43": {
+      "actual": 2,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d6g6",
+      "same_action": true,
+      "scores": {
+        "other": -158,
+        "parent": -16,
+        "repair": 124,
+        "reply": -296
+      },
+      "setup": "c6e5"
+    },
+    "ordinary/35/5/19": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "a7a6",
+      "setup": "f6e8"
+    },
+    "ordinary/35/7/12": {
+      "actual": 1,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "g1f3",
+      "setup": "d4e5"
+    },
+    "ordinary/35/8/30": {
+      "actual": 4,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 2,
+      "reply": "f3d4",
+      "same_action": true,
+      "scores": {
+        "other": -342,
+        "parent": -148,
+        "repair": 338,
+        "reply": -343
+      },
+      "setup": "h2f3"
+    },
+    "ordinary/35/9/73": {
+      "actual": 4,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e6d7",
+      "setup": "f6e6"
+    },
+    "ordinary/36/1/18": {
+      "actual": 1,
+      "alternative": 7,
+      "punishment": 1,
+      "reply": "a2a3",
+      "setup": "d1c3"
+    },
+    "ordinary/36/10/9": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "f8e7",
+      "setup": "g8f6"
+    },
+    "ordinary/36/11/11": {
+      "actual": 12,
+      "alternative": 4,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "e4g5",
+      "same_action": true,
+      "scores": {
+        "other": -14,
+        "parent": -17,
+        "repair": 10,
+        "reply": 388
+      },
+      "setup": "f6e4"
+    },
+    "ordinary/36/5/22": {
+      "actual": 4,
+      "alternative": 11,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "g5e7",
+      "same_action": true,
+      "scores": {
+        "other": 129,
+        "parent": 142,
+        "repair": -122,
+        "reply": 161
+      },
+      "setup": "c1g5"
+    },
+    "ordinary/37/0/9": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d7d5",
+      "same_action": true,
+      "scores": {
+        "other": -72,
+        "parent": 12,
+        "repair": 74,
+        "reply": 11
+      },
+      "setup": "g8f6"
+    },
+    "ordinary/37/10/18": {
+      "actual": 4,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e5f6",
+      "same_action": true,
+      "scores": {
+        "other": 114,
+        "parent": 160,
+        "repair": -108,
+        "reply": 339
+      },
+      "setup": "g6f7"
+    },
+    "ordinary/37/4/22": {
+      "actual": 10,
+      "alternative": 6,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e4d6",
+      "same_action": true,
+      "scores": {
+        "other": -143,
+        "parent": -99,
+        "repair": 119,
+        "reply": -291
+      },
+      "setup": "f1e1"
+    },
+    "ordinary/37/5/19": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c4d3",
+      "setup": "b5c4"
+    },
+    "ordinary/37/6/12": {
+      "actual": 1,
+      "alternative": 8,
+      "punishment": 1,
+      "reply": "b1c3",
+      "setup": "e1g1"
+    },
+    "ordinary/37/9/26": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e5h5",
+      "setup": "e6e5"
+    },
+    "ordinary/38/0/16": {
+      "actual": 9,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h2h3",
+      "same_action": true,
+      "scores": {
+        "other": 0,
+        "parent": 23,
+        "repair": 13,
+        "reply": -16
+      },
+      "setup": "f1e1"
+    },
+    "ordinary/38/11/33": {
+      "actual": 6,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d5e3",
+      "same_action": true,
+      "scores": {
+        "other": -67,
+        "parent": -69,
+        "repair": 73,
+        "reply": 282
+      },
+      "setup": "f6d5"
+    },
+    "ordinary/38/2/48": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "b6c8",
+      "setup": "d7b6"
+    },
+    "ordinary/38/3/29": {
+      "actual": 6,
+      "alternative": 4,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h6f5",
+      "same_action": true,
+      "scores": {
+        "other": -378,
+        "parent": -225,
+        "repair": 359,
+        "reply": -321
+      },
+      "setup": "g8h6"
+    },
+    "ordinary/38/4/27": {
+      "actual": 1,
+      "alternative": 6,
+      "punishment": 1,
+      "reply": "f5d4",
+      "setup": "e7f5"
+    },
+    "ordinary/38/6/15": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "g8f6",
+      "setup": "g4h5"
+    },
+    "ordinary/38/7/12": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 2,
+      "reply": "f1g2",
+      "setup": "g1f3"
+    },
+    "ordinary/38/8/26": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c3e4",
+      "setup": "b1c3"
+    },
+    "ordinary/39/0/33": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "f6d5",
+      "setup": "h5g6"
+    },
+    "ordinary/39/1/38": {
+      "actual": 10,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "d4f3",
+      "same_action": true,
+      "scores": {
+        "other": -372,
+        "parent": -398,
+        "repair": 359,
+        "reply": -348
+      },
+      "setup": "h1d1"
+    },
+    "ordinary/39/10/36": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f1d1",
+      "setup": "d1d6"
+    },
+    "ordinary/39/11/42": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c5e7",
+      "setup": "a3c5"
+    },
+    "ordinary/39/2/21": {
+      "actual": 5,
+      "alternative": 8,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f6g4",
+      "same_action": true,
+      "scores": {
+        "other": -171,
+        "parent": -142,
+        "repair": 162,
+        "reply": -206
+      },
+      "setup": "g8f6"
+    },
+    "ordinary/39/3/10": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "g1f3",
+      "setup": "c2c3"
+    },
+    "ordinary/39/4/21": {
+      "actual": 6,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c4f1",
+      "setup": "e6c4"
+    },
+    "ordinary/39/5/21": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f7f6",
+      "setup": "e7e6"
+    },
+    "ordinary/39/6/30": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "f3g4",
+      "setup": "b3c5"
+    },
+    "ordinary/39/7/59": {
+      "actual": 5,
+      "alternative": 4,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h6g5",
+      "same_action": true,
+      "scores": {
+        "other": -5,
+        "parent": 18,
+        "repair": 39,
+        "reply": -26
+      },
+      "setup": "f8g8"
+    },
+    "ordinary/39/8/11": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f8e7",
+      "setup": "c8d7"
+    },
+    "ordinary/39/9/22": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f1e1",
+      "setup": "e1g1"
+    },
+    "ordinary/40/1/40": {
+      "actual": 4,
+      "alternative": 3,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "g3e4",
+      "same_action": false,
+      "scores": {
+        "other": 112,
+        "parent": 82,
+        "repair": -105,
+        "reply": 995
+      },
+      "setup": "e4g3"
+    },
+    "ordinary/40/7/25": {
+      "actual": 2,
+      "alternative": 5,
+      "punishment": 1,
+      "reply": "d4b3",
+      "setup": "d5c5"
+    },
+    "ordinary/41/0/22": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d3c2",
+      "setup": "e3d3"
+    },
+    "ordinary/41/1/11": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e7e6",
+      "same_action": true,
+      "scores": {
+        "other": 8,
+        "parent": 0,
+        "repair": -8,
+        "reply": 18
+      },
+      "setup": "c8g4"
+    },
+    "ordinary/41/3/30": {
+      "actual": 5,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e1e3",
+      "same_action": true,
+      "scores": {
+        "other": -427,
+        "parent": -428,
+        "repair": 456,
+        "reply": -417
+      },
+      "setup": "f1e1"
+    },
+    "ordinary/41/4/10": {
+      "actual": 20,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "b5d7",
+      "same_action": true,
+      "scores": {
+        "other": 110,
+        "parent": 115,
+        "repair": -104,
+        "reply": 466
+      },
+      "setup": "c1h6"
+    },
+    "ordinary/41/5/14": {
+      "actual": 2,
+      "alternative": 10,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "d3e4",
+      "same_action": true,
+      "scores": {
+        "other": 28,
+        "parent": 26,
+        "repair": -20,
+        "reply": 488
+      },
+      "setup": "f1d3"
+    },
+    "ordinary/41/7/10": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "f3e5",
+      "same_action": true,
+      "scores": {
+        "other": 124,
+        "parent": 125,
+        "repair": -115,
+        "reply": 747
+      },
+      "setup": "g1f3"
+    },
+    "ordinary/41/8/19": {
+      "actual": 3,
+      "alternative": 18,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "g8h6",
+      "same_action": true,
+      "scores": {
+        "other": -492,
+        "parent": -418,
+        "repair": 490,
+        "reply": -532
+      },
+      "setup": "b4c3"
+    },
+    "ordinary/42/11/29": {
+      "actual": 18,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h3d7",
+      "same_action": true,
+      "scores": {
+        "other": -127,
+        "parent": 81,
+        "repair": 127,
+        "reply": 407
+      },
+      "setup": "c8h3"
+    },
+    "ordinary/42/3/30": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e4d5",
+      "setup": "e1g1"
+    },
+    "ordinary/42/5/20": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "b4c5",
+      "same_action": true,
+      "scores": {
+        "other": 27,
+        "parent": 40,
+        "repair": -26,
+        "reply": 407
+      },
+      "setup": "b2b4"
+    },
+    "ordinary/42/7/13": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "a7a6",
+      "setup": "b4c6"
+    },
+    "ordinary/42/8/46": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "c2c3",
+      "setup": "a1e1"
+    },
+    "ordinary/42/9/9": {
+      "actual": 7,
+      "alternative": 9,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e8g8",
+      "same_action": true,
+      "scores": {
+        "other": -31,
+        "parent": -20,
+        "repair": 39,
+        "reply": -59
+      },
+      "setup": "f8e7"
+    },
+    "ordinary/43/0/56": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "f4f5",
+      "setup": "a1f1"
+    },
+    "ordinary/43/1/43": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f6e5",
+      "setup": "f7f6"
+    },
+    "ordinary/43/10/39": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f8h6",
+      "same_action": true,
+      "scores": {
+        "other": -255,
+        "parent": -204,
+        "repair": 234,
+        "reply": -222
+      },
+      "setup": "h6f5"
+    },
+    "ordinary/43/2/22": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "a4d4",
+      "setup": "d1a4"
+    },
+    "ordinary/43/4/27": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "d4e2",
+      "setup": "c6d4"
+    },
+    "ordinary/43/5/14": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "f3g4",
+      "setup": "f2f3"
+    },
+    "ordinary/43/7/53": {
+      "actual": 7,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c7h2",
+      "same_action": true,
+      "scores": {
+        "other": -109,
+        "parent": 7,
+        "repair": 118,
+        "reply": 56
+      },
+      "setup": "d8c7"
+    },
+    "ordinary/43/8/38": {
+      "actual": 4,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "g4h5",
+      "setup": "g2g4"
+    },
+    "ordinary/43/9/10": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "e2e3",
+      "setup": "a2a4"
+    },
+    "ordinary/44/10/16": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d5c6",
+      "setup": "e4d5"
+    },
+    "ordinary/44/11/13": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "f7e5",
+      "setup": "d7f6"
+    },
+    "ordinary/44/9/86": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "b3c2",
+      "setup": "d1b3"
+    },
+    "ordinary/45/1/27": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e6e5",
+      "same_action": true,
+      "scores": {
+        "other": 107,
+        "parent": 111,
+        "repair": -94,
+        "reply": 113
+      },
+      "setup": "e8g8"
+    },
+    "ordinary/45/10/25": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "g8h8",
+      "setup": "d8e7"
+    },
+    "ordinary/45/11/14": {
+      "actual": 1,
+      "alternative": 10,
+      "punishment": 1,
+      "reply": "c1d2",
+      "setup": "g1f3"
+    },
+    "ordinary/45/3/50": {
+      "actual": 2,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "e1e3",
+      "setup": "a1e1"
+    },
+    "ordinary/45/6/39": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f8d7",
+      "setup": "f6e4"
+    },
+    "ordinary/45/8/13": {
+      "actual": 3,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "e8g8",
+      "same_action": true,
+      "scores": {
+        "other": 137,
+        "parent": 203,
+        "repair": -120,
+        "reply": 26
+      },
+      "setup": "c6d5"
+    },
+    "ordinary/45/9/52": {
+      "actual": 5,
+      "alternative": 2,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f3g4",
+      "same_action": true,
+      "scores": {
+        "other": 6,
+        "parent": 13,
+        "repair": -15,
+        "reply": 99
+      },
+      "setup": "e2f3"
+    },
+    "ordinary/46/11/26": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "f3e5",
+      "setup": "e1g1"
+    },
+    "ordinary/46/2/35": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "d5c6",
+      "setup": "c7c5"
+    },
+    "ordinary/46/3/40": {
+      "actual": 2,
+      "alternative": 8,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f4f5",
+      "same_action": true,
+      "scores": {
+        "other": 86,
+        "parent": 103,
+        "repair": -61,
+        "reply": -247
+      },
+      "setup": "g2g4"
+    },
+    "ordinary/46/4/9": {
+      "actual": 1,
+      "alternative": 10,
+      "punishment": 1,
+      "reply": "b4c5",
+      "setup": "c5b4"
+    },
+    "ordinary/46/5/20": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "b1d2",
+      "setup": "e1g1"
+    },
+    "ordinary/46/6/23": {
+      "actual": 12,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "d4e2",
+      "setup": "c6d4"
+    },
+    "ordinary/46/7/18": {
+      "actual": 4,
+      "alternative": 5,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "h5e2",
+      "same_action": true,
+      "scores": {
+        "other": -94,
+        "parent": -55,
+        "repair": 90,
+        "reply": 367
+      },
+      "setup": "e2h5"
+    },
+    "ordinary/46/8/15": {
+      "actual": 3,
+      "alternative": 2,
+      "immediate": true,
+      "punishment": 1,
+      "reply": "b5c4",
+      "same_action": true,
+      "scores": {
+        "other": -5,
+        "parent": 11,
+        "repair": 17,
+        "reply": 428
+      },
+      "setup": "b7b5"
+    },
+    "ordinary/47/0/91": {
+      "actual": 1,
+      "alternative": 3,
+      "punishment": 1,
+      "reply": "c1c2",
+      "setup": "c8c7"
+    },
+    "ordinary/47/10/11": {
+      "actual": 2,
+      "alternative": 7,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "c6b4",
+      "same_action": true,
+      "scores": {
+        "other": 16,
+        "parent": 86,
+        "repair": -12,
+        "reply": 21
+      },
+      "setup": "c8f5"
+    },
+    "ordinary/47/11/14": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "g1f3",
+      "setup": "c4b3"
+    },
+    "ordinary/47/2/15": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "f8e7",
+      "setup": "g8f6"
+    },
+    "ordinary/47/3/58": {
+      "actual": 2,
+      "alternative": 3,
+      "immediate": false,
+      "punishment": 1,
+      "reply": "f3d1",
+      "same_action": true,
+      "scores": {
+        "other": 38,
+        "parent": 72,
+        "repair": -20,
+        "reply": -5
+      },
+      "setup": "g1f2"
+    },
+    "ordinary/47/4/15": {
+      "actual": 1,
+      "alternative": 4,
+      "punishment": 1,
+      "reply": "d4c3",
+      "setup": "c5d4"
+    },
+    "ordinary/47/5/24": {
+      "actual": 5,
+      "alternative": 1,
+      "punishment": 1,
+      "reply": "c7a8",
+      "setup": "b5c7"
+    },
+    "ordinary/47/6/45": {
+      "actual": 1,
+      "alternative": 2,
+      "punishment": 1,
+      "reply": "f5d4",
+      "setup": "f8d8"
+    },
+    "ordinary/47/9/17": {
+      "actual": 1,
+      "alternative": 8,
+      "punishment": 1,
+      "reply": "c6b4",
+      "setup": "e7e6"
+    }
+  },
+  "rejected": [
+    {
+      "cases": 7,
+      "reasons": [
+        "alternative unconvincing"
+      ]
+    },
+    {
+      "cases": 1,
+      "reasons": [
+        "alternative unconvincing",
+        "repair unclear"
+      ]
+    },
+    {
+      "cases": 5,
+      "reasons": [
+        "different reply"
+      ]
+    },
+    {
+      "cases": 2,
+      "reasons": [
+        "good board poor"
+      ]
+    },
+    {
+      "cases": 3,
+      "reasons": [
+        "good move inferior"
+      ]
+    },
+    {
+      "cases": 1,
+      "reasons": [
+        "good move inferior",
+        "alternative unconvincing"
+      ]
+    }
+  ]
+}

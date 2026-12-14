@@ -1,0 +1,214 @@
+{
+  "coverage": {
+    "visits": 78110,
+    "other_route": 6603,
+    "available": 2987,
+    "usable": 2727,
+    "near_unavailable_here": 176,
+    "exact_unavailable_there": 84
+  },
+  "all": {
+    "usable": {
+      "n": 2727,
+      "white_accounts": 1279,
+      "board_hits": 1578,
+      "start_hits": 1032,
+      "same_answer": 961,
+      "neither": 822,
+      "difference": {
+        "estimate": 0.2002200220022002,
+        "ci95": [
+          0.1725915596991423,
+          0.22784848430525811
+        ]
+      },
+      "equal_white": 0.21253803532927848
+    },
+    "conflicting": {
+      "n": 1766,
+      "white_accounts": 971,
+      "board_hits": 873,
+      "start_hits": 327,
+      "same_answer": 0,
+      "neither": 566,
+      "difference": {
+        "estimate": 0.3091732729331823,
+        "ci95": [
+          0.2684552023886252,
+          0.3498913434777394
+        ]
+      },
+      "equal_white": 0.3143511026106289
+    }
+  },
+  "changed_white": {
+    "usable": {
+      "n": 763,
+      "white_accounts": 430,
+      "board_hits": 378,
+      "start_hits": 242,
+      "same_answer": 226,
+      "neither": 284,
+      "difference": {
+        "estimate": 0.1782437745740498,
+        "ci95": [
+          0.13085111564400015,
+          0.22563643350409945
+        ]
+      },
+      "equal_white": 0.17790991308433166
+    },
+    "conflicting": {
+      "n": 537,
+      "white_accounts": 329,
+      "board_hits": 237,
+      "start_hits": 101,
+      "same_answer": 0,
+      "neither": 199,
+      "difference": {
+        "estimate": 0.2532588454376164,
+        "ci95": [
+          0.18761044740288202,
+          0.3189072434723508
+        ]
+      },
+      "equal_white": 0.23884787957736286
+    }
+  },
+  "unchanged_white": {
+    "usable": {
+      "n": 1964,
+      "white_accounts": 1028,
+      "board_hits": 1200,
+      "start_hits": 790,
+      "same_answer": 735,
+      "neither": 538,
+      "difference": {
+        "estimate": 0.20875763747454176,
+        "ci95": [
+          0.17651709126866297,
+          0.24099818368042056
+        ]
+      },
+      "equal_white": 0.20859157865480824
+    },
+    "conflicting": {
+      "n": 1229,
+      "white_accounts": 757,
+      "board_hits": 636,
+      "start_hits": 226,
+      "same_answer": 0,
+      "neither": 367,
+      "difference": {
+        "estimate": 0.3336045565500407,
+        "ci95": [
+          0.2853356507655871,
+          0.38187346233449426
+        ]
+      },
+      "equal_white": 0.3162672202302321
+    }
+  },
+  "same_san": {
+    "usable": {
+      "n": 2640,
+      "white_accounts": 1248,
+      "board_hits": 1520,
+      "start_hits": 1016,
+      "same_answer": 953,
+      "neither": 802,
+      "difference": {
+        "estimate": 0.19090909090909092,
+        "ci95": [
+          0.16298327664503798,
+          0.21883490517314386
+        ]
+      },
+      "equal_white": 0.1993160196285196
+    },
+    "conflicting": {
+      "n": 1687,
+      "white_accounts": 938,
+      "board_hits": 822,
+      "start_hits": 318,
+      "same_answer": 0,
+      "neither": 547,
+      "difference": {
+        "estimate": 0.2987551867219917,
+        "ci95": [
+          0.25708210728701575,
+          0.34042826615696764
+        ]
+      },
+      "equal_white": 0.29792280096118046
+    }
+  },
+  "board_newer": {
+    "usable": {
+      "n": 933,
+      "white_accounts": 678,
+      "board_hits": 556,
+      "start_hits": 339,
+      "same_answer": 342,
+      "neither": 288,
+      "difference": {
+        "estimate": 0.23258306538049303,
+        "ci95": [
+          0.19054814204448034,
+          0.2746179887165057
+        ]
+      },
+      "equal_white": 0.23782483494872877
+    },
+    "conflicting": {
+      "n": 591,
+      "white_accounts": 466,
+      "board_hits": 306,
+      "start_hits": 89,
+      "same_answer": 0,
+      "neither": 196,
+      "difference": {
+        "estimate": 0.36717428087986465,
+        "ci95": [
+          0.30455924918314836,
+          0.42978931257658093
+        ]
+      },
+      "equal_white": 0.3644849785407725
+    }
+  },
+  "start_newer": {
+    "usable": {
+      "n": 1794,
+      "white_accounts": 994,
+      "board_hits": 1022,
+      "start_hits": 693,
+      "same_answer": 619,
+      "neither": 534,
+      "difference": {
+        "estimate": 0.18338907469342253,
+        "ci95": [
+          0.14915874838050217,
+          0.2176194010063429
+        ]
+      },
+      "equal_white": 0.19521294433266265
+    },
+    "conflicting": {
+      "n": 1175,
+      "white_accounts": 738,
+      "board_hits": 567,
+      "start_hits": 238,
+      "same_answer": 0,
+      "neither": 370,
+      "difference": {
+        "estimate": 0.28,
+        "ci95": [
+          0.2295012278577596,
+          0.3304987721422405
+        ]
+      },
+      "equal_white": 0.2880532971996386
+    }
+  }
+}

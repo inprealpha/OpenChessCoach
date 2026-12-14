@@ -1,0 +1,53 @@
+id,route,operation,argument,scope
+R1-01,branch,,,Compare two blocks against the same queen capture
+R1-02,history,,,Replay a proposed recapture before and after a check
+R1-03,history,,,Verify every defense now and identify the preceding alternative
+R1-04,forcing,checking_mate,Nf2+,Find another checking sequence with forced replies
+R1-05,branch,,,Compare two rook captures with the recapture on a different square
+R1-06,branch,,,Find the intervening check and recover the queen
+R1-07,branch,,,Check a remembered trap against a different pawn placement
+R1-08,hint,,,Preserve the solution while directing attention to a lost duty
+R2-01,plan,,,Balance prevention against development
+R2-02,branch,,,Find a queen capture that answers the knight attack with check
+R2-03,branch,,,Disambiguate the two captures and compare exposure
+R2-04,endgame,,,Test opposition against a pawn advance
+R2-05,branch,,,Look for a defensive capture before the assumed king retreat
+R2-06,plan,,,Compare retreat squares and their duties
+R2-07,plan,,,Find a target after possible pawn exchanges
+R2-08,local,king,g6,Explain a king move rejected because of a pinned attacker
+R2-09,branch,,,Continue through the forced block and count the exchanges
+R2-10,endgame,,,Resolve the waiting move and the drawing method after stalemate is avoided
+R2-11,endgame,,,Determine when to switch to rear checks
+R2-12,forcing,repetition,,Find a repeatable checking sequence with only one legal defense each time
+R3-01,plan,,,Connect control of a square to preparation of a pawn push
+R3-02,forcing,flight,g,Test a mate threat against a specified alternative pawn move
+R3-03,endgame,,,Compare two rook checks and explain the defensive rank
+R3-04,branch,,,Test both captures and the material balance
+R3-05,local,castle,b8,Identify castling rights and king transit squares
+R3-06,plan,,,Explain a delayed target and rook placement
+R3-07,local,en_passant,e5,Try the capture and identify the exposed attack
+R3-08,forcing,stalemate,,Prove the draw and find mate in one instead
+R3-09,branch,,,Recover a piece and tally the whole exchange
+R3-10,endgame,,,Find a drawing defense and an earlier winning alternative
+R3-11,branch,,,Check recapture legality and find compensation after a pawn loss
+R3-12,local,checkmate,e2,Test the proposed bishop capture and prove mate
+R3-13,local,en_passant,e,Explain a legal response to check by the named pawn
+R3-14,plan,,,Explain the attack on the pawn chain and how to reinforce it
+R3-15,branch,,,Check a queen sacrifice and the unplayed defensive alternative
+R3-16,plan,,,Identify the target that survives a piece trade
+R4-01,plan,,,Compare prophylaxis with immediate development
+R4-02,branch,,,Compare blocks and the structural consequences of a recapture
+R4-03,hint,,,Give a single question without move names or squares
+R4-04,plan,,,Explain a minor piece imbalance before and after a rook trade
+R4-05,branch,,,Test the mating trap against a different capture
+R4-06,branch,,,Compare replies to an early queen move before and after development
+R4-07,local,en_passant,g5,Explain a rejected capture and its timing
+R4-08,hint,,,Preserve a hidden follow-up while pointing toward its prerequisite
+R4-09,branch,,,Find the counterplay after a sequence of captures
+R4-10,endgame,,,Compare tempi and show a drawing route
+R4-11,branch,,,Compare a king move with a block and its disputed recapture
+R4-12,plan,,,Compare files and king cover after two recaptures
+R4-13,branch,,,Find a check on a proposed branch and identify the remaining piece
+R4-14,forcing,stalemate,,Prove stalemate and look for a forced mate after another promotion
+R4-15,branch,,,Test an intervening capture and the resulting fork
+R4-16,endgame,,,Give a drawing method after the rook exchange

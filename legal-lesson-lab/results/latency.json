@@ -1,0 +1,30 @@
+{
+  "engine": "Stockfish 17.1",
+  "automatic_no_engine": {
+    "n": 55,
+    "median_ms": 4.415,
+    "p95_ms": 9.488,
+    "range_ms": [
+      3.871,
+      22.3
+    ]
+  },
+  "cold_engine": {
+    "n": 11,
+    "median_ms": 531.339,
+    "p95_ms": 561.405,
+    "range_ms": [
+      489.505,
+      565.323
+    ]
+  },
+  "warm_engine": {
+    "n": 11,
+    "median_ms": 367.306,
+    "p95_ms": 443.018,
+    "range_ms": [
+      296.977,
+      470.752
+    ]
+  }
+}

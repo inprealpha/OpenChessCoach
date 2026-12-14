@@ -1,0 +1,67 @@
+[Event "Return Match 1 - The tempting trade"]
+[Site "Local simulation"]
+[Date "????.??.??"]
+[Round "1"]
+[White "Practice player"]
+[Black "Return Match"]
+[Result "1/2-1/2"]
+[SetUp "1"]
+[FEN "4k3/3r4/3P4/3K4/8/8/8/1R6 w - - 0 1"]
+
+1. Rb8+ {A free choice. Kc6 also wins and avoids the planned offer.} (1. Kc6 {No trade decision. Do not count a miss.}) 1... Rd8 {Black can interpose or move the king. Both are losing against perfect play.} (1... Kf7 {The comparison never comes up here.}) 2. Rxd8+ {The trade gives up the win.} (2. Rb7 Kf8 3. Kc6 {Still winning. Every retreat from b7 to b1 on White's second turn preserved the win.}) 2... Kxd8 3. Kc6 Kc8 4. d7+ {The short match ends here when it starts after 1...Rd8. This longer line shows one reason the ending is drawn.} 4... Kd8 5. Kd6 {Stalemate.} 1/2-1/2
+
+[Event "Return Match 2 - One king step"]
+[Site "Local simulation"]
+[Date "????.??.??"]
+[Round "2"]
+[White "Practice player"]
+[Black "Return Match"]
+[Result "*"]
+[SetUp "1"]
+[FEN "4k3/3r4/2KP4/8/8/8/8/1R6 w - - 0 1"]
+
+1. Rb8+ Rd8 2. Rxd8+ {Only the capture wins this time.} (2. Rb7 Rc8+ {Draw with best play.}) 2... Kxd8 3. d7 {The king already guards d7. This is the only winning move.} (3. Kb6 Kd7 {A good exchange followed by a separate conversion error.}) 3... Ke7 4. Kc7 {The short match ends with a winning position.} 4... Ke6 5. d8=Q {Illustrative continuation.} *
+
+[Event "Return Match 3 - A different route"]
+[Site "Local simulation"]
+[Date "????.??.??"]
+[Round "3"]
+[White "Practice player"]
+[Black "Return Match"]
+[Result "*"]
+[SetUp "1"]
+[FEN "8/6k1/3r4/4P1R1/5K2/8/8/8 b - - 0 1"]
+
+1... Rg6 2. e6 {White's king on f4 defends the rook on g5. The pawn push is the only win.} (2. Rxg6+ Kxg6 {White cannot reach d5 immediately and the pawn ending is drawn.}) 2... Rxg5 3. Kxg5 {A different exchange with a winning pawn ending.} *
+
+[Event "Return Match 4 - The other side of the pawn"]
+[Site "Local simulation"]
+[Date "????.??.??"]
+[Round "4"]
+[White "Practice player"]
+[Black "Return Match"]
+[Result "*"]
+[SetUp "1"]
+[FEN "8/6k1/3r4/4P1R1/4K3/8/8/8 b - - 0 1"]
+
+1... Rg6 2. Rxg6+ {Only the trade wins. The king on e4 cannot recapture on g5 after 2.e6.} (2. e6 Rxg5 {Now Black wins.}) 2... Kxg6 3. Kd5 {Only Kd5 wins the pawn ending. Pushing e6 now draws.} *
+
+[Event "Return Match 5 - What did the recapture open?"]
+[Site "Constructed Sicilian Dragon example"]
+[Date "????.??.??"]
+[Round "5"]
+[White "Practice player"]
+[Black "Return Match"]
+[Result "*"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 {A common-looking development. This is one possible teaching opportunity.} 9. Nxc6 (9. g4 Be6 {An alternative from a limited engine search.}) 9... bxc6 {The b-pawn has left the b-file. Black also gains a pawn on c6 that supports a potential d5 break.} 10. O-O-O Rb8 {The rook now attacks b2 in front of the white king. This illustrates the consequence of the recapture. It does not claim these last moves are forced or that this alone determines the evaluation.} *
+
+[Event "Return Match 6 - A quiet decline"]
+[Site "Constructed Queen's Gambit Declined example"]
+[Date "????.??.??"]
+[Round "6"]
+[White "Practice player"]
+[Black "Return Match"]
+[Result "*"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Ne4 7. Nxe4 (7. Bxe7 Qxe7 8. Rc1 {One possible continuation with the c3-knight still on the board.}) 7... dxe4 {A pawn has arrived on e4 and attacks the remaining knight on f3. What did the recapture buy Black?} *

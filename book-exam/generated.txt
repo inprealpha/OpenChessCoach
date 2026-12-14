@@ -1,0 +1,10 @@
+goal Qc6 Qf1 found Qf1 accepted [ 'rejected', 'accepted', 'accepted' ] calls 8 8
+no card Bg5 h6
+goal dxe4 g4 found h3 accepted [ 'rejected', 'accepted', 'accepted' ] calls 10 10
+no card Be7 Nh4
+goal Bd6 O-O found O-O accepted [ 'rejected', 'accepted', 'accepted' ] calls 8 8
+no card Re7 Rxd4
+goal Re7 Bf4 found Bf4 accepted [ 'rejected', 'accepted', 'accepted' ] calls 10 10
+goal Ka4 Re4 found Bxc4 accepted [ 'rejected', 'accepted', 'accepted' ] calls 10 10
+goal Nb6 Rb5 found Rb5 accepted [ 'rejected', 'accepted', 'accepted' ] calls 10 10
+goal Nxc3 Bd2 found Bc4 accepted [ 'rejected', 'accepted', 'accepted' ] calls 10 10

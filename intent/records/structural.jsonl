@@ -1,0 +1,379 @@
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1a2 f7f6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[47,43,47],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a1a2 h5f3 g2f3","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":[28,28,28],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[31,24,31],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[30,22,30],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[41,35,41],"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[32,30,32],"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[26,22,26],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[31,23,31],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[36,5,36],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[34,30,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[31,4,31],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[44,38,44],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[47,41,47],"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":[26,26,26],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":[27,27,27],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6e4 a1b1 f7f6","guards":[40,7,40],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a6a5 f2f3","guards":[36,4,36],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[31,24,31],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a1b1 g4f3 g2f3","guards":[41,41,41],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[29,26,29],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[30,4,30],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[41,10,41],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[37,32,37],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[37,32,37],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[43,42,43],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[44,11,43],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a6a3 b2b3 a7a6","guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6e7 a1a2 f7f6","guards":[26,4,26],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6e7 a1a2 f7f6","guards":[24,4,24],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a2a3 d8d3 c2d3","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":[33,33,33],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[34,28,34],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[35,30,35],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[33,28,33],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[34,4,34],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[33,24,33],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[32,7,32],"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[35,32,35],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[35,6,35],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[44,2,44],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[42,34,42],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[37,30,37],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[36,0,36],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c3a2 a7a5 c2c3","guards":[45,7,44],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[32,6,32],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[35,4,35],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[40,36,40],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[36,32,36],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[37,33,37],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[37,37,37],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[38,38,38],"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":"b6a8 a6f6 e7f6","guards":[29,28,29],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[40,7,40],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[37,37,37],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[41,39,41],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[41,39,41],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[39,39,39],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[36,35,36],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3b1 a8a5 c2c3","guards":[36,12,36],"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":[38,29,38],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[35,4,35],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[38,4,38],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[29,25,29],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6e4 a1b1 f7f6","guards":[35,7,35],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[43,10,43],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":"a7a5 g6f5 g7h6","guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":"a7a5 g6f5 g7h6","guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":"a7a5 g6f6 g7f6","guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[26,26,26],"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[25,24,25],"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[27,26,27],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[32,5,32],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"d8d6 c5d6 c7d6","guards":[33,33,33],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a7a5 g5f6 g7f6","guards":[31,31,31],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[37,31,37],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[39,37,39],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[31,27,31],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[33,4,33],"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[34,32,34],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[27,24,27],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6e4 a1b1 f7f6","guards":[32,9,32],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6e4 a1b1 f7f6","guards":[35,9,35],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[40,27,40],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[25,5,25],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[32,32,32],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,34,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,5,34],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[21,17,21],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[31,31,31],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[38,38,38],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":[37,31,37],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a6a5 g5f6 g7f6","guards":[34,34,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[39,3,39],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[39,11,39],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[40,38,40],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[35,8,35],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[29,29,29],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":[30,30,30],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[53,1,53],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[37,12,37],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a6a5 c2c3","guards":[29,5,29],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a6a5 c2c3","guards":[28,26,28],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[37,31,37],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[32,4,32],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[22,20,22],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[27,25,27],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[42,5,42],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[31,8,31],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[34,6,34],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,28,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[43,40,43],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[41,0,41],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[33,32,33],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a6a5 c2c3","guards":[34,5,34],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[25,25,25],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"d2d3 c4d3 c2d3","guards":[35,34,35],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a6a5 f2f3","guards":[38,36,38],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1a2 f7f6","guards":[29,21,29],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3e1 a6a5 f2f3","guards":[37,31,37],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a1a2 g4f3 g2f3","guards":[42,5,42],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1a2 f7f6","guards":[40,7,40],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[50,5,50],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,31,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,31,34],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a7a5 b3a3 f7f6","guards":[28,27,28],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[28,28,28],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,2,34],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[27,23,27],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[31,27,31],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[37,32,37],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[26,26,26],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[29,28,29],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[38,30,38],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[42,33,42],"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[23,22,23],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a7a5 f4d6 e7d6","guards":[27,23,27],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a7a5 f4d6 e7d6","guards":[34,30,34],"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[28,27,28],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a7 a1a2 c7c6","guards":[39,38,39],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a7 a3a4 c7c6","guards":[40,39,40],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a7 a3a4 c7c6","guards":[42,42,42],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6c3 b2b3 f7f6","guards":null,"now_capture":true}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[36,7,36],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[31,7,31],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":null,"guards":[31,4,31],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[39,30,39],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":[40,0,40],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[41,36,41],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[46,9,46],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[40,6,40],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a1b1 g4f3 g2f3","guards":[39,8,39],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a1b1 g4f3 g2f3","guards":[38,2,38],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[42,2,40],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[42,0,42],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[35,3,35],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[21,3,21],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[21,18,21],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c3a2 a7a5 c2c3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[34,28,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[38,32,38],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":1,"immediate":false,"witness":"a2a1 b5b6 a7b6","guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a5a3 f2f3","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d5 a1b1 f7f6","guards":[41,40,41],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d5 a1b1 f7f6","guards":[34,33,34],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d5 a1b1 f7f6","guards":[34,29,34],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f6d5 a1b1 f7f6","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[38,38,38],"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[35,31,35],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[35,6,34],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d5 a1b1 f7f6","guards":[31,26,31],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d5 a1a2 f7f6","guards":[37,32,37],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"d1d3 c4d3 e2d3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3d2 a7a5 f2f3","guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"a7a5 g5f6 g7f6","guards":[34,29,34],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a2a3 f7f6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1b1 f7f6","guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[35,33,35],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[27,6,27],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":[28,5,28],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a7a5 f2f3","guards":[35,33,35],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a7a5 f2f3","guards":[37,34,37],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a7a5 f2f3","guards":[35,32,35],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"a7a5 f4d6 c7d6","guards":[26,1,26],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a7a5 f2f3","guards":[34,31,34],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a7a5 f2f3","guards":[30,28,30],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a6a5 f2f3","guards":[31,29,31],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a6a5 f2f3","guards":[32,30,32],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3e5 a6a5 f2f3","guards":[39,37,39],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 a1a2 f7f6","guards":[22,18,22],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f3d2 b7b6 f2f3","guards":[33,31,33],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"f6d7 c2c3 f7f6","guards":[26,24,26],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[31,27,31],"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[36,0,36],"now_capture":true}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[36,10,36],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[34,5,34],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c3a4 a7a5 c2c3","guards":[30,11,30],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[43,35,43],"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[33,28,32],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":null,"immediate":false,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[29,4,29],"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[35,5,35],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[39,35,39],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[38,34,38],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":null,"now_capture":true}
+{"min_takes":0,"immediate":false,"witness":"c6a5 a1b1 c7c6","guards":[28,4,28],"now_capture":true}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[26,26,26],"now_capture":false}
+{"min_takes":0,"immediate":true,"witness":null,"guards":[44,38,44],"now_capture":true}

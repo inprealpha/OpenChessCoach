@@ -1,0 +1,193 @@
+{
+  "first_four": {
+    "tied": 6,
+    "gap_50_points": 8,
+    "gap_100_points": 2,
+    "signals": 10,
+    "histories": 16,
+    "winner_observed": 0.8,
+    "loser_observed": 0.2,
+    "true_next_success": 0.5
+  },
+  "twelve_visits": {
+    "1": {
+      "histories": 2048,
+      "at_least_one_signal": 0,
+      "at_least_one_departure": 0
+    },
+    "2": {
+      "histories": 2048,
+      "at_least_one_signal": 1396,
+      "at_least_one_departure": 1152
+    },
+    "3": {
+      "histories": 2048,
+      "at_least_one_signal": 1606,
+      "at_least_one_departure": 1364
+    },
+    "5": {
+      "histories": 2048,
+      "at_least_one_signal": 1876,
+      "at_least_one_departure": 1664
+    },
+    "7": {
+      "histories": 2048,
+      "at_least_one_signal": 2042,
+      "at_least_one_departure": 2012
+    },
+    "8": {
+      "histories": 2048,
+      "at_least_one_signal": 0,
+      "at_least_one_departure": 0
+    }
+  },
+  "traces": {
+    "draft": {
+      "perfect": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+      "one_miss": "DDDDDDDDDDDDDDDDDDDDDDDDD"
+    },
+    "revised": {
+      "perfect": "DLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDLDL",
+      "one_miss": "DDLDLDLDLDLDLDLDLDLDLDLDL"
+    }
+  },
+  "runs_per_scenario": 3000,
+  "simulations": {
+    "three_days": {
+      "shuffle": {
+        "next_same": 4920,
+        "eligible_misses": 9991,
+        "rate": 0.49244,
+        "both_by_three": 2310,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 7255
+      },
+      "fixed_pairs": {
+        "next_same": 5489,
+        "eligible_misses": 9991,
+        "rate": 0.54939,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      },
+      "draft": {
+        "next_same": 9991,
+        "eligible_misses": 9991,
+        "rate": 1.0,
+        "both_by_three": 0,
+        "one_topic_all_twelve": 3000,
+        "same_topic_triples": 30000
+      },
+      "revised": {
+        "next_same": 7784,
+        "eligible_misses": 9991,
+        "rate": 0.7791,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      }
+    },
+    "three_days_line_harder": {
+      "shuffle": {
+        "next_same": 5503,
+        "eligible_misses": 11048,
+        "rate": 0.4981,
+        "both_by_three": 2310,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 7255
+      },
+      "fixed_pairs": {
+        "next_same": 6393,
+        "eligible_misses": 10828,
+        "rate": 0.59041,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      },
+      "draft": {
+        "next_same": 3322,
+        "eligible_misses": 3322,
+        "rate": 1.0,
+        "both_by_three": 0,
+        "one_topic_all_twelve": 3000,
+        "same_topic_triples": 30000
+      },
+      "revised": {
+        "next_same": 8574,
+        "eligible_misses": 12712,
+        "rate": 0.67448,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      }
+    },
+    "daily": {
+      "shuffle": {
+        "next_same": 0,
+        "eligible_misses": 0,
+        "rate": null,
+        "both_by_three": 2310,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 7255
+      },
+      "fixed_pairs": {
+        "next_same": 0,
+        "eligible_misses": 0,
+        "rate": null,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      },
+      "draft": {
+        "next_same": 0,
+        "eligible_misses": 0,
+        "rate": null,
+        "both_by_three": 2078,
+        "one_topic_all_twelve": 667,
+        "same_topic_triples": 21349
+      },
+      "revised": {
+        "next_same": 0,
+        "eligible_misses": 0,
+        "rate": null,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      }
+    },
+    "three_per_week": {
+      "shuffle": {
+        "next_same": 1304,
+        "eligible_misses": 2764,
+        "rate": 0.47178,
+        "both_by_three": 2310,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 7255
+      },
+      "fixed_pairs": {
+        "next_same": 1866,
+        "eligible_misses": 2764,
+        "rate": 0.67511,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      },
+      "draft": {
+        "next_same": 2764,
+        "eligible_misses": 2764,
+        "rate": 1.0,
+        "both_by_three": 2310,
+        "one_topic_all_twelve": 514,
+        "same_topic_triples": 21902
+      },
+      "revised": {
+        "next_same": 2764,
+        "eligible_misses": 2764,
+        "rate": 1.0,
+        "both_by_three": 3000,
+        "one_topic_all_twelve": 0,
+        "same_topic_triples": 0
+      }
+    }
+  }
+}

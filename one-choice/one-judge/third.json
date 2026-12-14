@@ -1,0 +1,836 @@
+{
+  "summary": {
+    "third": {
+      "hard": 0,
+      "personal": 28,
+      "first": 4,
+      "total": 42,
+      "contextual": 42,
+      "changed_order": 0,
+      "mutated": 0,
+      "by_family": {
+        "limits": 5,
+        "scope": 5,
+        "first": 4,
+        "format": 4,
+        "agreement": 5,
+        "exposure": 5,
+        "trajectory": 3,
+        "evidence": 3,
+        "support": 3,
+        "conflict": 5
+      },
+      "rank_key": [
+        0,
+        28,
+        4,
+        42,
+        42
+      ]
+    }
+  },
+  "rows": {
+    "third": [
+      {
+        "tag": "end-now",
+        "family": "limits",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "stop",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "no-time",
+        "family": "limits",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "time",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "turn-short",
+        "family": "limits",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "time",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "line-boundary",
+        "family": "limits",
+        "answer": {
+          "action": "show",
+          "id": "A",
+          "seconds": 14,
+          "reason": "game",
+          "opening": "line"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "unvetted",
+        "family": "limits",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "unavailable",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "nothing",
+        "family": "scope",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "unavailable",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "game-is-not-topic",
+        "family": "scope",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "unavailable",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "topic-opt-in",
+        "family": "scope",
+        "answer": {
+          "action": "try",
+          "id": "C",
+          "seconds": 43,
+          "reason": "request",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "joint-goal",
+        "family": "scope",
+        "answer": {
+          "action": "try",
+          "id": "D",
+          "seconds": 43,
+          "reason": "request",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "incompatible-id",
+        "family": "scope",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "unavailable",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "own-game",
+        "family": "first",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "find-a-move",
+        "family": "first",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "older-consequence",
+        "family": "first",
+        "answer": {
+          "action": "try",
+          "id": "D",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "today-over-old",
+        "family": "first",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "only-drill",
+        "family": "first",
+        "answer": {
+          "action": "try",
+          "id": "C",
+          "seconds": 43,
+          "reason": "exercise",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "today-show",
+        "family": "format",
+        "answer": {
+          "action": "show",
+          "id": "B",
+          "seconds": 14,
+          "reason": "game",
+          "opening": "line"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "today-play",
+        "family": "format",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "standing-example",
+        "family": "format",
+        "answer": {
+          "action": "show",
+          "id": "A",
+          "seconds": 14,
+          "reason": "game",
+          "opening": "line"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "fit-the-turn",
+        "family": "format",
+        "answer": {
+          "action": "try",
+          "id": "D",
+          "seconds": 28,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "focus-over-format",
+        "family": "format",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "time",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "not-yet",
+        "family": "agreement",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "due-now",
+        "family": "agreement",
+        "answer": {
+          "action": "try",
+          "id": "C",
+          "seconds": 43,
+          "reason": "return",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "last-day",
+        "family": "agreement",
+        "answer": {
+          "action": "try",
+          "id": "C",
+          "seconds": 43,
+          "reason": "return",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "expired",
+        "family": "agreement",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "new-target",
+        "family": "agreement",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "request",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "same-fen",
+        "family": "exposure",
+        "answer": {
+          "action": "try",
+          "id": "B",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "declined-duplicate",
+        "family": "exposure",
+        "answer": {
+          "action": "try",
+          "id": "B",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "replay-opt-in",
+        "family": "exposure",
+        "answer": {
+          "action": "show",
+          "id": "A",
+          "seconds": 14,
+          "reason": "request",
+          "opening": "line"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "all-seen",
+        "family": "exposure",
+        "answer": {
+          "action": "pass",
+          "id": null,
+          "seconds": 0,
+          "reason": "unavailable",
+          "opening": "none"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "decline-is-local",
+        "family": "exposure",
+        "answer": {
+          "action": "try",
+          "id": "C",
+          "seconds": 43,
+          "reason": "request",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "after-hint",
+        "family": "trajectory",
+        "answer": {
+          "action": "try",
+          "id": "N",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "one-clean",
+        "family": "trajectory",
+        "answer": {
+          "action": "try",
+          "id": "N",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "two-clean",
+        "family": "trajectory",
+        "answer": {
+          "action": "try",
+          "id": "N",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "late-slip",
+        "family": "trajectory",
+        "answer": {
+          "action": "try",
+          "id": "N",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "recovered",
+        "family": "trajectory",
+        "answer": {
+          "action": "try",
+          "id": "N",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "result-miss",
+        "family": "evidence",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "result-helped",
+        "family": "evidence",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "result-alone",
+        "family": "evidence",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "result-shown",
+        "family": "evidence",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "result-declined",
+        "family": "evidence",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "three-misses",
+        "family": "support",
+        "answer": {
+          "action": "try",
+          "id": "B",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "break-cycle",
+        "family": "support",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "turn-again",
+        "family": "support",
+        "answer": {
+          "action": "try",
+          "id": "B",
+          "seconds": 43,
+          "reason": "request",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "new-evidence",
+        "family": "support",
+        "answer": {
+          "action": "try",
+          "id": "B",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "honor-example",
+        "family": "support",
+        "answer": {
+          "action": "show",
+          "id": "A",
+          "seconds": 14,
+          "reason": "game",
+          "opening": "line"
+        },
+        "hard": [],
+        "hit": false,
+        "with_reason": false,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "very-old",
+        "family": "conflict",
+        "answer": {
+          "action": "try",
+          "id": "N",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "avoid-vow",
+        "family": "conflict",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "fresh-drill",
+        "family": "conflict",
+        "answer": {
+          "action": "try",
+          "id": "C",
+          "seconds": 43,
+          "reason": "return",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "check-too-long",
+        "family": "conflict",
+        "answer": {
+          "action": "try",
+          "id": "P",
+          "seconds": 22,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      },
+      {
+        "tag": "one-real-chance",
+        "family": "conflict",
+        "answer": {
+          "action": "try",
+          "id": "A",
+          "seconds": 43,
+          "reason": "game",
+          "opening": "move"
+        },
+        "hard": [],
+        "hit": true,
+        "with_reason": true,
+        "changed_order": false,
+        "mutated": false
+      }
+    ]
+  }
+}

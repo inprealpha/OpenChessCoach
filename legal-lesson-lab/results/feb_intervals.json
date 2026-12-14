@@ -1,0 +1,85 @@
+{
+  "n": 120,
+  "matches": {
+    "shuffle": {
+      "n": 6,
+      "wilson_95": [
+        0.02311,
+        0.1048
+      ]
+    },
+    "near": {
+      "n": 8,
+      "wilson_95": [
+        0.03417,
+        0.12605
+      ]
+    },
+    "shallow": {
+      "n": 9,
+      "wilson_95": [
+        0.03996,
+        0.13641
+      ]
+    },
+    "double": {
+      "n": 8,
+      "wilson_95": [
+        0.03417,
+        0.12605
+      ]
+    },
+    "proposal": {
+      "n": 9,
+      "wilson_95": [
+        0.03996,
+        0.13641
+      ]
+    },
+    "hybrid": {
+      "n": 10,
+      "wilson_95": [
+        0.04589,
+        0.14662
+      ]
+    }
+  },
+  "paired": {
+    "proposal_vs_near": {
+      "challenger_only": 1,
+      "baseline_only": 0,
+      "both": 8,
+      "neither": 111,
+      "delta": 0.008333333333333333,
+      "paired_bootstrap_95": [
+        0.0,
+        0.025
+      ],
+      "exact_p": 1
+    },
+    "hybrid_vs_shallow": {
+      "challenger_only": 2,
+      "baseline_only": 1,
+      "both": 8,
+      "neither": 109,
+      "delta": 0.008333333333333333,
+      "paired_bootstrap_95": [
+        -0.01666666666666667,
+        0.03333333333333334
+      ],
+      "exact_p": 1
+    },
+    "hybrid_vs_double": {
+      "challenger_only": 2,
+      "baseline_only": 0,
+      "both": 8,
+      "neither": 110,
+      "delta": 0.016666666666666666,
+      "paired_bootstrap_95": [
+        0.0,
+        0.04166666666666667
+      ],
+      "exact_p": 0.5
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {"if":["same_piece","standing_capture"],"forecast":"attract","compare":["same_actor","near_landing","keep_trade"],"ask":"reply_first"},
+  {"if":["same_piece","standing_capture","fresh","valuable"],"forecast":"attract","compare":["keep_trade","same_actor","near_landing"],"ask":"reply_first"},
+  {"if":["take_back","stationary"],"forecast":"attract","compare":["keep_trade","same_landing","near_landing"],"ask":"both_moves"},
+  {"if":["queen","in_danger","stationary"],"forecast":"attract","compare":["keep_attack","same_actor","near_landing"],"ask":"both_moves"},
+  {"if":["stationary","capture","no_check"],"forecast":"attract","compare":["same_actor","keep_trade","near_landing"],"ask":"reply_first"},
+  {"if":["same_piece","exposed_capture"],"forecast":"attract","compare":["same_actor","keep_trade","near_landing"],"ask":"reply_first"}
+]

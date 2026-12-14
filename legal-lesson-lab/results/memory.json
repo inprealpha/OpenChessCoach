@@ -1,0 +1,13 @@
+{
+  "events": {
+    "people": 1982,
+    "eligible_events": 9310,
+    "ever_offer": 65,
+    "later_rest": 35,
+    "subsequent_observation": 54,
+    "subsequent_defended": 42,
+    "subsequent_other": 9,
+    "subsequent_matched": 3
+  },
+  "seconds": 44.94
+}

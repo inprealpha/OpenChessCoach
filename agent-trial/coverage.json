@@ -1,0 +1,1028 @@
+{
+  "source": {
+    "engine": "Stockfish 18 lite, depth 10, 5 lines",
+    "games": 8
+  },
+  "played": {
+    "positions": 400,
+    "withAttempt": 146,
+    "withIllegal": 5,
+    "attempts": {
+      "legal": 188,
+      "new line": 2,
+      "unsafe king": 3
+    }
+  },
+  "playedWorst": {
+    "positions": 23,
+    "withAttempt": 12,
+    "withIllegal": 0,
+    "attempts": {
+      "legal": 14
+    }
+  },
+  "bestReply": {
+    "positions": 392,
+    "withAttempt": 140,
+    "withIllegal": 3,
+    "attempts": {
+      "check remains": 1,
+      "legal": 195,
+      "new line": 2
+    }
+  },
+  "bestReplyWorst": {
+    "positions": 22,
+    "withAttempt": 8,
+    "withIllegal": 0,
+    "attempts": {
+      "legal": 12
+    }
+  },
+  "counterfactual": {
+    "total": 65,
+    "sameExposure": 0,
+    "sameTopReply": 8
+  },
+  "counterfactualWorst": {
+    "total": 23,
+    "sameExposure": 0,
+    "sameTopReply": 3
+  },
+  "pairsFirst": {
+    "groupsWithOppositeLabels": 30,
+    "probesWithMatches": 113,
+    "idsWithMatches": 109,
+    "examples": [
+      {
+        "k": "white king g1h2 bishop Bxh2+",
+        "tally": {
+          "legal": 6,
+          "unsafe king": 1
+        },
+        "ids": [
+          "xWmN1",
+          "gMWqC",
+          "MFfRf",
+          "ZgTRG",
+          "ednnz",
+          "K1ivg",
+          "FYQUw"
+        ]
+      },
+      {
+        "k": "white pawn g2f3 knight Nf3+",
+        "tally": {
+          "legal": 4,
+          "new line": 1
+        },
+        "ids": [
+          "AglVM",
+          "cpAHT",
+          "sD2kp",
+          "edo4A",
+          "5faJv"
+        ]
+      },
+      {
+        "k": "white king g1h1 rook Rh1+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 1
+        },
+        "ids": [
+          "oSHbq",
+          "C0kpU",
+          "0ArJV"
+        ]
+      },
+      {
+        "k": "white bishop g2f3 knight Nxf3+",
+        "tally": {
+          "legal": 1,
+          "new line": 1
+        },
+        "ids": [
+          "K92NJ",
+          "pqXNT"
+        ]
+      },
+      {
+        "k": "black king g8h7 bishop Bxh7+",
+        "tally": {
+          "legal": 7,
+          "unsafe king": 3
+        },
+        "ids": [
+          "htkTm",
+          "v1mBW",
+          "8lr1x",
+          "k0TFD",
+          "d0zOw",
+          "VcKUq",
+          "eyRRs",
+          "VzAQr",
+          "kDGMl",
+          "OaaMk"
+        ]
+      },
+      {
+        "k": "black pawn g7f6 knight Nf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 10,
+          "new line": 1
+        },
+        "ids": [
+          "F8NkT",
+          "DPPRs",
+          "eltAO",
+          "TTWED",
+          "WN44v",
+          "socLM",
+          "BvoWt",
+          "QNkn5",
+          "gUtor",
+          "IyvXE",
+          "xhmDR",
+          "n7i9N"
+        ]
+      },
+      {
+        "k": "white king e1f2 bishop Bxf2+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 2
+        },
+        "ids": [
+          "P37PQ",
+          "touYg",
+          "SbGKa",
+          "8tsRc"
+        ]
+      },
+      {
+        "k": "black pawn g7f6 knight Nxf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 6
+        },
+        "ids": [
+          "WuudU",
+          "RejBm",
+          "uTahn",
+          "dYhjh",
+          "9zvLf",
+          "I5Xdu",
+          "thZ69"
+        ]
+      },
+      {
+        "k": "black king e8f7 bishop Bxf7+",
+        "tally": {
+          "legal": 3,
+          "unsafe king": 5
+        },
+        "ids": [
+          "Hzxlt",
+          "gzGqo",
+          "04AXr",
+          "wr3h4",
+          "0pT9G",
+          "PHDJo",
+          "H1wYu",
+          "gHHWW"
+        ]
+      },
+      {
+        "k": "black pawn h7g6 knight Ng6+",
+        "tally": {
+          "legal": 3,
+          "new line": 1
+        },
+        "ids": [
+          "unp7W",
+          "3pHtf",
+          "6CnKU",
+          "r4DKO"
+        ]
+      },
+      {
+        "k": "black rook f8f6 knight Nxf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 2
+        },
+        "ids": [
+          "uTahn",
+          "aYWYS",
+          "T0SVs"
+        ]
+      },
+      {
+        "k": "black queen e7f6 knight Nf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 3
+        },
+        "ids": [
+          "WN44v",
+          "socLM",
+          "LNaNg",
+          "n7i9N"
+        ]
+      },
+      {
+        "k": "white pawn b2c3 knight Nc3+",
+        "tally": {
+          "check remains": 1,
+          "legal": 1
+        },
+        "ids": [
+          "UH7v0",
+          "tJo87"
+        ]
+      },
+      {
+        "k": "white king g1f2 bishop Bxf2+",
+        "tally": {
+          "legal": 3,
+          "unsafe king": 1
+        },
+        "ids": [
+          "cmUri",
+          "ZNsZ7",
+          "EAgyP",
+          "JXYGD"
+        ]
+      },
+      {
+        "k": "white king c1b2 bishop Bxb2+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "gycbw",
+          "xjRIH"
+        ]
+      },
+      {
+        "k": "black king e8f7 knight Nxf7",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "tRtqO",
+          "HPEmW"
+        ]
+      },
+      {
+        "k": "black king e8d8 queen Qxd8+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "pZ5ay",
+          "NNjAF"
+        ]
+      },
+      {
+        "k": "black king h8h7 queen Qxh7+",
+        "tally": {
+          "legal": 3,
+          "unsafe king": 2
+        },
+        "ids": [
+          "YvYPL",
+          "vitfJ",
+          "wdaTd",
+          "6KAaP",
+          "demoh"
+        ]
+      },
+      {
+        "k": "black king g8h8 rook Rh8+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "AOY53",
+          "NnApC",
+          "9JT7B"
+        ]
+      },
+      {
+        "k": "black king g8f7 pawn f7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "RabsI",
+          "nJqdR",
+          "QPbJZ"
+        ]
+      },
+      {
+        "k": "white pawn h2g3 knight Nxg3+",
+        "tally": {
+          "check remains": 1,
+          "legal": 1
+        },
+        "ids": [
+          "2obs6",
+          "lXcKM"
+        ]
+      },
+      {
+        "k": "black pawn g7h6 rook Rxh6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 2
+        },
+        "ids": [
+          "eFpx0",
+          "Vb7SV",
+          "iFM9z"
+        ]
+      },
+      {
+        "k": "black king g8h7 queen Qxh7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "2CeFh",
+          "TNmFq"
+        ]
+      },
+      {
+        "k": "black king h7g7 rook Rxg7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "9dIGy",
+          "mrDdX"
+        ]
+      },
+      {
+        "k": "white king d2e2 rook Re2+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "tAZPe",
+          "Uog4d"
+        ]
+      },
+      {
+        "k": "white king h2h3 queen Qxh3+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "TSrzv",
+          "9KL0k"
+        ]
+      },
+      {
+        "k": "white king h2h1 rook Rh1+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "fLdLC",
+          "APJCk"
+        ]
+      },
+      {
+        "k": "black king g8h7 queen Qh7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "r4EFP",
+          "Q3nav"
+        ]
+      },
+      {
+        "k": "black king g8f7 pawn gxf7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "IGREb",
+          "UnBWW"
+        ]
+      },
+      {
+        "k": "black king e5d5 rook Rxd5+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "O8hTT",
+          "f8oVL"
+        ]
+      }
+    ]
+  },
+  "pairsAll": {
+    "groupsWithOppositeLabels": 46,
+    "probesWithMatches": 163,
+    "idsWithMatches": 146,
+    "examples": [
+      {
+        "k": "white king g1h2 bishop Bxh2+",
+        "tally": {
+          "legal": 6,
+          "unsafe king": 1
+        },
+        "ids": [
+          "xWmN1",
+          "gMWqC",
+          "MFfRf",
+          "ZgTRG",
+          "ednnz",
+          "K1ivg",
+          "FYQUw"
+        ]
+      },
+      {
+        "k": "white pawn g2f3 knight Nf3+",
+        "tally": {
+          "legal": 4,
+          "new line": 1
+        },
+        "ids": [
+          "AglVM",
+          "cpAHT",
+          "sD2kp",
+          "edo4A",
+          "5faJv"
+        ]
+      },
+      {
+        "k": "white king g1h1 rook Rh1+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 1
+        },
+        "ids": [
+          "oSHbq",
+          "C0kpU",
+          "0ArJV"
+        ]
+      },
+      {
+        "k": "white bishop g2f3 knight Nxf3+",
+        "tally": {
+          "legal": 1,
+          "new line": 1
+        },
+        "ids": [
+          "K92NJ",
+          "pqXNT"
+        ]
+      },
+      {
+        "k": "black king g8h7 bishop Bxh7+",
+        "tally": {
+          "legal": 11,
+          "unsafe king": 3
+        },
+        "ids": [
+          "htkTm",
+          "v1mBW",
+          "8lr1x",
+          "WuudU",
+          "TTWED",
+          "k0TFD",
+          "d0zOw",
+          "VcKUq",
+          "eyRRs",
+          "VzAQr",
+          "9zvLf",
+          "kDGMl",
+          "OaaMk",
+          "3Y8qO"
+        ]
+      },
+      {
+        "k": "black pawn g7f6 knight Nf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 11,
+          "new line": 2
+        },
+        "ids": [
+          "F8NkT",
+          "Kgrl7",
+          "DPPRs",
+          "eltAO",
+          "TTWED",
+          "WN44v",
+          "socLM",
+          "BvoWt",
+          "QNkn5",
+          "gUtor",
+          "IyvXE",
+          "xhmDR",
+          "EeU0B",
+          "n7i9N"
+        ]
+      },
+      {
+        "k": "white king e1f2 bishop Bxf2+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 2
+        },
+        "ids": [
+          "P37PQ",
+          "touYg",
+          "SbGKa",
+          "8tsRc"
+        ]
+      },
+      {
+        "k": "black pawn g7f6 knight Nxf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 6
+        },
+        "ids": [
+          "WuudU",
+          "RejBm",
+          "uTahn",
+          "dYhjh",
+          "9zvLf",
+          "I5Xdu",
+          "thZ69"
+        ]
+      },
+      {
+        "k": "black king e8f7 bishop Bxf7+",
+        "tally": {
+          "legal": 3,
+          "unsafe king": 5
+        },
+        "ids": [
+          "Hzxlt",
+          "gzGqo",
+          "04AXr",
+          "wr3h4",
+          "0pT9G",
+          "PHDJo",
+          "H1wYu",
+          "gHHWW"
+        ]
+      },
+      {
+        "k": "black pawn h7g6 knight Ng6+",
+        "tally": {
+          "legal": 3,
+          "new line": 1
+        },
+        "ids": [
+          "unp7W",
+          "3pHtf",
+          "6CnKU",
+          "r4DKO"
+        ]
+      },
+      {
+        "k": "black rook f8f6 knight Nxf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 2
+        },
+        "ids": [
+          "uTahn",
+          "aYWYS",
+          "T0SVs"
+        ]
+      },
+      {
+        "k": "black king d8e7 rook Rxe7",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "VWatG",
+          "pxgQu"
+        ]
+      },
+      {
+        "k": "black queen e7f6 knight Nf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 3
+        },
+        "ids": [
+          "WN44v",
+          "socLM",
+          "LNaNg",
+          "n7i9N"
+        ]
+      },
+      {
+        "k": "black rook f8f7 bishop Bxf7+",
+        "tally": {
+          "check remains": 1,
+          "legal": 2
+        },
+        "ids": [
+          "KX9YD",
+          "PHDJo",
+          "r4EFP"
+        ]
+      },
+      {
+        "k": "white pawn b2c3 knight Nc3+",
+        "tally": {
+          "check remains": 1,
+          "legal": 1
+        },
+        "ids": [
+          "UH7v0",
+          "tJo87"
+        ]
+      },
+      {
+        "k": "white king g1g2 rook Rxg2+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "vdzr1",
+          "EJqdv"
+        ]
+      },
+      {
+        "k": "white king g1f2 bishop Bxf2+",
+        "tally": {
+          "legal": 3,
+          "unsafe king": 1
+        },
+        "ids": [
+          "cmUri",
+          "ZNsZ7",
+          "EAgyP",
+          "JXYGD"
+        ]
+      },
+      {
+        "k": "white king c1b2 bishop Bxb2+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "gycbw",
+          "xjRIH"
+        ]
+      },
+      {
+        "k": "black king e8f7 queen Qxf7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 3
+        },
+        "ids": [
+          "FsAcC",
+          "OM5A5",
+          "HBnzz",
+          "5fabV"
+        ]
+      },
+      {
+        "k": "black pawn f7g6 queen Qxg6",
+        "tally": {
+          "legal": 1,
+          "new line": 1
+        },
+        "ids": [
+          "GscsZ",
+          "Q3nav"
+        ]
+      },
+      {
+        "k": "white pawn g2f3 pawn exf3",
+        "tally": {
+          "legal": 1,
+          "new line": 1
+        },
+        "ids": [
+          "Abvz2",
+          "2w2YA"
+        ]
+      },
+      {
+        "k": "black king e8f7 knight Nxf7",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "tRtqO",
+          "HPEmW"
+        ]
+      },
+      {
+        "k": "black king e8d8 queen Qxd8+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "pZ5ay",
+          "NNjAF"
+        ]
+      },
+      {
+        "k": "black king h8h7 queen Qxh7+",
+        "tally": {
+          "legal": 3,
+          "unsafe king": 2
+        },
+        "ids": [
+          "YvYPL",
+          "vitfJ",
+          "wdaTd",
+          "6KAaP",
+          "demoh"
+        ]
+      },
+      {
+        "k": "black bishop e7f6 knight Nxf6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 1
+        },
+        "ids": [
+          "9zvLf",
+          "ObOM7"
+        ]
+      },
+      {
+        "k": "black king g8h8 rook Rh8+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "AOY53",
+          "NnApC",
+          "9JT7B"
+        ]
+      },
+      {
+        "k": "black bishop g7f6 knight Nxf6+",
+        "tally": {
+          "legal": 1,
+          "new line": 1
+        },
+        "ids": [
+          "IAkx5",
+          "T0SVs"
+        ]
+      },
+      {
+        "k": "black king g8f7 pawn f7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "RabsI",
+          "nJqdR",
+          "QPbJZ"
+        ]
+      },
+      {
+        "k": "white king g1f2 queen Qxf2+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 4
+        },
+        "ids": [
+          "2TaQi",
+          "ScFfc",
+          "hArdU",
+          "xdo1j",
+          "oOIBK",
+          "dMGyX"
+        ]
+      },
+      {
+        "k": "white pawn h2g3 knight Nxg3+",
+        "tally": {
+          "check remains": 1,
+          "legal": 1
+        },
+        "ids": [
+          "2obs6",
+          "lXcKM"
+        ]
+      },
+      {
+        "k": "black king g8h7 queen Qh7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "NnApC",
+          "r4EFP",
+          "Q3nav"
+        ]
+      },
+      {
+        "k": "black pawn g7h6 rook Rxh6+",
+        "tally": {
+          "check remains": 1,
+          "legal": 2
+        },
+        "ids": [
+          "eFpx0",
+          "Vb7SV",
+          "iFM9z"
+        ]
+      },
+      {
+        "k": "black king g8h7 queen Qxh7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "2CeFh",
+          "TNmFq",
+          "Dbjdv"
+        ]
+      },
+      {
+        "k": "black king h7g7 rook Rxg7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "9dIGy",
+          "mrDdX"
+        ]
+      },
+      {
+        "k": "black king h7h6 queen Qxh6+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 2
+        },
+        "ids": [
+          "9dIGy",
+          "tl0IZ",
+          "mrDdX"
+        ]
+      },
+      {
+        "k": "black king g5h4 pawn h4+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "FhafU",
+          "nXzRQ"
+        ]
+      },
+      {
+        "k": "white king d2e2 rook Re2+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "tAZPe",
+          "Uog4d"
+        ]
+      },
+      {
+        "k": "white king h2h3 queen Qxh3+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "TSrzv",
+          "9KL0k"
+        ]
+      },
+      {
+        "k": "black king g8g7 rook Rxg7+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 1
+        },
+        "ids": [
+          "atyp9",
+          "mlotL",
+          "Q9Haw"
+        ]
+      },
+      {
+        "k": "black king h7g6 queen Qxg6+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "atyp9",
+          "wWgZP"
+        ]
+      },
+      {
+        "k": "white king h2h1 rook Rh1+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "fLdLC",
+          "APJCk"
+        ]
+      },
+      {
+        "k": "black king g8f7 pawn gxf7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "IGREb",
+          "UnBWW"
+        ]
+      },
+      {
+        "k": "black pawn b7c6 pawn c6",
+        "tally": {
+          "legal": 1,
+          "new line": 1
+        },
+        "ids": [
+          "gycn5",
+          "ft1F1"
+        ]
+      },
+      {
+        "k": "white king h1h2 rook Rxh2+",
+        "tally": {
+          "legal": 2,
+          "unsafe king": 1
+        },
+        "ids": [
+          "V4x7I",
+          "9bLHp",
+          "9bLHp"
+        ]
+      },
+      {
+        "k": "black king c8b7 pawn b7+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "FnP76",
+          "tCF95"
+        ]
+      },
+      {
+        "k": "black king e5d5 rook Rxd5+",
+        "tally": {
+          "legal": 1,
+          "unsafe king": 1
+        },
+        "ids": [
+          "O8hTT",
+          "f8oVL"
+        ]
+      }
+    ]
+  }
+}

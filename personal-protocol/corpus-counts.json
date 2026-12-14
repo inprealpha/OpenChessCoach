@@ -1,0 +1,2149 @@
+{
+  "tally": {
+    "games": 121332,
+    "plies": 8155187,
+    "sourceGames": 5369,
+    "blackGames": 2182,
+    "whiteGames": 3286
+  },
+  "sides": {
+    "Bxf2+": {
+      "events": 2183,
+      "captured pawn": 1643,
+      "adjacentKing": 2178,
+      "canTake": 1682,
+      "kingTake": 1210,
+      "onlyKingCanTake": 856,
+      "onlyKingCanTakeButNotForced": 834,
+      "kingMustMove": 1355,
+      "uniqueEligible": 2059,
+      "adjacentPawnUnique": 1521,
+      "rookTake": 491,
+      "playedRookTake": 332,
+      "canRecaptureRook": 272,
+      "playedRookCanRecapture": 176,
+      "captured rook": 289,
+      "captured bishop": 125,
+      "captured queen": 71,
+      "mustTake": 48,
+      "noRecaptureRook": 214,
+      "playedRookNoRecapture": 152,
+      "captured knight": 55,
+      "duplicate": 123,
+      "kingMustTake": 22,
+      "overlap": 1
+    },
+    "Bxf7+": {
+      "events": 3288,
+      "captured pawn": 2671,
+      "adjacentKing": 3278,
+      "canTake": 2497,
+      "rookTake": 577,
+      "canRecaptureRook": 357,
+      "uniqueEligible": 2968,
+      "adjacentPawnUnique": 2363,
+      "playedRookTake": 418,
+      "playedRookCanRecapture": 249,
+      "kingTake": 1816,
+      "onlyKingCanTake": 1422,
+      "onlyKingCanTakeButNotForced": 1354,
+      "kingMustMove": 2204,
+      "captured rook": 351,
+      "captured bishop": 103,
+      "captured knight": 103,
+      "overlap": 62,
+      "noRecaptureRook": 214,
+      "playedRookNoRecapture": 163,
+      "mustTake": 112,
+      "kingMustTake": 68,
+      "captured queen": 60,
+      "duplicate": 258
+    }
+  },
+  "counts": {
+    "transferRoots": 72,
+    "afterTransfer": 3173,
+    "puzzles": 278,
+    "theme-puzzles": 681,
+    "afterPuzzles": 8596,
+    "lessonParts": 189,
+    "afterLessons": 9681,
+    "goldenGames": 8,
+    "excludedPlacements": 10040
+  },
+  "profiles": [
+    [
+      "Bxf7+ : Ke7 Kxf7",
+      221
+    ],
+    [
+      "Bxf7+ : Ke7 Kf8 Kxf7",
+      197
+    ],
+    [
+      "Bxf7+ : Kh8 Rxf7",
+      160
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Kxf7",
+      153
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kxf7",
+      149
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1",
+      123
+    ],
+    [
+      "Bxf2+ : Kh1 Rxf2",
+      122
+    ],
+    [
+      "Bxf2+ : Ke2 Kf1 Kxf2",
+      117
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kxf2",
+      109
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8",
+      108
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kf8 Kxf7",
+      98
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Rxf7",
+      91
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2",
+      89
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2 Rxf2",
+      89
+    ],
+    [
+      "Bxf7+ : Kd7 Kf8 Kxf7",
+      86
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kf1 Kxf2",
+      83
+    ],
+    [
+      "Bxf2+ : Ke2 Kxf2",
+      80
+    ],
+    [
+      "Bxf7+ : Kd7 Kxf7",
+      73
+    ],
+    [
+      "Bxf7+ : Kf8 Kxf7",
+      69
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Kxf7",
+      68
+    ],
+    [
+      "Bxf7+ : Kxf7",
+      68
+    ],
+    [
+      "Bxf7+ : Ke7",
+      61
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2",
+      60
+    ],
+    [
+      "Bxf7+ : Ke7 Kf8",
+      58
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8",
+      58
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7",
+      55
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kxf2",
+      54
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Rxf7",
+      46
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7",
+      46
+    ],
+    [
+      "Bxf2+ : Kf1 Kxf2",
+      44
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kf8",
+      42
+    ],
+    [
+      "Bxf7+ : Kd8 Qxf7",
+      41
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Rxf2",
+      40
+    ],
+    [
+      "Bxf7+ : Kd7 Kf8",
+      38
+    ],
+    [
+      "Bxf7+ : Kf8",
+      38
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kf8",
+      36
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8",
+      36
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kf1",
+      35
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7 Rxf7",
+      34
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2",
+      32
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kxf7",
+      32
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Kxf2 Rxf2",
+      32
+    ],
+    [
+      "Bxf2+ : Kd2 Kf1 Kxf2",
+      32
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Kxf7",
+      32
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Kxf7",
+      32
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kf1 Kxf2",
+      31
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Rxf7",
+      31
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kxf2",
+      30
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1",
+      28
+    ],
+    [
+      "Bxf2+ : Kd2 Kxf2",
+      26
+    ],
+    [
+      "Bxf7+ : Kd8 Kf8 Qxf7",
+      26
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8",
+      25
+    ],
+    [
+      "Bxf7+ : Kd8 Kf8",
+      25
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Qxf7",
+      25
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kf1",
+      24
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Qxf2",
+      24
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kxf2 Qxf2",
+      24
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kf1",
+      22
+    ],
+    [
+      "Bxf7+ : Kh8",
+      22
+    ],
+    [
+      "Bxf2+ : Kxf2",
+      22
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7",
+      21
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kf8 Kxf7",
+      20
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Qxf2",
+      20
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kxf2",
+      20
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Qxf7",
+      20
+    ],
+    [
+      "Bxf2+ : Kf1",
+      20
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7",
+      19
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Kxf7 Qxf7",
+      19
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8",
+      19
+    ],
+    [
+      "Bxf7+ : Kd8",
+      19
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Qxf7",
+      19
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2",
+      19
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kxf7",
+      19
+    ],
+    [
+      "Bxf7+ : Kd7",
+      19
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kf8 Kxf7",
+      18
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Qxf7",
+      18
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kf8 Qxf7",
+      18
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Rxf2",
+      17
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2 Qxf2 Rxf2",
+      17
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2",
+      16
+    ],
+    [
+      "Bxf2+ : Kh1 Qxf2 Rxf2",
+      16
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2 Kxf2",
+      16
+    ],
+    [
+      "Bxf2+ : Kh1",
+      16
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kf1 Kxf2",
+      16
+    ],
+    [
+      "Bxf7+ : Kd8 Kf8 Kxf7",
+      16
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Kxf7 Qxf7",
+      15
+    ],
+    [
+      "Bxf7+ : Rxf7",
+      15
+    ],
+    [
+      "Bxf2+ : Ke2 Kf1",
+      14
+    ],
+    [
+      "Bxf2+ : Kd1 Kf1",
+      13
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kf1 Qxf2",
+      13
+    ],
+    [
+      "Bxf7+ : Kf8 Qxf7",
+      12
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8 Rxf7",
+      12
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kf1 Kxf2 Qxf2",
+      12
+    ],
+    [
+      "Bxf2+ : Kd1 Qxf2",
+      12
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Kxf7",
+      12
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kf1 Kxf2",
+      12
+    ],
+    [
+      "Bxf2+ : Kd2 Kf1",
+      12
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Kxf7 Qxf7",
+      12
+    ],
+    [
+      "Bxf2+ : Kd1 Kf1 Kxf2",
+      12
+    ],
+    [
+      "Bxf2+ : Kd1 Kf1 Qxf2",
+      11
+    ],
+    [
+      "Bxf2+ : Kd2",
+      11
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Qxf7",
+      11
+    ],
+    [
+      "Bxf7+ : Kd8 Kf8 Kxf7 Qxf7",
+      11
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kxf2 Rxf2",
+      11
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8",
+      11
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kf1 Qxf2",
+      11
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7 Qxf7 Rxf7",
+      11
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Qxf7 Rxf7",
+      11
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Rxf7",
+      10
+    ],
+    [
+      "Bxf7+ : Kh8 Qxf7 Rxf7",
+      10
+    ],
+    [
+      "Bxf2+ : Ke2",
+      10
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kf8",
+      10
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Qxf7 Rxf7",
+      10
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kf1 Qxf2",
+      10
+    ],
+    [
+      "Bxf7+ : Kd8 Kxf7",
+      10
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Qxf2",
+      10
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2 Qxf2",
+      9
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2 Qxf2",
+      9
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kf8 Qxf7",
+      9
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kxf2 Rxf2",
+      9
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Rxf7",
+      9
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Rxf2",
+      9
+    ],
+    [
+      "Bxf2+ : Kd1",
+      9
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Qxf2",
+      9
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2",
+      9
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kxf7",
+      9
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Rxf2",
+      9
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kf1",
+      8
+    ],
+    [
+      "Bxf2+ : Kxf2 Rxf2",
+      8
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Kxf2 Rxf2",
+      8
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kf8 Kxf7 Qxf7",
+      8
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Kxf2 Qxf2 Rxf2",
+      8
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8",
+      8
+    ],
+    [
+      "Bxf7+ : Kh8 Nxf7 Rxf7",
+      8
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Qxf7",
+      8
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kxf2 Nxf2",
+      7
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kxf2",
+      7
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Kxf7 Qxf7",
+      7
+    ],
+    [
+      "Bxf7+ : Nxf7",
+      7
+    ],
+    [
+      "Bxf2+ : Kf1 Kh2 Kxf2",
+      7
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2",
+      7
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Qxf2 Rxf2",
+      7
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Kxf2",
+      7
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Nxf7 Rxf7",
+      7
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8",
+      7
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kxf2",
+      7
+    ],
+    [
+      "Bxf2+ : Kf1 Kxf2 Qxf2",
+      7
+    ],
+    [
+      "Bxf2+ : Rxf2",
+      6
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kxf7 Nxf7",
+      6
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Nxf2",
+      6
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2 Qxf2",
+      6
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Kxf7 Nxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kxf7 Qxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Qxf7",
+      6
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2",
+      6
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kxf7 Qxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Qxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Nxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kf8 Kxf7 Qxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Kd8 Kxf7 Qxf7",
+      6
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kf1 Kxf2 Qxf2",
+      6
+    ],
+    [
+      "Bxf7+ : Kh8 Qxf7",
+      6
+    ],
+    [
+      "Bxf7+ : Kf8 Kxf7 Qxf7",
+      5
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Qxf7 Rxf7",
+      5
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kf1 Nxf2",
+      5
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2 Rxf2",
+      5
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7",
+      5
+    ],
+    [
+      "Bxf2+ : Kf1 Qxf2",
+      5
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh8",
+      5
+    ],
+    [
+      "Bxf2+ : Kh1 Nxf2 Rxf2",
+      5
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2",
+      5
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh7 Kh8 Kxf7",
+      5
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Nxf2",
+      5
+    ],
+    [
+      "Bxf2+ : Kh1 Qxf2",
+      4
+    ],
+    [
+      "Bxf2+ : Bxf2 Kh1 Rxf2",
+      4
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kxf7 Qxf7",
+      4
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7",
+      4
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh8 Kxf7 Rxf7",
+      4
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Qxf7",
+      4
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Kxf7 Rxf7",
+      4
+    ],
+    [
+      "Bxf7+ : Ke7 Nxf7",
+      4
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kf1 Kxf2 Qxf2",
+      4
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kxf2",
+      4
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1 Kh2 Kxf2",
+      4
+    ],
+    [
+      "Bxf7+ : Kxf7 Rxf7",
+      4
+    ],
+    [
+      "Bxf2+ : Qxf2",
+      4
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Kxf7 Rxf7",
+      4
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2 Nxf2 Rxf2",
+      4
+    ],
+    [
+      "Bxf7+ : Kf8 Nxf7",
+      4
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8 Kxf7",
+      4
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh8 Kxf7",
+      4
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kxf2 Qxf2",
+      3
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Qxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kf8 Nxf7",
+      3
+    ],
+    [
+      "Bxf7+ : Qxf7 Rxf7",
+      3
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1 Kxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7",
+      3
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Rxf7",
+      3
+    ],
+    [
+      "Bxf7+ : Kh8 Nxf7 Qxf7 Rxf7",
+      3
+    ],
+    [
+      "Bxf2+ : Kd1 Kxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Qxf7",
+      3
+    ],
+    [
+      "Bxf2+ : Kxf2 Qxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Kh7",
+      3
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Kxf2 Nxf2 Qxf2 Rxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Qxf7",
+      3
+    ],
+    [
+      "Bxf7+ : Kf8 Kxf7 Nxf7",
+      3
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Rxf7",
+      3
+    ],
+    [
+      "Bxf2+ : Kh2 Kxf2",
+      3
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Rxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7 Nxf7 Rxf7",
+      3
+    ],
+    [
+      "Bxf7+ : Ke7 Kxf7 Nxf7",
+      3
+    ],
+    [
+      "Bxf2+ : Ke2 Kxf2 Nxf2",
+      3
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8",
+      3
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1",
+      3
+    ],
+    [
+      "Bxf2+ : Kg2 Rxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Qxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kh2 Kxf2 Qxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Nxf2 Qxf2 Rxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kh2 Rxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Kxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2 Nxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Kxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd8 Ke7 Kf8",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kf8 Kxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1 Kh2 Kxf2 Qxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kd2 Rxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kf8 Kxf7 Nxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Nxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kf8 Nxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kxf2 Nxf2 Qxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Nxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd2 Ke2 Kf1 Kxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Kf8 Kxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd8 Qxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2 Nxf2 Rxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kf4 Kxe4 Kxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd2 Ke2 Kxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Nxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8 Kxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2 Nxf2 Qxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kh1 Nxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kd2 Kf1 Kxf2 Rxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Nxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2",
+      2
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1 Qxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Nxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh7 Kh8 Rxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kxf2 Rxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kf8 Nxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Nxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kf8 Qxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7 Nxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kf8 Kxf7 Nxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8 Kxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Nxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2 Kxf2 Nxf2 Qxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kxf2 Qxf2 Rxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Kxf2 Qxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Bxf7 Kg7 Kh7 Kh8 Kxf7 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Nxf7 Qxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kf1 Rxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Ke7 Kxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kf8 Nxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd8 Rxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kh1 Nxf2 Qxf2 Rxf2",
+      2
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd2 Kf1 Kxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Rxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kxf7",
+      2
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Nxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kf1 Kxf2 Nxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Ke7",
+      2
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2",
+      2
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8 Qxf7",
+      2
+    ],
+    [
+      "Bxf2+ : Kf1 Rxf2",
+      2
+    ],
+    [
+      "Bxf7+ : Kg5 Kg7 Kh6",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Rxf7+",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Ke7 Kf8",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg4 Kh2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kh2 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd6 Kd7 Ke7",
+      1
+    ],
+    [
+      "Bxf7+ : Kxf7 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf3 Kg2 Kh3",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd8",
+      1
+    ],
+    [
+      "Bxf2+ : Ke2 Kf1 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Kxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kxf2 Rexf2 Rfxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Rxf7+",
+      1
+    ],
+    [
+      "Bxf7+ : Kd6 Kd7 Ke7 Kf5 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh8 Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Rexf7 Rfxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kf8 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bh3 Kg5 Kg7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Nxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Ke2 Kg2 Kxf2 Ne1",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kf8 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Rexf2 Rfxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Kxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kxf7 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kxf7 Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh8 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Kd2 Ke2 Kf1 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf6 Kg5 Kh6 Kh7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Kf1 Kxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh6 Kh7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kh1 Kh2 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Kxf2 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh8 Kxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg5 Kh3 Kh5",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Kd2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bc6 Kb6 Kb7 Kb8 Kd6 Kd7 Kd8",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kxf2 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Nexf7 Nhxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Kxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Nexf2 Ngxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Nxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kxf7 Rxf7+",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1 Kh2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Rxf7+",
+      1
+    ],
+    [
+      "Bxf7+ : Bd4 Kc8 Ke7 Nd3 Nd5",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Nxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kh2 Kxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Rfxf7 Rgxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Rdxf7 Rfxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf4 Kg4 Kh2 Kh3 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Kxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Rdxf7 Rfxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bd6 Bd7 Kc7 Ke7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh2 Kxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf2 Rcxf2 Rfxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Kh2 Kxf2 Nxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Nxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kg2 Kh1 Kh2 Kxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Kd2 Ke2 Kf1",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Nxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Rxf2+",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh2 Kxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf4 Kg2 Kg4 Kh2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Kf1 Kxe2 Kxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Rxf7+",
+      1
+    ],
+    [
+      "Bxf7+ : Kh6 Kh7 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Nxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Kf8 Kxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Kxf7 Kxf8",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7",
+      1
+    ],
+    [
+      "Bxf2+ : Kxg2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Kf1 Nxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Kf8 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kxf7 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh7 Kh8 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Kxf2 Rdxf2 Rfxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kb2 Kc2 Kd2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Kxf2 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh7 Kh8 Kxf7 Nexf7 Ngxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Ke2 Kf1 Kxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Nxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Rexf7 Rfxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Kf8 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Kd2 Ke2 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Kd8 Kf8 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Kf8 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Qh4",
+      1
+    ],
+    [
+      "Bxf7+ : Kf5 Kg7 Kh6 Kh7 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Kf8 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf3 Kf4 Kg2 Kh2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh7 Kh8 Qxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kf1 Kxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh7 Kh8 Kxf7 Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Ke2 Nxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Ke7 Kf8 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kg5 Kg7 Kh6 Kh7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Nxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Raxf7 Rfxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd8 Ke7 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kh2 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kxf7 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kh2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg5 Kxh5",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Ke2 Kxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kf1 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Ke2 Kf1 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Ke7 Kf8 Nexf7 Nhxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf6 Kg5 Kg7 Kh6 Kh7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Kf1 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Ke7 Kf8 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kg7 Kh7 Kh8",
+      1
+    ],
+    [
+      "Bxf2+ : Ke2 Nxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Rcxf2 Rfxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Ke2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kg2 Kh1 Kxf2 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd8 Ke7 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7 Nxf7 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kf1 Kh1 Kxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh7 Kh8 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Kd3 Ke2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Kf1",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bd4 Bd6 Kc8 Nd4",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kh1 Kxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh8 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Kh8 Kxf7 Qxf7+",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Kf8 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf4 Kh2 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kg7 Kh8 Kxf7 Nxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh7 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Ke2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Ke2 Kf1",
+      1
+    ],
+    [
+      "Bxf2+ : Kh1 Kxf1 Kxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kg4 Kh3",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Ke7 Kf8",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kh8 Nxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kh2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kg2 Kh1 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kc3 Ke2 Ke4 Rd4",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Kd8 Kxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kd8 Ke7 Kxf7 Nxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kg2 Kh1 Kh2 Kxf2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Kf5",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh3",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kf1 Nxf2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kxd2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf5 Kf6 Kg7 Kh6 Kh7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kg7 Kh6 Kh7",
+      1
+    ],
+    [
+      "Bxf7+ : Kf8 Kg7 Kh7 Kh8 Kxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kf8 Kh7 Kh8",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Kh2 Qxf2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kh1 Kxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bd7 Kc7 Ke7",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kd2 Qxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Ke2 Kf1 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf4 Kg4 Kh2 Rxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kh1 Kh2 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kh2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh8 Nexf7 Nhxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kf4 Kg2 Kh2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kd7 Kd8 Qxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Ke2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Kxf7 Qxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Bc5 Kb6 Kb7 Kb8 Kd7 Kd8",
+      1
+    ],
+    [
+      "Bxf7+ : Kh7 Kh8 Nxf7 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Kc2 Kc4 Kd2 Ke2 Ke4",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Kd1 Ke2 Kf1 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kf1 Kxf2 Nxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1",
+      1
+    ],
+    [
+      "Bxf2+ : Kg2 Kh1 Nxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf6 Kg5 Kg7 Kh6 Kh7 Kxf7",
+      1
+    ],
+    [
+      "Bxf7+ : Ka3 Kb2 Kc2",
+      1
+    ],
+    [
+      "Bxf7+ : Kf5 Kf6 Kg5 Kh7",
+      1
+    ],
+    [
+      "Bxf7+ : Bc3 Bc7 Kb7 Kb8 Nc5",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Ke2",
+      1
+    ],
+    [
+      "Bxf7+ : Kd7 Ke7 Kf8 Rxf7",
+      1
+    ],
+    [
+      "Bxf2+ : Bxf2 Ke2 Kxf2",
+      1
+    ],
+    [
+      "Bxf2+ : Kd1 Kd2 Qxf2",
+      1
+    ],
+    [
+      "Bxf7+ : Bxf7 Kh8 Qxf7 Rxf7",
+      1
+    ]
+  ],
+  "ms": 5080
+}

@@ -1,0 +1,466 @@
+{
+  "input_sha256": "1210765d417b76fed188ac06d84b87cb49e863f9c3c2a803acd4b1972cbc6863",
+  "prepare_seconds": 2.27431,
+  "archive": 3000,
+  "validation": 600,
+  "test": 1200,
+  "methods": [
+    {
+      "name": "none",
+      "hit1": 0.0,
+      "precision3": 0.0,
+      "hit3": 0.0,
+      "hit3_wilson95": [
+        0.0,
+        0.0066
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 0,
+      "by_theme_hit1": {
+        "fork": 0,
+        "pin": 0,
+        "skewer": 0,
+        "deflection": 0,
+        "discoveredAttack": 0,
+        "defensiveMove": 0,
+        "hangingPiece": 0,
+        "backRankMate": 0,
+        "advancedPawn": 0,
+        "sacrifice": 0
+      }
+    },
+    {
+      "name": "recent",
+      "hit1": 0.0,
+      "precision3": 0.18166,
+      "hit3": 0.51903,
+      "hit3_wilson95": [
+        0.47831,
+        0.5595
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 0,
+      "by_theme_hit1": {
+        "fork": 0.0,
+        "pin": 0.0,
+        "skewer": 0.0,
+        "deflection": 0.0,
+        "discoveredAttack": 0.0,
+        "defensiveMove": 0.0,
+        "hangingPiece": 0.0,
+        "backRankMate": 0.0,
+        "advancedPawn": 0.0,
+        "sacrifice": 0.0
+      }
+    },
+    {
+      "name": "squares",
+      "hit1": 0.12976,
+      "precision3": 0.14302,
+      "hit3": 0.34256,
+      "hit3_wilson95": [
+        0.30502,
+        0.38218
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 442324,
+      "p50_ms": 0.21186,
+      "p95_ms": 0.30384,
+      "by_theme_hit1": {
+        "fork": 0.15,
+        "pin": 0.05405,
+        "skewer": 0.0,
+        "deflection": 0.11111,
+        "discoveredAttack": 0.07576,
+        "defensiveMove": 0.06742,
+        "hangingPiece": 0.0,
+        "backRankMate": 0.40426,
+        "advancedPawn": 0.13253,
+        "sacrifice": 0.07059
+      }
+    },
+    {
+      "name": "board/fts",
+      "hit1": 0.15225,
+      "precision3": 0.15398,
+      "hit3": 0.3564,
+      "hit3_wilson95": [
+        0.31842,
+        0.39628
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 778240,
+      "p50_ms": 7.4993,
+      "p95_ms": 43.25178,
+      "by_theme_hit1": {
+        "fork": 0.09375,
+        "pin": 0.09459,
+        "skewer": 0.0,
+        "deflection": 0.0,
+        "discoveredAttack": 0.01515,
+        "defensiveMove": 0.20225,
+        "hangingPiece": 0.22222,
+        "backRankMate": 0.25532,
+        "advancedPawn": 0.26506,
+        "sacrifice": 0.10588
+      }
+    },
+    {
+      "name": "board/sparse",
+      "hit1": 0.15225,
+      "precision3": 0.14475,
+      "hit3": 0.33564,
+      "hit3_wilson95": [
+        0.29834,
+        0.37511
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 435528,
+      "p50_ms": 0.17521,
+      "p95_ms": 0.33708,
+      "by_theme_hit1": {
+        "fork": 0.25,
+        "pin": 0.01351,
+        "skewer": 0.07692,
+        "deflection": 0.05556,
+        "discoveredAttack": 0.07576,
+        "defensiveMove": 0.06742,
+        "hangingPiece": 0.0,
+        "backRankMate": 0.14894,
+        "advancedPawn": 0.19277,
+        "sacrifice": 0.09412
+      }
+    },
+    {
+      "name": "board/tag-sparse",
+      "hit1": 0.52941,
+      "precision3": 0.52191,
+      "hit3": 0.62284,
+      "hit3_wilson95": [
+        0.58264,
+        0.66142
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 6160,
+      "p50_ms": 0.02492,
+      "p95_ms": 0.03052,
+      "by_theme_hit1": {
+        "fork": 0.55,
+        "pin": 0.24324,
+        "skewer": 0.19231,
+        "deflection": 0.03704,
+        "discoveredAttack": 0.16667,
+        "defensiveMove": 0.38202,
+        "hangingPiece": 0.8,
+        "backRankMate": 0.34043,
+        "advancedPawn": 0.6988,
+        "sacrifice": 0.62353
+      },
+      "fit_seconds": 0.11143,
+      "explicit_tag_accuracy_supported": 0.46367,
+      "explicit_tag_accuracy_all": 0.22333
+    },
+    {
+      "name": "board/dense",
+      "hit1": 0.18166,
+      "precision3": 0.15571,
+      "hit3": 0.36505,
+      "hit3_wilson95": [
+        0.32681,
+        0.40507
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 4608000,
+      "p50_ms": 0.21825,
+      "p95_ms": 0.34545,
+      "by_theme_hit1": {
+        "fork": 0.1625,
+        "pin": 0.10811,
+        "skewer": 0.0,
+        "deflection": 0.03704,
+        "discoveredAttack": 0.07576,
+        "defensiveMove": 0.16854,
+        "hangingPiece": 0.2,
+        "backRankMate": 0.12766,
+        "advancedPawn": 0.33735,
+        "sacrifice": 0.18824
+      }
+    },
+    {
+      "name": "board/tag-dense",
+      "hit1": 0.4083,
+      "precision3": 0.43887,
+      "hit3": 0.52768,
+      "hit3_wilson95": [
+        0.48693,
+        0.56806
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 15640,
+      "p50_ms": 0.00201,
+      "p95_ms": 0.00252,
+      "by_theme_hit1": {
+        "fork": 0.90625,
+        "pin": 0.09459,
+        "skewer": 0.0,
+        "deflection": 0.0,
+        "discoveredAttack": 0.0303,
+        "defensiveMove": 0.24719,
+        "hangingPiece": 0.08889,
+        "backRankMate": 0.02128,
+        "advancedPawn": 0.63855,
+        "sacrifice": 0.12941
+      },
+      "fit_seconds": 0.81827,
+      "explicit_tag_accuracy_supported": 0.39446,
+      "explicit_tag_accuracy_all": 0.19
+    },
+    {
+      "name": "line/fts",
+      "hit1": 0.19031,
+      "precision3": 0.17993,
+      "hit3": 0.33737,
+      "hit3_wilson95": [
+        0.30001,
+        0.37688
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 1351680,
+      "p50_ms": 19.50912,
+      "p95_ms": 68.37828,
+      "by_theme_hit1": {
+        "fork": 0.1125,
+        "pin": 0.09459,
+        "skewer": 0.0,
+        "deflection": 0.0,
+        "discoveredAttack": 0.27273,
+        "defensiveMove": 0.1573,
+        "hangingPiece": 0.2,
+        "backRankMate": 0.21277,
+        "advancedPawn": 0.42169,
+        "sacrifice": 0.05882
+      }
+    },
+    {
+      "name": "line/sparse",
+      "hit1": 0.47924,
+      "precision3": 0.44867,
+      "hit3": 0.70242,
+      "hit3_wilson95": [
+        0.66391,
+        0.73826
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 857828,
+      "p50_ms": 0.21692,
+      "p95_ms": 0.33021,
+      "by_theme_hit1": {
+        "fork": 0.59375,
+        "pin": 0.17568,
+        "skewer": 0.23077,
+        "deflection": 0.31481,
+        "discoveredAttack": 0.30303,
+        "defensiveMove": 0.21348,
+        "hangingPiece": 0.35556,
+        "backRankMate": 0.65957,
+        "advancedPawn": 0.40964,
+        "sacrifice": 0.51765
+      }
+    },
+    {
+      "name": "line/tag-sparse",
+      "hit1": 0.77509,
+      "precision3": 0.76874,
+      "hit3": 0.79758,
+      "hit3_wilson95": [
+        0.76291,
+        0.82832
+      ],
+      "nonempty_queries": 578,
+      "accepted": 315,
+      "accepted_correct": 249,
+      "all_queries": 1200,
+      "unsupported_accepted": 39,
+      "accepted_wilson95": [
+        0.74217,
+        0.83178
+      ],
+      "threshold": 0.63896,
+      "index_bytes": 17560,
+      "p50_ms": 0.01634,
+      "p95_ms": 0.02311,
+      "by_theme_hit1": {
+        "fork": 0.8,
+        "pin": 0.44595,
+        "skewer": 0.53846,
+        "deflection": 0.18519,
+        "discoveredAttack": 0.60606,
+        "defensiveMove": 0.55056,
+        "hangingPiece": 0.88889,
+        "backRankMate": 0.61702,
+        "advancedPawn": 0.75904,
+        "sacrifice": 0.75294
+      },
+      "fit_seconds": 0.18812,
+      "explicit_tag_accuracy_supported": 0.7526,
+      "explicit_tag_accuracy_all": 0.3625
+    },
+    {
+      "name": "line/dense",
+      "hit1": 0.33045,
+      "precision3": 0.29758,
+      "hit3": 0.55536,
+      "hit3_wilson95": [
+        0.51462,
+        0.59538
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 4608000,
+      "p50_ms": 0.1745,
+      "p95_ms": 0.27201,
+      "by_theme_hit1": {
+        "fork": 0.43125,
+        "pin": 0.18919,
+        "skewer": 0.03846,
+        "deflection": 0.09259,
+        "discoveredAttack": 0.16667,
+        "defensiveMove": 0.14607,
+        "hangingPiece": 0.15556,
+        "backRankMate": 0.40426,
+        "advancedPawn": 0.33735,
+        "sacrifice": 0.42353
+      }
+    },
+    {
+      "name": "line/tag-dense",
+      "hit1": 0.48443,
+      "precision3": 0.50346,
+      "hit3": 0.58651,
+      "hit3_wilson95": [
+        0.54591,
+        0.62595
+      ],
+      "nonempty_queries": 578,
+      "accepted": 0,
+      "accepted_correct": 0,
+      "all_queries": 1200,
+      "unsupported_accepted": 0,
+      "accepted_wilson95": null,
+      "threshold": null,
+      "index_bytes": 15640,
+      "p50_ms": 0.00204,
+      "p95_ms": 0.00265,
+      "by_theme_hit1": {
+        "fork": 0.8375,
+        "pin": 0.06757,
+        "skewer": 0.0,
+        "deflection": 0.0,
+        "discoveredAttack": 0.0303,
+        "defensiveMove": 0.22472,
+        "hangingPiece": 0.08889,
+        "backRankMate": 0.40426,
+        "advancedPawn": 0.81928,
+        "sacrifice": 0.44706
+      },
+      "fit_seconds": 0.65546,
+      "explicit_tag_accuracy_supported": 0.46194,
+      "explicit_tag_accuracy_all": 0.2225
+    }
+  ],
+  "test_tag_counts": {
+    "fork": 160,
+    "pin": 74,
+    "skewer": 26,
+    "deflection": 54,
+    "discoveredAttack": 66,
+    "defensiveMove": 89,
+    "hangingPiece": 45,
+    "backRankMate": 47,
+    "advancedPawn": 83,
+    "sacrifice": 85
+  },
+  "board_embedding_seconds": 37.55736,
+  "board_wordpieces": {
+    "mean": 48.355,
+    "max": 85
+  },
+  "board_single_query_embedding": {
+    "p50_ms": 4.39272,
+    "p95_ms": 37.69192
+  },
+  "line_embedding_seconds": 59.90993,
+  "line_wordpieces": {
+    "mean": 74.53271,
+    "max": 130
+  },
+  "line_single_query_embedding": {
+    "p50_ms": 8.13238,
+    "p95_ms": 46.29745
+  }
+}

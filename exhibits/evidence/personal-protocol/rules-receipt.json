@@ -1,0 +1,311 @@
+{
+  "counts": {
+    "transferRoots": 72,
+    "afterTransfer": 3173,
+    "puzzles": 278,
+    "theme-puzzles": 681,
+    "afterPuzzles": 8596,
+    "lessonParts": 189,
+    "afterLessons": 9681,
+    "goldenGames": 8,
+    "excludedPlacements": 10040
+  },
+  "prefixCounts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "results": [
+    {
+      "question": "other",
+      "boards": [
+        {
+          "fen": "r1bqkbnr/ppp2Bp1/7p/4n3/4P3/8/PPP2PPP/RNBQK2R b KQkq - 0 7",
+          "anchor": "Bxf7+",
+          "legal": [
+            "Nxf7",
+            "Ke7",
+            "Kxf7"
+          ],
+          "witness": [
+            "Nxf7"
+          ],
+          "horizon": [
+            "Nxf7",
+            "O-O"
+          ],
+          "fish": [
+            "e5f7",
+            "e8e7",
+            "e8f7"
+          ]
+        },
+        {
+          "fen": "r1bqkbnr/ppp2Bp1/7p/4p3/4P3/8/PPP2PPP/RNBQK2R b KQkq - 0 7",
+          "anchor": "Bxf7+",
+          "legal": [
+            "Ke7",
+            "Kxf7"
+          ],
+          "witness": [],
+          "horizon": [
+            "Kxf7",
+            "Qxd8"
+          ],
+          "fish": [
+            "e8e7",
+            "e8f7"
+          ]
+        }
+      ]
+    },
+    {
+      "question": "exceptKing",
+      "boards": [
+        {
+          "fen": "rnbqkb1r/pp2pBpp/1np5/4P3/3p4/8/PPPP1PPP/RNBQK1NR b KQkq - 0 7",
+          "anchor": "Bxf7+",
+          "legal": [
+            "Kd7",
+            "Kxf7"
+          ],
+          "witness": [
+            "Kd7"
+          ],
+          "horizon": [
+            "Kd7",
+            "Bb3"
+          ],
+          "fish": [
+            "e8d7",
+            "e8f7"
+          ]
+        },
+        {
+          "fen": "rnbqkb1r/pp1ppBpp/1n6/2p1P3/8/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+          "anchor": "Bxf7+",
+          "legal": [
+            "Kxf7"
+          ],
+          "witness": [],
+          "horizon": [
+            "Kxf7",
+            "Ng5+"
+          ],
+          "fish": [
+            "e8f7"
+          ]
+        }
+      ]
+    },
+    {
+      "question": "stay",
+      "boards": [
+        {
+          "fen": "rn2kbnr/p1p2Bpp/1p3q2/4p3/4P3/1Q6/PPP2PPP/RNB1K2R b KQkq - 0 8",
+          "anchor": "Bxf7+",
+          "legal": [
+            "Kd7",
+            "Kd8",
+            "Ke7",
+            "Qxf7"
+          ],
+          "witness": [
+            "Qxf7"
+          ],
+          "horizon": [
+            "Qxf7",
+            "Qb5+"
+          ],
+          "fish": [
+            "e8d7",
+            "e8d8",
+            "e8e7",
+            "f6f7"
+          ]
+        },
+        {
+          "fen": "rn2kbnr/ppp2Bpp/1q6/4p3/4P3/1Q6/PPP2PPP/RNB1K2R b KQkq - 0 8",
+          "anchor": "Bxf7+",
+          "legal": [
+            "Kd7",
+            "Kd8",
+            "Ke7"
+          ],
+          "witness": [],
+          "horizon": [
+            "Ke7",
+            "Bxg8"
+          ],
+          "fish": [
+            "e8d7",
+            "e8d8",
+            "e8e7"
+          ]
+        }
+      ]
+    },
+    {
+      "question": "afterRook",
+      "boards": [
+        {
+          "fen": "r1bq2k1/ppp2rpp/3p1n2/n1b1p1N1/4P3/2PP4/PP3PPP/RNBQ1RK1 w - - 0 9",
+          "anchor": "Rxf7",
+          "legal": [
+            "a3",
+            "a4",
+            "Na3",
+            "Nd2",
+            "b3",
+            "b4",
+            "Bd2",
+            "Be3",
+            "Bf4",
+            "c4",
+            "Qa4",
+            "Qb3",
+            "Qc2",
+            "Qd2",
+            "Qe1",
+            "Qe2",
+            "Qf3",
+            "Qg4",
+            "Qh5",
+            "d4",
+            "Re1",
+            "Kh1",
+            "g3",
+            "g4",
+            "Ne6",
+            "Nf3",
+            "Nxf7",
+            "Nh3",
+            "Nxh7",
+            "h3",
+            "h4"
+          ],
+          "witness": [
+            "Nxf7"
+          ],
+          "horizon": [
+            "Nxf7",
+            "Kxf7"
+          ],
+          "fish": [
+            "a2a3",
+            "a2a4",
+            "b1a3",
+            "b1d2",
+            "b2b3",
+            "b2b4",
+            "c1d2",
+            "c1e3",
+            "c1f4",
+            "c3c4",
+            "d1a4",
+            "d1b3",
+            "d1c2",
+            "d1d2",
+            "d1e1",
+            "d1e2",
+            "d1f3",
+            "d1g4",
+            "d1h5",
+            "d3d4",
+            "f1e1",
+            "g1h1",
+            "g2g3",
+            "g2g4",
+            "g5e6",
+            "g5f3",
+            "g5f7",
+            "g5h3",
+            "g5h7",
+            "h2h3",
+            "h2h4"
+          ]
+        },
+        {
+          "fen": "r1bq2k1/pppp1rpp/5n2/n1b1p3/4P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 0 8",
+          "anchor": "Rxf7",
+          "legal": [
+            "a3",
+            "a4",
+            "Na3",
+            "Nbd2",
+            "b3",
+            "b4",
+            "Bd2",
+            "Be3",
+            "Bf4",
+            "Bg5",
+            "Bh6",
+            "c4",
+            "Qa4",
+            "Qb3",
+            "Qc2",
+            "Qd2",
+            "Qe1",
+            "Qe2",
+            "d4",
+            "Re1",
+            "Nfd2",
+            "Nd4",
+            "Ne1",
+            "Nxe5",
+            "Ng5",
+            "Nh4",
+            "Kh1",
+            "g3",
+            "g4",
+            "h3",
+            "h4"
+          ],
+          "witness": [],
+          "horizon": [
+            "Nxe5",
+            "Rf8"
+          ],
+          "fish": [
+            "a2a3",
+            "a2a4",
+            "b1a3",
+            "b1d2",
+            "b2b3",
+            "b2b4",
+            "c1d2",
+            "c1e3",
+            "c1f4",
+            "c1g5",
+            "c1h6",
+            "c3c4",
+            "d1a4",
+            "d1b3",
+            "d1c2",
+            "d1d2",
+            "d1e1",
+            "d1e2",
+            "d3d4",
+            "f1e1",
+            "f3d2",
+            "f3d4",
+            "f3e1",
+            "f3e5",
+            "f3g5",
+            "f3h4",
+            "g1h1",
+            "g2g3",
+            "g2g4",
+            "h2h3",
+            "h2h4"
+          ]
+        }
+      ]
+    }
+  ]
+}

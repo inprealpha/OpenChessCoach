@@ -1,0 +1,13 @@
+{
+  "sha256": "c136acdf343293c45252906fee91e3b561fb26a936979f52dbe04bb649a2fd86",
+  "counts": {
+    "games": 123961,
+    "other_month": 166,
+    "visited_plies": 7821513,
+    "idle_mate": 54782,
+    "miss": 5005
+  },
+  "source": 34534,
+  "retained": 34055,
+  "seconds": 488.14
+}

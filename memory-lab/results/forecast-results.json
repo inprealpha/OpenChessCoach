@@ -1,0 +1,2664 @@
+{
+  "source": {
+    "seen": 121332,
+    "date": 135,
+    "eligible": 109757,
+    "clock": 7596,
+    "short": 3268,
+    "malformed": 576,
+    "accounts_in_RAM": 4707,
+    "distinct_positions": 49768,
+    "train_games": 49229,
+    "test_games": 60528,
+    "source_sha256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635"
+  },
+  "seconds": {
+    "parse": 51.22,
+    "moves": 16.79,
+    "castle": 7.02
+  },
+  "moves": {
+    "turn1/all": {
+      "opportunities": 121056,
+      "accounts": 3438,
+      "models": {
+        "pool": {
+          "top1": 0.536182,
+          "bits": 2.121909,
+          "mean_account_top1": 0.532678,
+          "mean_account_bits": 2.178807,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.772238,
+          "bits": 1.312109,
+          "mean_account_top1": 0.665422,
+          "mean_account_bits": 1.710648,
+          "accuracy_gain95": [
+            0.215561,
+            0.256551
+          ],
+          "bits_saved95": [
+            0.753992,
+            0.865608
+          ]
+        },
+        "counts": {
+          "top1": 0.791534,
+          "bits": 1.003938,
+          "mean_account_top1": 0.661706,
+          "mean_account_bits": 1.609946,
+          "accuracy_gain95": [
+            0.234404,
+            0.276302
+          ],
+          "bits_saved95": [
+            1.057033,
+            1.178908
+          ]
+        },
+        "last_four": {
+          "top1": 0.786132,
+          "bits": 1.251531,
+          "mean_account_top1": 0.658767,
+          "mean_account_bits": 1.699454,
+          "accuracy_gain95": [
+            0.229779,
+            0.270122
+          ],
+          "bits_saved95": [
+            0.819727,
+            0.921028
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.787198,
+          "bits": 1.043896,
+          "mean_account_top1": 0.645203,
+          "mean_account_bits": 1.668793,
+          "accuracy_gain95": [
+            0.230484,
+            0.271548
+          ],
+          "bits_saved95": [
+            1.018386,
+            1.137639
+          ]
+        },
+        "other_positions": {
+          "top1": 0.476548,
+          "bits": 2.126152,
+          "mean_account_top1": 0.499846,
+          "mean_account_bits": 2.180797,
+          "accuracy_gain95": [
+            -0.079693,
+            -0.039574
+          ],
+          "bits_saved95": [
+            -0.063326,
+            0.05484
+          ]
+        }
+      }
+    },
+    "turn1/repeat": {
+      "opportunities": 108155,
+      "accounts": 2307,
+      "models": {
+        "pool": {
+          "top1": 0.545855,
+          "bits": 2.082238,
+          "mean_account_top1": 0.551794,
+          "mean_account_bits": 2.105491,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.810069,
+          "bits": 1.175844,
+          "mean_account_top1": 0.791213,
+          "mean_account_bits": 1.271629,
+          "accuracy_gain95": [
+            0.241524,
+            0.286903
+          ],
+          "bits_saved95": [
+            0.844585,
+            0.968204
+          ]
+        },
+        "counts": {
+          "top1": 0.831668,
+          "bits": 0.830913,
+          "mean_account_top1": 0.778301,
+          "mean_account_bits": 1.111022,
+          "accuracy_gain95": [
+            0.262682,
+            0.308942
+          ],
+          "bits_saved95": [
+            1.184994,
+            1.317657
+          ]
+        },
+        "last_four": {
+          "top1": 0.825621,
+          "bits": 1.10804,
+          "mean_account_top1": 0.77352,
+          "mean_account_bits": 1.254541,
+          "accuracy_gain95": [
+            0.257537,
+            0.301993
+          ],
+          "bits_saved95": [
+            0.91826,
+            1.030137
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.826813,
+          "bits": 0.875637,
+          "mean_account_top1": 0.746911,
+          "mean_account_bits": 1.213048,
+          "accuracy_gain95": [
+            0.258346,
+            0.303569
+          ],
+          "bits_saved95": [
+            1.141963,
+            1.271238
+          ]
+        },
+        "other_positions": {
+          "top1": 0.477546,
+          "bits": 2.102613,
+          "mean_account_top1": 0.500419,
+          "mean_account_bits": 2.118667,
+          "accuracy_gain95": [
+            -0.090484,
+            -0.046134
+          ],
+          "bits_saved95": [
+            -0.085114,
+            0.044364
+          ]
+        }
+      }
+    },
+    "turn1/prior_5plus": {
+      "opportunities": 96977,
+      "accounts": 1716,
+      "models": {
+        "pool": {
+          "top1": 0.551657,
+          "bits": 2.04626,
+          "mean_account_top1": 0.558787,
+          "mean_account_bits": 2.039793,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.820906,
+          "bits": 1.122139,
+          "mean_account_top1": 0.815978,
+          "mean_account_bits": 1.125179,
+          "accuracy_gain95": [
+            0.244611,
+            0.293888
+          ],
+          "bits_saved95": [
+            0.857617,
+            0.990625
+          ]
+        },
+        "counts": {
+          "top1": 0.848562,
+          "bits": 0.737329,
+          "mean_account_top1": 0.842502,
+          "mean_account_bits": 0.828481,
+          "accuracy_gain95": [
+            0.271662,
+            0.322149
+          ],
+          "bits_saved95": [
+            1.23683,
+            1.381032
+          ]
+        },
+        "last_four": {
+          "top1": 0.841818,
+          "bits": 1.046398,
+          "mean_account_top1": 0.83246,
+          "mean_account_bits": 1.052143,
+          "accuracy_gain95": [
+            0.265918,
+            0.314405
+          ],
+          "bits_saved95": [
+            0.939125,
+            1.060598
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.851707,
+          "bits": 0.770745,
+          "mean_account_top1": 0.82912,
+          "mean_account_bits": 0.91432,
+          "accuracy_gain95": [
+            0.275184,
+            0.324917
+          ],
+          "bits_saved95": [
+            1.205134,
+            1.345896
+          ]
+        },
+        "other_positions": {
+          "top1": 0.477608,
+          "bits": 2.084364,
+          "mean_account_top1": 0.49518,
+          "mean_account_bits": 2.067895,
+          "accuracy_gain95": [
+            -0.097779,
+            -0.050318
+          ],
+          "bits_saved95": [
+            -0.106973,
+            0.030764
+          ]
+        }
+      }
+    },
+    "turn1/repeat_elo1": {
+      "opportunities": 55654,
+      "accounts": 1698,
+      "models": {
+        "pool": {
+          "top1": 0.589733,
+          "bits": 1.975332,
+          "mean_account_top1": 0.568617,
+          "mean_account_bits": 2.077972,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.830776,
+          "bits": 1.070346,
+          "mean_account_top1": 0.799824,
+          "mean_account_bits": 1.227611,
+          "accuracy_gain95": [
+            0.211902,
+            0.270184
+          ],
+          "bits_saved95": [
+            0.828922,
+            0.981049
+          ]
+        },
+        "counts": {
+          "top1": 0.84675,
+          "bits": 0.767314,
+          "mean_account_top1": 0.790457,
+          "mean_account_bits": 1.050007,
+          "accuracy_gain95": [
+            0.227146,
+            0.286887
+          ],
+          "bits_saved95": [
+            1.123912,
+            1.292122
+          ]
+        },
+        "last_four": {
+          "top1": 0.843785,
+          "bits": 1.021786,
+          "mean_account_top1": 0.786066,
+          "mean_account_bits": 1.200401,
+          "accuracy_gain95": [
+            0.225399,
+            0.282704
+          ],
+          "bits_saved95": [
+            0.882431,
+            1.02466
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.840173,
+          "bits": 0.813996,
+          "mean_account_top1": 0.764369,
+          "mean_account_bits": 1.137484,
+          "accuracy_gain95": [
+            0.221307,
+            0.279573
+          ],
+          "bits_saved95": [
+            1.079922,
+            1.24275
+          ]
+        },
+        "other_positions": {
+          "top1": 0.495436,
+          "bits": 2.026974,
+          "mean_account_top1": 0.511586,
+          "mean_account_bits": 2.090124,
+          "accuracy_gain95": [
+            -0.122323,
+            -0.066271
+          ],
+          "bits_saved95": [
+            -0.132468,
+            0.029183
+          ]
+        }
+      }
+    },
+    "turn4/all": {
+      "opportunities": 121056,
+      "accounts": 3438,
+      "models": {
+        "pool": {
+          "top1": 0.389663,
+          "bits": 3.152149,
+          "mean_account_top1": 0.360047,
+          "mean_account_bits": 3.441771,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.447966,
+          "bits": 2.974174,
+          "mean_account_top1": 0.3811,
+          "mean_account_bits": 3.382924,
+          "accuracy_gain95": [
+            0.053044,
+            0.063563
+          ],
+          "bits_saved95": [
+            0.160318,
+            0.195632
+          ]
+        },
+        "counts": {
+          "top1": 0.446355,
+          "bits": 2.952007,
+          "mean_account_top1": 0.378211,
+          "mean_account_bits": 3.382522,
+          "accuracy_gain95": [
+            0.051505,
+            0.061881
+          ],
+          "bits_saved95": [
+            0.182335,
+            0.217949
+          ]
+        },
+        "last_four": {
+          "top1": 0.446347,
+          "bits": 2.965421,
+          "mean_account_top1": 0.378221,
+          "mean_account_bits": 3.384811,
+          "accuracy_gain95": [
+            0.051501,
+            0.061868
+          ],
+          "bits_saved95": [
+            0.171057,
+            0.2024
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.433056,
+          "bits": 2.992153,
+          "mean_account_top1": 0.372025,
+          "mean_account_bits": 3.398256,
+          "accuracy_gain95": [
+            0.038729,
+            0.048058
+          ],
+          "bits_saved95": [
+            0.144681,
+            0.175312
+          ]
+        },
+        "other_positions": {
+          "top1": 0.311079,
+          "bits": 3.507488,
+          "mean_account_top1": 0.327398,
+          "mean_account_bits": 3.577191,
+          "accuracy_gain95": [
+            -0.090006,
+            -0.067161
+          ],
+          "bits_saved95": [
+            -0.403235,
+            -0.307442
+          ]
+        }
+      }
+    },
+    "turn4/cold": {
+      "opportunities": 82817,
+      "accounts": 3429,
+      "models": {
+        "pool": {
+          "top1": 0.323134,
+          "bits": 3.593223,
+          "mean_account_top1": 0.34242,
+          "mean_account_bits": 3.565891,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.323134,
+          "bits": 3.593223,
+          "mean_account_top1": 0.34242,
+          "mean_account_bits": 3.565891,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "counts": {
+          "top1": 0.323134,
+          "bits": 3.593223,
+          "mean_account_top1": 0.34242,
+          "mean_account_bits": 3.565891,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last_four": {
+          "top1": 0.323134,
+          "bits": 3.593223,
+          "mean_account_top1": 0.34242,
+          "mean_account_bits": 3.565891,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.323134,
+          "bits": 3.593223,
+          "mean_account_top1": 0.34242,
+          "mean_account_bits": 3.565891,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "other_positions": {
+          "top1": 0.274376,
+          "bits": 3.854351,
+          "mean_account_top1": 0.315821,
+          "mean_account_bits": 3.678526,
+          "accuracy_gain95": [
+            -0.055443,
+            -0.042073
+          ],
+          "bits_saved95": [
+            -0.294174,
+            -0.228082
+          ]
+        }
+      }
+    },
+    "turn4/new_with_history": {
+      "opportunities": 69374,
+      "accounts": 1931,
+      "models": {
+        "pool": {
+          "top1": 0.317641,
+          "bits": 3.619101,
+          "mean_account_top1": 0.3299,
+          "mean_account_bits": 3.55812,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.317641,
+          "bits": 3.619101,
+          "mean_account_top1": 0.3299,
+          "mean_account_bits": 3.55812,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "counts": {
+          "top1": 0.317641,
+          "bits": 3.619101,
+          "mean_account_top1": 0.3299,
+          "mean_account_bits": 3.55812,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last_four": {
+          "top1": 0.317641,
+          "bits": 3.619101,
+          "mean_account_top1": 0.3299,
+          "mean_account_bits": 3.55812,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.317641,
+          "bits": 3.619101,
+          "mean_account_top1": 0.3299,
+          "mean_account_bits": 3.55812,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "other_positions": {
+          "top1": 0.2604,
+          "bits": 3.928053,
+          "mean_account_top1": 0.277889,
+          "mean_account_bits": 3.781209,
+          "accuracy_gain95": [
+            -0.065113,
+            -0.049368
+          ],
+          "bits_saved95": [
+            -0.347601,
+            -0.270301
+          ]
+        }
+      }
+    },
+    "turn4/new_with_history_elo1": {
+      "opportunities": 37238,
+      "accounts": 1455,
+      "models": {
+        "pool": {
+          "top1": 0.315377,
+          "bits": 3.601671,
+          "mean_account_top1": 0.337515,
+          "mean_account_bits": 3.507644,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.315377,
+          "bits": 3.601671,
+          "mean_account_top1": 0.337515,
+          "mean_account_bits": 3.507644,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "counts": {
+          "top1": 0.315377,
+          "bits": 3.601671,
+          "mean_account_top1": 0.337515,
+          "mean_account_bits": 3.507644,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last_four": {
+          "top1": 0.315377,
+          "bits": 3.601671,
+          "mean_account_top1": 0.337515,
+          "mean_account_bits": 3.507644,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.315377,
+          "bits": 3.601671,
+          "mean_account_top1": 0.337515,
+          "mean_account_bits": 3.507644,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "other_positions": {
+          "top1": 0.2596,
+          "bits": 3.905512,
+          "mean_account_top1": 0.280867,
+          "mean_account_bits": 3.743531,
+          "accuracy_gain95": [
+            -0.065587,
+            -0.045966
+          ],
+          "bits_saved95": [
+            -0.351665,
+            -0.256016
+          ]
+        }
+      }
+    },
+    "turn1/repeat_elo2": {
+      "opportunities": 35211,
+      "accounts": 851,
+      "models": {
+        "pool": {
+          "top1": 0.474113,
+          "bits": 2.155817,
+          "mean_account_top1": 0.496914,
+          "mean_account_bits": 2.071293,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.80543,
+          "bits": 1.19051,
+          "mean_account_top1": 0.819482,
+          "mean_account_bits": 1.127643,
+          "accuracy_gain95": [
+            0.295796,
+            0.366838
+          ],
+          "bits_saved95": [
+            0.860268,
+            1.070346
+          ]
+        },
+        "counts": {
+          "top1": 0.842606,
+          "bits": 0.763363,
+          "mean_account_top1": 0.824397,
+          "mean_account_bits": 0.944931,
+          "accuracy_gain95": [
+            0.333316,
+            0.40367
+          ],
+          "bits_saved95": [
+            1.289146,
+            1.495763
+          ]
+        },
+        "last_four": {
+          "top1": 0.829542,
+          "bits": 1.118702,
+          "mean_account_top1": 0.818044,
+          "mean_account_bits": 1.151325,
+          "accuracy_gain95": [
+            0.320456,
+            0.390401
+          ],
+          "bits_saved95": [
+            0.946087,
+            1.128144
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.838658,
+          "bits": 0.815814,
+          "mean_account_top1": 0.782289,
+          "mean_account_bits": 1.062259,
+          "accuracy_gain95": [
+            0.329967,
+            0.399124
+          ],
+          "bits_saved95": [
+            1.23816,
+            1.441847
+          ]
+        },
+        "other_positions": {
+          "top1": 0.455994,
+          "bits": 2.14533,
+          "mean_account_top1": 0.458531,
+          "mean_account_bits": 2.125399,
+          "accuracy_gain95": [
+            -0.055511,
+            0.019272
+          ],
+          "bits_saved95": [
+            -0.112405,
+            0.13338
+          ]
+        }
+      }
+    },
+    "turn4/repeat": {
+      "opportunities": 38239,
+      "accounts": 1431,
+      "models": {
+        "pool": {
+          "top1": 0.533748,
+          "bits": 2.196883,
+          "mean_account_top1": 0.492603,
+          "mean_account_bits": 2.341725,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.718324,
+          "bits": 1.633455,
+          "mean_account_top1": 0.679607,
+          "mean_account_bits": 1.841565,
+          "accuracy_gain95": [
+            0.171153,
+            0.197999
+          ],
+          "bits_saved95": [
+            0.523894,
+            0.602962
+          ]
+        },
+        "counts": {
+          "top1": 0.713225,
+          "bits": 1.563279,
+          "mean_account_top1": 0.648486,
+          "mean_account_bits": 1.82182,
+          "accuracy_gain95": [
+            0.167611,
+            0.191342
+          ],
+          "bits_saved95": [
+            0.601728,
+            0.66548
+          ]
+        },
+        "last_four": {
+          "top1": 0.713199,
+          "bits": 1.605743,
+          "mean_account_top1": 0.648583,
+          "mean_account_bits": 1.833841,
+          "accuracy_gain95": [
+            0.16762,
+            0.19128
+          ],
+          "bits_saved95": [
+            0.561792,
+            0.620488
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.671121,
+          "bits": 1.69037,
+          "mean_account_top1": 0.591751,
+          "mean_account_bits": 1.942521,
+          "accuracy_gain95": [
+            0.126808,
+            0.147938
+          ],
+          "bits_saved95": [
+            0.477551,
+            0.535474
+          ]
+        },
+        "other_positions": {
+          "top1": 0.39057,
+          "bits": 2.756259,
+          "mean_account_top1": 0.399625,
+          "mean_account_bits": 2.725187,
+          "accuracy_gain95": [
+            -0.169944,
+            -0.116413
+          ],
+          "bits_saved95": [
+            -0.661044,
+            -0.457709
+          ]
+        }
+      }
+    },
+    "turn4/prior_5plus": {
+      "opportunities": 12576,
+      "accounts": 542,
+      "models": {
+        "pool": {
+          "top1": 0.626988,
+          "bits": 1.681554,
+          "mean_account_top1": 0.596817,
+          "mean_account_bits": 1.783384,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.799141,
+          "bits": 1.132225,
+          "mean_account_top1": 0.771401,
+          "mean_account_bits": 1.287795,
+          "accuracy_gain95": [
+            0.145388,
+            0.198918
+          ],
+          "bits_saved95": [
+            0.490217,
+            0.608442
+          ]
+        },
+        "counts": {
+          "top1": 0.824666,
+          "bits": 0.91496,
+          "mean_account_top1": 0.795514,
+          "mean_account_bits": 1.054877,
+          "accuracy_gain95": [
+            0.171802,
+            0.223554
+          ],
+          "bits_saved95": [
+            0.702017,
+            0.831171
+          ]
+        },
+        "last_four": {
+          "top1": 0.824587,
+          "bits": 1.044077,
+          "mean_account_top1": 0.801215,
+          "mean_account_bits": 1.153957,
+          "accuracy_gain95": [
+            0.17188,
+            0.223317
+          ],
+          "bits_saved95": [
+            0.581455,
+            0.693499
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.818543,
+          "bits": 1.023568,
+          "mean_account_top1": 0.781606,
+          "mean_account_bits": 1.188963,
+          "accuracy_gain95": [
+            0.165568,
+            0.217543
+          ],
+          "bits_saved95": [
+            0.598542,
+            0.71743
+          ]
+        },
+        "other_positions": {
+          "top1": 0.439647,
+          "bits": 2.462563,
+          "mean_account_top1": 0.441513,
+          "mean_account_bits": 2.461084,
+          "accuracy_gain95": [
+            -0.248063,
+            -0.126619
+          ],
+          "bits_saved95": [
+            -0.981344,
+            -0.580673
+          ]
+        }
+      }
+    },
+    "turn4/repeat_elo2": {
+      "opportunities": 16600,
+      "accounts": 542,
+      "models": {
+        "pool": {
+          "top1": 0.571867,
+          "bits": 1.961714,
+          "mean_account_top1": 0.548486,
+          "mean_account_bits": 1.999086,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.769518,
+          "bits": 1.31747,
+          "mean_account_top1": 0.747594,
+          "mean_account_bits": 1.394309,
+          "accuracy_gain95": [
+            0.174553,
+            0.220748
+          ],
+          "bits_saved95": [
+            0.588593,
+            0.699896
+          ]
+        },
+        "counts": {
+          "top1": 0.761867,
+          "bits": 1.282849,
+          "mean_account_top1": 0.725785,
+          "mean_account_bits": 1.421989,
+          "accuracy_gain95": [
+            0.169398,
+            0.210602
+          ],
+          "bits_saved95": [
+            0.635003,
+            0.722727
+          ]
+        },
+        "last_four": {
+          "top1": 0.762711,
+          "bits": 1.339874,
+          "mean_account_top1": 0.725023,
+          "mean_account_bits": 1.444054,
+          "accuracy_gain95": [
+            0.170381,
+            0.211306
+          ],
+          "bits_saved95": [
+            0.581452,
+            0.662229
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.723675,
+          "bits": 1.418948,
+          "mean_account_top1": 0.664052,
+          "mean_account_bits": 1.565549,
+          "accuracy_gain95": [
+            0.133995,
+            0.169619
+          ],
+          "bits_saved95": [
+            0.50294,
+            0.582593
+          ]
+        },
+        "other_positions": {
+          "top1": 0.409518,
+          "bits": 2.626592,
+          "mean_account_top1": 0.435921,
+          "mean_account_bits": 2.460146,
+          "accuracy_gain95": [
+            -0.200324,
+            -0.124375
+          ],
+          "bits_saved95": [
+            -0.822324,
+            -0.507432
+          ]
+        }
+      }
+    },
+    "turn1/repeat_elo0": {
+      "opportunities": 17290,
+      "accounts": 1067,
+      "models": {
+        "pool": {
+          "top1": 0.550723,
+          "bits": 2.276512,
+          "mean_account_top1": 0.57598,
+          "mean_account_bits": 2.247029,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.752863,
+          "bits": 1.485557,
+          "mean_account_top1": 0.744789,
+          "mean_account_bits": 1.508503,
+          "accuracy_gain95": [
+            0.15673,
+            0.24755
+          ],
+          "bits_saved95": [
+            0.663428,
+            0.918482
+          ]
+        },
+        "counts": {
+          "top1": 0.760844,
+          "bits": 1.173194,
+          "mean_account_top1": 0.730821,
+          "mean_account_bits": 1.304588,
+          "accuracy_gain95": [
+            0.163279,
+            0.256964
+          ],
+          "bits_saved95": [
+            0.961508,
+            1.245128
+          ]
+        },
+        "last_four": {
+          "top1": 0.759167,
+          "bits": 1.363965,
+          "mean_account_top1": 0.729602,
+          "mean_account_bits": 1.429957,
+          "accuracy_gain95": [
+            0.166121,
+            0.250768
+          ],
+          "bits_saved95": [
+            0.798202,
+            1.026892
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.759688,
+          "bits": 1.195885,
+          "mean_account_top1": 0.708964,
+          "mean_account_bits": 1.390985,
+          "accuracy_gain95": [
+            0.163738,
+            0.254192
+          ],
+          "bits_saved95": [
+            0.943626,
+            1.217629
+          ]
+        },
+        "other_positions": {
+          "top1": 0.463852,
+          "bits": 2.259092,
+          "mean_account_top1": 0.498402,
+          "mean_account_bits": 2.245796,
+          "accuracy_gain95": [
+            -0.120741,
+            -0.053001
+          ],
+          "bits_saved95": [
+            -0.067876,
+            0.102716
+          ]
+        }
+      }
+    },
+    "turn4/new_with_history_elo0": {
+      "opportunities": 13567,
+      "accounts": 854,
+      "models": {
+        "pool": {
+          "top1": 0.25422,
+          "bits": 4.236284,
+          "mean_account_top1": 0.281128,
+          "mean_account_bits": 3.928796,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.25422,
+          "bits": 4.236284,
+          "mean_account_top1": 0.281128,
+          "mean_account_bits": 3.928796,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "counts": {
+          "top1": 0.25422,
+          "bits": 4.236284,
+          "mean_account_top1": 0.281128,
+          "mean_account_bits": 3.928796,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last_four": {
+          "top1": 0.25422,
+          "bits": 4.236284,
+          "mean_account_top1": 0.281128,
+          "mean_account_bits": 3.928796,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.25422,
+          "bits": 4.236284,
+          "mean_account_top1": 0.281128,
+          "mean_account_bits": 3.928796,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "other_positions": {
+          "top1": 0.216555,
+          "bits": 4.533821,
+          "mean_account_top1": 0.245729,
+          "mean_account_bits": 4.186876,
+          "accuracy_gain95": [
+            -0.052534,
+            -0.022796
+          ],
+          "bits_saved95": [
+            -0.378536,
+            -0.216539
+          ]
+        }
+      }
+    },
+    "turn4/prior_2_to_4": {
+      "opportunities": 12672,
+      "accounts": 1028,
+      "models": {
+        "pool": {
+          "top1": 0.519571,
+          "bits": 2.253979,
+          "mean_account_top1": 0.514806,
+          "mean_account_bits": 2.252605,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.703993,
+          "bits": 1.687912,
+          "mean_account_top1": 0.697498,
+          "mean_account_bits": 1.73499,
+          "accuracy_gain95": [
+            0.169504,
+            0.199341
+          ],
+          "bits_saved95": [
+            0.515115,
+            0.617018
+          ]
+        },
+        "counts": {
+          "top1": 0.721039,
+          "bits": 1.590136,
+          "mean_account_top1": 0.714891,
+          "mean_account_bits": 1.623733,
+          "accuracy_gain95": [
+            0.188062,
+            0.214874
+          ],
+          "bits_saved95": [
+            0.627962,
+            0.699725
+          ]
+        },
+        "last_four": {
+          "top1": 0.721039,
+          "bits": 1.590136,
+          "mean_account_top1": 0.714891,
+          "mean_account_bits": 1.623733,
+          "accuracy_gain95": [
+            0.188062,
+            0.214874
+          ],
+          "bits_saved95": [
+            0.627962,
+            0.699725
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.664773,
+          "bits": 1.743692,
+          "mean_account_top1": 0.655614,
+          "mean_account_bits": 1.769784,
+          "accuracy_gain95": [
+            0.134128,
+            0.156276
+          ],
+          "bits_saved95": [
+            0.478773,
+            0.541802
+          ]
+        },
+        "other_positions": {
+          "top1": 0.383365,
+          "bits": 2.787805,
+          "mean_account_top1": 0.394895,
+          "mean_account_bits": 2.714381,
+          "accuracy_gain95": [
+            -0.156319,
+            -0.116092
+          ],
+          "bits_saved95": [
+            -0.620642,
+            -0.44701
+          ]
+        }
+      }
+    },
+    "turn4/repeat_elo1": {
+      "opportunities": 18280,
+      "accounts": 1034,
+      "models": {
+        "pool": {
+          "top1": 0.508753,
+          "bits": 2.306916,
+          "mean_account_top1": 0.482637,
+          "mean_account_bits": 2.38753,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.686379,
+          "bits": 1.811169,
+          "mean_account_top1": 0.677557,
+          "mean_account_bits": 1.883188,
+          "accuracy_gain95": [
+            0.163005,
+            0.192246
+          ],
+          "bits_saved95": [
+            0.449971,
+            0.541523
+          ]
+        },
+        "counts": {
+          "top1": 0.683534,
+          "bits": 1.718712,
+          "mean_account_top1": 0.648494,
+          "mean_account_bits": 1.863398,
+          "accuracy_gain95": [
+            0.161908,
+            0.187655
+          ],
+          "bits_saved95": [
+            0.550969,
+            0.625438
+          ]
+        },
+        "last_four": {
+          "top1": 0.682823,
+          "bits": 1.752323,
+          "mean_account_top1": 0.647988,
+          "mean_account_bits": 1.875461,
+          "accuracy_gain95": [
+            0.161402,
+            0.186738
+          ],
+          "bits_saved95": [
+            0.520008,
+            0.589177
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.637691,
+          "bits": 1.842021,
+          "mean_account_top1": 0.586787,
+          "mean_account_bits": 1.988053,
+          "accuracy_gain95": [
+            0.117309,
+            0.140568
+          ],
+          "bits_saved95": [
+            0.431898,
+            0.497891
+          ]
+        },
+        "other_positions": {
+          "top1": 0.373632,
+          "bits": 2.820254,
+          "mean_account_top1": 0.389859,
+          "mean_account_bits": 2.713598,
+          "accuracy_gain95": [
+            -0.174294,
+            -0.095947
+          ],
+          "bits_saved95": [
+            -0.644851,
+            -0.381825
+          ]
+        }
+      }
+    },
+    "turn1/prior_2_to_4": {
+      "opportunities": 7486,
+      "accounts": 1674,
+      "models": {
+        "pool": {
+          "top1": 0.498798,
+          "bits": 2.375448,
+          "mean_account_top1": 0.510555,
+          "mean_account_bits": 2.309953,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.726289,
+          "bits": 1.599769,
+          "mean_account_top1": 0.733159,
+          "mean_account_bits": 1.543117,
+          "accuracy_gain95": [
+            0.202965,
+            0.252018
+          ],
+          "bits_saved95": [
+            0.69363,
+            0.857729
+          ]
+        },
+        "counts": {
+          "top1": 0.735239,
+          "bits": 1.511913,
+          "mean_account_top1": 0.743481,
+          "mean_account_bits": 1.471336,
+          "accuracy_gain95": [
+            0.216549,
+            0.256333
+          ],
+          "bits_saved95": [
+            0.802553,
+            0.924517
+          ]
+        },
+        "last_four": {
+          "top1": 0.735239,
+          "bits": 1.511913,
+          "mean_account_top1": 0.743481,
+          "mean_account_bits": 1.471336,
+          "accuracy_gain95": [
+            0.216549,
+            0.256333
+          ],
+          "bits_saved95": [
+            0.802553,
+            0.924517
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.648143,
+          "bits": 1.661654,
+          "mean_account_top1": 0.647113,
+          "mean_account_bits": 1.64615,
+          "accuracy_gain95": [
+            0.133418,
+            0.165273
+          ],
+          "bits_saved95": [
+            0.659634,
+            0.767955
+          ]
+        },
+        "other_positions": {
+          "top1": 0.472883,
+          "bits": 2.25633,
+          "mean_account_top1": 0.479893,
+          "mean_account_bits": 2.209732,
+          "accuracy_gain95": [
+            -0.048372,
+            -0.003458
+          ],
+          "bits_saved95": [
+            0.051748,
+            0.186489
+          ]
+        }
+      }
+    },
+    "turn4/repeat_elo0": {
+      "opportunities": 3359,
+      "accounts": 437,
+      "models": {
+        "pool": {
+          "top1": 0.481393,
+          "bits": 2.760265,
+          "mean_account_top1": 0.450063,
+          "mean_account_bits": 2.679764,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.639178,
+          "bits": 2.227902,
+          "mean_account_top1": 0.618803,
+          "mean_account_bits": 2.225787,
+          "accuracy_gain95": [
+            0.127895,
+            0.187676
+          ],
+          "bits_saved95": [
+            0.39408,
+            0.670647
+          ]
+        },
+        "counts": {
+          "top1": 0.634415,
+          "bits": 2.103266,
+          "mean_account_top1": 0.586622,
+          "mean_account_bits": 2.146289,
+          "accuracy_gain95": [
+            0.129518,
+            0.176525
+          ],
+          "bits_saved95": [
+            0.556808,
+            0.757191
+          ]
+        },
+        "last_four": {
+          "top1": 0.63382,
+          "bits": 2.121951,
+          "mean_account_top1": 0.587009,
+          "mean_account_bits": 2.155279,
+          "accuracy_gain95": [
+            0.129001,
+            0.175852
+          ],
+          "bits_saved95": [
+            0.536784,
+            0.739845
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.593331,
+          "bits": 2.206431,
+          "mean_account_top1": 0.540382,
+          "mean_account_bits": 2.239621,
+          "accuracy_gain95": [
+            0.092976,
+            0.1309
+          ],
+          "bits_saved95": [
+            0.459759,
+            0.64791
+          ]
+        },
+        "other_positions": {
+          "top1": 0.389104,
+          "bits": 3.048805,
+          "mean_account_top1": 0.367221,
+          "mean_account_bits": 3.056911,
+          "accuracy_gain95": [
+            -0.120881,
+            -0.063698
+          ],
+          "bits_saved95": [
+            -0.462429,
+            -0.11465
+          ]
+        }
+      }
+    },
+    "turn4/new_with_history_elo2": {
+      "opportunities": 18569,
+      "accounts": 709,
+      "models": {
+        "pool": {
+          "top1": 0.368517,
+          "bits": 3.203126,
+          "mean_account_top1": 0.37541,
+          "mean_account_bits": 3.150061,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.368517,
+          "bits": 3.203126,
+          "mean_account_top1": 0.37541,
+          "mean_account_bits": 3.150061,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "counts": {
+          "top1": 0.368517,
+          "bits": 3.203126,
+          "mean_account_top1": 0.37541,
+          "mean_account_bits": 3.150061,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last_four": {
+          "top1": 0.368517,
+          "bits": 3.203126,
+          "mean_account_top1": 0.37541,
+          "mean_account_bits": 3.150061,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.368517,
+          "bits": 3.203126,
+          "mean_account_top1": 0.37541,
+          "mean_account_bits": 3.150061,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "other_positions": {
+          "top1": 0.294038,
+          "bits": 3.530667,
+          "mean_account_top1": 0.310369,
+          "mean_account_bits": 3.379787,
+          "accuracy_gain95": [
+            -0.088804,
+            -0.060154
+          ],
+          "bits_saved95": [
+            -0.392221,
+            -0.262861
+          ]
+        }
+      }
+    },
+    "turn1/prior_1": {
+      "opportunities": 3692,
+      "accounts": 1450,
+      "models": {
+        "pool": {
+          "top1": 0.488895,
+          "bits": 2.43276,
+          "mean_account_top1": 0.482081,
+          "mean_account_bits": 2.495752,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.695287,
+          "bits": 1.726933,
+          "mean_account_top1": 0.694104,
+          "mean_account_bits": 1.752769,
+          "accuracy_gain95": [
+            0.178331,
+            0.234453
+          ],
+          "bits_saved95": [
+            0.614885,
+            0.796769
+          ]
+        },
+        "counts": {
+          "top1": 0.583424,
+          "bits": 1.908263,
+          "mean_account_top1": 0.573626,
+          "mean_account_bits": 1.943503,
+          "accuracy_gain95": [
+            0.077877,
+            0.11118
+          ],
+          "bits_saved95": [
+            0.472564,
+            0.57643
+          ]
+        },
+        "last_four": {
+          "top1": 0.583424,
+          "bits": 1.908263,
+          "mean_account_top1": 0.573626,
+          "mean_account_bits": 1.943503,
+          "accuracy_gain95": [
+            0.077877,
+            0.11118
+          ],
+          "bits_saved95": [
+            0.472564,
+            0.57643
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.535211,
+          "bits": 2.037081,
+          "mean_account_top1": 0.520496,
+          "mean_account_bits": 2.094513,
+          "accuracy_gain95": [
+            0.033405,
+            0.059227
+          ],
+          "bits_saved95": [
+            0.353801,
+            0.437556
+          ]
+        },
+        "other_positions": {
+          "top1": 0.485374,
+          "bits": 2.270271,
+          "mean_account_top1": 0.475539,
+          "mean_account_bits": 2.317283,
+          "accuracy_gain95": [
+            -0.02673,
+            0.019688
+          ],
+          "bits_saved95": [
+            0.088142,
+            0.236836
+          ]
+        }
+      }
+    },
+    "turn4/prior_1": {
+      "opportunities": 12991,
+      "accounts": 1379,
+      "models": {
+        "pool": {
+          "top1": 0.457317,
+          "bits": 2.640055,
+          "mean_account_top1": 0.461317,
+          "mean_account_bits": 2.526731,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.654068,
+          "bits": 2.065553,
+          "mean_account_top1": 0.656076,
+          "mean_account_bits": 2.001207,
+          "accuracy_gain95": [
+            0.184275,
+            0.209228
+          ],
+          "bits_saved95": [
+            0.524506,
+            0.624499
+          ]
+        },
+        "counts": {
+          "top1": 0.597721,
+          "bits": 2.16469,
+          "mean_account_top1": 0.591649,
+          "mean_account_bits": 2.081115,
+          "accuracy_gain95": [
+            0.131089,
+            0.149721
+          ],
+          "bits_saved95": [
+            0.447054,
+            0.503676
+          ]
+        },
+        "last_four": {
+          "top1": 0.597721,
+          "bits": 2.16469,
+          "mean_account_top1": 0.591649,
+          "mean_account_bits": 2.081115,
+          "accuracy_gain95": [
+            0.131089,
+            0.149721
+          ],
+          "bits_saved95": [
+            0.447054,
+            0.503676
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.534601,
+          "bits": 2.28386,
+          "mean_account_top1": 0.527413,
+          "mean_account_bits": 2.194866,
+          "accuracy_gain95": [
+            0.07023,
+            0.084338
+          ],
+          "bits_saved95": [
+            0.331568,
+            0.380823
+          ]
+        },
+        "other_positions": {
+          "top1": 0.350089,
+          "bits": 3.009803,
+          "mean_account_top1": 0.377596,
+          "mean_account_bits": 2.843374,
+          "accuracy_gain95": [
+            -0.121416,
+            -0.093041
+          ],
+          "bits_saved95": [
+            -0.429679,
+            -0.309817
+          ]
+        }
+      }
+    },
+    "turn1/cold": {
+      "opportunities": 12901,
+      "accounts": 2902,
+      "models": {
+        "pool": {
+          "top1": 0.455081,
+          "bits": 2.454487,
+          "mean_account_top1": 0.485915,
+          "mean_account_bits": 2.417795,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last": {
+          "top1": 0.455081,
+          "bits": 2.454487,
+          "mean_account_top1": 0.485915,
+          "mean_account_bits": 2.417795,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "counts": {
+          "top1": 0.455081,
+          "bits": 2.454487,
+          "mean_account_top1": 0.485915,
+          "mean_account_bits": 2.417795,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "last_four": {
+          "top1": 0.455081,
+          "bits": 2.454487,
+          "mean_account_top1": 0.485915,
+          "mean_account_bits": 2.417795,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "half_life_7": {
+          "top1": 0.455081,
+          "bits": 2.454487,
+          "mean_account_top1": 0.485915,
+          "mean_account_bits": 2.417795,
+          "accuracy_gain95": [
+            0.0,
+            0.0
+          ],
+          "bits_saved95": [
+            0.0,
+            0.0
+          ]
+        },
+        "other_positions": {
+          "top1": 0.468181,
+          "bits": 2.323489,
+          "mean_account_top1": 0.496412,
+          "mean_account_bits": 2.25503,
+          "accuracy_gain95": [
+            0.003987,
+            0.022213
+          ],
+          "bits_saved95": [
+            0.096613,
+            0.165383
+          ]
+        }
+      }
+    }
+  },
+  "castling": {
+    "training_opportunities": 98458,
+    "test_base_rate": 0.298077,
+    "groups": {
+      "all": {
+        "opportunities": 121056,
+        "accounts": 3438,
+        "models": {
+          "pool": {
+            "top1": 0.733892,
+            "bits": 0.773054,
+            "mean_account_top1": 0.774469,
+            "mean_account_bits": 0.69918,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.17919,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.676555,
+            "bits": 0.953055,
+            "mean_account_top1": 0.734632,
+            "mean_account_bits": 0.808953,
+            "accuracy_gain95": [
+              -0.065816,
+              -0.048858
+            ],
+            "bits_saved95": [
+              -0.195696,
+              -0.164305
+            ],
+            "brier": 0.226099,
+            "brier_saved95": [
+              -0.051256,
+              -0.042561
+            ]
+          },
+          "residual": {
+            "top1": 0.768231,
+            "bits": 0.703407,
+            "mean_account_top1": 0.787753,
+            "mean_account_bits": 0.670156,
+            "accuracy_gain95": [
+              0.027381,
+              0.041298
+            ],
+            "bits_saved95": [
+              0.060066,
+              0.079228
+            ],
+            "brier": 0.159231,
+            "brier_saved95": [
+              0.017099,
+              0.022819
+            ]
+          },
+          "residual_other": {
+            "top1": 0.766273,
+            "bits": 0.707313,
+            "mean_account_top1": 0.78693,
+            "mean_account_bits": 0.671769,
+            "accuracy_gain95": [
+              0.025413,
+              0.039351
+            ],
+            "bits_saved95": [
+              0.056111,
+              0.075371
+            ],
+            "brier": 0.160194,
+            "brier_saved95": [
+              0.01613,
+              0.021863
+            ]
+          }
+        }
+      },
+      "new": {
+        "opportunities": 82817,
+        "accounts": 3429,
+        "models": {
+          "pool": {
+            "top1": 0.752925,
+            "bits": 0.74167,
+            "mean_account_top1": 0.775545,
+            "mean_account_bits": 0.696918,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.170008,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.688397,
+            "bits": 0.918094,
+            "mean_account_top1": 0.733259,
+            "mean_account_bits": 0.809584,
+            "accuracy_gain95": [
+              -0.070867,
+              -0.058188
+            ],
+            "bits_saved95": [
+              -0.190116,
+              -0.162733
+            ],
+            "brier": 0.216727,
+            "brier_saved95": [
+              -0.050389,
+              -0.043049
+            ]
+          },
+          "residual": {
+            "top1": 0.773959,
+            "bits": 0.694076,
+            "mean_account_top1": 0.78758,
+            "mean_account_bits": 0.671484,
+            "accuracy_gain95": [
+              0.017262,
+              0.024807
+            ],
+            "bits_saved95": [
+              0.041659,
+              0.053529
+            ],
+            "brier": 0.156307,
+            "brier_saved95": [
+              0.012089,
+              0.015312
+            ]
+          },
+          "residual_other": {
+            "top1": 0.773959,
+            "bits": 0.694076,
+            "mean_account_top1": 0.78758,
+            "mean_account_bits": 0.671484,
+            "accuracy_gain95": [
+              0.017262,
+              0.024807
+            ],
+            "bits_saved95": [
+              0.041659,
+              0.053529
+            ],
+            "brier": 0.156307,
+            "brier_saved95": [
+              0.012089,
+              0.015312
+            ]
+          }
+        }
+      },
+      "new_with_history": {
+        "opportunities": 69374,
+        "accounts": 1931,
+        "models": {
+          "pool": {
+            "top1": 0.749387,
+            "bits": 0.748972,
+            "mean_account_top1": 0.75955,
+            "mean_account_bits": 0.738966,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.172068,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.677559,
+            "bits": 0.946385,
+            "mean_account_top1": 0.680616,
+            "mean_account_bits": 0.94314,
+            "accuracy_gain95": [
+              -0.079165,
+              -0.064491
+            ],
+            "bits_saved95": [
+              -0.213127,
+              -0.181699
+            ],
+            "brier": 0.224293,
+            "brier_saved95": [
+              -0.056449,
+              -0.048003
+            ]
+          },
+          "residual": {
+            "top1": 0.774108,
+            "bits": 0.693104,
+            "mean_account_top1": 0.779688,
+            "mean_account_bits": 0.691245,
+            "accuracy_gain95": [
+              0.020266,
+              0.029176
+            ],
+            "bits_saved95": [
+              0.048858,
+              0.062879
+            ],
+            "brier": 0.155972,
+            "brier_saved95": [
+              0.014197,
+              0.017995
+            ]
+          },
+          "residual_other": {
+            "top1": 0.774108,
+            "bits": 0.693104,
+            "mean_account_top1": 0.779688,
+            "mean_account_bits": 0.691245,
+            "accuracy_gain95": [
+              0.020266,
+              0.029176
+            ],
+            "bits_saved95": [
+              0.048858,
+              0.062879
+            ],
+            "brier": 0.155972,
+            "brier_saved95": [
+              0.014197,
+              0.017995
+            ]
+          }
+        }
+      },
+      "new_with_history_elo1": {
+        "opportunities": 37238,
+        "accounts": 1455,
+        "models": {
+          "pool": {
+            "top1": 0.753612,
+            "bits": 0.747859,
+            "mean_account_top1": 0.750894,
+            "mean_account_bits": 0.754757,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.171266,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.680917,
+            "bits": 0.941798,
+            "mean_account_top1": 0.682133,
+            "mean_account_bits": 0.946571,
+            "accuracy_gain95": [
+              -0.081764,
+              -0.063625
+            ],
+            "bits_saved95": [
+              -0.213132,
+              -0.174745
+            ],
+            "brier": 0.222225,
+            "brier_saved95": [
+              -0.056073,
+              -0.045845
+            ]
+          },
+          "residual": {
+            "top1": 0.779177,
+            "bits": 0.686411,
+            "mean_account_top1": 0.775142,
+            "mean_account_bits": 0.6992,
+            "accuracy_gain95": [
+              0.019933,
+              0.031198
+            ],
+            "bits_saved95": [
+              0.052884,
+              0.070013
+            ],
+            "brier": 0.154002,
+            "brier_saved95": [
+              0.014931,
+              0.019597
+            ]
+          },
+          "residual_other": {
+            "top1": 0.779177,
+            "bits": 0.686411,
+            "mean_account_top1": 0.775142,
+            "mean_account_bits": 0.6992,
+            "accuracy_gain95": [
+              0.019933,
+              0.031198
+            ],
+            "bits_saved95": [
+              0.052884,
+              0.070013
+            ],
+            "brier": 0.154002,
+            "brier_saved95": [
+              0.014931,
+              0.019597
+            ]
+          }
+        }
+      },
+      "new_with_20": {
+        "opportunities": 53232,
+        "accounts": 1153,
+        "models": {
+          "pool": {
+            "top1": 0.74489,
+            "bits": 0.756164,
+            "mean_account_top1": 0.755738,
+            "mean_account_bits": 0.735178,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.174241,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.673317,
+            "bits": 0.956401,
+            "mean_account_top1": 0.68761,
+            "mean_account_bits": 0.920785,
+            "accuracy_gain95": [
+              -0.080359,
+              -0.062788
+            ],
+            "bits_saved95": [
+              -0.218781,
+              -0.181693
+            ],
+            "brier": 0.227154,
+            "brier_saved95": [
+              -0.057933,
+              -0.047894
+            ]
+          },
+          "residual": {
+            "top1": 0.77196,
+            "bits": 0.696804,
+            "mean_account_top1": 0.781888,
+            "mean_account_bits": 0.67149,
+            "accuracy_gain95": [
+              0.02161,
+              0.03253
+            ],
+            "bits_saved95": [
+              0.050821,
+              0.0679
+            ],
+            "brier": 0.156937,
+            "brier_saved95": [
+              0.01498,
+              0.019628
+            ]
+          },
+          "residual_other": {
+            "top1": 0.77196,
+            "bits": 0.696804,
+            "mean_account_top1": 0.781888,
+            "mean_account_bits": 0.67149,
+            "accuracy_gain95": [
+              0.02161,
+              0.03253
+            ],
+            "bits_saved95": [
+              0.050821,
+              0.0679
+            ],
+            "brier": 0.156937,
+            "brier_saved95": [
+              0.01498,
+              0.019628
+            ]
+          }
+        }
+      },
+      "repeat": {
+        "opportunities": 38239,
+        "accounts": 1431,
+        "models": {
+          "pool": {
+            "top1": 0.69267,
+            "bits": 0.841025,
+            "mean_account_top1": 0.736521,
+            "mean_account_bits": 0.768296,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.199078,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.650906,
+            "bits": 1.028771,
+            "mean_account_top1": 0.688764,
+            "mean_account_bits": 0.938018,
+            "accuracy_gain95": [
+              -0.058991,
+              -0.024536
+            ],
+            "bits_saved95": [
+              -0.215321,
+              -0.16017
+            ],
+            "brier": 0.246397,
+            "brier_saved95": [
+              -0.05529,
+              -0.039346
+            ]
+          },
+          "residual": {
+            "top1": 0.755825,
+            "bits": 0.723617,
+            "mean_account_top1": 0.775873,
+            "mean_account_bits": 0.689465,
+            "accuracy_gain95": [
+              0.047917,
+              0.078394
+            ],
+            "bits_saved95": [
+              0.097649,
+              0.137168
+            ],
+            "brier": 0.165564,
+            "brier_saved95": [
+              0.027564,
+              0.039464
+            ]
+          },
+          "residual_other": {
+            "top1": 0.749627,
+            "bits": 0.735981,
+            "mean_account_top1": 0.770377,
+            "mean_account_bits": 0.704854,
+            "accuracy_gain95": [
+              0.041532,
+              0.072383
+            ],
+            "bits_saved95": [
+              0.08473,
+              0.125358
+            ],
+            "brier": 0.168613,
+            "brier_saved95": [
+              0.024392,
+              0.036539
+            ]
+          }
+        }
+      },
+      "new_with_history_elo0": {
+        "opportunities": 13567,
+        "accounts": 854,
+        "models": {
+          "pool": {
+            "top1": 0.826049,
+            "bits": 0.606443,
+            "mean_account_top1": 0.79596,
+            "mean_account_bits": 0.666551,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.131393,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.773052,
+            "bits": 0.721969,
+            "mean_account_top1": 0.731665,
+            "mean_account_bits": 0.834186,
+            "accuracy_gain95": [
+              -0.063303,
+              -0.042689
+            ],
+            "bits_saved95": [
+              -0.142557,
+              -0.088497
+            ],
+            "brier": 0.161274,
+            "brier_saved95": [
+              -0.03635,
+              -0.023413
+            ]
+          },
+          "residual": {
+            "top1": 0.84138,
+            "bits": 0.556501,
+            "mean_account_top1": 0.813706,
+            "mean_account_bits": 0.634035,
+            "accuracy_gain95": [
+              0.009318,
+              0.021345
+            ],
+            "bits_saved95": [
+              0.036459,
+              0.063423
+            ],
+            "brier": 0.118247,
+            "brier_saved95": [
+              0.00985,
+              0.016442
+            ]
+          },
+          "residual_other": {
+            "top1": 0.84138,
+            "bits": 0.556501,
+            "mean_account_top1": 0.813706,
+            "mean_account_bits": 0.634035,
+            "accuracy_gain95": [
+              0.009318,
+              0.021345
+            ],
+            "bits_saved95": [
+              0.036459,
+              0.063423
+            ],
+            "brier": 0.118247,
+            "brier_saved95": [
+              0.00985,
+              0.016442
+            ]
+          }
+        }
+      },
+      "new_with_history_elo2": {
+        "opportunities": 18569,
+        "accounts": 709,
+        "models": {
+          "pool": {
+            "top1": 0.684905,
+            "bits": 0.855339,
+            "mean_account_top1": 0.712929,
+            "mean_account_bits": 0.833563,
+            "accuracy_gain95": [
+              0.0,
+              0.0
+            ],
+            "bits_saved95": [
+              0.0,
+              0.0
+            ],
+            "brier": 0.203393,
+            "brier_saved95": [
+              0.0,
+              0.0
+            ]
+          },
+          "last_any": {
+            "top1": 0.601056,
+            "bits": 1.119548,
+            "mean_account_top1": 0.619839,
+            "mean_account_bits": 1.084555,
+            "accuracy_gain95": [
+              -0.099776,
+              -0.067922
+            ],
+            "bits_saved95": [
+              -0.292806,
+              -0.235611
+            ],
+            "brier": 0.274484,
+            "brier_saved95": [
+              -0.079346,
+              -0.062836
+            ]
+          },
+          "residual": {
+            "top1": 0.714793,
+            "bits": 0.806331,
+            "mean_account_top1": 0.735422,
+            "mean_account_bits": 0.797878,
+            "accuracy_gain95": [
+              0.021174,
+              0.038603
+            ],
+            "bits_saved95": [
+              0.036158,
+              0.061858
+            ],
+            "brier": 0.187484,
+            "brier_saved95": [
+              0.012459,
+              0.01936
+            ]
+          },
+          "residual_other": {
+            "top1": 0.714793,
+            "bits": 0.806331,
+            "mean_account_top1": 0.735422,
+            "mean_account_bits": 0.797878,
+            "accuracy_gain95": [
+              0.021174,
+              0.038603
+            ],
+            "bits_saved95": [
+              0.036158,
+              0.061858
+            ],
+            "brier": 0.187484,
+            "brier_saved95": [
+              0.012459,
+              0.01936
+            ]
+          }
+        }
+      }
+    }
+  }
+}

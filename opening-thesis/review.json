@@ -1,0 +1,30 @@
+{
+  "checkedDirections": 23,
+  "checkedWitnessBoards": 123,
+  "uniqueStressFens": 77,
+  "gambitBoards": 7,
+  "explicitScoreBounds": {
+    "160000": {
+      "minRawGapAfterCounter": 58,
+      "maxRawAdjustmentGap": 19,
+      "maxRawAlternativeGap": 40
+    },
+    "850000": {
+      "minRawGapAfterCounter": 67,
+      "maxRawAdjustmentGap": 20,
+      "maxRawAlternativeGap": 42
+    },
+    "depth22": {
+      "minRawGapAfterCounter": 54,
+      "maxRawAdjustmentGap": 24,
+      "maxRawAlternativeGap": 33
+    }
+  },
+  "stressMeasures": {
+    "habit": 23,
+    "counter": 23,
+    "usual": 23,
+    "adjustment": 23
+  },
+  "stressThresholdCrossings": []
+}

@@ -1,0 +1,17 @@
+{
+  "variables": {"x": ["them", "BRQ"], "y": ["us", "RQ"]},
+  "conditions": [
+    ["unchanged", "x"],
+    ["unchanged", "y"],
+    ["attacks", "after", "x", "y"],
+    ["misses", "before", "x", "y"],
+    ["misses", "after", "to", "y"]
+  ],
+  "interaction": [
+    ["show", "after"],
+    ["choose", "from", "or_pass"],
+    ["show", "replay"],
+    ["trace", "x", "y"],
+    ["choose", "move", "material"]
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "weighting": "decisions",
+  "posthoc": true,
+  "june": {
+    "decisions": 28735,
+    "matched_training": 1963,
+    "new": 26361,
+    "repeated_without_training": 411,
+    "methods": {
+      "maia": {
+        "correct": 14841,
+        "net_correct": 0,
+        "top1": 0.51647816,
+        "bits_saved": 0.0,
+        "bits_lost": 2.1021579
+      },
+      "exact_last": {
+        "correct": 15265,
+        "net_correct": 424,
+        "top1": 0.53123369,
+        "bits_saved": 0.0399606,
+        "bits_lost": 2.0621973
+      },
+      "exact_one": {
+        "correct": 15284,
+        "net_correct": 443,
+        "top1": 0.5318949,
+        "bits_saved": 0.0465525,
+        "bits_lost": 2.0556054
+      },
+      "exact_one_plus_new_through_4": {
+        "correct": 15527,
+        "net_correct": 686,
+        "top1": 0.54035149,
+        "bits_saved": 0.0838226,
+        "bits_lost": 2.0183353
+      },
+      "exact_one_plus_new_through_8": {
+        "correct": 15567,
+        "net_correct": 726,
+        "top1": 0.54174352,
+        "bits_saved": 0.0925085,
+        "bits_lost": 2.0096494
+      },
+      "exact_one_plus_new_through_14": {
+        "correct": 15553,
+        "net_correct": 712,
+        "top1": 0.54125631,
+        "bits_saved": 0.0912933,
+        "bits_lost": 2.0108646
+      }
+    }
+  }
+}

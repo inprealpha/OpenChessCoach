@@ -1,0 +1,29 @@
+{
+  "2015-04": {
+    "frame_sha256": "f45bb455665b345de94b571f6bb7de7e8acb7331a3da94d0a776c02fc8c5a31a",
+    "counts": {
+      "eligible": 2000,
+      "rejected": 292,
+      "annotation_suffix": 292,
+      "restored_by_suffix_strip": 292
+    }
+  },
+  "2015-05": {
+    "frame_sha256": "a0c59ab675f3003d5cd5ddbb977c2165aaa9c641e350d2971f4e8633a7b8c9c8",
+    "counts": {
+      "eligible": 2000,
+      "rejected": 414,
+      "annotation_suffix": 414,
+      "restored_by_suffix_strip": 414
+    }
+  },
+  "2015-06": {
+    "frame_sha256": "aea0959e4422c4f84bc72e8b1c484632865e7b919cfa87cb597cf67530ce3854",
+    "counts": {
+      "eligible": 2000,
+      "rejected": 476,
+      "annotation_suffix": 476,
+      "restored_by_suffix_strip": 476
+    }
+  }
+}

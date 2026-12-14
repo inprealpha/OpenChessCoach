@@ -1,0 +1,19 @@
+[Event "After the recapture"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "6k1/5p1p/4p3/4q3/3nN3/2Q3P1/PP3P1P/6K1 w - - 2 37"]
+
+{Before looking at the reply, what do you expect after the knight retreats to d2?}
+37. Nd2
+(37. Qd3 {Compare the queen's location.} 37... Ne2+ 38. Qxe2
+{The queen can capture the checking knight. Black has other choices after Qd3.})
+37... Ne2+ {Name every legal reply for White. What is attacked besides the king?}
+38. Kf1
+(38. Kg2 Nxc3 39. bxc3)
+(38. Kh1 Nxc3 39. bxc3)
+38... Nxc3 39. bxc3 {Which white piece disappeared? Which black piece did the pawn recover?} *

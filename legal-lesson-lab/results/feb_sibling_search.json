@@ -1,0 +1,208 @@
+{
+  "n": 120,
+  "limits": {
+    "nodes": [
+      3500,
+      18000
+    ],
+    "max_candidates": 3,
+    "floor": -120,
+    "gap": 75,
+    "previous_gap": 200
+  },
+  "source": {
+    "H1": 115,
+    "original_unbalanced": 61,
+    "started": 57,
+    "pool": 1627,
+    "can_retain": 20,
+    "H6": 5,
+    "original_unstable": 1,
+    "no_exact_sibling": 1
+  },
+  "policies": {
+    "shuffle": {
+      "calls": 144,
+      "accepted": 19,
+      "preserves_reply": 7,
+      "preserves_actor": 3,
+      "balanced": 10
+    },
+    "near": {
+      "calls": 131,
+      "accepted": 26,
+      "preserves_reply": 8,
+      "preserves_actor": 25,
+      "balanced": 11
+    },
+    "shallow": {
+      "calls": 119,
+      "accepted": 30,
+      "preserves_reply": 11,
+      "preserves_actor": 10,
+      "balanced": 13
+    },
+    "double": {
+      "calls": 122,
+      "accepted": 30,
+      "preserves_reply": 9,
+      "preserves_actor": 10,
+      "balanced": 13
+    },
+    "proposal": {
+      "calls": 131,
+      "accepted": 26,
+      "preserves_reply": 10,
+      "preserves_actor": 25,
+      "balanced": 11
+    },
+    "hybrid": {
+      "calls": 122,
+      "accepted": 30,
+      "preserves_reply": 12,
+      "preserves_actor": 11,
+      "balanced": 14
+    }
+  },
+  "discarded": {
+    "shuffle": {
+      "unlikely_previous_move": 107,
+      "candidate_unconvincing": 15,
+      "sibling_unbalanced": 3
+    },
+    "near": {
+      "unlikely_previous_move": 97,
+      "candidate_unconvincing": 7,
+      "sibling_unbalanced": 1
+    },
+    "shallow": {
+      "unlikely_previous_move": 57,
+      "sibling_unbalanced": 10,
+      "candidate_unconvincing": 22
+    },
+    "double": {
+      "unlikely_previous_move": 58,
+      "sibling_unbalanced": 10,
+      "candidate_unconvincing": 24
+    },
+    "proposal": {
+      "unlikely_previous_move": 98,
+      "candidate_unconvincing": 6,
+      "sibling_unbalanced": 1
+    },
+    "hybrid": {
+      "unlikely_previous_move": 59,
+      "sibling_unbalanced": 9,
+      "candidate_unconvincing": 24
+    }
+  },
+  "paired": {
+    "proposal_vs_shuffle": {
+      "usable_both": 17,
+      "retains_neither": 46,
+      "usable_neither": 29,
+      "usable_challenger": 9,
+      "retains_both": 6,
+      "retains_challenger": 4,
+      "usable_baseline": 2,
+      "retains_baseline": 1
+    },
+    "proposal_vs_near": {
+      "usable_both": 26,
+      "retains_neither": 47,
+      "usable_neither": 31,
+      "retains_both": 8,
+      "retains_challenger": 2
+    },
+    "proposal_vs_shallow": {
+      "usable_both": 22,
+      "retains_neither": 44,
+      "usable_neither": 23,
+      "usable_baseline": 8,
+      "usable_challenger": 4,
+      "retains_both": 8,
+      "retains_challenger": 2,
+      "retains_baseline": 3
+    },
+    "proposal_vs_double": {
+      "usable_both": 22,
+      "retains_neither": 44,
+      "usable_neither": 23,
+      "usable_baseline": 8,
+      "usable_challenger": 4,
+      "retains_both": 6,
+      "retains_challenger": 4,
+      "retains_baseline": 3
+    },
+    "proposal_vs_hybrid": {
+      "usable_both": 23,
+      "retains_neither": 44,
+      "usable_neither": 24,
+      "usable_baseline": 7,
+      "usable_challenger": 3,
+      "retains_both": 9,
+      "retains_challenger": 1,
+      "retains_baseline": 3
+    },
+    "hybrid_vs_shuffle": {
+      "usable_both": 19,
+      "retains_neither": 45,
+      "usable_neither": 27,
+      "usable_challenger": 11,
+      "retains_both": 7,
+      "retains_challenger": 5
+    },
+    "hybrid_vs_near": {
+      "usable_both": 23,
+      "retains_neither": 44,
+      "usable_neither": 24,
+      "usable_challenger": 7,
+      "usable_baseline": 3,
+      "retains_both": 7,
+      "retains_challenger": 5,
+      "retains_baseline": 1
+    },
+    "hybrid_vs_shallow": {
+      "usable_both": 29,
+      "retains_neither": 45,
+      "usable_neither": 26,
+      "usable_baseline": 1,
+      "retains_both": 11,
+      "usable_challenger": 1,
+      "retains_challenger": 1
+    },
+    "hybrid_vs_double": {
+      "usable_both": 29,
+      "retains_neither": 45,
+      "usable_neither": 26,
+      "usable_baseline": 1,
+      "retains_both": 9,
+      "retains_challenger": 3,
+      "usable_challenger": 1
+    },
+    "hybrid_vs_proposal": {
+      "usable_both": 23,
+      "retains_neither": 44,
+      "usable_neither": 24,
+      "usable_challenger": 7,
+      "usable_baseline": 3,
+      "retains_both": 9,
+      "retains_baseline": 1,
+      "retains_challenger": 3
+    }
+  },
+  "engine": "Stockfish 17.1",
+  "unique_reads": 918,
+  "nodes": 6870765,
+  "seconds_engine": 13.524,
+  "ordering": {
+    "shallow_seconds": 0.42931748797855107,
+    "shallow_nodes": 196125,
+    "hybrid_extra_seconds": 0.1687651429892867,
+    "hybrid_extra_nodes": 70031,
+    "double_separate_seconds": 0.28620543500437634,
+    "double_separate_nodes": 140078
+  },
+  "seconds_wall": 15.144,
+  "screened_sources_mean_s": 0.248
+}

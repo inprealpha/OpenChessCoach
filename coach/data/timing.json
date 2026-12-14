@@ -1,0 +1,210 @@
+{
+  "node": "v24.22.3",
+  "unique": 118,
+  "laps": [
+    {
+      "first": "base",
+      "base": {
+        "cpuMsPerCall": 6.006,
+        "medianWallMs": 9.131,
+        "p95WallMs": 92.148,
+        "hits": 220,
+        "resultBytes": 110940
+      },
+      "fix": {
+        "cpuMsPerCall": 6.105,
+        "medianWallMs": 11.304,
+        "p95WallMs": 190.986,
+        "hits": 220,
+        "resultBytes": 124213
+      }
+    },
+    {
+      "first": "fix",
+      "fix": {
+        "cpuMsPerCall": 5.201,
+        "medianWallMs": 8.718,
+        "p95WallMs": 55.568,
+        "hits": 220,
+        "resultBytes": 124213
+      },
+      "base": {
+        "cpuMsPerCall": 4.324,
+        "medianWallMs": 8.351,
+        "p95WallMs": 49.477,
+        "hits": 220,
+        "resultBytes": 110940
+      }
+    },
+    {
+      "first": "base",
+      "base": {
+        "cpuMsPerCall": 3.907,
+        "medianWallMs": 6.268,
+        "p95WallMs": 44.589,
+        "hits": 220,
+        "resultBytes": 110940
+      },
+      "fix": {
+        "cpuMsPerCall": 5.155,
+        "medianWallMs": 5.377,
+        "p95WallMs": 42.545,
+        "hits": 220,
+        "resultBytes": 124213
+      }
+    },
+    {
+      "first": "fix",
+      "fix": {
+        "cpuMsPerCall": 5.235,
+        "medianWallMs": 5.69,
+        "p95WallMs": 42.325,
+        "hits": 220,
+        "resultBytes": 124213
+      },
+      "base": {
+        "cpuMsPerCall": 5.133,
+        "medianWallMs": 7.038,
+        "p95WallMs": 61.911,
+        "hits": 220,
+        "resultBytes": 110940
+      }
+    },
+    {
+      "first": "base",
+      "base": {
+        "cpuMsPerCall": 3.869,
+        "medianWallMs": 5.285,
+        "p95WallMs": 60.639,
+        "hits": 220,
+        "resultBytes": 110940
+      },
+      "fix": {
+        "cpuMsPerCall": 4.581,
+        "medianWallMs": 5.85,
+        "p95WallMs": 41.501,
+        "hits": 220,
+        "resultBytes": 124213
+      }
+    },
+    {
+      "first": "fix",
+      "fix": {
+        "cpuMsPerCall": 6.235,
+        "medianWallMs": 10.054,
+        "p95WallMs": 53.373,
+        "hits": 220,
+        "resultBytes": 124213
+      },
+      "base": {
+        "cpuMsPerCall": 4.496,
+        "medianWallMs": 9.128,
+        "p95WallMs": 50.765,
+        "hits": 220,
+        "resultBytes": 110940
+      }
+    },
+    {
+      "first": "base",
+      "base": {
+        "cpuMsPerCall": 4.342,
+        "medianWallMs": 7.739,
+        "p95WallMs": 46.577,
+        "hits": 220,
+        "resultBytes": 110940
+      },
+      "fix": {
+        "cpuMsPerCall": 5.678,
+        "medianWallMs": 10.978,
+        "p95WallMs": 59.247,
+        "hits": 220,
+        "resultBytes": 124213
+      }
+    },
+    {
+      "first": "fix",
+      "fix": {
+        "cpuMsPerCall": 5.861,
+        "medianWallMs": 13.202,
+        "p95WallMs": 67.388,
+        "hits": 220,
+        "resultBytes": 124213
+      },
+      "base": {
+        "cpuMsPerCall": 4.275,
+        "medianWallMs": 6.818,
+        "p95WallMs": 47.222,
+        "hits": 220,
+        "resultBytes": 110940
+      }
+    },
+    {
+      "first": "base",
+      "base": {
+        "cpuMsPerCall": 4.628,
+        "medianWallMs": 4.85,
+        "p95WallMs": 39.418,
+        "hits": 220,
+        "resultBytes": 110940
+      },
+      "fix": {
+        "cpuMsPerCall": 4.429,
+        "medianWallMs": 5.138,
+        "p95WallMs": 37.533,
+        "hits": 220,
+        "resultBytes": 124213
+      }
+    },
+    {
+      "first": "fix",
+      "fix": {
+        "cpuMsPerCall": 4.709,
+        "medianWallMs": 5.439,
+        "p95WallMs": 43.701,
+        "hits": 220,
+        "resultBytes": 124213
+      },
+      "base": {
+        "cpuMsPerCall": 4.002,
+        "medianWallMs": 4.702,
+        "p95WallMs": 44.59,
+        "hits": 220,
+        "resultBytes": 110940
+      }
+    },
+    {
+      "first": "base",
+      "base": {
+        "cpuMsPerCall": 4.382,
+        "medianWallMs": 5.778,
+        "p95WallMs": 35.908,
+        "hits": 220,
+        "resultBytes": 110940
+      },
+      "fix": {
+        "cpuMsPerCall": 6.045,
+        "medianWallMs": 5.507,
+        "p95WallMs": 47.07,
+        "hits": 220,
+        "resultBytes": 124213
+      }
+    },
+    {
+      "first": "fix",
+      "fix": {
+        "cpuMsPerCall": 5.498,
+        "medianWallMs": 9.16,
+        "p95WallMs": 47.766,
+        "hits": 220,
+        "resultBytes": 124213
+      },
+      "base": {
+        "cpuMsPerCall": 4.605,
+        "medianWallMs": 9.493,
+        "p95WallMs": 46.145,
+        "hits": 220,
+        "resultBytes": 110940
+      }
+    }
+  ]
+}

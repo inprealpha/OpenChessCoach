@@ -1,0 +1,128 @@
+{
+  "side": "black",
+  "moves": [
+    {
+      "side": "white",
+      "ply": 49,
+      "fenBefore": "4r1k1/p4p1p/1p1p2p1/3P2PB/8/2KR3P/PPP2P2/4r3 w - - 0 25",
+      "uci": "h5g4",
+      "playedScore": {
+        "cp": -253
+      },
+      "candidates": [
+        {
+          "uci": "h5g4",
+          "score": {
+            "cp": -253
+          }
+        },
+        {
+          "uci": "h5d1",
+          "score": {
+            "cp": -269
+          }
+        },
+        {
+          "uci": "h5f3",
+          "score": {
+            "cp": -274
+          }
+        },
+        {
+          "uci": "c3b4",
+          "score": {
+            "cp": -408
+          }
+        },
+        {
+          "uci": "c3c4",
+          "score": {
+            "cp": -437
+          }
+        }
+      ]
+    },
+    {
+      "side": "black",
+      "ply": 50,
+      "fenBefore": "4r1k1/p4p1p/1p1p2p1/3P2P1/6B1/2KR3P/PPP2P2/4r3 b - - 1 25",
+      "uci": "e8c8",
+      "playedScore": {
+        "cp": -495
+      },
+      "candidates": [
+        {
+          "uci": "e1e4",
+          "score": {
+            "cp": 278
+          }
+        },
+        {
+          "uci": "e1a1",
+          "score": {
+            "cp": 248
+          }
+        },
+        {
+          "uci": "e8e4",
+          "score": {
+            "cp": 244
+          }
+        },
+        {
+          "uci": "e1f1",
+          "score": {
+            "cp": 244
+          }
+        },
+        {
+          "uci": "h7h5",
+          "score": {
+            "cp": 230
+          }
+        }
+      ]
+    },
+    {
+      "side": "white",
+      "ply": 51,
+      "fenBefore": "2r3k1/p4p1p/1p1p2p1/3P2P1/6B1/2KR3P/PPP2P2/4r3 w - - 2 26",
+      "uci": "c3b3",
+      "playedScore": {
+        "cp": -252
+      },
+      "candidates": [
+        {
+          "uci": "g4c8",
+          "score": {
+            "cp": 495
+          }
+        },
+        {
+          "uci": "c3d2",
+          "score": {
+            "cp": -192
+          }
+        },
+        {
+          "uci": "c3b4",
+          "score": {
+            "cp": -248
+          }
+        },
+        {
+          "uci": "c3b3",
+          "score": {
+            "cp": -252
+          }
+        },
+        {
+          "uci": "c3d4",
+          "score": {
+            "cp": -412
+          }
+        }
+      ]
+    }
+  ]
+}

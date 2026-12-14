@@ -1,0 +1,743 @@
+{
+  "eligible_sides": 1760,
+  "eligible_people": 1065,
+  "eligible_both": 695,
+  "perColour": {
+    "all": {
+      "n": 436,
+      "sameColour": {
+        "1": {
+          "correct_colour": 436,
+          "same_stem_decision": 261,
+          "stem_habit_legal": 260,
+          "stem_habit_played": 177,
+          "other_stem_habit": 59,
+          "either": 147,
+          "usual": 130,
+          "usual_habit": 116,
+          "changed": 17,
+          "changed_habit": 2,
+          "counter": 0,
+          "adjustment": 10,
+          "other": 5
+        },
+        "5": {
+          "correct_colour": 436,
+          "same_stem_decision": 381,
+          "stem_habit_legal": 381,
+          "stem_habit_played": 322,
+          "other_stem_habit": 172,
+          "either": 331,
+          "usual": 310,
+          "usual_habit": 276,
+          "changed": 72,
+          "changed_habit": 18,
+          "counter": 11,
+          "adjustment": 33,
+          "other": 24
+        },
+        "10": {
+          "correct_colour": 436,
+          "same_stem_decision": 411,
+          "stem_habit_legal": 411,
+          "stem_habit_played": 366,
+          "other_stem_habit": 236,
+          "either": 393,
+          "usual": 367,
+          "usual_habit": 339,
+          "changed": 132,
+          "changed_habit": 28,
+          "counter": 19,
+          "adjustment": 68,
+          "other": 44
+        }
+      }
+    },
+    "direct": {
+      "n": 75,
+      "sameColour": {
+        "1": {
+          "correct_colour": 75,
+          "same_stem_decision": 52,
+          "stem_habit_legal": 52,
+          "stem_habit_played": 38,
+          "other_stem_habit": 16,
+          "either": 27,
+          "usual": 22,
+          "usual_habit": 21,
+          "changed": 5,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 1,
+          "other": 3
+        },
+        "5": {
+          "correct_colour": 75,
+          "same_stem_decision": 69,
+          "stem_habit_legal": 69,
+          "stem_habit_played": 63,
+          "other_stem_habit": 40,
+          "either": 60,
+          "usual": 57,
+          "usual_habit": 53,
+          "changed": 20,
+          "changed_habit": 10,
+          "counter": 5,
+          "adjustment": 6,
+          "other": 5
+        },
+        "10": {
+          "correct_colour": 75,
+          "same_stem_decision": 73,
+          "stem_habit_legal": 73,
+          "stem_habit_played": 69,
+          "other_stem_habit": 53,
+          "either": 72,
+          "usual": 70,
+          "usual_habit": 66,
+          "changed": 27,
+          "changed_habit": 13,
+          "counter": 7,
+          "adjustment": 6,
+          "other": 9
+        }
+      }
+    },
+    "optional": {
+      "n": 361,
+      "sameColour": {
+        "1": {
+          "correct_colour": 361,
+          "same_stem_decision": 209,
+          "stem_habit_legal": 208,
+          "stem_habit_played": 139,
+          "other_stem_habit": 43,
+          "either": 120,
+          "usual": 108,
+          "usual_habit": 95,
+          "changed": 12,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 9,
+          "other": 2
+        },
+        "5": {
+          "correct_colour": 361,
+          "same_stem_decision": 312,
+          "stem_habit_legal": 312,
+          "stem_habit_played": 259,
+          "other_stem_habit": 132,
+          "either": 271,
+          "usual": 253,
+          "usual_habit": 223,
+          "changed": 52,
+          "changed_habit": 8,
+          "counter": 6,
+          "adjustment": 27,
+          "other": 19
+        },
+        "10": {
+          "correct_colour": 361,
+          "same_stem_decision": 338,
+          "stem_habit_legal": 338,
+          "stem_habit_played": 297,
+          "other_stem_habit": 183,
+          "either": 321,
+          "usual": 297,
+          "usual_habit": 273,
+          "changed": 105,
+          "changed_habit": 15,
+          "counter": 12,
+          "adjustment": 62,
+          "other": 35
+        }
+      }
+    }
+  },
+  "oneEach": {
+    "all": {
+      "n": 381,
+      "sameColour": {
+        "1": {
+          "correct_colour": 381,
+          "same_stem_decision": 240,
+          "stem_habit_legal": 239,
+          "stem_habit_played": 161,
+          "other_stem_habit": 56,
+          "either": 132,
+          "usual": 116,
+          "usual_habit": 103,
+          "changed": 16,
+          "changed_habit": 2,
+          "counter": 0,
+          "adjustment": 10,
+          "other": 4
+        },
+        "5": {
+          "correct_colour": 381,
+          "same_stem_decision": 341,
+          "stem_habit_legal": 341,
+          "stem_habit_played": 293,
+          "other_stem_habit": 163,
+          "either": 299,
+          "usual": 280,
+          "usual_habit": 250,
+          "changed": 64,
+          "changed_habit": 15,
+          "counter": 8,
+          "adjustment": 30,
+          "other": 22
+        },
+        "10": {
+          "correct_colour": 381,
+          "same_stem_decision": 362,
+          "stem_habit_legal": 362,
+          "stem_habit_played": 325,
+          "other_stem_habit": 217,
+          "either": 346,
+          "usual": 325,
+          "usual_habit": 300,
+          "changed": 117,
+          "changed_habit": 22,
+          "counter": 15,
+          "adjustment": 63,
+          "other": 39
+        }
+      },
+      "allColours": {
+        "1": {
+          "correct_colour": 219,
+          "same_stem_decision": 135,
+          "stem_habit_legal": 135,
+          "stem_habit_played": 88,
+          "other_stem_habit": 35,
+          "either": 71,
+          "usual": 61,
+          "usual_habit": 52,
+          "changed": 10,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 8,
+          "other": 1
+        },
+        "5": {
+          "correct_colour": 372,
+          "same_stem_decision": 293,
+          "stem_habit_legal": 293,
+          "stem_habit_played": 238,
+          "other_stem_habit": 106,
+          "either": 224,
+          "usual": 206,
+          "usual_habit": 185,
+          "changed": 39,
+          "changed_habit": 11,
+          "counter": 6,
+          "adjustment": 17,
+          "other": 13
+        },
+        "10": {
+          "correct_colour": 380,
+          "same_stem_decision": 341,
+          "stem_habit_legal": 341,
+          "stem_habit_played": 291,
+          "other_stem_habit": 164,
+          "either": 294,
+          "usual": 276,
+          "usual_habit": 246,
+          "changed": 67,
+          "changed_habit": 15,
+          "counter": 8,
+          "adjustment": 35,
+          "other": 21
+        }
+      }
+    },
+    "direct": {
+      "n": 70,
+      "sameColour": {
+        "1": {
+          "correct_colour": 70,
+          "same_stem_decision": 50,
+          "stem_habit_legal": 50,
+          "stem_habit_played": 36,
+          "other_stem_habit": 16,
+          "either": 25,
+          "usual": 20,
+          "usual_habit": 19,
+          "changed": 5,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 1,
+          "other": 3
+        },
+        "5": {
+          "correct_colour": 70,
+          "same_stem_decision": 66,
+          "stem_habit_legal": 66,
+          "stem_habit_played": 61,
+          "other_stem_habit": 38,
+          "either": 57,
+          "usual": 55,
+          "usual_habit": 51,
+          "changed": 17,
+          "changed_habit": 8,
+          "counter": 3,
+          "adjustment": 5,
+          "other": 5
+        },
+        "10": {
+          "correct_colour": 70,
+          "same_stem_decision": 69,
+          "stem_habit_legal": 69,
+          "stem_habit_played": 66,
+          "other_stem_habit": 51,
+          "either": 68,
+          "usual": 66,
+          "usual_habit": 63,
+          "changed": 23,
+          "changed_habit": 10,
+          "counter": 5,
+          "adjustment": 5,
+          "other": 9
+        }
+      },
+      "allColours": {
+        "1": {
+          "correct_colour": 35,
+          "same_stem_decision": 21,
+          "stem_habit_legal": 21,
+          "stem_habit_played": 17,
+          "other_stem_habit": 11,
+          "either": 8,
+          "usual": 7,
+          "usual_habit": 6,
+          "changed": 1,
+          "changed_habit": 0,
+          "counter": 0,
+          "adjustment": 1,
+          "other": 0
+        },
+        "5": {
+          "correct_colour": 68,
+          "same_stem_decision": 60,
+          "stem_habit_legal": 60,
+          "stem_habit_played": 52,
+          "other_stem_habit": 22,
+          "either": 47,
+          "usual": 41,
+          "usual_habit": 39,
+          "changed": 9,
+          "changed_habit": 5,
+          "counter": 2,
+          "adjustment": 1,
+          "other": 4
+        },
+        "10": {
+          "correct_colour": 70,
+          "same_stem_decision": 66,
+          "stem_habit_legal": 66,
+          "stem_habit_played": 61,
+          "other_stem_habit": 39,
+          "either": 60,
+          "usual": 57,
+          "usual_habit": 54,
+          "changed": 15,
+          "changed_habit": 7,
+          "counter": 2,
+          "adjustment": 3,
+          "other": 6
+        }
+      }
+    },
+    "optional": {
+      "n": 311,
+      "sameColour": {
+        "1": {
+          "correct_colour": 311,
+          "same_stem_decision": 190,
+          "stem_habit_legal": 189,
+          "stem_habit_played": 125,
+          "other_stem_habit": 40,
+          "either": 107,
+          "usual": 96,
+          "usual_habit": 84,
+          "changed": 11,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 9,
+          "other": 1
+        },
+        "5": {
+          "correct_colour": 311,
+          "same_stem_decision": 275,
+          "stem_habit_legal": 275,
+          "stem_habit_played": 232,
+          "other_stem_habit": 125,
+          "either": 242,
+          "usual": 225,
+          "usual_habit": 199,
+          "changed": 47,
+          "changed_habit": 7,
+          "counter": 5,
+          "adjustment": 25,
+          "other": 17
+        },
+        "10": {
+          "correct_colour": 311,
+          "same_stem_decision": 293,
+          "stem_habit_legal": 293,
+          "stem_habit_played": 259,
+          "other_stem_habit": 166,
+          "either": 278,
+          "usual": 259,
+          "usual_habit": 237,
+          "changed": 94,
+          "changed_habit": 12,
+          "counter": 10,
+          "adjustment": 58,
+          "other": 30
+        }
+      },
+      "allColours": {
+        "1": {
+          "correct_colour": 184,
+          "same_stem_decision": 114,
+          "stem_habit_legal": 114,
+          "stem_habit_played": 71,
+          "other_stem_habit": 24,
+          "either": 63,
+          "usual": 54,
+          "usual_habit": 46,
+          "changed": 9,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 7,
+          "other": 1
+        },
+        "5": {
+          "correct_colour": 304,
+          "same_stem_decision": 233,
+          "stem_habit_legal": 233,
+          "stem_habit_played": 186,
+          "other_stem_habit": 84,
+          "either": 177,
+          "usual": 165,
+          "usual_habit": 146,
+          "changed": 30,
+          "changed_habit": 6,
+          "counter": 4,
+          "adjustment": 16,
+          "other": 9
+        },
+        "10": {
+          "correct_colour": 310,
+          "same_stem_decision": 275,
+          "stem_habit_legal": 275,
+          "stem_habit_played": 230,
+          "other_stem_habit": 125,
+          "either": 234,
+          "usual": 219,
+          "usual_habit": 192,
+          "changed": 52,
+          "changed_habit": 8,
+          "counter": 6,
+          "adjustment": 32,
+          "other": 15
+        }
+      }
+    }
+  },
+  "oneEachBothEligible": {
+    "all": {
+      "n": 288,
+      "sameColour": {
+        "1": {
+          "correct_colour": 288,
+          "same_stem_decision": 181,
+          "stem_habit_legal": 180,
+          "stem_habit_played": 118,
+          "other_stem_habit": 42,
+          "either": 99,
+          "usual": 87,
+          "usual_habit": 75,
+          "changed": 12,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 7,
+          "other": 4
+        },
+        "5": {
+          "correct_colour": 288,
+          "same_stem_decision": 262,
+          "stem_habit_legal": 262,
+          "stem_habit_played": 224,
+          "other_stem_habit": 123,
+          "either": 224,
+          "usual": 211,
+          "usual_habit": 187,
+          "changed": 49,
+          "changed_habit": 11,
+          "counter": 5,
+          "adjustment": 20,
+          "other": 21
+        },
+        "10": {
+          "correct_colour": 288,
+          "same_stem_decision": 278,
+          "stem_habit_legal": 278,
+          "stem_habit_played": 252,
+          "other_stem_habit": 168,
+          "either": 263,
+          "usual": 248,
+          "usual_habit": 228,
+          "changed": 87,
+          "changed_habit": 15,
+          "counter": 9,
+          "adjustment": 43,
+          "other": 36
+        }
+      },
+      "allColours": {
+        "1": {
+          "correct_colour": 143,
+          "same_stem_decision": 85,
+          "stem_habit_legal": 85,
+          "stem_habit_played": 54,
+          "other_stem_habit": 24,
+          "either": 44,
+          "usual": 38,
+          "usual_habit": 30,
+          "changed": 6,
+          "changed_habit": 0,
+          "counter": 0,
+          "adjustment": 5,
+          "other": 1
+        },
+        "5": {
+          "correct_colour": 279,
+          "same_stem_decision": 221,
+          "stem_habit_legal": 221,
+          "stem_habit_played": 174,
+          "other_stem_habit": 71,
+          "either": 162,
+          "usual": 149,
+          "usual_habit": 132,
+          "changed": 25,
+          "changed_habit": 7,
+          "counter": 3,
+          "adjustment": 8,
+          "other": 12
+        },
+        "10": {
+          "correct_colour": 287,
+          "same_stem_decision": 260,
+          "stem_habit_legal": 260,
+          "stem_habit_played": 219,
+          "other_stem_habit": 118,
+          "either": 216,
+          "usual": 204,
+          "usual_habit": 179,
+          "changed": 45,
+          "changed_habit": 10,
+          "counter": 4,
+          "adjustment": 19,
+          "other": 20
+        }
+      }
+    },
+    "direct": {
+      "n": 59,
+      "sameColour": {
+        "1": {
+          "correct_colour": 59,
+          "same_stem_decision": 45,
+          "stem_habit_legal": 45,
+          "stem_habit_played": 32,
+          "other_stem_habit": 13,
+          "either": 23,
+          "usual": 19,
+          "usual_habit": 18,
+          "changed": 4,
+          "changed_habit": 1,
+          "counter": 0,
+          "adjustment": 0,
+          "other": 3
+        },
+        "5": {
+          "correct_colour": 59,
+          "same_stem_decision": 56,
+          "stem_habit_legal": 56,
+          "stem_habit_played": 52,
+          "other_stem_habit": 32,
+          "either": 49,
+          "usual": 47,
+          "usual_habit": 44,
+          "changed": 16,
+          "changed_habit": 8,
+          "counter": 3,
+          "adjustment": 4,
+          "other": 5
+        },
+        "10": {
+          "correct_colour": 59,
+          "same_stem_decision": 58,
+          "stem_habit_legal": 58,
+          "stem_habit_played": 56,
+          "other_stem_habit": 43,
+          "either": 57,
+          "usual": 55,
+          "usual_habit": 53,
+          "changed": 21,
+          "changed_habit": 9,
+          "counter": 4,
+          "adjustment": 4,
+          "other": 9
+        }
+      },
+      "allColours": {
+        "1": {
+          "correct_colour": 25,
+          "same_stem_decision": 17,
+          "stem_habit_legal": 17,
+          "stem_habit_played": 14,
+          "other_stem_habit": 9,
+          "either": 6,
+          "usual": 6,
+          "usual_habit": 5,
+          "changed": 0,
+          "changed_habit": 0,
+          "counter": 0,
+          "adjustment": 0,
+          "other": 0
+        },
+        "5": {
+          "correct_colour": 57,
+          "same_stem_decision": 50,
+          "stem_habit_legal": 50,
+          "stem_habit_played": 43,
+          "other_stem_habit": 16,
+          "either": 41,
+          "usual": 35,
+          "usual_habit": 34,
+          "changed": 8,
+          "changed_habit": 5,
+          "counter": 2,
+          "adjustment": 0,
+          "other": 4
+        },
+        "10": {
+          "correct_colour": 59,
+          "same_stem_decision": 55,
+          "stem_habit_legal": 55,
+          "stem_habit_played": 51,
+          "other_stem_habit": 31,
+          "either": 49,
+          "usual": 46,
+          "usual_habit": 44,
+          "changed": 14,
+          "changed_habit": 7,
+          "counter": 2,
+          "adjustment": 2,
+          "other": 6
+        }
+      }
+    },
+    "optional": {
+      "n": 229,
+      "sameColour": {
+        "1": {
+          "correct_colour": 229,
+          "same_stem_decision": 136,
+          "stem_habit_legal": 135,
+          "stem_habit_played": 86,
+          "other_stem_habit": 29,
+          "either": 76,
+          "usual": 68,
+          "usual_habit": 57,
+          "changed": 8,
+          "changed_habit": 0,
+          "counter": 0,
+          "adjustment": 7,
+          "other": 1
+        },
+        "5": {
+          "correct_colour": 229,
+          "same_stem_decision": 206,
+          "stem_habit_legal": 206,
+          "stem_habit_played": 172,
+          "other_stem_habit": 91,
+          "either": 175,
+          "usual": 164,
+          "usual_habit": 143,
+          "changed": 33,
+          "changed_habit": 3,
+          "counter": 2,
+          "adjustment": 16,
+          "other": 16
+        },
+        "10": {
+          "correct_colour": 229,
+          "same_stem_decision": 220,
+          "stem_habit_legal": 220,
+          "stem_habit_played": 196,
+          "other_stem_habit": 125,
+          "either": 206,
+          "usual": 193,
+          "usual_habit": 175,
+          "changed": 66,
+          "changed_habit": 6,
+          "counter": 5,
+          "adjustment": 39,
+          "other": 27
+        }
+      },
+      "allColours": {
+        "1": {
+          "correct_colour": 118,
+          "same_stem_decision": 68,
+          "stem_habit_legal": 68,
+          "stem_habit_played": 40,
+          "other_stem_habit": 15,
+          "either": 38,
+          "usual": 32,
+          "usual_habit": 25,
+          "changed": 6,
+          "changed_habit": 0,
+          "counter": 0,
+          "adjustment": 5,
+          "other": 1
+        },
+        "5": {
+          "correct_colour": 222,
+          "same_stem_decision": 171,
+          "stem_habit_legal": 171,
+          "stem_habit_played": 131,
+          "other_stem_habit": 55,
+          "either": 121,
+          "usual": 114,
+          "usual_habit": 98,
+          "changed": 17,
+          "changed_habit": 2,
+          "counter": 1,
+          "adjustment": 8,
+          "other": 8
+        },
+        "10": {
+          "correct_colour": 228,
+          "same_stem_decision": 205,
+          "stem_habit_legal": 205,
+          "stem_habit_played": 168,
+          "other_stem_habit": 87,
+          "either": 167,
+          "usual": 158,
+          "usual_habit": 135,
+          "changed": 31,
+          "changed_habit": 3,
+          "counter": 2,
+          "adjustment": 17,
+          "other": 14
+        }
+      }
+    }
+  }
+}

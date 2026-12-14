@@ -1,0 +1,35 @@
+{
+  "engine": "Stockfish 17.1",
+  "unique_screened": 9,
+  "unique_passed": 8,
+  "policies": {
+    "shuffle": {
+      "screened": 1,
+      "passed": 1
+    },
+    "near": {
+      "screened": 3,
+      "passed": 3
+    },
+    "shallow": {
+      "screened": 4,
+      "passed": 3
+    },
+    "double": {
+      "screened": 5,
+      "passed": 4
+    },
+    "proposal": {
+      "screened": 3,
+      "passed": 3
+    },
+    "hybrid": {
+      "screened": 5,
+      "passed": 4
+    }
+  },
+  "rejected": {
+    "The control or recommended defense looks lost": 1
+  },
+  "seconds": 24.09
+}

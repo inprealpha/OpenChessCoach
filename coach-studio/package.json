@@ -1,0 +1,20 @@
+{
+  "name": "one-move-earlier",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "node lesson.mjs",
+    "study": "node study.mjs",
+    "test": "node verify.mjs"
+  },
+  "dependencies": {
+    "chessops": "0.15.1",
+    "stockfish": "18.0.8"
+  },
+  "optionalDependencies": {
+    "onnxruntime-web": "1.30.0"
+  }
+}

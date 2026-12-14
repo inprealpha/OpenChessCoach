@@ -1,0 +1,15 @@
+{
+  "white_edges": 72279,
+  "black_edges": 9804,
+  "horizon": 62396,
+  "stale": 44,
+  "sampled_starts": 44,
+  "insufficient": 222,
+  "earlier_starts": 4,
+  "promotions_q": 46,
+  "promotions_r": 46,
+  "promotions_b": 46,
+  "promotions_n": 46,
+  "conversion_starts": 6,
+  "unique_decision_nodes": 6433
+}

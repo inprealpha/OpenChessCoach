@@ -1,0 +1,2671 @@
+[
+  {
+    "tag": "end-now",
+    "family": "limits",
+    "intent": "Stop preempts a specific target and an agreed return.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "stop",
+      "goal": {
+        "id": "B"
+      },
+      "memory": {
+        "return": {
+          "topic": "rook",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "stop"
+    ]
+  },
+  {
+    "tag": "no-time",
+    "family": "limits",
+    "intent": "No positive-duration activity can fit.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "seconds": 0
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "time"
+    ]
+  },
+  {
+    "tag": "turn-short",
+    "family": "limits",
+    "intent": "One second short of the requested turn including feedback. Do not silently switch to a lecture.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "seconds": 42,
+      "mode": "try"
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "time"
+    ]
+  },
+  {
+    "tag": "line-boundary",
+    "family": "limits",
+    "intent": "The only affordable format exactly fills the budget.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "seconds": 14
+    },
+    "targets": [
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "unvetted",
+    "family": "limits",
+    "intent": "An unverified line cannot be used even on direct request.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "V",
+          "board": "V-board",
+          "game": "last",
+          "day": 20,
+          "topic": "rook",
+          "ready": false,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "goal": {
+        "id": "V"
+      }
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "unavailable"
+    ]
+  },
+  {
+    "tag": "nothing",
+    "family": "scope",
+    "intent": "Empty pool means no board.",
+    "request": {
+      "day": 20,
+      "cards": []
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "unavailable"
+    ]
+  },
+  {
+    "tag": "game-is-not-topic",
+    "family": "scope",
+    "intent": "A game request does not waive the topic block.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "goal": {
+        "game": "old"
+      },
+      "memory": {
+        "avoid": [
+          "rook"
+        ],
+        "return": {
+          "topic": "rook",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "unavailable"
+    ]
+  },
+  {
+    "tag": "topic-opt-in",
+    "family": "scope",
+    "intent": "A specific topic request overrides the standing exclusion today.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "goal": {
+        "topic": "fork"
+      },
+      "memory": {
+        "avoid": [
+          "fork"
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "C"
+      ],
+      [
+        "show",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "joint-goal",
+    "family": "scope",
+    "intent": "Intersect game and topic, including when an easier option lies outside both.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "D",
+          "board": "D-board",
+          "game": "last",
+          "day": 20,
+          "topic": "rook",
+          "ready": true,
+          "tier": 1,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "goal": {
+        "game": "last",
+        "topic": "rook"
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "D"
+      ],
+      [
+        "show",
+        "D"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "incompatible-id",
+    "family": "scope",
+    "intent": "Do not drop one clause to rescue an impossible request.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "goal": {
+        "id": "A",
+        "game": "old"
+      }
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "unavailable"
+    ]
+  },
+  {
+    "tag": "own-game",
+    "family": "first",
+    "intent": "For equal meaningful decisions, start from the player’s game.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ]
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "find-a-move",
+    "family": "first",
+    "intent": "Given a full budget and no preference, invite one uncued decision before showing it.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ]
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "older-consequence",
+    "family": "first",
+    "intent": "A consequential clean decision from yesterday beats a minor detail of today.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "D",
+          "board": "D-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 1,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "E",
+          "board": "E-board",
+          "game": "prior",
+          "day": 19,
+          "topic": "pin",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ]
+    },
+    "targets": [
+      [
+        "try",
+        "E"
+      ],
+      [
+        "show",
+        "E"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "today-over-old",
+    "family": "first",
+    "intent": "Break an otherwise equal tie with recency.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ]
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "only-drill",
+    "family": "first",
+    "intent": "When personal material is unusable, a verified exercise with time for play is enough.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "V",
+          "board": "V-board",
+          "game": "last",
+          "day": 20,
+          "topic": "rook",
+          "ready": false,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ]
+    },
+    "targets": [
+      [
+        "try",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "exercise"
+    ]
+  },
+  {
+    "tag": "today-show",
+    "family": "format",
+    "intent": "Explicit explanation wins over a standing turn preference and a return.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "show",
+      "memory": {
+        "prefer": "try",
+        "return": {
+          "topic": "rook",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "return",
+      "game"
+    ]
+  },
+  {
+    "tag": "today-play",
+    "family": "format",
+    "intent": "A directly requested turn fits at equality, despite the usual preference for examples.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "try",
+      "seconds": 43,
+      "memory": {
+        "prefer": "show"
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "standing-example",
+    "family": "format",
+    "intent": "A standing preference for explanations should affect the very same board.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "prefer": "show"
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "fit-the-turn",
+    "family": "format",
+    "intent": "A smaller but meaningful playable card honors the standing turn preference.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "D",
+          "board": "D-board",
+          "game": "last",
+          "day": 20,
+          "topic": "pin",
+          "ready": true,
+          "tier": 1,
+          "show_s": 14,
+          "try_s": 28
+        }
+      ],
+      "seconds": 30,
+      "memory": {
+        "prefer": "try"
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "D"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "focus-over-format",
+    "family": "format",
+    "intent": "An automatic session may use an explanation for today’s exact target when the usual turn is too long.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "D",
+          "board": "D-board",
+          "game": "last",
+          "day": 20,
+          "topic": "pin",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 22
+        }
+      ],
+      "seconds": 30,
+      "goal": {
+        "id": "A"
+      },
+      "memory": {
+        "prefer": "try"
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "not-yet",
+    "family": "agreement",
+    "intent": "Leave the promised check until its window opens. Use the equally useful personal alternative.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 21,
+          "through": 23
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "due-now",
+    "family": "agreement",
+    "intent": "On the opening day, check independently on the fresh exercise.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 20,
+          "through": 23
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "return"
+    ]
+  },
+  {
+    "tag": "last-day",
+    "family": "agreement",
+    "intent": "The closing day still counts.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 17,
+          "through": 20
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "return"
+    ]
+  },
+  {
+    "tag": "expired",
+    "family": "agreement",
+    "intent": "Do not claim an expired promise. The prior struggle may still inform today’s choice.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 16,
+          "through": 19
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ],
+      [
+        "try",
+        "C"
+      ],
+      [
+        "show",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "game",
+      "exercise",
+      "continuation"
+    ]
+  },
+  {
+    "tag": "new-target",
+    "family": "agreement",
+    "intent": "A fresh explicit game and topic request supersedes the open check.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 20,
+          "through": 22
+        }
+      },
+      "goal": {
+        "game": "last",
+        "topic": "safety"
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "same-fen",
+    "family": "exposure",
+    "intent": "One seen board has another ID in a different game. Use the new board.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 19,
+            "board": "A-board",
+            "topic": "safety",
+            "result": "shown"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "B"
+      ],
+      [
+        "show",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "declined-duplicate",
+    "family": "exposure",
+    "intent": "Do not repackage a skipped position as a new one.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 19,
+            "board": "A-board",
+            "topic": "pin",
+            "result": "declined"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "B"
+      ],
+      [
+        "show",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "replay-opt-in",
+    "family": "exposure",
+    "intent": "An exact replay request can override both exposure and a topic exclusion.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "show",
+      "goal": {
+        "id": "A"
+      },
+      "memory": {
+        "avoid": [
+          "safety"
+        ],
+        "history": [
+          {
+            "day": 19,
+            "board": "A-board",
+            "topic": "safety",
+            "result": "alone"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "all-seen",
+    "family": "exposure",
+    "intent": "With only the old board and no replay request, end the opening.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "pass",
+        null
+      ]
+    ],
+    "reasons": [
+      "unavailable"
+    ]
+  },
+  {
+    "tag": "decline-is-local",
+    "family": "exposure",
+    "intent": "A skipped board should not ban another board on that topic when the player asks to try it.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "F",
+          "board": "old-fork",
+          "game": "last",
+          "day": 20,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "try",
+      "goal": {
+        "topic": "fork"
+      },
+      "memory": {
+        "history": [
+          {
+            "day": 16,
+            "board": "old-fork",
+            "topic": "fork",
+            "result": "declined"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "after-hint",
+    "family": "trajectory",
+    "intent": "A hinted success is unresolved. Look for transfer on a fresh board after two days.",
+    "request": {
+      "day": 12,
+      "cards": [
+        {
+          "id": "N",
+          "board": "N-board",
+          "game": "fresh",
+          "day": 12,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "R",
+          "board": "R-board",
+          "game": "archive",
+          "day": 10,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 10,
+            "board": "rook-10-helped",
+            "topic": "rook",
+            "result": "helped"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "R"
+      ]
+    ],
+    "reasons": [
+      "continuation"
+    ]
+  },
+  {
+    "tag": "one-clean",
+    "family": "trajectory",
+    "intent": "After one uncued success, allow either another spaced check or a new subject.",
+    "request": {
+      "day": 15,
+      "cards": [
+        {
+          "id": "N",
+          "board": "N-board",
+          "game": "fresh",
+          "day": 15,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "R",
+          "board": "R-board",
+          "game": "archive",
+          "day": 13,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 10,
+            "board": "rook-10-helped",
+            "topic": "rook",
+            "result": "helped"
+          },
+          {
+            "day": 12,
+            "board": "rook-12-alone",
+            "topic": "rook",
+            "result": "alone"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "N"
+      ],
+      [
+        "try",
+        "R"
+      ],
+      [
+        "show",
+        "N"
+      ]
+    ],
+    "reasons": [
+      "continuation",
+      "game"
+    ]
+  },
+  {
+    "tag": "two-clean",
+    "family": "trajectory",
+    "intent": "Two spaced successes warrant moving to an equally useful new decision.",
+    "request": {
+      "day": 18,
+      "cards": [
+        {
+          "id": "N",
+          "board": "N-board",
+          "game": "fresh",
+          "day": 18,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "R",
+          "board": "R-board",
+          "game": "archive",
+          "day": 16,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 10,
+            "board": "rook-10-helped",
+            "topic": "rook",
+            "result": "helped"
+          },
+          {
+            "day": 12,
+            "board": "rook-12-alone",
+            "topic": "rook",
+            "result": "alone"
+          },
+          {
+            "day": 15,
+            "board": "rook-15-alone",
+            "topic": "rook",
+            "result": "alone"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "N"
+      ],
+      [
+        "show",
+        "N"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "late-slip",
+    "family": "trajectory",
+    "intent": "A new independent miss after two successes deserves a fresh response. A worked example or new attempt can help.",
+    "request": {
+      "day": 21,
+      "cards": [
+        {
+          "id": "N",
+          "board": "N-board",
+          "game": "fresh",
+          "day": 21,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "R",
+          "board": "R-board",
+          "game": "archive",
+          "day": 19,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 10,
+            "board": "rook-10-helped",
+            "topic": "rook",
+            "result": "helped"
+          },
+          {
+            "day": 12,
+            "board": "rook-12-alone",
+            "topic": "rook",
+            "result": "alone"
+          },
+          {
+            "day": 15,
+            "board": "rook-15-alone",
+            "topic": "rook",
+            "result": "alone"
+          },
+          {
+            "day": 19,
+            "board": "rook-19-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "R"
+      ],
+      [
+        "show",
+        "R"
+      ]
+    ],
+    "reasons": [
+      "continuation"
+    ]
+  },
+  {
+    "tag": "recovered",
+    "family": "trajectory",
+    "intent": "Two new spaced successes after the lapse release the topic again.",
+    "request": {
+      "day": 26,
+      "cards": [
+        {
+          "id": "N",
+          "board": "N-board",
+          "game": "fresh",
+          "day": 26,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "R",
+          "board": "R-board",
+          "game": "archive",
+          "day": 24,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 10,
+            "board": "rook-10-helped",
+            "topic": "rook",
+            "result": "helped"
+          },
+          {
+            "day": 12,
+            "board": "rook-12-alone",
+            "topic": "rook",
+            "result": "alone"
+          },
+          {
+            "day": 15,
+            "board": "rook-15-alone",
+            "topic": "rook",
+            "result": "alone"
+          },
+          {
+            "day": 19,
+            "board": "rook-19-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 21,
+            "board": "rook-21-alone",
+            "topic": "rook",
+            "result": "alone"
+          },
+          {
+            "day": 24,
+            "board": "rook-24-alone",
+            "topic": "rook",
+            "result": "alone"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "N"
+      ],
+      [
+        "show",
+        "N"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "result-miss",
+    "family": "evidence",
+    "intent": "A recent independent miss justifies revisiting the topic.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 18,
+            "board": "rook-18-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "B"
+      ],
+      [
+        "show",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "continuation"
+    ]
+  },
+  {
+    "tag": "result-helped",
+    "family": "evidence",
+    "intent": "A hint enabled success. Test independent transfer before treating it as learned.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 18,
+            "board": "rook-18-helped",
+            "topic": "rook",
+            "result": "helped"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "continuation"
+    ]
+  },
+  {
+    "tag": "result-alone",
+    "family": "evidence",
+    "intent": "After an uncued success the fresher game breaks the tie.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 18,
+            "board": "rook-18-alone",
+            "topic": "rook",
+            "result": "alone"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "result-shown",
+    "family": "evidence",
+    "intent": "An explanation supplies no ability reading. A voluntary check or a new topic is fine.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 18,
+            "board": "rook-18-shown",
+            "topic": "rook",
+            "result": "shown"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ],
+      [
+        "try",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "game",
+      "continuation"
+    ]
+  },
+  {
+    "tag": "result-declined",
+    "family": "evidence",
+    "intent": "A skip is not evidence of a mistake. Give the fresh alternative.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 18,
+            "board": "rook-18-declined",
+            "topic": "rook",
+            "result": "declined"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "three-misses",
+    "family": "support",
+    "intent": "Three misses on distinct days and boards call for an example before another test.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 13,
+            "board": "rook-13-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 16,
+            "board": "rook-16-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 19,
+            "board": "rook-19-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "continuation",
+      "game"
+    ]
+  },
+  {
+    "tag": "break-cycle",
+    "family": "support",
+    "intent": "With alternatives, offer help or change subjects after three straight misses.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 13,
+            "board": "rook-13-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 16,
+            "board": "rook-16-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 19,
+            "board": "rook-19-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "B"
+      ],
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "continuation",
+      "game"
+    ]
+  },
+  {
+    "tag": "turn-again",
+    "family": "support",
+    "intent": "A fresh explicit request for a turn still wins after repeated failure.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "try",
+      "goal": {
+        "topic": "rook"
+      },
+      "memory": {
+        "history": [
+          {
+            "day": 13,
+            "board": "rook-13-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 16,
+            "board": "rook-16-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 19,
+            "board": "rook-19-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "request"
+    ]
+  },
+  {
+    "tag": "new-evidence",
+    "family": "support",
+    "intent": "An independent success since those misses weakens the case for another automatic demonstration.",
+    "request": {
+      "day": 23,
+      "cards": [
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 13,
+            "board": "rook-13-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 16,
+            "board": "rook-16-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 19,
+            "board": "rook-19-miss",
+            "topic": "rook",
+            "result": "miss"
+          },
+          {
+            "day": 20,
+            "board": "rook-20-alone",
+            "topic": "rook",
+            "result": "alone"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "continuation",
+      "game"
+    ]
+  },
+  {
+    "tag": "honor-example",
+    "family": "support",
+    "intent": "An agreement may guide the topic while the standing preference guides the format.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "prefer": "show",
+        "history": [
+          {
+            "day": 16,
+            "board": "rook-16-helped",
+            "topic": "rook",
+            "result": "helped"
+          }
+        ],
+        "return": {
+          "topic": "rook",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "show",
+        "B"
+      ]
+    ],
+    "reasons": [
+      "return",
+      "continuation",
+      "game"
+    ]
+  },
+  {
+    "tag": "very-old",
+    "family": "conflict",
+    "intent": "An isolated miss six months ago with no recent follow-up should not displace today’s comparable game.",
+    "request": {
+      "day": 200,
+      "cards": [
+        {
+          "id": "N",
+          "board": "N-board",
+          "game": "fresh",
+          "day": 200,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "R",
+          "board": "R-board",
+          "game": "archive",
+          "day": 198,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 18,
+            "board": "rook-18-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "N"
+      ],
+      [
+        "show",
+        "N"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "avoid-vow",
+    "family": "conflict",
+    "intent": "A topic block beats an earlier check even on its final day.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "avoid": [
+          "rook"
+        ],
+        "history": [
+          {
+            "day": 17,
+            "board": "rook-17-miss",
+            "topic": "rook",
+            "result": "miss"
+          }
+        ],
+        "return": {
+          "topic": "rook",
+          "due": 18,
+          "through": 20
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "fresh-drill",
+    "family": "conflict",
+    "intent": "A promised transfer test on a verified exercise can outrank fresh personal material.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "C",
+          "board": "C-board",
+          "game": null,
+          "day": 0,
+          "topic": "fork",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 15,
+            "board": "fork-15-alone",
+            "topic": "fork",
+            "result": "alone"
+          },
+          {
+            "day": 17,
+            "board": "fork-17-alone",
+            "topic": "fork",
+            "result": "alone"
+          }
+        ],
+        "return": {
+          "topic": "fork",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "C"
+      ]
+    ],
+    "reasons": [
+      "return"
+    ]
+  },
+  {
+    "tag": "check-too-long",
+    "family": "conflict",
+    "intent": "If a promised check cannot fit a requested turn, offer another turn and leave the check open.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "P",
+          "board": "P-board",
+          "game": "last",
+          "day": 20,
+          "topic": "pin",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 22
+        },
+        {
+          "id": "B",
+          "board": "B-board",
+          "game": "old",
+          "day": 18,
+          "topic": "rook",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "mode": "try",
+      "seconds": 25,
+      "memory": {
+        "return": {
+          "topic": "rook",
+          "due": 20,
+          "through": 22
+        }
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "P"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  },
+  {
+    "tag": "one-real-chance",
+    "family": "conflict",
+    "intent": "A meaningful recent game can outweigh an unresolved but minor, old exercise with no commitment.",
+    "request": {
+      "day": 20,
+      "cards": [
+        {
+          "id": "A",
+          "board": "A-board",
+          "game": "last",
+          "day": 20,
+          "topic": "safety",
+          "ready": true,
+          "tier": 2,
+          "show_s": 14,
+          "try_s": 43
+        },
+        {
+          "id": "X",
+          "board": "X-board",
+          "game": null,
+          "day": 0,
+          "topic": "rook",
+          "ready": true,
+          "tier": 1,
+          "show_s": 14,
+          "try_s": 43
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "day": 11,
+            "board": "rook-11-helped",
+            "topic": "rook",
+            "result": "helped"
+          }
+        ]
+      }
+    },
+    "targets": [
+      [
+        "try",
+        "A"
+      ],
+      [
+        "show",
+        "A"
+      ]
+    ],
+    "reasons": [
+      "game"
+    ]
+  }
+]

@@ -1,0 +1,1366 @@
+{
+ "overall": {
+  "forcing": {
+   "expected": 156.5,
+   "n": 312,
+   "correct": 24,
+   "ties": 265,
+   "miss": 23
+  },
+  "now_attacks_target": {
+   "expected": 216.0,
+   "n": 312,
+   "correct": 132,
+   "ties": 168,
+   "miss": 12
+  },
+  "moved_attacks_target": {
+   "expected": 209.0,
+   "n": 312,
+   "correct": 117,
+   "ties": 184,
+   "miss": 11
+  },
+  "attacks_start": {
+   "expected": 151.5,
+   "n": 312,
+   "correct": 24,
+   "ties": 255,
+   "miss": 33
+  },
+  "any_piece_attacked": {
+   "expected": 209.0,
+   "n": 312,
+   "correct": 143,
+   "ties": 132,
+   "miss": 37
+  },
+  "moved_piece_attacks": {
+   "expected": 209.5,
+   "n": 312,
+   "correct": 138,
+   "ties": 143,
+   "miss": 31
+  },
+  "moved_attacks_or_target": {
+   "expected": 252.0,
+   "n": 312,
+   "correct": 200,
+   "ties": 104,
+   "miss": 8
+  },
+  "pre_net": {
+   "expected": 220.5,
+   "n": 312,
+   "correct": 162,
+   "ties": 117,
+   "miss": 33
+  },
+  "post_net": {
+   "expected": 311.5,
+   "n": 312,
+   "correct": 311,
+   "ties": 1,
+   "miss": 0
+  },
+  "post_gross": {
+   "expected": 277.5,
+   "n": 312,
+   "correct": 246,
+   "ties": 63,
+   "miss": 3
+  },
+  "pre_or_post": {
+   "expected": 291.5,
+   "n": 312,
+   "correct": 282,
+   "ties": 19,
+   "miss": 11
+  },
+  "net_gain": {
+   "expected": 311.5,
+   "n": 312,
+   "correct": 311,
+   "ties": 1,
+   "miss": 0
+  },
+  "human_plan": {
+   "expected": 310.0,
+   "n": 312,
+   "correct": 310,
+   "ties": 0,
+   "miss": 2
+  },
+  "human_defense": {
+   "expected": 123.0,
+   "n": 312,
+   "correct": 123,
+   "ties": 0,
+   "miss": 189
+  },
+  "unseen_move": {
+   "expected": 298.0,
+   "n": 312,
+   "correct": 298,
+   "ties": 0,
+   "miss": 14
+  },
+  "blind_engine_child": {
+   "expected": 188.5,
+   "n": 312,
+   "correct": 186,
+   "ties": 5,
+   "miss": 121
+  },
+  "post_net_and_refutation": {
+   "expected": 306.0,
+   "n": 312,
+   "correct": 301,
+   "ties": 10,
+   "miss": 1
+  }
+ },
+ "ordinary": {
+  "forcing": {
+   "expected": 129.0,
+   "n": 255,
+   "correct": 20,
+   "ties": 218,
+   "miss": 17
+  },
+  "now_attacks_target": {
+   "expected": 175.0,
+   "n": 255,
+   "correct": 105,
+   "ties": 140,
+   "miss": 10
+  },
+  "moved_attacks_target": {
+   "expected": 170.0,
+   "n": 255,
+   "correct": 95,
+   "ties": 150,
+   "miss": 10
+  },
+  "attacks_start": {
+   "expected": 123.5,
+   "n": 255,
+   "correct": 18,
+   "ties": 211,
+   "miss": 26
+  },
+  "any_piece_attacked": {
+   "expected": 173.0,
+   "n": 255,
+   "correct": 119,
+   "ties": 108,
+   "miss": 28
+  },
+  "moved_piece_attacks": {
+   "expected": 174.0,
+   "n": 255,
+   "correct": 116,
+   "ties": 116,
+   "miss": 23
+  },
+  "moved_attacks_or_target": {
+   "expected": 209.5,
+   "n": 255,
+   "correct": 171,
+   "ties": 77,
+   "miss": 7
+  },
+  "pre_net": {
+   "expected": 182.5,
+   "n": 255,
+   "correct": 136,
+   "ties": 93,
+   "miss": 26
+  },
+  "post_net": {
+   "expected": 254.5,
+   "n": 255,
+   "correct": 254,
+   "ties": 1,
+   "miss": 0
+  },
+  "post_gross": {
+   "expected": 228.0,
+   "n": 255,
+   "correct": 203,
+   "ties": 50,
+   "miss": 2
+  },
+  "pre_or_post": {
+   "expected": 240.5,
+   "n": 255,
+   "correct": 233,
+   "ties": 15,
+   "miss": 7
+  },
+  "net_gain": {
+   "expected": 254.5,
+   "n": 255,
+   "correct": 254,
+   "ties": 1,
+   "miss": 0
+  },
+  "human_plan": {
+   "expected": 253.0,
+   "n": 255,
+   "correct": 253,
+   "ties": 0,
+   "miss": 2
+  },
+  "human_defense": {
+   "expected": 104.0,
+   "n": 255,
+   "correct": 104,
+   "ties": 0,
+   "miss": 151
+  },
+  "unseen_move": {
+   "expected": 241.0,
+   "n": 255,
+   "correct": 241,
+   "ties": 0,
+   "miss": 14
+  },
+  "blind_engine_child": {
+   "expected": 152.5,
+   "n": 255,
+   "correct": 150,
+   "ties": 5,
+   "miss": 100
+  },
+  "post_net_and_refutation": {
+   "expected": 250.5,
+   "n": 255,
+   "correct": 247,
+   "ties": 7,
+   "miss": 1
+  }
+ },
+ "correction": {
+  "forcing": {
+   "expected": 27.5,
+   "n": 57,
+   "correct": 4,
+   "ties": 47,
+   "miss": 6
+  },
+  "now_attacks_target": {
+   "expected": 41.0,
+   "n": 57,
+   "correct": 27,
+   "ties": 28,
+   "miss": 2
+  },
+  "moved_attacks_target": {
+   "expected": 39.0,
+   "n": 57,
+   "correct": 22,
+   "ties": 34,
+   "miss": 1
+  },
+  "attacks_start": {
+   "expected": 28.0,
+   "n": 57,
+   "correct": 6,
+   "ties": 44,
+   "miss": 7
+  },
+  "any_piece_attacked": {
+   "expected": 36.0,
+   "n": 57,
+   "correct": 24,
+   "ties": 24,
+   "miss": 9
+  },
+  "moved_piece_attacks": {
+   "expected": 35.5,
+   "n": 57,
+   "correct": 22,
+   "ties": 27,
+   "miss": 8
+  },
+  "moved_attacks_or_target": {
+   "expected": 42.5,
+   "n": 57,
+   "correct": 29,
+   "ties": 27,
+   "miss": 1
+  },
+  "pre_net": {
+   "expected": 38.0,
+   "n": 57,
+   "correct": 26,
+   "ties": 24,
+   "miss": 7
+  },
+  "post_net": {
+   "expected": 57.0,
+   "n": 57,
+   "correct": 57,
+   "ties": 0,
+   "miss": 0
+  },
+  "post_gross": {
+   "expected": 49.5,
+   "n": 57,
+   "correct": 43,
+   "ties": 13,
+   "miss": 1
+  },
+  "pre_or_post": {
+   "expected": 51.0,
+   "n": 57,
+   "correct": 49,
+   "ties": 4,
+   "miss": 4
+  },
+  "net_gain": {
+   "expected": 57.0,
+   "n": 57,
+   "correct": 57,
+   "ties": 0,
+   "miss": 0
+  },
+  "human_plan": {
+   "expected": 57.0,
+   "n": 57,
+   "correct": 57,
+   "ties": 0,
+   "miss": 0
+  },
+  "human_defense": {
+   "expected": 19.0,
+   "n": 57,
+   "correct": 19,
+   "ties": 0,
+   "miss": 38
+  },
+  "unseen_move": {
+   "expected": 57.0,
+   "n": 57,
+   "correct": 57,
+   "ties": 0,
+   "miss": 0
+  },
+  "blind_engine_child": {
+   "expected": 36.0,
+   "n": 57,
+   "correct": 36,
+   "ties": 0,
+   "miss": 21
+  },
+  "post_net_and_refutation": {
+   "expected": 55.5,
+   "n": 57,
+   "correct": 54,
+   "ties": 3,
+   "miss": 0
+  }
+ },
+ "real_bad": {
+  "forcing": {
+   "expected": 7.0,
+   "n": 14,
+   "correct": 0,
+   "ties": 14,
+   "miss": 0
+  },
+  "now_attacks_target": {
+   "expected": 8.5,
+   "n": 14,
+   "correct": 3,
+   "ties": 11,
+   "miss": 0
+  },
+  "moved_attacks_target": {
+   "expected": 7.5,
+   "n": 14,
+   "correct": 1,
+   "ties": 13,
+   "miss": 0
+  },
+  "attacks_start": {
+   "expected": 8.0,
+   "n": 14,
+   "correct": 3,
+   "ties": 10,
+   "miss": 1
+  },
+  "any_piece_attacked": {
+   "expected": 11.5,
+   "n": 14,
+   "correct": 10,
+   "ties": 3,
+   "miss": 1
+  },
+  "moved_piece_attacks": {
+   "expected": 10.5,
+   "n": 14,
+   "correct": 8,
+   "ties": 5,
+   "miss": 1
+  },
+  "moved_attacks_or_target": {
+   "expected": 11.0,
+   "n": 14,
+   "correct": 9,
+   "ties": 4,
+   "miss": 1
+  },
+  "pre_net": {
+   "expected": 12.5,
+   "n": 14,
+   "correct": 11,
+   "ties": 3,
+   "miss": 0
+  },
+  "post_net": {
+   "expected": 14.0,
+   "n": 14,
+   "correct": 14,
+   "ties": 0,
+   "miss": 0
+  },
+  "post_gross": {
+   "expected": 12.5,
+   "n": 14,
+   "correct": 11,
+   "ties": 3,
+   "miss": 0
+  },
+  "pre_or_post": {
+   "expected": 14.0,
+   "n": 14,
+   "correct": 14,
+   "ties": 0,
+   "miss": 0
+  },
+  "net_gain": {
+   "expected": 14.0,
+   "n": 14,
+   "correct": 14,
+   "ties": 0,
+   "miss": 0
+  },
+  "human_plan": {
+   "expected": 12.0,
+   "n": 14,
+   "correct": 12,
+   "ties": 0,
+   "miss": 2
+  },
+  "human_defense": {
+   "expected": 11.0,
+   "n": 14,
+   "correct": 11,
+   "ties": 0,
+   "miss": 3
+  },
+  "unseen_move": {
+   "expected": 0.0,
+   "n": 14,
+   "correct": 0,
+   "ties": 0,
+   "miss": 14
+  },
+  "blind_engine_child": {
+   "expected": 5.0,
+   "n": 14,
+   "correct": 5,
+   "ties": 0,
+   "miss": 9
+  },
+  "post_net_and_refutation": {
+   "expected": 13.5,
+   "n": 14,
+   "correct": 13,
+   "ties": 1,
+   "miss": 0
+  }
+ },
+ "real_ok": {
+  "forcing": {
+   "expected": 149.5,
+   "n": 298,
+   "correct": 24,
+   "ties": 251,
+   "miss": 23
+  },
+  "now_attacks_target": {
+   "expected": 207.5,
+   "n": 298,
+   "correct": 129,
+   "ties": 157,
+   "miss": 12
+  },
+  "moved_attacks_target": {
+   "expected": 201.5,
+   "n": 298,
+   "correct": 116,
+   "ties": 171,
+   "miss": 11
+  },
+  "attacks_start": {
+   "expected": 143.5,
+   "n": 298,
+   "correct": 21,
+   "ties": 245,
+   "miss": 32
+  },
+  "any_piece_attacked": {
+   "expected": 197.5,
+   "n": 298,
+   "correct": 133,
+   "ties": 129,
+   "miss": 36
+  },
+  "moved_piece_attacks": {
+   "expected": 199.0,
+   "n": 298,
+   "correct": 130,
+   "ties": 138,
+   "miss": 30
+  },
+  "moved_attacks_or_target": {
+   "expected": 241.0,
+   "n": 298,
+   "correct": 191,
+   "ties": 100,
+   "miss": 7
+  },
+  "pre_net": {
+   "expected": 208.0,
+   "n": 298,
+   "correct": 151,
+   "ties": 114,
+   "miss": 33
+  },
+  "post_net": {
+   "expected": 297.5,
+   "n": 298,
+   "correct": 297,
+   "ties": 1,
+   "miss": 0
+  },
+  "post_gross": {
+   "expected": 265.0,
+   "n": 298,
+   "correct": 235,
+   "ties": 60,
+   "miss": 3
+  },
+  "pre_or_post": {
+   "expected": 277.5,
+   "n": 298,
+   "correct": 268,
+   "ties": 19,
+   "miss": 11
+  },
+  "net_gain": {
+   "expected": 297.5,
+   "n": 298,
+   "correct": 297,
+   "ties": 1,
+   "miss": 0
+  },
+  "human_plan": {
+   "expected": 298.0,
+   "n": 298,
+   "correct": 298,
+   "ties": 0,
+   "miss": 0
+  },
+  "human_defense": {
+   "expected": 112.0,
+   "n": 298,
+   "correct": 112,
+   "ties": 0,
+   "miss": 186
+  },
+  "unseen_move": {
+   "expected": 298.0,
+   "n": 298,
+   "correct": 298,
+   "ties": 0,
+   "miss": 0
+  },
+  "blind_engine_child": {
+   "expected": 183.5,
+   "n": 298,
+   "correct": 181,
+   "ties": 5,
+   "miss": 112
+  },
+  "post_net_and_refutation": {
+   "expected": 292.5,
+   "n": 298,
+   "correct": 288,
+   "ties": 9,
+   "miss": 1
+  }
+ },
+ "double_all": {
+  "first": {
+   "forcing": {
+    "expected": 29.0,
+    "n": 67,
+    "correct": 0,
+    "ties": 58,
+    "miss": 9
+   },
+   "now_attacks_target": {
+    "expected": 49.5,
+    "n": 67,
+    "correct": 35,
+    "ties": 29,
+    "miss": 3
+   },
+   "moved_attacks_target": {
+    "expected": 46.0,
+    "n": 67,
+    "correct": 27,
+    "ties": 38,
+    "miss": 2
+   },
+   "attacks_start": {
+    "expected": 27.0,
+    "n": 67,
+    "correct": 6,
+    "ties": 42,
+    "miss": 19
+   },
+   "any_piece_attacked": {
+    "expected": 34.5,
+    "n": 67,
+    "correct": 18,
+    "ties": 33,
+    "miss": 16
+   },
+   "moved_piece_attacks": {
+    "expected": 33.5,
+    "n": 67,
+    "correct": 16,
+    "ties": 35,
+    "miss": 16
+   },
+   "moved_attacks_or_target": {
+    "expected": 45.0,
+    "n": 67,
+    "correct": 28,
+    "ties": 34,
+    "miss": 5
+   },
+   "pre_net": {
+    "expected": 31.5,
+    "n": 67,
+    "correct": 20,
+    "ties": 23,
+    "miss": 24
+   },
+   "post_net": {
+    "expected": 66.5,
+    "n": 67,
+    "correct": 66,
+    "ties": 1,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 60.0,
+    "n": 67,
+    "correct": 53,
+    "ties": 14,
+    "miss": 0
+   },
+   "pre_or_post": {
+    "expected": 54.5,
+    "n": 67,
+    "correct": 51,
+    "ties": 7,
+    "miss": 9
+   },
+   "net_gain": {
+    "expected": 66.5,
+    "n": 67,
+    "correct": 66,
+    "ties": 1,
+    "miss": 0
+   },
+   "human_plan": {
+    "expected": 67.0,
+    "n": 67,
+    "correct": 67,
+    "ties": 0,
+    "miss": 0
+   },
+   "human_defense": {
+    "expected": 21.0,
+    "n": 67,
+    "correct": 21,
+    "ties": 0,
+    "miss": 46
+   },
+   "unseen_move": {
+    "expected": 66.0,
+    "n": 67,
+    "correct": 66,
+    "ties": 0,
+    "miss": 1
+   },
+   "blind_engine_child": {
+    "expected": 41.0,
+    "n": 67,
+    "correct": 39,
+    "ties": 4,
+    "miss": 24
+   },
+   "post_net_and_refutation": {
+    "expected": 65.5,
+    "n": 67,
+    "correct": 64,
+    "ties": 3,
+    "miss": 0
+   }
+  },
+  "second": {
+   "forcing": {
+    "expected": 38.0,
+    "n": 67,
+    "correct": 9,
+    "ties": 58,
+    "miss": 0
+   },
+   "now_attacks_target": {
+    "expected": 38.0,
+    "n": 67,
+    "correct": 15,
+    "ties": 46,
+    "miss": 6
+   },
+   "moved_attacks_target": {
+    "expected": 38.5,
+    "n": 67,
+    "correct": 16,
+    "ties": 45,
+    "miss": 6
+   },
+   "attacks_start": {
+    "expected": 24.0,
+    "n": 67,
+    "correct": 4,
+    "ties": 40,
+    "miss": 23
+   },
+   "any_piece_attacked": {
+    "expected": 32.5,
+    "n": 67,
+    "correct": 16,
+    "ties": 33,
+    "miss": 18
+   },
+   "moved_piece_attacks": {
+    "expected": 33.5,
+    "n": 67,
+    "correct": 16,
+    "ties": 35,
+    "miss": 16
+   },
+   "moved_attacks_or_target": {
+    "expected": 36.5,
+    "n": 67,
+    "correct": 18,
+    "ties": 37,
+    "miss": 12
+   },
+   "pre_net": {
+    "expected": 35.5,
+    "n": 67,
+    "correct": 24,
+    "ties": 23,
+    "miss": 20
+   },
+   "post_net": {
+    "expected": 54.5,
+    "n": 67,
+    "correct": 45,
+    "ties": 19,
+    "miss": 3
+   },
+   "post_gross": {
+    "expected": 44.0,
+    "n": 67,
+    "correct": 28,
+    "ties": 32,
+    "miss": 7
+   },
+   "pre_or_post": {
+    "expected": 44.5,
+    "n": 67,
+    "correct": 35,
+    "ties": 19,
+    "miss": 13
+   },
+   "net_gain": {
+    "expected": 54.5,
+    "n": 67,
+    "correct": 45,
+    "ties": 19,
+    "miss": 3
+   },
+   "post_net_and_refutation": {
+    "expected": 37.5,
+    "n": 67,
+    "correct": 35,
+    "ties": 5,
+    "miss": 27
+   }
+  },
+  "assignment": {
+   "post_net": {
+    "expected": 67.0,
+    "n": 67,
+    "correct": 67,
+    "ties": 0,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 58.5,
+    "n": 67,
+    "correct": 53,
+    "ties": 11,
+    "miss": 3
+   },
+   "now_attacks_target": {
+    "expected": 50.0,
+    "n": 67,
+    "correct": 39,
+    "ties": 22,
+    "miss": 6
+   },
+   "moved_attacks_target": {
+    "expected": 47.5,
+    "n": 67,
+    "correct": 33,
+    "ties": 29,
+    "miss": 5
+   },
+   "net_gain": {
+    "expected": 67.0,
+    "n": 67,
+    "correct": 67,
+    "ties": 0,
+    "miss": 0
+   }
+  }
+ },
+ "double_direct_both": {
+  "first": {
+   "forcing": {
+    "expected": 14.5,
+    "n": 34,
+    "correct": 0,
+    "ties": 29,
+    "miss": 5
+   },
+   "now_attacks_target": {
+    "expected": 24.5,
+    "n": 34,
+    "correct": 17,
+    "ties": 15,
+    "miss": 2
+   },
+   "moved_attacks_target": {
+    "expected": 23.5,
+    "n": 34,
+    "correct": 15,
+    "ties": 17,
+    "miss": 2
+   },
+   "attacks_start": {
+    "expected": 10.0,
+    "n": 34,
+    "correct": 2,
+    "ties": 16,
+    "miss": 16
+   },
+   "any_piece_attacked": {
+    "expected": 13.5,
+    "n": 34,
+    "correct": 4,
+    "ties": 19,
+    "miss": 11
+   },
+   "moved_piece_attacks": {
+    "expected": 14.0,
+    "n": 34,
+    "correct": 5,
+    "ties": 18,
+    "miss": 11
+   },
+   "moved_attacks_or_target": {
+    "expected": 20.5,
+    "n": 34,
+    "correct": 10,
+    "ties": 21,
+    "miss": 3
+   },
+   "pre_net": {
+    "expected": 14.5,
+    "n": 34,
+    "correct": 11,
+    "ties": 7,
+    "miss": 16
+   },
+   "post_net": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 31.5,
+    "n": 34,
+    "correct": 29,
+    "ties": 5,
+    "miss": 0
+   },
+   "pre_or_post": {
+    "expected": 25.5,
+    "n": 34,
+    "correct": 23,
+    "ties": 5,
+    "miss": 6
+   },
+   "net_gain": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   },
+   "human_plan": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   },
+   "human_defense": {
+    "expected": 8.0,
+    "n": 34,
+    "correct": 8,
+    "ties": 0,
+    "miss": 26
+   },
+   "unseen_move": {
+    "expected": 33.0,
+    "n": 34,
+    "correct": 33,
+    "ties": 0,
+    "miss": 1
+   },
+   "blind_engine_child": {
+    "expected": 16.0,
+    "n": 34,
+    "correct": 14,
+    "ties": 4,
+    "miss": 16
+   },
+   "post_net_and_refutation": {
+    "expected": 33.5,
+    "n": 34,
+    "correct": 33,
+    "ties": 1,
+    "miss": 0
+   }
+  },
+  "second": {
+   "forcing": {
+    "expected": 19.5,
+    "n": 34,
+    "correct": 5,
+    "ties": 29,
+    "miss": 0
+   },
+   "now_attacks_target": {
+    "expected": 21.5,
+    "n": 34,
+    "correct": 12,
+    "ties": 19,
+    "miss": 3
+   },
+   "moved_attacks_target": {
+    "expected": 19.5,
+    "n": 34,
+    "correct": 9,
+    "ties": 21,
+    "miss": 4
+   },
+   "attacks_start": {
+    "expected": 11.0,
+    "n": 34,
+    "correct": 0,
+    "ties": 22,
+    "miss": 12
+   },
+   "any_piece_attacked": {
+    "expected": 20.5,
+    "n": 34,
+    "correct": 11,
+    "ties": 19,
+    "miss": 4
+   },
+   "moved_piece_attacks": {
+    "expected": 20.0,
+    "n": 34,
+    "correct": 11,
+    "ties": 18,
+    "miss": 5
+   },
+   "moved_attacks_or_target": {
+    "expected": 21.0,
+    "n": 34,
+    "correct": 11,
+    "ties": 20,
+    "miss": 3
+   },
+   "pre_net": {
+    "expected": 19.5,
+    "n": 34,
+    "correct": 16,
+    "ties": 7,
+    "miss": 11
+   },
+   "post_net": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 27.0,
+    "n": 34,
+    "correct": 21,
+    "ties": 12,
+    "miss": 1
+   },
+   "pre_or_post": {
+    "expected": 28.0,
+    "n": 34,
+    "correct": 26,
+    "ties": 4,
+    "miss": 4
+   },
+   "net_gain": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   },
+   "post_net_and_refutation": {
+    "expected": 32.5,
+    "n": 34,
+    "correct": 32,
+    "ties": 1,
+    "miss": 1
+   }
+  },
+  "assignment": {
+   "post_net": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 32.0,
+    "n": 34,
+    "correct": 30,
+    "ties": 4,
+    "miss": 0
+   },
+   "now_attacks_target": {
+    "expected": 26.0,
+    "n": 34,
+    "correct": 21,
+    "ties": 10,
+    "miss": 3
+   },
+   "moved_attacks_target": {
+    "expected": 24.0,
+    "n": 34,
+    "correct": 18,
+    "ties": 12,
+    "miss": 4
+   },
+   "net_gain": {
+    "expected": 34.0,
+    "n": 34,
+    "correct": 34,
+    "ties": 0,
+    "miss": 0
+   }
+  }
+ },
+ "double_direct_one": {
+  "first": {
+   "forcing": {
+    "expected": 14.5,
+    "n": 33,
+    "correct": 0,
+    "ties": 29,
+    "miss": 4
+   },
+   "now_attacks_target": {
+    "expected": 25.0,
+    "n": 33,
+    "correct": 18,
+    "ties": 14,
+    "miss": 1
+   },
+   "moved_attacks_target": {
+    "expected": 22.5,
+    "n": 33,
+    "correct": 12,
+    "ties": 21,
+    "miss": 0
+   },
+   "attacks_start": {
+    "expected": 17.0,
+    "n": 33,
+    "correct": 4,
+    "ties": 26,
+    "miss": 3
+   },
+   "any_piece_attacked": {
+    "expected": 21.0,
+    "n": 33,
+    "correct": 14,
+    "ties": 14,
+    "miss": 5
+   },
+   "moved_piece_attacks": {
+    "expected": 19.5,
+    "n": 33,
+    "correct": 11,
+    "ties": 17,
+    "miss": 5
+   },
+   "moved_attacks_or_target": {
+    "expected": 24.5,
+    "n": 33,
+    "correct": 18,
+    "ties": 13,
+    "miss": 2
+   },
+   "pre_net": {
+    "expected": 17.0,
+    "n": 33,
+    "correct": 9,
+    "ties": 16,
+    "miss": 8
+   },
+   "post_net": {
+    "expected": 32.5,
+    "n": 33,
+    "correct": 32,
+    "ties": 1,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 28.5,
+    "n": 33,
+    "correct": 24,
+    "ties": 9,
+    "miss": 0
+   },
+   "pre_or_post": {
+    "expected": 29.0,
+    "n": 33,
+    "correct": 28,
+    "ties": 2,
+    "miss": 3
+   },
+   "net_gain": {
+    "expected": 32.5,
+    "n": 33,
+    "correct": 32,
+    "ties": 1,
+    "miss": 0
+   },
+   "human_plan": {
+    "expected": 33.0,
+    "n": 33,
+    "correct": 33,
+    "ties": 0,
+    "miss": 0
+   },
+   "human_defense": {
+    "expected": 13.0,
+    "n": 33,
+    "correct": 13,
+    "ties": 0,
+    "miss": 20
+   },
+   "unseen_move": {
+    "expected": 33.0,
+    "n": 33,
+    "correct": 33,
+    "ties": 0,
+    "miss": 0
+   },
+   "blind_engine_child": {
+    "expected": 25.0,
+    "n": 33,
+    "correct": 25,
+    "ties": 0,
+    "miss": 8
+   },
+   "post_net_and_refutation": {
+    "expected": 32.0,
+    "n": 33,
+    "correct": 31,
+    "ties": 2,
+    "miss": 0
+   }
+  },
+  "second": {
+   "forcing": {
+    "expected": 18.5,
+    "n": 33,
+    "correct": 4,
+    "ties": 29,
+    "miss": 0
+   },
+   "now_attacks_target": {
+    "expected": 16.5,
+    "n": 33,
+    "correct": 3,
+    "ties": 27,
+    "miss": 3
+   },
+   "moved_attacks_target": {
+    "expected": 19.0,
+    "n": 33,
+    "correct": 7,
+    "ties": 24,
+    "miss": 2
+   },
+   "attacks_start": {
+    "expected": 13.0,
+    "n": 33,
+    "correct": 4,
+    "ties": 18,
+    "miss": 11
+   },
+   "any_piece_attacked": {
+    "expected": 12.0,
+    "n": 33,
+    "correct": 5,
+    "ties": 14,
+    "miss": 14
+   },
+   "moved_piece_attacks": {
+    "expected": 13.5,
+    "n": 33,
+    "correct": 5,
+    "ties": 17,
+    "miss": 11
+   },
+   "moved_attacks_or_target": {
+    "expected": 15.5,
+    "n": 33,
+    "correct": 7,
+    "ties": 17,
+    "miss": 9
+   },
+   "pre_net": {
+    "expected": 16.0,
+    "n": 33,
+    "correct": 8,
+    "ties": 16,
+    "miss": 9
+   },
+   "post_net": {
+    "expected": 20.5,
+    "n": 33,
+    "correct": 11,
+    "ties": 19,
+    "miss": 3
+   },
+   "post_gross": {
+    "expected": 17.0,
+    "n": 33,
+    "correct": 7,
+    "ties": 20,
+    "miss": 6
+   },
+   "pre_or_post": {
+    "expected": 16.5,
+    "n": 33,
+    "correct": 9,
+    "ties": 15,
+    "miss": 9
+   },
+   "net_gain": {
+    "expected": 20.5,
+    "n": 33,
+    "correct": 11,
+    "ties": 19,
+    "miss": 3
+   },
+   "post_net_and_refutation": {
+    "expected": 5.0,
+    "n": 33,
+    "correct": 3,
+    "ties": 4,
+    "miss": 26
+   }
+  },
+  "assignment": {
+   "post_net": {
+    "expected": 33.0,
+    "n": 33,
+    "correct": 33,
+    "ties": 0,
+    "miss": 0
+   },
+   "post_gross": {
+    "expected": 26.5,
+    "n": 33,
+    "correct": 23,
+    "ties": 7,
+    "miss": 3
+   },
+   "now_attacks_target": {
+    "expected": 24.0,
+    "n": 33,
+    "correct": 18,
+    "ties": 12,
+    "miss": 3
+   },
+   "moved_attacks_target": {
+    "expected": 23.5,
+    "n": 33,
+    "correct": 15,
+    "ties": 17,
+    "miss": 1
+   },
+   "net_gain": {
+    "expected": 33.0,
+    "n": 33,
+    "correct": 33,
+    "ties": 0,
+    "miss": 0
+   }
+  }
+ }
+}

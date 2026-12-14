@@ -1,0 +1,10 @@
+guard 10 b4 Inaccuracy Re1 { cp: 22 } { cp: -85 } 0.19570414131988734
+guard 14 b4 Mistake Nd5 { cp: 16 } { cp: -105 } 0.22038489034286501
+castle 10 b5 Mistake d5 { cp: -12 } { cp: -130 } 0.21277883353203053
+castle 14 b5 Inaccuracy d5 { cp: 4 } { cp: -103 } 0.1947504710925937
+knight 10 d5 Mistake Na5 { cp: -37 } { cp: -177 } 0.24678627197188419
+knight 14 d5 Mistake Na5 { cp: -38 } { cp: -161 } 0.21817588991610093
+knight 10 g5 Inaccuracy Na5 { cp: -37 } { cp: -146 } 0.19448696690427048
+knight 14 g5 Inaccuracy Na5 { cp: -38 } { cp: -117 } 0.1422853662044934
+guard 10 d4 Inaccuracy Re1 { cp: 22 } { cp: -72 } 0.1722646795042272
+guard 14 d4 Inaccuracy Nd5 { cp: 16 } { cp: -77 } 0.17026617506539565

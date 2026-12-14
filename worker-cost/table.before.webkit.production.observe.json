@@ -1,0 +1,94 @@
+{
+  "appName": "table",
+  "phase": "before",
+  "browserName": "webkit",
+  "config": "production",
+  "tap": "observe",
+  "entry": "assets/index-BXLTjOdH.js",
+  "hash": "b0cb9fc0bb5eaa12",
+  "verifyHealth": {
+    "healthy": true,
+    "checks": [
+      [
+        "backend",
+        true
+      ],
+      [
+        "version",
+        true
+      ],
+      [
+        "mode",
+        true
+      ],
+      [
+        "web-app",
+        true
+      ],
+      [
+        "pairing-guard",
+        true
+      ],
+      [
+        "pairing",
+        true
+      ],
+      [
+        "tempting-moves",
+        true
+      ]
+    ],
+    "verify": true,
+    "pidMatches": true
+  },
+  "engine": {
+    "depth": 14,
+    "multiPv": 5,
+    "singleThread": false
+  },
+  "version": "26.0",
+  "isolation": {
+    "opener": "same-origin",
+    "embedder": "require-corp",
+    "isolated": true,
+    "cores": 4
+  },
+  "boardMove": {
+    "e4": true
+  },
+  "afterMove": {
+    "ms": 25354,
+    "gradeVisible": false,
+    "labels": [
+      "ungraded"
+    ],
+    "connection": true
+  },
+  "lines": {
+    "depth": [],
+    "count": 0
+  },
+  "workers": [
+    "stockfish-18-lite.js"
+  ],
+  "workerEvents": [
+    {
+      "build": "threaded",
+      "started": 1112,
+      "ready": 1,
+      "commands": [
+        "setoption name Threads value 3",
+        "setoption name MultiPV value 5",
+        "go depth 14"
+      ],
+      "bestmove": 0,
+      "errors": [
+        "worker error",
+        "WASM out of bounds"
+      ],
+      "maxDepth": 14,
+      "errorNotice": true
+    }
+  ],
+  "result": "ungraded"
+}

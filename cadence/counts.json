@@ -1,0 +1,279 @@
+{
+  "unit": "One synthetic month per arm, misses on the first try and success after a hint",
+  "rows": [
+    {
+      "variant": "previous",
+      "perDay": 1,
+      "seen": 30,
+      "offered": 7,
+      "atLeast48h": 7,
+      "longestRun": 2,
+      "secondCue": 12
+    },
+    {
+      "variant": "previous",
+      "perDay": 2,
+      "seen": 60,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "previous",
+      "perDay": 3,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "previous",
+      "perDay": 4,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "previous",
+      "perDay": 6,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "previous",
+      "perDay": 72,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "oneDay",
+      "perDay": 1,
+      "seen": 30,
+      "offered": 14,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 8
+    },
+    {
+      "variant": "oneDay",
+      "perDay": 2,
+      "seen": 60,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "oneDay",
+      "perDay": 3,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "oneDay",
+      "perDay": 4,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "oneDay",
+      "perDay": 6,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "oneDay",
+      "perDay": 72,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": "current",
+      "perDay": 1,
+      "seen": 30,
+      "offered": 7,
+      "atLeast48h": 7,
+      "longestRun": 2,
+      "secondCue": 12
+    },
+    {
+      "variant": "current",
+      "perDay": 2,
+      "seen": 60,
+      "offered": 10,
+      "atLeast48h": 10,
+      "longestRun": 4,
+      "secondCue": 24
+    },
+    {
+      "variant": "current",
+      "perDay": 3,
+      "seen": 72,
+      "offered": 7,
+      "atLeast48h": 7,
+      "longestRun": 6,
+      "secondCue": 31
+    },
+    {
+      "variant": "current",
+      "perDay": 4,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 6,
+      "secondCue": 0
+    },
+    {
+      "variant": "current",
+      "perDay": 6,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 6,
+      "secondCue": 0
+    },
+    {
+      "variant": "current",
+      "perDay": 72,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": 5,
+      "perDay": 1,
+      "seen": 30,
+      "offered": 7,
+      "atLeast48h": 7,
+      "longestRun": 2,
+      "secondCue": 12
+    },
+    {
+      "variant": 5,
+      "perDay": 2,
+      "seen": 60,
+      "offered": 10,
+      "atLeast48h": 10,
+      "longestRun": 4,
+      "secondCue": 24
+    },
+    {
+      "variant": 5,
+      "perDay": 3,
+      "seen": 72,
+      "offered": 7,
+      "atLeast48h": 7,
+      "longestRun": 6,
+      "secondCue": 32
+    },
+    {
+      "variant": 5,
+      "perDay": 4,
+      "seen": 72,
+      "offered": 5,
+      "atLeast48h": 5,
+      "longestRun": 8,
+      "secondCue": 25
+    },
+    {
+      "variant": 5,
+      "perDay": 6,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 10,
+      "secondCue": 0
+    },
+    {
+      "variant": 5,
+      "perDay": 72,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    },
+    {
+      "variant": 8,
+      "perDay": 1,
+      "seen": 30,
+      "offered": 7,
+      "atLeast48h": 7,
+      "longestRun": 2,
+      "secondCue": 12
+    },
+    {
+      "variant": 8,
+      "perDay": 2,
+      "seen": 60,
+      "offered": 10,
+      "atLeast48h": 10,
+      "longestRun": 4,
+      "secondCue": 24
+    },
+    {
+      "variant": 8,
+      "perDay": 3,
+      "seen": 72,
+      "offered": 6,
+      "atLeast48h": 6,
+      "longestRun": 6,
+      "secondCue": 36
+    },
+    {
+      "variant": 8,
+      "perDay": 4,
+      "seen": 72,
+      "offered": 6,
+      "atLeast48h": 6,
+      "longestRun": 8,
+      "secondCue": 31
+    },
+    {
+      "variant": 8,
+      "perDay": 6,
+      "seen": 72,
+      "offered": 2,
+      "atLeast48h": 2,
+      "longestRun": 12,
+      "secondCue": 32
+    },
+    {
+      "variant": 8,
+      "perDay": 72,
+      "seen": 72,
+      "offered": 0,
+      "atLeast48h": 0,
+      "longestRun": 1,
+      "secondCue": 0
+    }
+  ],
+  "sameBoardsDifferentAnswers": {
+    "ordinaryTurnHintsWhenChecksPassed": 0,
+    "ordinaryTurnHintsWhenChecksMissed": 12
+  }
+}

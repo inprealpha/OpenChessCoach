@@ -1,0 +1,603 @@
+{
+  "bands": {
+    "0-10000": {
+      "all": {
+        "n": 885,
+        "people": 551,
+        "rating": 1589,
+        "expected_m": 49.4,
+        "played_m": 120,
+        "expected_merit": 671.8,
+        "merit": 600,
+        "same": 355,
+        "dual": 529,
+        "dual_success": 265
+      },
+      "repeated": {
+        "n": 56,
+        "people": 54,
+        "rating": 1562,
+        "expected_m": 3.9,
+        "played_m": 37,
+        "expected_merit": 44.0,
+        "merit": 13,
+        "same": 37,
+        "dual": 23,
+        "dual_success": 5
+      },
+      "adjusted": {
+        "n": 348,
+        "people": 276,
+        "rating": 1596,
+        "expected_m": 14.9,
+        "played_m": 26,
+        "expected_merit": 286.0,
+        "merit": 298,
+        "same": 268,
+        "dual": 190,
+        "dual_success": 117
+      },
+      "other": {
+        "n": 84,
+        "people": 78,
+        "rating": 1546,
+        "expected_m": 3.9,
+        "played_m": 8,
+        "expected_merit": 58.6,
+        "merit": 16,
+        "same": 50,
+        "dual": 67,
+        "dual_success": 8
+      },
+      "unseen": {
+        "n": 397,
+        "people": 311,
+        "rating": 1595,
+        "expected_m": 26.7,
+        "played_m": 49,
+        "expected_merit": 283.3,
+        "merit": 273,
+        "same": 0,
+        "dual": 249,
+        "dual_success": 135
+      }
+    },
+    "0-1500": {
+      "all": {
+        "n": 276,
+        "people": 177,
+        "rating": 1368,
+        "expected_m": 17.8,
+        "played_m": 34,
+        "expected_merit": 197.6,
+        "merit": 169,
+        "same": 103,
+        "dual": 168,
+        "dual_success": 67
+      },
+      "repeated": {
+        "n": 18,
+        "people": 17,
+        "rating": 1337,
+        "expected_m": 1.3,
+        "played_m": 10,
+        "expected_merit": 12.1,
+        "merit": 6,
+        "same": 10,
+        "dual": 10,
+        "dual_success": 3
+      },
+      "adjusted": {
+        "n": 98,
+        "people": 75,
+        "rating": 1375,
+        "expected_m": 4.6,
+        "played_m": 5,
+        "expected_merit": 78.4,
+        "merit": 83,
+        "same": 70,
+        "dual": 52,
+        "dual_success": 32
+      },
+      "other": {
+        "n": 41,
+        "people": 37,
+        "rating": 1374,
+        "expected_m": 1.9,
+        "played_m": 4,
+        "expected_merit": 27.3,
+        "merit": 5,
+        "same": 23,
+        "dual": 32,
+        "dual_success": 0
+      },
+      "unseen": {
+        "n": 119,
+        "people": 94,
+        "rating": 1366,
+        "expected_m": 10.0,
+        "played_m": 15,
+        "expected_merit": 79.8,
+        "merit": 75,
+        "same": 0,
+        "dual": 74,
+        "dual_success": 32
+      }
+    },
+    "1500-1800": {
+      "all": {
+        "n": 500,
+        "people": 310,
+        "rating": 1642,
+        "expected_m": 26.9,
+        "played_m": 73,
+        "expected_merit": 387.2,
+        "merit": 353,
+        "same": 210,
+        "dual": 307,
+        "dual_success": 171
+      },
+      "repeated": {
+        "n": 33,
+        "people": 32,
+        "rating": 1639,
+        "expected_m": 2.2,
+        "played_m": 25,
+        "expected_merit": 27.9,
+        "merit": 6,
+        "same": 25,
+        "dual": 10,
+        "dual_success": 2
+      },
+      "adjusted": {
+        "n": 207,
+        "people": 167,
+        "rating": 1636,
+        "expected_m": 9.1,
+        "played_m": 15,
+        "expected_merit": 170.3,
+        "merit": 180,
+        "same": 165,
+        "dual": 117,
+        "dual_success": 74
+      },
+      "other": {
+        "n": 34,
+        "people": 32,
+        "rating": 1654,
+        "expected_m": 1.6,
+        "played_m": 4,
+        "expected_merit": 25.3,
+        "merit": 10,
+        "same": 20,
+        "dual": 28,
+        "dual_success": 7
+      },
+      "unseen": {
+        "n": 226,
+        "people": 177,
+        "rating": 1645,
+        "expected_m": 14.0,
+        "played_m": 29,
+        "expected_merit": 163.8,
+        "merit": 157,
+        "same": 0,
+        "dual": 152,
+        "dual_success": 88
+      }
+    },
+    "1800-10000": {
+      "all": {
+        "n": 109,
+        "people": 75,
+        "rating": 1902,
+        "expected_m": 4.8,
+        "played_m": 13,
+        "expected_merit": 87.0,
+        "merit": 78,
+        "same": 42,
+        "dual": 54,
+        "dual_success": 27
+      },
+      "repeated": {
+        "n": 5,
+        "people": 5,
+        "rating": 1865,
+        "expected_m": 0.4,
+        "played_m": 2,
+        "expected_merit": 3.9,
+        "merit": 1,
+        "same": 2,
+        "dual": 3,
+        "dual_success": 0
+      },
+      "adjusted": {
+        "n": 43,
+        "people": 35,
+        "rating": 1906,
+        "expected_m": 1.2,
+        "played_m": 6,
+        "expected_merit": 37.3,
+        "merit": 35,
+        "same": 33,
+        "dual": 21,
+        "dual_success": 11
+      },
+      "other": {
+        "n": 9,
+        "people": 9,
+        "rating": 1924,
+        "expected_m": 0.4,
+        "played_m": 0,
+        "expected_merit": 6.0,
+        "merit": 1,
+        "same": 7,
+        "dual": 7,
+        "dual_success": 1
+      },
+      "unseen": {
+        "n": 52,
+        "people": 43,
+        "rating": 1899,
+        "expected_m": 2.7,
+        "played_m": 5,
+        "expected_merit": 39.7,
+        "merit": 41,
+        "same": 0,
+        "dual": 23,
+        "dual_success": 15
+      }
+    }
+  },
+  "calibrated": {
+    "m": {
+      "maia": {
+        "brier": 0.11582488680450188,
+        "log_loss": 0.4070540741295596
+      },
+      "calibrated": {
+        "brier": 0.11223822999629621,
+        "log_loss": 0.3718825397685158
+      },
+      "with_past_response": {
+        "brier": 0.09668196568344582,
+        "log_loss": 0.34247879072031073
+      },
+      "delta": 0.015556264312850378,
+      "interval": [
+        0.006612397982975875,
+        0.025050020958807304
+      ]
+    },
+    "ok": {
+      "maia": {
+        "brier": 0.20656750512669375,
+        "log_loss": 0.6082511226439363
+      },
+      "calibrated": {
+        "brier": 0.20113236029814452,
+        "log_loss": 0.5831995399064785
+      },
+      "with_past_response": {
+        "brier": 0.16429953767262612,
+        "log_loss": 0.502137498335276
+      },
+      "delta": 0.036832822625518416,
+      "interval": [
+        0.02519391627057787,
+        0.04896221341843941
+      ]
+    },
+    "m_strict": {
+      "maia": {
+        "brier": 0.11582488680450188,
+        "log_loss": 0.4070540741295596
+      },
+      "calibrated": {
+        "brier": 0.10427860366522053,
+        "log_loss": 0.35191114303163046
+      },
+      "with_past_response": {
+        "brier": 0.09461812506777735,
+        "log_loss": 0.33035397707293507
+      },
+      "delta": 0.009660478597443184,
+      "interval": [
+        0.0021443261734541267,
+        0.017358347317489916
+      ]
+    },
+    "ok_strict": {
+      "maia": {
+        "brier": 0.20656750512669375,
+        "log_loss": 0.6082511226439363
+      },
+      "calibrated": {
+        "brier": 0.20064152983712114,
+        "log_loss": 0.5817428530649925
+      },
+      "with_past_response": {
+        "brier": 0.1641949705479091,
+        "log_loss": 0.5009743000339268
+      },
+      "delta": 0.03644655928921207,
+      "interval": [
+        0.02494813474315382,
+        0.04873581339827472
+      ]
+    }
+  },
+  "changed": {
+    "repeated": {
+      "n": 19,
+      "people": 18,
+      "rating": 1566,
+      "expected_m": 1.2,
+      "played_m": 0,
+      "expected_merit": 14.5,
+      "merit": 13,
+      "same": 0,
+      "dual": 9,
+      "dual_success": 5
+    },
+    "other": {
+      "n": 34,
+      "people": 32,
+      "rating": 1538,
+      "expected_m": 1.6,
+      "played_m": 8,
+      "expected_merit": 23.3,
+      "merit": 16,
+      "same": 0,
+      "dual": 28,
+      "dual_success": 8
+    },
+    "adjusted": {
+      "n": 80,
+      "people": 76,
+      "rating": 1575,
+      "expected_m": 4.5,
+      "played_m": 26,
+      "expected_merit": 64.4,
+      "merit": 30,
+      "same": 0,
+      "dual": 45,
+      "dual_success": 10
+    }
+  },
+  "comparison": {
+    "maia_rating": {
+      "brier": 0.20113236029814452
+    },
+    "previous_action": {
+      "brier": 0.18975254982060363,
+      "gain": 0.011379810477540896,
+      "interval": [
+        0.004109489054950204,
+        0.019012713908181565
+      ]
+    },
+    "previous_quality": {
+      "brier": 0.16363954866924327,
+      "gain": 0.03749281162890127,
+      "interval": [
+        0.025451835356004343,
+        0.05019112453124335
+      ],
+      "gain_vs_action": 0.026113001151360365,
+      "interval_vs_action": [
+        0.016304550672801534,
+        0.03614088740892272
+      ]
+    },
+    "previous_both": {
+      "brier": 0.16429953767262612,
+      "gain": 0.036832822625518416,
+      "interval": [
+        0.02519391627057787,
+        0.04896221341843941
+      ]
+    },
+    "simple_merit": {
+      "brier": 0.17189122575835733,
+      "gain": 0.0292411345397872,
+      "interval": [
+        0.01552245836467102,
+        0.04384640521807102
+      ]
+    }
+  },
+  "transfer": {
+    "maia_rating": {
+      "brier": 0.1919279257968744
+    },
+    "similar": {
+      "brier": 0.19174806343984482,
+      "gain": 0.00017986235702958052,
+      "interval": [
+        -0.0018351704894909668,
+        0.002057005577491535
+      ]
+    },
+    "same_move": {
+      "brier": 0.193300028234313,
+      "gain": -0.0013721024374385785,
+      "interval": [
+        -0.0038661054791167414,
+        0.0009395348247666245
+      ]
+    },
+    "any": {
+      "brier": 0.19250341787749814,
+      "gain": -0.000575492080623673,
+      "interval": [
+        -0.002891472987256474,
+        0.0018070099464988318
+      ]
+    }
+  },
+  "selected": {
+    "swing": {
+      "n": 1245,
+      "persons": 885,
+      "first": 32,
+      "five": 175,
+      "ten": 305,
+      "plays": 29,
+      "replies": 22,
+      "first_play": 26,
+      "occurrences": 463,
+      "choices": 39,
+      "answered": 26,
+      "anchor": 744,
+      "retained": 630,
+      "unseen": 807,
+      "attack": 219,
+      "history": 50
+    },
+    "population": {
+      "n": 1245,
+      "persons": 885,
+      "first": 79,
+      "five": 293,
+      "ten": 470,
+      "plays": 73,
+      "replies": 54,
+      "first_play": 65,
+      "occurrences": 923,
+      "choices": 138,
+      "answered": 80,
+      "anchor": 806,
+      "retained": 704,
+      "unseen": 604,
+      "attack": 260,
+      "history": 102
+    },
+    "repeat": {
+      "n": 1245,
+      "persons": 885,
+      "first": 76,
+      "five": 288,
+      "ten": 454,
+      "plays": 73,
+      "replies": 53,
+      "first_play": 66,
+      "occurrences": 877,
+      "choices": 131,
+      "answered": 74,
+      "anchor": 795,
+      "retained": 691,
+      "unseen": 455,
+      "attack": 262,
+      "history": 135
+    },
+    "exposure": {
+      "n": 1245,
+      "persons": 885,
+      "first": 79,
+      "five": 304,
+      "ten": 484,
+      "plays": 73,
+      "replies": 54,
+      "first_play": 65,
+      "occurrences": 942,
+      "choices": 138,
+      "answered": 80,
+      "anchor": 765,
+      "retained": 660,
+      "unseen": 571,
+      "attack": 259,
+      "history": 109
+    },
+    "plain": {
+      "n": 1245,
+      "persons": 885,
+      "first": 72,
+      "five": 261,
+      "ten": 427,
+      "plays": 76,
+      "replies": 55,
+      "first_play": 69,
+      "occurrences": 809,
+      "choices": 136,
+      "answered": 78,
+      "anchor": 821,
+      "retained": 730,
+      "unseen": 646,
+      "attack": 335,
+      "history": 101
+    },
+    "personal": {
+      "n": 1245,
+      "persons": 885,
+      "first": 64,
+      "five": 244,
+      "ten": 402,
+      "plays": 86,
+      "replies": 61,
+      "first_play": 78,
+      "occurrences": 776,
+      "choices": 151,
+      "answered": 87,
+      "anchor": 800,
+      "retained": 701,
+      "unseen": 667,
+      "attack": 354,
+      "history": 162
+    },
+    "latest mistake": {
+      "n": 1245,
+      "persons": 885,
+      "first": 77,
+      "five": 290,
+      "ten": 463,
+      "plays": 72,
+      "replies": 53,
+      "first_play": 65,
+      "occurrences": 896,
+      "choices": 135,
+      "answered": 78,
+      "anchor": 760,
+      "retained": 654,
+      "unseen": 549,
+      "attack": 269,
+      "history": 165
+    },
+    "maia": {
+      "n": 1245,
+      "persons": 885,
+      "first": 74,
+      "five": 266,
+      "ten": 428,
+      "plays": 74,
+      "replies": 56,
+      "first_play": 67,
+      "occurrences": 825,
+      "choices": 137,
+      "answered": 81,
+      "anchor": 841,
+      "retained": 747,
+      "unseen": 646,
+      "attack": 317,
+      "history": 103
+    },
+    "maia_adjusted": {
+      "n": 1245,
+      "persons": 885,
+      "first": 70,
+      "five": 262,
+      "ten": 414,
+      "plays": 83,
+      "replies": 61,
+      "first_play": 75,
+      "occurrences": 808,
+      "choices": 149,
+      "answered": 87,
+      "anchor": 829,
+      "retained": 733,
+      "unseen": 663,
+      "attack": 336,
+      "history": 145
+    }
+  }
+}

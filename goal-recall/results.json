@@ -1,0 +1,74 @@
+{
+  "revision": "cc0fe8e113c7b378de7a68998d1051558a621c22",
+  "probes": 90,
+  "distinctBoards": 13,
+  "positive": 25,
+  "negative": 65,
+  "noteOverlap": [
+    "opening-label",
+    "opening-unrelated",
+    "lesson-turn",
+    "opponent-opening"
+  ],
+  "example": {
+    "current": 1520,
+    "checked": 1626
+  },
+  "policies": {
+    "current": {
+      "helpful": 0,
+      "missed": 25,
+      "unwanted": 4,
+      "quiet": 61,
+      "netPromptCharacters": 0,
+      "peakAddedCharacters": 0,
+      "peakBriefCharacters": 1850,
+      "stressHelpful": 0,
+      "stressUnwanted": 0
+    },
+    "keywords": {
+      "helpful": 11,
+      "missed": 14,
+      "unwanted": 52,
+      "quiet": 13,
+      "netPromptCharacters": 7015,
+      "peakAddedCharacters": 170,
+      "peakBriefCharacters": 1972,
+      "stressHelpful": 2,
+      "stressUnwanted": 15
+    },
+    "blocklist": {
+      "helpful": 18,
+      "missed": 7,
+      "unwanted": 11,
+      "quiet": 54,
+      "netPromptCharacters": 2792,
+      "peakAddedCharacters": 109,
+      "peakBriefCharacters": 1850,
+      "stressHelpful": 3,
+      "stressUnwanted": 11
+    },
+    "listed": {
+      "helpful": 13,
+      "missed": 12,
+      "unwanted": 2,
+      "quiet": 63,
+      "netPromptCharacters": 1305,
+      "peakAddedCharacters": 109,
+      "peakBriefCharacters": 1956,
+      "stressHelpful": 2,
+      "stressUnwanted": 0
+    },
+    "checked": {
+      "helpful": 13,
+      "missed": 12,
+      "unwanted": 0,
+      "quiet": 65,
+      "netPromptCharacters": 1093,
+      "peakAddedCharacters": 109,
+      "peakBriefCharacters": 1850,
+      "stressHelpful": 2,
+      "stressUnwanted": 0
+    }
+  }
+}

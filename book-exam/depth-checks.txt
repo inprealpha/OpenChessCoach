@@ -1,0 +1,9 @@
+knight c6d4 10 d5 Blunder Qxg5 { cp: 353 } { cp: 148 } 0.3056686532954027
+knight c6d4 14 d5 Blunder Qxg5 { cp: 456 } { cp: 143 } 0.428201359206962
+knight c6d4 150000 root Na5 -42 first Nd4 -82 Good repair Nxd4 77 best Qxg5 433 submitted d5 137 Blunder cost 214 d5 Nxf7 Kxf7 Nxd5 b5 Bd3 h5 O-O c6 f4
+guard d3d4 10 dxe5 Blunder dxc5 { cp: 441 } { cp: 138 } 0.4219016983592805
+guard d3d4 14 dxe5 Blunder dxc5 { cp: 429 } { cp: 162 } 0.36859029692696454
+guard d3d4 150000 root h3 22 first d4 -87 Inaccuracy repair exd4 69 best dxc5 409 submitted dxe5 136 Blunder cost 205 dxe5 Ng4 Bf4 d6 exd6 cxd6 h3 Be6 Bb3 Nge5
+knight d6d5 10 dxc4 Best dxc4 { cp: 498 } { cp: 498 } 0
+knight d6d5 14 dxc4 Best dxc4 { cp: 458 } { cp: 458 } 0
+knight d6d5 150000 root Na5 -42 first d5 -166 Mistake repair Nxd5 166 best dxc4 455 submitted dxc4 452 Best cost 618 dxc4 d4 cxd3 f4 Be7 Nd5 Nf6 Nxf7 Kxf7 Nxf6

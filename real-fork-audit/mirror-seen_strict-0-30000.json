@@ -1,0 +1,27 @@
+{
+  "median_depth": 13,
+  "metrics": {
+    "seen_strict": {
+      "both_sound": 103,
+      "cost_10pp": 28,
+      "follow_bad": 1,
+      "follow_blunder": 0,
+      "follow_sound": 152,
+      "follow_top": 54,
+      "non_worse": 107,
+      "repeat_bad": 31,
+      "repeat_sound": 105,
+      "reply_makes_better": 0,
+      "swing": 26,
+      "swing_inaccuracy": 41,
+      "swing_realized": 26,
+      "total": 154,
+      "usual_sound": 145
+    }
+  },
+  "mode": "seen_strict",
+  "nodes": 30000,
+  "patterns": 57,
+  "positions": 169,
+  "source": "mirror"
+}

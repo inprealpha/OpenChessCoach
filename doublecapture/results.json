@@ -1,0 +1,378 @@
+{
+  "node": "v24.22.3",
+  "source": {
+    "counterplay": "15312188e0678bcd735eb530108e846f0a77b80c82104636c62825b8787007fd",
+    "counterplay-feedback": "4a34027edb571c097e18fb4aa2919308c475317098113b043e96fe9f6c3b6d65",
+    "counterplay-contrast": "3f93de017b73411c01aa64a4867d4d7e27efa0c0e83a633e22ae4d6e185b2a2f",
+    "counterplay-review": "d96a92fb52358e0da975df3f18c6bfd0fd1a438668e36c16245a4f8bff6b6be3",
+    "counterplay-search": "8e6de7caae29da51edd01d5196f93e2b47166fac31c7e62b074521504528ce05",
+    "grader": "666b1cc7369dd7cbd4f11f34d1df97e08b620df3adcc072fc2c8051b1b1151e0",
+    "chess": "72a7a4e84b022f2e732511d6e916c09416996af30b11b4343ac97cff9818e4af",
+    "coach/explain": "175b7bcb68a757a3a3258f4622fb9ef4553898bcf2b23d0ce7725221eb2205fc",
+    "before": "9a36bce2739c150f4e19f16291bbde66eaaa9b11b331cb175d1a5790cc1ddffb"
+  },
+  "engineDigest": "ac13032bc2a39c8cff922481cb8f996ccfeac5a5d98be511cae31aa61f428748",
+  "nodes": 150000,
+  "readingsSha256": "cfb8e33dde50897a69ed2a8e5fa518a7134944ee939de6b0d241a0aa0f108062",
+  "savedReadings": 3397,
+  "results": [
+    {
+      "name": "castle",
+      "proofs": 925,
+      "acceptedProofs": 2,
+      "uncertain": 90,
+      "repairs": 33,
+      "acceptedRepairs": 5,
+      "comparisons": 10,
+      "instantBefore": 5,
+      "checkedOnlyBefore": 0,
+      "added": 5,
+      "unexplained": 0
+    },
+    {
+      "name": "guard",
+      "proofs": 1317,
+      "acceptedProofs": 5,
+      "uncertain": 0,
+      "repairs": 166,
+      "acceptedRepairs": 24,
+      "comparisons": 24,
+      "instantBefore": 8,
+      "checkedOnlyBefore": 7,
+      "added": 8,
+      "unexplained": 1
+    },
+    {
+      "name": "bishop",
+      "proofs": 174,
+      "acceptedProofs": 1,
+      "uncertain": 26,
+      "repairs": 34,
+      "acceptedRepairs": 6,
+      "comparisons": 6,
+      "instantBefore": 6,
+      "checkedOnlyBefore": 0,
+      "added": 0,
+      "unexplained": 0
+    },
+    {
+      "name": "knight",
+      "proofs": 1044,
+      "acceptedProofs": 24,
+      "uncertain": 0,
+      "repairs": 754,
+      "acceptedRepairs": 226,
+      "comparisons": 258,
+      "instantBefore": 231,
+      "checkedOnlyBefore": 27,
+      "added": 0,
+      "unexplained": 0
+    }
+  ],
+  "totals": {
+    "proofs": 3460,
+    "acceptedProofs": 32,
+    "uncertain": 116,
+    "repairs": 987,
+    "acceptedRepairs": 261,
+    "comparisons": 298,
+    "instantBefore": 250,
+    "checkedOnlyBefore": 34,
+    "added": 13,
+    "unexplained": 1
+  },
+  "proofsWithGaps": {
+    "before": 4,
+    "after": 1
+  },
+  "details": [
+    {
+      "name": "castle",
+      "q": "d7d5",
+      "r": "b4c3",
+      "y": "c4f1",
+      "line": [
+        "d5",
+        "O-O",
+        "Bxc3"
+      ],
+      "repair": "Bf1",
+      "current": {
+        "caption": "After O-O Bxc3 bxc3, dxc4 takes the bishop. After Bf1 Bxc3+ bxc3, no move takes it.",
+        "planSquare": "c4",
+        "repairSquare": "f1",
+        "continuation": []
+      }
+    },
+    {
+      "name": "castle",
+      "q": "d7d5",
+      "r": "b4c3",
+      "y": "c4e2",
+      "line": [
+        "d5",
+        "O-O",
+        "Bxc3"
+      ],
+      "repair": "Be2",
+      "current": {
+        "caption": "After O-O Bxc3 bxc3, dxc4 takes the bishop. After Be2 Bxc3+ bxc3, no move takes it.",
+        "planSquare": "c4",
+        "repairSquare": "e2",
+        "continuation": []
+      }
+    },
+    {
+      "name": "castle",
+      "q": "d7d5",
+      "r": "b4c3",
+      "y": "c4b3",
+      "line": [
+        "d5",
+        "O-O",
+        "Bxc3"
+      ],
+      "repair": "Bb3",
+      "current": {
+        "caption": "After O-O Bxc3 bxc3, dxc4 takes the bishop. After Bb3 Bxc3+ bxc3, no move takes it.",
+        "planSquare": "c4",
+        "repairSquare": "b3",
+        "continuation": []
+      }
+    },
+    {
+      "name": "castle",
+      "q": "d7d5",
+      "r": "b4c3",
+      "y": "c4d3",
+      "line": [
+        "d5",
+        "O-O",
+        "Bxc3"
+      ],
+      "repair": "Bd3",
+      "current": {
+        "caption": "After O-O Bxc3 bxc3, dxc4 takes the bishop. After Bd3 Bxc3+ bxc3, no move takes it.",
+        "planSquare": "c4",
+        "repairSquare": "d3",
+        "continuation": []
+      }
+    },
+    {
+      "name": "castle",
+      "q": "d7d5",
+      "r": "b4c3",
+      "y": "c4b5",
+      "line": [
+        "d5",
+        "O-O",
+        "Bxc3"
+      ],
+      "repair": "Bb5+",
+      "current": {
+        "caption": "After O-O Bxc3 bxc3, dxc4 takes the bishop. Bb5+ moves it with check. Bxc3 is then illegal.",
+        "planSquare": "c4",
+        "repairSquare": "b5",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "d3d4",
+      "r": "d4c5",
+      "y": "c5d4",
+      "line": [
+        "d4",
+        "a6",
+        "dxc5"
+      ],
+      "repair": "Bxd4",
+      "current": {
+        "caption": "Bxd4 takes the pawn that could play dxc5 after a6. Both captures on d4 allow a recapture.",
+        "planSquare": "c5",
+        "repairSquare": "d4",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4b5",
+      "r": "b5c6",
+      "y": "c6d4",
+      "line": [
+        "Bb5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "Nd4",
+      "current": null
+    },
+    {
+      "name": "guard",
+      "q": "c4b5",
+      "r": "b5c6",
+      "y": "d7d6",
+      "line": [
+        "Bb5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "d6",
+      "current": {
+        "caption": "After the trade on c6, who can recapture if White plays Nxe5? With a6, no one. With d6, the pawn.",
+        "planSquare": "e5",
+        "repairSquare": "e5",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4b5",
+      "r": "b5c6",
+      "y": "f8e8",
+      "line": [
+        "Bb5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "Re8",
+      "current": {
+        "caption": "After the trade on c6, who can recapture if White plays Nxe5? With a6, no one. With Re8, the rook.",
+        "planSquare": "e5",
+        "repairSquare": "e5",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4d5",
+      "r": "d5c6",
+      "y": "f6d5",
+      "line": [
+        "Bd5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "Nxd5",
+      "current": {
+        "caption": "Nxd5 takes the bishop that could play Bxc6 after a6. The knight on c6 cannot be taken this turn.",
+        "planSquare": "c6",
+        "repairSquare": "c6",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4d5",
+      "r": "d5c6",
+      "y": "d7d6",
+      "line": [
+        "Bd5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "d6",
+      "current": {
+        "caption": "After the trade on c6, who can recapture if White plays Nxe5? With a6, no one. With d6, the pawn.",
+        "planSquare": "e5",
+        "repairSquare": "e5",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4d5",
+      "r": "d5c6",
+      "y": "d8e7",
+      "line": [
+        "Bd5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "Qe7",
+      "current": {
+        "caption": "After the trade on c6, who can recapture if White plays Nxe5? With a6, no one. With Qe7, the queen.",
+        "planSquare": "e5",
+        "repairSquare": "e5",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4d5",
+      "r": "d5c6",
+      "y": "d8e8",
+      "line": [
+        "Bd5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "Qe8",
+      "current": {
+        "caption": "After the trade on c6, who can recapture if White plays Nxe5? With a6, no one. With Qe8, the queen.",
+        "planSquare": "e5",
+        "repairSquare": "e5",
+        "continuation": []
+      }
+    },
+    {
+      "name": "guard",
+      "q": "c4d5",
+      "r": "d5c6",
+      "y": "f8e8",
+      "line": [
+        "Bd5",
+        "a6",
+        "Bxc6"
+      ],
+      "repair": "Re8",
+      "current": {
+        "caption": "After the trade on c6, who can recapture if White plays Nxe5? With a6, no one. With Re8, the rook.",
+        "planSquare": "e5",
+        "repairSquare": "e5",
+        "continuation": []
+      }
+    }
+  ],
+  "controls": {
+    "games": 8,
+    "positions": 244,
+    "comparisons": 396,
+    "before": 9,
+    "added": []
+  },
+  "timing": {
+    "before": {
+      "wall": {
+        "unit": "ms",
+        "samples": 168,
+        "median": 0.934,
+        "p95": 9.747,
+        "max": 219.441
+      },
+      "cpu": {
+        "unit": "ms",
+        "samples": 168,
+        "median": 0.941,
+        "p95": 1.833,
+        "max": 9.954
+      }
+    },
+    "after": {
+      "wall": {
+        "unit": "ms",
+        "samples": 168,
+        "median": 1.408,
+        "p95": 41.592,
+        "max": 167.684
+      },
+      "cpu": {
+        "unit": "ms",
+        "samples": 168,
+        "median": 1.365,
+        "p95": 2.466,
+        "max": 7.614
+      }
+    }
+  }
+}

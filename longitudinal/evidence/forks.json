@@ -1,0 +1,54 @@
+{
+  "all": {
+    "first_visit": {
+      "decisions": 78028,
+      "accounts": 11668
+    },
+    "prior_history": {
+      "decisions": 22150,
+      "accounts": 4343
+    },
+    "repeated_fourth": {
+      "decisions": 16451,
+      "accounts": 3900
+    },
+    "new_reply_and_two_fifths": {
+      "decisions": 7781,
+      "accounts": 3154
+    },
+    "prior_fifth_legal": {
+      "decisions": 6810,
+      "accounts": 2952
+    },
+    "prior_fifth_repeated": {
+      "decisions": 2057,
+      "accounts": 1432
+    }
+  },
+  "1300s": {
+    "first_visit": {
+      "decisions": 7223,
+      "accounts": 2341
+    },
+    "prior_history": {
+      "decisions": 1525,
+      "accounts": 644
+    },
+    "repeated_fourth": {
+      "decisions": 1000,
+      "accounts": 504
+    },
+    "new_reply_and_two_fifths": {
+      "decisions": 541,
+      "accounts": 353
+    },
+    "prior_fifth_legal": {
+      "decisions": 468,
+      "accounts": 317
+    },
+    "prior_fifth_repeated": {
+      "decisions": 135,
+      "accounts": 118
+    }
+  }
+}

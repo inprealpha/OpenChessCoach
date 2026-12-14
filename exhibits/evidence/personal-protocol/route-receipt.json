@@ -1,0 +1,106 @@
+[
+  {
+    "query": {
+      "line": [
+        "Bxf7+"
+      ],
+      "test": "other"
+    },
+    "briefChars": 2135,
+    "engineQuestions": 1,
+    "existing": 3,
+    "delta": 0,
+    "legal": {
+      "total": 3,
+      "king": 2,
+      "takeLast": 2,
+      "kingTakeLast": 1
+    },
+    "confirmed": 1,
+    "gradedWitnesses": [
+      {
+        "san": "Rxf7",
+        "grade": "Best"
+      }
+    ],
+    "addedChars": 52
+  },
+  {
+    "query": {
+      "line": [
+        "Bxf7+"
+      ],
+      "test": "exceptKing"
+    },
+    "briefChars": 2141,
+    "engineQuestions": 1,
+    "existing": 3,
+    "delta": 0,
+    "legal": {
+      "total": 3,
+      "king": 2,
+      "takeLast": 2,
+      "kingTakeLast": 1
+    },
+    "confirmed": 2,
+    "gradedWitnesses": [
+      {
+        "san": "Rxf7",
+        "grade": "Best"
+      },
+      {
+        "san": "Kh8",
+        "grade": "Blunder"
+      }
+    ],
+    "addedChars": 57
+  },
+  {
+    "query": {
+      "line": [
+        "Bxf7+"
+      ],
+      "test": "stay"
+    },
+    "briefChars": 2122,
+    "engineQuestions": 1,
+    "existing": 3,
+    "delta": 0,
+    "legal": {
+      "total": 3,
+      "king": 2,
+      "takeLast": 2,
+      "kingTakeLast": 1
+    },
+    "confirmed": 1,
+    "gradedWitnesses": [
+      {
+        "san": "Rxf7",
+        "grade": "Best"
+      }
+    ],
+    "addedChars": 51
+  },
+  {
+    "query": {
+      "line": [
+        "Bxf7+",
+        "Rxf7"
+      ],
+      "test": "take"
+    },
+    "briefChars": 2146,
+    "engineQuestions": 1,
+    "existing": 3,
+    "delta": 1,
+    "legal": {
+      "total": 29,
+      "king": 1,
+      "takeLast": 0,
+      "kingTakeLast": 0
+    },
+    "confirmed": 0,
+    "gradedWitnesses": [],
+    "addedChars": 34
+  }
+]

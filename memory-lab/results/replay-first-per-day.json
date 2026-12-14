@@ -1,0 +1,1084 @@
+{
+  "sqlite": "3.53.1",
+  "memory": {
+    "trace": [
+      {
+        "checkpoint": "new profile",
+        "day": 1,
+        "expected": [
+          "unknown",
+          0,
+          0,
+          "",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "indexed": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "cached": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "one clean opportunity",
+        "day": 1,
+        "expected": [
+          "monitor",
+          1,
+          0,
+          "a",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "a",
+            null
+          ],
+          "indexed": [
+            "monitor",
+            1,
+            0,
+            "a",
+            null
+          ],
+          "cached": [
+            "monitor",
+            1,
+            0,
+            "a",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "isolated miss",
+        "day": 9,
+        "expected": [
+          "probe",
+          2,
+          1,
+          "ba",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "probe",
+            2,
+            1,
+            "ba",
+            null
+          ],
+          "indexed": [
+            "probe",
+            2,
+            1,
+            "ba",
+            null
+          ],
+          "cached": [
+            "probe",
+            2,
+            1,
+            "ba",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "ineligible and future rows",
+        "day": 16,
+        "expected": [
+          "probe",
+          2,
+          1,
+          "ba",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "probe",
+            2,
+            1,
+            "ba",
+            null
+          ],
+          "indexed": [
+            "probe",
+            2,
+            1,
+            "ba",
+            null
+          ],
+          "cached": [
+            "probe",
+            2,
+            1,
+            "ba",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "two misses among three days",
+        "day": 19,
+        "expected": [
+          "practice",
+          3,
+          2,
+          "cba",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "practice",
+            3,
+            2,
+            "cba",
+            null
+          ],
+          "indexed": [
+            "practice",
+            3,
+            2,
+            "cba",
+            null
+          ],
+          "cached": [
+            "practice",
+            3,
+            2,
+            "cba",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "player gives a reason",
+        "day": 19,
+        "expected": [
+          "practice",
+          3,
+          2,
+          "cba",
+          "did_not_see"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "did_not_see"
+          ],
+          "indexed": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "did_not_see"
+          ],
+          "cached": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "did_not_see"
+          ]
+        }
+      },
+      {
+        "checkpoint": "correct reason only",
+        "day": 19,
+        "expected": [
+          "practice",
+          3,
+          2,
+          "cba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ],
+          "indexed": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ],
+          "cached": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "solved with help",
+        "day": 20,
+        "expected": [
+          "practice",
+          3,
+          2,
+          "cba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ],
+          "indexed": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ],
+          "cached": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "many unrelated decisions",
+        "day": 23,
+        "expected": [
+          "practice",
+          3,
+          2,
+          "cba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "indexed": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ],
+          "cached": [
+            "practice",
+            3,
+            2,
+            "cba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "novel independent probe",
+        "day": 24,
+        "expected": [
+          "check_transfer",
+          4,
+          2,
+          "dcba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "d",
+            null
+          ],
+          "indexed": [
+            "check_transfer",
+            4,
+            2,
+            "dcba",
+            "saw_it"
+          ],
+          "cached": [
+            "check_transfer",
+            4,
+            2,
+            "dcba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "same day and repeated probes",
+        "day": 25,
+        "expected": [
+          "check_transfer",
+          4,
+          2,
+          "dcba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "d",
+            null
+          ],
+          "indexed": [
+            "check_transfer",
+            4,
+            2,
+            "dcba",
+            "saw_it"
+          ],
+          "cached": [
+            "check_transfer",
+            4,
+            2,
+            "dcba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "later success in a game",
+        "day": 34,
+        "expected": [
+          "space",
+          5,
+          2,
+          "edcba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            2,
+            0,
+            "ed",
+            null
+          ],
+          "indexed": [
+            "space",
+            5,
+            2,
+            "edcba",
+            "saw_it"
+          ],
+          "cached": [
+            "space",
+            5,
+            2,
+            "edcba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "coaching paused",
+        "day": 35,
+        "expected": [
+          "paused",
+          0,
+          0,
+          "",
+          null
+        ],
+        "observed": {
+          "none": [
+            "paused",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "paused",
+            0,
+            0,
+            "",
+            null
+          ],
+          "indexed": [
+            "paused",
+            0,
+            0,
+            "",
+            null
+          ],
+          "cached": [
+            "paused",
+            0,
+            0,
+            "",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "resume",
+        "day": 35,
+        "expected": [
+          "space",
+          5,
+          2,
+          "edcba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            2,
+            0,
+            "ed",
+            null
+          ],
+          "indexed": [
+            "space",
+            5,
+            2,
+            "edcba",
+            "saw_it"
+          ],
+          "cached": [
+            "space",
+            5,
+            2,
+            "edcba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "new miss reopens question",
+        "day": 43,
+        "expected": [
+          "practice",
+          6,
+          3,
+          "fedcba",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "probe",
+            3,
+            1,
+            "fed",
+            null
+          ],
+          "indexed": [
+            "practice",
+            6,
+            3,
+            "fedcba",
+            null
+          ],
+          "cached": [
+            "practice",
+            6,
+            3,
+            "fedcba",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "analyst corrects the cue",
+        "day": 43,
+        "expected": [
+          "space",
+          5,
+          2,
+          "edcba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            2,
+            0,
+            "ed",
+            null
+          ],
+          "indexed": [
+            "space",
+            5,
+            2,
+            "edcba",
+            "saw_it"
+          ],
+          "cached": [
+            "space",
+            5,
+            2,
+            "edcba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "withdraw winning game",
+        "day": 43,
+        "expected": [
+          "check_transfer",
+          4,
+          2,
+          "dcba",
+          "saw_it"
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "d",
+            null
+          ],
+          "indexed": [
+            "check_transfer",
+            4,
+            2,
+            "dcba",
+            "saw_it"
+          ],
+          "cached": [
+            "check_transfer",
+            4,
+            2,
+            "dcba",
+            "saw_it"
+          ]
+        }
+      },
+      {
+        "checkpoint": "withdraw a miss and report",
+        "day": 43,
+        "expected": [
+          "probe",
+          3,
+          1,
+          "dba",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "d",
+            null
+          ],
+          "indexed": [
+            "probe",
+            3,
+            1,
+            "dba",
+            null
+          ],
+          "cached": [
+            "probe",
+            3,
+            1,
+            "dba",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "reopen after deletion",
+        "day": 43,
+        "expected": [
+          "probe",
+          3,
+          1,
+          "dba",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "d",
+            null
+          ],
+          "indexed": [
+            "probe",
+            3,
+            1,
+            "dba",
+            null
+          ],
+          "cached": [
+            "probe",
+            3,
+            1,
+            "dba",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "withdraw remaining miss",
+        "day": 43,
+        "expected": [
+          "monitor",
+          2,
+          0,
+          "da",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "monitor",
+            1,
+            0,
+            "d",
+            null
+          ],
+          "indexed": [
+            "monitor",
+            2,
+            0,
+            "da",
+            null
+          ],
+          "cached": [
+            "monitor",
+            2,
+            0,
+            "da",
+            null
+          ]
+        }
+      },
+      {
+        "checkpoint": "stale history",
+        "day": 140,
+        "expected": [
+          "unknown",
+          0,
+          0,
+          "",
+          null
+        ],
+        "observed": {
+          "none": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "recent32": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "indexed": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ],
+          "cached": [
+            "unknown",
+            0,
+            0,
+            "",
+            null
+          ]
+        }
+      }
+    ],
+    "policy": {
+      "none": {
+        "n": 21,
+        "action_correct": 3,
+        "full_tuple_correct": 3
+      },
+      "recent32": {
+        "n": 21,
+        "action_correct": 11,
+        "full_tuple_correct": 10
+      },
+      "indexed": {
+        "n": 21,
+        "action_correct": 21,
+        "full_tuple_correct": 21
+      },
+      "cached": {
+        "n": 21,
+        "action_correct": 21,
+        "full_tuple_correct": 21
+      }
+    },
+    "checks": [
+      "idempotent import",
+      "conflicting duplicate rejected",
+      "untrusted outcome rejected",
+      "generic phone request skips private lookup",
+      "prepared phone payload is already minimal",
+      "private prose and embedded command absent",
+      "phone excludes evidence and player report",
+      "stale report edit rejected",
+      "prepared desktop answer revoked",
+      "prepared phone answer revoked",
+      "no previous text in current FTS query",
+      "model cannot write a self report",
+      "report cannot silently migrate to a new skill",
+      "pause skips data lookup",
+      "retagged evidence discoverable under corrected cue",
+      "previous text is queryable until withdrawal",
+      "old answer invalid after withdrawal",
+      "withdrawal removes independent report row",
+      "withdrawal removes current FTS result",
+      "withdrawal clears all materialized answers",
+      "stale resync suppressed",
+      "partial batch rejected",
+      "transaction rollback",
+      "reopened vault suppresses stale source",
+      "gate rejects wrong profile",
+      "gate rejects signed out",
+      "gate rejects expired",
+      "gate rejects live",
+      "gate rejects offline",
+      "gate rejects shared",
+      "invalid grants rejected before lookup",
+      "other profile same source key independent",
+      "phone lease expires at delivery",
+      "profile switch invalidates prepared answer",
+      "new request blocked for locked vault",
+      "unlock cannot revive old answer",
+      "live switch revokes prepared answer",
+      "fresh grant also blocked while active"
+    ],
+    "contexts": {
+      "compiled_six_days": {
+        "bytes": 435,
+        "o200k_base_tokens": 132
+      },
+      "dump_all_rows": {
+        "bytes": 7028,
+        "o200k_base_tokens": 2323,
+        "rows": 53
+      },
+      "dump_recent_32": {
+        "bytes": 4232,
+        "o200k_base_tokens": 1405
+      },
+      "six_typed_rows": {
+        "bytes": 789,
+        "o200k_base_tokens": 260
+      },
+      "paired_generic": {
+        "bytes": 44,
+        "o200k_base_tokens": 11
+      }
+    },
+    "file_bytes": 69632
+  },
+  "adversarial_positions": [
+    {
+      "case": "castle",
+      "same_piece_placement": true,
+      "same_full_FEN": false,
+      "left": true,
+      "right": false
+    },
+    {
+      "case": "en passant",
+      "same_piece_placement": true,
+      "same_full_FEN": false,
+      "left": true,
+      "right": false
+    },
+    {
+      "case": "fifty move claim",
+      "same_piece_placement": true,
+      "same_full_FEN": false,
+      "left": true,
+      "right": false
+    },
+    {
+      "case": "threefold claim",
+      "same_piece_placement": true,
+      "same_full_FEN": true,
+      "left": true,
+      "right": false
+    }
+  ],
+  "retention": [
+    {
+      "mode": "plain",
+      "hits_after": 0,
+      "plaintext_before": 2,
+      "plaintext_after": 3
+    },
+    {
+      "mode": "db_only",
+      "hits_after": 0,
+      "plaintext_before": 2,
+      "plaintext_after": 2
+    },
+    {
+      "mode": "both",
+      "hits_after": 0,
+      "plaintext_before": 2,
+      "plaintext_after": 0
+    }
+  ],
+  "snapshots": {
+    "live_query_count": 0,
+    "held_reader_count": 1,
+    "snapshot_backup_count": 1,
+    "WAL_marker_occurrences": 2,
+    "truncate_blocked_with_reader": true,
+    "truncate_blocked_after_close": false,
+    "WAL_marker_after_checkpoint": 0
+  },
+  "scale": [
+    {
+      "moments": 1000,
+      "sqlite_logical_bytes": 167936,
+      "ingest_s": 0.0072,
+      "warm_queries": {
+        "none": {
+          "p50_ms": 0.0069,
+          "p95_ms": 0.009
+        },
+        "recent32": {
+          "p50_ms": 0.0149,
+          "p95_ms": 0.0169
+        },
+        "indexed": {
+          "p50_ms": 0.0176,
+          "p95_ms": 0.0185
+        },
+        "cached": {
+          "p50_ms": 0.0075,
+          "p95_ms": 0.0096
+        }
+      }
+    },
+    {
+      "moments": 10000,
+      "sqlite_logical_bytes": 1228800,
+      "ingest_s": 0.161,
+      "warm_queries": {
+        "none": {
+          "p50_ms": 0.007,
+          "p95_ms": 0.0086
+        },
+        "recent32": {
+          "p50_ms": 0.015,
+          "p95_ms": 0.0163
+        },
+        "indexed": {
+          "p50_ms": 0.029,
+          "p95_ms": 0.0779
+        },
+        "cached": {
+          "p50_ms": 0.0116,
+          "p95_ms": 0.0134
+        }
+      }
+    },
+    {
+      "moments": 100000,
+      "sqlite_logical_bytes": 14516224,
+      "ingest_s": 1.5715,
+      "warm_queries": {
+        "none": {
+          "p50_ms": 0.0069,
+          "p95_ms": 0.0074
+        },
+        "recent32": {
+          "p50_ms": 0.0151,
+          "p95_ms": 0.0161
+        },
+        "indexed": {
+          "p50_ms": 0.0184,
+          "p95_ms": 0.0234
+        },
+        "cached": {
+          "p50_ms": 0.0076,
+          "p95_ms": 0.0081
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "original": {
+    "cards": {
+      "proof accepted": 144,
+      "repair accepted": 144,
+      "proposal after danger rejected": 144,
+      "proposal after safe move accepted": 144,
+      "all four hold": 144
+    },
+    "safety": {
+      "still-costly to still-costly": 53,
+      "repair to repair": 70,
+      "illegal to illegal": 21
+    },
+    "solvers": {
+      "all rules archived": 65,
+      "all rules replayed": 65,
+      "all blind archived": 80,
+      "all blind replayed": 80,
+      "all aware archived": 122,
+      "all aware replayed": 122,
+      "all visible alone": 42,
+      "all hidden alone": 0,
+      "retained rules archived": 65,
+      "retained rules replayed": 65,
+      "retained blind archived": 80,
+      "retained blind replayed": 80,
+      "retained aware archived": 122,
+      "retained aware replayed": 122,
+      "retained visible alone": 42,
+      "retained hidden alone": 0
+    },
+    "captions": {
+      "stored": {
+        "total": 144,
+        "immediate": 126,
+        "captioned": 140,
+        "extra searches": 29
+      },
+      "alternative": {
+        "total": 88,
+        "immediate": 77,
+        "captioned": 85,
+        "extra searches": 16
+      },
+      "example": {
+        "total": 12,
+        "immediate": 7,
+        "captioned": 10,
+        "extra searches": 6
+      }
+    }
+  },
+  "checkpoint": {
+    "cards": {
+      "proof accepted": 143,
+      "repair accepted": 143,
+      "proposal after danger rejected": 144,
+      "proposal after safe move accepted": 136,
+      "all four hold": 135,
+      "proposal after safe move rejected": 8,
+      "proof uncertain": 1,
+      "repair uncertain": 1
+    },
+    "safety": {
+      "still-costly to still-costly": 53,
+      "repair to still-costly": 18,
+      "illegal to illegal": 21,
+      "repair to repair": 52
+    },
+    "solvers": {
+      "all rules archived": 65,
+      "all rules replayed": 60,
+      "all blind archived": 80,
+      "all blind replayed": 76,
+      "all aware archived": 122,
+      "all aware replayed": 117,
+      "all visible alone": 41,
+      "all hidden alone": 0,
+      "retained rules archived": 62,
+      "retained rules replayed": 57,
+      "retained blind archived": 74,
+      "retained blind replayed": 71,
+      "retained aware archived": 114,
+      "retained aware replayed": 110,
+      "retained visible alone": 39,
+      "retained hidden alone": 0,
+      "rules lost at repair": 5,
+      "blind lost at repair": 3,
+      "aware lost at repair": 4,
+      "blind lost at proof": 1,
+      "aware lost at proof": 1
+    },
+    "captions": {
+      "stored": {
+        "total": 144,
+        "immediate": 126,
+        "captioned": 140,
+        "extra searches": 29,
+        "reworded": 63
+      },
+      "alternative": {
+        "total": 88,
+        "immediate": 77,
+        "captioned": 85,
+        "extra searches": 16,
+        "reworded": 41
+      },
+      "example": {
+        "total": 12,
+        "immediate": 8,
+        "captioned": 11,
+        "extra searches": 6,
+        "reworded": 4,
+        "added": 1
+      }
+    }
+  }
+}

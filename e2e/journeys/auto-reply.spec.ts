@@ -157,8 +157,14 @@ test.describe('phone trials', () => {
     await auto(p).tap();
     await at(p, after('a3b4', 'e4f3'));
     await button(p, 'Retry').tap();
+    // Ask *before* the automatic move. A loaded browser can take more than
+    // the reply delay just to deliver the two taps.
+    await p.clock.install();
+    await p.clock.pauseAt(new Date(Date.now() + 2000));
     await play(p, 'a3b4');
     await button(p, 'Ask why').tap();
+    await p.clock.runFor(900);
+    await p.clock.resume();
     await p.getByLabel('Your Why Question').fill('Can the knight escape?');
     await button(p, 'Close question').tap();
     await at(p, after('a3b4'));

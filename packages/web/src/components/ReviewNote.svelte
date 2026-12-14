@@ -68,4 +68,12 @@
     button { font-size: 0.925rem; }
     strong { font-size: 1.05rem; }
   }
+  @container (max-width: 16rem) {
+    .belowComparison .short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+  }
+  @container (max-width: 13rem) {
+    .grade { display: none; }
+    strong { font-size: 1rem; }
+    button { gap: 0.2rem; }
+  }
 </style>

@@ -89,6 +89,10 @@ call.
   **Less** restores the 352 px board and score. At 390×844 the same action leaves both boards
   350 px wide. Try **axb4** and open its description to read the stored Engine line. Advancing
   to **…exf3** closes the description. There is no additional Coach call.
+- Check a 390×844 screen with 59 px above the app and 34 px below it for the phone’s safe areas.
+  Enlarge browser text to 150% at 393×659 and 200% at 320×568. Keep both moment arrows,
+  the active choice and its reply in view. Tap the description in each position. The page
+  stays put while a long explanation or a wide variation can scroll within its own space.
 - In a phone's selected moment, the moment count opens the full notes. **Ask why** focuses
   the field without sending a question. The small board and comparison stay above a short
   software keyboard. Turn the phone sideways and back. The same field must keep focus

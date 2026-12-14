@@ -87,4 +87,9 @@
     table { font-size: 0.9rem; }
     tbody th { padding-left: 0.25rem; }
   }
+  @container (max-width: 16rem) {
+    table { font-size: 0.8rem; }
+    thead td { width: 25%; }
+    tbody th { padding-left: 0; }
+  }
 </style>

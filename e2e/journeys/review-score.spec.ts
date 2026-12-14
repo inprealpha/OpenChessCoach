@@ -103,6 +103,43 @@ test.describe('Review on an upright phone', () => {
     expect(await app.rows('coach_calls')).toEqual(calls);
   });
 
+  test('large text and safe insets leave the moment, its reply and both arrows in reach', async ({ paired: page, app }) => {
+    const button = (name: RegExp) => page.getByRole('button', { name });
+    await page.goto(`${app.url}/#/review/1`);
+    await button(/^Start the Review$/).tap();
+    const tryMove = button(/^Try axb4/);
+    await expect(tryMove).toBeVisible({ timeout: 90_000 });
+    const fits = async (width: number, height: number) => {
+      await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
+      for (const control of [board(page), button(/^Previous key moment$/), button(/^Next key moment$/)]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+      }
+    };
+    for (const [width, height, css] of [
+      [390, 844, '--inset-t:59px;--inset-b:34px'],
+      [393, 659, 'font-size:150%'],
+      [320, 568, 'font-size:200%'],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const style = await page.addStyleTag({ content: `:root { ${css} }` });
+      await fits(width, height);
+      await expect(tryMove).toBeInViewport({ ratio: 1 });
+      await button(/^Take the bishop/).tap();
+      const notes = page.getByRole('region', { name: 'Explanation for 11. Bxf7+' });
+      await expect(notes).toBeInViewport({ ratio: 1 });
+      expect((await notes.boundingBox())!.height).toBeGreaterThan(60);
+      await tryMove.tap();
+      await fits(width, height);
+      const reply = button(/^Play …exf3$/);
+      await expect(reply).toBeInViewport({ ratio: 1 });
+      await button(/^Black can take the knight/).tap();
+      await expect(page.getByRole('region', { name: 'Explanation for 11. axb4' })).toBeInViewport({ ratio: 1 });
+      await expect(reply).toBeInViewport({ ratio: 1 });
+      await button(/^Back to the game$/).tap();
+      await style.evaluate((element) => element.remove());
+    }
+  });
+
   test('the move, notes and next action stay beside the board on a sideways phone', async ({ paired: page, app }) => {
     const button = (name: RegExp) => page.getByRole('button', { name });
     await page.goto(`${app.url}/#/review/1`);

@@ -117,7 +117,7 @@
   <div class="actions">
     <button type="button" class="secondary" aria-label="Back to the game" aria-keyshortcuts="Escape" onclick={onback}>Back to game</button>
     {#if next}
-      <button type="button" onclick={() => onplay(next.uci)}><span>Play {turnOf(fen) === 'black' ? '…' : ''}{next.san}</span><StudyIcon name="arrow" /></button>
+      <button type="button" onclick={() => onplay(next.uci)}><span>Play <span class="san">{turnOf(fen) === 'black' ? '…' : ''}{next.san}</span></span><StudyIcon name="arrow" /></button>
     {:else if moves[cursor]}
       <button type="button" onclick={() => ongoto(cursor + 1)}>Next in line <StudyIcon name="arrow" /></button>
     {:else}
@@ -215,5 +215,22 @@
     .column span { font-size: 0.8rem; }
     .labels, .actions button, .comment { font-size: 0.875rem; }
     .actions button { gap: 0.1rem; }
+  }
+  @container (max-width: 16rem) {
+    /* Follow the line sideways instead of wrapping a move over the next one. */
+    .tracks { overflow-x: auto; grid-template-columns: repeat(5, 25%); }
+    .tracks::before { width: 125%; }
+    .san { display: inline-block; }
+    .column span, .labels, .number { font-size: 0.75rem; }
+    .labels { padding-left: 0; }
+    .compact h2 { font-size: 0.8rem; padding-inline: 0.4rem; }
+    .actions button { padding-inline: 0.1rem; font-size: 0.75rem; }
+    .actions button :global(svg) { display: none; }
+  }
+  @container (max-width: 11rem) {
+    .compact h2 span { display: block; }
+    .compact h2 span::before { display: none; }
+    .compact .tracks { display: none; }
+    .short-title { display: block; font-weight: 700; }
   }
 </style>

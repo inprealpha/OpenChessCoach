@@ -882,7 +882,7 @@
         <button type="button" class="count toggle" aria-expanded={sheet.shown}
           aria-label={momentIndex < 0 ? `Read all ${review.moments.length} moments` : `Open notes for moment ${momentIndex + 1} of ${review.moments.length}`}
           onclick={openNotes}>
-          {#if momentIndex < 0}{review.moments.length} {review.moments.length === 1 ? 'moment' : 'moments'}
+          {#if momentIndex < 0}{review.moments.length} <span>{review.moments.length === 1 ? 'moment' : 'moments'}</span>
           {:else}<span>Moment</span> {momentIndex + 1} / {review.moments.length}{/if}
         </button>
       {:else}
@@ -1808,7 +1808,7 @@
       /* Account for the real browser viewport, including expanded Safari toolbars.
          The same square and score stay put when the two tracks replace the comparison. */
       --reserve: calc(3 * var(--tap) + 10.9375rem + var(--note-space, 0px) + var(--inset-t) + var(--inset-b));
-      --board-max: min(var(--board-cap), max(8rem, calc(var(--view-h) - var(--reserve))));
+      --board-max: min(var(--board-cap), max(min(8rem, 50vw), calc(var(--view-h) - var(--reserve))));
       padding-bottom: 0;
     }
     .reading-note .board-col { --note-space: 3rem; }
@@ -1823,13 +1823,31 @@
     }
     .keyboard-score > span { display: block; border-top: 1px solid var(--line); padding-top: 0.35rem; }
   }
-  @media (max-width: 364px) {
+  /* Large browser text can leave less room for the header than a smaller phone.
+     Keep the number and both arrows in view. The button names the moment aloud. */
+  @container board-tools (max-width: 19.5rem) {
     .reading .frame-head:has(.frame-tools) h1 { margin-left: 0; }
     .reading .browse .count.toggle { font-size: 0.85rem; padding-inline: 0.4rem; gap: 0.3rem; }
     .reading .browse:has(.toggle) { margin-inline: 0; }
   }
-  @media (max-width: 328px) {
+  @container board-tools (max-width: 17.5rem) {
     .reading .browse .count.toggle span { display: none; }
+    .reading .browse:has(.toggle) button:not(.toggle) { width: var(--tap); }
+  }
+  @container board-tools (max-width: 13rem) {
+    .reading .browse .count.toggle { padding-inline: 0.2rem; font-size: 0.78rem; }
+    .reading .frame-head:has(.frame-tools) h1 { font-size: 0.875rem; }
+  }
+  @container board-tools (max-width: 10rem) {
+    .reading .frame-head:has(.frame-tools) h1 { font-size: 0.8rem; }
+  }
+  @container (max-width: 16rem) {
+    .current .actions button { font-size: 0.825rem; }
+    .current .actions :global(svg) { display: none; }
+  }
+  @container (max-width: 13rem) {
+    .compact .moment.current :global(table) { display: none; }
+    .current .actions button { font-size: 0.75rem; padding-inline: 0.1rem; }
   }
   @media (min-width: 540px) and (max-height: 559px) {
     .reading .board-and-bar { width: 100%; }

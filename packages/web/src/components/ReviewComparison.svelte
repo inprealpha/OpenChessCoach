@@ -71,6 +71,14 @@
   @container (max-width: 19rem) {
     .entry { padding-inline: 0.15rem; font-size: 0.825rem; }
   }
+  /* At large text sizes keep the player and the value. The bar is redundant. */
+  @container (max-width: 16rem) {
+    .entry { grid-template-columns: 3.5em 1fr auto; font-size: 0.8rem; padding-inline: 0; }
+    .track { display: none; }
+  }
+  @container (max-width: 13rem) {
+    .entry { font-size: 0.7rem; gap: 0.12rem; }
+  }
   .stacked { border: none; }
   .stacked h3 { font-size: 0.925rem; margin: 0; border-bottom: 1px solid var(--text); padding-bottom: 0.35rem; }
   .stacked .entry { display: flex; flex-direction: column; align-items: stretch; padding: 0.4rem 0; }

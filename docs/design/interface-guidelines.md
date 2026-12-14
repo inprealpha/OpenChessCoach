@@ -268,6 +268,10 @@ Working sketches in Doop
   **Game** and **Yours**, aligned by half-move. Show a saved Engine reply only when the selected
   path matches the stored line and the reply is still legal. Keep the score and reply out of
   blind practice. Preserve a route back after every step.
+- Tap the comparison or short description to read the full explanation under the same
+  playable board. Keep **Less** and the actions in view as long text scrolls. With larger
+  browser text, let the two rows of a variation scroll sideways together. Keep the page
+  itself within the browser window, including the phone’s safe areas.
 - Keep the board and the choices together at browser sizes. A swipe up or a tap on the moment
   number opens the notes. **Ask why** focuses the question without sending it. Keep the field
   above the software keyboard, with the comparison beside the board where space permits.

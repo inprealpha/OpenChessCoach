@@ -354,7 +354,7 @@
   .menu-brand button { display: inline-flex; color: var(--text); margin-left: -0.6rem; background: none; }
   .menu-brand .conn { padding-block: 0.25rem; }
 
-  :global(#app:has(.board-screen > .board-layout)) .top { border-width: min(1px, var(--app-head)); }
+  :global(#app:has(.board-screen > .board-layout)) .top { border-width: min(1px, var(--app-head) - var(--inset-t)); }
   :global(#app:has(.board-screen > .board-layout)) .bar {
     max-width: var(--screen-max);
     padding-inline: var(--board-pad);

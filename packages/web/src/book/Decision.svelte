@@ -175,7 +175,7 @@
           {#if triedGame && failed.status === 'rejected'}
             <p>{failed.message}</p>
           {/if}
-          <p>{failed.changeFirst ? 'Try a different first move. The opponent had a stronger option.' : message.question}</p>
+          <p>{failed.changeFirst ? 'Try a different first move. The opponent had a stronger option.' : message.detail}</p>
         {:else}
           <p>{message.detail}</p>
           {#if late}
@@ -203,7 +203,7 @@
         <button onclick={(e) => start({ stage: 'setup' }, e)}><Icon name="undo" size={17} /> Try again</button>
         <button class="primary" onclick={(e) => start({ ...proof, stage: 'repair' }, e)}>Play {SIDE_NAMES[card.side]} <Icon name="arrow" size={20} /></button>
       {:else if step.stage === 'compare'}
-        <button onclick={() => inspect(view === 'change' ? 'plan' : 'change')}><Icon name="flip" size={16} /> Compare</button>
+        <button onclick={() => inspect(view === 'plan' || view === 'reply' ? 'change' : 'plan')}><Icon name="flip" size={16} /> Compare</button>
         {#if follow[0] && view === 'change'}
           <button onclick={() => inspect('follow')}>If {follow[0].san}</button>
         {:else if follow[1] && view === 'follow'}

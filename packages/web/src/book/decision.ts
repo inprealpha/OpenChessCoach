@@ -115,8 +115,7 @@ export function wording(card: Counterplay, step: Step, view: View) {
       title: who + ' wants to ' + topic + '.',
       question: 'What can ' + them + ' play to make ' + (castle ? 'castling' : plan) + ' a mistake?',
       detail: (same ? '' : 'In the game, ' + them + ' played ' + played!.san + '. ') +
-        'Make a move for ' + them + ' that still lets ' + who + ' ' + topic + '. The board will play ' + plan +
-        ' for you. Then show how ' + them + ' can take advantage.',
+        `Leave ${plan} legal. The board plays it for ${who}. Then find ${them}’s reply.`,
     };
     case 'reply': return {
       title: who + (castle ? ' castled.' : ' played ' + plan + '.'),
@@ -144,7 +143,7 @@ export function wording(card: Counterplay, step: Step, view: View) {
         detail: 'Both lines begin with ' + name(step.first) + '. ' + (before
           ? name(step.plan) + ' lets ' + them + ' play ' + step.reply.san + '.'
           : 'The Engine accepts ' + step.change.san + ' as an alternative.') +
-          (step.fact ? ' Compare the marked piece after each plan.' : ' Step between the moves and look at what each side can do next.'),
+          (step.fact && (view === 'plan' || view === 'change') ? ' Compare the marked piece after each plan.' : ' Step between the moves and look at what each side can do next.'),
       };
     }
   }

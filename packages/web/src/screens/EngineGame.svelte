@@ -8,7 +8,7 @@
   // to the game drops either.
   import { tick } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
-  import { otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
@@ -17,6 +17,8 @@
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import MenuButton from '../components/MenuButton.svelte';
   import GameEnd from '../components/GameEnd.svelte';
+  import Piece from '../components/Piece.svelte';
+  import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import SheetHandle from '../components/SheetHandle.svelte';
@@ -672,7 +674,7 @@
   {/if}
 {/snippet}
 
-<section class="screen board-screen engine-game" class:sheet-full={sheet.shown} bind:this={screen}>
+<section class="screen engine-game" class:board-screen={!!game} class:preparing={!game} class:sheet-full={sheet.shown} bind:this={screen}>
   <header class="frame-head">
     <h1>Engine Game</h1>
     {#if game}
@@ -709,18 +711,29 @@
   {#if !loaded}
     <p class="muted">Loading…</p>
   {:else if !game}
-    <form class="card setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
-      <fieldset>
+    <form class="setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
+      <div class="preview"><Diagram fen={INITIAL_FEN} {side} /></div>
+      <fieldset class="colours">
         <legend>Your colour</legend>
-        <label><input type="radio" bind:group={side} value="white" /> White</label>
-        <label><input type="radio" bind:group={side} value="black" /> Black</label>
+        <div class="options">
+          {#each (['white', 'black'] as const) as colour (colour)}
+            <label>
+              <input type="radio" name="colour" bind:group={side} value={colour} />
+              {SIDE_NAMES[colour]}
+              <span><Piece role="king" color={colour} /></span>
+            </label>
+          {/each}
+        </div>
       </fieldset>
-      <fieldset>
+      <fieldset class="strength">
         <legend>The Engine’s strength</legend>
-        {#each LEVELS as l (l.value)}
-          <label><input type="radio" bind:group={strength} value={l.value} onchange={() => (strengthPicked = true)} /> {l.name}</label>
-        {/each}
+        <div class="options">
+          {#each LEVELS as l (l.value)}
+            <label><input type="radio" name="strength" bind:group={strength} value={l.value} onchange={() => (strengthPicked = true)} /> {l.name}</label>
+          {/each}
+        </div>
       </fieldset>
+      <p class="muted">{side === 'white' ? 'You move first.' : 'The Engine moves first.'} Use Hint for help.</p>
       <button type="submit">Start the Engine Game</button>
     </form>
   {:else}
@@ -865,8 +878,56 @@
 </section>
 
 <style>
-  .setup { display: flex; flex-direction: column; gap: 0.7rem; max-width: 420px; }
-  fieldset { display: flex; flex-wrap: wrap; gap: 0.8rem; border: 1px solid var(--line); border-radius: 8px; }
+  .engine-game.preparing { --space: clamp(16px, 3.6dvh, 28px); max-width: 72rem; padding: clamp(16px, 4.1vw, 32px); }
+  .engine-game.preparing .frame-head {
+    margin-bottom: var(--space); padding: 0 0 16px; height: auto; border-bottom: 2px solid var(--text);
+  }
+  .engine-game.preparing .frame-head h1 { font-size: clamp(25px, 6.9vw, 32px); font-weight: 755; letter-spacing: -.049em; }
+  .setup {
+    display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr; gap: var(--space) clamp(20px, 4vw, 52px);
+  }
+  /* Keep the controls centred beside the diagram without stretching the rows on a large screen. */
+  .preview { grid-row: 1 / 5; align-self: center; }
+  fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+  .colours { align-self: end; }
+  .strength { border-top: 1px solid var(--line); padding-top: var(--space); }
+  legend { float: left; width: 100%; padding: 0 0 12px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
+  .options { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .setup label:has(input) {
+    display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 6px; font-weight: 530; letter-spacing: -.025em;
+  }
+  .setup label:hover { border-color: var(--accent); }
+  .setup label:has(:checked) {
+    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--bg)); font-weight: 660;
+  }
+  .setup label span { margin-left: auto; width: 29px; height: 29px; flex: none; }
+  .setup input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+  .setup p { margin: 0; }
+  .setup button { border-radius: 13px; min-height: 48px; align-self: start; }
+  @media (max-width: 820px) {
+    .engine-game.preparing { max-width: 35rem; padding-block: var(--space); }
+    .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
+    .preview { grid-row: auto; }
+    .colours { align-self: center; }
+    .colours .options { grid-template-columns: 1fr; }
+    .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
+    .setup label:has(input) { min-height: 52px; }
+    .setup p { font-size: .875rem; }
+  }
+  @media (max-width: 820px) and (max-height: 620px) {
+    .engine-game.preparing { --space: 14px; }
+    .engine-game.preparing .frame-head { padding-bottom: 10px; }
+    .setup label:has(input) { min-height: var(--tap); }
+    .preview { width: min(100%, 145px); justify-self: center; }
+    legend { padding-bottom: 8px; }
+  }
+  @media (max-width: 370px) {
+    .setup label:has(input) { padding-inline: 8px; gap: 6px; font-size: .9rem; }
+    .setup label span { width: 23px; height: 23px; }
+    legend { font-size: 1rem; }
+  }
   .toggle { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
   .toggle input { margin: 0; accent-color: var(--primary); width: 1.1rem; height: 1.1rem; }
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }

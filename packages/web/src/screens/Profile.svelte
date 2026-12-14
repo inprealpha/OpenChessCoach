@@ -243,10 +243,9 @@
       </section>
 
       {#if Object.keys(p.gradeCounts).length}
-        <section class="card" aria-label="Move Grades by opening">
+        <section class="card grades" aria-label="Move Grades by opening">
           <h2>Move Grades by opening</h2>
-          <!-- Five Move Grades don't fit a phone by name: there the headers show the symbols the board draws,
-               keep the names for screen readers, and a legend under the table spells them out. -->
+          <!-- In a narrow column use the board's symbols and a legend, keeping each name for screen readers. -->
           <div class="table-scroll">
             <table>
               <thead>
@@ -348,15 +347,18 @@
   .row input, .actions button { flex: 1; }
   .row button { font-size: .89rem; }
   .actions { margin-top: 18px; border-top: 2px solid var(--text); padding-top: 14px; }
-  /* Only very large counts could still be too wide. Keep scrolling inside the grade table. */
+  /* Wrap the opening, keeping grade names and counts intact. A profile column can be narrower
+     on a small laptop than on a tablet. Only very large counts should need to scroll. */
+  .grades { container-type: inline-size; }
   .table-scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: .875rem; }
-  th, td { border-bottom: 1px solid var(--line); padding: 8px 5px; text-align: center; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 5px; text-align: center; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  td:first-child { white-space: normal; }
   th { font-weight: 610; }
   td:not(:first-child) { font: 500 .875rem var(--mono); }
   .symbol, .legend { display: none; }
-  @media (max-width: 32rem) {
+  @container (max-width: 28rem) {
     th.grade, td:not(:first-child) { width: 2.4rem; }
     th.grade { position: relative; }
     .grade .name {

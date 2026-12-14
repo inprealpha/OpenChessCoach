@@ -25,8 +25,8 @@ test('all 64 squares keep their colours through a flip, including both shades of
       expect(cell.square).toBe(sq);
       // From either side the lower-right square and the upper-left square are light.
       const last = moved && (sq === 'e2' || sq === 'e3');
-      const light = last ? 'rgb(224, 182, 165)' : 'rgb(202, 202, 203)';
-      const dark = last ? 'rgb(178, 135, 120)' : 'rgb(146, 149, 153)';
+      const light = last ? 'rgb(224, 182, 165)' : 'rgb(210, 209, 208)';
+      const dark = last ? 'rgb(178, 135, 120)' : 'rgb(149, 151, 153)';
       expect(cell.colour, `${side} at the bottom, ${sq}`).toBe(row % 2 === col % 2 ? light : dark);
     }
   }

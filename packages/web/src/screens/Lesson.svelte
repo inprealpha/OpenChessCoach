@@ -71,6 +71,29 @@
   let hintButton = $state<HTMLButtonElement>();
   let doneCard = $state<HTMLElement>();
   let panelBody = $state<HTMLElement>();
+  // On iOS the keyboard pans and shortens only the visual viewport. Keep both the position and
+  // the focused field in that rectangle, leaving pinch zoom and normal page scrolling alone.
+  let keyboard = $state<{ height: number; top: number }>();
+  $effect(() => {
+    const v = window.visualViewport;
+    if (!v || !sheet.on || phase === 'intro') return;
+    const fit = () => {
+      const open = v.scale === 1 && v.height < window.innerHeight - 100;
+      keyboard = open ? { height: v.height, top: v.offsetTop } : undefined;
+      const field = document.activeElement;
+      if (open && field instanceof HTMLTextAreaElement) {
+        void tick().then(() => field.scrollIntoView({ block: 'nearest' }));
+      }
+    };
+    fit();
+    v.addEventListener('resize', fit);
+    v.addEventListener('scroll', fit);
+    return () => {
+      v.removeEventListener('resize', fit);
+      v.removeEventListener('scroll', fit);
+      keyboard = undefined;
+    };
+  });
   // Each decision, its feedback and the end open the panel at its top, where the choice to make is.
   $effect(() => {
     void step;
@@ -274,7 +297,8 @@
     typed = '';
     hintLevel = 0;
     hintArrow = null;
-    coach.clearAnnotations();
+    // The previous answer belongs in Earlier, leaving just this decision's prompt in view.
+    coach.settle();
     phase = 'decide';
     if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. What are your options here? Play the move you would choose.`);
     else coach.say(`${SIDE_NAMES[d.part.side]} to move. What are your options here? Play the move you would choose.`);
@@ -354,7 +378,7 @@
     result = null;
     typed = '';
     phase = 'decide';
-    coach.clearAnnotations();
+    coach.settle();
     coach.say('Try another move.');
     await tick();
     board?.focus();
@@ -547,7 +571,9 @@
   );
 </script>
 
-<section class="screen" class:board-screen={lesson && phase !== 'intro' && part} class:sheet-full={sheet.shown}>
+<section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part}
+  class:sheet-full={sheet.shown} class:composing={!!keyboard}
+  style:--viewport={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
   {#if missing}
     <h1>Lesson not found</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
@@ -605,7 +631,7 @@
         </table>
       </div>
     {/snippet}
-    <!-- The header line: the name, where the Player is in it, and the way back, on one line. -->
+    <!-- The Lesson's name, where the Player is in it and the way back. -->
     <header class="frame-head title">
       <h1>{lesson.name}</h1>
       {#if phase !== 'intro' && part}
@@ -616,7 +642,7 @@
       {#if phase === 'decide' && part}
         <!-- In the header line, so on a phone the Hint and the arrow Show the move draws are both in view. -->
         <div class="frame-tools">
-          <button type="button" class="secondary" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+          <button type="button" class="secondary hint" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
         </div>
       {:else if phase === 'done' && variation.active}
         <div class="frame-tools"><VariationBar place="header" back="Back to the Lesson" onback={backToLesson} /></div>
@@ -625,48 +651,52 @@
     </header>
     {#if phase === 'intro'}
       {@const firstPart = lesson.parts[0]}
-      <section class="card intro" aria-label="About this Lesson">
-        <p class="muted small track">{TRACK_NAMES[lesson.track].name} · {LEVEL_NAMES[lesson.level]}</p>
+      <section class="intro" aria-label="About this Lesson">
         <div class="goal">
+          <p class="muted track">{TRACK_NAMES[lesson.track].name} · {LEVEL_NAMES[lesson.level]}</p>
           <h2>What you will learn</h2>
           <p>{lesson.goal}</p>
-        </div>
-        {#if builtOn.length}
-          <div class="built-on">
-            <h2 id="built-on-heading">It builds on these Lessons</h2>
-            <ul aria-labelledby="built-on-heading">
-              {#each builtOn as l (l.id)}
-                <li><a href={`#/lesson/${l.id}`}>{l.name}</a> <span class="muted small" class:complete={l.status === 'Complete'}>· {l.status}</span></li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
-        <p>{lesson.intro.text}</p>
-        {#if lesson.intro.credit}
-          <p class="credit small">Text adapted from {@render credited(lesson.intro.credit)}.</p>
-        {/if}
-        <!-- An opening has no Position card while it is played, so its one part's text shows here. -->
-        {#if isOpening && firstPart?.text}
-          <p>{firstPart.text}</p>
-          {#if firstPart.textCredit}
-            <p class="credit small">Text adapted from {@render credited(firstPart.textCredit)}.</p>
+          <p class="muted scope">
+            {#if isOpening}
+              You play {SIDE_NAMES[lesson.side]}. There are {decisionList.length} decisions.
+            {:else}
+              There are {lesson.parts.length} {lesson.parts.length === 1 ? 'position' : 'positions'} and {decisionList.length} decisions.
+            {/if}
+          </p>
+          {#if resumeStep > 0}
+            <button type="button" onclick={() => start(resumeStep)}>Resume the Lesson</button>
+            <button type="button" class="secondary" onclick={() => start(0)}>Start from the beginning</button>
+          {:else}
+            <button type="button" onclick={() => start(0)}>Start the Lesson</button>
           {/if}
-        {/if}
-        {#if isOpening && firstPart && firstPart.credit.url !== lesson.intro.credit?.url}
-          <p class="credit small">Moves from {@render credited(firstPart.credit)}.</p>
-        {/if}
-        {@render notation()}
-        {#if isOpening}
-          <p>You play {SIDE_NAMES[lesson.side]}. There are {decisionList.length} decisions.</p>
-        {:else}
-          <p>There are {lesson.parts.length} {lesson.parts.length === 1 ? 'position' : 'positions'} and {decisionList.length} decisions.</p>
-        {/if}
-        {#if resumeStep > 0}
-          <button type="button" onclick={() => start(resumeStep)}>Resume the Lesson</button>
-          <button type="button" class="secondary" onclick={() => start(0)}>Start from the beginning</button>
-        {:else}
-          <button type="button" onclick={() => start(0)}>Start the Lesson</button>
-        {/if}
+        </div>
+        <div class="reading">
+          {#if builtOn.length}
+            <div class="built-on">
+              <h2 id="built-on-heading">It builds on these Lessons</h2>
+              <ul aria-labelledby="built-on-heading">
+                {#each builtOn as l (l.id)}
+                  <li><a href={`#/lesson/${l.id}`}>{l.name}</a> <span class="muted small" class:complete={l.status === 'Complete'}>{l.status}</span></li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
+          <p>{lesson.intro.text}</p>
+          {#if lesson.intro.credit}
+            <p class="credit small">Text adapted from {@render credited(lesson.intro.credit)}.</p>
+          {/if}
+          <!-- An opening has no Position card while it is played, so its one part's text shows here. -->
+          {#if isOpening && firstPart?.text}
+            <p>{firstPart.text}</p>
+            {#if firstPart.textCredit}
+              <p class="credit small">Text adapted from {@render credited(firstPart.textCredit)}.</p>
+            {/if}
+          {/if}
+          {#if isOpening && firstPart && firstPart.credit.url !== lesson.intro.credit?.url}
+            <p class="credit small">Moves from {@render credited(firstPart.credit)}.</p>
+          {/if}
+          {@render notation()}
+        </div>
       </section>
     {:else if part}
       <div class="board-layout">
@@ -688,8 +718,9 @@
           />
           </div>
         </div>
-        <div class="side panel">
+        <div class="side panel" class:deciding={phase === 'decide'}>
           <SheetHandle />
+          {#if phase === 'decide'}<CoachPanel thread={coach} />{/if}
           {#if phase === 'done' && variation.active}<VariationBar place="panel" back="Back to the Lesson" onback={backToLesson} />{/if}
           <div class="panel-body" {@attach sheet.gestures} bind:this={panelBody} class:feedback={phase === 'feedback' || phase === 'shown'}>
           {#if !isOpening && phase !== 'done'}
@@ -816,7 +847,9 @@
           {#snippet variationSteps(part: 'back' | 'on')}
             <StepButtons only={part} onfirst={() => stepVariation('first')} onprevious={() => stepVariation('previous')} onnext={() => stepVariation('next')} onlast={() => stepVariation('last')} />
           {/snippet}
-          <CoachPanel thread={coach} onwhy={phase === 'decide' || otherMove ? undefined : why} placeholder={askPlaceholder} steps={phase === 'done' && variation.active ? variationSteps : undefined} />
+          {#if phase !== 'decide'}
+            <CoachPanel thread={coach} onwhy={otherMove ? undefined : why} placeholder={askPlaceholder} steps={phase === 'done' && variation.active ? variationSteps : undefined} />
+          {/if}
         </div>
       </div>
     {/if}
@@ -826,22 +859,43 @@
 <style>
   .title { justify-content: flex-start; }
   .title h1 { margin: 0; }
-  .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; }
+  .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: 580; text-decoration: none; }
+  .back:hover { text-decoration: underline; }
   .frame-tools + .back { margin-left: 0.3rem; }
-  /* A phone keeps the header to one line: the link reads "← Lessons". */
-  @media (max-width: 820px) { .board-screen .back .long { display: none; } }
+  .board-screen .frame-tools .hint { background: transparent; border: 0; color: var(--accent); }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
   .board-screen { --under-board: 2.5rem; --phone-reserve: 20.5rem; }
+  .board-screen:has(.deciding) { --phone-reserve: 19rem; }
+  /* Until a move has been made there's no Ask box. Lead with the Coach's prompt, then the
+     position and optional explanation. Answers after a move stay docked beside the Ask box. */
+  .board-screen .side.deciding > :global(.coach) {
+    background: transparent; margin-inline: var(--panel-pad); border: 0; border-bottom: 1px solid var(--line);
+    padding: 1rem 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -.025em;
+  }
+  .deciding :global(.coach .entry) { line-height: 1.34; }
+  .deciding :global(.coach .earlier) { font-weight: 450; }
+  .deciding :global(.coach .read-all span) { background: var(--bg); }
   /* Lesson complete, and the Lesson's move (its note and popularity table come before Continue):
      the board gives the card room, so a short phone shows the next Lesson or Continue in any font. */
   .board-screen:has(.done, .choice.shown) { --phone-reserve: 22rem; }
-  .intro { max-width: 42rem; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+  .overview { max-width: 72rem; padding: clamp(16px, 4.1vw, 32px); }
+  .overview .title { align-items: center; padding-bottom: 12px; margin: 0 0 22px; border-bottom: 2px solid var(--text); }
+  .overview h1 { font-size: clamp(25px, 6.9vw, 32px); font-weight: 755; letter-spacing: -.049em; }
+  .intro { display: grid; grid-template-columns: 2fr 3fr; align-items: start; gap: 22px clamp(40px, 5vw, 72px); }
+  .intro .goal, .intro .reading { display: grid; gap: 13px; min-width: 0; }
   .intro p { margin: 0; }
-  .intro h2 { margin: 0 0 0.2rem; }
-  .intro .goal { border-left: 3px solid var(--accent); padding-left: 0.7rem; }
-  .built-on ul { margin: 0; padding-left: 1.2rem; }
-  .built-on li { margin: 0.15rem 0; }
+  .intro h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.036em; }
+  .intro .track { font: 500 .8rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .035em; }
+  .intro .scope { font-size: .9rem; }
+  .intro button { min-height: 48px; border-radius: 13px; }
+  .intro .notation { border-top: 1px solid var(--line); }
+  .intro summary { line-height: var(--tap); }
+  .built-on { padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .built-on ul { margin: 4px 0 0; padding: 0; list-style: none; }
+  .built-on li { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+  .built-on a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; text-decoration: none; }
+  .built-on a:hover { text-decoration: underline; }
   .built-on .complete { color: var(--accent); font-weight: 600; }
   .key-idea { margin: 0.6rem 0 0; }
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
@@ -871,9 +925,9 @@
   .more a { display: inline-block; padding: 0.4rem 0; }
   .credit { color: var(--muted); }
   .small { font-size: 0.8rem; }
-  .typed { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+  .typed { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; font-weight: 550; }
   /* Two lines that wrap, so the example and the Player's own words show whole on any phone's font. */
-  .typed textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+  .typed textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 1rem; font-weight: 425; }
   .note { margin: -0.5rem 0 0; }
   h2 { font-size: 0.95rem; margin: 0.6rem 0 0.3rem; }
   section[aria-label='Position'] h2 { margin-top: 0; }
@@ -886,6 +940,32 @@
   /* On a phone the panel scrolls under the board: put the Player's choice and Continue first, before
      the position's text, so no decision needs scrolling. The Coach's reply is docked at the foot. */
   @media (max-width: 820px) {
+    .overview { max-width: 42rem; }
+    .overview .title { gap: 0 10px; margin-bottom: 16px; }
+    .overview .title h1 { flex: 1 1 min-content; }
+    .intro { grid-template-columns: 1fr; }
+    .intro .reading { padding-top: 16px; border-top: 1px solid var(--line); }
+    .board-screen .back .long { display: none; }
+    .board-screen .frame-head > h1 { white-space: normal; line-height: 1.15; }
+    .board-screen .title > .head-line {
+      flex: 0 4 auto; min-width: min-content; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.15;
+    }
+    .board-screen .title .frame-tools { margin-left: auto; }
+    .board-screen .frame-tools .hint { font-size: .9rem; max-width: 5.25rem; padding: 0 4px; line-height: 1.15; }
+    .board-screen .side.deciding > :global(.coach) { font-size: .9375rem; padding-block: .45rem .7rem; }
+    .board-screen:not(.sheet-full) .deciding :global(.log) { max-height: 4.1em; }
+    .board-screen.composing {
+      position: fixed; inset: var(--offset) 0 auto; z-index: 6;
+      height: var(--viewport); background: var(--bg);
+    }
+    .board-screen.composing .board-layout .board-col {
+      --board-max: clamp(84px, calc(var(--viewport) - 230px), 40vw); padding-block: 0 4px;
+    }
+    .board-screen.composing .panel > :global(.coach) { min-height: 0; max-height: 72%; }
+    .board-screen.composing .side.deciding > :global(.coach) { padding-block: 0 .35rem; }
+    .board-screen.composing .deciding :global(.log) { max-height: 4.1em; }
+    .board-screen.composing .typed, .board-screen.composing .note { order: -1; }
+    .board-screen.composing .typed textarea { scroll-margin-bottom: 7px; }
     .panel-body.feedback > .choice { order: -2; }
     /* The buttons straight after the first line, then the rest, the popularity table last: so the
        way on shows on a phone even with Safari's bars. */
@@ -898,5 +978,11 @@
     .choice > .row:has(> :nth-child(2)) > button { padding: 0.4rem 0.5rem; line-height: 1.25; }
     .choice > :global(.popular) { order: 3; }
     .popular h2 { margin-top: 0; }
+  }
+  @media (max-width: 440px) {
+    .overview .back .long { display: none; }
+    .board-screen .title { column-gap: 6px; }
+    .board-screen .title .back { margin-left: 0; }
+    .board-screen .title h1 { font-size: 1rem; text-wrap: balance; }
   }
 </style>

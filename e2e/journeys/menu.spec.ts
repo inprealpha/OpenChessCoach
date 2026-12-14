@@ -247,7 +247,7 @@ test('no card starts or ends with a blank band', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/${route}`);
     // On the lists, rows are separated by rules. Require them to render and
     // check the same spacing there and on every remaining card.
-    const rows = paired.getByRole('main').locator('.menu a.main, .learn a.entry, .games form, .card:visible');
+    const rows = paired.getByRole('main').locator('.menu a.main, .learn a.entry, .games form, .engine-game form.setup:visible, .card:visible');
     await expect(rows.first()).toBeVisible();
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
     const extra = await rows.evaluateAll((cards) =>

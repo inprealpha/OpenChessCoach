@@ -67,29 +67,40 @@ export async function loadToken(): Promise<string | null> {
   return (await store.get<string>('token')) ?? null;
 }
 
+// A sleeping tab can wake with yesterday's localStorage view while the
+// desktop is replacing its pairing. Change the mirror inside the serialised
+// transaction. If IndexedDB is unavailable the mirror can be the only copy.
 export async function saveToken(token: string): Promise<void> {
-  safeLocal(() => localStorage.setItem(TOKEN_KEY, token));
+  let mirrored = false;
+  const mirror = () => {
+    mirrored = true;
+    safeLocal(() => localStorage.setItem(TOKEN_KEY, token));
+  };
   try {
     await run('readwrite', (s) => {
       const device = s.put(token, 'token');
+      device.onsuccess = mirror;
       clearPractice(s);
       return device;
     });
   } catch {
-    // As for other cached data, pairing still works without IndexedDB.
+    if (!mirrored) mirror();
   }
 }
 
-/** A sleeping tab can hear that its pairing was revoked after another tab
- * has already paired again. Only retire the rejected pairing and its answers. */
+/** Retire only the rejected pairing. A late refusal must not erase the
+ * replacement pairing, its localStorage mirror or its practice answers. */
 export async function clearToken(rejected: string): Promise<void> {
-  safeLocal(() => {
+  let checked = false;
+  const remove = () => safeLocal(() => {
     if (localStorage.getItem(TOKEN_KEY) === rejected) localStorage.removeItem(TOKEN_KEY);
   });
   try {
     await run('readwrite', (s) => {
       const device = s.get('token');
       device.onsuccess = () => {
+        checked = true;
+        if (!device.result || device.result === rejected) remove();
         if (device.result !== rejected) return;
         s.delete('token');
         clearPractice(s);
@@ -97,7 +108,7 @@ export async function clearToken(rejected: string): Promise<void> {
       return device;
     });
   } catch {
-    // A storage failure cannot keep this tab paired.
+    if (!checked) remove();
   }
 }
 

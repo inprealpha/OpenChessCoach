@@ -23,7 +23,7 @@ import type { CoachService } from './coach/service.ts';
 import type { EngineService } from './engine/service.ts';
 
 export function getReview(db: Db, gameId: number): Review | null {
-  const row = one<{ created_at: string; overview: string | null; moments: string }>(db, 'SELECT * FROM reviews WHERE game_id = ?', gameId);
+  const row = one<{ created_at: string; counted: number; overview: string | null; moments: string }>(db, 'SELECT * FROM reviews WHERE game_id = ?', gameId);
   if (!row) return null;
   const moves = all<{ data: string }>(db, 'SELECT data FROM graded_moves WHERE game_id = ? ORDER BY ply', gameId).map(
     (r) => JSON.parse(r.data) as GradedMove,
@@ -31,6 +31,7 @@ export function getReview(db: Db, gameId: number): Review | null {
   return {
     gameId,
     createdAt: row.created_at,
+    counted: row.counted === 1,
     overview: row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null,
     moments: JSON.parse(row.moments) as KeyMoment[],
     moves,

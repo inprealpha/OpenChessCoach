@@ -3,6 +3,8 @@ import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { playLine } from '@chess-coach/shared/chess';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
+import { importSample, importSiteGame } from '../../packages/backend/src/games.ts';
+import { updateProfile } from '../../packages/backend/src/profile.ts';
 import { board, coachIdle, connection, expect, fenOf, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { card, idsFor } from '../../packages/web/src/reasoning/positions.ts';
 import { readRecord, today } from '../../packages/web/src/reasoning/practice.ts';
@@ -16,8 +18,8 @@ const questions = ['Only the king could take.', 'The king had to take.', 'The ki
 const sample = parseSinglePgn(SAMPLE_GAME_PGN);
 const line = playLine(sample.startFen, sample.moves);
 
-async function review(page: Page, app: AppFixture) {
-  await page.goto(app.url + '/#/review/1');
+async function review(page: Page, app: AppFixture, gameId = 1) {
+  await page.goto(app.url + '/#/review/' + gameId);
   await button(page, 'Start the Review').click();
   await expect(page.getByRole('region', { name: 'Key moments' })).toBeVisible({ timeout: 90_000 });
   await expect(button(page, 'Test my reasoning')).toBeVisible();
@@ -139,6 +141,49 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await expect(board(page)).toHaveAttribute('data-fen', line[8]!.fenAfter);
   expect(await app.rows('reviews')).toEqual(initial);
   expect(await app.rows('coach_calls')).toEqual(calls);
+});
+
+test('a friend’s saved Review stays outside personal practice after relinking or unlinking', async ({ paired: page, app }) => {
+  const { db } = app.app;
+  const link = async (username: string | null) => {
+    const { ratingSource } = updateProfile(db, { rating: username ? { site: 'lichess', username, rating: 1150 } : null });
+    await page.reload();
+    await expect.poll(() => storedOnDevice(page, 'profile')).toMatchObject({ ratingSource });
+  };
+  const moment = button(page, 'Show moment: move 11. Bxf7+, Mistake');
+  const reflection = page.getByText('Ask about this move', { exact: true });
+  const checkFriend = async () => {
+    await expect(moment).toHaveAttribute('aria-expanded', 'true', { timeout: 90_000 });
+    await expect(button(page, 'Test my reasoning')).toHaveCount(0);
+    await expect(reflection).toHaveCount(0);
+    await expect(why(page)).toBeVisible();
+  };
+  await link('Eve');
+  importSiteGame(db, app.clock, 'lichess', 'friend', sample, 'bijean', SAMPLE_GAME_PGN);
+  await page.goto(app.url + '/#/review/2');
+  await button(page, 'Start the Review').click();
+  await checkFriend();
+  const saved = await app.rows('reviews');
+  expect(saved).toMatchObject([{ game_id: 2, counted: 0 }]);
+  for (const username of ['bijean', null]) {
+    await link(username);
+    await moment.click();
+    await checkFriend();
+  }
+  expect(await app.rows('reviews')).toEqual(saved);
+
+  // The same moves in the Player's own Imported Game still offer both choices.
+  await review(page, app);
+  await expect(reflection).toBeVisible();
+});
+
+test('the sample Review teaches the position without personal prompts', async ({ paired: page, app }) => {
+  const { game } = importSample(app.app.db, app.clock);
+  await review(page, app, game.id);
+  expect(await app.rows('reviews')).toMatchObject([{ game_id: game.id, counted: 0 }]);
+  await expect(page.getByText('Ask about this move', { exact: true })).toHaveCount(0);
+  await button(page, 'Test my reasoning').click();
+  await expect(button(page, questions[0]!)).toBeVisible();
 });
 
 test('offer a guarded question only for typed words, allow declining or changing it and keep the words out of practice', async ({ paired: page, app }) => {

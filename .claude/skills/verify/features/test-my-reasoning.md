@@ -27,6 +27,12 @@ Open the seeded Italian Game in **Review** or open **Learn → Test my reasoning
    same moment or selected move, same position, same unsent Why Question.
    Read back `reviews` and `coach_calls` before and after. Both stay unchanged.
 
+Run the journey **a friend’s saved Review**. After changing or unlinking the
+account, reopen 11. Bxf7+ in that same Review. The Ask box remains available.
+Neither **Test my reasoning** nor **Ask about this move** should appear. Both
+appear for the Player’s own Imported Game. On the sample, only **Test my
+reasoning** appears.
+
 ## A Coach offer is optional
 
 Run the journey named **offer a guarded question only for typed words**.

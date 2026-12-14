@@ -371,10 +371,11 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   // Wait for the board to settle after the Ask box loses focus.
   await expect(ask).not.toHaveClass(/\btyping\b/);
   const first = paired.getByRole('button', { name: 'Did I attack too soon?' });
-  await expect.poll(() => first.evaluate((button) => {
+  const fullyTappable = () => first.evaluate((button) => {
     const r = button.getBoundingClientRect();
     return [r.top + 2, r.bottom - 2].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === button);
-  })).toBe(true);
+  });
+  await expect.poll(fullyTappable).toBe(true);
   await first.click();
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Did I attack too soon?');
@@ -383,7 +384,7 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   if (await read.isVisible()) await read.click();
   await paired.getByRole('button', { name: /^(Put the answer away|Done)$/ }).click();
   await expect(ask).toHaveValue('My draft');
-  await expect(first).toBeInViewport();
+  await expect.poll(fullyTappable).toBe(true);
 });
 
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
@@ -872,7 +873,10 @@ test.describe('touch Review', () => {
     expect(position).toBeGreaterThan(0);
     await paired.getByRole('button', { name: 'Read all' }).tap();
     await expect(panel).toBeHidden();
+    const sections = paired.getByRole('button', { name: 'Review sections' });
+    await expect(sections).toBeHidden();
     await paired.getByRole('button', { name: 'Done', exact: true }).tap();
+    await expect(sections).toBeVisible();
     await expect(draft).toHaveValue('My draft');
     await expect(panel).toBeVisible();
     expect(await panel.evaluate((el) => el.scrollTop)).toBe(position);
@@ -1042,6 +1046,7 @@ test('on a phone, scrolling a moment and asking the Coach leave the board playab
     expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
     await paired.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(panel).toBeVisible();
+    expect(await panel.evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(88);
     // A folded conversation must still leave a full target clear of the tabs.
     await panel.evaluate((el) => { el.scrollTop = el.scrollHeight; });
     const available = await panel.evaluate((el) => {

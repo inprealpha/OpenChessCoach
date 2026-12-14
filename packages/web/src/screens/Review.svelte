@@ -641,8 +641,8 @@
     if (!row || !body) return;
     const box = row.getBoundingClientRect();
     const panel = body.getBoundingClientRect();
-    const bottom = row.nextElementSibling?.getBoundingClientRect().bottom ?? box.bottom;
-    if (open !== null && row.closest('.compare') && box.bottom > panel.top && bottom > panel.bottom) {
+    const alternative = row.closest('.compare')?.querySelector('.alternative');
+    if (open !== null && alternative && box.bottom > panel.top && alternative.getBoundingClientRect().bottom > panel.bottom) {
       revealMoment(open);
       return;
     }
@@ -719,6 +719,7 @@
         tabs?.closest('.panel-body')?.scrollTo(0, 0);
         tabs?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
       }}>Review ▾</button>
+      <span class="reading-title">Review</span>
     {:else}Review{/if}</h1>
     {#if game}
       {#if narrow.on}
@@ -1184,6 +1185,11 @@
   div.practice { margin: 0.5rem 0; }
   .practice button { flex-shrink: 0; }
   @media (max-width: 820px) {
+    /* Reserve two 44px comparison rows even above a folded conversation. */
+    .review { --panel-room: 13.4rem; }
+    .review .board-col { padding-bottom: 0; }
+    .review:has(:global(.coach.reading)) .sections,
+    .review:not(:has(:global(.coach.reading))) .reading-title { display: none; }
     .review.board-screen:has(> .board-layout) .frame-head { background: var(--panel); color: var(--text); border-bottom: 1px solid var(--text); }
     .review .frame-head .game-info { color: inherit; }
     .sections { min-height: var(--tap); background: none; color: inherit; font: inherit; padding: 0; }
@@ -1261,6 +1267,7 @@
     .compare .detail { padding-inline: 0; display: flex; flex-direction: column; }
     .compare .detail .explanation { order: -1; }
     .compare .detail .reflection { margin-bottom: 0; }
+    .reflection summary + button { margin-top: 0; }
     .moment.compare .row:hover, .alternative:hover { background: var(--bg); }
     .moment.compare .more { margin: 0; color: var(--accent); }
     .moment.compare .more summary { color: inherit; font-weight: 600; }

@@ -14,6 +14,7 @@
   import Settings from './screens/Settings.svelte';
   import Learn from './screens/Learn.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
+  import MoveOrder from './screens/MoveOrder.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
@@ -53,6 +54,7 @@
     settings: 'Settings',
     learn: 'Learn',
     'change-one-clue': 'Change one clue',
+    'move-order': 'Move order',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
@@ -127,6 +129,8 @@
     <Learn />
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
+  {:else if route.name === 'move-order'}
+    <MoveOrder />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}

@@ -8,9 +8,10 @@
   // docked at its foot. On a phone the panel is a sheet under the board: pulled up, the board
   // shrinks to a strip beside its bar, and a tap on the strip brings it back.
   // The board is free: a move on it starts a variation, which Back to the game drops.
-  import { tick, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
+  import { checkMoveOrder, moveOrderCandidates, type MoveOrder as Order } from '@chess-coach/shared/move-order';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
@@ -30,6 +31,7 @@
   import PanelTabs from '../components/PanelTabs.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import WinningChancesGraph from '../components/WinningChancesGraph.svelte';
+  import MoveOrder from './MoveOrder.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
@@ -65,6 +67,11 @@
   const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
   const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
+  // Search only on request. Keep the result with this Review, including a search that found nothing.
+  let order = $state.raw<Order | 'checking' | 'none' | 'failed'>();
+  let showOrder = $state(false);
+  let disposed = false;
+  onDestroy(() => { disposed = true; });
   let error = $state('');
   let selected = $state<number | null>(null);
   /** The key moment whose explanation is open on the board: the position before it, with the Coach's arrows. */
@@ -92,7 +99,7 @@
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => showOrder ? 'Move order · Review' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -161,6 +168,24 @@
     if (practiseFirst) rememberChoice(`review-first-${gameId}`, 'review');
     practiseFirst = false;
     practising = false;
+  }
+
+  async function findOrder(): Promise<void> {
+    if (!game || !review || order === 'checking') return;
+    if (typeof order !== 'object') {
+      order = 'checking';
+      try {
+        const options = moveOrderCandidates(review.moves, game.playerSide);
+        order = await checkMoveOrder(options, (fen) => {
+          if (disposed) throw new Error('Left the Review');
+          return api.request('engine.analyse', { fen });
+        }) ?? 'none';
+      } catch {
+        order = 'failed';
+      }
+    }
+    // A result arriving while the Player is elsewhere can wait for their next tap.
+    if (typeof order === 'object' && !practising && !variation.active && tab === 'moments') showOrder = true;
   }
 
   /** Shows a Review being made until it is done, then opens its first key moment. */
@@ -555,7 +580,9 @@
     threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
-{#if practising && !variation.active && review && game}
+{#if showOrder}
+  <MoveOrder fromReview={typeof order === 'object' ? order : undefined} onback={() => (showOrder = false)} />
+{:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">
@@ -665,12 +692,32 @@
             <div id="panel-moments" role="tabpanel" aria-labelledby="tab-moments" hidden={tab !== 'moments'} class="tab-panel rows">
               <section aria-label="Key moments">
                 <h2 class="visually-hidden">Key moments</h2>
-                {#if defences.length && !variation.active}
+                {#if !variation.active}
                   <div class="practice">
-                    <button type="button" class="secondary" onclick={() => (practising = true)}>Switch sides</button>
-                    <span class="muted small">Find your opponent’s best reply.</span>
+                    {#if defences.length}
+                      <button type="button" class="secondary" onclick={() => (practising = true)} title="Find your opponent’s best reply">Switch sides</button>
+                      {#if !reviewingOwnSide}<span class="muted small">Find your opponent’s best reply.</span>{/if}
+                    {/if}
+                    {#if reviewingOwnSide}
+                      {#if order === 'checking'}
+                        <span class="muted small" role="status">The Engine is checking move orders…</span>
+                      {:else if order !== 'none'}
+                        <button type="button" class="secondary" onclick={findOrder}>Check move order</button>
+                      {/if}
+                    {/if}
                   </div>
-                {:else if practiseFirst && !defences.length}
+                  {#if reviewingOwnSide && (order === 'none' || order === 'failed')}
+                    <p class="muted small" role="status">
+                      {#if order === 'none'}
+                        No clear example found in your moves. We looked for two orders that reach the same position but let your opponent interrupt one of them.
+                      {:else}
+                        The Engine couldn’t check this game. Try again when your desktop is connected.
+                      {/if}
+                      <button type="button" class="link sample" onclick={() => (showOrder = true)}>Try an example from Learn</button>
+                    </p>
+                  {/if}
+                {/if}
+                {#if practiseFirst && !defences.length}
                   <p class="muted small">No key moment has two replies to compare.</p>
                 {/if}
                 {#if review.moments.length === 0}
@@ -869,8 +916,10 @@
   .panel-body > .card { margin-top: 0.6rem; }
   .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
   .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
-  div.practice { margin: 0.5rem 0; }
-  .practice button { flex-shrink: 0; }
+  div.practice { margin: 0.5rem 0; flex-wrap: wrap; }
+  div.practice:not(:has(> *)) { display: none; }
+  .practice button { flex-shrink: 0; padding-inline: 0.65rem; }
+  .link.sample { display: block; color: var(--accent); min-height: var(--tap); text-decoration: underline; }
   @media (max-width: 820px) {
     .better .try { min-height: var(--tap); }
   }

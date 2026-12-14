@@ -681,6 +681,7 @@
         tabs?.closest('.panel-body')?.scrollTo(0, 0);
         tabs?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
       }}>Review ▾</button>
+      <span class="reading-title">Review</span>
     {:else}Review{/if}</h1>
     {#if game}
       {#if narrow.on}
@@ -1081,6 +1082,8 @@
   div.practice { margin: 0.5rem 0; }
   .practice button { flex-shrink: 0; }
   @media (max-width: 820px) {
+    .review:has(:global(.coach.reading)) .sections,
+    .review:not(:has(:global(.coach.reading))) .reading-title { display: none; }
     .review.board-screen:has(> .board-layout) .frame-head { background: var(--panel); color: var(--text); border-bottom: 1px solid var(--text); }
     .review .frame-head .game-info { color: inherit; }
     .sections { min-height: var(--tap); background: none; color: inherit; font: inherit; padding: 0; }

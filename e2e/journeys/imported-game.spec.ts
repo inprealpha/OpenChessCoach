@@ -872,7 +872,10 @@ test.describe('touch Review', () => {
     expect(position).toBeGreaterThan(0);
     await paired.getByRole('button', { name: 'Read all' }).tap();
     await expect(panel).toBeHidden();
+    const sections = paired.getByRole('button', { name: 'Review sections' });
+    await expect(sections).toBeHidden();
     await paired.getByRole('button', { name: 'Done', exact: true }).tap();
+    await expect(sections).toBeVisible();
     await expect(draft).toHaveValue('My draft');
     await expect(panel).toBeVisible();
     expect(await panel.evaluate((el) => el.scrollTop)).toBe(position);

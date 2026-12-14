@@ -104,23 +104,27 @@ function recentHint(entry: Entry, now: number) {
   if (elapsed >= 0 && elapsed <= recent) return { hint: a.hint, elapsed, hintedAt: a.hintedAt };
 }
 
+/** Don't infer spacing or carry a suggestion across a clock reversal. */
+function inOrder(entries: Entry[], start: number, now: number, end = entries.length) {
+  let previous = 0;
+  for (let j = start; j < end; j++) {
+    const { opened, answer } = entries[j]!;
+    for (const at of [opened, answer?.at, answer?.hintedAt]) {
+      if (at === undefined) continue;
+      if (at < previous || at > now) return false;
+      previous = at;
+    }
+  }
+  return true;
+}
+
 /** Only the most recent exposure to a task can be revisited. A skipped,
  * removed or already repeated board retires the idea just as a success does. */
 function pending(entries: Entry[], i: number, now: number, end = entries.length) {
   const entry = entries[i];
   if (!entry?.answer || entry.followUp || topic(entry.id) === topic(entries[i - 1]?.id ?? '')) return;
   const help = recentHint(entry, now);
-  if (!help) return;
-  // Don't infer spacing across a clock change that put visits out of order.
-  let previous = help.hintedAt;
-  for (let j = i + 1; j < end; j++) {
-    const { opened, answer } = entries[j]!;
-    for (const at of [opened, answer?.at, answer?.hintedAt]) {
-      if (at === undefined) continue;
-      if (at < previous || at > now) return;
-      previous = at;
-    }
-  }
+  if (!help || !inOrder(entries, i, now, end)) return;
   if (!firstResult(entry.id, entry.answer).demonstrated) return help;
 }
 
@@ -140,6 +144,18 @@ export function isFollowUp(record: Practice, now: number) {
   return !!testedHint(record.entries, record.entries.length - 1, now);
 }
 
+/** An offer can stand without an unaided answer. The record and the next
+ * suggestion must agree about which checks have one. */
+function checkResult(entries: Entry[], i: number, now: number) {
+  const hint = testedHint(entries, i, now);
+  if (!hint) return;
+  const { id, opened, answer } = entries[i]!;
+  const demonstrated = answer?.attempt && !answer.after && answer.predicted !== 'unsure' &&
+    opened !== undefined && answer.at >= opened && answer.at <= now
+    ? firstResult(id, answer).demonstrated : undefined;
+  return { hint, demonstrated };
+}
+
 /** These are observed answers, not an experiment comparing teaching effects.
  * Count opportunities too. A non-return, an exposed board, an uncertain answer
  * and a wrong answer convey different things. Use exposure time for spacing. */
@@ -149,15 +165,14 @@ export function returns(record: Practice, now: number) {
     turn: { offered: 0, tried: 0, shown: 0 },
   };
   const entries = record.entries;
-  entries.forEach(({ id, opened, answer }, i) => {
-    const hint = testedHint(entries, i, now);
-    if (!hint || opened === undefined) return;
-    const row = summary[hint];
+  entries.forEach((_, i) => {
+    const check = checkResult(entries, i, now);
+    if (!check) return;
+    const row = summary[check.hint];
     row.offered++;
-    if (!answer || answer.after || answer.predicted === 'unsure' || !answer.attempt ||
-        answer.at < opened || answer.at > now) return;
+    if (check.demonstrated === undefined) return;
     row.tried++;
-    if (firstResult(id, answer).demonstrated) row.shown++;
+    if (check.demonstrated) row.shown++;
   });
   return summary;
 }
@@ -171,19 +186,32 @@ export function priorHint(record: Practice, now: number): Hint | undefined {
   return testedHint(record.entries, n - 1, now);
 }
 
-/** Prefer an explicit choice. Mark the changed square after a missed move.
- * Once the Player can demonstrate the answer, try changing sides. Rotate when
- * we have little to go on. A few successes cannot identify a better teacher. */
+const alternate = (hint: Hint): Hint => hint === 'point' ? 'turn' : 'point';
+
+/** Start with a marked square. Revisit only the latest unaided check of
+ * this idea. Removing either answer undoes its influence immediately. */
+function afterMiss(entries: Entry[], now: number): Hint {
+  const task = topic(entries.at(-1)!.id);
+  for (let i = entries.length - 2; i >= 0; i--) {
+    if (topic(entries[i]!.id) !== task) continue;
+    const check = checkResult(entries, i, now);
+    if (check?.demonstrated === undefined) continue;
+    if (!inOrder(entries, i, now)) break;
+    return check.demonstrated ? check.hint : alternate(check.hint);
+  }
+  return 'point';
+}
+
+/** Suggestions never set a preference or rank the two ways of helping. */
 export function suggestHint(record: Practice, now: number): Hint {
   if (record.preference !== 'auto') return record.preference;
   const current = record.entries.at(-1);
   if (current?.answer && !current.answer.hint) {
-    if (firstResult(current.id, current.answer).demonstrated) return 'turn';
-    // If the idea still needs work, try the other way once. A single
-    // follow-up changes this one suggestion, never the saved preference.
+    const result = firstResult(current.id, current.answer);
+    if (result.demonstrated) return 'turn';
     const tried = priorHint(record, now);
-    if (tried) return tried === 'point' ? 'turn' : 'point';
-    if (current.answer.attempt) return 'point';
+    if (tried) return alternate(tried);
+    if (current.answer.attempt) return result.forecast === 'assisted' ? 'point' : afterMiss(record.entries, now);
   }
   const prev = record.entries.findLast(e => recentHint(e, now));
   return prev?.answer?.hint === 'point' ? 'turn' : 'point';
@@ -209,11 +237,11 @@ export function offer(record: Practice, now: number, random = Math.random) {
   const latest = pending(entries, last, now);
   if (same.length && latest && latest.elapsed >= delay) return choose(same, true);
 
-  // A daily visit can fall just short of 48 hours since the hint. Allow
-  // one extra board on this task instead of spending the other one early.
-  // Several boards a day can still leave both tasks too recent. Keep
-  // practice open and switch after a check instead of forcing a longer run.
-  if (same.length && earlier && earlier.elapsed >= day && prior === last - 1 && !entries[last]!.followUp) {
+  // Give the other idea time to reach 48 hours, even on visits of several
+  // boards. Keep alternating during a burst. Don't run one pool more than
+  // three boards ahead of the other just to make room for a check.
+  if (same.length && earlier && earlier.elapsed >= day / 2 && same.length + 3 > other.length &&
+      !entries[last]!.followUp && (entries[last]!.answer?.hint || (earlier.elapsed >= day && prior === last - 1))) {
     return choose(same, false);
   }
   return choose(other.length ? other : same, false);

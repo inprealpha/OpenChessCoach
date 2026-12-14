@@ -40,6 +40,21 @@ Open **Learn → Read the reply** (`#/read-the-reply`) in a paired browser. Run
    clearing unreadable data. Complete a visit with storage denied and again
    with the network disconnected. No success message for an unwritten record.
 
+## Check a later hint
+
+1. Keep the first visit above with **Decide as we go**. Three days later
+   miss the fresh check before help. Try the second capture. Six days after
+   the first visit, miss a position on the other topic. Expect a marked
+   square. Try the second capture again.
+2. On day seven, miss the first idea again. Expect **Change sides**. Before
+   accepting, remove the day-three answer in **Record** and go back. Expect
+   **Mark the square**. In a separate run, show the right prediction and
+   reason on day three. Day seven should offer the square from the start.
+3. Run `npx vitest run packages/web/test/reply-month.test.ts`. It checks
+   several daily rhythms. A fresh check needs 48 hours from the hint and
+   another unseen board. At four boards a day the two topics can both
+   come round too soon. Practice stays open even when no check is due.
+
 ## Check the positions
 
 `npx vitest run packages/web/test/reply packages/shared/test/chess.test.ts`

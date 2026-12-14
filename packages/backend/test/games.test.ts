@@ -572,8 +572,13 @@ describe('Reviews', () => {
     expect(brief?.candidates.map((c) => [c.san, c.grade])).toEqual([
       ['Ng5', 'Best'], ['axb4', 'Mistake'], ['Ne5', 'Mistake'], ['Bg5', 'Mistake'], ['d5', 'Blunder'],
     ]);
-    expect(bg5!.explanation).toContain('axb4 here, but it is graded Mistake');
-    expect(bg5!.explanation).not.toContain('another option worth a look');
+    expect(brief?.replies?.find(r => r.san === 'Be7')?.does).toContain('blocks the attack on the queen on d8');
+    expect(brief?.candidates[0]?.does).toContain('away from the pawn on e4 and attacks the rook on f7');
+    expect(bg5!.explanation).toContain('Bg5 was a mistake.');
+    expect(bg5!.explanation).toContain('Be7');
+    expect(bg5!.explanation).toContain('Ng5');
+    expect(bg5!.explanation).not.toContain('axb4');
+    for (const moment of review.moments) expect(moment.explanation).not.toMatch(/graded|the Engine|winning chances/i);
 
     // Earlier versions saved the first three unplayed moves regardless of grade.
     const [row] = rows<{ moments: string }>(app, 'SELECT moments FROM reviews WHERE game_id = 1');
@@ -624,7 +629,7 @@ describe('Reviews', () => {
     const c = await client(app);
     const review = await c.request('review.start', { gameId: 1 });
     // The recorded reply for game 1 (verify/recordings/coach.json), and the game's moves it names, in game order.
-    expect(review.overview?.text).toMatch(/^Your opening went well, and your opponent had to find 9… d5 there/);
+    expect(review.overview?.text).toMatch(/^Black had little room for error at 9… d5/);
     expect(review.overview?.moves.map((m) => `${m.label} ${m.side} ${m.grade}`)).toEqual([
       '9… d5 black Best',
       '11. Bxf7+ white Mistake',
@@ -649,7 +654,7 @@ describe('Reviews', () => {
     // Every move in the recorded reply came from the brief: the guard stripped nothing.
     expect(JSON.parse(calls[0]?.stripped as string)).toEqual([]);
     // The Review's one Player Profile note is the overview's, a pattern across the whole game.
-    expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes').map((n) => n.text)).toEqual(['Lets one Mistake follow another in the middlegame.']);
+    expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes').map((n) => n.text)).toEqual(['In this game, White made mistakes on moves 11 and 12.']);
     expect(rows<{ allowNote: boolean }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls WHERE job = 'review-moment'").map((r) => r.allowNote)).toEqual([0, 0, 0, 0]);
 
     // Reopened, the overview is there with no Coach call.
@@ -708,13 +713,13 @@ describe('Reviews', () => {
     // A second game, whose overview repeats the note game 1's overview wrote.
     const pgn = PGNS.find((p) => p.includes('lichess.org/fzjtms6a')) as string;
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    app.coach.script({ kind: 'reply', reply: { note: 'Lets one Mistake follow another in the middlegame.' } });
+    app.coach.script({ kind: 'reply', reply: { note: 'In this game, White made mistakes on moves 11 and 12.' } });
     await c.request('review.start', { gameId: game.id });
     const lastMoment = rows<{ allowNote: number }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls WHERE job = 'review-moment' ORDER BY id DESC LIMIT 1");
     expect(lastMoment[0]?.allowNote).toBe(1);
     // The fake Coach's key moment writes "Worked on a Review." when it may.
     expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes ORDER BY id').map((n) => n.text)).toEqual([
-      'Lets one Mistake follow another in the middlegame.',
+      'In this game, White made mistakes on moves 11 and 12.',
       'Worked on a Review.',
     ]);
   });

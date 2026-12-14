@@ -190,7 +190,13 @@ describe('Think deeper', () => {
     const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
     expect(moments).toHaveLength(review.moments.length);
     for (const m of moments) expect(engineCalls(app, m).filter((x) => x.answer)).toHaveLength(1);
-    for (const m of review.moments) expect(m.explanation).toContain('I checked with the Engine');
+    for (const [index, row] of moments.entries()) {
+      const found = engineCalls(app, row)[0]?.answer?.candidates[0];
+      const saved = rows<{ raw_reply: string }>(app, 'SELECT raw_reply FROM coach_calls WHERE id = ?', row.id)[0]!;
+      expect(found).toBeDefined();
+      expect(JSON.parse(saved.raw_reply).moves).toContain(found?.uci);
+      expect(review.moments[index]!.explanation).not.toContain('I checked with the Engine');
+    }
   });
 
   it(`lets a Review's key moment ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} questions, and only when the brief falls short (#32)`, async () => {

@@ -1,12 +1,52 @@
 {
-  "note": "Recorded Coach replies the fake Coach gives in verify mode and the tests, keyed as recordingKey keys a brief: job|position|move|Player's side. The overview of the seeded game 1 (default seed), with the Player as White, written the way the real Coach writes one, names its moves as its brief does, and every move in it is in that brief.",
+  "note": "Examples for verify mode and the tests. Review of game 1 at the fixed test depth, with White as the selected side. The overview uses the labels from its brief. Each moment starts with the position and uses only moves in its own brief. The live Coach receives no examples or game-specific text.",
   "replies": {
     "review-overview|3r2k1/ppp2rpp/4b3/2B5/4p3/1P6/5PPP/3q1RK1 w - -||white": {
-      "text": "Your opening went well, and your opponent had to find 9… d5 there: the Engine found every other move much worse. The game turned on 11. Bxf7+ and 12. Bg5, two Mistakes in a row, where axb4 and then Ng5 would have kept you in it. Your opponent made one Inaccuracy and no Mistake or Blunder all game, and two Inaccuracies of yours, 18. d5 and 24. Bxc5, gave away a little more.",
+      "text": "Black had little room for error at 9… d5. The game turned on two choices, 11. Bxf7+ and 12. Bg5. Compare taking the bishop with axb4 on move 11 and moving the knight with Ng5 on move 12. There were two more chances to limit the damage, at 18. d5 and 24. Bxc5.",
       "moves": ["d7d5", "c4f7", "c1g5", "a3b4", "f3g5", "d4d5", "e3c5"],
       "arrows": [],
       "highlights": [],
-      "note": "Lets one Mistake follow another in the middlegame."
+      "note": "In this game, White made mistakes on moves 11 and 12."
+    },
+    "review-moment|r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - -|c4f7|white": {
+      "text": "Bxf7+ was a mistake. The rook can take the bishop, and the pawn on e4 still attacks the knight. Take the bishop on b4 first with axb4. If Black plays exf3, the queen can take back with Qxf3.",
+      "moves": ["c4f7", "a3b4"],
+      "arrows": [
+        { "uci": "c4f7", "brush": "red" },
+        { "uci": "a3b4", "brush": "green" }
+      ],
+      "highlights": [],
+      "note": null
+    },
+    "review-moment|r1bq2k1/ppp2rpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 w - -|c1g5|white": {
+      "text": "Bg5 was a mistake. Black can block the attack on the queen with Be7 and save the bishop from the pawn on a3. After Bxe7 Rxe7 the bishops are gone. Ng5 gets the knight away from the pawn on e4 and attacks the rook on f7.",
+      "moves": ["c1g5", "f3g5"],
+      "arrows": [
+        { "uci": "c1g5", "brush": "red" },
+        { "uci": "f3g5", "brush": "green" }
+      ],
+      "highlights": [],
+      "note": null
+    },
+    "review-moment|r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - -|d4d5|white": {
+      "text": "The pawn push d5 chases the knight but leaves it a good square on e5. Compare Qe2. If the knight takes the pawn with Nxd4, Qc4 attacks it.",
+      "moves": ["d4d5", "d1e2"],
+      "arrows": [
+        { "uci": "d4d5", "brush": "red" },
+        { "uci": "d1e2", "brush": "green" }
+      ],
+      "highlights": [],
+      "note": null
+    },
+    "review-moment|3r2k1/ppp2rpp/4b3/2nq4/4p3/1P2B3/5PPP/3Q1RK1 w - -|e3c5|white": {
+      "text": "Bxc5 takes the knight while the queens are still facing each other. Black can take first with Qxd1. Trade queens with Qxd5. After Rxd5, Bxc5 still takes the knight.",
+      "moves": ["e3c5", "d1d5"],
+      "arrows": [
+        { "uci": "e3c5", "brush": "red" },
+        { "uci": "d1d5", "brush": "green" }
+      ],
+      "highlights": [],
+      "note": null
     }
   }
 }

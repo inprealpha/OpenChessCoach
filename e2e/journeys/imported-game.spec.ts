@@ -574,7 +574,7 @@ test.describe('a Review’s overview', () => {
     await expect(overviewTab).toHaveAttribute('aria-selected', 'true');
     await expect(overviewTab).toHaveAccessibleName('Overview');
     const overview = paired.getByRole('region', { name: 'Overview' });
-    await expect(overview).toContainText('Your opening went well, and your opponent had to find 9… d5 there');
+    await expect(overview).toContainText('Black had little room for error at 9… d5');
     const calls = await app.rows<{ job: string }>('coach_calls');
     expect(calls.map((c) => c.job)).toEqual(['review-overview', 'review-moment', 'review-moment', 'review-moment', 'review-moment']);
 

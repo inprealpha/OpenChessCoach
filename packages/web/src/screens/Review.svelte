@@ -697,17 +697,48 @@
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
   });
 
+  // A replay can show exactly the move the Player wanted to understand.
+  // Require the entire recorded prefix, never just the same final square.
+  // After the recorded reply keep the question on the Player's decision.
+  const decision = $derived.by(() => {
+    if (!game || !review || practising) return;
+    let ply = line.cursor;
+    if (variation.active) {
+      const from = variation.from;
+      const path = variation.line;
+      if (from === null || !path.cursor) return;
+      for (let i = 0; i < path.cursor; i++) {
+        const made = path.moves[i], recorded = review.moves[from + i];
+        if (!made || !recorded || made.uci !== recorded.uci || made.fenAfter !== recorded.fenAfter) return;
+      }
+      ply = from + path.cursor;
+      if (review.moves[ply - 1]?.side !== game.playerSide && path.cursor > 1) ply--;
+    }
+    if (review.moves[ply - 1]?.side === game.playerSide) return ply;
+  });
+
   // Practice can ask about the game already open. It gets one position, never
   // a copy of the game history. A sample or a known opponent is not a source.
   export function findInGame(question: PracticeQuestion) {
-    if (!game || !review || !complete || !reviewingOwnSide || practising || variation.active) return;
-    const match = matchInGame(review.moves, game.playerSide, question, line.cursor);
-    if (match) return { ...match, opening: game.opening || 'This game' };
+    if (!game || !review || !complete || !reviewingOwnSide || practising || (variation.active && !decision)) return;
+    const match = matchInGame(review.moves, game.playerSide, question, decision ?? line.cursor);
+    if (match && (!variation.active || match.ply === decision)) return { ...match, opening: game.opening || 'This game' };
   }
 
-  const canPractise = $derived(game && review && !variation.active && !practising &&
-    (reviewingOwnSide || game.source === 'sample') && review.moves[line.cursor - 1]?.side === game.playerSide);
-  const questions = $derived(canPractise && review ? questionsFor(review.moves, line.cursor, coach.suggestion) : undefined);
+  const questions = $derived(decision && game && review && (reviewingOwnSide || game.source === 'sample')
+    ? questionsFor(review.moves, decision, variation.active ? undefined : coach.suggestion) : undefined);
+
+  // The Player can explicitly choose a claim without prior history or a
+  // Coach. Never turn a proposed claim into a saved belief by default.
+  export function currentDecision() {
+    const move = decision && review?.moves[decision - 1];
+    if (!move || !complete || !game || !questions?.prompts.length) return;
+    return {
+      opening: game.opening || 'This game', san: move.san, fen: move.fenBefore,
+      choice: questions, side: game.playerSide,
+    };
+  }
+
   function practise(initial?: Prompt): void {
     if (!questions?.prompts.length) return;
     visit({ kind: 'reason', choice: questions, initial }, questionStep.shown ? '.folio .ask' : '.test-question');
@@ -741,7 +772,7 @@
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),
-        ...(typed && question && canPractise && !REVIEW_REFLECTIONS.includes(question) ? { typedQuestion: true } : {}),
+        ...(typed && question && questions && !REVIEW_REFLECTIONS.includes(question) ? { typedQuestion: true } : {}),
       },
       question || `Why ${move.san}?`,
     );
@@ -911,6 +942,7 @@
     onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
     bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach} {questionStep} onreason={questions?.prompts.length ? () => practise() : undefined}
+    replayed={!!(variation.active && decision && decision === (variation.from ?? 0) + variation.line.cursor)}
   >
     {#snippet diagram(answers, onwarning, onplay)}
       {#key momentFen}

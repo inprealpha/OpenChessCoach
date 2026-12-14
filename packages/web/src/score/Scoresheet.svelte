@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flushSync, tick, type Snippet } from 'svelte';
-  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { compareReply, replyQuestion } from '@chess-coach/shared/reply-comparison';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -40,7 +40,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onnotes, onflip, onskip, onplan, onutility,
-    questionStep: questions, onreason, expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
+    questionStep: questions, onreason, replayed, expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet;
@@ -49,7 +49,7 @@
     oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
-    questionStep: Visit<boolean>; onreason?: () => void;
+    questionStep: Visit<boolean>; onreason?: () => void; replayed: boolean;
     expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
     onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
   } = $props();
@@ -137,7 +137,17 @@
   const checked = $derived(own && !stored ? checkedPair(
     review.moments.find((m) => m.ply === branch?.ply), path.moves[0], tryOptions,
   ) : undefined);
-  const twoReplies = $derived(!opponent.waiting && !end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
+  // In manual analysis the Player might want to find the reply. Keep it
+  // within reach without printing it beside the very check they replayed.
+  let revealed = $state.raw<PlayedMove>();
+  const testCheck = $derived(own && !stored && replayed && onreason && path.lastMove?.san.endsWith('+') && !end && !opponent.waiting);
+  const hideReply = $derived(testCheck && !opponent.enabled && path.atEnd && path.lastMove !== revealed &&
+    (!!follow || history.length < line.moves.length));
+  function showReply() {
+    revealed = path.lastMove;
+    void tick().then(() => document.querySelector<HTMLButtonElement>('.fork .proposed, .fork .played button[tabindex="0"]')?.focus({ preventScroll: true }));
+  }
+  const twoReplies = $derived(!hideReply && !opponent.waiting && !end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
   const questionForReplies = $derived(twoReplies && path.moves[0] && replyQuestion(path.moves[0], twoReplies));
   const otherLine = $derived.by(() => {
     const [start, reply] = path.moves;
@@ -212,7 +222,8 @@
         const at = (variation.from ?? 0) + path.cursor;
         return boardNote(review.moves, at) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
       }
-      if (opponent.waiting) return `You played ${path.lastMove?.san}. What would you expect in reply?`;
+      if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
+      if (hideReply) return 'Find a way out of check.';
       if (opponent.failed) return `No reply came through. Play ${turn} or try again.`;
       if (resume && !twoReplies && !replay) return `Play ${turn}’s move or ask for a reply.`;
       if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
@@ -316,7 +327,7 @@
   }
 
   function escape(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.key !== 'Escape' || comparing || document.querySelector('dialog[open]')) return;
+    if (e.defaultPrevented || e.key !== 'Escape' || comparing || document.querySelector('dialog[open], [role="menu"]')) return;
     if (question) closeQuestion();
     else if (full) closeNote();
     else if (stored) oninspect();
@@ -563,6 +574,9 @@
     <p>{openNote}</p>
     {#if review.moves[0]}<button type="button" onclick={() => pick(1)}>First move</button>{/if}
   {/if}
+  {#if onreason && focus?.san.endsWith('+')}
+    <button type="button" class="tool compare test-question" onclick={onreason}>Test this check <Icon name="right" size={16} /></button>
+  {/if}
   <button type="button" class="secondary notes" onclick={() => onnotes('moments', '.folio .notes')}>Review notes and practice</button>
 {/snippet}
 
@@ -662,7 +676,8 @@
     </div>
   {:else}
     <Branch game={line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
-      next={stored || opponent.waiting || (opponent.enabled && turnOf(boardFen) === plays) ? undefined : follow}
+      reveal={hideReply ? showReply : undefined}
+      next={stored || hideReply || opponent.waiting || (opponent.enabled && turnOf(boardFen) === plays) ? undefined : follow}
       ongoto={(cursor) => { if (stored) oninspect(); ongoto(cursor); }} onnext={play} />
   {/if}
 {/snippet}
@@ -694,6 +709,9 @@
     <p role="status">Checking {decisionLabel}…</p>
   {/if}
   {#if !warning}<p class="branch-note">{openNote}</p>{/if}
+  {#if testCheck && onreason}
+    <button type="button" class="tool compare test-question" onclick={onreason}>Test this check <Icon name="right" size={16} /></button>
+  {/if}
   {#if sameMove}
     {#if sameMove.detail}<p>{sameMove.detail}</p>{/if}
     <p>Tap the shaded row to step back. Compare how the same move works in each position.</p>
@@ -733,7 +751,7 @@
     {@render heading()}
     <div class="desk">
       {#if !phone}
-        <Scores {review} {game} {current} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
+        <Scores {review} {game} {current} through={ready || hideReply ? history.length : undefined} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
       {/if}
 
       <div class="centre">
@@ -783,6 +801,8 @@
               </button>
               {#if shortcut}
                 {@render whyFirstButton()}
+              {:else if testCheck && onreason && !warning}
+                <button type="button" class="tool compare test-question" onclick={onreason}>Test this check</button>
               {:else if own && compareAt}
                 <button type="button" class="tool compare" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
               {/if}

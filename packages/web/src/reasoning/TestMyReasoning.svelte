@@ -12,8 +12,9 @@
 
   // Review owns the game and the return location. Learn can run the same
   // boards on a paired device without a game, a network or the Coach.
-  let { choice: offered, initial, onback, fromSaved = false }: {
+  let { choice: offered, initial, onback, onlearn, fresh, fromSaved = false }: {
     choice?: Choice; initial?: Prompt; onback?: () => void; fromSaved?: boolean;
+    onlearn?: () => void; fresh?: PracticeQuestion;
   } = $props();
 
   type Page = 'play' | 'record' | 'keep' | 'forget';
@@ -42,7 +43,10 @@
     void book.open().then(() => {
       if (!alive) return;
       if (initial && choice) current = { prompt: initial };
-      else if (!choice && book.saved) page = 'record';
+      else if (!choice && book.saved) {
+        page = 'record';
+        if (fresh && fresh === saved?.question && offer && day >= offer.day) void start(fresh, true);
+      }
       void focusHeading();
     });
     return () => { alive = false; };
@@ -131,6 +135,8 @@
       const next = answerBoard(record, active.board, value);
       if (record === next || !await update(next)) return;
     }
+    // A second window can forget the question even without a focus event.
+    if (!active.board && book.saved && !await book.current()) return;
     if (active === current && alive) answer = value;
   }
 
@@ -199,6 +205,7 @@
 <section class="reasoning" aria-busy={book.busy} bind:this={root}>
   <header class="tr-mast">
     {#if onback}<ReviewReturn {onback} />
+    {:else if onlearn}<button onclick={onlearn}>{@render left()} Learn</button>
     {:else}<a href="#/learn">{@render left()} Learn</a>{/if}
     <h1>
       <button aria-haspopup="dialog" title="Open menu" onclick={() => menu?.showModal()}>

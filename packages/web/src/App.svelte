@@ -111,7 +111,7 @@
   });
 </script>
 
-<header class="top">
+<header class="top" class:visiting={!!away}>
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />
   {:else}
@@ -167,7 +167,8 @@
   {:else if route.name === 'settings'}
     <Settings />
   {:else if route.name === 'learn'}
-    <Learn findInGame={away && activeReview ? activeReview.findInGame : undefined} onreview={away ? () => trip.close() : undefined} />
+    <Learn findInGame={away && activeReview ? activeReview.findInGame : undefined}
+      currentDecision={away && activeReview ? activeReview.currentDecision : undefined} onreview={away ? () => trip.close() : undefined} />
   {:else if route.name === 'opening-switch'}
     {#await import('./switch/OpeningSwitch.svelte')}
       <p class="screen">Opening the positions…</p>
@@ -222,6 +223,17 @@
     border-bottom: 1px solid var(--text);
     background: var(--bg);
   }
+  /* History can restore a list with its first rows already above the
+     screen. Keep the way back visible without covering a focused row. */
+  .top.visiting { position: sticky; top: var(--safe-top); z-index: 5; }
+  .visiting::before {
+    content: ''; position: absolute; inset: calc(-1 * var(--safe-top)) 0 100%;
+    background: var(--bg); pointer-events: none;
+  }
+  :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
+  /* Opening the full list of puzzle sets can make a phone screen taller
+     than its board layout. Give the sticky header the full travel range. */
+  .top.visiting ~ main :global(.board-screen.puzzles:has(.picker details[open])) { height: auto; }
   .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 760; letter-spacing: -.055em; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand span { width: 29px; height: 29px; flex: none; }

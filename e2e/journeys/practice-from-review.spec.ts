@@ -83,7 +83,6 @@ test('one saved question, opposite answers in two finished games and a separate 
   await page.goto(app.url + '/#/learn');
   await expect(choice(page)).toContainText('Could the king stay put?');
   await expect(choice(page)).not.toContainText('Bxf7');
-  await page.getByRole('link', { name: 'Open question' }).click();
   expect(await storedOnDevice(page, key)).toEqual(original);
   await button(page, 'Try a fresh board').click();
   await expect(board(page, 'Practice board')).toBeVisible();
@@ -95,8 +94,100 @@ test('one saved question, opposite answers in two finished games and a separate 
   expect(await app.rows('coach_calls')).toEqual(calls);
 });
 
+test('recovering after a second tab forgets a question keeps the live Review intact', async ({ paired: page, app }) => {
+  await enter(page, app);
+  await button(page, 'Review options').click();
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).click();
+  await button(page, 'The king had to move.').click();
+  await button(page, 'Show me').click();
+  await keep(page);
+  await back(page).click();
+  await button(page, 'Next move').click();
+  await button(page, 'Flip board').click();
+  const position = await fenOf(page);
+  await why(page).fill('Do I have to trade my bishop?');
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
+  await button(page, 'Play as Black').click();
+  await expect(button(page, 'No such move')).toBeVisible();
+
+  const other = await page.context().newPage();
+  await other.goto(app.url + '/#/test-my-reasoning');
+  await button(other, 'Forget this record').click();
+  await button(other, 'Yes, forget').click();
+  await expect(other.getByText('Question and answers forgotten.')).toBeVisible();
+  // Multi-window displays can leave both tabs visible without a focus event.
+  if (await button(page, 'Show me').isVisible()) await button(page, 'Show me').click();
+  await expect(page.getByRole('alert')).toContainText('This tab can’t save changes');
+  await button(page, 'Reload record').click();
+  await expect(page.getByRole('heading', { name: 'No question saved' })).toBeVisible();
+  await back(page).click();
+  await expect(board(page)).toHaveAttribute('data-fen', position);
+  await expect(board(page)).toHaveAttribute('data-orientation', 'black');
+  await expect(why(page)).toHaveValue('Do I have to trade my bishop?');
+  expect(await storedOnDevice(page, key)).toEqual({ revision: expect.any(String) });
+  await other.close();
+});
+
 test.describe('on a short phone', () => {
   test.use({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true });
+
+  test('a replayed check keeps its own question before revealing a manual reply', async ({ paired: page, app }) => {
+    await enter(page, app);
+    const start = await fenOf(page);
+    const check = playLine(start, ['c4f7'])[0]!.fenAfter;
+    const options = button(page, 'Review options');
+    const practice = page.getByRole('menuitem', { name: 'Practice' });
+    const calls = await app.rows('coach_calls');
+    await options.tap();
+    await practice.tap();
+    await expect(choice(page)).toContainText(/After 11\.\s*Bxf7\+/);
+    await expect(choice(page)).not.toContainText('Rxf7');
+    await button(page, 'Test a reply').tap();
+    await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', check);
+    await back(page).tap();
+    await expect(board(page)).toHaveAttribute('data-fen', start);
+
+    await button(page, 'Try a move').tap();
+    await page.getByRole('switch', { name: 'Auto reply' }).tap();
+    await play(page, 'c4f7');
+    await expect(board(page)).toHaveAttribute('data-fen', check);
+    await expect(button(page, 'Show reply')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('body')).not.toContainText('Rxf7');
+    await options.tap();
+    await expect(page.getByRole('menuitem', { name: 'Test my reasoning' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(options).toBeFocused();
+    await expect(button(page, 'Test this check')).toBeInViewport({ ratio: 1 });
+    await button(page, 'Test this check').tap();
+    await button(page, 'The king had to move.').tap();
+    await expect(board(page)).toHaveAttribute('data-fen', check);
+    await expect(page.locator('body')).not.toContainText('Rxf7');
+    await play(page, 'f8f7');
+    await expect(page.getByText('You showed the move')).toBeVisible();
+    await back(page).tap();
+    await expect(board(page)).toHaveAttribute('data-fen', check);
+    await button(page, 'Show reply').tap();
+    await button(page, 'Play …Rxf7').tap();
+    await options.tap();
+    await practice.tap();
+    await expect(choice(page)).toContainText(/After 11\.\s*Bxf7\+/);
+    await button(page, 'Skip').tap();
+    await expect(choice(page)).toHaveCount(0);
+    await back(page).tap();
+    await expect(board(page)).toHaveAttribute('data-fen', playLine(check, ['f8f7'])[0]!.fenAfter);
+    await back(page).tap();
+    await expect(board(page)).toHaveAttribute('data-fen', start);
+
+    // A different move must not inherit this question just because it
+    // branched from the same ply.
+    await play(page, 'a3b4');
+    await options.tap();
+    await expect(page.getByRole('menuitem', { name: 'Test my reasoning' })).toHaveCount(0);
+    await practice.tap();
+    await expect(choice(page)).toHaveCount(0);
+    expect(await storedOnDevice(page, key)).toBeNull();
+    expect(await app.rows('coach_calls')).toEqual(calls);
+  });
 
   test('one typed question, a choice, one step back to the same Scoresheet and draft', async ({ paired: page, app }) => {
     await enter(page, app);

@@ -534,6 +534,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await compare(page);
     await btn(page, /^Try .*Bxf7.*played/).tap();
     await expect(page.getByText('After 11. Bxf7+', { exact: true })).toBeVisible();
+    await btn(page, 'Show reply').tap();
     await btn(page, /^Play …Rxf7/).tap();
     await expect(page.getByText('After 11… Rxf7', { exact: true })).toBeVisible();
     await btn(page, /^Play Ng5/).tap();

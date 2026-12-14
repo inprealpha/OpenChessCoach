@@ -258,7 +258,7 @@ test('the record needs consent, distinguishes first answers and reserves unseen 
   expect(await record(page)).toEqual({ question: 'other', since: today(date(11)), visits });
   await page.clock.setFixedTime(date(12));
   await page.getByRole('link', { name: 'Learn', exact: true }).click();
-  await expect(entry).toContainText('You saved a question for another day');
+  await expect(entry).toContainText('Try it now on a fresh board');
   await entry.click();
   await expect(page.getByText(/You chose this question for another day/)).toBeVisible();
   await button(page, 'Try a fresh board').click();

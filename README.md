@@ -41,9 +41,29 @@ anything first: see [Install with npm](#already-have-nodejs-npx).
 - **Play on your phone**: the first time the app opens on your desktop, it shows a QR code to scan
   with your phone.
 
+## From a game to practice
+
+Open a finished game and start its Review. Select a move in the scoresheet to
+see what changed. On a phone, tap the explanation to read more with the board
+still in view. **Try a move**, or just play a piece. Your opponent replies
+automatically. Turn **Auto reply** off to work through both sides yourself.
+The game and your line stay separate. **‹ Review** takes you back.
+
+Open **Practice** from the game, under **⋯** on a phone. If there’s a question
+about this move, **Test a reply** starts from this position. If you kept a
+question earlier, Practice can offer it again where it fits the moves in a
+game of your own. You can skip it or change the question. Replaying a known
+position never counts as a fresh attempt.
+
+From **Learn**, try **Opening switch** to see when a familiar move stops
+working, or **Read the reply** to predict a threat and play out an escape.
+Read the reply can keep a separate local record with your permission. It
+offers another position after a delay when you’ve used a hint. You can
+choose a different kind of help or remove an answer in **Record**.
+
 ## Test my reasoning
 
-In the sample Italian Game, open **11. Bxf7+** in Review and choose **Test my reasoning**.
+In the sample Italian Game, open **11. Bxf7+** in Review and choose **⋯ → Test my reasoning**.
 “Only the king could take” and “The king had to take” are different claims. Could a rook
 take instead? Could the king step away? Pick the idea you had in mind. You can also type
 a Why Question and the Coach may suggest a question in its reply. Choose **Skip** to
@@ -55,7 +75,7 @@ Try a move, even if you’re unsure it’s legal. **No such move** gives your an
 to see it on the board. Play either side, try **Another board**, or go back to **Review**.
 
 To revisit one question, choose **For another day → Save here**. Starting tomorrow,
-open **Learn → Test my reasoning** on this browser to try a fresh position. **Record**
+open **Learn → Try a fresh board** in this browser. **Record**
 shows the dates, practice boards you opened and first answers or requests for help.
 Anyone using this browser can see that record. It excludes your game, your typed
 question and your attempts in Review. Practice makes no Coach calls and has no effect

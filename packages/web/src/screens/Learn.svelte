@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
   import { suggestNext } from '@chess-coach/shared/content/course';
   import Piece from '../components/Piece.svelte';
@@ -12,18 +12,19 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
   import { offer, readRecord } from '../reply/practice.ts';
-  import { label, type Match } from '../reasoning/positions.ts';
+  import { label, type Match, type Choice, type Prompt } from '../reasoning/positions.ts';
   import { dateOf, due, onDayChange, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
   import TestMyReasoning from '../reasoning/TestMyReasoning.svelte';
 
-  let { findInGame, onreview }: {
+  let { findInGame, currentDecision, onreview }: {
+    currentDecision?: () => { choice: Choice; opening: string; side: Side; san: string; fen: string } | undefined;
     findInGame?: (q: PracticeQuestion) => Match & { opening: string } | undefined;
     onreview?: () => void;
   } = $props();
 
   const progress = lessonProgress();
   const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
-  const play = new Visit<Match>('practice');
+  const play = new Visit<{ choice?: Choice; initial?: Prompt; fromSaved?: boolean; fresh?: PracticeQuestion }>('practice');
   const game = $derived(play.shown);
   let saved = $state.raw<{ question: PracticeQuestion; since: number; due: boolean; current: () => Promise<boolean> }>();
   let revisit = $state(false);
@@ -37,7 +38,8 @@
   // other times, lead with the question the Player chose to keep. Don't
   // open a practice position or consume a return until the Player opts in.
   const match = $derived(!skip && saved ? findInGame?.(saved.question) : undefined);
-  const focus = $derived(skip ? null : match || saved?.due ? 'question' : revisit ? 'reply' : clue ? 'clue' : null);
+  const here = $derived(!skip && !match ? currentDecision?.() : undefined);
+  const focus = $derived(skip ? null : here ? 'here' : match || saved?.due ? 'question' : revisit ? 'reply' : clue ? 'clue' : null);
 
   async function refresh() {
     if (game) return;
@@ -68,16 +70,16 @@
     void refresh();
   });
 
-  async function tryGame() {
-    if (!match || !saved || checking) return;
+  async function tryQuestion() {
+    if (!saved || checking || (!match && !saved.due)) return;
     checking = true;
     const position = match;
     const read = version;
     const same = await saved.current().catch(() => false);
     checking = false;
     if (read !== version) return;
-    if (same && position === match) play.open(position);
-    else await refresh();
+    if (!same || position !== match || skip) await refresh();
+    else play.open(position ? { choice: position.choice, initial: position.initial, fromSaved: true } : { fresh: saved.question });
   }
 
   async function skipOffer() {
@@ -91,12 +93,12 @@
     { href: '#/puzzles', role: 'knight', title: 'Puzzles', text: 'Find a move in a real game.' },
     {
       href: '#/test-my-reasoning', role: 'king', title: 'Test my reasoning',
-      text: saved?.due ? 'You saved a question for another day.' : saved
-        ? 'Open the question you saved here.' : 'Test an assumption or see your record.',
+      text: saved?.due ? 'Try it now on a fresh board.' : saved
+        ? 'Open the question you saved here.' : here ? 'Try other games or see your record.' : 'Test an assumption or see your record.',
     },
     {
       href: '#/read-the-reply', role: 'pawn', title: 'Read the reply',
-      text: revisit ? 'Try an earlier idea on a fresh board.' : 'Can you find a way out of check?',
+      text: revisit ? 'Try an earlier idea on a fresh board.' : 'Decide if a check will be mate.',
     },
     { href: '#/opening-switch', role: 'queen', title: 'Opening switch', text: 'Try an opening against two replies.' },
     { href: '#/same-move', role: 'bishop', title: 'Would you still play it?', text: 'Choose twice. Then try the defence.' },
@@ -110,17 +112,25 @@
 <svelte:document onvisibilitychange={() => { if (!document.hidden) void refresh(); }} />
 
 {#if game}
-  <TestMyReasoning choice={game.choice} initial={game.initial} fromSaved onback={onreview} />
+  <TestMyReasoning {...game} onback={onreview} onlearn={() => play.close()} />
 {:else}
   <section class="screen learn">
     <div class="lead">
       <header>
-        <h1>Learn</h1>
-        {#if match}<small>{match.opening}</small>{/if}
+        <h1>{onreview ? 'Practice' : 'Learn'}</h1>
+        {#if match || here}<small>{match?.opening ?? here?.opening}</small>{/if}
       </header>
       {#if focus}
         <section class="invitation" aria-label="Suggested practice">
-          {#if focus === 'question' && saved}
+          {#if here}
+            <small>From this game</small>
+            <h2>After {moveLabel(here.fen, here.san)}</h2>
+            {#if here.san.endsWith('+')}
+              <p>What did you count on when you gave check?<br />Try it from {SIDE_NAMES[otherSide(here.side)]}’s side.</p>
+            {:else}
+              <p>What if {SIDE_NAMES[otherSide(here.side)]} takes? See whether you could take back right away.</p>
+            {/if}
+          {:else if focus === 'question' && saved}
             <small>Your saved question</small>
             <h2>{label(saved.question)}</h2>
             {#if match}
@@ -141,10 +151,12 @@
             <p>Last time you compared two positions. See if you can spot the difference in a new pair.</p>
           {/if}
           <div class="actions">
-            {#if match}
-              <button class="start" disabled={checking} onclick={tryGame}>Play as {SIDE_NAMES[match.initial.side]} <Icon name="arrow" /></button>
+            {#if here}
+              <button class="start" onclick={() => here && play.open({ choice: here.choice })}>Test a reply <Icon name="arrow" /></button>
+            {:else if match}
+              <button class="start" disabled={checking} onclick={tryQuestion}>Play as {SIDE_NAMES[match.initial.side]} <Icon name="arrow" /></button>
             {:else if focus === 'question'}
-              <a class="start" href="#/test-my-reasoning">Open question <Icon name="arrow" /></a>
+              <button class="start" disabled={checking} onclick={tryQuestion}>Try a fresh board <Icon name="arrow" /></button>
             {:else if focus === 'reply'}
               <a class="start" href="#/read-the-reply">Try a new position <Icon name="arrow" /></a>
             {:else}

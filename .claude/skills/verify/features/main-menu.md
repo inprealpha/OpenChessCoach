@@ -45,8 +45,16 @@ Close an open question or description first.
   Settings beside it. `Review options` holds Player Profile and the connection status on both
   layouts. On a phone it also holds Flip board, Board, Settings and Main menu.
 - `Learn` (`#/learn`) offers Lessons, Puzzles, [Would you still play it?](same-move.md),
-  Change one clue, [Test a plan](test-plan.md) and [Move order](move-order.md). The next Lesson
+  Change one clue, [Test a plan](test-plan.md), [Move order](move-order.md),
+  [Opening switch](opening-switch.md), [Read the reply](read-the-reply.md) and
+  [Test my reasoning](test-my-reasoning.md). Without a practice offer the next Lesson
   link matches the catalogue's `Your next Lesson` (`lesson.md`).
+- Arrive from **Practice** in a Review. Check the game name and the suggested
+  practice position. Try **Skip** and verify all activities are available.
+  On a phone scroll to Move order and go Back, then open Lessons and jump to
+  Openings. The heading must clear the header. Scroll the open set picker in
+  Puzzles. **‹ Review** stays in reach in each case and restores the position,
+  side and unsent Why Question. See `review-return.spec.ts`.
 - Change one clue (`#/change-one-clue`, `change-one-clue.spec.ts`): pick Works or Fails on both
   boards. No highlights, hints or Coach calls before Compare answers. Reject both: danger spotted
   but safe move missed. Replay the queen capture: mate with the bishop on c4, king takes the queen

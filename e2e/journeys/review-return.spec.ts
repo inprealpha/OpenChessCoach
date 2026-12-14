@@ -89,6 +89,52 @@ test('browser Back and the visible return lead to the same live decision without
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
+  test('Practice keeps the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {
+    await enter(p, app.url);
+    await button(p, 'Next key moment').tap();
+    await tool(p, 'Flip board');
+    const before = await fenOf(p);
+    await button(p, 'Ask why').tap();
+    const draft = p.getByRole('textbox', { name: 'Your Why Question' });
+    await draft.fill('Can I save the knight?');
+    await button(p, 'Close question').tap();
+    const learn = p.getByRole('navigation', { name: 'Learn' });
+
+    await tool(p, 'Practice');
+    const order = learn.getByRole('link', { name: /^Move order/ });
+    await order.scrollIntoViewIfNeeded();
+    await exitAtStart(p);
+    await order.tap();
+    await expect(board(p, 'Move order board')).toBeVisible();
+    await p.goBack();
+    await expect(order).toBeInViewport();
+    await exitAtStart(p);
+    await p.goForward();
+    await expect(board(p, 'Move order board')).toBeVisible();
+    await (await exitAtStart(p)).tap();
+
+    await tool(p, 'Practice');
+    await learn.getByRole('link', { name: /^Lessons/ }).tap();
+    await p.getByRole('navigation', { name: 'Tracks' }).getByRole('link', { name: /^Openings/ }).tap();
+    const heading = p.getByRole('heading', { name: 'Openings', exact: true });
+    const exit = await exitAtStart(p);
+    const target = (await exit.boundingBox())!;
+    expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(target.y + target.height);
+    await exit.tap();
+
+    await tool(p, 'Practice');
+    await learn.getByRole('link', { name: /^Puzzles/ }).tap();
+    await expect(board(p, 'Puzzle board')).toBeVisible();
+    await p.getByText('Choose what to practise', { exact: true }).tap();
+    await p.getByRole('link', { name: /^Italian Game/ }).scrollIntoViewIfNeeded();
+    await (await exitAtStart(p)).tap();
+    await expect(board(p)).toHaveAttribute('data-fen', before);
+    await expect(board(p)).toHaveAttribute('data-orientation', 'black');
+    await expect(p.getByRole('navigation', { name: 'Game moves' }).locator('[aria-current="step"]')).toHaveText(/Before\s+12\. Bg5/);
+    await button(p, 'Ask why').tap();
+    await expect(draft).toHaveValue('Can I save the knight?');
+  });
+
   test('the same upper-left target in both orientations, including an intentional jump in the summary', async ({ paired: p, app }) => {
     await enter(p, app.url);
     for (const viewport of [{ width: 393, height: 659 }, { width: 812, height: 375 }, { width: 320, height: 568 }]) {

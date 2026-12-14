@@ -125,3 +125,25 @@ Run `e2e/journeys/auto-reply.spec.ts`, `e2e/journeys/scoresheet.spec.ts` and `e2
 game starting at 40… Kd3 with no key moments, a late Coach failure and reduced viewport heights
 while typing. Check a real phone keyboard separately. `packages/backend/test/checked-replies.test.ts`
 covers saved checks, failed calls and retries.
+
+## The question behind a check
+
+In the Italian Game on a 393 × 659 touch screen, open **⋯ → Practice** at
+11. Bxf7+. With no saved question, **Test a reply** asks what the Player
+expected from Black. **‹ Review** restores the position before the move.
+
+1. **Try a move**, switch **Auto reply** off and play Bxf7+. The Game row
+   has **Show reply**. Neither row should show Rxf7. Press Escape in **⋯**.
+   Check the menu closes without losing the line.
+2. Tap **Test this check**, choose **The king had to move** and play Rxf7.
+   Go back to Review. Reveal the reply and check that you can play it.
+   The question still belongs to this move in Practice. A different line
+   such as 11. axb4 must not inherit this check.
+3. Save the question and open a different game as White. Try 1. e4 e5
+   2. Bc4 Nf6 3. Bxf7+ Kxf7 4. d3 d5. From Practice play as Black.
+   This time the king cannot stay on its square. No answer goes into the
+   practice record. **Try a fresh board** from Learn on another date
+   does record an opened board and, separately, the first answer or help.
+4. Forget from another tab. Return to the game question. **Reload record**
+   rereads local storage without refreshing the live Review. Check
+   `practice-from-review.spec.ts` with touch and keyboard.

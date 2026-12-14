@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { otherSide, playLine, playUci, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import { type Counterplay, type CounterplaySession } from '@chess-coach/shared/counterplay';
   import { checkedCounterplayFeedback } from '@chess-coach/shared/counterplay-feedback';
   import Board from '../components/Board.svelte';
   import Icon from '../components/StudyIcon.svelte';
-  import { diagram, examples, name, submit, suggestion, wording, type Retry, type Step, type View } from './decision.ts';
+  import { diagram, examples, name, rememberDecision, reviewLink, submit, suggestion, takeDecision, wording, type Retry, type Step, type View } from './decision.ts';
+  import { router } from '../lib/router.svelte.ts';
   import Ledger from './Ledger.svelte';
   import Pages from './Pages.svelte';
 
@@ -31,7 +32,8 @@
   let request: AbortController | undefined;
   const message = $derived(wording(card, step, view));
   const position = $derived(diagram(step, view));
-  const after = $derived(failed?.move ?? position.after);
+  const counter = $derived(view === 'change' ? failed?.counter : undefined);
+  const after = $derived(counter ?? failed?.move ?? position.after);
   const fen = $derived(after?.fenAfter ?? card.fen);
   const turn = $derived(turnOf(fen));
   const example = $derived(suggestion(card, step));
@@ -41,12 +43,33 @@
   const game = $derived(playLine(card.fen, [card.played, card.plan, ...(card.gameReply ? [card.gameReply] : [])]));
   const triedGame = $derived(failed && step.stage === 'reply' && step.first.uci === card.played && failed.move.uci === card.gameReply);
   const follow = $derived(step.stage === 'compare' ? playLine(step.change.fenAfter, step.fact?.continuation ?? []) : []);
-  const title = $derived(failed ? (failed.status === 'uncertain' ? 'Line left ungraded.' : name(failed.move)) : message.title);
+  const title = $derived.by(() => {
+    if (counter) return SIDE_NAMES[card.side] + ' has a choice.';
+    if (failed) return failed.status === 'uncertain' ? 'Line left ungraded.' : name(failed.move);
+    if ((view === 'answer' || view === 'follow') && after) return name(after);
+    return message.title;
+  });
   const question = $derived.by(() => {
     if (pending) return 'Checking the line…';
+    if (counter && step.stage === 'reply') {
+      const plan = step.plan.san === 'O-O' ? 'castling' : step.plan.san;
+      return SIDE_NAMES[card.side] + ' can play ' + counter.san + ' instead of ' + plan + '.';
+    }
     if (failed) return triedGame && failed.status === 'rejected' ? 'You found the game continuation. Can you improve on it?' : failed.message;
     if (hint) return mark ? 'Try the piece on ' + mark + '.' : 'Look at checks and captures first. What did the last move leave open?';
     return message.question;
+  });
+
+  function remember(): void {
+    const key = history.state?.key;
+    if (key) rememberDecision({ key, card: JSON.stringify(card), step, view, failed, expanded, shown, hint, flipped });
+  }
+
+  onMount(() => {
+    const saved = takeDecision(history.state?.key, card);
+    if (saved) {
+      ({ step, view, failed, expanded, shown, hint, flipped } = saved);
+    }
   });
 
   function stop(): void {
@@ -93,10 +116,13 @@
         step = next;
         view = 'change';
         void illustrate(next, signal);
-      } else failed = next;
+      } else {
+        failed = next;
+        view = 'change';
+      }
     } catch {
       if (signal.aborted) return;
-      failed = { move: before, status: 'uncertain', message: 'The Engine could not check the move. Try again or choose another example.', changeFirst: false };
+      failed = { move: before, status: 'uncertain', message: 'The Engine could not check the move. Try again or choose another example.' };
     } finally {
       if (!signal.aborted) pending = false;
     }
@@ -138,13 +164,13 @@
 </script>
 
 <section class="exercise" class:expanded class:comparison={step.stage === 'compare'} aria-labelledby="book-title">
-  <div class="page"><Pages {index} {gameId} /></div>
+  <div class="page"><Pages {index} {gameId} {card} /></div>
   <h1 id="book-title" class:long={title.length > 25}>{title}</h1>
   <div class="diagram">
     <div class="role">
       <span class="dot" class:black={turn === 'black'}></span>
       <span>{locked && !pending ? SIDE_NAMES[turn] + ' to move' : 'Play ' + SIDE_NAMES[turn]}</span>
-      {#if after && !pending}
+      {#if after && !pending && title !== name(after)}
         <span class="after">After {name(after)}</span>
       {/if}
       <button class="flip" type="button" onclick={() => (flipped = !flipped)}>
@@ -172,10 +198,18 @@
       <div class="desktop-question" aria-live="polite" aria-atomic="true">{question}</div>
       <div id="explanation">
         {#if failed}
-          {#if triedGame && failed.status === 'rejected'}
+          {#if counter || (triedGame && failed.status === 'rejected')}
             <p>{failed.message}</p>
           {/if}
-          <p>{failed.changeFirst ? 'Try a different first move. The opponent had a stronger option.' : message.detail}</p>
+          {#if failed.counter && step.stage === 'reply'}
+            <p>Both lines start with {name(step.first)}. The Engine suggests {failed.counter.san} for {SIDE_NAMES[card.side]}.</p>
+          {:else if step.stage === 'reply'}
+            <p>Try another reply after {name(step.plan)} or change {step.first.san} and start again.</p>
+          {:else if step.stage === 'repair'}
+            <p>Try again from the position after {name(step.first)}. Find a different move for {SIDE_NAMES[card.side]}.</p>
+          {:else}
+            <p>Try again from the original position. Your move must leave {game[1]!.san} legal.</p>
+          {/if}
         {:else}
           <p>{message.detail}</p>
           {#if late}
@@ -183,7 +217,10 @@
           {/if}
         {/if}
         {#if !pending}
-          <a href={'#/board?fen=' + encodeURIComponent(fen)}>Explore this position <Icon name="arrow" size={16} /></a>
+          {#if step.stage === 'compare'}
+            <button class="restart" onclick={(e) => start({ stage: 'setup' }, e)}><Icon name="undo" size={16} /> Start over</button>
+          {/if}
+          <a href={'#/board?fen=' + encodeURIComponent(fen)} onclick={remember}>Explore this position <Icon name="arrow" size={16} /></a>
         {/if}
       </div>
     </div>
@@ -192,7 +229,11 @@
         <button onclick={stop}>Stop checking</button>
       {:else if failed}
         {#if step.stage === 'reply'}
-          <button onclick={(e) => start(step, e)}>Try a reply</button>
+          {#if failed.counter}
+            <button onclick={() => inspect(counter ? 'reply' : 'change')}><Icon name="flip" size={16} /> {counter ? (shown ? 'Example' : 'Your line') : 'See ' + failed.counter.san}</button>
+          {:else}
+            <button onclick={(e) => start(step, e)}>Try a reply</button>
+          {/if}
           <button class="primary" onclick={(e) => start({ stage: 'setup' }, e)}>Change {step.first.san} <Icon name="arrow" size={18} /></button>
         {:else}
           <button onclick={() => { open(step); hint = true; }}><Icon name="hint" size={18} /> Hint</button>
@@ -208,9 +249,11 @@
           <button onclick={() => inspect('follow')}>If {follow[0].san}</button>
         {:else if follow[1] && view === 'follow'}
           <button onclick={() => inspect('answer')}>Play {follow[1].san}</button>
+        {:else}
+          <button onclick={(e) => start({ stage: 'setup' }, e)}>Try again</button>
         {/if}
         {#if gameId}
-          <a class="primary" href={`#/review/${gameId}`}>Back to game <Icon name="arrow" size={17} /></a>
+          <a class="primary" href={reviewLink(gameId, router.route.query.from, card)}>Back to game <Icon name="arrow" size={17} /></a>
         {:else}
           <a class="primary" href={'#/book/' + examples[(index + 1) % examples.length]!.name}>Next example <Icon name="arrow" size={17} /></a>
         {/if}
@@ -276,6 +319,7 @@
   .summary { display: none; }
   .desktop-question { font-size: min(1.52rem, 7.6cqi); margin-top: 1rem; letter-spacing: -0.046em; font-weight: 765; line-height: 1.12; }
   .note p { margin-block: 0.95rem; line-height: 1.4; font-size: 1.02rem; letter-spacing: -0.021em; }
+  .note .restart { display: inline-flex; margin-right: 1rem; font-size: 0.9375rem; }
   .note a { display: inline-flex; align-items: center; gap: 0.45rem; min-height: var(--tap); font-size: 0.9375rem; font-weight: 610; }
   .actions { display: flex; align-items: stretch; border-top: 1px solid var(--accent); min-height: 3.5rem; }
   .actions > * {

@@ -46,6 +46,7 @@ test('the player can refute a plan and replace it, all by keyboard', async ({ pa
 test('checking the king, repeating the game and trying an example leave a way back', async ({ paired: page }) => {
   await move(page, 'b4c3');
   await expect(page.getByText(/That move prevents the plan/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Your line/ })).not.toContainText('O-O');
   await button(page, 'Try again').click();
   await expect(board(page)).toHaveAttribute('data-fen', castle.fen);
   await move(page, 'd7d6');
@@ -77,6 +78,12 @@ test('the setup can change and Compare returns from an exchange to the original 
   await button(page, 'If Bxc5').click();
   await button(page, 'Play dxc5').click();
   const line = playLine(guard.fen, ['c1e3', 'd7d6', 'e3c5', 'd6c5']);
+  await expect(board(page)).toHaveAttribute('data-fen', line[3]!.fenAfter);
+  await expect(button(page, 'Show 8… dxc5')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Explore this position' }).click();
+  await expect(board(page)).toHaveAttribute('data-fen', line[3]!.fenAfter);
+  await page.goBack();
+  await expect(button(page, 'Show 8… dxc5')).toHaveAttribute('aria-pressed', 'true');
   await expect(board(page)).toHaveAttribute('data-fen', line[3]!.fenAfter);
   await button(page, 'Compare').click();
   await expect(board(page)).toHaveAttribute('data-fen', playLine(guard.fen, ['c1e3', guard.plan])[1]!.fenAfter);
@@ -167,9 +174,41 @@ test('a saved decision can be cancelled, found, played and returned to with the 
   await button(page, 'Show a move').click();
   await button(page, 'Play White').click();
   await button(page, 'Show a move').click();
-  await page.getByRole('link', { name: 'Back to game' }).click();
+  const back = page.getByRole('link', { name: 'Back to game' });
+  const at = Number((await back.getAttribute('href'))!.split('at=')[1]);
+  expect(at).toBeGreaterThan(0);
+  await back.click();
   await expect(page).toHaveURL(/#\/review\/1$/);
-  await expect(page.getByRole('region', { name: 'Key moments' })).toBeVisible();
+  const real = games[0]!;
+  await expect(board(page, 'Review board')).toHaveAttribute('data-fen', playLine(String(real.start_fen), String(real.moves).split(' '))[at - 1]!.fenAfter);
   expect(await app.rows('reviews')).toEqual(original);
   expect(await app.rows('games')).toEqual(games);
+});
+
+test('a trap that fails against another move can be compared with the exact reply', async ({ paired: page }) => {
+  await move(page, 'b7b5');
+  await move(page, 'b5c4');
+  await expect(page.getByText('White can play Bxb5 instead of castling.').filter({ visible: true })).toBeVisible();
+  await expect(board(page)).toHaveAttribute('data-fen', after('b7b5', 'c4b5'));
+  await button(page, 'Your line').click();
+  await expect(board(page)).toHaveAttribute('data-fen', after('b7b5', 'e1g1', 'b5c4'));
+  await button(page, 'See Bxb5').click();
+  await expect(board(page)).toHaveAttribute('data-fen', after('b7b5', 'c4b5'));
+  await button(page, 'Change b5').click();
+  await move(page, 'b4c5');
+  await move(page, 'd7d5');
+  await expect(page.getByText(/The first move gives up too much/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /White has a choice/ })).toHaveCount(0);
+});
+
+test('a repair the Engine calls an Inaccuracy is a chance to try again', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/book/knight`);
+  await move(page, 'c6d4');
+  await move(page, 'd8g5');
+  await button(page, 'Play White').click();
+  await move(page, 'c4d3');
+  await expect(page.getByText(/rates that move an Inaccuracy/).filter({ visible: true })).toBeVisible();
+  await expect(board(page)).toHaveAttribute('data-fen', playLine(counterplayExample('knight').fen, ['c6d4', 'c4d3'])[1]!.fenAfter);
+  await button(page, 'Try again').click();
+  await expect(board(page)).toHaveAttribute('data-fen', playLine(counterplayExample('knight').fen, ['c6d4'])[0]!.fenAfter);
 });

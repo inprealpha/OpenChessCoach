@@ -1,6 +1,6 @@
 # Main menu and navigation
 
-The main menu opens with the Engine Game in progress or the suggested next Lesson.
+The main menu is the [Decision Book](decision-book.md). Its index includes the Engine Game in progress or the suggested next Lesson.
 The three main choices are `Learn` (`#/learn`, which offers Lessons, Puzzles,
 Would you still play it?, Change one clue, Test a plan and Move order), `Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
 `#/games`). While the Player has no
@@ -16,12 +16,11 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
 - The navigation `Main menu`: the section `Continue` (or `Your next Lesson`) with its one link; the
   list of three choices, each a link with a heading (`Learn`, `Play a game`, `Review your
   games`); with no games, the region `Import your games` (link `Import your games`, to
-  `#/games/import`). The header's `Board` icon opens `#/board`. Desktop also provides
-  practice links.
-- On a phone, `Latest game` fits below the suggested activity. Use `Review this game` or
-  `Reopen Review` to go directly to the game. Verify the browser does not send `games.get`
-  until opening it. On desktop, `Latest game` sits on the right, with a board after up to six
-  half-moves and `Explore position`. Neither preview should show a game set to practise first.
+  `#/games/import`). The header's `Board` icon opens `#/board`. Second look is also available with a connected game library.
+- On a phone open Navigation to reach the index. On desktop it sits to the left of
+  the playable example. From Latest game use Review this game or Reopen Review.
+  A reviewed game also offers Find a decision. Verify that the index alone never
+  requests `games.get` or shows a game set to practise first.
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game
   verify mode seeds) with `games.importSample`, as source `sample` with the Player as White, and
@@ -32,7 +31,7 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
   without `Try a sample Review`, and there is no `Import more`.
 - With games of their own: no import prompt; `Import more` inside Review your games, to
   `#/games/import`, which opens the game list with the `Username` box focused.
-- The menu opens on the section `Continue`: an Engine Game in progress on this device (kept under
+- Check the section `Continue`: an Engine Game in progress on this device (kept under
   `engineGame` in its store, no result yet) reads "Your Engine Game: move N, you play
   White|Black." with the link `Continue your game` (to `#/engine-game`); with none, the section names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
@@ -77,7 +76,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
 
 ## Proof
 
-- `empty`: the snapshot shows the region `Import your games` and exactly five links in `Main menu`.
+- `empty`: the snapshot shows the region `Import your games` and, on desktop, nine links in `Main menu` including the four examples.
 - `empty`: `Try a sample Review` opens `#/review/<id>` for bijean vs ikatsca, whose Review has
   four key moments; `coachctl db get games` then has exactly one row (`source: sample`,
   `player_side: white`), however many times it is tried, and `grade_counts` stays empty. Back on

@@ -66,6 +66,8 @@ export interface CounterplayResult {
   feedback: string;
   /** For this particular opponent move. Other repairs may also work. */
   repair?: string;
+  /** A verified legal reply to a costly setup, before the proposed plan. */
+  counter?: string;
 }
 
 function unclear(): CounterplayResult {
@@ -118,9 +120,14 @@ export async function checkCounterplay(
   const response = advance(plan, r);
   if (!response) return reject('illegal', 'That reply is not legal here.');
   const result = await assessProof(searches(source, signal), root, first, plan, r);
+  if (typeof result !== 'string' && 'counter' in result) {
+    return {
+      ...reject('first', 'The first move gives up too much. Try a different setup.'),
+      counter: result.counter === card.plan ? undefined : result.counter,
+    };
+  }
   switch (result) {
     case 'unclear': return unclear();
-    case 'first': return reject('first', 'The first move gives up too much against a better response.');
     case 'already-poor': return reject('already-poor', 'The opponent already has a large advantage before the plan.');
     case 'reply': return reject('reply', 'That reply does not clearly punish the plan.');
     case 'inferior': return reject('reply', 'The plan is vulnerable, but that reply gives up too much. Try another reply.');
@@ -141,7 +148,10 @@ export async function checkRepair(
   if (!result) return unclear();
   const { best, accepted } = result;
   if (!accepted) {
-    return { ...reject('still-costly', 'That move still gives up too much. Try another idea.'), repair: best.uci };
+    const message = result.grade === 'Inaccuracy'
+      ? 'The Engine rates that move an Inaccuracy here. Try another idea.'
+      : 'That move still gives up too much. Try another idea.';
+    return { ...reject('still-costly', message), repair: best.uci };
   }
   return { status: 'accepted', reason: 'repair', feedback: 'That move works here.', repair: best.uci };
 }

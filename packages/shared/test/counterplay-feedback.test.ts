@@ -82,9 +82,11 @@ describe('the same piece on both boards', () => {
     });
   });
 
-  it('leaves an accepted exchange or several different captures unexplained', async () => {
-    // Bd5 a6 Bxc6 bxc6 and Bd5 d6 Bxc6 bxc6 allow the same trade.
-    expect(await checkedCounterplayFeedback(guard, 'c4d5', 'd5c6', 'd7d6', unused)).toBeUndefined();
+  it('can explain a common trade without a search and declines a trade without a clear contrast', async () => {
+    const fact = counterplayFeedback(guard, 'c4d5', 'd5c6', 'd7d6');
+    expect(fact).toMatchObject({ planSquare: 'e5', repairSquare: 'e5', continuation: [] });
+    expect(await checkedCounterplayFeedback(guard, 'c4d5', 'd5c6', 'd7d6', unused)).toEqual(fact);
+    expect(await checkedCounterplayFeedback(guard, 'c4b5', 'b5c6', 'c6d4', unused)).toBeUndefined();
     const two = position('rn1qr1k1/pp2bppp/2p2n2/3p1b2/3P4/1PN2N1P/P1P1BPP1/R1BQ1RK1 w - - 1 10', 'b8d7');
     expect(await checkedCounterplayFeedback(two, 'e2d3', 'd3f5', 'f5e4', unused)).toBeUndefined();
   });

@@ -196,6 +196,18 @@ describe('grading safeguards', () => {
     expect((await proof(-150, -200, 270, -90)).status).toBe('accepted');
   });
 
+  it('does not recommend an Inaccuracy even inside the centipawn margin', async () => {
+    const knight = counterplayExample('knight');
+    expect(legalMoves(counterplayLine(knight, 'c6d4')!.opponent.fenAfter)).toContain('c4d3');
+    const repair = script(['f3d4', 77], ['c4d3', -12]);
+    expect(await checkRepair(knight, 'c6d4', 'c4d3', repair.analyse)).toMatchObject({
+      status: 'rejected', feedback: expect.stringContaining('Inaccuracy'),
+    });
+    const saturated = (cost: number) => script(['f3d4', 800], ['c4d3', 800 - cost]);
+    expect((await checkRepair(knight, 'c6d4', 'c4d3', saturated(90).analyse)).status).toBe('accepted');
+    expect((await checkRepair(knight, 'c6d4', 'c4d3', saturated(91).analyse)).status).toBe('rejected');
+  });
+
   it('scores the submitted line, never an unsupported restriction, stale position or empty search', async () => {
     const { calls, analyse } = script(['d7d6', 0], ['d7d5', 0], ['c4d3', 0], ['b4c3', 500]);
     expect((await checkCounterplay(castle, 'd7d5', 'd5c4', analyse)).status).toBe('uncertain');
@@ -322,9 +334,10 @@ describe('the line ends when the game ends', () => {
     });
     expect(escape.calls).toHaveLength(6);
     const draw = position('e7e5', [], INITIAL_FEN.replace('0 1', '98 1'));
-    for (const cp of [90, 91]) {
+    // With a draw worth zero, going from +0.55 to zero is an Inaccuracy.
+    for (const cp of [54, 55, 90, 91]) {
       const repair = script(['e7e5', cp]);
-      expect((await checkRepair(draw, 'g1f3', 'g8f6', repair.analyse)).status).toBe(cp === 90 ? 'accepted' : 'rejected');
+      expect((await checkRepair(draw, 'g1f3', 'g8f6', repair.analyse)).status).toBe(cp === 54 ? 'accepted' : 'rejected');
       expect(repair.calls).toHaveLength(1);
     }
   });

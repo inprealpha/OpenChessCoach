@@ -1,14 +1,16 @@
 <script lang="ts">
   import Icon from '../components/StudyIcon.svelte';
-  import { examples } from './decision.ts';
+  import type { Counterplay } from '@chess-coach/shared/counterplay';
+  import { router } from '../lib/router.svelte.ts';
+  import { examples, reviewLink } from './decision.ts';
 
-  let { index, gameId, compact = false }: { index: number; gameId?: number; compact?: boolean } = $props();
+  let { index, gameId, card, compact = false }: { index: number; gameId?: number; card?: Counterplay; compact?: boolean } = $props();
   const at = (offset: number) => examples[(index + offset + examples.length) % examples.length]!.name;
 </script>
 
 <div class="pages" class:compact>
   {#if gameId}
-    <a href={`#/review/${gameId}`} class="back"><span><Icon name="arrow" size={18} /></span> Review</a>
+    <a href={reviewLink(gameId, router.route.query.from, card)} class="back"><span><Icon name="arrow" size={18} /></span> Review</a>
   {:else}
     {#if !compact}<strong>Example {index + 1} of {examples.length}</strong>{/if}
     <a href={'#/book/' + at(-1)} aria-label="Previous example" class="previous"><Icon name="right" size={21} /></a>

@@ -2,7 +2,7 @@
 // FEN would forget repetitions and could allow a reply after the game ended.
 import { isValidFen, outcomeOf, outcomeOfLine, playUci, type Outcome, type PlayedMove } from './chess.ts';
 import { EngineCancelled, type Engine, type Score } from './engine.ts';
-import { gradeMove, isBadGrade, negateScore } from './grader.ts';
+import { gradeMove, isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 
 // A stored answer must pass the same searches and margins as a new answer.
 export const CHECK_NODES = 150_000;
@@ -125,7 +125,9 @@ export async function assessFirst(search: Search, root: Position, first: Positio
   const fromRoot = plausible(forced.score);
   if (fromRoot !== plausible(negateScore(after.score))) return 'unclear';
   if (!fromRoot && best.uci === forced.uci) return 'unclear';
-  return fromRoot ? after : 'first';
+  // Pass along the actual answer. A player who calculated the trap
+  // correctly deserves to see what the opponent can do instead.
+  return fromRoot ? after : { counter: after.uci };
 }
 
 export async function assessRepair(search: Search, first: Position, move: string) {
@@ -133,16 +135,19 @@ export async function assessRepair(search: Search, first: Position, move: string
   if (!best) return;
   const chosen = await search(first, CHECK_NODES, move);
   if (!chosen) return;
-  const accepted = best.cp - chosen.cp <= REPAIR_MARGIN;
+  // Near equality an Inaccuracy can cost only 55 centipawns. Keep the
+  // absolute margin for positions where winning chances have flattened.
+  const { grade } = gradeMove({ best: best.score, played: chosen.score, isTopMove: false, givesMate: false });
+  const accepted = best.cp - chosen.cp <= REPAIR_MARGIN && isSoundGrade(grade);
   if (!accepted && best.uci === move) return;
-  return { best, chosen, accepted };
+  return { best, chosen, accepted, grade };
 }
 
 /** Shared by discovery and open attempts. Never offer a proof if its plan
  * would pass as a repair or its suggested replacement would fail. */
 export async function assessProof(search: Search, root: Position, first: Position, plan: Position, r: string) {
   const best = await assessFirst(search, root, first);
-  if (typeof best === 'string') return best;
+  if (typeof best === 'string' || 'counter' in best) return best;
   if (best.cp < -180) return 'already-poor';
   const reply = await search(plan, CHECK_NODES, r);
   if (!reply) return 'unclear';

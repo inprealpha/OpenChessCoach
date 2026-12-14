@@ -11,6 +11,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Feature | Reached from | Journey | File |
 | --- | --- | --- | --- |
 | Main menu and navigation | the root (`#/`) once first run is done; the header on every screen | `menu.spec.ts` | [main-menu.md](main-menu.md) |
+| Decision Book | Home or a saved Review → Moments → Find a decision | `decision-book.spec.ts` | [decision-book.md](decision-book.md) |
 | Would you still play it? | Learn, or a saved Review → Moments → Would you still play it? | `same-move.spec.ts` | [same-move.md](same-move.md) |
 | Change one clue | Learn → Change one clue | `change-one-clue.spec.ts` | [main-menu.md](main-menu.md) |
 | Test a plan | Learn or the Moves tab on the Board or a saved Review | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |

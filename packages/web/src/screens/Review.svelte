@@ -193,6 +193,20 @@
         if (review) {
           phase = 'done';
           practising = practiseFirst && defences.length > 0;
+          // The Book links back to the position the Player saw. Keep an
+          // unrevealed Review blind even when the link points to a move.
+          const at = Number(router.route.query.at);
+          if (!disposed && Number.isSafeInteger(at) && at >= 0 && at <= line.moves.length) {
+            if (!practising) {
+              const moment = review.moments.find(m => m.ply === at + 1);
+              if (moment) jump(moment);
+              else {
+                tab = 'moves';
+                goto(at);
+              }
+            }
+            router.replace('review/' + id);
+          }
         } else {
           // Started on this device before the Player left the screen: follow it rather than offer
           // Start. Started by a request this device no longer holds, before a reload or in a tab
@@ -861,7 +875,7 @@
       {/if}
       {#if reviewingOwnSide}
         {#if tab === 'moments'}
-          <a class="find-decision" href={`#/book/${game.id}`}>Find a decision</a>
+          <a class="find-decision" href={`#/book/${game.id}?from=${shownIndex}`}>Find a decision</a>
         {/if}
         {#if order === 'checking'}
           <span class="muted small" role="status">The Engine is checking move orders…</span>
@@ -1464,10 +1478,18 @@
 
 <style>
   .find-decision {
-    display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 660;
+    display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap);
+    color: var(--accent); font-weight: 660;
     padding-inline: 0.55rem; letter-spacing: -0.02em; text-decoration: none;
   }
-  .find-decision:hover { text-decoration: underline; }
+  .find-decision:hover { background: var(--soft); }
+  .practice button + .find-decision,
+  .practice button + :global(.find-same-move) { border-left: var(--hair) solid var(--line); }
+  .practice:has(.find-decision) :global(.find-same-move) {
+    grid-column: auto; gap: 0; letter-spacing: -0.02em;
+  }
+  .practice .find-decision + button:not(:first-child) { border-top: var(--hair) solid var(--line); }
+  .practice:has(.find-decision) :global(.find-same-move svg) { display: none; }
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
@@ -1675,7 +1697,7 @@
     font-size: inherit; outline-offset: -3px;
   }
   .practice button + button { border-left: var(--hair) solid var(--line); }
-  .practice button:first-child:not(:has(+ button:not(:global(.find-same-move)))) { grid-column: 1 / -1; }
+  .practice button:first-child:not(:has(+ .find-decision, + button:not(:global(.find-same-move)))) { grid-column: 1 / -1; }
   .practice span { grid-column: 1 / -1; }
   .practice button:hover { background: var(--soft); }
   .practice span { padding: 0.3rem; }

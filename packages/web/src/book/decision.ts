@@ -25,19 +25,25 @@ export interface Retry {
   move: PlayedMove;
   status: 'rejected' | 'uncertain';
   message: string;
-  changeFirst: boolean;
+  counter?: PlayedMove;
+}
+
+/** On a direct visit, return just before the original plan. */
+export function reviewLink(gameId: number, from?: string, card?: Counterplay): string {
+  const at = from && /^\d+$/.test(from) ? Number(from) : card ? card.ply - 1 : undefined;
+  return '#/review/' + gameId + (at === undefined ? '' : '?at=' + at);
 }
 
 export function name(move: PlayedMove): string {
   return moveLabel(move.fenBefore, move.san);
 }
 
-function retry(move: PlayedMove, result: CounterplayResult): Retry {
+function retry(move: PlayedMove, result: CounterplayResult, first?: PlayedMove): Retry {
   return {
     move,
     status: result.status === 'rejected' ? 'rejected' : 'uncertain',
     message: result.feedback,
-    changeFirst: result.reason === 'first' || result.reason === 'already-poor',
+    counter: first && result.counter ? playUci(first.fenAfter, result.counter) ?? undefined : undefined,
   };
 }
 
@@ -57,7 +63,7 @@ export async function submit(
       const reply = playUci(step.plan.fenAfter, uci);
       if (!reply) return step;
       const result = await checkCounterplay(card, step.first.uci, uci, session, signal);
-      if (result.status !== 'accepted') return retry(reply, result);
+      if (result.status !== 'accepted') return retry(reply, result, step.first);
       return { ...step, stage: 'proof', reply, caption: result.feedback, suggestion: result.repair };
     }
     case 'repair': {
@@ -81,6 +87,22 @@ export function suggestion(card: Counterplay, step: Step): string | undefined {
 
 /** An inspected branch never changes the player's proof or the scored board. */
 export type View = 'plan' | 'reply' | 'change' | 'follow' | 'answer';
+// Keep just the latest trip to Explore, in this tab. A different history
+// entry, a different decision or a reload starts a new exercise.
+type Bookmark = {
+  key: string; card: string; step: Step; view: View; failed?: Retry;
+  expanded: boolean; shown: boolean; hint: boolean; flipped: boolean;
+};
+let bookmark: Bookmark | undefined;
+export function rememberDecision(value: Bookmark): void {
+  bookmark = value;
+}
+export function takeDecision(key: string | undefined, card: Counterplay): Bookmark | undefined {
+  const saved = bookmark;
+  bookmark = undefined;
+  if (saved && saved.key === key && saved.card === JSON.stringify(card)) return saved;
+}
+
 export function diagram(step: Step, view: View): { after?: PlayedMove; mark?: string } {
   switch (step.stage) {
     case 'setup': return {};

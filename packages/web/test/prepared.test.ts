@@ -1,7 +1,8 @@
 // Stockfish searches are expensive. Replay every submission in CI and compare
-// a sample against fresh searches. For all 3,397 use node scripts/prepare-counterplay.ts --check.
+// a sample against fresh searches. For all 3,339 use node scripts/prepare-counterplay.ts --check.
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
 import { legalMoves, playLine } from '@chess-coach/shared/chess';
 import {
   checkCounterplay, checkRepair, counterplayExample, counterplayLine, counterplaySession, type CounterplayExample,
@@ -27,7 +28,7 @@ describe('built-in counterplay readings', () => {
     expect(data.nodes).toBe(CHECK_NODES);
     // Update only after reviewing a fresh generation and its coverage.
     expect(createHash('sha256').update(JSON.stringify(data)).digest('hex'))
-      .toBe('cfb8e33dde50897a69ed2a8e5fa518a7134944ee939de6b0d241a0aa0f108062');
+      .toBe('ba403013e40a5ca0354ce522400194b35087d4d5860dacdc1b050948026c4edb');
   });
 
   it('matches unrestricted, restricted, alternative, recapture and mate searches by the real Engine', async () => {
@@ -51,10 +52,10 @@ describe('built-in counterplay readings', () => {
   // Counts are [submitted proofs, accepted, uncertain, legal repairs after a
   // proof, accepted repairs, eligible comparisons, supported captions].
   it.each([
-    ['castle', [925, 2, 90, 33, 5, 10, 5]],
-    ['guard', [1317, 5, 0, 166, 35, 35, 18]],
-    ['bishop', [174, 1, 26, 34, 9, 9, 9]],
-    ['knight', [1044, 24, 0, 754, 397, 439, 439]],
+    ['castle', [925, 2, 90, 33, 5, 10, 10]],
+    ['guard', [1317, 5, 0, 166, 24, 24, 23]],
+    ['bishop', [174, 1, 26, 34, 6, 6, 6]],
+    ['knight', [1044, 24, 0, 754, 226, 258, 258]],
   ] as const)('%s grades every reachable answer without a worker', async (name, expected) => {
     const card = counterplayExample(name);
     const session = preparedExample(name, unused);
@@ -74,6 +75,12 @@ describe('built-in counterplay readings', () => {
       for (const move of legalMoves(line.opponent.fenAfter)) {
         repairs++;
         if ((await checkRepair(card, q, move, session)).status !== 'accepted') continue;
+        // An accepted move has to be fit to recommend in the rest of the app too.
+        const root = replay(card.startFen, [...card.moves, q])!;
+        const best = await session.search()(root, CHECK_NODES);
+        const chosen = await session.search()(root, CHECK_NODES, move);
+        const { grade } = gradeMove({ best: best!.score, played: chosen!.score, isTopMove: best!.uci === move, givesMate: false });
+        expect(isSoundGrade(grade), [name, q, move, grade].join(' ')).toBe(true);
         fixed++;
         for (const r of replies) {
           compared++;

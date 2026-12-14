@@ -15,6 +15,7 @@
   const game = $derived(playLine(card.fen, [card.played, card.plan, ...(card.gameReply ? [card.gameReply] : [])]));
   const finding = $derived(step.stage === 'setup' || step.stage === 'reply');
   const hidden = $derived(finding && card.played === card.stop);
+  const follow = $derived(step.stage === 'compare' ? playLine(step.change.fenAfter, step.fact?.continuation ?? []) : []);
   const changing = $derived(step.stage === 'repair' || step.stage === 'compare');
 </script>
 
@@ -37,41 +38,58 @@
   </td>
 {/snippet}
 
-<table aria-label={changing ? 'Compare the plans' : 'The game and this line'}>
+<table class:exchange={!!follow[1]} aria-label={changing ? 'Compare the plans' : 'The game and this line'}>
   <tbody>
-    <tr>
-      {#if step.stage === 'repair' || step.stage === 'compare'}
-        <th scope="row">Plan</th>
+    {#if retry?.counter && step.stage === 'reply'}
+      <tr>
+        <th scope="row">{shown ? 'Example' : 'Your line'}</th>
         {@render move(step.first)}
-        {@render move(step.plan, false, false, step.stage === 'compare' && view === 'plan', 'plan')}
-        {@render move(step.reply, false, false, step.stage === 'compare' && view === 'reply', 'reply')}
-      {:else}
-        <th scope="row">Game</th>
-        {@render move(hidden ? undefined : game[0])}
-        {@render move(game[1])}
-        {@render move(finding ? undefined : game[2])}
-      {/if}
-    </tr>
-    <tr>
-      <th scope="row"><span>{shown ? 'Example' : 'Your line'} <Icon name="arrow" size={16} /></span></th>
-      {#if step.stage === 'setup'}
-        {@render move(retry?.move, !retry, false, !!retry)}
-        {@render move(game[1], false, true)}
+        {@render move(step.plan)}
+        {@render move(retry.move, false, false, view === 'reply')}
+      </tr>
+      <tr>
+        <th scope="row"><span>Instead <Icon name="arrow" size={16} /></span></th>
+        {@render move(step.first)}
+        {@render move(retry.counter, false, false, view === 'change')}
         {@render move()}
-      {:else}
-        {@render move(step.first)}
-        {#if step.stage === 'compare'}
-          {@render move(step.change, false, false, view === 'change', 'change')}
-          {@render move(playLine(step.change.fenAfter, step.fact?.continuation ?? [])[0], false, false, view === 'follow', 'follow')}
-        {:else if step.stage === 'repair'}
+      </tr>
+    {:else}
+      <tr>
+        {#if step.stage === 'repair' || step.stage === 'compare'}
+          <th scope="row">Plan</th>
+          {@render move(step.first)}
+          {@render move(step.plan, false, false, step.stage === 'compare' && view === 'plan', 'plan')}
+          {@render move(step.reply, false, false, step.stage === 'compare' && view === 'reply', 'reply')}
+          {#if follow[1]}<td></td>{/if}
+        {:else}
+          <th scope="row">Game</th>
+          {@render move(hidden ? undefined : game[0])}
+          {@render move(game[1])}
+          {@render move(finding ? undefined : game[2])}
+        {/if}
+      </tr>
+      <tr>
+        <th scope="row"><span>{shown ? 'Example' : 'Your line'} <Icon name="arrow" size={16} /></span></th>
+        {#if step.stage === 'setup'}
           {@render move(retry?.move, !retry, false, !!retry)}
+          {@render move(retry ? undefined : game[1], false, true)}
           {@render move()}
         {:else}
-          {@render move(step.plan)}
-          {@render move(step.stage === 'proof' ? step.reply : retry?.move, step.stage === 'reply' && !retry, false, step.stage === 'proof' || !!retry)}
+          {@render move(step.first)}
+          {#if step.stage === 'compare'}
+            {@render move(step.change, false, false, view === 'change', 'change')}
+            {@render move(follow[0], false, false, view === 'follow', 'follow')}
+            {#if follow[1]}{@render move(follow[1], false, false, view === 'answer', 'answer')}{/if}
+          {:else if step.stage === 'repair'}
+            {@render move(retry?.move, !retry, false, !!retry)}
+            {@render move()}
+          {:else}
+            {@render move(step.plan)}
+            {@render move(step.stage === 'proof' ? step.reply : retry?.move, step.stage === 'reply' && !retry, false, step.stage === 'proof' || !!retry)}
+          {/if}
         {/if}
-      {/if}
-    </tr>
+      </tr>
+    {/if}
   </tbody>
 </table>
 
@@ -89,6 +107,12 @@
   td:nth-child(3) { width: 27%; }
   td:last-child { width: 22%; }
   td:last-child .number { display: none; }
+  .exchange th { width: 24%; }
+  .exchange th :global(svg), .exchange td:nth-child(n + 3) .number { display: none; }
+  .exchange td:nth-child(2) { width: 21%; }
+  .exchange td:nth-child(3) { width: 16%; }
+  .exchange td:last-child { width: 20%; }
+  .exchange td, .exchange th { font-size: min(0.9375rem, 4.4cqi); }
   .muted, .blank { color: var(--muted); }
   .token {
     display: inline-grid; place-items: center; width: 2.1rem; max-width: 100%; line-height: 1.45;

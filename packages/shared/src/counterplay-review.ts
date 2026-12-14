@@ -157,8 +157,9 @@ export async function findCounterplay(
   const stop = lead.stop.moves.at(-1)!.uci;
   const keep = lead.keep.moves.at(-1)!.uci;
   const proof = await assessProof(search, root, lead.stop, lead.bad, reply);
-  if (typeof proof === 'string' || !covers(lead, proof.repair, reply)) return;
-  if (typeof await assessFirst(search, root, lead.keep) === 'string') return;
+  if (typeof proof === 'string' || 'counter' in proof || !covers(lead, proof.repair, reply)) return;
+  const alternative = await assessFirst(search, root, lead.keep);
+  if (typeof alternative === 'string' || 'counter' in alternative) return;
   const allowed = await assessRepair(search, lead.keep, plan);
   if (!allowed?.accepted || allowed.chosen.cp < -170) return;
   return {

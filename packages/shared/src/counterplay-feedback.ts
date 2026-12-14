@@ -5,6 +5,7 @@ import { parseSquare } from 'chessops/util';
 import { isCheck, legalMoves, piecesOf, playUci } from './chess.ts';
 import { readLine, type LinePly } from './coach/explain.ts';
 import { attempt, type Counterplay } from './counterplay.ts';
+import { allowsRecapture, tradeContrast } from './counterplay-contrast.ts';
 import { captures, gain, swing } from './counterplay-review.ts';
 import { advance, cancelled, CHECK_NODES, REPAIR_MARGIN, searches, type CounterplaySource, type Position } from './counterplay-search.ts';
 import { gradeMove, isSoundGrade } from './grader.ts';
@@ -55,13 +56,17 @@ function compare(card: Counterplay, q: string, r: string, y: string): Counterpla
     };
   }
   // An engine-approved proof need not have a short material explanation.
-  if (result.end || !hit.captured || hit.captured === 'pawn' || hit.promotion || plan.promotion || repair.promotion || swing(plan, hit) < 2) return;
+  if (result.end || !hit.captured || hit.captured === 'pawn' || hit.promotion || plan.promotion || repair.promotion) return;
   const role = hit.captured;
   const planSquare = hit.to;
   const origin = track(plan, planSquare, true);
   const repairSquare = track(repair, origin, false);
   const present = (fen: string, at: string) => piecesOf(fen).some(p => p.square === at && p.color === card.side && p.role === role);
   if (!present(line.first.fen, origin) || !present(fixed.fen, repairSquare)) return;
+  if (swing(plan, hit) < 2) {
+    if (plan.captured || origin !== planSquare || origin !== repairSquare || repair.san.startsWith('O-O')) return;
+    return tradeContrast(line.plan, result, fixed, hit, repair);
+  }
   const show = (caption: string, ...continuation: string[]): CounterplayFeedback => ({ caption, planSquare, repairSquare, continuation });
   const tries = captures(fixed.fen, repairSquare);
   if (!tries.length) {
@@ -73,6 +78,12 @@ function compare(card: Counterplay, q: string, r: string, y: string): Counterpla
     }
     if (repairSquare === origin) return show(`${repair.san} leaves your ${role} on ${repairSquare}. It cannot be taken on the next move.`);
     return show(`After ${plan.san}, ${hit.san} takes your ${role}. After ${repair.san}, no move takes it.`);
+  }
+  // Taking the attacker can leave two other captures. State the common
+  // fact only when both allow a reply, without recommending either one.
+  if (tries.length === 2 && repair.from === planSquare && repair.capturedAt === hit.from &&
+      hit.from === q.slice(2, 4) && !captures(result.fen, hit.to).length && tries.every(m => allowsRecapture(fixed, m))) {
+    return show(`${repair.san} takes the ${hit.role} that could play ${hit.san} after ${plan.san}. Both captures on ${repairSquare} allow a recapture.`);
   }
   if (tries.length !== 1) return;
   const take = tries[0]!;

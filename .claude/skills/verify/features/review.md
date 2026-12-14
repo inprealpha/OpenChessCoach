@@ -68,6 +68,9 @@ call.
   steps to the resulting position. The board starts before the selected move. The comparison
   shows the same side's chances after each choice. The graph follows the position on the board
   and remains in White's perspective when the Player flips the board.
+- At 375×548 the score shows the active move between adjacent plies in one row. Check that
+  each 44 px target names its side and turn. Left and Right select one ply at a time. The board
+  stays 306 px wide when trying the alternative and 241 px wide when reading its explanation.
 - The table `Moves around this moment` and the long move list each take one Tab stop.
   In the table, arrow keys choose a cell and Enter takes the board to it. In the move list,
   Left and Right step through the game. On a phone pull the panel up, then drop it. The
@@ -83,12 +86,19 @@ call.
   Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
   its `question` and `move` against the choice and the open moment. Stepping away or trying a
   variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
-- At 393×659 open 11. Bxf7+. Tap the short description anywhere, including the far end or
-  the arrow. The full saved explanation replaces the score, the board stays playable at
-  304 px and both actions remain visible. Scroll a long note without losing the position.
-  **Less** restores the 352 px board and score. At 390×844 the same action leaves both boards
-  350 px wide. Try **axb4** and open its description to read the stored Engine line. Advancing
-  to **…exf3** closes the description. There is no additional Coach call.
+- At 393×659 open 11. Bxf7+. Tap either the comparison or the short description, including
+  the arrow. The explanation replaces the score, the board stays playable at 304 px and
+  both actions remain visible. **Less** restores the 352 px board and score. At 390×844
+  both boards stay 350 px wide. Try **axb4** and open its description to read the stored
+  Engine line. Advancing to **…exf3** closes the description.
+- In the first game, check the two consequences beneath the moves in the open phone note
+  and on desktop. The rook takes the bishop after **11. Bxf7+**. The **11. axb4** line
+  describes **…exf3** and **Qxf3**. **Coach’s notes** opens the original saved response.
+  Scroll to its end, then use **Compare moves** to return. The board and draft stay put
+  and there is no additional Coach call. Close and reopen the note, then change moments.
+  Each opens with its own explanation. When the recorded moves cannot establish a trade,
+  the saved response is shown directly. The desktop question field remains in the dock
+  (`review-score.spec.ts`).
 - Check a 390×844 screen with 59 px above the app and 34 px below it for the phone’s safe areas.
   Enlarge browser text to 150% at 393×659 and 200% at 320×568. Keep both moment arrows,
   the active choice and its reply in view. Tap the description in each position. The page

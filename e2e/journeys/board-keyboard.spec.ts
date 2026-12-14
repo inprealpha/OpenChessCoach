@@ -297,3 +297,22 @@ test.describe('with a touch screen and keyboard', () => {
     await expect(board(paired)).toBeInViewport({ ratio: 1 });
   });
 });
+
+test.describe('touch selection', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
+
+  test('tap the same piece to cancel a move without advancing the board', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    const pawn = square(paired, 'e2');
+    await pawn.tap();
+    await expect(pawn).toHaveAttribute('aria-pressed', 'true');
+    await expect(square(paired, 'e3')).toHaveAccessibleDescription('Legal destination from e2.');
+    await pawn.tap();
+    await expect(pawn).toHaveAttribute('aria-pressed', 'false');
+    await expect(square(paired, 'e3')).toHaveAccessibleDescription('');
+    await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
+    await pawn.tap();
+    await square(paired, 'e4').tap();
+    await expect(square(paired, 'e4')).toHaveAccessibleName('e4, white pawn');
+  });
+});

@@ -329,7 +329,7 @@
         selected = sq;
         return;
       }
-      if (sq === selected && !pointer) selected = null;
+      if (sq === selected) selected = null;
       else attempt(selected, sq);
       return;
     }
@@ -473,22 +473,23 @@
         {@const s = center(a.from)}
         {@const t = center(a.to)}
         {@const len = Math.hypot(t.x - s.x, t.y - s.y)}
+        {@const start = outside && pieces.has(a.from) ? 0.31 : 0}
         {@const side = sideStep(a)}
         {@const ox = (-(t.y - s.y) / len) * side}
         {@const oy = ((t.x - s.x) / len) * side}
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ox}
-          y1={s.y + oy}
+          x1={s.x + ((t.x - s.x) / len) * start + ox}
+          y1={s.y + ((t.y - s.y) / len) * start + oy}
           x2={t.x - ((t.x - s.x) / len) * 0.35 + ox}
           y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
-          stroke-width={outside ? 0.09 : 0.16}
+          stroke-width={outside ? 0.08 : 0.16}
           stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
           stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
-          opacity={a.kind === 'played' ? 0.85 : 0.9}
+          opacity={outside ? 1 : a.kind === 'played' ? 0.85 : 0.9}
           marker-end={`url(#${headId(a.kind)})`}
         />
       {/each}
@@ -627,10 +628,9 @@
     .coord.rank { top: 1px; left: 1px; }
   }
   .outside .board { overflow: visible; border-radius: 0; box-shadow: 0 0 0 1px var(--field-line); }
-  .outside .sq img { transform: scale(1.07); }
   .outside .coord {
     inset: auto; display: grid; place-items: center; width: var(--coordinate-space); height: var(--coordinate-space);
-    color: var(--text); text-shadow: none; font-size: 0.775rem; font-weight: 500;
+    color: var(--muted); text-shadow: none; font-size: min(0.75rem, 10cqw); font-weight: 525;
   }
   .outside .coord.file { top: 100%; }
   .outside .coord.rank { right: 100%; }

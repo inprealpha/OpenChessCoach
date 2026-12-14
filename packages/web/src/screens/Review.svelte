@@ -8,12 +8,12 @@
   // docked at its foot. On a phone the panel is a sheet under the board: pulled up, the board
   // shrinks to a strip beside its bar, and a tap on the strip brings it back.
   // The board is free: a move on it starts a variation, which Back to the game drops.
-  import { flushSync, onDestroy, tick, untrack } from 'svelte';
+  import { flushSync, onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { moveLabel, moveNumberOf, otherSide, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { checkMoveOrder, moveOrderCandidates, type MoveOrder as Order } from '@chess-coach/shared/move-order';
-  import { scoreAfterPly } from '@chess-coach/shared/position-score';
+  import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
@@ -29,7 +29,8 @@
   import ReviewPlayer from '../components/ReviewPlayer.svelte';
   import ReviewScore from '../components/ReviewScore.svelte';
   import VariationScore from '../components/VariationScore.svelte';
-  import { continuation, reviewCaption } from '../lib/review-score.ts';
+  import { mateNote } from '../lib/mate-note.ts';
+  import { continuation, reviewCaption, reviewTrade } from '../lib/review-score.ts';
   import { DesktopLayout } from '../lib/desktop-layout.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -95,11 +96,8 @@
   let disposed = false;
   onDestroy(() => { disposed = true; });
   let error = $state('');
-  let selected = $state<number | null>(null);
   /** The key moment whose explanation is open on the board: the position before it, with the Coach's arrows. */
   let open = $state<number | null>(null);
-  /** The key moment whose row is expanded in the panel: the last one the Player opened. */
-  let expanded = $state<number | null>(null);
   /** The panel's tab. */
   let tab = $state<Tab>('moments');
   /** A key moment's better move the Player is trying on the board, from that moment's position. */
@@ -108,8 +106,6 @@
   let allArrows = $state(false);
   /** The panel's tab when the Player started a variation, which Back to the game returns to. */
   let tabBeforeVariation: Tab = 'moments';
-  /** Where the Coach's messages about the variation begin: Back to the game puts those away. */
-  let variationMark = 0;
   /** The side at the bottom of the board: the Player's, until they flip it. */
   let flipped = $state(false);
   /** Whether the overview is new to the Player: the first visit to this game's Review. */
@@ -118,7 +114,7 @@
   const analysis = $derived(display.analysis && !!review && !practising);
   const line = new Line();
   const coach = new CoachThread();
-  let questionDraft = $state('');
+  const drafts = $state<Record<string, string>>({});
   let coachPanel = $state<ReturnType<typeof CoachPanel>>();
   let comparison = $state.raw<Comparison | 'example'>();
   let panel = $state<HTMLElement>();
@@ -280,13 +276,17 @@
     finishPractice();
     flipped = false;
     goto(ply);
-    // The last answer belongs to the original move, even if it's still arriving.
-    coach.settle(0, { includeStreaming: true });
-    variationMark = coach.mark();
+    leavePosition();
     tabBeforeVariation = tab;
     tab = 'moves';
     variation.play(uci, { cursor: ply, fen: line.fen });
     practising = true;
+  }
+
+  // Leaving a position puts its answers behind Earlier. Include an answer still
+  // arriving so its moves and estimates never appear to describe the new board.
+  function leavePosition(): void {
+    coach.settle(0, { includeStreaming: true });
   }
 
   function leaveVariation(): void {
@@ -296,26 +296,25 @@
 
   /** Opens a key moment's explanation on the board, or closes it when it is already open. */
   function jump(m: KeyMoment): void {
-    coach.clearAnnotations();
+    leavePosition();
     allArrows = false;
-    selected = m.ply;
     const exploring = variation.active;
     leaveVariation();
     if (momentOpen && open === m.ply && !exploring) {
       open = null;
-      expanded = null;
       return;
     }
     open = m.ply;
-    expanded = m.ply;
     line.goTo(m.ply);
     // Keep the position in view. A swipe on the explanation pulls the sheet up for more room.
     void tick().then(() => revealMoment(m.ply));
   }
 
-  // The header can step straight from one key position to the next, without the
-  // Player having to scroll past each explanation first.
-  const momentIndex = $derived(review?.moments.findIndex((m) => m.ply === (open ?? selected)) ?? -1);
+  // Between moments the arrows still step from the chosen game move. An open
+  // moment and its variations keep the game's cursor on the decision itself.
+  const momentIndex = $derived(review?.moments.findIndex((m) => m.ply === line.cursor) ?? -1);
+  const previousMoment = $derived(review?.moments.filter((m) => m.ply < line.cursor).at(-1));
+  const nextMoment = $derived(review?.moments.find((m) => m.ply > line.cursor));
 
   async function showMoment(m: KeyMoment): Promise<void> {
     pickTab('moments');
@@ -325,8 +324,7 @@
     document.querySelector<HTMLButtonElement>(`.moment[data-ply="${m.ply}"] .row`)?.focus({ preventScroll: true });
   }
 
-  function stepMoment(delta: 1 | -1): void {
-    const moment = review?.moments[momentIndex + delta];
+  function stepMoment(moment: KeyMoment | undefined): void {
     if (moment) {
       pickTab('moments');
       jump(moment);
@@ -338,13 +336,8 @@
     // The move plays on the board, so a phone's board comes back full size to show it.
     sheet.full = false;
     if (!(momentOpen && open === m.ply) || variation.active) {
-      // A direct switch to another option leaves the last answer with the line it described.
-      if (variation.active) coach.settle(variationMark, { includeStreaming: true });
-      else coach.clearAnnotations();
       leaveVariation();
-      selected = m.ply;
       open = m.ply;
-      expanded = m.ply;
       line.goTo(m.ply);
     }
     trying = { ply: m.ply, uci };
@@ -463,16 +456,12 @@
 
   function goto(cursor: number): void {
     const from = line.cursor;
-    const exploring = variation.active;
+    const leaving = variation.active || momentOpen;
     leaveVariation();
     line.goTo(cursor);
     open = null;
-    // When the scoresheet and moments are visible together, the explanation
-    // and its Engine lines must never describe a position we have left.
-    if (analysis) expanded = null;
     // The Coach's arrows belong to the move it was asked about.
-    if (line.cursor !== from || exploring) coach.clearAnnotations();
-    selected = review?.moments.some((m) => m.ply === line.cursor) ? line.cursor : null;
+    if (line.cursor !== from || leaving) leavePosition();
   }
 
   /**
@@ -491,11 +480,10 @@
     } else {
       const starting = !variation.active;
       if (!variation.play(uci, { cursor: shownIndex, fen: boardFen })) return;
-      coach.clearAnnotations();
+      leavePosition();
       // A new variation shows in the move list, so the panel turns to it; Back to the game turns it back.
       // A better move tried from its key moment stays with the moment, which says what is tried.
       if (starting) {
-        variationMark = coach.mark();
         tabBeforeVariation = tab;
         if (!keepTab) tab = 'moves';
       }
@@ -516,15 +504,13 @@
     const before = variation.line.cursor;
     if (typeof to === 'number') variation.line.goTo(to);
     else stepLine(variation.line, to);
-    if (variation.line.cursor !== before) coach.clearAnnotations();
+    if (variation.line.cursor !== before) leavePosition();
   }
 
   /** Drops the variation: the board shows the game where the Player left it, an open key moment too. */
   function backToGame(): void {
     leaveVariation();
-    // The Coach's answers about the variation are put away behind "Earlier", with their arrows; what
-    // was said about the game before it stays, and a reply still arriving lands.
-    coach.settle(variationMark);
+    leavePosition();
     tab = tabBeforeVariation;
     // The key moment the variation started from comes back into view.
     const at = open;
@@ -606,10 +592,16 @@
     const after = review ? scoreAfterPly(review.moves, m.ply) : null;
     if (!graded || !before || !after || !game) return null;
     const side = game.playerSide;
+    const options = new Map(graded.candidates.map((c) => {
+      const position = c.score.mate && playUci(graded.fenBefore, c.uci);
+      const { score, pov } = position ? scoreAfterCandidate(graded.side, position.fenAfter, c.score) :
+        { score: c.score, pov: graded.side };
+      return [c.uci, winningChancesFor(score, pov, side)] as const;
+    }));
     return {
       before: winningChancesFor(before.score, before.pov, side),
       after: winningChancesFor(after.score, after.pov, side),
-      options: new Map(graded.candidates.map((c) => [c.uci, winningChancesFor(c.score, graded.side, side)])),
+      options,
     };
   }
 
@@ -629,6 +621,17 @@
   const threats = new ThreatView(threatOnDesktop);
   const momentOpen = $derived(open !== null && line.cursor === open);
   const openMoment = $derived(momentOpen ? review?.moments.find((m) => m.ply === open) : undefined);
+  // A branch can be replayed or replaced at the same depth. Use its actual
+  // path, and distinguish the moment's diagram from the move played on it.
+  const draftKey = $derived(variation.active
+    ? `line ${variation.from} ${variation.line.sansUntilCursor().join(' ')}`
+    : `${momentOpen ? 'moment' : 'move'} ${line.cursor}`);
+  const restoreDraft = $derived.by(() => {
+    const key = draftKey;
+    return (text: string) => {
+      if (!drafts[key]) drafts[key] = text;
+    };
+  });
   /** The Coach is explaining on the board: an open key moment, or a Why Question's answer. */
   const coachExplains = $derived(Boolean(openMoment) || coach.arrows.length > 0);
   // One set of arrows at a time: the Coach's while it explains, otherwise the move played and the
@@ -663,11 +666,6 @@
   /** An open key moment shows the position before its move; any other cursor, the position after it. */
   const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);
   const next = $derived(analysis && !variation.active ? review?.moves[shownIndex] : undefined);
-  // Focus allows the last explanation to remain open as the player steps.
-  // Do not carry that old position into the side-by-side view on resize.
-  $effect(() => {
-    if (analysis && !momentOpen) expanded = null;
-  });
 
   /** A saved line starts at the shown position. If it is also one of the
    * open moment's alternatives, keep its original comparison in sight. */
@@ -708,6 +706,7 @@
   const featured = $derived(reading && tab === 'moments' && openMoment ? openMoment : undefined);
   const branch = $derived(reading && !sheet.shown && variation.active && (tab === 'moves' || Boolean(featured)));
   const sideways = new MediaQuery('(min-width: 540px) and (max-height: 559px)');
+  const shortPhone = new MediaQuery('(min-width: 340px) and (max-width: 539px) and (min-height: 510px) and (max-height: 604px)');
   const compact = $derived((sheet.on || sideways.current) && !sheet.shown && Boolean(featured || branch));
   // Turning upright while writing must keep the same input visible before layout changes.
   $effect.pre(() => {
@@ -716,8 +715,25 @@
   // A tap on the caption opens just the explanation. Unlike pulling up the whole
   // sheet, it leaves a playable board and both actions in reach.
   let noteOpen = $state(false);
+  let savedNote = $state(false);
   function toggleNote(): void {
     noteOpen = !noteOpen;
+  }
+  async function switchNote(event: MouseEvent): Promise<void> {
+    savedNote = !savedNote;
+    await tick();
+    const content = panel?.querySelector<HTMLElement>(savedNote ? '.current .explanation' : '.current .row');
+    if (!panel || !content) return;
+    if (!savedNote && featured) revealMoment(featured.ply);
+    else {
+      content.scrollTop = 0;
+      reveal(panel, content, 'nearest');
+      // The action bar sticks to the bottom of the panel. Show the last
+      // line of the scrollable note clear of the bar as well.
+      const actions = panel.querySelector<HTMLElement>('.current .actions');
+      if (actions) panel.scrollTop += Math.max(0, content.getBoundingClientRect().bottom - actions.getBoundingClientRect().top);
+    }
+    if (!event.detail) content.focus({ preventScroll: true });
   }
   $effect(() => {
     // An explanation belongs to this board, tab and presentation only.
@@ -725,18 +741,22 @@
     void tab;
     void compact;
     void branch;
+    void featured?.ply;
     noteOpen = false;
+    savedNote = false;
   });
   // Coming back from the notes or another tab keeps the selected score against the board.
   $effect(() => {
     if (!compact) return;
     const ply = featured?.ply;
+    void sideways.current;
+    void sheet.on;
     void noteOpen;
     void tick().then(() => {
       if (ply) revealMoment(ply);
       else if (panel && tab === 'moves') {
         const diagram = panel.querySelector('.branch');
-        if (diagram) reveal(panel, diagram, 'start');
+        if (diagram) panel.scrollTop += diagram.getBoundingClientRect().top - panel.getBoundingClientRect().top;
       }
     });
   });
@@ -755,8 +775,11 @@
     const estimate = chances.options.get(option.uci);
     if (!best || !estimate) return;
     const [reply, answer] = continuation(review.moves[m.ply - 1], line.moves.slice(0, m.ply - 1), [best]);
-    const caption = reviewCaption(best, reply, answer);
-    return { played, response: line.moves[m.ply], after: chances.after, best, reply, estimate, caption };
+    const mate = mateNote(review.moves, m.ply);
+    const caption = mate?.short ?? reviewCaption(best, reply, answer);
+    const response = line.moves[m.ply];
+    const detail = mate ?? reviewTrade(played, response, best, reply, answer, reviewingOwnSide);
+    return { played, response, after: chances.after, best, reply, estimate, caption, detail };
   });
   const rest = $derived(branch && variation.from !== null
     ? continuation(review?.moves[variation.from], line.moves.slice(0, variation.from), variation.line.moves.slice(0, variation.line.cursor))
@@ -770,8 +793,10 @@
 
   async function openNotes(event: MouseEvent): Promise<void> {
     sheet.pullUp();
-    if (event.detail) return;
     await tick();
+    // The tabs pin to the sheet again. Undo the extra offset used by the compact score.
+    if (featured) revealMoment(featured.ply);
+    if (event.detail) return;
     panel?.parentElement?.querySelector<HTMLButtonElement>('.sheet-handle')?.focus();
   }
 
@@ -800,6 +825,7 @@
 
   function startQuestion(): void {
     flushSync(() => sheet.pullUp());
+    if (featured) revealMoment(featured.ply);
     coachPanel?.focusQuestion();
   }
 
@@ -876,8 +902,8 @@
   {#if review?.moments.length && (tab === 'moments' || branch && openMoment)}
     <div class="browse" role="group" aria-label="Key moment navigation">
       <!-- Keep the keyboard on the arrow when it reaches the first or last moment. -->
-      <button type="button" aria-label="Previous key moment" title={momentIndex <= 0 ? 'No earlier key moment' : 'Previous key moment'}
-        aria-disabled={momentIndex <= 0} onclick={() => stepMoment(-1)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
+      <button type="button" aria-label="Previous key moment" title={previousMoment ? 'Previous key moment' : 'No earlier key moment'}
+        aria-disabled={!previousMoment} onclick={() => stepMoment(previousMoment)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
       {#if reading && sheet.on && !sheet.shown}
         <button type="button" class="count toggle" aria-expanded={sheet.shown}
           aria-label={momentIndex < 0 ? `Read all ${review.moments.length} moments` : `Open notes for moment ${momentIndex + 1} of ${review.moments.length}`}
@@ -894,8 +920,8 @@
       <span class="visually-hidden" aria-live="polite" aria-atomic="true">
         {#if momentIndex < 0}No key moment selected{:else}Key moment {momentIndex + 1} of {review.moments.length}{/if}
       </span>
-      <button type="button" aria-label="Next key moment" title={momentIndex + 1 >= review.moments.length ? 'Last key moment' : 'Next key moment'}
-        aria-disabled={momentIndex + 1 >= review.moments.length} onclick={() => stepMoment(1)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
+      <button type="button" aria-label="Next key moment" title={nextMoment ? 'Next key moment' : 'Last key moment'}
+        aria-disabled={!nextMoment} onclick={() => stepMoment(nextMoment)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
     </div>
   {/if}
 {/snippet}
@@ -972,7 +998,7 @@
         {/if}
         {#if game.date}<span class="detail-text">{' · ' + game.date.slice(0, 10)}</span>{/if}
       </p>
-      {#if !review || !review.moments.length || tab !== 'moments'}
+      {#if !branch && (!review || !review.moments.length || tab !== 'moments')}
         <span class="compact-summary">{SIDE_NAMES[game.playerSide]}<span> · {outcome(game)}</span></span>
       {/if}
     {:else}
@@ -1004,7 +1030,7 @@
   </header>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if game}
-    <div class="board-layout" data-size={display.width}>
+    <div class="board-layout" class:short={shortPhone.current && compact} data-size={display.width}>
       <div class="board-col">
         {#if reading && !narrow.on}
           <div class="players above">
@@ -1077,7 +1103,12 @@
         {:else if reading && !narrow.on}
           <div class="players below">
             <ReviewPlayer {game} side={orientation} moves={visiblePath} />
-            <span class="turn">{SIDE_NAMES[turnOf(boardFen)]} to play</span>
+            <span class="turn">
+              {#if featured && !variation.active}
+                <span class="before">Before <strong>{moveLabel(featured.fenBefore, featured.san)}</strong> · </span>
+              {/if}
+              {SIDE_NAMES[turnOf(boardFen)]} to play
+            </span>
             <div class="frame-tools">
               <ThreatButton view={threats} />
               <FlipButton onflip={() => (flipped = !flipped)} />
@@ -1156,36 +1187,52 @@
                   {#each review.moments as m (m.ply)}
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
-                    {@const isOpen = expanded === m.ply}
+                    {@const isOpen = openMoment?.ply === m.ply}
                     {@const best = m.betterOptions[0]}
                     {@const estimate = (option: (typeof m.betterOptions)[number]) => {
                       const c = chances?.options.get(option.uci);
                       return c ? c.short + (evals ? ' (' + c.evaluation + ')' : '') : '(' + option.score + ')';
                     }}
                     {@const current = featured?.ply === m.ply && !sheet.shown}
+                    {@const hasTrade = current && !compact && !!comparisonRows?.detail}
+                    {@const paired = hasTrade && !savedNote}
                     {@const others = current && branch ? m.betterOptions.filter((option) => option.uci !== variation.line.moves[0]?.uci) : m.betterOptions.slice(1)}
-                    <li class="moment" class:active={selected === m.ply} class:expanded={isOpen} class:current data-ply={m.ply}>
+                    {#snippet change()}
+                      {#if chances}
+                        <span class="change" data-testid="chances-change"><span>{chances.before.short} →</span> {chances.after.short}{#if evals}<span class="eval muted">{` ${chances.before.evaluation} → ${chances.after.evaluation}`}</span>{/if}</span>
+                      {/if}
+                    {/snippet}
+                    {#snippet row(content: Snippet)}
+                      <button type="button" class="row" class:paired onclick={() => jump(m)} aria-pressed={isOpen}
+                        aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}
+                        aria-describedby={chances ? `before-${m.ply} after-${m.ply}` : undefined}>
+                        {@render content()}
+                      </button>
+                    {/snippet}
+                    <li class="moment" class:active={line.cursor === m.ply} class:expanded={isOpen} class:current data-ply={m.ply}>
                       {#if current}
                         {#if branch}
                           {@render variationDiagram()}
                         {:else}
                           {#if !noteOpen}
-                            <ReviewScore moves={line.moves} ply={m.ply} ongoto={chooseCell} />
+                            <ReviewScore moves={line.moves} ply={m.ply} short={shortPhone.current} ongoto={chooseCell} />
                           {/if}
                           {#if !narrow.on}
                             <div class="trend">
-                              <strong>White’s winning chances</strong>
-                              <WinningChancesGraph moves={review.moves} cursor={shownIndex} ongoto={goto} compact />
+                              <WinningChancesGraph moves={review.moves} cursor={shownIndex} ongoto={goto} compact scoresheet />
                             </div>
                           {/if}
                           {#if compact}
-                            {#snippet comparison()}
-                              {#if comparisonRows}<ReviewComparison {...comparisonRows} />{/if}
+                            {#snippet comparison(expanded: boolean)}
+                              {#if comparisonRows}<ReviewComparison {...comparisonRows} {expanded} grade={m.grade} />{/if}
                             {/snippet}
                             <ReviewNote caption={comparisonRows?.caption ?? m.explanation} title={label} grade={m.grade}
-                              open={noteOpen} ontoggle={toggleNote} comparison={comparisonRows ? comparison : undefined}>
+                              open={noteOpen} ontoggle={toggleNote} comparison={comparisonRows ? comparison : undefined}
+                              hasDetail={!!comparisonRows?.detail} turn={SIDE_NAMES[turnOf(boardFen)]}>
                               {m.explanation}
                             </ReviewNote>
+                          {:else if paired && comparisonRows}
+                            <ReviewComparison {...comparisonRows} grade={m.grade} expanded {row} {change} />
                           {:else if comparisonRows}
                             <ReviewComparison {...comparisonRows} />
                           {/if}
@@ -1202,27 +1249,41 @@
                           instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
                         </p>
                       {/if}
-                      <button type="button" class="row" onclick={() => jump(m)} aria-pressed={momentOpen && open === m.ply}
-                        aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}
-                        aria-describedby={chances ? `before-${m.ply} after-${m.ply}` : undefined}>
-                        <strong class="san">{label}</strong>
-                        <GradeBadge grade={m.grade} />
-                        {#if chances}
-                          <span class="change" data-testid="chances-change">{chances.before.short} → {chances.after.short}{#if evals}<span class="eval muted">{` ${chances.before.evaluation} → ${chances.after.evaluation}`}</span>{/if}</span>
-                        {/if}
-                      </button>
+                      {#if !paired}
+                        {#snippet summary()}
+                          <strong class="san">{label}</strong>
+                          <GradeBadge grade={m.grade} />
+                          {@render change()}
+                        {/snippet}
+                        {@render row(summary)}
+                      {/if}
                       <!-- The row's numbers in words, for a screen reader. -->
                       {#if chances}
                         <p class="visually-hidden" id={`before-${m.ply}`} data-testid="chances-before">Before: {chances.before.text}{#if evals} (White evaluation {chances.before.evaluation}){/if}</p>
                         <p class="visually-hidden" id={`after-${m.ply}`} data-testid="chances-after">After {label}: {chances.after.text}{#if evals} (White evaluation {chances.after.evaluation}){/if}</p>
                       {/if}
                       {#if isOpen}
-                        {#if current && (!compact || branch)}
+                        {#if hasTrade}
+                          <!-- svelte-ignore a11y_no_noninteractive_tabindex (read long saved notes with the scroll keys) -->
+                          <div class="explanation" id={'coach-notes-' + m.ply} role="region"
+                            aria-label={'Coach’s notes for ' + label} tabindex="0" data-scroll-keys hidden={paired}>
+                            <strong>Coach’s notes</strong> {m.explanation}
+                          </div>
+                        {:else if current && (!compact || branch)}
                           <p class="explanation">{m.explanation}</p>
                         {/if}
                         {#if current && !branch}
                           <div class="actions">
-                            {#if !sideways.current}
+                            {#if hasTrade}
+                              <button type="button" class="secondary" onclick={switchNote}
+                                aria-expanded={savedNote} aria-controls={'coach-notes-' + m.ply}>
+                                {#if savedNote}
+                                  <span class="back"><StudyIcon name="arrow" size={18} /></span> Compare moves
+                                {:else}
+                                  Coach’s notes <span class="down"><StudyIcon name="right" size={18} /></span>
+                                {/if}
+                              </button>
+                            {:else if compact && !sideways.current}
                               {#if api.coachReady}
                                 <button type="button" class="secondary" onclick={startQuestion}>Ask why</button>
                               {:else}
@@ -1276,7 +1337,7 @@
                 </ol>
                 <p class="muted small explore-hint">Move a piece on the board to try your own idea. Back to the game returns here.</p>
                 {#if analysis}
-                  {#if tab === 'moments' && expanded === null}
+                  {#if tab === 'moments' && !openMoment}
                     {@render savedLines()}
                   {/if}
                 {:else}
@@ -1305,7 +1366,8 @@
                     {/if}
                   </h2>
                   {#if grade}
-                    {@const chances = winningChancesFor(grade.playedScore, grade.side, game.playerSide)}
+                    {@const position = scoreAfterPly([grade], 1)!}
+                    {@const chances = winningChancesFor(position.score, position.pov, game.playerSide)}
                     <p>Your Winning Chances after {last?.san} <strong>{chances.short}</strong>{#if evals} ({chances.evaluation}){/if}</p>
                   {/if}
                   {#if next}
@@ -1364,7 +1426,8 @@
         <CoachPanel
           bind:this={coachPanel}
           thread={coach}
-          bind:question={questionDraft}
+          bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
+          onrestore={restoreDraft}
           closedPlaceholder="Select a move"
           onwhy={why}
           placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
@@ -1616,7 +1679,8 @@
   .reading .side.panel > :global(.coach) {
     padding: 0.5rem 0; border-top: 1px solid var(--text); background: var(--bg);
   }
-  .reading .side.panel :global(.tabs) { gap: 0.25rem; padding-block: 0; }
+  .reading .side.panel :global(.tabs) { z-index: 2; gap: 0.25rem; padding-block: 0; }
+  .reading .side.panel > :global(.sheet-handle) { z-index: 3; }
   .reading .side.panel :global(.tabs .list) { gap: clamp(0.3rem, 1.6vw, 1.5rem); }
   .reading .side.panel :global(.tabs .list button) {
     flex-grow: 0; padding-inline: 0; font-size: 1rem; letter-spacing: -0.025em;
@@ -1641,32 +1705,59 @@
     background: none; border: 0; padding: 0; font-size: 1rem; outline-offset: -3px;
     margin: 0.35rem 0 0.1rem; gap: 0.7rem;
   }
-  .current .row .san { font-size: 1.4rem; font-weight: 750; letter-spacing: -0.04em; }
+  .current .row .san { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.04em; }
+  .current .row :global(.grade) { border-radius: 2px; font-size: 0.85rem; }
   .current .row .change { margin-left: auto; width: auto; }
+  .current .row.paired { margin: 0; border-radius: 0; }
+  .paired .change > span:first-child { color: var(--muted); font-weight: 500; }
+  .actions .back { transform: rotate(180deg); }
+  .actions .down { transform: rotate(90deg); }
   .current .explanation { font-size: 1rem; line-height: 1.45; margin-bottom: 0.7rem; }
-  .current .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+  .current .explanation[role=region] {
+    outline-offset: -2px; max-height: min(26dvh, 22rem); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .current .explanation[role=region] strong { display: block; }
+  .current .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
   .current .actions button {
     display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 1rem;
     font-weight: 700; min-height: var(--tap); padding: 0.2rem 0.3rem; outline-offset: -3px;
   }
-  .actions .secondary { border-color: var(--text); }
+  .current .actions .secondary { border-color: color-mix(in srgb, var(--text) 80%, var(--bg)); font-weight: 650; }
   .actions button:only-child { grid-column: 1 / -1; }
   .current .detail { margin-top: 0.25rem; }
   .current .detail details:first-child { border: 0; }
-  .current .detail summary { color: var(--text); }
+  .reading .detail summary { color: var(--text); list-style: none; }
+  .reading .detail summary::-webkit-details-marker { display: none; }
+  .reading .detail summary::before {
+    content: ''; display: inline-block; width: 0.45rem; height: 0.45rem;
+    border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+    vertical-align: 0.2rem; margin: 0 0.7rem 0 0.25rem;
+  }
+  .reading .detail details[open] summary::before { transform: rotate(225deg); vertical-align: -0.05rem; }
   .current .best { display: flex; justify-content: center; min-height: var(--tap); }
   .current .trying { margin-block: 0.25rem; font-size: 0.9rem; }
-  .trend { margin: 0.65rem 0 0.5rem; }
+  .reading .current .trying {
+    background: none; padding: 0.5rem 0.375rem; border-radius: 0; line-height: 1.45;
+    border-block: var(--hair) solid var(--line);
+  }
+  .trend { margin: 0.8rem 0; }
   .trend :global(.graph) { margin-top: 0; }
-  .trend :global(.graph .black) { fill: color-mix(in srgb, var(--text) 9%, var(--bg)); }
-  .trend :global(.graph .white) { fill: var(--bg); }
-  .trend :global(.graph .curve) { stroke: var(--text); stroke-width: 1.4; }
+  .trend :global(.graph .black) { fill: color-mix(in srgb, var(--text) 6%, var(--bg)); }
+  .trend :global(.graph .white) { fill: color-mix(in srgb, var(--accent) 11%, var(--bg)); }
+  .trend :global(.graph .curve) { stroke-width: 1.4; }
   .trend :global(.graph .cursor) { stroke: var(--branch); stroke-width: 1.2; }
   .trend :global(.graph .cursor-dot) { fill: var(--branch); }
-  .trend :global(.graph .readout) { margin-block: 0; }
   .reading .current .actions { z-index: 1; background: var(--bg); }
   @media (min-width: 821px) and (min-height: 560px) {
     .reading .current .actions { position: sticky; bottom: 0; }
+    .current .explanation { font-size: 1.025rem; line-height: 1.5; }
+    @container (min-width: 31rem) {
+      .current .detail { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.25rem; }
+      .current .detail details { flex: auto; border: 0; }
+      .current .detail details[open] { flex-basis: 100%; }
+      .current .detail details:not([open]) summary[data-count]::after { content: none; }
+      .current .detail details + details:not([open]) summary { color: var(--muted); text-align: right; }
+    }
   }
   .keyboard-score, .question-header { display: none; }
   /* The visual viewport, including Safari's keyboard, can be much shorter than 100dvh.
@@ -1674,13 +1765,13 @@
   @media (max-width: 820px) and (min-height: 560px), (max-width: 539px) and (min-height: 510px) {
     .reading.sheet-full:has(:global(.coach input.typing)) { container: typing / size; }
   }
-  @container typing (max-height: 28rem) {
+  @container typing (max-height: 448px) {
     .reading .question-header {
       display: flex; align-items: center; justify-content: space-between;
       margin-left: var(--tap); height: var(--tap); font-size: 1rem;
     }
     .reading .question-header button {
-      display: grid; place-items: center; width: var(--tap); background: none; color: inherit; padding: 0;
+      display: grid; place-items: center; width: var(--tap); flex: none; background: none; color: inherit; padding: 0;
     }
     .reading:has(> .board-layout) .frame-head,
     .reading .side.panel > .panel-body,
@@ -1726,6 +1817,9 @@
     }
     .players { display: flex; align-items: center; min-height: var(--tap); gap: 1rem; }
     .players.below { margin-top: auto; }
+    .players.below:has(.before) { gap: 0.6rem; }
+    .players .turn:has(.before) { font-size: 0.85rem; letter-spacing: -0.015em; }
+    .players .turn .before strong { font-weight: 650; }
     .players .opening-name {
       color: var(--muted); padding: 0 0.25rem; height: var(--tap); display: flex; gap: 0.25rem;
       align-items: center; min-width: 0; min-height: var(--tap); background: none; margin-left: auto;
@@ -1750,6 +1844,10 @@
     .reading .side.panel > :global(.coach .step) { background: none; }
     @container (max-width: 39rem) {
       .players .frame-tools :global(.words) { display: none; }
+      .players.below:has(.before) .frame-tools :global(.layouts button svg) { display: none; }
+    }
+    @container (max-width: 36rem) {
+      .turn .before { display: none; }
     }
     @container (max-width: 34rem) {
       .players { gap: 0.4rem; }
@@ -1764,9 +1862,9 @@
     }
   }
   @media (max-width: 820px), (max-height: 559px) {
-    .reading .side.panel { --panel-pad: 0.65rem; }
+    .reading .side.panel { --panel-pad: min(0.75rem, 3.2vw); }
     .reading .side.panel > :global(.coach) { padding-inline: var(--panel-pad); }
-    .reading .frame-head:has(.frame-tools) h1 { font-size: clamp(1rem, 5.2vw, 1.25rem); margin-left: 0.5rem; letter-spacing: -0.04em; }
+    .reading .frame-head:has(.frame-tools) h1 { font-size: clamp(1rem, 5.2vw, 1.25rem); margin-left: 0.125rem; letter-spacing: -0.04em; }
     .reading .frame-head .compact-summary { color: var(--muted); }
     .reading .board-and-bar {
       margin-inline: auto; width: min(calc(100% - 1.25rem), calc(var(--board-max) + var(--coordinate-space)));
@@ -1776,12 +1874,12 @@
     .reading .board-and-bar :global(.outside .under) { width: auto; margin-inline: 0; }
     .reading .browse .count.toggle {
       order: -1; display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-      font-size: 1rem; min-width: 0; padding-inline: 0.7rem; flex: 1 1 auto;
-      background: linear-gradient(var(--line), var(--line)) center left / 1px 60% no-repeat,
-                  linear-gradient(var(--line), var(--line)) center right / 1px 60% no-repeat;
+      font-size: 0.9375rem; font-weight: 700; min-width: 0; padding-inline: 0.7rem; flex: 1 1 auto;
+      background: linear-gradient(var(--line), var(--line)) center left / 1px 1.2rem no-repeat,
+                  linear-gradient(var(--line), var(--line)) center right / 1px 1.2rem no-repeat;
     }
     .reading .browse .count.toggle span { font-weight: 500; }
-    .reading .browse:has(.toggle) { flex: 1 1 auto; margin-inline: 0.25rem; }
+    .reading .browse:has(.toggle) { flex: 1 1 auto; margin-inline: 0.5rem 0.25rem; }
     .reading .browse:has(.toggle) button:not(.toggle) { width: clamp(44px, 13vw, 62px); }
     .reading .frame-tools:has(.toggle) { min-width: 0; margin-left: 0; flex: 1 1 auto; }
     .reading .side.panel:has(.current) .tab-panel { padding-top: 0; }
@@ -1807,21 +1905,67 @@
     .reading.compact .board-col {
       /* Account for the real browser viewport, including expanded Safari toolbars.
          The same square and score stay put when the two tracks replace the comparison. */
-      --reserve: calc(3 * var(--tap) + 10.9375rem + var(--note-space, 0px) + var(--inset-t) + var(--inset-b));
+      --reserve: calc(3 * var(--tap) + 10.9375rem + var(--note-space, 0px) + var(--inset-t) + var(--inset-b) - var(--saved-space, 0px));
       --board-max: min(var(--board-cap), max(min(8rem, 50vw), calc(var(--view-h) - var(--reserve))));
       padding-bottom: 0;
     }
     .reading-note .board-col { --note-space: 3rem; }
-    .reading .board-and-bar > .with-bar { padding-top: 1px; }
-    .reading.sheet-full:has(:global(.coach input.typing)) .board-and-bar:has(.keyboard-score) {
-      --board-max: min(57vw, max(5rem, calc(var(--view-h) - 8rem - var(--inset-t) - var(--inset-b))));
-      display: grid; grid-template-columns: var(--board-max) minmax(0, 1fr); gap: 0.9rem;
-      width: calc(100% - 1.25rem); container-type: normal;
+    .reading .board-layout.short { container: short-phone / inline-size; }
+    @container short-phone (min-width: 19rem) {
+      /* One row of half-moves returns the other row and the number line to
+         the board. The open explanation still needs four readable lines. */
+      .reading.compact .board-col { --saved-space: calc(var(--tap) + 1.3125rem); }
+      .reading.compact.reading-note .board-col { --note-space: var(--saved-space); }
     }
-    .reading.sheet-full:has(:global(.coach input.typing)) .keyboard-score {
+    .reading .board-and-bar > .with-bar { container-type: inline-size; }
+    /* Two equal margins keep the files centered over the score. Ranks sit in
+       the left margin, the meter in the right, both clear of all 64 squares. */
+    .reading .board-and-bar {
+      width: min(calc(100% - 2 * var(--coordinate-space)), var(--board-max));
+      padding: 0.25rem 0 0;
+    }
+    .reading .with-bar :global(.wc-bar) {
+      position: absolute; left: calc(100% + 0.375rem); width: 3px; height: 100cqw; max-height: none;
+    }
+    .reading .with-bar :global(.wc-bar .track) { box-shadow: 0 0 0 var(--hair) var(--line); }
+    .reading .with-bar :global(.wc-bar .fill) { height: var(--share); width: 100%; }
+    .compact .current .actions { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
+    .compact:not(.reading-note) .side.panel { container: score-sheet / size; }
+    @container score-sheet (min-height: 20rem) {
+      /* With space for another row the grade can lead the moment. */
+      .compact .moment.current:not(:has(:global(.branch))) .row {
+        order: -1; margin-block: 0; padding-inline: 0.375rem; border-top: 1px solid var(--text); border-radius: 0;
+      }
+    }
+    .reading.sheet-full { --coordinate-space: min(1.25rem, 24px); }
+    .review.reading.sheet-full .frame-head { gap: 4px; padding-inline: calc(var(--tap) + var(--inset-l) + 2px) var(--inset-r); }
+    @container (max-width: 16rem) {
+      .reading.sheet-full .side.panel :global(.tabs),
+      .reading.sheet-full .side.panel :global(.tabs .list) { gap: 4px; }
+      .reading.sheet-full .side.panel :global(.tabs .list button),
+      .reading.sheet-full .side.panel :global(.tabs .action) { font-size: min(0.7rem, 5.5cqw); padding-block: 0; }
+      .reading.sheet-full .side.panel :global(.tabs .new-dot) { width: 5px; height: 5px; }
+      .reading.sheet-full .expanded { gap: 0.25rem; }
+      .reading.sheet-full .expanded .row, .reading.sheet-full .best { padding: 0.2rem; font-size: 0.7rem; gap: 0.2rem; }
+      .reading.sheet-full .row .change, .reading.sheet-full .row :global(.grade) { font-size: 0.625rem; }
+    }
+  }
+  @container typing (max-height: 448px) and (min-height: 16rem) and (min-width: 18rem) {
+    .reading.sheet-full .board-and-bar:has(.keyboard-score) {
+      --board-max: min(57vw, max(5rem, calc(var(--view-h) - 8rem - var(--inset-t) - var(--inset-b))));
+      display: grid; grid-template-columns: var(--board-max) minmax(0, 1fr); gap: 1.1rem;
+      width: calc(100% - 1.25rem); padding-left: var(--coordinate-space);
+    }
+    .reading.sheet-full .keyboard-score {
       display: block; container-type: inline-size; align-self: start;
     }
     .keyboard-score > span { display: block; border-top: 1px solid var(--line); padding-top: 0.35rem; }
+  }
+  /* When the keyboard and large text leave no room beside the board, let
+     the question, position and answer box each occupy a full line. */
+  @container typing (max-width: 18rem) or (max-height: 16rem) {
+    .reading.sheet-full .question-header { font-size: 0.7rem; line-height: 1.05; min-height: var(--tap); height: auto; text-wrap: balance; }
+    .reading.sheet-full .board-and-bar { --board-max: min(65vw, max(48px, 100cqh - 2 * var(--tap) - var(--coordinate-space) - 1.5rem)); }
   }
   /* Large browser text can leave less room for the header than a smaller phone.
      Keep the number and both arrows in view. The button names the moment aloud. */
@@ -1840,6 +1984,8 @@
   }
   @container board-tools (max-width: 10rem) {
     .reading .frame-head:has(.frame-tools) h1 { font-size: 0.8rem; }
+    .reading.sheet-full .frame-head:has(.frame-tools) h1 { font-size: 0.625rem; }
+    .reading.sheet-full .frame-tools :global(button) { padding-inline: 0; }
   }
   @container (max-width: 16rem) {
     .current .actions button { font-size: 0.825rem; }
@@ -1850,10 +1996,19 @@
     .current .actions button { font-size: 0.75rem; padding-inline: 0.1rem; }
   }
   @media (min-width: 540px) and (max-height: 559px) {
+    .review.reading.sideways { --board-pad: min(0.75rem, 12px); --coordinate-space: min(1.25rem, 24px); }
+    .reading.sideways .board-layout { gap: min(0.75rem, 12px); padding-top: min(0.45rem, 7px); }
+    .reading.sideways .side.panel { --panel-pad: min(0.75rem, 12px); }
     .reading .board-and-bar { width: 100%; }
     .reading .frame-head .compact-summary { display: none; }
     .reading .browse .count { order: -1; font-size: 0.925rem; margin-right: 0.5rem; }
     .reading .browse .count span { font-weight: 500; }
+  }
+  @container (max-width: 16rem) {
+    .review.reading .side.panel > :global(.coach) { padding: 4px 6px; }
+    .reading .side.panel :global(.thumb-row), .reading .side.panel :global(.thumb-row form) { gap: 4px; }
+    .reading .side.panel :global(.thumb-row input),
+    .reading .side.panel :global(.thumb-row form button) { font-size: 0.75rem; padding: 0 6px; }
   }
   /* The Coach is already beside the board. If that leaves less than five
      button rows, keep the move comparison and the choice within reach. */
@@ -1862,5 +2017,9 @@
   }
   @container notes (max-height: 14.75rem) {
     .sideways .moment.current :global(table) { display: none; }
+  }
+  @container notes (max-height: 9rem) {
+    .sideways .current .actions { margin-bottom: 4px; }
+    .sideways .current .actions button { padding-block: 0; }
   }
 </style>

@@ -87,3 +87,44 @@ export function replyCaption(reply: PlayedMove, answer?: PlayedMove): string {
   if (!move?.captured || response?.capturedAt !== move.to) return caption;
   return `${caption} ${SIDE_NAMES[response.side]} can take back with ${response.san}.`;
 }
+
+/** Describe a capture race, without suggesting that the line is forced.
+ * The game supplies the response, the selected alternative its own saved
+ * reply and answer. Each arrives from the exact position shown. */
+export function reviewTrade(
+  played: PlayedMove, response: PlayedMove | undefined, best: PlayedMove, reply?: PlayedMove, answer?: PlayedMove,
+  personal = true,
+): { played: string; better: string } | undefined {
+  const fen = played.fenBefore;
+  if (best.fenBefore !== fen || best.uci === played.uci || response?.fenBefore !== played.fenAfter ||
+    reply?.fenBefore !== best.fenAfter || answer?.fenBefore !== reply.fenAfter) return;
+  const [move, lost] = readLine(fen, [played.uci, response.uci]);
+  const [take, hit, retake] = readLine(fen, [best.uci, reply.uci, answer.uci]);
+  if (!move || !lost?.captured || !take?.captured || !hit?.captured || !retake?.captured) return;
+  if (lost.san.endsWith('#') || lost.to !== move.to || retake.to !== hit.to ||
+    [move, lost, take, hit, retake].some((p) => p.promotion || (p.captured && p.capturedAt !== p.to))) return;
+
+  const lead = move.san.endsWith('+') ? 'After the check, the' : 'The';
+  const side = SIDE_NAMES[move.side];
+  const owner = personal ? 'your' : side + '’s';
+  const outcome = `${lead} ${lost.role} takes ${owner} ${lost.captured}.`;
+  const notation = (m: typeof hit) => (m.side === 'black' ? '…' : '') + m.san;
+  const start = `${personal ? 'Take' : side + ' can take'} the ${take.captured} on ${take.to} first.`;
+  if (hit.to === take.to) {
+    // Two successive recaptures. Name the piece just taken, with no
+    // claim about the final balance after the line continues.
+    return {
+      played: outcome,
+      better: `${start} If ${notation(hit)}, ${notation(retake)} takes the ${retake.captured}.`,
+    };
+  }
+
+  // A pawn attacks the same piece across both positions only when
+  // neither piece moved or was replaced in either sequence.
+  const still = hit.role === 'pawn' && [move, lost, take].every((p) =>
+    p.from !== hit.from && p.from !== hit.to && p.to !== hit.from && p.to !== hit.to);
+  return {
+    played: still ? outcome + ` The ${hit.from} pawn still attacks ${owner} ${hit.captured} on ${hit.to}.` : outcome,
+    better: `${start} If ${SIDE_NAMES[hit.side]} takes the ${hit.captured} with ${notation(hit)}, ${notation(retake)} takes back.`,
+  };
+}

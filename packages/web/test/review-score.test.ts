@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
-import { continuation, moveCaption, replyCaption, reviewCaption, scoreTurns } from '../src/lib/review-score.ts';
+import { continuation, moveCaption, replyCaption, reviewCaption, reviewTrade, scoreTurns } from '../src/lib/review-score.ts';
 
 describe('the Review scoresheet', () => {
   const moves = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'd2d3', 'f8c5', 'c2c3']);
@@ -54,6 +54,38 @@ describe('the next step in a saved line', () => {
     expect(reviewCaption(best!, reply, other)).toBe('White can take the bishop on b4.');
     expect(reviewCaption(best!, reply)).toBe(moveCaption(best!));
     expect(replyCaption(reply!, other)).toBe(moveCaption(reply!));
+  });
+
+  it('expands the same trade, keeping the game separate from the saved line', () => {
+    const fen = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
+    const [played, response] = playLine(fen, ['c4f7', 'f8f7']);
+    const [best, reply, answer] = playLine(fen, ['a3b4', 'e4f3', 'd1f3']);
+    expect(reviewTrade(played!, response, best!, reply, answer)).toEqual({
+      played: 'After the check, the rook takes your bishop. The e4 pawn still attacks your knight on f3.',
+      better: 'Take the bishop on b4 first. If Black takes the knight with …exf3, Qxf3 takes back.',
+    });
+    expect(reviewTrade(played!, response, best!, reply, answer, false)).toEqual({
+      played: 'After the check, the rook takes White’s bishop. The e4 pawn still attacks White’s knight on f3.',
+      better: 'White can take the bishop on b4 first. If Black takes the knight with …exf3, Qxf3 takes back.',
+    });
+    const [move, lost] = playLine(fen, ['f3g5', 'd8g5']);
+    expect(reviewTrade(move!, lost, best!, reply, answer)?.played).toBe('The queen takes your knight.');
+    expect(reviewTrade(move!, response, best!, reply, answer)).toBeUndefined();
+    expect(reviewTrade(played!, response, best!, reply)).toBeUndefined();
+    expect(reviewTrade(played!, response, best!, reply, playUci(reply!.fenAfter, 'g2g3')!)).toBeUndefined();
+    expect(reviewTrade(played!, response, best!, response, answer)).toBeUndefined();
+    expect(reviewTrade(played!, response, best!, reply, response)).toBeUndefined();
+    expect(reviewTrade(played!, undefined, best!, reply, answer)).toBeUndefined();
+  });
+
+  it('treats recaptures on one square as one exchange', () => {
+    const fen = '5r1k/8/5n2/3p3p/2P1P1P1/8/8/K2R4 w - - 0 1';
+    const [played, response] = playLine(fen, ['g4h5', 'f6h5']);
+    const [best, reply, answer] = playLine(fen, ['c4d5', 'f6d5', 'd1d5']);
+    expect(reviewTrade(played!, response, best!, reply, answer)).toEqual({
+      played: 'The knight takes your pawn.',
+      better: 'Take the pawn on d5 first. If …Nxd5, Rxd5 takes the knight.',
+    });
   });
 
   it('labels the actual captured piece and square, including en passant', () => {

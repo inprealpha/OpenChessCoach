@@ -12,6 +12,8 @@
     thread: CoachThread;
     /** A board that temporarily leaves the screen can keep the Player's unsent question. */
     question?: string;
+    /** A board with a draft per position can restore a failed question where it was sent. */
+    onrestore?: (question: string) => void;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
     whyLabel?: string;
@@ -33,7 +35,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -102,6 +104,7 @@
     e.preventDefault();
     if (!available || thread.busy || !onwhy || closed) return;
     const asked = question.trim();
+    const restore = onrestore;
     const calls = thread.calls;
     question = '';
     // The answer comes right above the Ask box: on a phone the panel's sheet comes up to give it room.
@@ -109,9 +112,12 @@
     await onwhy(asked);
     // The button was disabled while the Coach answered, which drops the focus: the box takes it back.
     // Not on a touch screen, where a focused box opens the on-screen keyboard over the board.
-    if (document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
+    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
     // Not answered (the desktop refused it, or the Coach couldn't be reached): give it back to edit.
-    if (asked && thread.calls > calls && thread.failed && !question) question = asked;
+    if (asked && thread.calls > calls && thread.failed) {
+      if (restore) restore(asked);
+      else if (!question) question = asked;
+    }
   }
 
   // While the Player types, a phone's board shrinks to stay in view above the keyboard (app.css).

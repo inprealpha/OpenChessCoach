@@ -1,9 +1,13 @@
 <script lang="ts">
   // Keep the side fixed across both rows even when the board is flipped.
+  import type { Snippet } from 'svelte';
   import { moveLabel, SIDE_NAMES, type PlayedMove } from '@chess-coach/shared/chess';
+  import type { MoveGrade } from '@chess-coach/shared/grader';
   import type { WinningChances } from '@chess-coach/shared/winning-chances';
+  import type { reviewTrade } from '../lib/review-score.ts';
+  import ReviewTrade from './ReviewTrade.svelte';
 
-  let { played, response, after, best, reply, estimate, stacked = false }: {
+  let { played, response, after, best, reply, estimate, stacked = false, expanded, detail, grade, row, change }: {
     played: PlayedMove;
     response?: PlayedMove;
     after: WinningChances;
@@ -11,77 +15,123 @@
     reply?: PlayedMove;
     estimate: WinningChances;
     stacked?: boolean;
+    expanded?: boolean;
+    detail?: ReturnType<typeof reviewTrade>;
+    grade?: MoveGrade;
+    row?: Snippet<[Snippet]>;
+    change?: Snippet;
   } = $props();
   const side = $derived(SIDE_NAMES[after.side]);
 </script>
 
-{#snippet comparison(label: string, move: PlayedMove, next: PlayedMove | undefined, chances: WinningChances)}
-  <div class="entry" class:played={label === 'Played'}>
+{#snippet odds(isGame: boolean)}
+  {@const chances = isGame ? after : estimate}
+  <span class="score" class:played={isGame} class:trade={expanded} title={chances.text}>
+    <span class="number">
+      {#if !stacked && !chances.mate}<span class="side">{side}&nbsp;</span>{/if}
+      {#if isGame && change}{@render change()}{:else}{chances.short}{/if}
+    </span>
+    {#if !chances.mate}
+      <span class="track" aria-hidden="true"><span style:width={chances.percent + '%'}></span></span>
+    {/if}
+  </span>
+{/snippet}
+
+{#snippet comparison(label: string, move: PlayedMove, next: PlayedMove | undefined)}
+  <div class="entry">
     <strong>{label}</strong>
     <span class="move">{stacked ? move.san : moveLabel(move.fenBefore, move.san)}</span>
     <span class="reply">{next?.san ?? '—'}</span>
-    <span class="score" title={chances.text}>
-      {#if chances.mate}{chances.short}
-      {:else}
-        <span class="number">{#if !stacked}<span class="side">{side}&nbsp;</span>{/if}{chances.short}</span>
-        <span class="track" aria-hidden="true"><span style:width={chances.percent + '%'}></span></span>
-      {/if}
-    </span>
+    {@render odds(label === 'Played')}
   </div>
 {/snippet}
 
-<section class:stacked class="comparison" aria-label={side + '’s winning chances after each move'}>
-  {#if stacked}<h3>{side} chances</h3>
-  {:else}
-    <div class="heading" aria-hidden="true"><span></span><span>Move</span><span class="reply">Reply</span><span>{side}</span></div>
-  {/if}
-  {@render comparison('Played', played, response, after)}
-  {@render comparison('Best', best, reply, estimate)}
-</section>
+{#if expanded && detail && grade}
+  <ReviewTrade {played} {response} {best} {reply} {grade} {detail} {side} {row} {odds} />
+{:else}
+  <section class:stacked class="comparison" aria-label={side + '’s winning chances after each move'}>
+    {#if stacked}<h3>{side} chances</h3>
+    {:else}
+      <div class="heading" aria-hidden="true"><span></span><span>Move</span><span class="reply">Reply</span><span>{side} after the move</span></div>
+    {/if}
+    {@render comparison('Played', played, response)}
+    {@render comparison('Best', best, reply)}
+  </section>
+{/if}
 
 <style>
   .comparison { border-block: 1px solid var(--text); font-variant-numeric: tabular-nums; }
-  .heading, .entry {
-    display: grid; grid-template-columns: 16% 23% 19% 1fr; gap: 0.2rem; align-items: center;
-    padding-inline: 0.6rem; font-size: 1rem; min-height: 2.65rem; line-height: 1.2;
+  /* Both bars share a start even for a long promotion or a three-digit turn. */
+  .comparison:not(.stacked) {
+    display: grid; grid-template-columns: 14% minmax(21%, max-content) 18% minmax(0, 1fr);
+    column-gap: 0.2rem; padding-inline: 0.375rem;
   }
-  .heading { font-size: 0.875rem; color: var(--muted); font-weight: 600; min-height: 1.85rem; border-bottom: 1px solid var(--text); }
-  .entry + .entry { border-top: 1px solid var(--line); }
+  .heading, .entry {
+    display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center;
+    font-size: 1rem; min-height: 2.5rem; line-height: 1.2;
+  }
+  .heading { font-size: 0.825rem; color: var(--muted); font-weight: 550; min-height: 1.75rem; border-bottom: var(--hair) solid var(--line); }
+  .entry strong { font-size: 0.925em; font-weight: 675; }
+  .entry + .entry { border-top: var(--hair) solid var(--line); }
   .move, .score { font-weight: 650; }
   .score { display: flex; align-items: center; gap: 0.7rem; }
-  .number { flex: none; min-width: 2.4em; }
+  .number { flex: none; min-width: 3.5em; }
+  .trade .number { text-align: right; min-width: 6.5rem; max-width: 100%; }
   .side { display: none; }
-  .track { flex: 1 1 auto; background: color-mix(in srgb, var(--text) 16%, var(--bg)); height: 0.62rem; }
+  .track { flex: 1 1 auto; background: color-mix(in srgb, var(--text) 16%, var(--bg)); height: 0.5rem; }
   .track > span { display: block; height: 100%; background: var(--accent); }
   .played .track > span { background: var(--branch); }
   @media (max-width: 820px), (max-height: 559px) {
-    .comparison { margin-top: 0.3rem; border-bottom-color: var(--line); }
-    .heading, .reply { display: none; }
-    .entry {
-      grid-template-columns: 20% 29% 1fr; font-size: 0.925rem; min-height: 1.4rem;
-      padding-inline: 0.5rem 0.3rem;
+    .comparison:not(.stacked) {
+      grid-template-columns: 19% minmax(26%, max-content) 1fr;
+      padding-block: 0.22rem; border-top: 0; border-bottom: var(--hair) solid var(--line);
     }
-    .score { gap: 0.45rem; }
-    .side { display: inline; margin-right: 0.1rem; }
-    .move { font-weight: 550; }
+    .heading, .reply { display: none; }
+    .entry { font-size: 0.925rem; min-height: 1.3125rem; }
+    .entry strong { font-size: 1em; }
+    .entry + .entry { border: 0; }
+    .score { gap: 0.625rem; font-weight: 700; }
+    .number { min-width: 0; text-align: right; }
+    .side { display: inline; margin-right: 0.15rem; font-weight: 500; font-size: 0.925em; color: var(--muted); }
+    .move { font-weight: 525; }
+    .track { height: 0.375rem; }
+    .comparison:not(.stacked) .number, .trade .number { min-width: min(5.75rem, 51%); }
   }
   @container (max-width: 25rem) {
     .entry, .heading { font-size: 0.875rem; }
   }
+  @container score-sheet (min-height: 20rem) {
+    .entry { min-height: 1.65rem; font-size: 0.9375rem; }
+  }
   @container (max-width: 19rem) {
-    .entry { padding-inline: 0.15rem; font-size: 0.825rem; }
+    .comparison:not(.stacked) { padding-inline: 0.15rem; }
+    .entry { font-size: 0.825rem; }
+    .trade .track { display: none; }
+    .trade { justify-content: flex-end; }
   }
   /* At large text sizes keep the player and the value. The bar is redundant. */
   @container (max-width: 16rem) {
-    .entry { grid-template-columns: 3.5em 1fr auto; font-size: 0.8rem; padding-inline: 0; }
-    .track { display: none; }
+    .comparison:not(.stacked) { grid-template-columns: auto 1fr auto; padding-inline: 0; }
+    .entry { font-size: 0.8rem; }
+    .track, .heading, .reply { display: none; }
+    .side { display: inline; }
   }
   @container (max-width: 13rem) {
-    .entry { font-size: 0.7rem; gap: 0.12rem; }
+    .comparison:not(.stacked) { column-gap: 0.18rem; }
+    .entry { font-size: 0.7rem; min-height: 1.5em; }
+    .comparison:not(.stacked) .number, .trade .number { min-width: 0; }
+  }
+  @container (max-width: 10rem) {
+    .entry { font-size: 0.625rem; }
+  }
+  @container notes (max-height: 9rem) {
+    .comparison:not(.stacked) { padding-block: 0; }
+    .entry { min-height: 1.35em; }
   }
   .stacked { border: none; }
   .stacked h3 { font-size: 0.925rem; margin: 0; border-bottom: 1px solid var(--text); padding-bottom: 0.35rem; }
-  .stacked .entry { display: flex; flex-direction: column; align-items: stretch; padding: 0.4rem 0; }
+  .stacked .entry { display: flex; flex-direction: column; align-items: stretch; padding: 0.4rem 0; font-size: 0.8125rem; }
+  .stacked .number { text-align: left; }
   .stacked .entry strong { font-weight: 500; }
   .stacked .entry .move { font-weight: 700; font-size: 1.125rem; }
   .stacked .reply { display: none; }

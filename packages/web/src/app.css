@@ -528,13 +528,13 @@ a.button { display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 820px), (max-height: 559px) {
   .board-and-bar > .with-bar { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
-/* The Player asked for less motion: nothing slides, fades or blinks. Near-zero rather than none,
-   so anything waiting for an animation or a transition to end still hears that it did. */
+/* A near-zero animation still signals completion. Avoid introducing transitions
+   on otherwise static controls. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

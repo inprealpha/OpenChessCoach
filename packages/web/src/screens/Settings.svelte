@@ -187,7 +187,7 @@
         {#if canCopy}<button type="button" class="secondary copy" onclick={copyLink}>Copy link</button>{/if}
       </p>
       {#if confirmReset}
-        <p>Every other device will have to scan a new QR code. Continue?</p>
+        <p>Every other device will have to scan a new QR code. Resetting clears saved practice in this browser. Continue?</p>
         <button type="button" onclick={resetPairing}>Yes, reset pairing</button>
         <button type="button" class="secondary" onclick={() => (confirmReset = false)}>Cancel</button>
       {:else}

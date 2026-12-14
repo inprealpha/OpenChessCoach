@@ -65,7 +65,12 @@ export async function loadToken(): Promise<string | null> {
 // A sleeping tab can wake with yesterday's localStorage view while the
 // desktop is replacing its pairing. Change the mirror inside the serialised
 // transaction. If IndexedDB is unavailable the mirror can be the only copy.
-export async function saveToken(token: string): Promise<void> {
+export async function saveToken(token: string, replacing?: string | null): Promise<boolean> {
+  // A launch link can finish pairing after another tab has already replaced
+  // this session. That newer pairing and its practice must win together.
+  const newer = (value: unknown) => replacing !== undefined && !!value && value !== replacing;
+  const changed = () => newer(safeLocal(() => localStorage.getItem(TOKEN_KEY)));
+  let superseded = false;
   let mirrored = false;
   const mirror = () => {
     mirrored = true;
@@ -73,12 +78,22 @@ export async function saveToken(token: string): Promise<void> {
   };
   try {
     await run('readwrite', (s) => {
-      s.put(token, 'token').onsuccess = mirror;
-      return s.delete(PRACTICE_KEY);
+      const device = s.get('token');
+      device.onsuccess = () => {
+        superseded = newer(device.result) || changed();
+        if (superseded) return;
+        s.put(token, 'token').onsuccess = mirror;
+        s.delete(PRACTICE_KEY);
+      };
+      return device;
     });
   } catch {
-    if (!mirrored) mirror();
+    if (!mirrored && !superseded) {
+      superseded = changed();
+      if (!superseded) mirror();
+    }
   }
+  return !superseded;
 }
 
 /** Retire only the rejected pairing. A late refusal must not erase the

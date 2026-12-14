@@ -30,6 +30,7 @@
   const totals = $derived(counts(record));
   const follow = $derived(returns(record, Date.now()));
   const list = $derived(record.entries.filter(e => !!e.answer).reverse());
+  const unanswered = $derived(record.entries.filter(e => e.opened !== undefined && !e.answer).reverse());
   const latest = $derived(list[0]?.answer ? takeaway(exercise(list[0].id), list[0].answer) : undefined);
   let confirm = $state<string>();
 
@@ -133,11 +134,26 @@
     {/each}
   {/if}
 
+  {#if unanswered.length}
+    <details>
+      <summary>Opened without an answer · {unanswered.length}</summary>
+      <p>These positions count as seen. They don’t count as answers.</p>
+      <dl>
+        {#each unanswered as entry (entry.id)}
+          <div>
+            <dt>{notation(exercise(entry.id).start)}</dt>
+            <dd>{new Date(entry.opened!).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}</dd>
+          </div>
+        {/each}
+      </dl>
+    </details>
+  {/if}
+
   <h3>Where this lives</h3>
   {#if book.mode === 'failed'}
     <p>Saving is unavailable. This visit ends when you leave this page. An earlier record may still be on this device.</p>
   {:else if book.saved}
-    <p>This paired browser keeps the positions you’ve seen, answers, moves, times and hints. Anyone using it can see them. Pairing again clears this record.</p>
+    <p>This browser keeps your practice across visits, including positions opened without an answer. Anyone using it can see your answers, moves, times and hints. Resetting the pairing clears this record.</p>
   {:else}
     <p>This visit ends when you leave this page.</p>
     <p>{privacy}</p>

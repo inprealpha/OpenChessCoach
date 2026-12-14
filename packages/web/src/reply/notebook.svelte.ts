@@ -93,4 +93,4 @@ export class Notebook {
   }
 }
 
-export const privacy = 'Keep this visit’s answers, moves, times and hints for next time in this browser only. Anyone using it can see them. Forget them in Record or pair again.';
+export const privacy = 'Save this visit and future visits in this browser. Keep the positions you open, even without an answer, plus your answers, moves, times, hints and hint preference. Anyone using it can see them. Stop saving and forget everything in Record.';

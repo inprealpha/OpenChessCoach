@@ -30,8 +30,16 @@ Open **Learn → Read the reply** (`#/read-the-reply`) in a paired browser. Run
    record. For the first example expect a No prediction, b1b2 attempt, a
    marked square and a successful second try. The first answer stays wrong.
    Check the desktop's `coach_calls` table is unchanged.
+   Return through the desktop's usual launch link in this tab and in a
+   new tab. A valid pairing, the device count and the record stay the same.
+   The link uses its code if this browser has no pairing or the desktop
+   rejects the old session. Confirm that Settings explains what resetting
+   does to practice before you reset. Test a delayed response from an older
+   tab and verify the newer record survives.
 2. After three days (use Playwright's fixed clock), follow the invitation in
-   Learn. Test a different game before asking for help. **Record → Which hint
+   Learn. Before answering, check **Record → Opened without an answer**.
+   It shows when you saw the position without counting it as a result.
+   Test a different game before asking for help. **Record → Which hint
    should I offer?** shows what happened. A hint can change when that test
    is difficult. A manual choice takes precedence. Changing sides lets you
    try the attack yourself. The next defence remains assisted.

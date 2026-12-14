@@ -139,7 +139,7 @@
   .less, .grade { font-size: 0.875rem; font-weight: 650; letter-spacing: -0.01em; }
   .less { margin-left: auto; color: var(--muted); }
   .grade { color: var(--branch); }
-  .grade.best { color: var(--accent); }
+  .grade.best { color: var(--review-best); }
   .explanation {
     flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline-offset: -3px;
     font-size: 1rem; line-height: 1.4; padding: 0 0.375rem 0.7rem; margin-bottom: 0.35rem;

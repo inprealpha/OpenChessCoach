@@ -17,7 +17,15 @@
   const hidden = $derived(finding && card.played === card.stop);
   const follow = $derived(step.stage === 'compare' ? playLine(step.change.fenAfter, step.fact?.continuation ?? []) : []);
   const changing = $derived(step.stage === 'repair' || step.stage === 'compare');
+  const onPlan = $derived(step.stage === 'compare' && (view === 'plan' || view === 'reply'));
+  const submitted = $derived(shown ? 'Example' : 'Your line');
 </script>
+
+{#snippet heading(label: string, current = false)}
+  <th scope="row" aria-current={current ? 'true' : undefined}>
+    <span>{label}{#if current}<Icon name="arrow" size={16} />{/if}</span>
+  </th>
+{/snippet}
 
 {#snippet move(m?: PlayedMove, missing = false, muted = false, active = false, position?: View)}
   <td class:muted class:active class:missing>
@@ -42,13 +50,13 @@
   <tbody>
     {#if retry?.counter && step.stage === 'reply'}
       <tr>
-        <th scope="row">{shown ? 'Example' : 'Your line'}</th>
+        {@render heading(submitted, view === 'reply')}
         {@render move(step.first)}
         {@render move(step.plan)}
         {@render move(retry.move, false, false, view === 'reply')}
       </tr>
       <tr>
-        <th scope="row"><span>Instead <Icon name="arrow" size={16} /></span></th>
+        {@render heading('Instead', view === 'change')}
         {@render move(step.first)}
         {@render move(retry.counter, false, false, view === 'change')}
         {@render move()}
@@ -56,20 +64,20 @@
     {:else}
       <tr>
         {#if step.stage === 'repair' || step.stage === 'compare'}
-          <th scope="row">Plan</th>
+          {@render heading('Plan', onPlan)}
           {@render move(step.first)}
           {@render move(step.plan, false, false, step.stage === 'compare' && view === 'plan', 'plan')}
           {@render move(step.reply, false, false, step.stage === 'compare' && view === 'reply', 'reply')}
           {#if follow[1]}<td></td>{/if}
         {:else}
-          <th scope="row">Game</th>
+          {@render heading('Game')}
           {@render move(hidden ? undefined : game[0])}
           {@render move(game[1])}
           {@render move(finding ? undefined : game[2])}
         {/if}
       </tr>
       <tr>
-        <th scope="row"><span>{shown ? 'Example' : 'Your line'} <Icon name="arrow" size={16} /></span></th>
+        {@render heading(submitted, !onPlan)}
         {#if step.stage === 'setup'}
           {@render move(retry?.move, !retry, false, !!retry)}
           {@render move(retry ? undefined : game[1], false, true)}
@@ -126,8 +134,6 @@
   }
   button[aria-pressed='true'] { text-decoration: none; box-shadow: inset 0 -3px var(--accent); }
   button:hover { color: var(--accent); }
-  @container (max-width: 21rem) {
-    th :global(svg) { display: none; }
-    .number { font-size: 0.85em; }
-  }
+  @container (max-width: 21rem) { .number { font-size: 0.85em; } }
+  @container (max-width: 19.5rem) { th :global(svg) { display: none; } }
 </style>

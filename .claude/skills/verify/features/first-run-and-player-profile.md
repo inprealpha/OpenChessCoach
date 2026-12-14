@@ -17,8 +17,11 @@ in the top right of every screen.
   is Attack and defence." for a beginner, "Candidate moves and thinking ahead" for casual or club),
   from `suggestNext` in `packages/shared/src/content/course.ts`, which goes by the Player's band: a
   linked rating's band wins over the level picked.
-- On a phone, tap the description or online band of a level. Confirm its radio is selected.
-  The optional Site and Username fields line up below the choices. Scroll down to Goals.
+- At 1280×800 check that the first Lesson and the start buttons sit below the levels,
+  with the optional account and Goals alongside. On a 393×659 phone tap a level description
+  or online rating band. Check its radio and suggested Lesson. Start the Lessons without
+  scrolling or linking an account. On a fresh run scroll past the buttons for Site, Username
+  and Goals, then start and confirm that the Profile saved those choices.
 - `Start with the Lessons` (opens the Lessons, `#/lessons`, at their top) or `Skip to the main menu`.
 - An unknown username (or a site that is limiting requests) shows its error inside the group `Your
   online account (optional)`, under the `Username` box, which takes the focus with

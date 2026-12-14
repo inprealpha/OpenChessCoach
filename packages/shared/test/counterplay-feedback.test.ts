@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { otherSide, playLine, turnOf } from '../src/chess.ts';
 import { counterplayExample, counterplaySession, type Counterplay } from '../src/counterplay.ts';
-import { checkedCounterplayFeedback, counterplayFeedback } from '../src/counterplay-feedback.ts';
+import { checkedCounterplayFeedback, counterplayFeedback, pawnAttackContrast } from '../src/counterplay-feedback.ts';
 import { EngineCancelled, type AnalyseOptions, type Engine } from '../src/engine.ts';
 
 const castle = counterplayExample('castle');
@@ -28,6 +28,18 @@ function readings(move: string, best: number, forced: number, restricted = move)
 }
 
 describe('the same piece on both boards', () => {
+  it('only suggests a protected pawn when the same piece could be recaptured there', () => {
+    const compare = (card: Counterplay) => pawnAttackContrast(card, 'b7b5', 'b5c4', 'c4b5');
+    expect(compare(castle)).toEqual({ piece: 'bishop', guard: 'knight', from: 'f6' });
+    expect(compare(position(castle.fen.replace('5n2', '8'), 'e1g1'))).toBeUndefined();
+    // The bishop on g5 pins the knight to the king on e7. It cannot recapture on d5.
+    expect(compare(position('rnb4r/ppppk1pp/5n2/6B1/1bB5/2N2N2/PPP2PPP/R3K2R b KQ - 0 9', 'e1g1'))).toBeUndefined();
+    // A black pawn on a6 could take the bishop after Bxb5.
+    expect(compare(position(castle.fen.replace('pppp2pp/5n2', '1ppp2pp/p4n2'), 'e1g1'))).toBeUndefined();
+    expect(pawnAttackContrast(castle, 'b7b5', 'b4c3', 'c4b5')).toBeUndefined();
+    expect(pawnAttackContrast(castle, 'b7b5', 'b5c4', 'c4b3')).toBeUndefined();
+  });
+
   it('uses the actual submitted setup, reply and repair without searching', async () => {
     const card = position('r1b1kbnr/pppp1ppp/2n2q2/4p3/2BPP3/5N2/PPP2PPP/RNBQK2R b KQkq - 0 4', 'b1c3');
     expect(counterplayFeedback(card, 'e5d4', 'd4c3', 'e1g1')).toEqual({

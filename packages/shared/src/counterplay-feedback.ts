@@ -22,6 +22,27 @@ export interface CounterplayFeedback {
 type Squares = Pick<CounterplayFeedback, 'planSquare' | 'repairSquare'>;
 type Pending = Squares & { repair: string; take: LinePly; after: Position };
 
+/** The Engine rejected the setup and supplied a counter. If the two pieces
+ * can take each other, compare with a defended attack on that same piece.
+ * Test legal recaptures on both boards, including pins and checks. */
+export function pawnAttackContrast(card: Counterplay, first: string, reply: string, counter: string) {
+  function attack(push: string, take: string) {
+    const [pawn, plan, hit] = readLine(card.fen, [push, card.plan, take]);
+    if (!pawn || pawn.role !== 'pawn' || pawn.captured || pawn.promotion ||
+        !plan || plan.captured || !hit || hit.from !== pawn.to || hit.promotion ||
+        !hit.captured || hit.captured === 'pawn' || hit.to === plan.to) return;
+    const [answer] = readLine(pawn.fenAfter, [hit.to + pawn.to]);
+    if (!answer || answer.role !== hit.captured || answer.captured !== 'pawn') return;
+    return { hit, answer, guards: captures(answer.fenAfter, pawn.to) };
+  }
+
+  const tried = attack(first, reply);
+  if (!tried || tried.answer.uci !== counter || tried.guards.length) return;
+  const other = attack(card.stop, card.reply);
+  if (!other || other.hit.to !== tried.hit.to || !other.guards.length) return;
+  return { piece: tried.answer.role, guard: other.guards[0]!.role, from: other.guards[0]!.from };
+}
+
 // Map a piece back through the plan and forward through the repair. Castling
 // moves two pieces, and a position can have several rooks of the same color.
 function track(move: LinePly, square: string, reverse: boolean): string {

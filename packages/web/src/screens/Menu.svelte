@@ -297,6 +297,11 @@
   .availability { color: var(--muted); font-size: 0.8125rem; margin: 0 0 0.7rem; }
   .extras { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-top: var(--hair) solid var(--line); }
   .extras a { width: auto; font-size: 0.85rem; gap: 0.25rem; }
+  @media (max-height: 52rem) {
+    .book:not(.compact) :is(.games, .resume) { margin-top: 0.5rem; }
+    .book:not(.compact) :is(.games, .resume) h2 { min-height: 2.875rem; }
+    .book:not(.compact) :is(.recent, .resume a) { padding-block: 0.625rem; }
+  }
   .compact {
     --book-gutter: min(1rem, 4.1vw); --book-gap: 1rem; --book-head: max(2.875rem, 46px);
     height: var(--visible-height, 100dvh); min-height: calc(20rem + var(--inset-t) + var(--inset-b));

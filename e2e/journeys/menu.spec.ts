@@ -108,10 +108,11 @@ test.describe('a Player with no games', () => {
 });
 
 test('with games, the import prompt is gone and Review your games has Import more', async ({ paired }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
   await expect(choice(paired, 'Review your games')).toBeVisible();
   await expect(menu(paired).getByRole('region', { name: 'Import your games' })).toHaveCount(0);
   const importMore = choice(paired, 'Review your games').getByRole('link', { name: 'Import more' });
-  await expect(importMore).toBeVisible();
+  await expect(importMore).toBeInViewport({ ratio: 1 });
   await expect(menu(paired).getByRole('link', { name: 'Second look' })).toHaveAttribute('href', '#/second-look');
   const latest = paired.getByRole('complementary', { name: 'Latest game' });
   await expect(latest).toContainText('You had White · vs ikatsca');

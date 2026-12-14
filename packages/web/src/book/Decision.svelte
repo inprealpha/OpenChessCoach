@@ -2,7 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { otherSide, playLine, playUci, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import { type Counterplay, type CounterplaySession } from '@chess-coach/shared/counterplay';
-  import { checkedCounterplayFeedback } from '@chess-coach/shared/counterplay-feedback';
+  import { checkedCounterplayFeedback, pawnAttackContrast } from '@chess-coach/shared/counterplay-feedback';
   import Board from '../components/Board.svelte';
   import Icon from '../components/StudyIcon.svelte';
   import { diagram, examples, name, rememberDecision, reviewLink, submit, suggestion, takeDecision, wording, type Retry, type Step, type View } from './decision.ts';
@@ -41,9 +41,13 @@
   const late = $derived(step.stage === 'proof' || step.stage === 'compare');
   const locked = $derived(pending || !!failed || late);
   const game = $derived(playLine(card.fen, [card.played, card.plan, ...(card.gameReply ? [card.gameReply] : [])]));
+  const setup = $derived(!expanded && !locked && step.stage === 'setup');
+  const pawnAttack = $derived(step.stage === 'reply' && failed?.counter
+    ? pawnAttackContrast(card, step.first.uci, failed.move.uci, failed.counter.uci) : undefined);
   const triedGame = $derived(failed && step.stage === 'reply' && step.first.uci === card.played && failed.move.uci === card.gameReply);
   const follow = $derived(step.stage === 'compare' ? playLine(step.change.fenAfter, step.fact?.continuation ?? []) : []);
   const title = $derived.by(() => {
+    if (counter && pawnAttack) return 'The pawn had no guard.';
     if (counter) return SIDE_NAMES[card.side] + ' has a choice.';
     if (failed) return failed.status === 'uncertain' ? 'Line left ungraded.' : name(failed.move);
     if ((view === 'answer' || view === 'follow') && after) return name(after);
@@ -51,6 +55,11 @@
   });
   const question = $derived.by(() => {
     if (pending) return 'Checking the line…';
+    if (pawnAttack && failed?.counter && step.stage === 'reply') {
+      return counter
+        ? `${counter.san} takes it. Can a protected pawn attack the ${pawnAttack.piece}?`
+        : `After ${step.plan.san}, your pawn takes the ${pawnAttack.piece} on ${failed.move.uci.slice(2, 4)}.`;
+    }
     if (counter && step.stage === 'reply') {
       const plan = step.plan.san === 'O-O' ? 'castling' : step.plan.san;
       return SIDE_NAMES[card.side] + ' can play ' + counter.san + ' instead of ' + plan + '.';
@@ -165,11 +174,18 @@
 
 <section class="exercise" class:expanded class:comparison={step.stage === 'compare'} aria-labelledby="book-title">
   <div class="page"><Pages {index} {gameId} {card} /></div>
-  <h1 id="book-title" class:long={title.length > 25}>{title}</h1>
+  <h1 id="book-title" class:long={title.length > 25}>
+    {#if setup && game[1]!.san === 'O-O'}
+      <span class="full-title">{title}</span><span class="short-title">Keep castling legal.</span>
+    {:else}{title}{/if}
+  </h1>
   <div class="diagram">
     <div class="role">
       <span class="dot" class:black={turn === 'black'}></span>
       <span>{locked && !pending ? SIDE_NAMES[turn] + ' to move' : 'Play ' + SIDE_NAMES[turn]}</span>
+      {#if setup}
+        <span class="rule">Keep {game[1]!.san} legal.{#if game[1]!.san.length <= 3}<span>&nbsp;I’ll play it.</span>{/if}</span>
+      {/if}
       {#if after && !pending && title !== name(after)}
         <span class="after">After {name(after)}</span>
       {/if}
@@ -195,7 +211,7 @@
         <span aria-live="polite" aria-atomic="true">{question}</span>
         <Icon name="right" size={17} />
       </button>
-      {#if !expanded && !locked && step.stage === 'setup'}
+      {#if setup}
         {@const san = game[1]!.san}
         {@const side = SIDE_NAMES[card.side]}
         <p class="instruction">{san === 'O-O'
@@ -204,7 +220,11 @@
       {/if}
       <div class="desktop-question" aria-live="polite" aria-atomic="true">{question}</div>
       <div id="explanation">
-        {#if failed}
+        {#if pawnAttack && failed?.counter && step.stage === 'reply'}
+          <p>{SIDE_NAMES[card.side]} can play {failed.counter.san} instead of {step.plan.san === 'O-O' ? 'castling' : step.plan.san}.
+            {SIDE_NAMES[otherSide(card.side)]} can’t take the {pawnAttack.piece} back.</p>
+          <p>Which pawn can the {pawnAttack.guard} on {pawnAttack.from} protect?</p>
+        {:else if failed}
           {#if counter || (triedGame && failed.status === 'rejected')}
             <p>{failed.message}</p>
           {/if}
@@ -325,7 +345,7 @@
     padding-bottom: 1.5rem;
   }
   .note { overscroll-behavior-y: contain; overflow-y: auto; min-width: 0; }
-  .summary, .instruction { display: none; }
+  .summary, .instruction, .rule, .short-title { display: none; }
   .desktop-question { font-size: min(1.52rem, 7.6cqi); margin-top: 1rem; letter-spacing: -0.046em; font-weight: 765; line-height: 1.12; }
   .note p { margin-block: 0.95rem; line-height: 1.4; font-size: 1.02rem; letter-spacing: -0.021em; }
   .note .restart { display: inline-flex; margin-right: 1rem; font-size: 0.9375rem; }
@@ -382,15 +402,21 @@
     .lesson { max-height: 49cqh; }
     .actions { min-height: clamp(46px, 7.6dvh, 4rem); border-color: var(--line); }
     @media (min-height: 36.01em) {
+      .rule {
+        display: inline; padding-left: 0.5rem; border-left: 1px solid var(--line);
+        color: var(--muted); font-weight: 525; font-size: clamp(0.8125rem, 3.86cqi, 0.875rem); letter-spacing: -0.02em;
+      }
+      @container exercise (max-width: 21rem) { .rule span { display: none; } }
       .flip {
         display: flex; align-self: stretch; position: relative;
-        min-height: 0; min-width: 3.75rem; justify-content: flex-end;
+        min-height: 0; min-width: 3.125rem; justify-content: flex-end;
       }
       .flip span { display: none; }
       .flip::after { content: ''; position: absolute; inset: auto 0 0; height: 44px; }
     }
     @media (min-height: 47rem) and (max-aspect-ratio: 1/2) {
       .role { min-height: 3.25rem; }
+      .rule { display: none; }
       .note .instruction {
         display: block; margin-block: 0 1rem; font-size: 1.04rem; line-height: 1.31;
       }
@@ -407,8 +433,11 @@
     .desktop-question, .expanded .record, .exercise:not(.expanded) #explanation { display: none; }
     .expanded .lesson { grid-template-rows: minmax(0, 1fr) auto; height: clamp(11rem, 33dvh, 16rem); border-top: 1px solid var(--accent); }
     .expanded .note p { margin: 0.18rem 0 0.65rem; line-height: 1.29; font-size: 1.03rem; }
+    .expanded .note p:last-of-type { margin-bottom: 0.1rem; }
     .expanded .summary { min-height: var(--tap); padding-block: 0.375rem; }
     @media (max-height: 36em) {
+      .short-title { display: inline; }
+      .full-title { display: none; }
       .exercise { --line-height: 1.6rem; --coordinate-space: 1rem; grid-template-columns: minmax(0, 1fr) auto; }
       .diagram { display: contents; }
       .role {

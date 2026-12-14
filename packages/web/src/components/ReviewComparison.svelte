@@ -49,10 +49,12 @@
 {#if expanded && detail && grade}
   <ReviewTrade {played} {response} {best} {reply} {grade} {detail} {side} {row} {odds} />
 {:else}
-  <section class:stacked class="comparison" aria-label={side + '’s winning chances after each move'}>
+  <section class:stacked class:percentages={!stacked && !after.mate && !estimate.mate}
+    class="comparison" aria-label={side + '’s winning chances after each move'}>
     {#if stacked}<h3>{side} chances</h3>
     {:else}
       <div class="heading" aria-hidden="true"><span></span><span>Move</span><span class="reply">Reply</span><span>{side} after the move</span></div>
+      <span class="measure" aria-hidden="true">{side}’s <br>winning chances</span>
     {/if}
     {@render comparison('Played', played, response)}
     {@render comparison('Best', best, reply)}
@@ -71,15 +73,16 @@
     font-size: 1rem; min-height: 2.5rem; line-height: 1.2;
   }
   .heading { font-size: 0.825rem; color: var(--muted); font-weight: 550; min-height: 1.75rem; border-bottom: var(--hair) solid var(--line); }
-  .entry strong { font-size: 0.925em; font-weight: 675; }
+  .entry strong { font-size: 0.925em; font-weight: 675; color: var(--branch); }
+  .entry + .entry strong { color: var(--review-best); }
   .entry + .entry { border-top: var(--hair) solid var(--line); }
   .move, .score { font-weight: 650; }
   .score { display: flex; align-items: center; gap: 0.7rem; }
   .number { flex: none; min-width: 3.5em; }
   .trade .number { text-align: right; min-width: 6.5rem; max-width: 100%; }
-  .side { display: none; }
+  .measure, .side { display: none; }
   .track { flex: 1 1 auto; background: color-mix(in srgb, var(--text) 16%, var(--bg)); height: 0.5rem; }
-  .track > span { display: block; height: 100%; background: var(--accent); }
+  .track > span { display: block; height: 100%; background: var(--review-best); }
   .played .track > span { background: var(--branch); }
   @media (max-width: 820px), (max-height: 559px) {
     .comparison:not(.stacked) {
@@ -96,6 +99,20 @@
     .move { font-weight: 525; }
     .track { height: 0.375rem; }
     .comparison:not(.stacked) .number, .trade .number { min-width: min(5.75rem, 51%); }
+    /* The two percentages share a point of view, even on a flipped board. */
+    @container (min-width: 21rem) {
+      .comparison.percentages { grid-template-columns: 15% minmax(21%, max-content) auto minmax(0, 1fr); }
+      .percentages .entry { grid-row: 1; }
+      .percentages .entry + .entry { grid-row: 2; }
+      .percentages .measure {
+        display: block; grid-row: 1 / 3; grid-column: 3; align-self: center; text-align: right;
+        font-size: 0.8rem; line-height: 1.25; font-weight: 510; letter-spacing: -0.02em;
+        color: var(--muted); padding-inline: 0.35rem; border-left: var(--hair) solid var(--line);
+      }
+      .percentages .score { grid-column: 4; gap: 0.5rem; }
+      .comparison.percentages .number { min-width: 2.55rem; }
+      .percentages .side { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    }
   }
   @container (max-width: 25rem) {
     .entry, .heading { font-size: 0.875rem; }

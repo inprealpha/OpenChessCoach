@@ -181,10 +181,14 @@
   }
 </script>
 
-<section class="screen form-screen first-run">
+<section class="screen form-screen first-run" class:choosing={step === 'about'}>
   <div class="welcome">
     <h1>Welcome to your chess Coach</h1>
-    <p>The Engine judges every move. The Coach explains why in plain language.</p>
+    {#if step === 'about'}
+      <p>Choose your level to start a Lesson. You can add an account or Goals any time.</p>
+    {:else}
+      <p>The Engine judges every move. The Coach explains why in plain language.</p>
+    {/if}
   </div>
   {#if step === 'phone' && phone.info}
     <section class="card phone-step" aria-labelledby="phone-step-title">
@@ -203,7 +207,7 @@
     </section>
   {:else if step === 'about'}
     {#if askedPhone}
-      <div>
+      <div class="progress">
         <p class="eyebrow step">Step 2 of 2</p>
         <h2 class="about" tabindex="-1" bind:this={aboutHeading}>About you</h2>
       </div>
@@ -211,7 +215,6 @@
 
     <fieldset class="card levels">
       <legend>Your level</legend>
-      <p class="muted small">Tell the Coach a little about yourself.</p>
       {#each PLAYER_LEVELS as l (l)}
         <label class="level">
           <input type="radio" name="level" value={l} bind:group={level} />
@@ -225,70 +228,69 @@
       {/each}
     </fieldset>
 
-    <fieldset class="card" bind:this={account}>
-      <legend>Your online account (optional)</legend>
-      <p class="muted small">The app reads your rating so “players at your level” uses a real number.</p>
-      <div class="row">
-        <label>
-          Site
-          <select bind:value={site} onchange={() => (ratingError = '')}>
-            <option value="">None</option>
-            <option value="lichess">Lichess</option>
-            <option value="chesscom">chess.com</option>
-          </select>
-        </label>
-        <label>
-          Username
-          <input
-            bind:this={usernameBox}
-            bind:value={username}
-            disabled={!site}
-            autocomplete="username"
-            spellcheck="false"
-            aria-invalid={ratingError ? 'true' : undefined}
-            aria-describedby={ratingError ? 'rating-error' : undefined}
-            oninput={() => (ratingError = '')}
-          />
-        </label>
-      </div>
-      {#if ratingError}
-        <p class="error small" id="rating-error" role="alert">{ratingError} Or set Site to None to carry on without an account.</p>
-      {/if}
-    </fieldset>
-
-    <fieldset class="card">
-      <legend>Your Goals</legend>
-      {#each goals as _, i (i)}
-        <div class="row">
-          <label class="grow">
-            <span class="visually-hidden">Goal {i + 1}</span>
-            <input bind:value={goals[i]} placeholder="For example: learn the Italian Game" aria-label={`Goal ${i + 1}`} maxlength="100" />
-          </label>
-          {#if goals.length > 1}
-            <button type="button" class="secondary" onclick={() => (goals = goals.filter((__, j) => j !== i))} aria-label={`Remove Goal ${i + 1}`}>✕</button>
-          {/if}
-        </div>
-      {/each}
-      <div class="row">
-        {#if goals.length < 5}<button type="button" class="secondary" onclick={() => (goals = [...goals, ''])}>Add a Goal</button>{/if}
-        {#each SUGGESTED as s (s)}
-          {#if !goals.includes(s) && goals.length < 5}
-            <button type="button" class="secondary chip" onclick={() => (goals = [...goals.filter(Boolean), s])}>+ {s}</button>
-          {/if}
-        {/each}
-      </div>
-    </fieldset>
-
     <div class="card suggest">
       <h2>Where to begin</h2>
-      <p>
-        The Lessons take you from your first moves to the end of intermediate level, one choice of move at a time.
-        {#if firstLesson}At your level, the first Lesson is {firstLesson.name}.{/if}
-      </p>
+      {#if firstLesson}<p>At your level, the first Lesson is <strong>{firstLesson.name}</strong>.</p>{/if}
       <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
       <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
     </div>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
+
+    <div class="optional">
+      <fieldset class="card" bind:this={account}>
+        <legend>Your online account <span class="muted">(optional)</span></legend>
+        <p class="muted small">Your rating helps the Coach tailor advice to your level.</p>
+        <div class="row">
+          <label>
+            Site
+            <select bind:value={site} onchange={() => (ratingError = '')}>
+              <option value="">None</option>
+              <option value="lichess">Lichess</option>
+              <option value="chesscom">chess.com</option>
+            </select>
+          </label>
+          <label>
+            Username
+            <input
+              bind:this={usernameBox}
+              bind:value={username}
+              disabled={!site}
+              autocomplete="username"
+              spellcheck="false"
+              aria-invalid={ratingError ? 'true' : undefined}
+              aria-describedby={ratingError ? 'rating-error' : undefined}
+              oninput={() => (ratingError = '')}
+            />
+          </label>
+        </div>
+        {#if ratingError}
+          <p class="error small" id="rating-error" role="alert">{ratingError} Or set Site to None to carry on without an account.</p>
+        {/if}
+      </fieldset>
+
+      <fieldset class="card">
+        <legend>Your Goals <span class="muted">(optional)</span></legend>
+        {#each goals as _, i (i)}
+          <div class="row">
+            <label class="grow">
+              <span class="visually-hidden">Goal {i + 1}</span>
+              <input bind:value={goals[i]} placeholder="For example: learn the Italian Game" aria-label={`Goal ${i + 1}`} maxlength="100" />
+            </label>
+            {#if goals.length > 1}
+              <button type="button" class="secondary" onclick={() => (goals = goals.filter((__, j) => j !== i))} aria-label={`Remove Goal ${i + 1}`}>✕</button>
+            {/if}
+          </div>
+        {/each}
+        <div class="row">
+          {#if goals.length < 5}<button type="button" class="secondary" onclick={() => (goals = [...goals, ''])}>Add a Goal</button>{/if}
+          {#each SUGGESTED as s (s)}
+            {#if !goals.includes(s) && goals.length < 5}
+              <button type="button" class="secondary chip" onclick={() => (goals = [...goals.filter(Boolean), s])}>+ {s}</button>
+            {/if}
+          {/each}
+        </div>
+      </fieldset>
+    </div>
   {:else}
     <p class="muted">Loading…</p>
   {/if}
@@ -297,8 +299,19 @@
 <style>
   .welcome p { font-size: 0.95rem; margin: 0.55rem 0 0; }
   .first-run > p { margin: 0; }
-  .levels + fieldset { margin-top: -1rem; }
-  .levels > p { margin-bottom: 0; }
+  .optional { min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+  .optional .card { border: 0; border-top: 1px solid var(--text); padding: 0.875rem 0 0; background: none; }
+  .choosing .suggest { border-color: var(--accent); margin-top: -1rem; }
+  @media (min-width: 56rem) {
+    .screen.first-run.choosing {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem;
+    }
+    .welcome, .progress { grid-column: 1 / -1; }
+    .levels, .suggest { grid-column: 1; }
+    .optional { grid-column: 2; grid-row: fields / span 2; gap: 2rem; }
+    .choosing { grid-template-rows: auto [fields] auto auto; }
+    .choosing:has(.progress) { grid-template-rows: auto auto [fields] auto auto; }
+  }
   .levels .level:has(input) {
     display: flex; align-items: center; gap: 0.75rem; width: 100%; padding-block: 0.5rem;
     cursor: pointer; min-height: 4.75rem; line-height: 1.32;
@@ -321,7 +334,9 @@
   .next p { margin: 0; }
   @media (max-width: 32rem) {
     .levels { padding-top: 0.75rem; }
-    .levels + fieldset { padding-top: 0.65rem; }
+    .choosing .suggest { padding-top: 0.65rem; }
+    .choosing .suggest h2 { display: none; }
+    .choosing .suggest p { margin-bottom: 0; }
     legend { font-size: 1.15rem; }
     .level { font-size: 0.91rem; }
     .suggest button { width: 100%; }

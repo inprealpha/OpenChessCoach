@@ -56,7 +56,7 @@
     min-height: 1.875rem; line-height: 1.25; font-size: 0.925rem; letter-spacing: -0.015em; font-weight: 525;
   }
   strong { font-size: 1.0625rem; letter-spacing: -0.022em; font-weight: 750; overflow-wrap: anywhere; }
-  .grade { color: var(--accent); font-size: 0.875rem; font-weight: 650; }
+  .grade { color: var(--review-best); font-size: 0.875rem; font-weight: 650; }
   .grade.mistake { color: var(--branch); }
   p { margin: 0; line-height: 1.32; font-size: 1rem; text-wrap: balance; letter-spacing: -0.017em; }
   .san { white-space: nowrap; }

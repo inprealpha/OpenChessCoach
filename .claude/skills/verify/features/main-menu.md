@@ -19,7 +19,9 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
   `#/games/import`). The header's `Board` icon opens `#/board`. Second look is also available with a connected game library.
 - On a phone open Navigation to reach the index. On desktop it sits to the left of
   the playable example. From Latest game use Review this game or Reopen Review.
-  A reviewed game also offers Find a decision. Verify that the index alone never
+  A reviewed game also offers Find a decision. With the first game reviewed at 1280×800,
+  check that **Find a decision**, **Second look** and **Import more** all fit without scrolling.
+  Verify that the index alone never
   requests `games.get` or shows a game set to practise first.
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game

@@ -1,5 +1,6 @@
 // Feature map: First run and Player Profile.
 import { readFileSync } from 'node:fs';
+import { devices } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
@@ -12,6 +13,25 @@ const SYMBOL = { Best: '★', Good: '✓', Inaccuracy: '?!', Mistake: '?', Blund
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
 const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lessonIndex, [], { level, rating: null })?.lesson.name;
+
+test.describe('a fresh install on a phone', () => {
+  test.use({
+    seed: 'empty', userAgent: devices['iPhone 13']!.userAgent, viewport: { width: 393, height: 659 },
+    isMobile: true, hasTouch: true, deviceScaleFactor: 3,
+  });
+
+  test('the Player can start Lessons without scrolling or linking an account', async ({ paired: page, app }) => {
+    await page.getByRole('radio', { name: /Casual/ }).tap();
+    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('casual')}.`)).toBeInViewport({ ratio: 1 });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await start.tap();
+    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeInViewport();
+    const [profile] = await app.rows('profile');
+    expect(profile).toMatchObject({ onboarded: 1, level: 'casual', rating: null, goals: '[]' });
+  });
+});
 
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
@@ -26,13 +46,15 @@ test.describe('a fresh install', () => {
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('beginner')}.`)).toBeVisible();
     await page.getByRole('radio', { name: /Club/ }).check();
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('club')}.`)).toBeVisible();
+    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    // Enter optional details below the start action on a phone.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByLabel('Site').selectOption('lichess');
     await page.getByLabel('Username').fill('CoachVerify');
-    await page.getByLabel('Goal 1').fill('Learn the Caro-Kann');
-    // On a phone the button is far down the form.
-    await page.setViewportSize({ width: 390, height: 844 });
-    const start = page.getByRole('button', { name: 'Start with the Lessons' });
-    await start.scrollIntoViewIfNeeded();
+    const goal = page.getByLabel('Goal 1');
+    await goal.scrollIntoViewIfNeeded();
+    await goal.fill('Learn the Caro-Kann');
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
     // The suggested start opens the Lessons themselves, not the Learn screen above them, at their top.

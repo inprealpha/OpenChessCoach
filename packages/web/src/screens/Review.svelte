@@ -927,6 +927,10 @@
           aria-label={momentIndex < 0 ? `Read all ${review.moments.length} moments` : `Open notes for moment ${momentIndex + 1} of ${review.moments.length}`}
           onclick={openNotes}>
           {#if momentIndex < 0}{review.moments.length} <span>{review.moments.length === 1 ? 'moment' : 'moments'}</span>
+          {:else if featured && !variation.active}
+            {@const label = moveLabel(featured.fenBefore, featured.san)}
+            <b class="before" class:long={label.length > 9}>Before <span>{label.slice(0, -featured.san.length)}</span>{featured.san}</b>
+            <small><span>{SIDE_NAMES[turnOf(boardFen)]} to play ·</span> {momentIndex + 1}/{review.moments.length}</small>
           {:else}<span>Moment</span> {momentIndex + 1} / {review.moments.length}{/if}
         </button>
       {:else}
@@ -937,6 +941,9 @@
       {/if}
       <span class="visually-hidden" aria-live="polite" aria-atomic="true">
         {#if momentIndex < 0}No key moment selected{:else}Key moment {momentIndex + 1} of {review.moments.length}{/if}
+        {#if sheet.on && featured && !variation.active}
+          Before {moveLabel(featured.fenBefore, featured.san)}. {SIDE_NAMES[turnOf(boardFen)]} to play.
+        {/if}
       </span>
       <button type="button" aria-label="Next key moment" title={nextMoment ? 'Next key moment' : 'Last key moment'}
         aria-disabled={!nextMoment} onclick={() => stepMoment(nextMoment)}><StudyIcon name={reading ? 'arrow' : 'right'} size={22} /></button>
@@ -1263,7 +1270,7 @@
                             {/snippet}
                             <ReviewNote caption={comparisonRows?.caption ?? m.explanation} title={label} grade={m.grade}
                               open={noteOpen} ontoggle={toggleNote} comparison={comparisonRows ? comparison : undefined}
-                              hasDetail={!!comparisonRows?.detail} turn={SIDE_NAMES[turnOf(boardFen)]}>
+                              hasDetail={!!comparisonRows?.detail} turn={sheet.on ? undefined : SIDE_NAMES[turnOf(boardFen)]}>
                               {m.explanation}
                             </ReviewNote>
                           {:else if paired && comparisonRows}
@@ -1782,7 +1789,7 @@
   .current .trying { margin-block: 0.25rem; font-size: 0.9rem; }
   .trial { font-size: 0.9375rem; line-height: 1rem; }
   .trial .grade { margin-left: 0.25rem; font-size: 0.8125rem; font-weight: 650; }
-  .trial .best-grade { color: var(--accent); }
+  .trial .best-grade { color: var(--review-best); }
   .trial .against {
     display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 525;
     line-height: 0.9375rem; letter-spacing: -0.01em;
@@ -1929,9 +1936,16 @@
       background: linear-gradient(var(--line), var(--line)) center left / 1px 1.2rem no-repeat,
                   linear-gradient(var(--line), var(--line)) center right / 1px 1.2rem no-repeat;
     }
-    .reading .browse .count.toggle span { font-weight: 500; }
-    .reading .browse:has(.toggle) { flex: 1 1 auto; margin-inline: 0.5rem 0.25rem; }
-    .reading .browse:has(.toggle) button:not(.toggle) { width: clamp(44px, 13vw, 62px); }
+    .reading .browse .count.toggle > span, .count small span { font-weight: 500; }
+    .reading .browse .count.toggle:has(.before) {
+      flex-direction: column; gap: 0.1rem; padding-inline: 0.2rem; line-height: 1.15;
+    }
+    .count .before {
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; letter-spacing: -0.025em;
+    }
+    .count small { font-size: 0.8125rem; font-weight: 590; color: var(--muted); }
+    .reading .browse:has(.toggle) { flex: 1 1 auto; min-width: 0; margin-inline: 0.5rem 0.25rem; }
+    .reading .browse:has(.toggle) button:not(.toggle) { width: clamp(44px, 12vw, 62px); }
     .reading .frame-tools:has(.toggle) { min-width: 0; margin-left: 0; flex: 1 1 auto; }
     .reading .side.panel:has(.current) .tab-panel { padding-top: 0; }
     .reading .board-layout > .side.panel { border: 0; border-radius: 0; }
@@ -2021,16 +2035,27 @@
     .reading.sheet-full .question-header { font-size: 0.7rem; line-height: 1.05; min-height: var(--tap); height: auto; text-wrap: balance; }
     .reading.sheet-full .board-and-bar { --board-max: min(65vw, max(48px, 100cqh - 2 * var(--tap) - var(--coordinate-space) - 1.5rem)); }
   }
+  /* The score still shows the move number if the heading only fits the move. */
+  @container board-tools (max-width: 24rem) {
+    .count .before.long span { display: none; }
+  }
   /* Large browser text can leave less room for the header than a smaller phone.
      Keep the number and both arrows in view. The button names the moment aloud. */
   @container board-tools (max-width: 19.5rem) {
+    .count .before { font-size: 0.8125rem; }
+    .count .before span { display: none; }
+    .count small { font-size: 0.75rem; letter-spacing: -0.025em; }
     .reading .frame-head:has(.frame-tools) h1 { margin-left: 0; }
     .reading .browse .count.toggle { font-size: 0.85rem; padding-inline: 0.4rem; gap: 0.3rem; }
     .reading .browse:has(.toggle) { margin-inline: 0; }
   }
   @container board-tools (max-width: 17.5rem) {
-    .reading .browse .count.toggle span { display: none; }
+    .reading .browse .count.toggle > span { display: none; }
     .reading .browse:has(.toggle) button:not(.toggle) { width: var(--tap); }
+  }
+  @container board-tools (max-width: 16.5rem) {
+    .count .before, .count small span { display: none; }
+    .count small { font-size: inherit; font-weight: 700; color: inherit; }
   }
   @container board-tools (max-width: 13rem) {
     .reading .browse .count.toggle { padding-inline: 0.2rem; font-size: 0.78rem; }

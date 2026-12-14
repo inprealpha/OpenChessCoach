@@ -59,6 +59,7 @@
      badge on its square, not the arrow's colour. */
   --arrow-played: #c74404;
   --arrow-best: #005536;
+  --review-best: var(--arrow-best);
   --square-light: #edf1f3;
   --square-dark: #829fba;
   --last-light: #acc9ff;
@@ -88,6 +89,8 @@
     --accent-text: #091736;
     --danger: #ffa49a;
     --branch: #fc9a61;
+    /* The board stays light. Only the comparison text and bars need to adapt. */
+    --review-best: #7ad2ac;
     --branch-text: #261004;
     --branch-soft: #76411b;
     --focus: #90baff;

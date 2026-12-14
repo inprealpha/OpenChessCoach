@@ -460,11 +460,19 @@
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse">
-            <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
+          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse" overflow="visible">
+            <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color}
+              stroke={outside && (kind === 'played' || kind === 'best') ? 'white' : 'none'} stroke-width="0.95" stroke-linejoin="round" />
           </marker>
         {/each}
       </defs>
+      {#if outside && lastMove}
+        {#each [lastMove.from, lastMove.to] as square (square)}
+          {@const c = center(square)}
+          <path aria-hidden="true" transform={`translate(${c.x} ${c.y})`} fill="none" stroke="var(--rail)" stroke-width="0.045"
+            d="M-.22 -.45H-.45V-.22 M.22 .45H.45V.22" />
+        {/each}
+      {/if}
       {#each highlights as sq (sq)}
         {@const c = center(sq)}
         <circle role="img" aria-label={`Highlight on ${sq}`} cx={c.x} cy={c.y} r="0.45" fill="none" stroke="#e68f00" stroke-width="0.07" opacity="0.9" />
@@ -477,13 +485,17 @@
         {@const side = sideStep(a)}
         {@const ox = (-(t.y - s.y) / len) * side}
         {@const oy = ((t.x - s.x) / len) * side}
+        {@const x1 = s.x + ((t.x - s.x) / len) * start + ox}
+        {@const y1 = s.y + ((t.y - s.y) / len) * start + oy}
+        {@const x2 = t.x - ((t.x - s.x) / len) * 0.35 + ox}
+        {@const y2 = t.y - ((t.y - s.y) / len) * 0.35 + oy}
+        {#if outside && (a.kind === 'played' || a.kind === 'best')}
+          <line aria-hidden="true" {x1} {y1} {x2} {y2} stroke="white" stroke-width="0.13" stroke-linecap="round" />
+        {/if}
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ((t.x - s.x) / len) * start + ox}
-          y1={s.y + ((t.y - s.y) / len) * start + oy}
-          x2={t.x - ((t.x - s.x) / len) * 0.35 + ox}
-          y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
+          {x1} {y1} {x2} {y2}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
           stroke-width={outside ? 0.08 : 0.16}
@@ -492,6 +504,9 @@
           opacity={outside ? 1 : a.kind === 'played' ? 0.85 : 0.9}
           marker-end={`url(#${headId(a.kind)})`}
         />
+        {#if outside && a.kind === 'best'}
+          <circle aria-hidden="true" cx={x1} cy={y1} r="0.09" fill="white" stroke="var(--arrow-best)" stroke-width="0.05" />
+        {/if}
       {/each}
     </svg>
 

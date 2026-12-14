@@ -90,6 +90,11 @@ test.describe('Review on an upright phone', () => {
     await button('Start the Review').tap();
     const score = page.getByRole('table', { name: 'Moves around this moment' });
     await expect(score).toBeInViewport({ ratio: 1, timeout: 90_000 });
+    const moment = button('Open notes for moment 1 of 4');
+    const chances = page.getByRole('region', { name: 'White’s winning chances after each move' });
+    const bestColour = await board(page).getByRole('img', { name: 'Arrow a3 to b4 (best)' }).evaluate(line => getComputedStyle(line).stroke);
+    await expect(chances.getByText('Best', { exact: true })).toHaveCSS('color', bestColour);
+    await expect(chances.locator('.track > span').last()).toHaveCSS('background-color', bestColour);
     await expect(score.getByRole('row').nth(1)).toHaveText('Whitea3Bxf7+Bg5');
     await expect(score.getByRole('row').nth(2)).toHaveText('Blackdxe4Rxf7Qd5');
     const start = await fenOf(page);
@@ -101,6 +106,12 @@ test.describe('Review on an upright phone', () => {
     ]) {
       await page.setViewportSize(size);
       await expect(board(page)).toBeInViewport({ ratio: 1 });
+      const cue = moment.getByText('Before 11. Bxf7+');
+      await expect(cue).toBeInViewport({ ratio: 1 });
+      await expect(cue).toHaveText(size.width >= 375 ? 'Before 11. Bxf7+' : 'Before Bxf7+', { useInnerText: true });
+      expect(await cue.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      await expect(moment.getByText(/White to play/)).toBeInViewport({ ratio: 1 });
+      if (size.width >= 375) await expect(chances.getByText('White’s winning chances')).toBeInViewport({ ratio: 1 });
       await expect(score).toBeInViewport({ ratio: 1 });
       await expect(button('Ask why')).toBeInViewport({ ratio: 1 });
       await expect(button('Try axb4 48%')).toBeInViewport({ ratio: 1 });
@@ -146,6 +157,7 @@ test.describe('Review on an upright phone', () => {
     const after = playUci(start, 'a3b4')!.fenAfter;
     await button('Try axb4 48%').tap();
     await expect(board(page)).toHaveAttribute('data-fen', after);
+    await expect(moment).not.toContainText('Before 11. Bxf7+');
     const fork = page.getByRole('region', { name: 'Compare your line with the game' });
     await expect(fork).toContainText('Black to move');
     await expect(fork).toContainText('Bxf7+');
@@ -161,6 +173,7 @@ test.describe('Review on an upright phone', () => {
     await expect(board(page)).toHaveAttribute('data-fen', playUci(reply, 'd1f3')!.fenAfter);
     await button('Back to the game').tap();
     await expect(board(page)).toHaveAttribute('data-fen', start);
+    await expect(moment.getByText('Before 11. Bxf7+')).toBeInViewport({ ratio: 1 });
     await expect(score).toBeInViewport({ ratio: 1 });
     expect(await app.rows('reviews')).toEqual(saved);
     expect(await app.rows('coach_calls')).toEqual(calls);

@@ -33,10 +33,12 @@ test('the player can refute a plan and replace it, all by keyboard', async ({ pa
   await expect(board(page)).toHaveAttribute('data-fen', after('d7d5', 'c4b3'));
   await expect(page.getByRole('table', { name: 'Compare the plans' })).toContainText('Bb3');
   await button(page, 'Compare').press('Enter');
+  await expect(page.getByRole('rowheader', { name: 'Plan' })).toHaveAttribute('aria-current', 'true');
   await expect(board(page)).toHaveAttribute('data-fen', after('d7d5', 'e1g1'));
   await button(page, 'Show 10… dxc4').press('Enter');
   await expect(board(page)).toHaveAttribute('data-fen', after('d7d5', 'e1g1', 'd5c4'));
   await button(page, 'Show 10. Bb3').press('Enter');
+  await expect(page.getByRole('rowheader', { name: 'Your line' })).toHaveAttribute('aria-current', 'true');
   await expect(board(page)).toHaveAttribute('data-fen', after('d7d5', 'c4b3'));
   expect(workers).toEqual([]);
   expect(await app.rows('games')).toEqual(games);
@@ -105,14 +107,22 @@ test('the game can contain the solution and the move is withheld until the playe
 });
 
 test.describe('an upright phone with the browser controls open', () => {
-  test.use({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true });
-  test('the cover keeps Games and Flip in reach, and uses extra height to explain the reply', async ({ paired: page }) => {
+  test.use({ viewport: { width: 393, height: 659 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  test('the cover explains the castling rule and keeps Games and Flip in reach', async ({ paired: page }) => {
     const games = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Games', exact: true });
     const flip = button(page, 'Flip board');
     for (const [width, height] of [[393, 659], [375, 600], [390, 844]] as const) {
       await page.setViewportSize({ width, height });
       await expect(games).toBeInViewport({ ratio: 1 });
       await expect(flip).toBeInViewport({ ratio: 1 });
+      const rule = page.getByText(height === 844 ? /Keep castling legal/ : /Keep O-O legal\.\sI’ll play it/).filter({ visible: true });
+      // WebKit rounds the far edge of the full-width paragraph to a device pixel.
+      await expect(rule).toBeInViewport({ ratio: height === 844 ? 0.999 : 1 });
+      if (height !== 844) {
+        const clue = (await rule.boundingBox())!;
+        const control = (await flip.boundingBox())!;
+        expect(Math.abs(clue.y + clue.height / 2 - control.y - control.height / 2)).toBeLessThan(1);
+      }
       await expect(board(page)).toHaveAttribute('data-orientation', 'white');
       await flip.tap();
       await expect(board(page)).toHaveAttribute('data-orientation', 'black');
@@ -120,7 +130,6 @@ test.describe('an upright phone with the browser controls open', () => {
       await flip.tap();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
-    await expect(page.getByText(/Keep castling legal/)).toBeInViewport({ ratio: 1 });
     await games.tap();
     await expect(page).toHaveURL(/#\/games$/);
   });
@@ -130,6 +139,7 @@ test.describe('an upright phone with the browser controls open', () => {
     for (const [width, height, minimum] of [[393, 659, 330], [375, 548, 290], [320, 490, 225]] as const) {
       await page.setViewportSize({ width, height });
       await expect(board(page)).toBeInViewport({ ratio: 1 });
+      if (height < 576) await expect(page.getByRole('heading', { name: 'Keep castling legal.' })).toBeInViewport({ ratio: 1 });
       await expect.poll(async () => (await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(minimum);
       expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
       await description.tap();
@@ -178,12 +188,15 @@ test('examples work after disconnect and a saved game still needs a Review', asy
 });
 
 test('a saved decision can be cancelled, found, played and returned to with the game intact', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${app.url}/#/review/1`);
   await button(page, 'Start the Review').click();
   await expect(page.getByRole('region', { name: 'Key moments' })).toBeVisible({ timeout: 90_000 });
   const original = await app.rows('reviews');
   const games = await app.rows('games');
   await page.getByRole('link', { name: 'OpenChessCoach' }).click();
+  await expect(page.getByRole('link', { name: 'Find a decision' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: 'Second look' })).toBeInViewport({ ratio: 1 });
   await page.getByRole('link', { name: 'Find a decision' }).click();
   await button(page, 'Cancel search').click();
   await expect(page.getByRole('heading', { name: 'Search cancelled.' })).toBeVisible();
@@ -207,9 +220,16 @@ test('a saved decision can be cancelled, found, played and returned to with the 
 test('a trap that fails against another move can be compared with the exact reply', async ({ paired: page }) => {
   await move(page, 'b7b5');
   await move(page, 'b5c4');
-  await expect(page.getByText('White can play Bxb5 instead of castling.').filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The pawn had no guard.' })).toBeVisible();
+  await expect(page.getByText('Bxb5 takes it. Can a protected pawn attack the bishop?').filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/Black can’t take the bishop back/)).toBeVisible();
+  await expect(page.getByText('Which pawn can the knight on f6 protect?')).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Instead' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('main')).not.toContainText('d5');
   await expect(board(page)).toHaveAttribute('data-fen', after('b7b5', 'c4b5'));
   await button(page, 'Your line').click();
+  await expect(page.getByRole('rowheader', { name: 'Your line' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByText('After O-O, your pawn takes the bishop on c4.').filter({ visible: true })).toBeVisible();
   await expect(board(page)).toHaveAttribute('data-fen', after('b7b5', 'e1g1', 'b5c4'));
   await button(page, 'See Bxb5').click();
   await expect(board(page)).toHaveAttribute('data-fen', after('b7b5', 'c4b5'));

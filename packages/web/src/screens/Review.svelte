@@ -1076,12 +1076,12 @@
     .moment.expanded { background: var(--panel); }
     .moment.compare {
       display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.6rem;
-      padding: 0.35rem var(--panel-pad) 0;
+      padding: 0.2rem var(--panel-pad) 0;
     }
     .moment.compare .row, .alternative {
       display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center;
       min-width: 0; overflow-wrap: anywhere; gap: 0.22rem; text-align: left; border-radius: 6px;
-      padding: 0.35rem 0.5rem; font-size: 0.87rem; font-variant-numeric: tabular-nums;
+      padding: 0.25rem 0.5rem; font-size: 0.87rem; font-variant-numeric: tabular-nums;
     }
     .moment.compare .row { background: var(--bg); }
     .compare .row :global(.grade span) { display: none; }

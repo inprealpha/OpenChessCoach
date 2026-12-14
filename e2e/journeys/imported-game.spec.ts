@@ -922,6 +922,16 @@ test('phone Review keeps the position, move list and saved lines in sync', async
   await paired.getByRole('button', { name: /12\. Bg5.*35% → 19%/ }).click();
   const caption = paired.locator('.position-label');
   await expect(caption).toContainText('Before 12. Bg5');
+  await paired.getByRole('button', { name: 'Next move', exact: true }).click();
+  await expect(caption).toContainText('After 12. Bg5');
+  const nextMoment = paired.getByRole('button', { name: 'Next key moment' });
+  const previousMoment = paired.getByRole('button', { name: 'Previous key moment' });
+  await expect(previousMoment).toBeEnabled();
+  await nextMoment.click();
+  await expect(caption).toContainText('Before 18. d5');
+  await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+  await previousMoment.click();
+  await expect(caption).toContainText('Before 12. Bg5');
   await paired.getByRole('button', { name: 'Previous key moment' }).click();
   await expect(caption).toContainText('White to move · Before 11. Bxf7+');
   await showTab(paired, 'Moves');

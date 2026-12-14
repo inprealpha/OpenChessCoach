@@ -55,7 +55,10 @@
   </header>
   <div class="stage">
     <div class="position">
-      <div class="turn"><strong>After {moveLabel(last.fenBefore, last.san)}</strong><span>{result ? result.winner ? 'Checkmate' : 'Draw' : SIDE_NAMES[turnOf(last.fenAfter)] + ' to play'}</span></div>
+      <div class="turn">
+        <strong>After <span aria-current={tried ? 'step' : undefined}>{moveLabel(last.fenBefore, last.san)}</span></strong>
+        <span>{result ? result.winner ? 'Checkmate' : 'Draw' : SIDE_NAMES[turnOf(last.fenAfter)] + ' to play'}</span>
+      </div>
       <div class="diagram">
         <Board fen={last.fenAfter} orientation={flipped ? otherSide(side) : side} movable={result ? 'none' : 'both'} refusal={ending(result)}
           lastMove={{ from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) }} label="Timing board" onmove={move} />
@@ -72,10 +75,10 @@
             onclick={() => show(i)}>
             <span>{row.order}</span>
             {#if row.setup.length}
-              <span class="wait">{row.setup[0]?.san} <strong class:selected={index === i}>{row.setup[1]?.san}</strong></span>
+              <span class="wait">{row.setup[0]?.san} <strong>{row.setup[1]?.san}</strong></span>
             {/if}
             <i></i>
-            <b>{#each moves as m, j (j)}<span class:selected={j === 0 && !index && !i}>{m.san}</span>{/each}</b>
+            <b>{#each moves as m, j (j)}<span aria-current={index === i && !tried && j === moves.length - 1 ? 'step' : undefined}>{m.san}</span>{/each}</b>
           </button>
         {/each}
       </div>
@@ -108,7 +111,7 @@
   header button, .choice { background: none; padding: 0; color: var(--text); display: flex; align-items: center; gap: 5px; min-height: 44px; font-size: 15px; }
   .stage { display: grid; grid-template-columns: var(--board-max) minmax(0, 440px); justify-content: center; gap: 4vw; padding: 20px; }
   .turn { height: 37px; font-size: 15px; }
-  .turn span { color: var(--primary-text); background: var(--primary); border-radius: 25px; font-size: 12px; padding: 3px 8px; font-weight: 600; }
+  .turn > span { color: var(--primary-text); background: var(--primary); border-radius: 25px; font-size: 12px; padding: 3px 8px; font-weight: 600; }
   .diagram :global(.under) { position: absolute; inset: 100% 0 auto; pointer-events: none; z-index: 3; }
   .diagram :global(.under:has(.board-status.feedback)) { background: var(--panel); }
   .right { align-self: center; }
@@ -120,11 +123,13 @@
   .choice > span:first-child { width: 51px; text-align: left; }
   .choice .wait { font-weight: 500; font-size: 14px; }
   .wait strong { display: inline-block; padding: 3px 5px; margin-left: 3px; }
+  .three .wait strong { text-decoration: underline 2px; text-underline-offset: 4px; }
   .choice b { display: flex; justify-content: space-between; align-items: center; font-weight: 630; width: 43%; }
   .choice b span { flex: 1; text-align: center; }
   .choice i { flex: 1; height: 1px; background: var(--line); }
 
-  .selected { padding-block: 3px; border-radius: 5px; background: var(--accent); color: var(--accent-text); }
+  [aria-current] { padding-block: 3px; border-radius: 5px; background: var(--accent); color: var(--accent-text); }
+  .turn [aria-current] { padding-inline: 5px; }
   .question { font-size: 18px; font-weight: 475; min-height: 4.4em; margin: 0; padding-block: 12px; line-height: 1.28; }
   .actions { gap: 8px; }
   .actions button { min-height: 44px; flex: 1; font-size: 15.5px; border-radius: 12px; padding: 4px; }

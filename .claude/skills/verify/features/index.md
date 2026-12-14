@@ -13,7 +13,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Main menu and navigation | the root (`#/`) once first run is done, or Main menu in Review options on a phone | `menu.spec.ts` | [main-menu.md](main-menu.md) |
 | Would you still play it? | Learn, or Review notes → Moments → Would you still play it? | `same-move.spec.ts` | [same-move.md](same-move.md) |
 | Change one clue | Learn → Change one clue | `change-one-clue.spec.ts` | [main-menu.md](main-menu.md) |
-| Test a plan | Learn, the Board, Review notes, or Retry on the Scoresheet | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |
+| Test a plan | Learn, the Board, Review notes, or Try a plan on the phone Scoresheet | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |
 | Move order | Learn → Move order, or Review notes → Moments → Check move order | `move-order.spec.ts` | [move-order.md](move-order.md) |
 | Pairing (and away-from-home access) | the QR code on the desktop, `#pair=<code>` | `pairing.spec.ts` | [pairing.md](pairing.md) |
 | Play on your phone (first run's first step, the main menu's reminder) | first visit on a desktop; the menu with no phone paired | `phone.spec.ts` | [phone.md](phone.md) |

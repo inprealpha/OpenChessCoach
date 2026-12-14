@@ -7,8 +7,8 @@ ADR 0004).
 
 **Reached from:** the region `Coach` beside the Board, a Review, a Lesson or a Puzzle. Select a
 move, then `Ask the Coach why`, or type a question. On the phone [Scoresheet](scoresheet.md),
-tap the speech bubble or `Ask why` in the expanded description. Check that `Open Ask box` puts
-focus in `Your Why Question` and that `Close question` returns to the same position.
+tap `Ask why` at the foot of the screen. Repeat with the description open. Check that
+`Your Why Question` has focus and that `Close question` returns to the same position.
 
 ## Drive
 

@@ -1,10 +1,14 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { value, type Option } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { options, side, ontry, panel }: { panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void } = $props();
+  let { options, side, ontry, panel, why }: {
+    panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void; why?: Snippet;
+  } = $props();
   let pawns = $state(false);
+  let table = $state<HTMLElement>();
   let heading = $state<HTMLHeadingElement>();
   let raised = $state(false);
 
@@ -13,15 +17,29 @@
   $effect(() => {
     const viewport = panel;
     const title = heading;
-    if (!viewport || !title) return;
+    const section = table;
+    if (!viewport || !title || !section) return;
+    const text = section.previousElementSibling;
     const update = () => {
       raised = title.getBoundingClientRect().top <= viewport.getBoundingClientRect().top + 1 ||
         viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
     };
-    update();
+    // On a short phone, let a wrapped explanation push a partial heading
+    // completely below the fold. Count space at scrollTop 0, even mid-scroll.
+    const fit = () => {
+      if (text) {
+        const room = viewport.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom - viewport.scrollTop;
+        const row = Math.max(title.offsetHeight, title.parentElement!.offsetHeight);
+        section.style.setProperty('--gap', room > 0 && room < row + 8 ? `${Math.ceil(room)}px` : '0px');
+      }
+      update();
+    };
+    fit();
     viewport.addEventListener('scroll', update);
-    const resize = new ResizeObserver(update);
+    const resize = new ResizeObserver(fit);
     resize.observe(viewport);
+    resize.observe(title);
+    if (text) resize.observe(text);
     return () => {
       viewport.removeEventListener('scroll', update);
       resize.disconnect();
@@ -37,7 +55,8 @@
 </script>
 
 {#if options.length}
-  <section aria-label="Compare moves">
+  <section aria-label="Compare moves" class:paired={!!why} bind:this={table}>
+    {#if why}<div class="why">{@render why()}</div>{/if}
     <header>
       <h2 bind:this={heading}>
         <span>Compare moves</span>
@@ -46,7 +65,7 @@
           Compare moves <Icon name="down" reverse={raised} size={15} />
         </button>
       </h2>
-      <button type="button" aria-label={`Showing ${unit}. Switch to ${pawns ? 'winning chances' : 'evaluation for White'}`}
+      <button type="button" class="units" aria-label={`Showing ${unit}. Switch to ${pawns ? 'winning chances' : 'evaluation for White'}`}
         title="Change units" onclick={() => pawns = !pawns}>
         <span class:active={!pawns}>Win %</span> / <span class:active={pawns}>Pawns</span> <Icon name="flip" size={14} />
       </button>
@@ -89,10 +108,14 @@
       </button>
     {/each}
   </section>
+{:else if why}
+  {@render why()}
 {/if}
 
 <style>
   section { border-top: 1px solid var(--text); container-type: inline-size; }
+  .paired { border-top: 0; }
+  .why { border-bottom: 1px solid var(--text); }
   h2 { margin: 0; font-size: 17px; font-weight: 725; letter-spacing: -.045em; }
   header { display: flex; justify-content: space-between; align-items: center; }
   header button { display: flex; gap: 5px; align-items: center; min-height: 42px; padding-left: 8px; font-size: 13px; font-weight: 470; color: var(--muted); }
@@ -141,5 +164,19 @@
   }
   @media (pointer: coarse), (max-width: 820px) {
     .option, header button { min-height: 44px; }
+  }
+  /* Keep both ways into the analysis in one complete row above the
+     fixed buttons. The units and every move stay in the same scroll. */
+  @container reading (max-height: 270px) {
+    section { margin-block-start: var(--gap); }
+    .paired { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+    .paired header { display: contents; }
+    .paired .why, .paired h2 { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+    .paired h2 { font-size: 15px; font-weight: 615; letter-spacing: -.025em; }
+    .paired h2 > span { display: none; }
+    .paired h2::before { content: ''; height: 22px; border-left: 1px solid var(--line); }
+    .paired .jump { display: flex; flex: 1; justify-content: space-between; padding-left: 12px; }
+    .paired .units, .paired .ranks, .paired .option { grid-column: 1 / -1; }
+    .paired .units { justify-content: end; }
   }
 </style>

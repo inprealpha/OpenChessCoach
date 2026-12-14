@@ -24,7 +24,9 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 1. Start at the first moment at 393 × 659. Tap the words “Your knight is under attack” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
    opens **Move details** with 48% → 35% and the explanation about the pawn on e4.
-   Use **Done** between taps.
+   Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
+   side by side. Tap **Compare moves** to see the table, switch units and scroll to the last
+   move. On shorter screens scroll the explanation to reach both buttons.
 2. Expand **Coach’s explanation** and scroll to the end. All 64 squares must stay in view.
    The board must still show the same position and accept moves. Tap **Before 11** to see the
    bishop on f7 and **After 11** to return. **Done** restores the original board size. Repeat
@@ -35,7 +37,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    **Your line in detail**. Return with **Done**, play …exf3 and check for a black pawn on f3.
    **Back to game** returns to the open details before 11. Bxf7+.
 4. **Ask why** opens and focuses **Your Why Question**. Send “Why not Ng5?” and check the
-   conversation. **Close question** returns to the details. Choose **Done**, then **Retry**.
+   conversation. **Close question** returns to the details. Choose **Done**, then **Try a plan**.
    The Plan board starts in the same position with the answers hidden. Play axb4, choose
    **Test the plan** and return with **Back to Review**.
 5. Tap the dot under 12. Bg5. Check the black rook on f7. The arrows beside the moves step
@@ -43,11 +45,15 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 
 ## Try a different order or reply
 
-- At 11. Bxf7+ choose **Why axb4 first?** in the details. Try …Rxf3 on the Timing board.
+- At 11. Bxf7+ choose **Why axb4 first?** in the details. Check the highlight on Qxf3
+  against the white queen on f3. The underlined replies Rxf7 and Kxf7 show where the
+  lines differ. Try …Rxf3 on the Timing board. Check the highlight moves to 13… Rxf3.
   White can take back with gxf3. **Compare first** → **Show why** identifies the pawn on f7
   blocking the rook. **Change reply** → **Show why** identifies the king there instead.
-  **Play from here** carries the displayed position into a variation. **Back to game** restores
-  the original moment. Escape from the comparison returns focus to **Why axb4 first?**.
+  **Play from here** carries the displayed position into a variation. On a phone, check
+  that Kxf7 and 13. Qxf3+ are both visible. Continue with …Kg8 and Be3. Use Home, End
+  and the arrow keys to visit the entire line. **Back to game** restores the original
+  moment. Escape from the comparison returns focus to **Why axb4 first?**.
 - With Think deeper on when making the default Review, try Qe2 at 18. d5. Play …Nxd4 from
   **Review line**, then **Compare replies** and …Qd6 from **Coach’s check**. Play Qc4 and
   **Try after Nxd4**. Check the queen stays on c4 while the knight moves to d4. Switch back,

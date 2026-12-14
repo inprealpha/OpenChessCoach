@@ -97,8 +97,8 @@
   const outcome = $derived(result?.winner ? `${SIDE_NAMES[result.winner]} wins` : result ? 'Draw' : '');
   const stamp = $derived(outcome || `${turn} to play`);
   const branch = $derived(review.moves[variation.from ?? -1]);
-  const split = $derived(own ? path.moves.slice(0, path.cursor).findIndex((m, i) => m.uci !== line.moves[(variation.from ?? 0) + i]?.uci) : -1);
-  const replaced = $derived(split < 0 ? undefined : line.moves[(variation.from ?? 0) + split]);
+  const split = $derived(own ? path.moves.findIndex((m, i) => m.uci !== line.moves[(variation.from ?? 0) + i]?.uci) : -1);
+  const replaced = $derived(split < 0 || split >= path.cursor ? undefined : line.moves[(variation.from ?? 0) + split]);
   const tryOptions = $derived(own && branch ? options(review, branch, side) : []);
   const follow = $derived(own && !end && path.atEnd ? continuation(tryOptions, path.moves) : undefined);
   const tried = $derived(variation.shownGrade);
@@ -326,7 +326,7 @@
         {#if short.current}
           <h1 title={info.opening}>{own ? 'Your line' : `${game.white} · ${game.black}`}</h1>
           <span class="compact-turn" role="status">
-            <span>{own && replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
+            <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
           </span>
         {:else}
           <h1 title={info.opening}>{own && phone ? 'Your line' : info.title}</h1>
@@ -423,9 +423,17 @@
   {/each}
 {/snippet}
 
+{#snippet whyFirstButton()}
+  {#if timing}
+    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; comparing = true; }}>
+      <Icon name="flip" />{timing.now.length === 3 ? `Why ${first?.san} first?` : 'What changes if I wait?'} <Icon name="right" size={15} />
+    </button>
+  {/if}
+{/snippet}
+
 {#snippet explanation()}
   {#if focus && played}
-    <section class="words" aria-label="Move comparison">
+    <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
       {#if !phone}
         <div class="point game-move">
           <button type="button" class="tool played" aria-label="Show the move played" onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
@@ -453,13 +461,9 @@
         {:else if pairForBest}<p>In the Review line, {pairForBest[0]?.label}. The Coach’s check also found {pairForBest[1]?.label}.</p>
         {:else if best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
       {/if}
-      {#if timing}
-        <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; comparing = true; }}>
-          <Icon name="flip" />{timing.now.length === 3 ? `Why ${first?.san} first?` : 'What changes if I wait?'} <Icon name="right" size={15} />
-        </button>
-      {/if}
+      {#if !phone}{@render whyFirstButton()}{/if}
     </section>
-    <Lines options={choices} panel={details} {side} ontry={tryMove} />
+    <Lines options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
     <p class="readings">{player}’s chances are estimates from the Engine. Each row shows one possible continuation.</p>
     {#if (example || pairForBest) && moment?.explanation}
       <details><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
@@ -484,9 +488,7 @@
 {#snippet actions()}
   <div class="actions">
     {#if phone}
-      <button type="button" aria-label="Open Ask box" class="light ask" bind:this={askButton} onclick={openQuestion}>
-        {#if full && !own}Ask why{:else}<Icon name="ask" size={24} />{/if}
-      </button>
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
     {/if}
     {#if own}
       <button type="button" class="light return" onclick={back}>Back to game</button>
@@ -498,7 +500,7 @@
       {:else if follow}
         <button type="button" class="primary" onclick={() => onmove(follow!.uci)}>Play {turnOf(follow.fenBefore) === 'black' ? '…' : ''}{follow.san}<Icon name="arrow" /></button>
       {:else if onplan}
-        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Test a plan</button>
+        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Try a plan</button>
       {:else}
         <button type="button" class="primary" onclick={() => step('previous')}>Step back</button>
       {/if}
@@ -523,7 +525,7 @@
         <button type="button" class="light" onclick={() => onnotes('moves')}>All moves</button>
       {/if}
       {#if onplan}
-        <button type="button" class="primary" bind:this={planButton} onclick={onplan}><Icon name="retry" size={20} />{before ? 'Retry' : 'Try here'}</button>
+        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Try a plan</button>
       {:else}
         <button type="button" class="primary" onclick={() => pick(current)}>Before</button>
       {/if}
@@ -566,7 +568,7 @@
       {/each}
     </div>
   {:else}
-    <Branch game={line.moves} branch={variation} next={follow} {ongoto} onnext={onmove} onback={back} />
+    <Branch game={line.moves} branch={variation} {split} next={follow} {ongoto} onnext={onmove} onback={back} />
   {/if}
 {/snippet}
 
@@ -723,7 +725,9 @@
   .when[aria-pressed=false] { color: var(--muted); font-weight: 460; }
   .when + .when { border-left: 1px solid var(--line); border-radius: 0; }
   .verdict { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 600; }
-  .desktop { container: commentary / size; }
+  /* WebKit rounds the width of a scrolling region to a whole pixel.
+     Fit each complete row inside the analysis column on fractional grids. */
+  .desktop { container: commentary / size; width: round(down, 100%, 1px); }
   .commentary { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .subject { height: var(--bar); border-bottom: 2px solid var(--text); flex: none; gap: 14px; }
   .subject span { color: var(--muted); font: 13px var(--mono); }
@@ -844,7 +848,8 @@
     .commentary { flex: 1; }
     .actions { min-height: var(--foot); gap: 8px; padding: 0 8px 3px; }
     .actions button { height: max(44px, calc(var(--foot) - 9px)); max-height: 50px; border-radius: 13px; padding: 0; font-size: 16px; font-weight: 660; }
-    .actions .moments { display: flex; align-items: center; justify-content: space-between; flex: 2.7; background: var(--inset); border-radius: 13px; }
+    .actions:has(.moments) .ask { flex: 1.6; }
+    .actions .moments { display: flex; align-items: center; justify-content: space-between; flex: 2.55; background: var(--inset); border-radius: 13px; }
     .moments span { flex: 1; text-align: center; font-size: 11.5px; line-height: 1.1; }
     .moments b { display: block; font-weight: 665; font-size: 15px; white-space: nowrap; }
     .actions .jump { flex: 0 0 44px; background: none; }
@@ -882,7 +887,12 @@
     .full .mast .done { margin-left: auto; }
     .full .mast .change + .done { margin-left: 0; }
     .mast .done { padding: 0 9px; font-weight: 665; }
-    .full .detail { border-top: 1px solid var(--text); padding-top: 8px; mask-image: linear-gradient(black calc(100% - 8px), transparent); }
+    .full .detail { container: reading / size; border-top: 1px solid var(--text); padding-top: 8px; mask-image: linear-gradient(black calc(100% - 8px), transparent); }
+    @container reading (max-height: 270px) {
+      .paired { min-height: calc(100% - 54px); }
+      .compare { border: 0; padding-right: 12px; height: auto; min-height: 44px; text-align: left; }
+      .compare :global(svg:first-child) { display: none; }
+    }
     .full .detail > :last-child { margin-bottom: 12px; }
     .full .actions { border-top: 1px solid var(--line); }
     .turn-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; height: 44px; padding-inline: var(--edge); font-size: 13px; }
@@ -894,7 +904,7 @@
     .words p { font-size: 15px; }
     p { line-height: 1.32; }
     .actions .return { flex: 1.7; }
-    .own .actions .ask { flex: .7; }
+    .own .actions .ask { flex: 1.1; }
     .own .turn-bar b { margin-left: auto; }
     .own .turn-bar { justify-content: start; gap: 2px; padding-left: 4px; }
     .own .actions button { font-size: clamp(13px, 3.8vw, 16px); }

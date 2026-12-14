@@ -227,16 +227,22 @@ first. With no moments, start at the game's initial position.
   the move and its result even when the board shows the position before the move.
 - **Phone.** Put the move strip and **Played** and **Best** choices below the board. Tapping a
   key moment or its dot shows the decision before that move. Tapping another move in the strip
-  shows its result. Keep the Ask button, moment controls and **Retry** at the foot.
+  shows its result. Keep [**Ask why**, the moment controls and **Try a plan**](https://doop.design/c/vDAxpNHVfJ?frame=wlHTpxPX-O)
+  at the foot. **Try a plan** starts from the position on the board with the answers hidden.
 - **Reading.** Make the entire description a single button, including the words and chevron.
   Open **Move details** with the same position and orientation. Keep all 64 squares visible
   and playable while the text scrolls. Place the board beside the text in landscape. Keep
   **Done** at the top and **Ask why** and the move to try at the foot. Closing the question
-  returns to the explanation. **Done** returns focus to the description.
+  returns to the explanation. **Done** returns focus to the description. On a short phone
+  [place both comparison buttons on one row](https://doop.design/c/vDAxpNHVfJ?frame=sEkJA7j-Mu)
+  and let the entire row scroll into view when space is tight.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
   Show a possible continuation for each choice. Offer a comparison of move orders only when
   the legal moves support it. Label replies from different searches **Review line** and
-  **Coach’s check**. Keep each draft Why Question with the exact position and line.
+  **Coach’s check**. Underline the replies that differ. Use a filled highlight for the
+  [move on the board](https://doop.design/c/vDAxpNHVfJ?frame=GLukPVdajV).
+  [Keep the first different move in view](https://doop.design/c/vDAxpNHVfJ?frame=XywU7oehp_)
+  as a variation grows. Keep each draft Why Question with the exact position and line.
 
 #### Review notes
 

@@ -3,19 +3,29 @@
  * keyboard order intact. Repeat on drag and as the font metrics change. */
 export function arrangeStrip(list: HTMLElement, selector: string, moveFocus = false) {
   const selected = selector ? list.querySelector<HTMLElement>(selector) : null;
+  // A trial can follow several game moves before it branches. Keep the
+  // first different move at the left edge as the rest of the line scrolls.
+  const anchor = list.querySelector<HTMLElement>('[data-anchor]');
+  const gap = 14; // width of the ellipsis after the pinned move
   function showLabels() {
     const { left, right } = list.getBoundingClientRect();
+    const edge = anchor?.getBoundingClientRect().right ?? left;
+    const skipped = (anchor?.nextElementSibling?.getBoundingClientRect().left ?? edge) < edge - 1;
     const buttons = [...list.querySelectorAll('button')];
     const clipped = buttons.map(button => {
       const rect = button.getBoundingClientRect();
-      return rect.left < left - 1 || rect.right > right + 1;
+      const start = skipped && anchor !== button ? edge + gap : left;
+      return rect.left < start - 1 || rect.right > right + 1;
     });
     buttons.forEach((button, i) => button.toggleAttribute('data-cut', clipped[i]));
-    list.toggleAttribute('data-past', list.scrollLeft > 1);
+    list.toggleAttribute('data-skipped', skipped);
   }
 
   function center(button: HTMLElement) {
-    list.scrollLeft = button.offsetLeft - (list.clientWidth - button.offsetWidth) / 2;
+    if (button === anchor) list.scrollLeft = 0; // Measure its in-flow position before it sticks.
+    const follows = anchor && (anchor.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const inset = follows ? anchor.offsetWidth + gap : 0;
+    list.scrollLeft = button.offsetLeft - (list.clientWidth - button.offsetWidth - inset) / 2;
   }
 
   function reveal() {
@@ -32,7 +42,11 @@ export function arrangeStrip(list: HTMLElement, selector: string, moveFocus = fa
     }
   }
 
-  if (moveFocus && selected && list.contains(document.activeElement)) selected.focus({ preventScroll: true });
+  if (moveFocus && list.contains(document.activeElement)) {
+    // Home shows the position before move one. Keep focus on the first
+    // visible move instead of leaving it on a hidden button at the end.
+    (selected ?? list.querySelector('button'))?.focus({ preventScroll: true });
+  }
   reveal();
   const resize = new ResizeObserver(reveal);
   resize.observe(list);

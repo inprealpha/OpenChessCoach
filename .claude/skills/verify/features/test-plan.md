@@ -2,9 +2,9 @@
 
 Reach Test a plan from Learn (`#/plan`), or choose **Test a plan from here**
 beside the tabs on the Board or in Review notes. On the [Scoresheet](scoresheet.md),
-use **Try this position** on desktop or **Retry** before a move on a phone. **Try here**
-starts from the position after a move or at the start. The Player supplies both sides of
-a line of up to three moves apiece. Only the current visit keeps it.
+use **Try this position** on desktop or **Try a plan** on a phone. Both start at the
+position on the board with the answers hidden. The Player supplies both sides of a
+line of up to three moves apiece. Only the current visit keeps it.
 
 ## Prove it
 

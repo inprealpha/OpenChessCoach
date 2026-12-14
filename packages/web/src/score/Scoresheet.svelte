@@ -926,6 +926,7 @@
   .point + p { padding-bottom: 18px; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
   .compare { justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }
+  .detail > .test-question { padding-inline: 10px; }
   .compare :global(svg:last-child) { margin-left: auto; }
   .readings { color: var(--muted); font-size: 14px; padding-block: 24px 12px; }
   .notes { margin-block: 10px; width: 100%; }

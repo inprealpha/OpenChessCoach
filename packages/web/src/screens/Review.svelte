@@ -53,6 +53,7 @@
   import { askAbout } from '../lib/ask.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
+  import { AutoReply } from '../score/auto-reply.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
@@ -168,7 +169,34 @@
   });
 
   /** The Player's own moves from a position of the game, graded by the browser's Engine; the game's line never changes. */
-  const variation = new Variation();
+  const ordinary = new Variation();
+  const trials = new Visit<Variation>('line', true);
+  const currentLine = $derived(trials.shown ?? ordinary);
+  let peek = $state.raw<{ owner: Variation; game: Variation }>();
+  const recorded = $derived(peek?.owner === currentLine && currentLine.active ? peek.game : undefined);
+  const variation = $derived(recorded ?? currentLine);
+  const opponent = new AutoReply();
+
+  // A return gesture must be as safe as the visible button, including
+  // when the worker finishes while the question or another tool is open.
+  let fromButton = false;
+  let inTrial = false;
+  $effect(() => {
+    const wasHere = inTrial;
+    inTrial = !!trials.shown;
+    if (wasHere && !inTrial) untrack(() => {
+      opponent.stop();
+      leavePosition();
+      tab = tabBeforeVariation;
+      if (fromButton) void tick().then(() => desk?.restoreFocus('trial'));
+    });
+  });
+
+  let replyStep = '';
+  $effect(() => {
+    if (opponent.waiting && replyStep !== router.step) opponent.stop();
+  });
+  onDestroy(() => opponent.stop());
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
   titleFrom(() => paused ? null : planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
@@ -314,6 +342,10 @@
   }
 
   function leaveVariation(): void {
+    opponent.stop();
+    peek = undefined;
+    if (trials.shown) trials.close();
+    else trials.forget();
     if (variation.active && page?.kind === 'switch') visits.close();
     blindPractice = false;
     variation.leave();
@@ -474,15 +506,87 @@
     const fen = line.moves[from]?.fenBefore;
     if (!fen || variation.active) return;
     const history = { startFen: line.startFen, moves: line.moves.slice(0, from) };
+    const trial = new Variation();
     for (const uci of path) {
-      if (!variation.play(uci, { cursor: from, fen, history })) {
-        variation.leave();
-        return;
-      }
+      if (!trial.play(uci, { cursor: from, fen, history })) return;
     }
+    if (!trial.active) return;
     leavePosition();
+    fromButton = false;
+    branchOpen = false;
+    trials.takeOver(visits, trial);
     tabBeforeVariation = tab;
     tab = 'moves';
+  }
+
+  // Inspect a move in the Game row without overwriting Yours. Use the
+  // Review's own moves and grades, keeping the trial cursor and drafts.
+  function inspectGame(cursor?: number): void {
+    opponent.stop();
+    leavePosition();
+    const from = currentLine.from;
+    if (cursor === undefined || from === null || !review) {
+      peek = undefined;
+      return;
+    }
+    if (!recorded) {
+      const view = new Variation();
+      const history = { startFen: line.startFen, moves: line.moves.slice(0, from) };
+      view.begin({ cursor: from, fen: currentLine.line.startFen, history });
+      view.line.moves = line.moves.slice(from);
+      view.graded = review.moves.slice(from);
+      peek = { owner: currentLine, game: view };
+    }
+    variation.line.goTo(cursor);
+  }
+
+  // Choosing a candidate starts before the selected game move. Playing on
+  // the board starts at the position in view, even for the actual game move.
+  function trialMove(uci?: string, candidate = false): void {
+    if (!review || !game) return;
+    const start = recorded ? (recorded.from ?? 0) + recorded.line.cursor : variation.from ?? (candidate ? Math.max(0, line.cursor - 1) : shownIndex);
+    const history = { startFen: line.startFen, moves: line.moves.slice(0, start) };
+    const fen = variation.active ? variation.fen : history.moves.at(-1)?.fenAfter ?? line.startFen;
+    const move = uci ? playUci(fen, uci) : undefined;
+    if (uci && !move) return;
+    if (recorded) {
+      peek = undefined;
+      currentLine.begin({ cursor: start, fen, history });
+    }
+    if (!variation.active) {
+      const trial = new Variation();
+      fromButton = !uci;
+      trial.begin({ cursor: start, fen, history });
+      trials.open(trial);
+      tabBeforeVariation = tab;
+      tab = 'moves';
+      branchOpen = false;
+      if (!move) leavePosition();
+    }
+    if (!move) return;
+    const path = variation.line;
+    // Re-entering a move advances to the existing line. Keep any reply
+    // already chosen there, especially a manually composed continuation.
+    const stepping = path.moves[path.cursor]?.uci === move.uci && path.cursor + 1 < path.moves.length;
+    const answer = stepping ? undefined : opponent.prepare(variation, review, game.startFen, move);
+    playHere(move.uci);
+    if (answer) answerOnce(answer);
+  }
+
+  function askForReply(): void {
+    if (!review || !game || !livePlan || !variation.active) return;
+    const answer = opponent.prepare(variation, review, game.startFen);
+    if (answer) answerOnce(answer);
+  }
+
+  function answerOnce(answer: Promise<string | undefined>): void {
+    replyStep = router.step;
+    opponent.respond(variation, answer, playHere);
+  }
+
+  function playHere(uci: string): void {
+    if (!variation.active || !livePlan) return;
+    if (variation.play(uci, { cursor: shownIndex, fen: boardFen })) leavePosition();
   }
 
   function goto(cursor: number, before = false): void {
@@ -500,6 +604,13 @@
    * the position they were drawn on.
    */
   function explore(uci: string, { keepTab = false } = {}): void {
+    if (recorded) {
+      // A move made in the notes must not edit the recorded Game track.
+      const start = (recorded.from ?? 0) + recorded.line.cursor;
+      const history = { startFen: line.startFen, moves: line.moves.slice(0, start) };
+      currentLine.begin({ cursor: start, fen: recorded.fen, history });
+      peek = undefined;
+    }
     const to = variation.gameStep(uci, line.moves, shownIndex);
     if (to !== null) {
       // Playing the moment's own move closes it and replaces the board below. A keyboard move
@@ -533,6 +644,7 @@
 
   /** Moves through the variation: a step, or a move picked in its row of the move list. */
   function showVariationMove(to: Step | number): void {
+    opponent.stop();
     const before = variation.line.cursor;
     if (typeof to === 'number') variation.line.goTo(to);
     else stepLine(variation.line, to);
@@ -541,7 +653,10 @@
 
   /** Drops the variation: the board shows the game where the Player left it, an open key moment too. */
   function backToGame(): void {
-    leaveVariation();
+    if (trials.shown) {
+      opponent.stop();
+      trials.close();
+    } else leaveVariation();
     leavePosition();
     tab = tabBeforeVariation;
     // The key moment the variation started from comes back into view.
@@ -689,7 +804,7 @@
     };
   });
   const livePlan = $derived(planStart(line, variation, shownIndex));
-  const plan = $derived(planAction(livePlan, p => visit(p, score ? 'plan' : '.tabs button:not([role="tab"])')));
+  const plan = $derived(planAction(livePlan, p => visit(p, score ? '' : '.tabs button:not([role="tab"])')));
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.moves[shownIndex - 1], grades[shownIndex - 1]));
   /**
@@ -745,19 +860,21 @@
   </section>
 {:else if score && game && review}
   <Scoresheet bind:this={desk} {reviewingOwnSide} {game} {review} {line} {variation} {orientation} {boardFen} {shownIndex}
-    onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={explore} onreturn={backToGame}
+    stored={recorded ? currentLine : undefined} oninspect={inspectGame}
+    onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
     onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
     bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach}
   >
-    {#snippet diagram(answers, onwarning)}
+    {#snippet diagram(answers, onwarning, onplay)}
       {#key momentFen}
-        <Board bind:this={board} fen={boardFen} {orientation} movable={livePlan ? 'both' : 'none'}
+        <Board bind:this={board} fen={boardFen} {orientation} movable={livePlan && !opponent.waiting ? 'both' : 'none'}
+          refusal={opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
           lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
           arrows={coach.arrows.length ? shownArrows : momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : answers}
-          highlights={coach.highlights} gradeMark={momentFen && !variation.active ? undefined : mark}
-          label="Review board" {onwarning} onmove={explore} />
+          highlights={coach.highlights} gradeMark={variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen ? undefined : mark}
+          label="Review board" {onwarning} onmove={onplay} />
       {/key}
     {/snippet}
     {#snippet conversation()}

@@ -29,6 +29,13 @@ export interface VariationQuestion {
   label: string;
 }
 
+interface BranchPoint {
+  cursor: number;
+  fen: string;
+  analyzeLater?: boolean;
+  history?: GameSoFar;
+}
+
 export class Variation {
   /** The game's cursor the variation branches from (its moves start in that position); null while the board shows the game. */
   from = $state<number | null>(null);
@@ -76,21 +83,26 @@ export class Variation {
     return game[from]?.uci === uci ? from + 1 : null;
   }
 
+  /** Start with an unmarked position. No grading or reply until a piece moves. */
+  begin(at: BranchPoint): void {
+    this.#runs++;
+    this.#history = at.history;
+    this.from = at.cursor;
+    this.line.reset(at.fen);
+    this.graded = [];
+    this.analyzed = !at.analyzeLater;
+  }
+
   /**
    * Plays a move on the board. Away from a variation it starts one in the game's position `at`,
    * graded from its first move unless `at.analyzeLater` keeps the grades for `analyze`; in one, it
    * plays from the position shown, stepping forward where the variation already has that move, as
    * on Lichess, and otherwise replacing the variation's later moves (never the game's).
    */
-  play(uci: string, at: { cursor: number; fen: string; analyzeLater?: boolean; history?: GameSoFar }): PlayedMove | undefined {
+  play(uci: string, at: BranchPoint): PlayedMove | undefined {
     if (this.from === null) {
       if (!playUci(at.fen, uci)) return undefined;
-      this.#runs++;
-      this.#history = at.history;
-      this.from = at.cursor;
-      this.line.reset(at.fen);
-      this.graded = [];
-      this.analyzed = !at.analyzeLater;
+      this.begin(at);
     } else if (this.line.moves[this.line.cursor]?.uci === uci) {
       this.line.forward();
       return this.line.lastMove;

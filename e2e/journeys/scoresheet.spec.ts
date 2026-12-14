@@ -18,6 +18,16 @@ async function start(page: Page, app: AppFixture) {
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
 
+async function bothSides(page: Page) {
+  await btn(page, 'Review options').click();
+  await page.getByRole('menuitem', { name: 'Auto reply · On' }).click();
+}
+
+async function startPlan(page: Page) {
+  await btn(page, 'Review options').click();
+  await page.getByRole('menuitem', { name: 'Test a plan' }).click();
+}
+
 async function fits(page: Page) {
   await expect(board(page)).toBeInViewport({ ratio: 1 });
   const [dw, dh] = await page.evaluate(() => [
@@ -66,8 +76,12 @@ async function compare(page: Page) {
   await btn(page, 'Play from here').click();
   await expect(board(page)).toHaveAccessibleName('Review board');
   expect(await fenOf(page)).toBe(changed);
-  await btn(page, 'Back to game').click();
-  expect(await fenOf(page)).toBe(first);
+  await page.goBack();
+  await expect(board(page)).toHaveAttribute('data-fen', first);
+  await page.goForward();
+  await expect(board(page)).toHaveAttribute('data-fen', changed);
+  await btn(page, 'Back to Review').click();
+  await expect(board(page)).toHaveAttribute('data-fen', first);
 }
 
 test('the scoresheet lines up the position, both moves and the Engine replies with the game', async ({ paired: page, app }) => {
@@ -109,11 +123,12 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   await expect(board(page)).toHaveAccessibleName('Timing board');
   await page.keyboard.press('Escape');
   await expect(why).toBeFocused();
-  const plan = btn(page, 'Try this position');
-  await plan.press('Enter');
-  await expect(board(page)).toHaveAccessibleName('Plan board');
+  const tryIt = btn(page, 'Try this position');
+  await tryIt.press('Enter');
+  await expect(page.getByRole('switch', { name: 'Auto reply' })).toBeChecked();
+  await expect(board(page)).toHaveAccessibleName('Review board');
   await btn(page, 'Back to Review').press('Enter');
-  await expect(plan).toBeFocused();
+  await expect(tryIt).toBeFocused();
   expect(await fenOf(page)).toBe(first);
   expect(await app.rows('coach_calls')).toEqual(calls);
   expect(await app.rows('reviews')).toEqual(saved);
@@ -134,7 +149,7 @@ test('return from a comparison, change moments and explore another move without 
   const after = await fenOf(page);
   await btn(page, /^Try Qxd5, best move/).click();
   await expect(board(page)).not.toHaveAttribute('data-fen', after);
-  await btn(page, 'Back to game').click();
+  await btn(page, 'Back to Review').click();
   expect(await fenOf(page)).toBe(after);
   // The two presentations share a question and the place on the board.
   const ask = page.getByLabel('Your Why Question');
@@ -190,7 +205,7 @@ test('a short window still shows choices and never cuts a move into different no
   const position = await fenOf(page);
   await page.keyboard.press('Enter');
   expect(await fenOf(page)).toBe(position);
-  await btn(page, 'Back to game').click();
+  await btn(page, 'Back to Review').click();
   expect(await fenOf(page)).toBe(first);
   await fits(page);
 });
@@ -302,15 +317,16 @@ test.describe('reading and playing in a mobile browser', () => {
 
   test('the entire description opens more detail, leaving the same board playable', async ({ paired: page, app }) => {
     await start(page, app);
+    await bothSides(page);
     const saved = await app.rows('reviews');
     const calls = await app.rows('coach_calls');
     await expect(btn(page, 'Ask why')).toHaveText('Ask why');
-    await expect(btn(page, 'Try a plan')).toHaveText('Try a plan');
+    await expect(btn(page, 'Try a move')).toHaveText('Try a move');
     for (const [width, height, fraction] of [[320, 568, .02], [375, 548, .5], [390, 844, .98], [393, 659, .2]] as const) {
       await page.setViewportSize({ width, height });
       await fits(page);
       await inside(btn(page, 'Ask why'));
-      await inside(btn(page, 'Try a plan'));
+      await inside(btn(page, 'Try a move'));
       const original = (await board(page).boundingBox())!;
       const row = await inside(caption(page));
       await page.touchscreen.tap(row.x + row.width * fraction, row.y + row.height / 2);
@@ -362,7 +378,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await page.keyboard.press('Escape');
     await btn(page, /^Play …exf3/).tap();
     await expect(square(page, 'f3')).toHaveAccessibleName(/black pawn/);
-    await btn(page, 'Back to game').tap();
+    await btn(page, 'Back to Review').tap();
     await expect(note(page)).toBeVisible();
     await btn(page, 'Done').tap();
     expect(await fenOf(page)).toBe(first);
@@ -372,6 +388,7 @@ test.describe('reading and playing in a mobile browser', () => {
 
   test('a trial keeps the different reply and current move in view as the line grows', async ({ paired: page, app }) => {
     await start(page, app);
+    await bothSides(page);
     await caption(page).tap();
     await changeReply(page);
     const firstMove = btn(page, 'Your line, 11. Bxf7+');
@@ -418,6 +435,7 @@ test.describe('reading and playing in a mobile browser', () => {
 
   test('a dot opens its own move, and either Engine reply can be played without a new search by the Coach', async ({ paired: page, app }) => {
     await start(page, app);
+    await bothSides(page);
     const saved = await app.rows('reviews');
     const calls = await app.rows('coach_calls');
     const moment = btn(page, /^Move 12\. Bg5/);
@@ -441,8 +459,8 @@ test.describe('reading and playing in a mobile browser', () => {
     await square(page, 'e2').tap();
     await square(page, 'c4').tap();
     const other = await fenOf(page);
-    await inside(btn(page, 'Try after Nxd4'));
-    await btn(page, 'Try after Nxd4').tap();
+    await inside(btn(page, /Try Qc4 after 18… Nxd4/));
+    await btn(page, /Try Qc4 after 18… Nxd4/).tap();
     await expect(square(page, 'd4')).toHaveAccessibleName(/black knight/);
     await expect(square(page, 'c4')).toHaveAccessibleName(/white queen/);
     await btn(page, /queen on c4 attacks the knight/).tap();
@@ -457,14 +475,14 @@ test.describe('reading and playing in a mobile browser', () => {
     const longer = await fenOf(page);
     expect(longer).not.toBe(other);
     await btn(page, 'Your line, 19. Qc4').tap();
-    await expect(btn(page, 'Try after Nxd4')).toHaveCount(0);
+    await expect(btn(page, /Try Qc4 after 18… Nxd4/)).toHaveCount(0);
     await btn(page, 'Your line, 18… Qd6').tap();
     await expect(btn(page, 'Compare replies')).toHaveCount(0);
     await btn(page, 'Your line, 18. Qe2').tap();
     await expect(comparison).toHaveCount(0);
     await btn(page, 'Your line, 19… Kh8').tap();
     expect(await fenOf(page)).toBe(longer);
-    await btn(page, 'Back to game').tap();
+    await btn(page, 'Back to Review').tap();
     expect(await fenOf(page)).toBe(before);
     expect(await app.rows('reviews')).toEqual(saved);
     expect(await app.rows('coach_calls')).toEqual(calls);
@@ -491,6 +509,9 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(warning).toHaveCount(0);
     await square(page, 'f7').tap();
     await expect(square(page, 'f7')).toHaveAccessibleName(/black rook/);
+    // Even the game's own move is a trial when played directly on the board.
+    await btn(page, 'Back to Review').tap();
+    await expect(square(page, 'f7')).toHaveAccessibleName(/white bishop/);
     await page.setViewportSize({ width: 1024, height: 768 });
     for (const key of ['First position', 'Play through moves', 'Last position', 'Before', 'After']) await inside(btn(page, key));
     await fits(page);
@@ -498,9 +519,10 @@ test.describe('reading and playing in a mobile browser', () => {
 
   test('keep the game and the full note on screen in landscape, even while changing the reply', async ({ paired: page, app }) => {
     await start(page, app);
+    await bothSides(page);
     for (const [width, height] of [[660, 274], [773, 320], [844, 390], [932, 430]] as const) {
       await page.setViewportSize({ width, height });
-      await inside(btn(page, 'Try a plan'));
+      await inside(btn(page, 'Try a move'));
       await caption(page).tap();
       await inside(btn(page, 'Done'));
       await inside(btn(page, 'Ask why'));
@@ -541,7 +563,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Close question').tap();
     await expect(note(page)).toBeVisible();
     await btn(page, 'Done').tap();
-    await btn(page, 'Try a plan').tap();
+    await startPlan(page);
     await expect(board(page)).toHaveAccessibleName('Plan board');
     expect(await fenOf(page)).toBe(first);
     await expect(page.locator('main')).not.toContainText(/axb4|35%|Bxf7/);
@@ -572,7 +594,7 @@ test('no key moments and a setup starting with Black still allow a plan from the
     await btn(page, 'First position').click();
     await page.setViewportSize({ width: 320, height: 568 });
     await fits(page);
-    await btn(page, 'Try a plan').click();
+    await startPlan(page);
     await expect(board(page)).toHaveAccessibleName('Plan board');
     expect(await fenOf(page)).toBe(fen);
   } finally {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flushSync, tick, type Snippet } from 'svelte';
-  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { compareReply, replyQuestion } from '@chess-coach/shared/reply-comparison';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -25,12 +25,13 @@
   import Scores from './Scores.svelte';
   import WhyFirst from './WhyFirst.svelte';
   import { chances, checkedPair, continuation, gameInfo, material, notation, options, value } from './score.ts';
-  import { boardNote, comparePrompt, tradeNote } from '../lib/review-words.ts';
+  import { boardNote, comparePrompt, recaptureMate, shortMate, tradeNote } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { mateNote } from '../lib/mate-note.ts';
   import { contrast, type Note } from './caption.ts';
   import { replyNote } from './reply-note.ts';
+  import { consequence } from './consequence.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
   import ReviewReturn from '../components/ReviewReturn.svelte';
@@ -118,6 +119,7 @@
   const reply = $derived(own && opponent.isReply(path.lastMove) ? path.lastMove : undefined);
   const retryAt = $derived(Math.max(0, path.cursor - (reply ? 2 : 1)));
   const plays = $derived(turnOf(path.startFen));
+  const trying = $derived<Side | 'both' | undefined>(own && !stored ? (opponent.enabled ? plays : 'both') : undefined);
   const resume = $derived(own && !stored && opponent.enabled && !opponent.waiting && !end && path.atEnd && turnOf(boardFen) !== plays);
   function toggleReplies(): void {
     opponent.toggle();
@@ -136,7 +138,17 @@
   const checked = $derived(own && !stored ? checkedPair(
     review.moments.find((m) => m.ply === branch?.ply), path.moves[0], tryOptions,
   ) : undefined);
-  const twoReplies = $derived(!opponent.waiting && !end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
+  // In manual analysis the Player might want to find the reply. Keep it
+  // within reach without printing it beside the very check they replayed.
+  let revealed = $state.raw<PlayedMove>();
+  const replayCheck = $derived(own && !stored && split < 0 && path.lastMove?.san.endsWith('+') && !end && !opponent.waiting);
+  const hideReply = $derived(replayCheck && !opponent.enabled && path.atEnd && path.lastMove !== revealed &&
+    (!!follow || history.length < line.moves.length));
+  function showReply() {
+    revealed = path.lastMove;
+    void tick().then(() => document.querySelector<HTMLButtonElement>('.fork .proposed, .fork .played button[tabindex="0"]')?.focus({ preventScroll: true }));
+  }
+  const twoReplies = $derived(!hideReply && !opponent.waiting && !end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
   const questionForReplies = $derived(twoReplies && path.moves[0] && replyQuestion(path.moves[0], twoReplies));
   const otherLine = $derived.by(() => {
     const [start, reply] = path.moves;
@@ -158,8 +170,8 @@
     const other = checked.find(r => r.uci !== reply.uci);
     if (other) return compareReply(game.startFen, history.slice(0, (variation.from ?? 0) + 1), reply, choice, other.uci);
   });
-  const replay = $derived(path.cursor === 3 ? comparison : undefined);
-  const compareAt = $derived(checked && !end && path.atEnd && !opponent.waiting
+  const replay = $derived(!hideReply && path.cursor === 3 ? comparison : undefined);
+  const compareAt = $derived(!hideReply && checked && !end && path.atEnd && !opponent.waiting
     ? path.cursor === 2 ? 1 : fourth && comparison ? 3 : undefined
     : undefined);
   const sameMove = $derived(replay?.kind === 'same' ? replay : undefined);
@@ -212,18 +224,31 @@
         const at = (variation.from ?? 0) + path.cursor;
         return boardNote(review.moves, at) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
       }
-      if (opponent.waiting) return `You played ${path.lastMove?.san}. What would you expect in reply?`;
+      if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
+      if (hideReply) return 'Find a way out of check.';
       if (opponent.failed) return `No reply came through. Play ${turn} or try again.`;
+      const last = variation.shownGrade;
+      const finish = last && shortMate(history, history.length, last, last.replyUci);
+      if (finish) return finish;
+      const trap = recaptureMate(history, history.length);
+      if (trap) return trap.text;
       if (resume && !twoReplies && !replay) return `Play ${turn}’s move or ask for a reply.`;
       if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
       if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
       if (otherLine) return otherLine;
       if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
       if (reply) {
-        const note = afterReply(reply);
+        if (history.at(-2)?.san.endsWith('+')) {
+          const answer = moveTrace(reply, history.at(-2));
+          if (answer?.kind === 'escape' || answer?.kind === 'block') return answer.text;
+        }
+        const note = afterReply(reply, follow);
         if (note) return note;
       }
       if (branchPrompt) return branchPrompt;
+      if (tried && !reply && !isSoundGrade(tried.grade)) {
+        return consequence(tried, tried.replyUci) ?? comparePrompt(tried);
+      }
       if (path.lastMove && (reply || (tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)))) {
         const fact = moveTrace(path.lastMove, history.at(-2));
         if (fact) return fact.text;
@@ -660,7 +685,8 @@
     </div>
   {:else}
     <Branch game={line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
-      next={stored || opponent.waiting || (opponent.enabled && turnOf(boardFen) === plays) ? undefined : follow}
+      reveal={hideReply ? showReply : undefined}
+      next={stored || hideReply || opponent.waiting || (opponent.enabled && turnOf(boardFen) === plays) ? undefined : follow}
       ongoto={(cursor) => { if (stored) oninspect(); ongoto(cursor); }} onnext={play} />
   {/if}
 {/snippet}
@@ -712,7 +738,7 @@
   {#if stored}
     <p class="readings">Choose a move in Yours to switch back. Playing here starts a new line.</p>
   {:else}
-  <p class="readings">{opponent.enabled ? 'Turn off Auto reply to play both sides.' : 'You control both sides.'} Your saved game stays the same.</p>
+  <p class="readings">{#if opponent.enabled}Turn off Auto reply to play both sides. {/if}Your saved game stays the same.</p>
   {/if}
 {/snippet}
 
@@ -731,12 +757,12 @@
     {@render heading()}
     <div class="desk">
       {#if !phone}
-        <Scores {review} {game} {current} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
+        <Scores {review} {game} {current} through={ready || hideReply ? history.length : undefined} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
       {/if}
 
       <div class="centre">
         {#if !full && !question && !short.current}
-          <Players {game} trying={own && !stored ? plays : undefined} side={otherSide(orientation)} {info} {taken} />
+          <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
         {/if}
         <div class="diagram" role="group" aria-label="Position" onpointerdown={() => playing = false} onfocusin={() => playing = false}>
           {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning, play)}
@@ -744,7 +770,7 @@
         {#if full}
           {@render turnBar()}
         {:else if !question && !short.current}
-          <Players {game} trying={own && !stored ? plays : undefined} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
+          <Players {game} {trying} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
         {/if}
         {#if !phone}{@render steps()}{/if}
       </div>

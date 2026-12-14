@@ -6,8 +6,9 @@ export function hint(move: PlayedMove): string | undefined {
   if (piece) return `Look at the ${piece.role} on ${piece.from}.`;
 }
 
-/** Ask what can be seen on the board. A possible capture isn't advice to make it. */
-export function replyNote(move: PlayedMove): string | undefined {
+/** Only point at a recapture when the continuation on this board plays it.
+ * If it does something else, give the Player that reason to pause. */
+export function replyNote(move: PlayedMove, follow?: PlayedMove): string | undefined {
   const m = readLine(move.fenBefore, [move.uci])[0];
   if (!m) return;
   const who = SIDE_NAMES[m.side];
@@ -15,7 +16,12 @@ export function replyNote(move: PlayedMove): string | undefined {
   if (!m.captured) return;
   const line = `${who} took your ${m.captured}`;
   if (!m.promotion && legalMoves(move.fenAfter).some(uci => uci.slice(2, 4) === m.to)) {
-    return `${line}. What can take the ${m.role} on ${m.to}?`;
+    const next = follow?.fenBefore === move.fenAfter && readLine(move.fenAfter, [follow.uci])[0];
+    if (next && next.capturedAt === m.to) return `${line}. What can take the ${m.role} on ${m.to}?`;
+    if (next && next.san.endsWith('#')) return `${line}, but ${next.san} is checkmate.`;
+    if (next && next.san.endsWith('+')) return `${line}. Look for a check before taking back.`;
+    if (next && next.captured) return `${line}. Can you take the ${next.captured} on ${next.capturedAt} instead?`;
+    return `${line} on ${m.capturedAt}. Is it safe to take back?`;
   }
   return `${line} on ${m.capturedAt}.`;
 }

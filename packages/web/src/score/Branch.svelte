@@ -4,8 +4,8 @@
   import type { LineMove } from '@chess-coach/shared/engine-lines';
   import type { Variation } from '../lib/variation.svelte.ts';
 
-  let { game, branch, split, next, ongoto, onnext, inspecting, oninspect }: {
-    game: PlayedMove[]; branch: Variation; split: number; next?: LineMove; ongoto: (ply: number) => void; onnext: (uci: string) => void; inspecting?: number; oninspect: (cursor: number) => void;
+  let { game, branch, split, next, ongoto, onnext, reveal, inspecting, oninspect }: {
+    game: PlayedMove[]; branch: Variation; split: number; next?: LineMove; ongoto: (ply: number) => void; onnext: (uci: string) => void; reveal?: () => void; inspecting?: number; oninspect: (cursor: number) => void;
   } = $props();
   const from = $derived(branch.from ?? 0);
   const prior = $derived(game[from - 1]);
@@ -45,6 +45,10 @@
   <div class="tracks">
     <div class="game">
       <b>Game</b>
+      {#if reveal && path.lastMove}
+        <span class="last">{moveLabel(path.lastMove.fenBefore, path.lastMove.san)}</span>
+        <button type="button" class="reveal" onclick={reveal}>Show reply</button>
+      {:else}
       <div class="played" bind:this={played}>
         {#each game.slice(from) as m, i (i)}
           <button type="button" data-record={i + 1} class:difference={i === split}
@@ -56,6 +60,7 @@
         {/each}
         {#if from >= game.length}<span>Game over</span>{/if}
       </div>
+      {/if}
     </div>
     <div class="line">
       <b>Yours</b>
@@ -67,6 +72,7 @@
             <span>{label(m, i)}</span>
           </button>
         {/each}
+        {#if reveal}<span aria-hidden="true">…</span>{/if}
         {#if next && path.atEnd}
           <button type="button" class="proposed" aria-label={`Play ${turnOf(next.fenBefore) === 'black' ? '…' : ''}${next.san}`} onclick={() => onnext(next!.uci)}><span>{next.san}</span></button>
         {/if}
@@ -85,6 +91,8 @@
   button:focus-visible { outline-offset: -2px; }
   .game, .line, .own, .played { height: 44px; display: flex; align-items: center; gap: 4px; }
   .game button { color: inherit; }
+  .game .last { font-size: 15px; margin-inline: 5px; white-space: nowrap; }
+  .game .reveal { min-height: 44px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
   .game button[aria-current] span { color: var(--primary-text); background: var(--primary); }
   .difference:not([aria-current]) { text-decoration: underline 2px; text-underline-offset: 4px; }
   .proposed { display: flex; align-items: center; gap: 6px; }

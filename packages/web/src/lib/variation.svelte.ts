@@ -8,7 +8,7 @@
 import type { GameSoFar, GradedMove } from '@chess-coach/shared/analysis';
 import { outcomeOf, outcomeOfLine, playUci, type PlayedMove } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
-import { gradeMove } from './engine/engine.svelte.ts';
+import { analyseMove } from './engine/engine.svelte.ts';
 import { Line } from './game.svelte.ts';
 import { gradeMark, type GradeMark } from './grades.ts';
 
@@ -36,12 +36,14 @@ interface BranchPoint {
   history?: GameSoFar;
 }
 
+type TrialMove = GradedMove & { replyUci?: string };
+
 export class Variation {
   /** The game's cursor the variation branches from (its moves start in that position); null while the board shows the game. */
   from = $state<number | null>(null);
   readonly line = new Line();
   /** The browser Engine's Move Grade of each of the variation's moves: null where it can't have one (the Engine failed, or the game was over). */
-  graded = $state<(GradedMove | null | undefined)[]>([]);
+  graded = $state<(TrialMove | null | undefined)[]>([]);
   /** Whether the browser's Engine grades the variation's moves: from its first move, or only once `analyze` is called. */
   analyzed = $state(true);
   /** Counts the variations started and dropped, so a Move Grade for one already gone is dropped too. */
@@ -68,7 +70,7 @@ export class Variation {
   }
 
   /** The Move Grade of the move that reached the position shown: undefined while it is coming, null when none will. */
-  get shownGrade(): GradedMove | null | undefined {
+  get shownGrade(): TrialMove | null | undefined {
     return this.graded[this.line.cursor - 1];
   }
 
@@ -128,12 +130,11 @@ export class Variation {
     const moves = this.line.moves.slice(0, this.line.cursor);
     const last = moves.at(-1);
     if (!last) return { fen: this.fen, recentMoves: before, label: 'What are the options in this position?' };
-    const grade = this.grades[moves.length - 1];
     return {
       fen: last.fenBefore,
       recentMoves: [...before, ...moves.slice(0, -1).map((m) => m.san)],
       moveUci: last.uci,
-      label: grade ? `Why is ${last.san} graded ${grade}?` : `Why ${last.san}?`,
+      label: `Why ${last.san}?`,
     };
   }
 
@@ -155,7 +156,7 @@ export class Variation {
       startFen: this.#history.startFen,
       moves: [...this.#history.moves, ...this.line.moves.slice(0, index)],
     };
-    const settle = (g: GradedMove | null): void => {
+    const settle = (g: TrialMove | null): void => {
       // Replaying the same move from the same FEN can still have a different history.
       if (run !== this.#runs || this.line.moves[index] !== m) return;
       const next = [...this.graded];
@@ -169,6 +170,9 @@ export class Variation {
     }
     // A move the Engine can't grade stays ungraded; an Engine that can't start says so itself.
     const ply = (game?.moves.length ?? (this.from ?? 0) + index) + 1;
-    gradeMove(ply, m.fenBefore, m.uci, m.fenAfter, game).then(settle, () => settle(null));
+    analyseMove(ply, m.fenBefore, m.uci, m.fenAfter, game).then(
+      ({ move, reply }) => settle({ ...move, replyUci: reply }),
+      () => settle(null),
+    );
   }
 }

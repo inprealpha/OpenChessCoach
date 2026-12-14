@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playSan, playUci, turnOf, positionKey } from '@chess-coach/shared/chess';
-import { boardNote, comparePrompt, openingNote, recaptureMate, tradeNote } from '../src/lib/review-words.ts';
+import { boardNote, comparePrompt, openingNote, recaptureMate, shortMate, tradeNote } from '../src/lib/review-words.ts';
+import { replyNote } from '../src/score/trial-note.ts';
 import notes from '../src/lib/opening-notes.json' with { type: 'json' };
 
 const line = (moves: string) => playLine(INITIAL_FEN, moves.split(' '));
@@ -139,4 +140,25 @@ it('does not demand a reply to a final check in a threefold repetition', () => {
   }
   expect(boardNote(moves, 5)).toMatch(/blocked/);
   expect(boardNote(moves, moves.length)).toBeUndefined();
+});
+
+it('recognises a forced reply and mate from either side of the check', () => {
+  const moves = line('e2e4 e7e5 g1f3 d7d6 f1c4 c8g4 b1c3 g7g6 f3e5 g4d1 c4f7');
+  const before: GradedMove = { ...moves[9]!, ply: 10, side: 'black', grade: 'Blunder', playedScore: { mate: -2 }, winLoss: 1, candidates: [] };
+  const check: GradedMove = { ...moves[10]!, ply: 11, side: 'white', grade: 'Best', playedScore: { mate: 2 }, winLoss: 0, candidates: [] };
+  const finish = 'Only Ke7 answers Bxf7+. Then Nd5# is checkmate.';
+  expect(shortMate(moves, 10, before, 'c4f7')).toBe(finish);
+  expect(shortMate(moves, 10, before, 'f7f6')).toBeUndefined();
+  expect(shortMate(moves, 11, check)).toBe(finish);
+  const other = line(italian + ' c4f7');
+  expect(shortMate(other, 21, { ...check, ...other[20]! })).toBeUndefined();
+});
+
+it('does not steer the Player towards a recapture just because it is legal', () => {
+  const moves = line(italian);
+  const trade = line(italian + ' a3b4 e4f3 d1f3');
+  expect(replyNote(moves[10]!, moves[11])).toBe('White took your pawn. Look for a check before taking back.');
+  expect(replyNote(trade[20]!, trade[21])).toBe('White took your bishop. Can you take the knight on f3 instead?');
+  expect(replyNote(trade[21]!, trade[22])).toBe('Black took your knight. What can take the pawn on f3?');
+  expect(replyNote(trade[21]!, moves[11])).toBe('Black took your knight on f3. Is it safe to take back?');
 });

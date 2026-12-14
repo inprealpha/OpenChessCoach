@@ -3,7 +3,9 @@ import { INITIAL_FEN, legalMoves, playLine, positionKey } from '@chess-coach/sha
 import type { PracticeAttempt, PracticeTurn } from '@chess-coach/shared/protocol';
 import { gradeFromAnalyses, type GradedMove } from '@chess-coach/shared/analysis';
 import { searchesDisagree } from '../src/practice-check.ts';
-import { getGame } from '../src/games.ts';
+import { parseSinglePgn } from '@chess-coach/shared/pgn';
+import { getGame, importSiteGame } from '../src/games.ts';
+import { updateProfile } from '../src/profile.ts';
 import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 import { client, instance, rows } from './helpers.ts';
 
@@ -280,6 +282,74 @@ it('checks the linked account and side again before grading an offered site game
   await c.request('games.setSide', { gameId: game.id, playerSide: game.playerSide === 'white' ? 'black' : 'white' });
   expect((await c.request('practice.next', {})).turn?.gameId).not.toBe(game.id);
   expect(rows(app, 'SELECT * FROM practice_turns')).toEqual([]);
+});
+
+function link(app: Awaited<ReturnType<typeof instance>>, username: string | null) {
+  updateProfile(app.app.db, { rating: username ? { site: 'lichess', username, rating: 1200 } : null });
+}
+
+function siteGame(app: Awaited<ReturnType<typeof instance>>, white: string, game: string) {
+  const text = game.replace('"Us"', `"${white}"`);
+  importSiteGame(app.app.db, app.clock, 'lichess', white, parseSinglePgn(text), white, text);
+}
+
+it("keeps a friend's saved Review out of practice after unlinking but still offers a reviewed sample", async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  siteGame(app, 'Friend', first);
+  const { turn } = await c.request('practice.next', {});
+  link(app, 'Owner');
+  await c.request('review.start', { gameId: turn!.gameId });
+  expect(rows(app, 'SELECT counted FROM reviews')).toEqual([{ counted: 0 }]);
+  for (const name of [null, 'Friend']) {
+    link(app, name);
+    expect((await c.request('practice.next', {})).turn).toBeNull();
+    await expect(c.request('practice.check', attempt(turn!, 'e1g1', 'e8g8'))).rejects.toMatchObject({ code: 'bad-request' });
+  }
+  expect(rows(app, 'SELECT * FROM practice_turns')).toEqual([]);
+  const { game } = await c.request('games.importSample', {});
+  await c.request('review.start', { gameId: game.id });
+  expect((await c.request('practice.next', {})).turn).toMatchObject({ gameId: game.id, sample: true });
+});
+
+it("keeps another account's decisions out of the record and the queue of later turns", async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  link(app, 'BIJEAN');
+  siteGame(app, 'bijean', first);
+  await c.request('practice.check', attempt((await c.request('practice.next', {})).turn!, 'e1g1', 'e8g8'));
+  app.clock.advance(DAY);
+  link(app, 'Eve');
+  siteGame(app, 'Eve', another);
+  const next = await c.request('practice.next', {});
+  expect(next).toMatchObject({ turn: { gameId: 2, followUpOf: null }, record: { considered: 0 } });
+  const answer = await c.request('practice.check', attempt(next.turn!, 'e2e3', 'c7c6'));
+  expect(answer.record).toMatchObject({ considered: 1, later: 0 });
+});
+
+it.each(['clock', 'account'])('reserves a saved follow-up when the %s changes until it is eligible again', async (change) => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  link(app, 'bijean');
+  siteGame(app, 'bijean', first);
+  await c.request('practice.check', attempt((await c.request('practice.next', {})).turn!, 'e1g1', 'e8g8'));
+  app.clock.advance(DAY);
+  await c.request('games.importPgn', { pgn: another, playerSide: 'white' });
+  const { turn } = await c.request('practice.next', {});
+  expect(turn).toMatchObject({ gameId: 2, followUpOf: 1 });
+  const submit = () => c.request('practice.check', attempt(turn!, 'e2e3', null));
+  if (change === 'clock') app.clock.advance(-1);
+  else link(app, 'Eve');
+  expect((await c.request('practice.next', {})).turn).toBeNull();
+  await expect(submit()).rejects.toMatchObject({ code: 'bad-request' });
+  await c.request('games.importPgn', { pgn: another.replace('Nc3', 'Nf3'), playerSide: 'white' });
+  expect((await c.request('practice.next', {})).turn).toMatchObject({ gameId: 3, followUpOf: null });
+  if (change === 'clock') app.clock.advance(1);
+  else link(app, 'bijean');
+  expect((await c.request('practice.next', {})).turn).toEqual(turn);
+  expect((await submit()).record).toMatchObject({ considered: 1, later: 1 });
+  link(app, 'Eve');
+  expect((await c.request('practice.next', {})).record).toMatchObject({ considered: 0, later: 0 });
 });
 
 it('leaves a small shift out of the record when it crosses the line for either decision', () => {

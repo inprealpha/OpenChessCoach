@@ -934,8 +934,15 @@ test('phone Review keeps the position, move list and saved lines in sync', async
   const board = paired.getByRole('group', { name: 'Review board' });
   const fen = await board.getAttribute('data-fen');
   await best.click();
-  await expect(lines).toHaveCount(0);
-  await expect(caption).toContainText('Black to move · Your line');
+  await expect(best).toHaveCount(0);
+  await expect(caption).toContainText('Black to move · Your line · 11. axb4');
+  const reply = paired.getByRole('button', { name: 'Engine line Play 11… exf3' });
+  await expect(reply).toBeInViewport({ ratio: 1 });
+  await reply.click();
+  await expect(caption).toContainText('White to move · Your line · 11… exf3');
+  await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+  await expect(reply).toBeVisible();
+  await showTab(paired, 'Moves');
   await expect(paired.locator('.moves .variation')).toContainText('axb4');
   await paired.getByRole('button', { name: 'Back to the game' }).click();
   await expect(board).toHaveAttribute('data-fen', fen!);

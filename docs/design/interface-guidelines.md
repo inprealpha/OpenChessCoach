@@ -225,7 +225,8 @@ move's green.
 - On phones, the board caption says whether the position comes before or after the move.
   The move list and the graph follow that position. **Lines** shows the saved Engine choices
   for the side to move, scored from the Player’s side. Tap a line to play its first move.
-  During practice and variations the game’s saved lines stay hidden.
+  Hide saved scores in variations. Offer the next reply only while the moves match a saved
+  line and it cannot replace the Player’s continuation. Hide Lines during practice.
 - The panel is one card (`.side.panel` in `app.css`): sections inside it are ruled off, not cards
   of their own, and the Coach's name and "Coach ready" show only while it works or can't.
 - The graph sits under the board on desktop; a strip on a phone.

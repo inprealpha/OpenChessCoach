@@ -19,7 +19,7 @@
   let { moves, cursor, ongoto, compact = false }: Props = $props();
 
   const W = 400;
-  const H = $derived(compact ? 64 : 110);
+  const H = $derived(compact ? 56 : 110);
   const PAD = 6;
 
   const points = $derived(winningChancesGraph(moves));
@@ -124,12 +124,12 @@
   .chart { cursor: pointer; touch-action: pan-y; border-radius: 4px; }
   .chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .marks { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
-  .black { fill: #3b403c; }
-  .white { fill: #eef0ec; }
-  .mid { stroke: #9aa19b; stroke-width: 1; stroke-dasharray: 3 3; }
-  .curve { fill: none; stroke: #7d867f; stroke-width: 2; stroke-linejoin: round; }
-  .hover { stroke: #9aa19b; stroke-width: 1; }
-  .cursor { stroke: var(--accent); stroke-width: 2; }
+  .black { fill: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+  .white { fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .mid { stroke: var(--field-line); stroke-width: 1; stroke-dasharray: 3 3; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+  .hover { stroke: var(--muted); stroke-width: 1; }
+  .cursor { stroke: var(--text); stroke-width: 2; }
   .cursor-dot { fill: var(--accent); stroke: #fff; stroke-width: 1.5; }
   .mark { pointer-events: all; cursor: pointer; outline: none; }
   .mark:focus-visible circle:not(.hit) { stroke: var(--accent); stroke-width: 3; }

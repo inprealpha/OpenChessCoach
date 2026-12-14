@@ -29,8 +29,8 @@
 
 <style>
   details { border-top: var(--hair) solid var(--line); }
-  summary { cursor: pointer; padding-block: 0.8rem; font-weight: 600; }
+  summary { color: var(--accent); min-height: var(--tap); cursor: pointer; padding-block: 0.8rem; font-weight: 600; }
   summary span { font-weight: 400; font-size: 0.9rem; }
-  h3 { font-size: 1rem; margin: 0.4rem 0; }
+  h3 { font: bold 1.15rem/1.2 var(--title); margin: 0.4rem 0; }
   p { font-size: 0.92rem; margin: 0 0 0.5rem; }
 </style>

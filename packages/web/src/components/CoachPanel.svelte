@@ -129,6 +129,7 @@
 <section
   class="coach"
   class:unavailable={!available}
+  class:offline={api.state === 'offline'}
   class:fill
   aria-label="Coach"
   id={tab?.panel}
@@ -137,6 +138,7 @@
 >
   <header class:idle={available && !thread.busy}>
     <h2>Coach</h2>
+    {#if api.state === 'offline'}<span class="disconnect">Desktop offline</span>{/if}
     <span class="status" role="status">
       {#if !available}Coach unavailable{:else if thread.busy}Answering…{:else}Coach ready{/if}
     </span>
@@ -227,8 +229,10 @@
     flex-direction: column;
     gap: 0.5rem;
   }
-  /* The Coach's own parts look unavailable; the step buttons beside its box still step the board. */
-  .unavailable > :not(.thumb-row), .unavailable .thumb-row > form { opacity: 0.6; filter: grayscale(1); }
+  /* Keep the explanation legible while the Ask box is disabled. */
+  .unavailable > header, .unavailable .reason { color: var(--muted); }
+  .unavailable .thumb-row > form { filter: grayscale(1); }
+  .disconnect { display: none; }
   header { display: flex; justify-content: space-between; align-items: baseline; }
   h2 { margin: 0; font-size: 1rem; }
   .status { font-size: 0.8rem; color: var(--muted); }
@@ -236,24 +240,33 @@
   .empty { margin: 0; font-size: 0.9rem; color: var(--muted); }
   .log-wrap { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .log { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
-  .log:empty { display: none; }
+  .log:empty, .log-wrap:has(.log:empty) { display: none; }
+  .coach.fill .thumb-row { margin-top: auto; }
+  .reason, .empty { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
   .earlier { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
   .earlier[open] { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
   .earlier summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
   .earlier > :global(p) { margin-top: 0.4rem; }
   .short { display: none; }
   /* Between the step buttons, the box and its button keep to one row, the button a short "Ask". */
-  .thumb-row:has(> :global(.step)) form { flex-wrap: nowrap; }
-  .thumb-row:has(> :global(.step)) input { flex-basis: auto; }
-  .thumb-row:has(> :global(.step)) .long { display: none; }
-  .thumb-row:has(> :global(.step)) .short { display: inline; }
+  :is(:global(.analysis) .thumb-row, .thumb-row:has(> :global(.step))) form { flex-wrap: nowrap; }
+  :is(:global(.analysis) .thumb-row, .thumb-row:has(> :global(.step))) input { flex-basis: auto; }
+  :is(:global(.analysis) .thumb-row, .thumb-row:has(> :global(.step))) .long { display: none; }
+  :is(:global(.analysis) .thumb-row, .thumb-row:has(> :global(.step))) .short { display: inline; }
   /* Docked at the foot of the screen on a phone: the log keeps to a few lines above the Ask box,
      and the box and its button share one row. */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 559px) {
     .coach { gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: 10px 10px 0 0; }
     /* Docked at the foot of a phone's screen: two lines of the answer, more while typing, and the
        sheet's room when it is pulled up. */
-    .log { max-height: 3rem; }
+    .log { max-height: var(--log-preview, 2.9em); }
+    /* A single status line leaves space for a move above Ask, even offline.
+       The full explanation stays in the raised sheet. */
+    :global(.board-screen:not(.sheet-full)) .offline .disconnect { display: inline; font-size: 0.8rem; font-weight: 600; }
+    :global(.board-screen:not(.sheet-full)) .offline h2,
+    :global(.board-screen:not(.sheet-full)) .offline .reason {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
     /* Keep the log steady through the click that blurs Ask, just like the board. */
     .coach:focus-within .log, .coach:has(.typing) .log { max-height: 9rem; }
     :global(.sheet-full) .log { max-height: 26dvh; }
@@ -295,5 +308,14 @@
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
   form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   input { flex: 1 1 15rem; min-width: 0; }
+  .thumb-row input, .thumb-row button { min-height: var(--tap); }
+  .thumb-row { flex: none; }
+  .thumb-row input { background: var(--bg); padding: 0.4rem 0.6rem; }
+  .thumb-row input:focus { border-color: var(--accent); outline-offset: 0; }
+  @container (max-width: 450px) {
+    .thumb-row form { gap: 0.3rem; }
+    .thumb-row button { padding-inline: 0.75rem; }
+    .thumb-row input { padding-inline: 0.5rem; }
+  }
   .chars-left { margin: 0; font-size: 0.8rem; color: var(--muted); }
 </style>

@@ -9,8 +9,37 @@ const PGNS = readFileSync(new URL('../../packages/shared/test/fixtures/lichess-g
   .trim()
   .split(/\n\n(?=\[Event )/);
 
-test('a pasted PGN is imported once, and a broken one shows an error', async ({ paired, app }) => {
+test('Games starts at the list, filters by result and remembers whether to show the import forms', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 320, height: 568 });
   await paired.goto(`${app.url}/#/games`);
+  const toggle = paired.getByRole('button', { name: 'Import more games' });
+  const username = paired.getByRole('textbox', { name: 'Username' });
+  const filter = paired.getByRole('combobox', { name: 'Filter by result' });
+  const row = paired.getByRole('row').filter({ hasText: 'ikatsca (PGN)' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(username).toBeHidden();
+  await expect(row).toBeInViewport();
+  await filter.selectOption({ label: 'Wins' });
+  await expect(row).toBeHidden();
+  await paired.getByRole('button', { name: 'Clear filter' }).click();
+  await filter.selectOption({ label: 'Losses' });
+  await expect(row).toContainText('Lost with White');
+  await row.getByRole('link', { name: /^Review:/ }).click();
+  await expect(paired.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+  await paired.goBack();
+  await expect(filter).toHaveValue('Lost');
+  await toggle.click();
+  await expect(username).toBeVisible();
+  await paired.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(username).toBeHidden();
+  await paired.goto(`${app.url}/#/games/import`);
+  await expect(username).toBeFocused();
+});
+
+test('a pasted PGN is imported once, and a broken one shows an error', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/games/import`);
   const before = (await app.rows('games')).length;
 
   await paired.getByLabel('PGN', { exact: true }).fill('1. e4 e5 2. Ke3 Nf6 1-0');
@@ -45,7 +74,7 @@ test('a pasted PGN is imported once, and a broken one shows an error', async ({ 
 });
 
 test('moves pasted without a result import when they end in checkmate, and an unfinished game says how to fix it', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   const before = (await app.rows('games')).length;
 
   await paired.getByLabel('PGN', { exact: true }).fill('1. e4 e5 2. Nf3');
@@ -69,7 +98,7 @@ test('moves pasted without a result import when they end in checkmate, and an un
 });
 
 test('the Player picks their side for a pasted PGN, none is picked for them, and the list shows it', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('PGN', { exact: true }).fill(PGNS[1] as string);
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   // Asked once, as a question rather than an error, with neither side picked.
@@ -88,7 +117,7 @@ test('the Player picks their side for a pasted PGN, none is picked for them, and
 });
 
 test('a side picked for one pasted game is asked again for another', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('PGN', { exact: true }).fill(PGNS[1] as string);
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   const question = paired.getByRole('group', { name: 'Which side did you play?' });
@@ -230,7 +259,7 @@ test('on a phone, the More menu of the last game opens where the Player can see 
 });
 
 test('games are imported by username, finished ones only', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('Site').selectOption('lichess');
   await paired.getByRole('textbox', { name: 'Username' }).fill('CoachVerify');
   await paired.getByRole('button', { name: 'Fetch finished games' }).click();
@@ -260,7 +289,7 @@ test('games are imported by username, finished ones only', async ({ paired, app 
 });
 
 test('clearing an import box clears the message from the last import', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   const pgnBox = paired.getByLabel('PGN', { exact: true });
   await pgnBox.fill('1. e4 e5 2. Ke3 Nf6 1-0');
   await paired.getByRole('button', { name: 'Import PGN' }).click();
@@ -359,6 +388,24 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   expect(JSON.parse((await whyCalls()).at(-1)!.brief)).toMatchObject({ question: questions[0], move: { san: 'Bg5' } });
 });
 
+test('the compact Review header opens the full game details without moving the board', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 320, height: 568 });
+  await paired.goto(`${app.url}/#/review/1`);
+  const review = paired.getByRole('button', { name: 'Review', exact: true });
+  const board = paired.getByRole('group', { name: 'Review board' });
+  await expect(board).toBeVisible();
+  const position = await board.getAttribute('data-fen');
+  await review.press('Enter');
+  const details = paired.getByRole('dialog', { name: 'Game details' });
+  await expect(details.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(details).toContainText("Italian Game: Giuoco Piano, Greco's Attack");
+  await expect(details).toContainText('vs ikatsca · 2013-01-05');
+  for (const key of ['ArrowRight', 'f', 'Escape']) await paired.keyboard.press(key);
+  await expect(review).toBeFocused();
+  await expect(board).toHaveAttribute('data-orientation', 'white');
+  expect(await board.getAttribute('data-fen')).toBe(position);
+});
+
 test('opening Review questions on a short phone reveals a tappable choice below the tabs', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 375, height: 635 });
   await paired.goto(`${app.url}/#/review/1`);
@@ -384,6 +431,68 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   await paired.getByRole('button', { name: /^(Put the answer away|Done)$/ }).click();
   await expect(ask).toHaveValue('My draft');
   await expect(first).toBeInViewport();
+});
+
+test('wide Review keeps moves, moments and Engine lines beside a stable board', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const moments = paired.getByRole('region', { name: 'Key moments' }).getByRole('button', { name: /^Show moment/ });
+  await expect(moments).toHaveCount(4, { timeout: 90_000 });
+  const board = paired.getByRole('group', { name: 'Review board' });
+  const start = (await board.boundingBox())!;
+  const record = paired.getByRole('complementary', { name: 'Game record' });
+  const score = (await record.boundingBox())!;
+  expect(score.x).toBeGreaterThan(start.x + start.width);
+  const notes = paired.getByRole('region', { name: 'Engine lines' });
+  expect((await notes.boundingBox())!.x).toBeGreaterThan(score.x + score.width);
+  await expect(moments.first()).toBeInViewport({ ratio: 1 });
+  await expect(record.getByRole('list', { name: 'Moves' })).toBeVisible();
+  const candidate = notes.getByRole('button', { name: 'Play axb4 from Engine lines, 48%' });
+  await expect(candidate).toBeInViewport({ ratio: 1 });
+  const other = notes.getByRole('button', { name: /Play Ng5 from Engine lines/ });
+  await expect(other).toBeHidden();
+  await notes.getByText('More lines').click();
+  await expect(other).toBeVisible();
+  await expect(candidate).toHaveAccessibleDescription(/^exf3/);
+  await candidate.press('Enter');
+  await expect(board.getByRole('button', { name: /^b4,/ })).toBeFocused();
+  await expect(record.locator('.variation')).toContainText('axb4');
+  await paired.getByRole('button', { name: 'Back to the game' }).click();
+  const input = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await input.fill('Why this move?');
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(record).toBeHidden();
+  await expect(input).toHaveValue('Why this move?');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(input).toHaveValue('Why this move?');
+  await input.clear();
+  await expect(moments.first()).toHaveAttribute('aria-pressed', 'true');
+  await showTab(paired, 'Moves');
+  await paired.getByRole('navigation', { name: 'Jump to a key moment' }).getByRole('button', { name: /12. Bg5/ }).click();
+  await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(moments.nth(1)).toBeFocused();
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bg5');
+  await expect(paired.getByRole('navigation', { name: 'Jump to a key moment' }).getByRole('button').last()).toBeInViewport({ ratio: 0.99 });
+  await expect(paired.getByRole('button', { name: 'Next move', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await board.boundingBox()).toEqual(start);
+  await paired.setViewportSize({ width: 1024, height: 768 });
+  await expect(notes).toBeHidden();
+  await expect(board).toBeInViewport({ ratio: 1 });
+  await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await paired.setViewportSize({ width: 1440, height: 900 });
+  const size = paired.getByLabel('Panel size');
+  const balanced = (await board.boundingBox())!.width;
+  await size.selectOption('Board');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeGreaterThan(balanced);
+  await size.selectOption('Coach');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeLessThan(balanced);
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await paired.reload();
+  await expect(paired.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(paired.getByLabel('Panel size')).toHaveValue('Coach');
 });
 
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
@@ -471,6 +580,16 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(reopened.getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-expanded', 'false');
   await reopened.getByRole('button', { name: /^Show moment/ }).click();
   await expectBxf7Chances(reopened);
+  // The header jumps between key positions without scrolling the explanation.
+  // At the end of the list the focused button stays put for the keyboard.
+  const previous = paired.getByRole('button', { name: 'Previous key moment' });
+  await expect(previous).toBeDisabled();
+  await paired.getByRole('button', { name: 'Next key moment' }).press('Enter');
+  await expect(moments.nth(1)).toHaveClass(/active/);
+  await previous.press('Enter');
+  await expect(previous).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await expect(reopened).toHaveClass(/active/);
   await paired.getByRole('button', { name: 'First position' }).click();
   await expectGraphMarks(paired);
   expect((await app.rows('graded_moves')).length).toBe(48);
@@ -882,7 +1001,12 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
     await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
     const size = await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
     expect(size, `at ${width}×${height}`).toEqual([width, height]);
+    const navigation = paired.getByRole('button', { name: 'Navigation', exact: true });
+    await expect(navigation).toBeInViewport({ ratio: 1 });
+    await navigation.click();
     await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await paired.keyboard.press('Escape');
+    await expect(navigation).toBeFocused();
   }
 
   const board = paired.getByRole('group', { name: 'Review board' });
@@ -983,7 +1107,7 @@ test('on a phone, an opened key moment and the current move show clear of the ta
 });
 
 test('a game set up from a position numbers its moves from that position', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired
     .getByLabel('PGN', { exact: true })
     .fill('[White "Alex"]\n[Black "Endgame"]\n[Date "2020.01.01"]\n[SetUp "1"]\n[FEN "8/8/8/8/8/4k3/8/R3K3 b - - 0 40"]\n\n40... Kd3 41. Ra3+ Kc4 42. Kd2 1/2-1/2');
@@ -1005,7 +1129,7 @@ test('a game set up from a position numbers its moves from that position', async
 
 test('a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
   // The Player was White, played the Engine's moves and resigned early: no Inaccuracy or worse.
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n\n1. e4 e5 2. Nf3 Nc6 0-1');
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await paired.getByRole('radio', { name: 'White' }).check();
@@ -1146,6 +1270,7 @@ test.describe('a Player with more games than one page', () => {
     await expect.poll(keptOnDevice).toBe(61);
 
     // A new game joins the top of the list, and every game shown stays shown.
+    await paired.getByRole('button', { name: 'Import more games' }).click();
     await paired.getByLabel('PGN', { exact: true }).fill('[White "bijean"]\n[Black "latecomer"]\n[Date "2015.06.01"]\n\n1. e4 e5 2. Nf3 Nc6 1-0');
     await paired.getByRole('button', { name: 'Import PGN' }).click();
     await paired.getByRole('radio', { name: 'White' }).check();

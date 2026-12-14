@@ -25,8 +25,8 @@ test('all 64 squares keep their colours through a flip, including both shades of
       expect(cell.square).toBe(sq);
       // From either side the lower-right square and the upper-left square are light.
       const last = moved && (sq === 'e2' || sq === 'e3');
-      const light = last ? 'rgb(205, 210, 106)' : 'rgb(240, 217, 181)';
-      const dark = last ? 'rgb(170, 162, 58)' : 'rgb(181, 136, 99)';
+      const light = last ? 'rgb(247, 230, 159)' : 'rgb(239, 239, 216)';
+      const dark = last ? 'rgb(210, 189, 98)' : 'rgb(139, 171, 158)';
       expect(cell.colour, `${side} at the bottom, ${sq}`).toBe(row % 2 === col % 2 ? light : dark);
     }
   }
@@ -79,8 +79,9 @@ test('Tab visits one square, the arrows explore the board and Enter and Space pl
     await expect(square(paired, sq)).toBeFocused();
   }
   await expect(board(paired)).toHaveAttribute('data-fen', playUci(INITIAL_FEN, 'e2e4')!.fenAfter);
+  // The wide layout puts the stepping controls directly under the board.
   await key('Tab');
-  await expect(paired.getByRole('tab', { name: 'Moves' })).toBeFocused();
+  await expect(paired.getByRole('button', { name: 'First position' })).toBeFocused();
   await key('Shift+Tab');
   await expect(square(paired, 'h3')).toBeFocused();
   await key('Shift+Tab');

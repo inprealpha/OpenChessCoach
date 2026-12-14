@@ -169,7 +169,7 @@
   {/if}
 {/snippet}
 
-<section class="screen settings">
+<section class="screen form-screen settings">
   <h1>Settings</h1>
   {#if api.state !== 'online'}
     <p class="card">Settings live on your desktop, which can’t be reached right now.</p>
@@ -392,27 +392,21 @@
 </section>
 
 <style>
-  .settings { display: flex; flex-direction: column; gap: 0.8rem; max-width: 40rem; }
-  h2 { font-size: 1.05rem; margin: 0 0 0.4rem; }
-  .qr { width: 220px; margin: 0.5rem 0; background: #fff; padding: 4px; border-radius: 6px; }
+  .settings h2 + p, .settings legend + p { margin-top: 0; }
+  .settings .check + p { margin-top: 0.3rem; }
+  .settings .model { flex-wrap: wrap; }
+  .model select { flex: 0 1 auto; }
+  .qr { width: min(100%, 220px); margin: 0.5rem 0; background: #fff; padding: 4px; border-radius: 6px; }
   .qr :global(svg) { width: 100%; height: auto; display: block; }
-  .small { font-size: 0.85rem; }
   .address { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
-  .code { font-family: ui-monospace, monospace; font-size: 1.4rem; font-weight: 600; letter-spacing: 0.08em; margin: 0.2rem 0 0.6rem; }
+  .code { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 1.4rem; font-weight: 600; letter-spacing: 0.08em; margin: 0.2rem 0 0.6rem; }
   .link { display: block; margin: 0.2rem 0; }
   .copy { font-size: 0.85rem; padding: 0.2rem 0.6rem; }
   .outcome { margin: 0.6rem 0 0; font-weight: 600; }
   .check { display: flex; gap: 0.5rem; align-items: center; }
   .model { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0.3rem 0; }
-  fieldset { margin: 0; }
-  /* A floated legend sits inside the card like the other cards' headings, not on its border. */
-  legend { float: left; width: 100%; padding: 0; margin: 0 0 0.4rem; font-weight: 600; font-size: 1.05rem; }
-  legend + * { clear: both; }
-  .option { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.5rem 0; }
-  .option:last-child { margin-bottom: 0; }
-  .option input { margin-top: 0.25rem; }
   .cost { display: block; }
   .advanced { margin-top: 0.8rem; }
-  .advanced summary { cursor: pointer; font-weight: 600; }
+  .advanced summary { line-height: var(--tap); color: var(--accent); cursor: pointer; font-weight: 600; }
   .warning { margin: 0.5rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid #b26a00; background: color-mix(in srgb, #b26a00 10%, transparent); }
 </style>

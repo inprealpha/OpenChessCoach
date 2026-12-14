@@ -16,6 +16,12 @@
   import { PlanVisit } from '../lib/plan-visit.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { planStart } from '../lib/plan.ts';
+  import GameRecord from '../components/GameRecord.svelte';
+  import LayoutChoice from '../components/LayoutChoice.svelte';
+  import Material from '../components/Material.svelte';
+  import OpeningPositions from '../components/OpeningPositions.svelte';
+  import CandidateMoves from '../components/CandidateMoves.svelte';
+  import { DesktopLayout } from '../lib/desktop-layout.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -24,6 +30,7 @@
   import { BOARD_SIDE, type LinePreview } from '@chess-coach/shared/engine-lines';
   import PanelTabs from '../components/PanelTabs.svelte';
   import MoveList from '../components/MoveList.svelte';
+  import Scoresheet from '../components/Scoresheet.svelte';
   import SheetHandle from '../components/SheetHandle.svelte';
   import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
@@ -40,6 +47,8 @@
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { choiceOf, foldOpen, rememberChoice } from '../lib/folds.ts';
+  import { askAbout } from '../lib/ask.ts';
+  import { narrow } from '../lib/narrow.svelte.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
 
   /** A FEN to open on, from #/board?fen=…. */
@@ -51,6 +60,8 @@
   const plans = new PlanVisit();
   const planning = $derived(plans.shown);
   titleFrom(() => planning ? 'Test a plan' : null);
+  const display = new DesktopLayout('board');
+  let board = $state<ReturnType<typeof Board>>();
   const line = new Line();
   const coach = new CoachThread();
   /** Moves played from an earlier position of the line, which keeps its own moves. */
@@ -315,6 +326,15 @@
     newButton?.focus();
   }
 
+  // A setup form or a confirmation needs more than the short panel above
+  // Ask. Return the board to its previous size when the question closes.
+  $effect(() => {
+    if (!settingUp && !confirmingNew) return;
+    if (!sheet.on || untrack(() => sheet.full)) return;
+    sheet.pullUp();
+    return () => { sheet.full = false; };
+  });
+
   let panelBody = $state<HTMLDivElement>();
 
   /** Opens a tab at its top: the panel may have scrolled through another tab's longer content. */
@@ -338,6 +358,24 @@
         line.goTo(to);
       } else if (!variation.play(uci, { cursor: line.cursor, fen: line.fen })) return;
     }
+  }
+
+  /** The candidate button goes away as the position changes. Continue from its square. */
+  async function playCandidate(uci: string, pointer: boolean): Promise<void> {
+    onmove(uci);
+    await tick();
+    board?.focusSquare(uci.slice(2, 4), pointer);
+  }
+
+  // Append to a matching start only. Never overwrite a continuation,
+  // reassess older moves or clear a question when adding the next few.
+  const canStart = $derived(line.atEnd && line.moves.length < 5 && !variation.active && !settingUp && line.startFen === INITIAL_FEN);
+  async function startOpening(moves: string[]): Promise<void> {
+    if (!canStart) return;
+    for (const uci of moves) onmove(uci);
+    pickTab('moves');
+    await tick();
+    document.querySelector<HTMLButtonElement>('.record .current button')?.focus({ preventScroll: true });
   }
 
   function newBoard(): void {
@@ -409,16 +447,33 @@
   });
 </script>
 
+{#snippet moves()}
+  <MoveList
+    moves={line.moves}
+    {grades}
+    cursor={line.cursor}
+    ongoto={pickMove}
+    variation={variation.active
+      ? { from: variation.from ?? 0, moves: variation.line.moves, grades: variation.grades, cursor: variation.line.cursor, ongoto: pickVariationMove }
+      : undefined}
+  />
+{/snippet}
+
+{#snippet controls(part: 'back' | 'on')}
+  <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+{/snippet}
+
 {#if planning}
   <TestPlan start={planning.start} draft={planning.draft} back="Board" onback={() => plans.close()} />
 {:else}
-<section class="screen board-screen board-free" class:sheet-full={sheet.shown}>
+<section class="screen board-screen board-free" class:analysis={display.analysis} class:sheet-full={sheet.shown}>
   <header class="frame-head">
     <h1>Board</h1>
     <p class="head-line" class:previewing={preview}>
-      {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
+      {#if preview}Engine line: {preview.text}{:else}{#if outcomeOf(boardFen)}Game over{:else}<span class="turn" class:white={turnOf(boardFen) === 'white'}></span>{SIDE_NAMES[turnOf(boardFen)]} <span class="suffix">to move</span>{/if}{/if}
     </p>
     <div class="frame-tools">
+      <LayoutChoice {display} name="Board" />
       {#if variation.active}<VariationBar place="header" back="Back to the main line" onback={backToLine} />{/if}
       <!-- "Set up" and "New" on a phone, where the header line is short of room; the names stay whole. -->
       <button type="button" class="secondary board-action" aria-label="Set up a position" aria-expanded={settingUp} onclick={openSetUp} bind:this={setupButton}
@@ -431,7 +486,7 @@
       <FlipButton onflip={flip} />
     </div>
   </header>
-  <div class="board-layout">
+  <div class="board-layout" data-size={display.width}>
     <div class="board-col">
       <div class="board-and-bar">
         <SheetStrip />
@@ -441,6 +496,7 @@
             <!-- An Engine line the Player points at shows on the board for that moment, with none of
                  the arrows or marks that belong to the position itself. -->
             <Board
+              bind:this={board}
               fen={previewLast?.fenAfter ?? boardFen}
               {orientation}
               movable="both"
@@ -460,7 +516,25 @@
       <p class="visually-hidden" role="status">{setupNote}</p>
       <p class="visually-hidden" role="status">{preview ? `On the board: ${preview.text}` : ''}</p>
       <p class="result" role="status" aria-label="Result">{result}</p>
+      {#if display.analysis}
+        <div class="thumb-row transport" role="group" aria-label="Step through moves">
+          {@render controls('back')}
+          <span>{shownLast ? moveLabel(shownLast.fenBefore, shownLast.san) : 'Starting position'}</span>
+          {@render controls('on')}
+        </div>
+      {/if}
     </div>
+    {#if display.analysis}
+      <GameRecord panel={tab} title={canStart && !line.moves.length ? 'Start from an opening' : 'Move list'}>
+        {@render moves()}
+        {#if canStart}
+          <OpeningPositions played={line.moves.map((move) => move.uci)} onstart={startOpening} />
+        {:else if !line.moves.length && !variation.active}
+          <p class="muted setup-intro">Moves from your position will appear here.</p>
+        {/if}
+        {#snippet foot()}<Material fen={boardFen} />{/snippet}
+      </GameRecord>
+    {/if}
     <div class="side panel">
       <SheetHandle />
       {#if variation.active}<VariationBar place="panel" back="Back to the main line" onback={backToLine} />{/if}
@@ -497,31 +571,33 @@
             {#if !from && !outcomeOf(boardFen)}
               <p class="muted none">This position has come up three times. Step back to test a plan before the draw.</p>
             {/if}
-            <MoveList
-              moves={line.moves}
-              {grades}
-              cursor={line.cursor}
-              ongoto={pickMove}
-              variation={variation.active
-                ? { from: variation.from ?? 0, moves: variation.line.moves, grades: variation.grades, cursor: variation.line.cursor, ongoto: pickVariationMove }
-                : undefined}
-            />
-            {#if !line.moves.length && !variation.active}<p class="muted none">Play a move on the board, or set up a position, and its moves list here.</p>{/if}
+            {#if display.analysis && !settingUp}
+              <CandidateMoves {analysis} fen={boardFen} onplay={playCandidate} onlines={() => pickTab('lines')} />
+            {:else if !display.analysis}
+              {@render moves()}
+            {/if}
+            {#if !display.analysis && !line.moves.length && !variation.active && !settingUp}
+              <div class="empty">
+                <Scoresheet />
+                <h2>Your moves</h2>
+                <p class="muted none">Play a move or set up a position. Your moves will appear here.</p>
+              </div>
+            {/if}
           {/if}
         </div>
       </div>
       <!-- The Coach is docked under every tab; on the Coach tab it is that tab's panel and takes the panel's room. -->
       <CoachPanel
-        fill={tab === 'coach'}
+        fill={tab === 'coach' && !settingUp && !confirmingNew}
         tab={{ panel: 'panel-coach', ...(tab === 'coach' ? { selected: 'tab-coach' } : {}) }}
-        empty={tab === 'coach' ? 'Ask the Coach why below: its answers show here.' : undefined}
+        empty={tab === 'coach' && !settingUp && !confirmingNew ? 'Ask the Coach why below: its answers show here.' : undefined}
         thread={coach}
         bind:question={questionDraft}
         onwhy={why}
-        placeholder={shownLast ? `Ask why about ${moveLabel(shownLast.fenBefore, shownLast.san)}` : 'Ask about this position'}
+        placeholder={!shownLast && narrow.on ? 'Ask the Coach' : askAbout(shownLast ?? undefined, narrow.on)}
       >
         {#snippet steps(part: 'back' | 'on')}
-          <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+          {#if !display.analysis}{@render controls(part)}{/if}
         {/snippet}
       </CoachPanel>
     </div>
@@ -530,15 +606,58 @@
 {/if}
 
 <style>
-  @media (max-width: 820px) { .wide { display: none; } }
+  @media (max-width: 820px), (max-height: 559px) { .wide { display: none; } }
+  @container board-tools (max-width: 68rem) {
+    .analysis .wide { display: none; }
+  }
+  @container board-tools (max-width: 64rem) {
+    .analysis .frame-tools :global(.flip .words) { display: none; }
+  }
+  @container board-tools (max-width: 53rem) {
+    .wide { display: none; }
+  }
+  @container board-tools (max-width: 44rem) {
+    .frame-tools :global(.flip .words) { display: none; }
+  }
+  @container board-tools (max-width: 25rem) {
+    .suffix { display: none; }
+    .head-line { display: flex; align-items: center; gap: 0.25rem; }
+    .turn { flex: none; width: 0.8rem; height: 0.8rem; border: 1px solid #fff; background: #131f1d; border-radius: 50%; }
+    .turn.white { background: #fff; }
+  }
+  @container board-tools (max-width: 19.75rem) {
+    .board-free .frame-head .head-line:has(.turn) { font-size: 0; min-width: 0.8rem; }
+    .frame-tools .board-action { padding-inline: 0.3rem; }
+  }
+  @container board-tools (max-width: 16.5rem) {
+    .frame-tools .board-action { font-size: 0.75rem; padding-inline: 0.15rem; }
+    .frame-tools .board-action:first-child { max-width: 2.35rem; line-height: 1.1; padding-block: 0; }
+  }
   /* On a short phone the board gives up a little more, so the sheet at rest keeps the tabs and the
      top Engine line whole (44 px moves) above the Ask box. */
   .board-free { --phone-reserve: 19.25rem; }
+  .board-free.analysis { --under-board: 5rem; }
+  .board-free.analysis:has(.result:not(:empty)) { --under-board: 9rem; }
+  .analysis :global(.record .moves:has(+ nav)) { flex: none; }
+  .setup-intro { padding: 0.75rem; margin: 0; font-size: 0.825rem; }
+  @media (max-width: 88em) {
+    .analysis .frame-tools:has(> :global(.back)) .wide { display: none; }
+  }
   /* A phone's header line with Back to the main line in it: Set up and New wait until the Player is back. */
-  @media (max-width: 820px) and (min-height: 560px) { .frame-tools:has(> :global(.back)) > .board-action { display: none; } }
+  @media (max-width: 820px) { .frame-tools:has(> :global(.back)) > .board-action { display: none; } }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
-  .none { margin: 0; font-size: 0.9rem; }
+  .none { margin: 0; font-size: 0.925rem; }
+  .tab-panel:has(.empty) { flex-grow: 1; justify-content: center; }
+  .empty { max-width: 22rem; margin-inline: auto; text-align: center; text-wrap: balance; }
+  .empty h2 { font: bold 1.65rem/1.2 var(--title); margin: 0.5rem 0; }
+  @media (max-width: 820px), (max-height: 559px) {
+    .empty :global(svg) { width: 110px; height: auto; }
+    .empty h2 { font-size: 1.4rem; margin-top: 0; }
+  }
+  @media (max-width: 820px) and (max-height: 745px), (min-width: 450px) and (max-width: 820px) {
+    .empty :global(svg), .empty h2 { display: none; }
+  }
   /* An Engine line on the board for a moment: the header line says so, in the accent colour. */
   .head-line.previewing { color: var(--accent); font-weight: 600; }
   /* On the Coach tab the panel's body is its tabs, and the conversation takes the room below them. */

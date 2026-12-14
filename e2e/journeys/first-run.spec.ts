@@ -160,7 +160,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   });
 
   // The game list's import by username starts from the linked account.
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   const fetchForm = paired.getByRole('form', { name: 'Import by username' });
   await expect(fetchForm.getByLabel('Username')).toHaveValue('CoachVerify');
 
@@ -270,7 +270,7 @@ test('the game list fills its import with the linked account once the Player Pro
     });
   });
   const form = paired.getByRole('form', { name: 'Import by username' });
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.reload();
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await expect.poll(() => held.length).toBeGreaterThan(0);

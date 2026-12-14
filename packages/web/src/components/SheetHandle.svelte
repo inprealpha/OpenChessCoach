@@ -45,8 +45,11 @@
     onpointermove={move}
     onpointerup={() => (startY = null)}
     onpointercancel={() => (startY = null)}
-    onclick={click}><span aria-hidden="true"></span></button
+    onclick={click}
   >
+    <span aria-hidden="true"></span>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
+  </button>
 {/if}
 
 <style>
@@ -57,18 +60,37 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 0.9rem;
-    /* A full-width strip, not a small target: the phone's 44 px floor for buttons (app.css) doesn't apply. */
-    min-height: 0 !important;
+    /* The hit area reaches into the gaps on either side of the handle. */
+    position: relative;
+    height: var(--tap);
     padding: 0;
-    margin: 0;
+    margin: calc((0.9rem - var(--tap)) / 2) 0;
+    outline-offset: -4px;
+    z-index: 1;
     background: none;
     border: 0;
     border-radius: 14px 14px 0 0;
     touch-action: none;
     cursor: grab;
   }
-  .sheet-handle span { display: block; width: 2.75rem; height: 0.3rem; border-radius: 99px; background: var(--line); }
+  .sheet-handle span { display: block; width: 2.75rem; height: 0.3rem; border-radius: 99px; background: var(--field-line); }
   .sheet-handle:hover span, .sheet-handle:focus-visible span { background: var(--muted); }
-  @media (prefers-color-scheme: dark) { .sheet-handle span { background: #4a524c; } }
+  svg { display: none; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  /* Where there is a tab row, give the handle a full-height target alongside it. */
+  :global(.panel:has(.tabs)) .sheet-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--tap);
+    margin: 0;
+    background: var(--rail);
+    border-radius: 0;
+    outline-offset: -3px;
+    --focus: var(--cream);
+    color: white;
+    z-index: 2;
+  }
+  :global(.panel:has(.tabs)) .sheet-handle span { display: none; }
+  :global(.panel:has(.tabs)) svg { display: block; }
+  .sheet-handle[aria-expanded="true"] svg { transform: rotate(180deg); }
 </style>

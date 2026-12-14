@@ -4,6 +4,8 @@
   import { untrack } from 'svelte';
   import { moveLabel, otherSide, outcomeOfLine, playLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { PracticeAnswer, PracticeAttempt, PracticeTurn } from '@chess-coach/shared/protocol';
+  import PracticeSteps from './PracticeSteps.svelte';
+  import PositionHistory from './PositionHistory.svelte';
   import Board from './Board.svelte';
   import CoachPanel from './CoachPanel.svelte';
   import FlipButton from './FlipButton.svelte';
@@ -186,6 +188,7 @@
         {:else if pending}
           <p role="status">The Engine is checking your {pending.reply ? 'moves' : 'move'}…</p>
         {:else if !answer}
+          {#if !solo}<PracticeSteps labels={['Your move', 'Reply', 'Decide']} current={!first ? 0 : !reply ? 1 : 2} />{/if}
           <div aria-live="polite" class="prompt">
             {#if !first}
               <h2>What would you play as {us}?</h2>
@@ -213,6 +216,7 @@
               </div>
             {/if}
           </div>
+          {#if !narrow.on}<PositionHistory moves={history} />{/if}
         {:else if variation.active}
           <h2>Your own line</h2>
           <div class="actions">
@@ -272,7 +276,21 @@
 
 <style>
   h2, p { margin: 0; }
-  h2 { font-size: 1.14rem; line-height: 1.25; }
+  h2 { font: bold 1.55rem/1.18 var(--title); letter-spacing: -0.015em; }
+  .side.panel button { min-height: var(--tap); }
+  .frame-tools .button { padding-inline: 0.45rem; font-size: 0.9rem; }
+  .panel-body { gap: 0.85rem; }
+  .prompt strong { color: var(--accent); }
+  .choice:hover, .pair:hover { background: var(--bg); }
+  .choice[aria-pressed='true'], .pair[aria-pressed='true'], button[aria-current] { background: var(--soft); }
+  .tiles .choice { min-height: 5.7rem; }
+  .insight { color: var(--text); font-size: 0.95rem; }
+  .actions button { border-radius: var(--control); }
+  @container (max-width: 23rem) {
+    h2 { font-size: 1.3rem; }
+    .choice { font-size: 0.825rem; }
+    .choice :global(.grade) { font-size: 0.75rem; padding-inline: 0.25rem; }
+  }
   .prompt { display: grid; align-content: start; gap: 0.75rem; }
   .actions, .result { display: flex; align-items: center; gap: 0.4rem; }
   .actions { flex-wrap: wrap; }
@@ -298,7 +316,13 @@
   .pair[aria-pressed='true'], .choice[aria-pressed='true'], button[aria-current] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px; }
   .insight { line-height: 1.4; }
   .small { font-size: 0.9rem; }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 559px) {
+    h2 { font-size: 1.3rem; }
+    .result h2 { font-size: 1.2rem; }
+    .prompt { gap: 0.5rem; }
+    .insight { font-size: 0.9rem; }
+    .tiles .choice { min-height: 0; }
+    .tiles .choice strong { font-size: 1rem; }
     .second { --phone-reserve: 23.2rem; }
     .short { display: inline; }
     .wide { display: none; }
@@ -307,19 +331,13 @@
     .choices .choice { padding-inline: 0.45rem; }
     .actions button { padding-inline: 0.5rem; }
   }
-  @media (min-width: 821px) {
-    .second { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 25rem)); }
+  @media (min-width: 821px) and (min-height: 560px) {
+    .second { --board-cap: min(47.5rem, calc(100vw - 25rem)); }
     .second .side.panel > :global(.coach), .second .side.panel > :global(.thumb-bar) { flex-shrink: 0; }
   }
-  @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
-    .second .board-layout {
-      --height: max(12rem, calc(100dvh - var(--app-head) - 3.35rem));
-      --board-max: min(42vw, var(--height));
-      height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
-    }
-    .second .board-col { margin: 0; border-bottom: 0; }
-    .second .board-layout > .side.panel { gap: 0; padding-top: 0; min-height: 0; }
-    .second .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    .second .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 70%; overflow-y: auto; }
+  @media (max-width: 359px) {
+    .head-line { display: none; }
+    .frame-tools .button { padding-inline: 0.25rem; }
+    .frame-tools button { padding-inline: 0.35rem; }
   }
 </style>

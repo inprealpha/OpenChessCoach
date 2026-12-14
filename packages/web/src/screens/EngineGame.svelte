@@ -8,10 +8,14 @@
   // to the game drops either.
   import { tick } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
-  import { otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, moveLabel, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+  import StudyIcon from '../components/StudyIcon.svelte';
+  import Diagram from '../components/Diagram.svelte';
+  import Material from '../components/Material.svelte';
+  import Scoresheet from '../components/Scoresheet.svelte';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -652,8 +656,8 @@
 </script>
 
 <section class="screen board-screen engine-game" class:sheet-full={sheet.shown} bind:this={screen}>
-  <header class="frame-head">
-    <h1>Engine Game</h1>
+  <header class="frame-head" class:showing={hintLevel > 0}>
+    <h1 aria-label="Engine Game">Engine <span>Game</span></h1>
     {#if game}
       <p class="head-line">You play {SIDE_NAMES[game.playerSide]} · Engine strength: {LEVELS.find((l) => l.value === game?.strength)?.name}</p>
       <div class="frame-tools">
@@ -663,6 +667,7 @@
           <button
             type="button"
             class="secondary"
+            class:reveal-hint={hintLevel > 0}
             onclick={hint}
             disabled={!playerToMove || coach.busy}
             title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button
@@ -684,20 +689,37 @@
   {#if !loaded}
     <p class="muted">Loading…</p>
   {:else if !game}
-    <form class="card setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
-      <fieldset>
-        <legend>Your colour</legend>
-        <label><input type="radio" bind:group={side} value="white" /> White</label>
-        <label><input type="radio" bind:group={side} value="black" /> Black</label>
-      </fieldset>
-      <fieldset>
-        <legend>The Engine’s strength</legend>
-        {#each LEVELS as l (l.value)}
-          <label><input type="radio" bind:group={strength} value={l.value} onchange={() => (strengthPicked = true)} /> {l.name}</label>
-        {/each}
-      </fieldset>
-      <button type="submit">Start the Engine Game</button>
-    </form>
+    <div class="setup-layout">
+      <div class="preview">
+        <Diagram fen={INITIAL_FEN} orientation={side} label={`Starting position with ${SIDE_NAMES[side]} at the bottom`} />
+      </div>
+      <form class="card setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
+        <fieldset>
+          <legend>Your colour</legend>
+          {#each ['white', 'black'] as colour (colour)}
+            <label>
+              <input type="radio" bind:group={side} value={colour} /> {colour === 'white' ? 'White' : 'Black'}
+              <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"
+                stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill={colour === 'white' ? 'white' : '#192d29'}>
+                <path d="M4 23v-3l3-1q4-4 4-8a5 5 0 1 1 4 0q0 4 4 8l3 1v3Z" />
+                <path d="M6 19h14" />
+              </svg>
+            </label>
+          {/each}
+        </fieldset>
+        <fieldset>
+          <legend>The Engine’s strength</legend>
+          {#each LEVELS as l (l.value)}
+            <label><input type="radio" bind:group={strength} value={l.value} onchange={() => (strengthPicked = true)} /> {l.name}</label>
+          {/each}
+        </fieldset>
+        <p class="setup-note muted">
+          {#if side === 'white'}You move first.{:else}The Engine moves first.{/if}
+          Your game stays on this device so you can pick up where you left off.
+        </p>
+        <button type="submit">Start the Engine Game <StudyIcon name="arrow" size={19} /></button>
+      </form>
+    </div>
   {:else}
     <div class="board-layout">
       <div class="board-col">
@@ -780,7 +802,8 @@
                   </div>
                 {/if}
               {:else}
-                <p>Your move ({SIDE_NAMES[game.playerSide]}).</p>
+                <p class="turn">Your move ({SIDE_NAMES[game.playerSide]}).</p>
+                <p class="muted level">Engine strength: {LEVELS.find((l) => l.value === game?.strength)?.name}</p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
             </div>
@@ -799,6 +822,18 @@
           </div>
           {#if !finished && !away}
             <label class="toggle"><input type="checkbox" checked={game.live} onchange={toggleLive} /> Live Coaching in this game</label>
+          {/if}
+          <div class="inventory"><Material fen={boardFen} /></div>
+          <div class="record-head">
+            <strong>{variation.active ? 'Your variation' : 'Moves'}</strong>
+            <span>{shownLast ? moveLabel(shownLast.fenBefore, shownLast.san) : 'Starting position'}</span>
+          </div>
+          {#if !line.moves.length && !variation.active && !finished && !awaitingChoice}
+            <div class="score-intro">
+              <Scoresheet />
+              <p>Play a move by dragging a piece or selecting two squares.</p>
+              <p class="muted">Use the arrow keys on the board and Enter to pick up or place a piece.</p>
+            </div>
           {/if}
           <!-- At the game's latest position the panel stays on the game's status: its choice to take a
                move back above all during play, and once it is over the end-of-game card, whole, also
@@ -838,9 +873,86 @@
 </section>
 
 <style>
-  .setup { display: flex; flex-direction: column; gap: 0.7rem; max-width: 420px; }
-  fieldset { display: flex; flex-wrap: wrap; gap: 0.8rem; border: 1px solid var(--line); border-radius: 8px; }
-  .toggle { display: flex; gap: 0.4rem; align-items: center; }
+  .preview, .setup-note, .inventory, .score-intro, .record-head { display: none; }
+  .engine-game:has(.setup) { --page: 42rem; }
+  .engine-game:has(.setup) .frame-head { margin-bottom: 1.5rem; }
+  .setup { display: grid; gap: 1.75rem; padding: clamp(1rem, 4vw, 2rem); }
+  fieldset { display: grid; grid-template-columns: repeat(2, 1fr); min-width: 0; gap: 0.75rem; border: 0; margin: 0; padding: 0; }
+  legend { font: bold 1.4rem/1.15 var(--title); padding: 0 0 0.85rem; }
+  .setup label {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.8rem;
+    min-height: 3.25rem; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: var(--control);
+  }
+  .setup label:has(input:checked) { background: var(--soft); color: var(--accent); border-color: var(--accent); }
+  .setup label:hover { border-color: var(--accent); }
+  .setup svg { margin-left: auto; color: var(--text); flex: none; }
+  .setup input, .toggle input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
+  .setup button { display: inline-flex; gap: 0.5rem; align-items: center; justify-content: center; justify-self: start; padding: 0.8rem 1.25rem; }
+  .turn { font: bold 1.55rem/1.15 var(--title); }
+  .level { display: none; }
+  .toggle { display: flex; gap: 0.55rem; align-items: center; font-size: 0.925rem; cursor: pointer; min-height: var(--tap); }
+  @media (min-width: 821px) and (min-height: 560px) {
+    .engine-game:has(> .board-layout) .frame-head > h1 { flex-shrink: 0; }
+  }
+  @media (min-width: 821px) and (max-width: 59em) {
+    .engine-game .frame-tools :global(.words) { display: none; }
+    .engine-game .head-line { font-size: 0.8rem; }
+  }
+  @media (min-width: 58em) and (min-height: 560px) {
+    .engine-game:has(.setup) {
+      --page: 66rem;
+      max-width: min(calc(2 * var(--gutter) + var(--page)), calc(100dvh + 29rem));
+    }
+    .engine-game:has(.setup) .frame-head { margin-bottom: 1rem; }
+    .setup-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(24rem, 1fr);
+      align-items: start;
+      gap: 1.3rem;
+    }
+    .preview, .setup-note, .inventory { display: block; }
+    .setup { align-self: stretch; align-content: space-between; gap: 1.25rem; padding: 1.5rem; }
+    .setup-note { margin: 0; font-size: 0.875rem; line-height: 1.45; }
+    .setup button { justify-self: stretch; }
+    .engine-game .panel-body { gap: 0.4rem; }
+    .panel-body > .inventory :global(.material) { padding-inline: 0; }
+    .record-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-inline: calc(-1 * var(--panel-pad));
+      background: var(--soft); padding: 0.6rem var(--panel-pad); font-size: 0.875rem;
+      border-block: var(--hair) solid var(--line);
+    }
+    .record-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .score-intro {
+      display: flex; align-items: center; justify-content: center; flex: 1; flex-direction: column;
+      text-align: center; gap: 0.5rem; font-size: 0.875rem;
+      max-width: 21rem; margin: 0.4rem auto;
+    }
+    .score-intro :global(svg) { max-width: 5.6rem; height: auto; }
+    .score-intro p { margin: 0; }
+    .engine-game .panel-body :global(.moves button) { font-size: 0.875rem; }
+    .engine-game .panel-body :global(.moves .grade) { margin-left: auto; }
+  }
+  @media (min-width: 58em) and (max-height: 46rem) {
+    .setup { padding: 1.1rem; gap: 1rem; }
+    .setup label { min-height: var(--tap); padding-block: 0.4rem; }
+    .setup-layout { grid-template-columns: minmax(0, 1fr) minmax(23rem, 1.2fr); }
+    .score-intro :global(svg), .score-intro p.muted { display: none; }
+  }
+  @media (max-width: 620px) {
+    fieldset { gap: 0.6rem; }
+    .setup { gap: 1.35rem; }
+    .setup label { padding: 0.7rem; font-size: 0.9rem; }
+    .setup button { justify-self: stretch; }
+    .turn { font-size: 1.25rem; }
+    .level { display: block; font-size: 0.85rem; }
+    .engine-game:has(.toggle) { --phone-reserve: 23rem; }
+    .engine-game:has(.toggle) .panel-body { gap: 0.25rem; }
+  }
+  @media (max-width: 372px) {
+    .setup svg { display: none; }
+  }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -868,6 +980,15 @@
   }
   .away-bar p { margin: 0; }
   .away-actions { display: flex; gap: 0.4rem; }
+  @media (max-width: 620px) {
+    .head-line { display: none; }
+  }
+  @media (max-width: 465px) {
+    .showing h1 span { display: none; }
+  }
+  @container board-tools (max-width: 20rem) {
+    h1 span { display: none; }
+  }
   @media (max-width: 820px) {
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */
     .away-bar { flex-wrap: nowrap; padding: 0.3rem 0.5rem; }

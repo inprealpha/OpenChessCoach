@@ -4,6 +4,8 @@
   import { moveLabel, otherSide, outcomeOfLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { checkChoice, checkingTrade, continuation, MAX_PLAN, positionAt, testPlan, type PlanStart, type PlanTest } from '@chess-coach/shared/test-plan';
+  import PracticeSteps from '../components/PracticeSteps.svelte';
+  import PositionHistory from '../components/PositionHistory.svelte';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -329,6 +331,9 @@
     <div class="side panel">
       <SheetHandle />
       <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+        {#if !variation.active}
+          <PracticeSteps labels={['Plan', 'Test', 'Compare']} current={revealed ? 2 : result || pending ? 1 : 0} />
+        {/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         {#if changing === 'variation'}
           <ConfirmDialog id="use-line" title="Test these moves as a new plan?" detail="The line up to this position replaces the plan. Your game stays as it was."
@@ -471,6 +476,7 @@
             <button type="button" class="secondary" onclick={edit}>Edit the plan</button>
           </div>
         {/if}
+        {#if !result && !narrow.on}<PositionHistory moves={here.moves} />{/if}
       </div>
       {#if revealed}
         <CoachPanel thread={coach} onwhy={why} placeholder={askAbout(last, narrow.on)} {steps} />
@@ -484,15 +490,17 @@
 <style>
   /* There is no graph or bar below this board. Leave space beside it for
      the buttons on a small laptop and keep the Ask row out of the scroll. */
-  @media (min-width: 821px) {
-    .plan { --board-max: min(var(--board-cap), var(--frame-h), calc(100vw - 25rem)); }
+  @media (min-width: 821px) and (min-height: 560px) {
+    .plan { --board-cap: min(47.5rem, calc(100vw - 25rem)); }
     .plan .side.panel > :global(.coach), .plan .side.panel > :global(.thumb-bar) { flex-shrink: 0; }
   }
   h2, p { margin: 0; }
-  h2 { font-size: 1.16rem; }
+  h2 { font: bold 1.45rem/1.15 var(--title); letter-spacing: -0.015em; }
   h2 + p { margin-top: 0.35rem; }
   .actions, .run { display: flex; flex-wrap: wrap; align-items: center; gap: 0.38rem; }
+  .side.panel button { min-height: var(--tap); }
   .actions button { flex: 1 0 auto; }
+  .run button[aria-current] { background: var(--soft); }
   .run strong { min-width: 4.2rem; }
   .run button { min-width: var(--tap); padding: 0.4rem; font-weight: 600; }
   .run button[aria-current] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px; }
@@ -502,24 +510,13 @@
   .summary { display: grid; justify-items: start; gap: 0.5rem; border-top: var(--hair) solid var(--line); padding-top: 0.75rem; }
   .summary p { font-size: 0.92em; }
   @media (max-width: 820px) {
-    .actions button { padding-inline: 0.6rem; }
     .wide { display: none; }
     .short { display: inline; }
     .run { gap: 0.25rem; }
     .run button { padding-inline: 0.3rem; }
     .panel-body { gap: 0.55rem; }
-    .actions button { flex: 1 1 0; line-height: 1.2; }
+    .actions button { flex: 1 1 0; line-height: 1.2; padding: 0.35rem 0.6rem; }
+    h2 { font-size: 1.3rem; }
     .plan { --phone-reserve: 22.75rem; }
-  }
-  @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
-    .plan .board-layout {
-      --height: max(12rem, calc(100dvh - var(--app-head) - 3.35rem));
-      --board-max: min(42vw, var(--height));
-      height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
-    }
-    .plan .board-col { margin: 0; border-bottom: 0; }
-    .plan .board-layout > .side.panel { gap: 0; padding-top: 0; min-height: 0; }
-    .plan .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    .plan .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 70%; overflow-y: auto; }
   }
 </style>

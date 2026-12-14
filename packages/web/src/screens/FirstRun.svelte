@@ -8,6 +8,7 @@
   import { suggestNext } from '@chess-coach/shared/content/course';
   import { BANDS } from '@chess-coach/shared/content/lessons';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
+  import StudyKnight from '../components/StudyKnight.svelte';
   import PhonePairing from '../components/PhonePairing.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -181,12 +182,15 @@
   }
 </script>
 
-<section class="screen first-run">
-  <h1>Welcome to your chess Coach</h1>
-  <p>The Engine judges every move; the Coach explains why in plain language.</p>
+<section class="screen form-screen first-run">
+  <div class="welcome">
+    <h1>Welcome to your chess Coach</h1>
+    <p>The Engine judges every move. The Coach explains why in plain language.</p>
+    <span><StudyKnight /></span>
+  </div>
   {#if step === 'phone' && phone.info}
     <section class="card phone-step" aria-labelledby="phone-step-title">
-      <p class="muted small step">Step 1 of 2</p>
+      <p class="eyebrow step">Step 1 of 2</p>
       <h2 id="phone-step-title">Play on your phone</h2>
       <p>Most people play chess on their phone, and you can too. This desktop does the Coach’s work, and your phone connects to it over your Wi-Fi, or through the internet when the Wi-Fi way is blocked.</p>
       <PhonePairing info={phone.info} />
@@ -202,11 +206,11 @@
   {:else if step === 'about'}
     {#if askedPhone}
       <div>
-        <p class="muted small step">Step 2 of 2</p>
+        <p class="eyebrow step">Step 2 of 2</p>
         <h2 class="about" tabindex="-1" bind:this={aboutHeading}>About you</h2>
       </div>
     {/if}
-    <p>Tell the Coach a little about yourself.</p>
+    <p class="muted">Tell the Coach a little about yourself.</p>
 
     <fieldset class="card">
       <legend>Your level</legend>
@@ -214,7 +218,7 @@
         <label class="option">
           <input type="radio" name="level" value={l} bind:group={level} />
           <!-- The band each level stands for, so a Player who plays online can place themselves. -->
-          <span>{LEVEL_TEXT[l]} <span class="muted">Online: rated {BANDS[l].label}.</span></span>
+          <span>{LEVEL_TEXT[l]} <span class="muted small">Online: rated {BANDS[l].label}.</span></span>
         </label>
       {/each}
     </fieldset>
@@ -274,8 +278,9 @@
     </fieldset>
 
     <div class="card suggest">
+      <h2>Where to begin</h2>
       <p>
-        <strong>Where to begin:</strong> the Lessons take you from your first moves to the end of intermediate level, one choice of move at a time.
+        The Lessons take you from your first moves to the end of intermediate level, one choice of move at a time.
         {#if firstLesson}At your level, the first Lesson is {firstLesson.name}.{/if}
       </p>
       <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
@@ -288,30 +293,33 @@
 </section>
 
 <style>
-  .first-run { max-width: 42rem; display: flex; flex-direction: column; gap: 0.8rem; }
-  /* The column's gap spaces the heading and the intro; in a flex column their own margins would add to it. */
-  .first-run > h1 { margin-bottom: 0; }
+  .welcome {
+    display: grid; grid-template-columns: minmax(0, 1fr) 22%; align-items: center;
+    gap: 0.5rem 1rem; background: var(--felt); color: white;
+    border-radius: var(--radius); padding: clamp(1.25rem, 4vw, 2rem);
+  }
+  .welcome h1 { font-size: clamp(1.75rem, 5vw, 2.4rem); margin: 0; }
+  .welcome span { grid-column: 2; grid-row: 1 / 3; color: var(--cream); }
+  .welcome p { color: #dcefe6; font-size: 0.925rem; margin: 0; }
   .first-run > p { margin: 0; }
-  fieldset { margin: 0; }
-  legend { font-weight: 600; padding: 0 0.3rem; }
-  .option { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; }
-  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin: 0.3rem 0; }
-  /* These rules outweigh app.css's, so say again that a card's last child adds no margin. */
-  .option:last-child, .row:last-child { margin-bottom: 0; }
-  .row label { display: flex; flex-direction: column; gap: 0.2rem; }
-  .grow { flex: 1; }
-  .grow input { width: 100%; }
-  .chip { font-size: 0.85rem; padding: 0.3rem 0.6rem; }
-  .small { font-size: 0.85rem; margin: 0 0 0.4rem; }
+  .option .small { display: block; margin: 0.1rem 0 0; }
+  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin: 0.4rem 0 0; }
+  .chip { font-size: 0.875rem; padding: 0.3rem 0.6rem; }
+  fieldset > p { margin: 0 0 0.75rem; }
   #rating-error { margin: 0.4rem 0 0; }
   .suggest { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .suggest p { width: 100%; margin: 0 0 0.3rem; }
-  .step { margin: 0; }
-  .phone-step { padding: 1rem 1.25rem; }
-  .phone-step h2, h2.about { font-size: 1.3rem; margin: 0.1rem 0 0.4rem; }
+  .suggest h2 { margin-bottom: 0; }
+  .suggest p { width: 100%; margin: 0 0 0.5rem; }
+  .step { margin: 0 0 0.35rem; }
   h2.about { margin-bottom: 0; }
   h2.about:focus { outline: none; }
   .phone-step > p:not(.step) { margin: 0 0 0.9rem; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
   .next p { margin: 0; }
+  @media (max-width: 32rem) {
+    .welcome p { grid-column: 1 / -1; font-size: 0.875rem; }
+    .welcome span { grid-row: 1; }
+    .suggest button { width: 100%; }
+    .chip { font-size: 0.825rem; }
+  }
 </style>

@@ -111,9 +111,8 @@
     max-height: min(40vh, 18rem);
     overflow-y: auto;
     background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.25rem;
+    font-variant-numeric: tabular-nums;
+    align-items: start;
   }
   .moves:empty { display: none; }
   /* A game set up with Black to move opens in Black's column. */
@@ -130,10 +129,13 @@
     padding: 0.2rem 0.4rem;
     font: inherit;
     font-size: 0.9rem;
+    min-height: var(--tap);
     text-align: left;
+    flex-wrap: wrap;
+    border-bottom-color: var(--line);
   }
   button:hover { background: var(--bg); }
-  .current button { border-color: var(--accent); background: var(--bg); }
+  .current button { border-color: var(--accent); background: var(--soft); }
   /* The game's move stays marked, less strongly, while the board shows the variation. */
   .exploring > .current > button { border-style: dashed; background: none; }
   .variation { grid-column: 1 / -1; }
@@ -148,8 +150,13 @@
   }
   .variation button { width: auto; }
   .variation .no { min-width: 0; }
-  .no { color: var(--muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
-  /* The number shows once per row, before White's move; Black's keeps it for a screen reader only. */
-  .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
+  .no { color: var(--muted); white-space: nowrap; min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+  /* The number shows once per row. Each button still names it for a screen reader. */
+  .black:not(.opens-black) .no { display: none; }
   .san { font-weight: 600; }
+  @container (max-width: 400px) {
+    button { padding-inline: 0.15rem; font-size: 0.85rem; }
+    .no { min-width: 1.8rem; }
+    .moves > li > button :global(.grade) { font-size: 0.74rem; padding-inline: 0.3rem; }
+  }
 </style>

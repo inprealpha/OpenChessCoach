@@ -3,10 +3,11 @@
   // drag for touch and mouse, an overlay for arrows (the Coach's, a Review's) and highlights, the
   // last Move Grade's symbol on its own layer, and a legend of the arrows' colours under it.
   import type { Arrow } from '@chess-coach/shared/coach/types';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, playUci, SIDE_NAMES, turnOf, type BoardPiece, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
+  import { sheet } from '../lib/sheet.svelte.ts';
   import GradeSymbol from './GradeSymbol.svelte';
 
   interface Props {
@@ -48,11 +49,17 @@
   let promotion = $state<{ from: string; to: string } | null>(null);
   let drag = $state<{ from: string; piece: BoardPiece; x: number; y: number; moved: boolean } | null>(null);
   let boardEl: HTMLDivElement | undefined = $state();
+  let chooser = $state<HTMLDialogElement>();
+  let cursor = $state<string>();
+  // One Tab stop, initially where the near king's pawn starts, then where the Player left it.
+  const tabStop = $derived(cursor ?? (orientation === 'white' ? 'e2' : 'e7'));
+  let byPointer = $state(false);
 
   const pieces = $derived(new Map(piecesOf(fen).map((p) => [p.square, p])));
   const toMove = $derived(turnOf(fen));
   const canMove = $derived(movable === 'both' || movable === toMove);
   const dests = $derived(canMove ? legalDests(fen) : new Map<string, string[]>());
+  const destinations = $derived(selected ? dests.get(selected) ?? [] : []);
   const squares = $derived.by(() => {
     const ranks = orientation === 'white' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
     const files = orientation === 'white' ? FILES : [...FILES].reverse();
@@ -178,14 +185,73 @@
     boardEl?.focus();
   }
 
+  function onfocus(sq: string): void {
+    cursor = sq;
+    // A phone's strip is one button. Tabbing into the squares should bring back the full board
+    // just as tapping that button does, before the Player tries to move on it.
+    if (sheet.shown) sheet.full = false;
+  }
+
+  export function focusSquare(sq: string, pointer = false): void {
+    boardEl?.querySelector<HTMLButtonElement>(`[data-square="${sq}"]`)?.focus({ preventScroll: true });
+    byPointer = pointer;
+  }
+
+  // F reverses the rows, replacing the focused button. Keep the same square and whether the
+  // arrows should step the moves, both lost when that button leaves the page.
+  $effect.pre(() => {
+    void orientation;
+    const sq = boardEl?.querySelector<HTMLElement>('.sq:focus')?.dataset.square;
+    if (!sq) return;
+    const pointer = untrack(() => byPointer);
+    void tick().then(() => focusSquare(sq, pointer));
+  });
+
+  function onfocusout(e: FocusEvent): void {
+    if (!boardEl?.contains(e.relatedTarget as Node | null)) byPointer = false;
+  }
+
+  function onkeydown(e: KeyboardEvent, sq: string): void {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'Escape' && selected) {
+      e.preventDefault();
+      focusSquare(selected);
+      selected = null;
+      return;
+    }
+    // Enter and Space activate the button natively. As on the panel tabs, after a click or tap
+    // the arrow keys still step the moves, until the Player uses the keyboard on the board.
+    if (e.key === 'Enter' || e.key === ' ') {
+      byPointer = false;
+      return;
+    }
+    if (byPointer) return;
+    const at = squares.indexOf(sq);
+    const col = at % 8;
+    const next = {
+      ArrowLeft: col ? at - 1 : at,
+      ArrowRight: col < 7 ? at + 1 : at,
+      ArrowUp: at - 8,
+      ArrowDown: at + 8,
+      Home: at - col,
+      End: at - col + 7,
+    }[e.key];
+    if (next === undefined) return;
+    // Even at the edge, these keys belong to this board, not the step buttons.
+    e.preventDefault();
+    const to = squares[next];
+    if (to) focusSquare(to);
+  }
+
   function squareName(sq: string): string {
     const p = pieces.get(sq);
     return p ? `${sq}, ${p.color} ${ROLE_NAME[p.role]}` : `${sq}, empty`;
   }
 
   function isLight(sq: string): boolean {
+    // Count both axes from zero. The origin, a1, is a dark square.
     const f = FILES.indexOf(sq[0] as string);
-    const r = Number(sq[1]);
+    const r = Number(sq[1]) - 1;
     return (f + r) % 2 === 1;
   }
 
@@ -223,12 +289,21 @@
     onmove?.(`${from}${to}`);
   }
 
-  function promote(role: string): void {
+  // The native modal starts on the queen and keeps Tab in the choices. Close it too if the
+  // position or the rules change before the Player chooses.
+  $effect(() => {
+    if (promotion) chooser?.showModal();
+    else chooser?.close();
+  });
+
+  function promote(role?: string, pointer = false): void {
     if (!promotion) return;
-    const uci = `${promotion.from}${promotion.to}${role}`;
+    const { from, to } = promotion;
     promotion = null;
     selected = null;
-    onmove?.(uci);
+    chooser?.close();
+    focusSquare(role ? to : from, pointer);
+    if (role) onmove?.(`${from}${to}${role}`);
   }
 
   function click(sq: string): void {
@@ -240,7 +315,8 @@
         selected = sq;
         return;
       }
-      attempt(selected, sq);
+      if (sq === selected && !byPointer) selected = null;
+      else attempt(selected, sq);
       return;
     }
     if (!canMove) {
@@ -265,6 +341,8 @@
   }
 
   function pointerDown(e: PointerEvent, sq: string): void {
+    byPointer = true;
+    cursor = sq;
     const p = pieces.get(sq);
     if (!p || !canMove || p.color !== toMove || e.button !== 0) return;
     drag = { from: sq, piece: p, x: e.clientX, y: e.clientY, moved: false };
@@ -315,35 +393,53 @@
 
 <div class="wrap">
   <div class="board" role="group" aria-label={label} tabindex="-1" bind:this={boardEl} data-fen={fen} data-orientation={orientation}>
-    {#each [0, 1, 2, 3, 4, 5, 6, 7] as row (row)}
-      <div class="row">
-        {#each squares.slice(row * 8, row * 8 + 8) as sq, col (sq)}
-          {@const p = pieces.get(sq)}
-          <button
-            type="button"
-            class="sq"
-            class:light={isLight(sq)}
-            class:dark={!isLight(sq)}
-            class:selected={selected === sq}
-            class:dest={selected !== null && (dests.get(selected) ?? []).includes(sq)}
-            class:last={lastMove && (lastMove.from === sq || lastMove.to === sq)}
-            class:check={checkSquare === sq}
-            class:highlight={highlights.includes(sq)}
-            aria-label={squareName(sq)}
-            aria-pressed={selected === sq}
-            data-square={sq}
-            onclick={() => click(sq)}
-            onpointerdown={(e) => pointerDown(e, sq)}
-          >
-            {#if p && !(drag?.moved && drag.from === sq)}
-              <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
-            {/if}
-            {#if col === 0}<span class="coord rank" aria-hidden="true">{sq[1]}</span>{/if}
-            {#if row === 7}<span class="coord file" aria-hidden="true">{sq[0]}</span>{/if}
-          </button>
-        {/each}
-      </div>
-    {/each}
+    <div
+      class="squares"
+      class:by-pointer={byPointer}
+      role="grid"
+      aria-label={`${SIDE_NAMES[orientation]} at the bottom`}
+      aria-describedby={`keys-${boardId}`}
+      {onfocusout}
+    >
+      {#each [0, 1, 2, 3, 4, 5, 6, 7] as row (row)}
+        <div class="row" role="row" aria-label={`Rank ${orientation === 'white' ? 8 - row : row + 1}`}>
+          {#each squares.slice(row * 8, row * 8 + 8) as sq, col (sq)}
+            {@const p = pieces.get(sq)}
+            {@const legal = destinations.includes(sq)}
+            <div role="gridcell">
+              <button
+                type="button"
+                class="sq"
+                class:light={isLight(sq)}
+                class:dark={!isLight(sq)}
+                class:selected={selected === sq}
+                class:dest={legal}
+                class:last={lastMove && (lastMove.from === sq || lastMove.to === sq)}
+                class:check={checkSquare === sq}
+                class:highlight={highlights.includes(sq)}
+                tabindex={sq === tabStop ? 0 : -1}
+                aria-label={squareName(sq)}
+                aria-describedby={legal ? `dest-${boardId}` : checkSquare === sq ? `check-${boardId}` : undefined}
+                aria-pressed={selected === sq}
+                data-square={sq}
+                onfocus={() => onfocus(sq)}
+                onkeydown={(e) => onkeydown(e, sq)}
+                onclick={() => click(sq)}
+                onpointerdown={(e) => pointerDown(e, sq)}
+              >
+                {#if p && !(drag?.moved && drag.from === sq)}
+                  <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
+                {/if}
+                {#if col === 0}<span class="coord rank" aria-hidden="true">{sq[1]}</span>{/if}
+                {#if row === 7}<span class="coord file" aria-hidden="true">{sq[0]}</span>{/if}
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/each}
+    </div>
+    {#if selected}<span hidden id={`dest-${boardId}`}>Legal destination from {selected}.</span>{/if}
+    {#if checkSquare}<span hidden id={`check-${boardId}`}>In check.</span>{/if}
 
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
@@ -395,16 +491,14 @@
     {/if}
   </div>
 
-  {#if promotion}
-    <div class="promotion" role="dialog" aria-label="Choose a piece to promote to">
-      {#each [['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as [code, name] (code)}
-        <button type="button" onclick={() => promote(code as string)} aria-label={`Promote to ${name}`}>
-          <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name as string]}.svg`} alt="" />
-        </button>
-      {/each}
-      <button type="button" class="cancel" onclick={() => (promotion = null)}>Cancel</button>
-    </div>
-  {/if}
+  <dialog class="promotion" bind:this={chooser} aria-label="Choose a piece to promote to" oncancel={() => promote()}>
+    {#each [['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as [code, name] (code)}
+      <button type="button" onclick={(e) => promote(code as string, e.detail > 0)} aria-label={`Promote to ${name}`}>
+        <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name as string]}.svg`} alt="" />
+      </button>
+    {/each}
+    <button type="button" class="cancel" onclick={(e) => promote(undefined, e.detail > 0)}>Cancel</button>
+  </dialog>
   <div class="under">
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">
@@ -413,23 +507,33 @@
         {/each}
       </ul>
     {/if}
-    <p class="board-status" role="status" aria-live="polite">{message}</p>
+    <span id={`keys-${boardId}`} class="keys" class:quiet={legend.length > 0 || !!message}>
+      {#if !selected}Arrow keys move. Enter or Space selects. Esc cancels.
+      {:else if destinations.length}{selected} selected. Enter or Space plays. Esc cancels.
+      {:else}No legal moves from {selected}. Esc cancels.{/if}
+    </span>
+    <p class="board-status" role="status" aria-live="polite">
+      {message}
+      {#if selected}
+        <span class="visually-hidden">{squareName(selected)} selected. {destinations.length ? `You can move to ${destinations.join(', ')}.` : 'No legal moves.'}</span>
+      {/if}
+    </p>
   </div>
 </div>
 
 <style>
   .wrap {
+    anchor-scope: --board;
     width: 100%;
     max-width: min(100%, var(--board-max, 560px));
     margin: 0 auto;
     position: relative;
   }
   .board {
+    anchor-name: --board;
     position: relative;
     width: 100%;
     aspect-ratio: 1;
-    display: grid;
-    grid-template-rows: repeat(8, 1fr);
     border-radius: 4px;
     overflow: hidden;
     box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
@@ -439,11 +543,18 @@
   /* Focused by a screen that moves on, such as a Lesson's next decision: a ring for the keyboard only. */
   .board:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
   .board:focus:not(:focus-visible) { outline: none; }
+  .squares {
+    display: grid;
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    height: 100%;
+  }
   .row {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
   .sq {
+    width: 100%;
+    height: 100%;
     position: relative;
     border: 0;
     border-radius: 0;
@@ -474,7 +585,11 @@
   }
   .check { background: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
   .highlight { box-shadow: inset 0 0 0 4px rgb(230 143 0 / 85%); }
-  .sq:focus-visible { outline: 3px solid #1a73e8; outline-offset: -3px; }
+  .sq:focus-visible { outline: 3px solid var(--arrow-played); outline-offset: -3px; }
+  /* The check glow fades to the page colour, dark in dark mode. */
+  .sq.check:focus-visible { outline-color: var(--text); }
+  .keys { display: none; color: var(--muted); font-size: 0.8rem; }
+  .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
   /* Coordinates at 11 px with at least 4.5:1 contrast on their square, above the piece. */
   .coord {
     position: absolute;
@@ -503,9 +618,12 @@
     pointer-events: none;
     z-index: 20;
   }
-  .promotion {
-    position: absolute;
-    inset: 30% 10% auto;
+  /* Centre over this board, or over the screen in browsers without anchor positioning. */
+  .promotion[open] {
+    position-anchor: --board;
+    position-area: center;
+    border: 0;
+    width: min(90vw, 25rem);
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -514,8 +632,8 @@
     padding: 0.75rem;
     border-radius: 8px;
     box-shadow: 0 4px 20px rgb(0 0 0 / 40%);
-    z-index: 10;
   }
+  .promotion::backdrop { background: rgb(0 0 0 / 30%); }
   .promotion button {
     flex: none;
     width: 56px;
@@ -552,6 +670,7 @@
     /* One legend line's height, kept while there are no arrows, so the panel under it doesn't jump. */
     .under { min-height: calc(0.68rem * 1.2); margin-top: 0.1rem; }
     .board-status { font-size: 0.8rem; line-height: 1.2; }
+    .keys { font-size: 0.68rem; line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   .swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 0.3rem, transparent 0.3rem 0.45rem); }

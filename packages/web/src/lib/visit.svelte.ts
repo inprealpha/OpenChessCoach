@@ -44,6 +44,14 @@ export class Visit<T> {
     this.entry = { step: router.step, value };
   }
 
+  /** Continue on the same history step when a comparison becomes a line.
+   * The original Review is still one browser gesture away. */
+  takeOver<U>(from: Visit<U>, value: T): void {
+    if (from.distance !== 0) return;
+    from.forget();
+    this.entry = { step: router.step, value };
+  }
+
   close(): void {
     // A double tap before the hash changes must not also close the game.
     const depth = this.distance;

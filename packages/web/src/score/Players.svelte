@@ -4,13 +4,14 @@
   import Piece from '../components/Piece.svelte';
   import type { gameInfo, material } from './score.ts';
 
-  let { game, side, info, taken, turn, before }: {
+  let { game, side, info, taken, turn, before, trying }: {
     game: GameDetail;
     side: Side;
     info: ReturnType<typeof gameInfo>;
     taken: ReturnType<typeof material>;
     turn?: string;
     before?: number;
+    trying?: Side;
   } = $props();
 
   const count = $derived(taken.balance * (side === 'white' ? 1 : -1));
@@ -20,8 +21,12 @@
 
 <div class="player" aria-label={label} role="group">
   <span class="token" class:white={side === 'white'}></span>
-  <strong title={game[side]}>{game[side]}</strong>
-  {#if info[side]}<span class="rating">{info[side]}</span>{/if}
+  {#if trying}
+    <strong>{trying === side ? 'You · ' : ''}{label}</strong>
+  {:else}
+    <strong title={game[side]}>{game[side]}</strong>
+    {#if info[side]}<span class="rating">{info[side]}</span>{/if}
+  {/if}
   {#if captures.length || count > 0}
     <div class="pieces" role="img" aria-label={`${label}${captures.length ? ' took ' + captures.join(', ') : ''}${count > 0 ? ' +' + count + ' in material' : ''}`}>
       {#each captures as role, i (i)}
@@ -32,7 +37,7 @@
   {/if}
   {#if turn}
     <span role="status" class="turn">{#if before}<span class="visually-hidden">Before {before} · </span>{/if}{turn}</span>
-  {:else}
+  {:else if !trying}
     <div class="event">{game.source === 'sample' ? 'Sample game' : info.event || ''}</div>
   {/if}
 </div>

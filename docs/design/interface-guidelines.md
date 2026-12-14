@@ -88,9 +88,10 @@ once it is over, a solved Puzzle, an Engine Game once it is over, and the Board.
 progress: the next decision's answer stays kept back (ADR 0012), so no free board, Engine grade or
 arrow there may show a move the Lesson will ask for.
 
-- Playing the next recorded move steps through the game. A different move starts a **variation**.
-  Show where it branches from the game. **Back to game** on the Scoresheet and **Back to the game**
-  in Review notes restore the position the Player left.
+- Use the arrows or move list to step through the game. On the Scoresheet, moving a
+  piece always starts or continues a **variation**, even for the move played in the game.
+  Show where it branches. **‹ Review** restores the position the Player left. Other boards
+  can still step through the game by playing the next recorded move.
 - The browser's Engine grades variation moves on screen, as it does in play (ADR 0007). A Why
   Question about a variation sends only the moves; the desktop's Engine works out the Coach's facts,
   as for every Coach call. While the desktop can't be reached, the Ask box says so instead of
@@ -239,8 +240,8 @@ first. With no moments, start at the game's initial position.
   key moment or its dot shows the decision before that move. Tapping another move in the strip
   shows its result. Label the selected move [**Before**](https://doop.design/c/vDAxpNHVfJ?frame=xyioIOoHw1)
   or [**After**](https://doop.design/c/vDAxpNHVfJ?frame=AEzGPaVviv). Name the side for both
-  percentages. Keep [**Ask why**, the moment controls and **Try a plan**](https://doop.design/c/vDAxpNHVfJ?frame=wlHTpxPX-O)
-  at the foot. **Try a plan** starts from the position on the board with the answers hidden.
+  percentages. Keep **Ask why**, the moment controls and **Try a move** at the foot.
+  **Review options** → **Test a plan** asks for an idea and a reply before showing feedback.
 - **Reading.** Make the entire description a single button, including the words and chevron.
   Open **Move details** with the same position and orientation. Keep all 64 squares visible
   and playable while the text scrolls. Place the board beside the text in landscape. Keep
@@ -248,6 +249,14 @@ first. With no moments, start at the game's initial position.
   returns to the explanation. **Done** returns focus to the description. On a short phone
   [place both comparison buttons on one row](https://doop.design/c/vDAxpNHVfJ?frame=sEkJA7j-Mu)
   and let the entire row scroll into view when space is tight.
+- **Trying a move.** Start from the [position in view](https://doop.design/c/vDAxpNHVfJ?frame=pOMJXog98I)
+  with no answers marked. [Auto reply](https://doop.design/c/vDAxpNHVfJ?frame=hoNbab0bEL)
+  plays the other colour once per turn, using an exact saved reply or one browser search.
+  Keep the switch in reach to play both sides. Remember that choice on the device.
+  Pause for questions, navigation and step backs. **Retry** takes back the decision and
+  its automatic reply together. Let the Player tap moves in [**Game** and **Yours**](https://doop.design/c/vDAxpNHVfJ?frame=GPCP6YlUUv)
+  to compare boards while preserving their line. The grade belongs to their decision and any
+  Winning Chances or mate distance to the position on screen.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
   Show a possible continuation for each choice. Offer a comparison of move orders only when
   the legal moves support it. If the short note explains an exchange, place the question

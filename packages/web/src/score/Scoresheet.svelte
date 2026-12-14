@@ -31,18 +31,23 @@
   import { mateNote } from '../lib/mate-note.ts';
   import { contrast, type Note } from './caption.ts';
   import { replyNote } from './reply-note.ts';
+  import { hint, replyNote as afterReply } from './trial-note.ts';
+  import type { AutoReply } from './auto-reply.svelte.ts';
+  import ReviewReturn from '../components/ReviewReturn.svelte';
   import { trade } from './timing.ts';
   import { whyFirst } from './why-first.ts';
 
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
-    onpick, onstep, ongoto, ontry, onmove, onreturn, onnotes, onflip, onskip, onplan, onutility,
+    onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onnotes, onflip, onskip, onplan, onutility,
     expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
-    shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void]>; conversation: Snippet;
+    shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
-    ontry: (path: string[]) => void; onmove: (uci: string) => void; onreturn: () => void;
+    ontry: (path: string[]) => void; onmove: (uci?: string, candidate?: boolean) => void;
+    oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
+    stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
     expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
     onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
@@ -87,12 +92,12 @@
       replyNote(choices, { startFen: game.startFen, moves: review.moves.slice(0, current - 1) }, reviewingOwnSide))
     : undefined);
   let compareButton = $state<HTMLButtonElement>();
-  let planButton = $state<HTMLButtonElement>();
+  let trialButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
 
   let menuButton = $state<ReturnType<typeof MenuButton>>();
   export function restoreFocus(source: string): void {
-    const target = source === 'plan' ? planButton : source === 'why' ? compareButton :
+    const target = source === 'trial' ? trialButton : source === 'why' ? compareButton :
       source ? document.querySelector<HTMLElement>(source) : undefined;
     if (target) target.focus({ preventScroll: true });
     else menuButton?.focus();
@@ -106,17 +111,32 @@
   const result = $derived(!own && shownIndex < line.moves.length ? undefined : outcomeOfLine(game.startFen, history));
   const end = $derived(ending(result));
   const outcome = $derived(result?.winner ? `${SIDE_NAMES[result.winner]} wins` : result ? 'Draw' : '');
-  const stamp = $derived(outcome || `${turn} to play`);
+  const stamp = $derived(outcome || (opponent.waiting ? `${turn} is thinking…` : `${turn} to play`));
+  const ready = $derived(own && !path.moves.length);
+  const trialTitle = $derived(stored ? 'In the game' : ready ? 'Try a move' : 'Your line');
+  const cameFrom = $derived(ready && history.length ? history.at(-1) : undefined);
+  const reply = $derived(own && opponent.isReply(path.lastMove) ? path.lastMove : undefined);
+  const retryAt = $derived(Math.max(0, path.cursor - (reply ? 2 : 1)));
+  const plays = $derived(turnOf(path.startFen));
+  const resume = $derived(own && !stored && opponent.enabled && !opponent.waiting && !end && path.atEnd && turnOf(boardFen) !== plays);
+  function toggleReplies(): void {
+    opponent.toggle();
+    if (resume) onreply();
+  }
+  let hintShown = $state(false);
   const branch = $derived(review.moves[variation.from ?? -1]);
-  const split = $derived(own ? path.moves.findIndex((m, i) => m.uci !== line.moves[(variation.from ?? 0) + i]?.uci) : -1);
-  const replaced = $derived(split < 0 || split >= path.cursor ? undefined : line.moves[(variation.from ?? 0) + split]);
+  const split = $derived(own ? (stored?.line ?? path).moves.findIndex((m, i) => m.uci !== line.moves[(variation.from ?? 0) + i]?.uci) : -1);
+  const replaced = $derived(stored || split < 0 || split >= path.cursor ? undefined : line.moves[(variation.from ?? 0) + split]);
   const tryOptions = $derived(own && branch ? options(review, branch, side) : []);
   const follow = $derived(own && !end && path.atEnd ? continuation(tryOptions, path.moves) : undefined);
-  const tried = $derived(variation.shownGrade);
-  const checked = $derived(own ? checkedPair(
+  // An automatic move is context for the last decision, never a grade for the Player.
+  const decision = $derived(reply ? path.moves[retryAt] : path.lastMove);
+  const decisionLabel = $derived(decision && moveLabel(decision.fenBefore, decision.san));
+  const tried = $derived(reply ? variation.graded[retryAt] : variation.shownGrade);
+  const checked = $derived(own && !stored ? checkedPair(
     review.moments.find((m) => m.ply === branch?.ply), path.moves[0], tryOptions,
   ) : undefined);
-  const twoReplies = $derived(!end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
+  const twoReplies = $derived(!opponent.waiting && !end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
   const questionForReplies = $derived(twoReplies && path.moves[0] && replyQuestion(path.moves[0], twoReplies));
   const otherLine = $derived.by(() => {
     const [start, reply] = path.moves;
@@ -129,13 +149,19 @@
     const setup = `The Review shows ${previous.san} ${choice.san}.`;
     return trial.kind === 'same' ? `${setup} Would you still play ${trial.answer.san} after ${reply.san}?` : `${setup} ${trial.reason}`;
   });
-  const replay = $derived.by(() => {
+  // The reply that arrived after the choice can be retried. Never replace
+  // a later move that the Player actually entered to offer a comparison.
+  const fourth = $derived(path.moves.length === 4 && opponent.isReply(path.moves[3]));
+  const comparison = $derived.by(() => {
     const [, reply, choice] = path.moves;
-    // Replacing a longer line would throw away moves the Player hasn't asked to lose.
-    if (!checked || path.cursor !== 3 || !path.atEnd || !reply || !choice || !checked.some(r => r.uci === reply.uci)) return;
+    if (!checked || (path.moves.length !== 3 && !fourth) || !reply || !choice || !checked.some(r => r.uci === reply.uci)) return;
     const other = checked.find(r => r.uci !== reply.uci);
-    if (other) return compareReply(game.startFen, history.slice(0, -2), reply, choice, other.uci);
+    if (other) return compareReply(game.startFen, history.slice(0, (variation.from ?? 0) + 1), reply, choice, other.uci);
   });
+  const replay = $derived(path.cursor === 3 ? comparison : undefined);
+  const compareAt = $derived(checked && !end && path.atEnd && !opponent.waiting
+    ? path.cursor === 2 ? 1 : fourth && comparison ? 3 : undefined
+    : undefined);
   const sameMove = $derived(replay?.kind === 'same' ? replay : undefined);
 
   function swapReply(): void {
@@ -143,12 +169,14 @@
     const { alternate, answer } = sameMove;
     playing = false;
     ongoto(1);
-    onmove(alternate.uci);
-    onmove(answer.uci);
+    oninsert(alternate.uci);
+    oninsert(answer.uci);
     if (details) details.scrollTop = 0;
   }
 
-  const evaluated = $derived(tried && scoreAfterPly([tried], 1));
+  // The grade names the decision. The score must agree with the board
+  // now, including a mate distance that shortened with the reply.
+  const evaluated = $derived(!end && variation.shownGrade ? scoreAfterPly([variation.shownGrade], 1) : undefined);
   const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
   const branchPrompt = $derived(own && current === (variation.from ?? 0) + 1 && path.cursor === 1 && path.lastMove?.uci === first?.uci ? example?.branch : undefined);
 
@@ -166,7 +194,7 @@
 
   function compareReplies(): void {
     playing = false;
-    ongoto(1);
+    if (compareAt) ongoto(compareAt);
     void tick().then(() => replyOptions?.querySelector('button')?.focus());
   }
 
@@ -180,16 +208,29 @@
     if (warning) return warning;
     if (own) {
       if (end) return end;
+      if (stored) {
+        const at = (variation.from ?? 0) + path.cursor;
+        return boardNote(review.moves, at) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
+      }
+      if (opponent.waiting) return `You played ${path.lastMove?.san}. What would you expect in reply?`;
+      if (opponent.failed) return `No reply came through. Play ${turn} or try again.`;
+      if (resume && !twoReplies && !replay) return `Play ${turn}’s move or ask for a reply.`;
       if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
       if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
       if (otherLine) return otherLine;
       if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
+      if (reply) {
+        const note = afterReply(reply);
+        if (note) return note;
+      }
       if (branchPrompt) return branchPrompt;
-      if (path.lastMove && tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)) {
+      if (path.lastMove && (reply || (tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)))) {
         const fact = moveTrace(path.lastMove, history.at(-2));
         if (fact) return fact.text;
       }
-      return follow ? `Try ${follow.san} or play a reply of your own.` : 'Move a piece to continue your line.';
+      if (!opponent.enabled) return follow ? `Try ${follow.san} or play a reply of your own.` : `You play both sides. ${turn} to move.`;
+      if (turnOf(boardFen) !== plays) return path.atEnd ? `Move a piece for ${turn}.` : `Choose another reply for ${turn}, or step forward.`;
+      return `Your move as ${turn}. ${SIDE_NAMES[otherSide(plays)]} will reply.`;
     }
     if (end && !before) return end;
     if (example) return before ? example.short : example.played;
@@ -217,7 +258,29 @@
   function tryMove(uci: string): void {
     playing = false;
     if (asking) questions.close();
-    ontry([uci]);
+    onmove(uci, true);
+  }
+
+  function startTrial(): void {
+    playing = false;
+    hintShown = false;
+    onmove();
+  }
+
+  function retry(): void {
+    playing = false;
+    hintShown = false;
+    const at = retryAt;
+    ongoto(at);
+    path.takeBack(path.moves.length - at);
+    variation.graded = variation.graded.slice(0, at);
+    lineExpanded = false;
+  }
+
+  function play(uci: string): void {
+    playing = false;
+    hintShown = false;
+    onmove(uci);
   }
 
   function read(): void {
@@ -240,6 +303,7 @@
   }
 
   function openQuestion(): void {
+    opponent.stop();
     playing = false;
     flushSync(() => questions.open(true));
     ask?.querySelector('input')?.focus({ preventScroll: true });
@@ -255,9 +319,12 @@
     if (e.defaultPrevented || e.key !== 'Escape' || comparing || document.querySelector('dialog[open]')) return;
     if (question) closeQuestion();
     else if (full) closeNote();
+    else if (stored) oninspect();
+    else if (own) back();
   }
 
   function autoplay(): void {
+    opponent.stop();
     if (playing) { playing = false; return; }
     if (own ? path.atEnd : shownIndex === review.moves.length) step('first');
     playing = true;
@@ -301,6 +368,9 @@
     {#if review.overview}<button type="button" role="menuitem" onclick={() => onnotes('overview')}>Game summary</button>{/if}
     {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
     {#if onplan}<button type="button" role="menuitem" onclick={onplan}>Test a plan</button>{/if}
+    {#if !own}
+      <button type="button" role="menuitem" onclick={() => opponent.toggle()}>Auto reply · {opponent.enabled ? 'On' : 'Off'}</button>
+    {/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
@@ -321,8 +391,8 @@
     {:else if full}
       {#if own}
         <h1>{prompt ? about : 'Your line'}</h1>
-        <span class="state">{tried?.grade ?? 'Your line'}</span>
-        <span class="change">{mark ? value(mark) : ''}</span>
+        <span class="state">{reply ? stamp : tried?.grade ?? trialTitle}</span>
+        {#if !reply}<span class="change">{mark ? value(mark) : ''}</span>{/if}
       {:else}
         <h1>{label}{notation(focus?.grade)}</h1>
         {#if focus}<span class="state">{focus.grade}</span>{/if}
@@ -330,24 +400,24 @@
       {/if}
       <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
     {:else}
-      {#if !phone}
+      {#if !phone && !own}
         <a class="logo" href="#/"><span><Piece role="knight" /></span>OpenChessCoach</a>
       {/if}
-      {#if own && phone}
-        <button type="button" class="tool" onclick={back}><Icon name="left" /> Game</button>
+      {#if own}
+        <ReviewReturn onback={back} />
       {:else}
         <a href="#/games" class="games"><Icon name="left" /> Games</a>
       {/if}
       <div class="title">
         {#if short.current}
-          <h1 title={info.opening}>{own ? 'Your line' : `${game.white} · ${game.black}`}</h1>
+          <h1 title={info.opening}>{own ? trialTitle : `${game.white} · ${game.black}`}</h1>
           <span class="compact-turn" role="status">
             <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
           </span>
         {:else}
-          <h1 title={info.opening}>{own && phone ? 'Your line' : info.title}</h1>
+          <h1 title={info.opening}>{own && phone ? trialTitle : info.title}</h1>
           {#if phone}
-            <span>{own ? replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : path.lastMove ? `After ${about}` : 'Start of line' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+            <span>{own ? replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : path.lastMove ? `After ${about}` : cameFrom ? `After ${moveLabel(cameFrom.fenBefore, cameFrom.san)}` : 'Start of line' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
           {:else}
             <span class="code">{info.code}</span>
             {#if info.clock}<span><Icon name="clock" size={16} /> {info.clock}</span>{/if}
@@ -391,9 +461,7 @@
       <button type="button" class="tool" aria-label={playing ? 'Pause' : 'Play through moves'} onclick={autoplay}><Icon name={playing ? 'pause' : 'play'} /></button>
       <StepButtons only="on" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
     </div>
-    {#if own}
-      <button type="button" class="tool" onclick={back}>Game</button>
-    {:else if focus}
+    {#if !own && focus}
       <button type="button" class="tool when" aria-pressed={before} onclick={() => pick(current, true)}>Before</button>
       <button type="button" class="tool when" aria-pressed={!before} onclick={() => pick(current, false)}>After</button>
     {/if}
@@ -507,24 +575,27 @@
 
 {#snippet actions()}
   <div class="actions">
-    {#if phone}
+    {#if phone && !ready}
       <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
     {/if}
-    {#if own}
-      <button type="button" class="light return" onclick={back}>Back to game</button>
-      {#if !twoReplies}
-      {#if sameMove}
-        <button type="button" class="primary" onclick={swapReply}>Try after {sameMove.alternate.san}</button>
-      {:else if checked && path.cursor === 2 && path.atEnd}
-        <button type="button" class="primary" onclick={compareReplies}>Compare replies</button>
-      {:else if follow}
-        <button type="button" class="primary" onclick={() => onmove(follow!.uci)}>Play {turnOf(follow.fenBefore) === 'black' ? '…' : ''}{follow.san}<Icon name="arrow" /></button>
-      {:else if onplan}
-        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Try a plan</button>
+    {#if stored}
+      <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>
+    {:else if own}
+      {#if ready}
+        {#if phone}<button type="button" class="light" onclick={onflip}><Icon name="flip" size={17} /> Flip</button>{/if}
+        {#if tryOptions[0]?.moves[0]}
+          <button type="button" class="light" aria-pressed={hintShown} onclick={() => hintShown = !hintShown}>{hintShown ? 'Hide hint' : 'Hint'}</button>
+        {/if}
+      {:else if resume}
+        <button type="button" class="light" onclick={onreply}>Get reply</button>
+      {:else if path.cursor}
+        <button type="button" class="light" onclick={retry}><Icon name="retry" size={17} /> Retry</button>
       {:else}
-        <button type="button" class="primary" onclick={() => step('previous')}>Step back</button>
+        <button type="button" class="light" onclick={() => step('next')}>Next move</button>
       {/if}
-      {/if}
+      <button type="button" role="switch" aria-checked={opponent.enabled} aria-label="Auto reply"
+        class="auto" class:light={!opponent.enabled} title={opponent.enabled ? 'Turn off to play both sides' : 'Turn on automatic replies'}
+        onclick={toggleReplies}>Auto reply <i aria-hidden="true"></i></button>
     {:else if full}
       {#if first && !best?.played}
         <button type="button" class="primary" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
@@ -545,13 +616,13 @@
         <button type="button" class="light" onclick={() => onnotes('moves')}>All moves</button>
       {/if}
       {#if onplan}
-        <button type="button" class="primary" bind:this={planButton} onclick={onplan}>Try a plan</button>
+        <button type="button" class="primary" bind:this={trialButton} onclick={startTrial}>Try a move</button>
       {:else}
         <button type="button" class="primary" onclick={() => pick(current)}>Before</button>
       {/if}
     {:else}
       {#if onplan}
-        <button type="button" class="secondary" bind:this={planButton} onclick={onplan}><Icon name="retry" size={17} /> Try this position</button>
+        <button type="button" class="secondary" bind:this={trialButton} onclick={startTrial}><Icon name="retry" size={17} /> Try this position</button>
       {:else}
         <button type="button" class="secondary" onclick={() => pick(current)}>Before this move</button>
       {/if}
@@ -575,7 +646,7 @@
       {/each}
     </div>
   {:else if sameMove && checked && path.moves[1] && path.moves[2]}
-    <div class="replies replay" role="group" aria-label="Same move after two replies">
+    <div class="replies replay" bind:this={replyOptions} role="group" aria-label="Same move after two replies">
       {#each checked as r (r.uci)}
         {@const here = path.moves[1].uci === r.uci}
         {@const response = here ? path.moves[2].san : sameMove.answer.san}
@@ -588,16 +659,37 @@
       {/each}
     </div>
   {:else}
-    <Branch game={line.moves} branch={variation} {split} next={follow} {ongoto} onnext={onmove} onback={back} />
+    <Branch game={line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
+      next={stored || opponent.waiting || (opponent.enabled && turnOf(boardFen) === plays) ? undefined : follow}
+      ongoto={(cursor) => { if (stored) oninspect(); ongoto(cursor); }} onnext={play} />
   {/if}
+{/snippet}
+
+{#snippet invitation()}
+  <div class="invitation">
+    <div class="lead" aria-label="Last game moves">
+      {#each history.slice(-4) as m, i (i)}
+        <span>{!i || turnOf(m.fenBefore) === 'white' ? moveLabel(m.fenBefore, m.san) : m.san}</span>
+      {/each}
+      {#if !history.length}Starting position{/if}
+    </div>
+    <div class="prompt">
+      <strong>What would you play as {turn}?</strong>
+      <p role="status">{hintShown && tryOptions[0]?.moves[0] ? hint(tryOptions[0].moves[0]) :
+        opponent.enabled ? `Move a piece. ${SIDE_NAMES[otherSide(plays)]} will reply.` : 'Move a piece. You play both sides.'}</p>
+    </div>
+  </div>
 {/snippet}
 
 {#snippet ownLine()}
   {@render branchMoves()}
-  {#if mark && tried}
-    <p class="verdict"><strong>{about} · {tried.grade}</strong><span title={mark.text}>{mark.mate ? value(mark) : `${player} ${value(mark)}`}</span></p>
+  {#if tried}
+    <p class="verdict">
+      <strong>{decisionLabel} · {tried.grade}</strong>
+      {#if mark}<span title={mark.text}>{reply ? 'After ' + reply.san + ' · ' : ''}{mark.mate ? value(mark) : `${player} ${value(mark)}`}</span>{/if}
+    </p>
   {:else if path.cursor && tried === undefined}
-    <p role="status">Checking {about}…</p>
+    <p role="status">Checking {decisionLabel}…</p>
   {/if}
   {#if !warning}<p class="branch-note">{openNote}</p>{/if}
   {#if sameMove}
@@ -608,19 +700,32 @@
     <p>The first reply is in the saved line. The second came up when the Coach checked the position after your move. They may differ in strength.</p>
   {/if}
   {#if branchPrompt && example}<p>{example.better}</p>{/if}
-  <p class="readings">Try either side here. Your saved Review stays the same.</p>
+  {#if reply && follow && opponent.enabled}
+    {#if path.cursor === 2 && example && current === (variation.from ?? 0) + 1 && path.moves[0]?.uci === first?.uci && timing?.now[1]?.uci === reply.uci && timing?.now[2]?.uci === follow.uci}
+      <p>{example.better}</p>
+    {/if}
+    <button type="button" class="light" onclick={() => play(follow!.uci)}>Play {follow.san}</button>
+  {/if}
+  {#if compareAt}
+    <button type="button" class="light" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
+  {/if}
+  {#if stored}
+    <p class="readings">Choose a move in Yours to switch back. Playing here starts a new line.</p>
+  {:else}
+  <p class="readings">{opponent.enabled ? 'Turn off Auto reply to play both sides.' : 'You control both sides.'} Your saved game stays the same.</p>
+  {/if}
 {/snippet}
 
 <svelte:window onkeydown={escape} />
 
 {#if comparing && timing}
-  <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={(moves) => { onclose(); ontry(moves); }} />
+  <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={ontry} />
 {:else}
   <FlipButton keysOnly {onflip} />
   {#if phone}
     <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
   {/if}
-  <section class="folio" class:full class:question class:own class:small={short.current}
+  <section class="folio" class:full class:question class:own class:ready class:small={short.current}
     style:--visual-height={question && visible ? visible + 'px' : undefined}
     style:--offset={question ? offset + 'px' : undefined}>
     {@render heading()}
@@ -631,15 +736,15 @@
 
       <div class="centre">
         {#if !full && !question && !short.current}
-          <Players {game} side={otherSide(orientation)} {info} {taken} />
+          <Players {game} trying={own && !stored ? plays : undefined} side={otherSide(orientation)} {info} {taken} />
         {/if}
         <div class="diagram" role="group" aria-label="Position" onpointerdown={() => playing = false} onfocusin={() => playing = false}>
-          {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning)}
+          {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning, play)}
         </div>
         {#if full}
           {@render turnBar()}
         {:else if !question && !short.current}
-          <Players {game} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
+          <Players {game} trying={own && !stored ? plays : undefined} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
         {/if}
         {#if !phone}{@render steps()}{/if}
       </div>
@@ -647,7 +752,7 @@
       <div class="commentary" class:desktop={!phone}>
         {#if !phone}
           <header class="subject">
-            <h2>{own ? 'Your line' : moment ? 'Key moment' : focus ? 'Move review' : 'Game review'}</h2>
+            <h2>{own ? trialTitle : moment ? 'Key moment' : focus ? 'Move review' : 'Game review'}</h2>
             {#if own && path.moves[0]}
               <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
             {:else if !own}
@@ -657,7 +762,9 @@
           </header>
         {/if}
         {#if !question}
-          {#if phone && !full}
+          {#if ready}
+            {@render invitation()}
+          {:else if phone && !full}
             {@const shortcut = !own && before && !warning && timing?.now.length === 3 && first && exchange}
             {#if own}
               {@render branchMoves()}
@@ -672,7 +779,11 @@
                 </span>
                 <Icon name="right" size={16} />
               </button>
-              {#if shortcut}{@render whyFirstButton()}{/if}
+              {#if shortcut}
+                {@render whyFirstButton()}
+              {:else if own && compareAt}
+                <button type="button" class="tool compare" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
+              {/if}
             </div>
           {:else}
             <div class="detail" id="score-details" role="region" aria-label={own ? 'Your line in detail' : 'Move details'} tabindex="-1" bind:this={details}>
@@ -683,7 +794,7 @@
           {@render actions()}
         {/if}
         {#if !phone || question}
-          <div class="ask-panel" onfocusin={() => playing = false} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
+          <div class="ask-panel" onfocusin={() => { playing = false; opponent.stop(); }} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
             {@render conversation()}
           </div>
         {/if}
@@ -784,6 +895,17 @@
   .actions { min-height: 58px; flex: none; gap: 12px; }
   .actions button { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: 14px; white-space: nowrap; padding: 5px; }
   .light { background: var(--inset); color: var(--text); }
+  .invitation { flex: 1; display: flex; flex-direction: column; justify-content: start; }
+  .lead { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; font-size: 15px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .lead span:last-of-type { background: var(--inset); color: var(--text); font-weight: 650; padding: 3px 6px; border-radius: 5px; }
+  .prompt { padding-block: 22px; }
+  .prompt strong { font-size: 21px; letter-spacing: -.04em; font-weight: 700; }
+  .prompt p { font-size: 16px; margin: 5px 0 0; letter-spacing: -.02em; }
+  .actions .auto { flex: 1.65; }
+  .auto i { display: flex; flex: none; width: 32px; height: 20px; align-items: center; padding: 2px; border-radius: 16px; background: var(--muted); }
+  .auto i::before { content: ''; height: 16px; width: 16px; border-radius: 50%; background: var(--bg); }
+  .auto[aria-checked="true"] i { background: var(--primary-text); justify-content: end; }
+  .auto[aria-checked="true"] i::before { background: var(--primary); }
   .replies { padding-top: 4px; }
   .replies button { padding: 0 6px; gap: 10px; height: 46px; width: 100%; border-radius: 0; border-top: 1px solid var(--line); font-size: 18px; font-weight: 710; letter-spacing: -.035em; }
   .replies button:last-child { border-bottom: 1px solid var(--line); }
@@ -953,7 +1075,15 @@
     .point + p, .words > p:first-child { padding-bottom: 12px; }
     .words p { font-size: 15px; }
     p { line-height: 1.32; }
-    .actions .return { flex: 1.7; }
+    .ready .lead { border-top: 1px solid var(--line); }
+    .prompt { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 0 var(--edge); }
+    .prompt strong { font-size: clamp(17px, 4.85vw, 21px); line-height: 1.14; }
+    .prompt p { margin-top: 4px; line-height: 1.2; font-size: clamp(14px, 4.1vw, 17px); }
+    .own .actions .auto { flex: 1.74; gap: 6px; }
+    .own .actions .auto i { width: clamp(27px, 8.1vw, 32px); }
+    .small .lead { gap: 8px; font-size: 14px; }
+    .small .actions .auto { gap: 4px; }
+    .small .actions button { gap: 3px; }
     .own .actions .ask { flex: 1.1; }
     .own .turn-bar b { margin-left: auto; }
     .own .turn-bar { justify-content: start; gap: 2px; padding-left: 4px; }

@@ -40,16 +40,37 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    retain at least 78% of its original width. Turn the phone sideways and check the details
    scroll beside the board.
 3. With the details open, play a3 to b4. Tap the description of this line and check
-   **Your line in detail**. Return with **Done**, play …exf3 and check for a black pawn on f3.
-   **Back to game** returns to the open details before 11. Bxf7+.
+   **Your line in detail**. Wait for …exf3 and check for a black pawn on f3. Return with **Done**.
+   **‹ Review** returns to the open details before 11. Bxf7+.
 4. **Ask why** opens and focuses **Your Why Question**. Send “Why not Ng5?” and check the
-   conversation. **Close question** returns to the details. Choose **Done**, then **Try a plan**.
+   conversation. **Close question** returns to the details. Choose **Done**, then **Review options** → **Test a plan**.
    The Plan board starts in the same position with the answers hidden. Play axb4, choose
    **Test the plan** and return with **Back to Review**.
 5. Tap the dot under 12. Bg5. Check the black rook on f7. The arrows beside the moves step
    through the game. **Next key moment** skips to 18. d5.
 
+## Play a turn
+
+- Choose **Try a move** on a phone or **Try this position** on desktop. The board is
+  unmarked. Play 11. axb4. Black should answer …exf3. Inspect the note to find out what
+  can take the pawn on f3. The grade belongs to axb4. Choose **Play Qxf3**, wait for the
+  reply and select **Retry**. The queen is on d1 again, the black pawn still on f3.
+- Tap **Rxf7** in Game. The black rook is on f7. Select **Back to your line** to get the
+  same trial back. Try a different game move, then tap **axb4** in Yours. The knight is
+  still on f3. Play …Nxd4 by hand. White remains yours to play. Browser Back returns to
+  the moment, as does **‹ Review**.
+- Play 11. Bxf7+ directly on the board and check Black plays …Rxf7. Repeat with 11. h3,
+  outside the saved choices. Wait for Black to move. Stop a pending reply by starting a
+  question. Check the draft stays with its position and **Get reply** can resume.
+- Turn off **Auto reply**. Move either colour, close the trial and reload. Check the
+  switch stays off. After 11. axb4, turn it back on. Black should answer once.
+  Check mate, a third repetition and a search failure with the automated cases.
+- At 18. d5 play Qe2. Use **Compare replies**, choose …Qd6 and play Qc4. Even after Black
+  replies, **Compare Qc4** should still let you try it against …Nxd4.
+
 ## Try a different order or reply
+
+Turn off **Auto reply** from **Review options** to enter both colours for these checks.
 
 - At 11. Bxf7+ choose **Why axb4 first?** beside the description on the phone. Press Escape,
   check the button has focus and open it again from **Move details**. Check the highlight on Qxf3
@@ -60,7 +81,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
   blocking the rook. **Change reply** → **Show why** identifies the king there instead.
   **Play from here** carries the displayed position into a variation. On a phone, check
   that Kxf7 and 13. Qxf3+ are both visible. Continue with …Kg8 and Be3. Use Home, End
-  and the arrow keys to visit the entire line. **Back to game** restores the original
+  and the arrow keys to visit the entire line. **‹ Review** restores the original
   moment. Escape from the comparison returns focus to **Why axb4 first?**.
 - With Think deeper on when making the default Review, try Qe2 at 18. d5. Play …Nxd4 from
   **Review line**, then **Compare replies** and …Qd6 from **Coach’s check**. Play Qc4 and
@@ -82,7 +103,7 @@ Import this game as Black and start its Review.
   White's mate in two. Step through 6. Bxf7+ Ke7 7. Nd5#. White has one move left to mate
   after the check and still one after …Ke7. Only Nd5# is checkmate.
 - Return to 5… Bxd1 and try 5… dxe5 instead. Play 6. Bxf7+ Ke7 7. Nd5+ on the board.
-  Check the plus sign and all four legal replies, Kd6, Kd7, Kxf7 and Qxd5. **Back to game**
+  Check the plus sign and all four legal replies, Kd6, Kd7, Kxf7 and Qxd5. **‹ Review**
   should leave the recorded finish intact.
 
 ## Switch views
@@ -100,7 +121,7 @@ and draft. Direct links and reloads have no live parent. From a link to the note
 button opens the Scoresheet for that game. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
 
-Run `e2e/journeys/scoresheet.spec.ts` and `e2e/journeys/review-draft.spec.ts`. They also check a
+Run `e2e/journeys/auto-reply.spec.ts`, `e2e/journeys/scoresheet.spec.ts` and `e2e/journeys/review-draft.spec.ts`. They also check a
 game starting at 40… Kd3 with no key moments, a late Coach failure and reduced viewport heights
 while typing. Check a real phone keyboard separately. `packages/backend/test/checked-replies.test.ts`
 covers saved checks, failed calls and retries.

@@ -63,7 +63,7 @@ test('the Scoresheet clears the camera, home indicator and keyboard through rota
   const ask = button('Ask why');
   const question = page.getByLabel('Your Why Question');
   const asking = [button('Close question'), question, button('Ask the Coach why')];
-  const review = [button('Review options'), caption, ask, button('Previous key moment'), button('Next key moment'), button('Try a plan')];
+  const review = [button('Review options'), caption, ask, button('Previous key moment'), button('Next key moment'), button('Try a move')];
   const detail = [button('Done'), page.getByRole('region', { name: 'Move details' }), ask, button('Try axb4')];
   for (const portrait of [true, false]) {
     const area = portrait ? await resize(393, 852, 59, 0, 34) : await resize(852, 393, 0, 59, 21);

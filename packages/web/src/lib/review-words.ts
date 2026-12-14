@@ -90,6 +90,8 @@ export function tradeNote(history: readonly GradedMove[], ply: number) {
     const { block, take, back, queen, danger } = example;
     const reply = (block.side === 'black' ? '…' : '') + block.san;
     return {
+      caption: `${reply} can shield the queen.`,
+      block: { ...block, fenBefore: m.fenAfter },
       short: `${m.san} was a ${m.grade.toLowerCase()}. ${reply} blocks the attack on the queen and offers a ${block.role} trade.`,
       played: `${SIDE_NAMES[block.side]} can play ${reply} to block the attack on the queen on ${queen}. The ${block.role} escapes the ${danger.role} on ${danger.square}. One possible trade is ${take.san} ${back.san}.`,
       better: `${plan.first.san} ${plan.fact}.`,

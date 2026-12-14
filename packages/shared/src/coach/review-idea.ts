@@ -1,7 +1,7 @@
 // A checkable contrast for a Review. No searches, and no inference about what the Player saw.
 import { between } from 'chessops/attacks';
 import { parseSquare } from 'chessops/util';
-import { isLegalUci, piecesOf, positionFromFen, type PlayedMove } from '../chess.ts';
+import { isCheck, isLegalUci, piecesOf, positionFromFen, type PlayedMove } from '../chess.ts';
 import { nullMoveFen } from '../threat.ts';
 import { loosePieces, readLine } from './explain.ts';
 
@@ -44,6 +44,8 @@ export function blockAndTrade(move: PlayedMove, pv: readonly string[]) {
  * piece which it actually takes on its next turn. Check that the old attacker can
  * no longer take it. Saying it is safe from every reply would go further. */
 export function moveWithTempo(fen: string, pv: readonly string[]) {
+  // An answer to check comes first, even if it happens to attack something.
+  if (isCheck(fen)) return;
   const [first, reply, take] = readLine(fen, pv.slice(0, 3));
   if (!first || !reply || !take || first.captured || first.promotion || !['knight', 'bishop', 'rook'].includes(first.role)) return;
   if (take.from !== first.to || !take.captured || take.capturedAt !== take.to || take.to === reply.to) return;

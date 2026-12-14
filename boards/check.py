@@ -76,7 +76,12 @@ def check_lines():
     assert position(1, "Rxa7 Re1#").is_checkmate()
     assert replies(position(1, "Qxa7 Bxa7 Rxa7 Re1+")) == {"Kh2"}
     position(1, "Qxa7 Re1+ Rxe1")
-    position(2, "axb4 exf3 Qxf3")
+    for reply in replies(position(2, "Bxf7+")):
+        board = position(2, f"Bxf7+ {reply}")
+        assert {board.san(m) for m in board.legal_moves if board.is_capture(m)} == {"axb4"}
+    assert "Rxf3" not in replies(position(2, "axb4 exf3 Qxf3"))
+    position(2, "Bxf7+ Rxf7 axb4 exf3 Qxf3 Rxf3")
+    position(2, "Bxf7+ Rxf7 axb4 exf3 gxf3")
     assert replies(position(3)) == {"Ke7", "Kxf7", "Nxf7"}
     assert replies(position(4)) == {"Ke7", "Kxf7"}
     for number in (3, 4):
@@ -93,7 +98,8 @@ def check_lines():
     position(7, "Be3 a6 Bxc5")
     position(8, "Bg4 Rc8+ Bxc8")
     assert "Bxc8" not in replies(position(8, "Bf3 Rc8+"))
-    position(8, "Bf3 R8e4 Bxe4")
+    assert "Bxe4" not in replies(position(8, "Bg4 R8e4"))
+    position(8, "Bf3 R8e4 Bxe4 Rxe4")
     pinned = position(9, "gxf6")
     assert pinned.is_pinned(chess.WHITE, chess.G4)
     assert chess.Move.from_uci("g4f6") not in pinned.legal_moves

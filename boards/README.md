@@ -87,7 +87,7 @@ After **2.Rxa7**, Black can ignore the rook. **2…Re1#** ends the game because 
 
 ### 2 · Before the sacrifice
 
-**White to move.** Try 11.Bxf7+. Name the replies and check which piece White can win back immediately.
+**White to move.** Try 11.Bxf7+. What can White still capture after each reply? Compare playing axb4 before and after the check.
 
 ![White to move · Before the sacrifice](02.png)
 
@@ -96,7 +96,10 @@ After **2.Rxa7**, Black can ignore the rook. **2…Re1#** ends the game because 
 <details>
 <summary>Check your answer</summary>
 
-This is the position just before A. **11…Kh8**, **11…Kxf7** and **11…Rxf7** are all legal. After the rook takes, White cannot recapture it. The pawn on e4 still attacks the knight on f3. Compare **11.axb4 exf3 12.Qxf3**. White takes the bishop on b4 while it is still available.
+After **11…Kh8**, **11…Kxf7** or **11…Rxf7**, White’s only capture is still **12.axb4**. The difference shows up one move later.
+
+* Play **11.axb4 exf3 12.Qxf3**. White has traded a knight for a bishop and kept the bishop on c4.
+* Play **11.Bxf7+ Rxf7 12.axb4 exf3**. White also gave up that bishop for the f-pawn. Look down the f-file. Copying **13.Qxf3?** now allows **13…Rxf3**. The check brought that rook to f7. Try **13.gxf3** instead.
 
 </details>
 
@@ -177,7 +180,7 @@ On d6 the pawn attacks c5 and e5. On d5 it attacks c4 and e4. After **9…d5 10.
 
 ### 8 · Two diagonals
 
-**White to move.** Compare 25.Bg4 with 25.Bf3. Which rook moves does each bishop cover?
+**White to move.** After 25.Bg4 or 25.Bf3, which bishop can take the rook after …Rc8+? What if Black plays …R8e4 instead?
 
 ![White to move · Two diagonals](08.png)
 
@@ -186,7 +189,7 @@ On d6 the pawn attacks c5 and e5. On d5 it attacks c4 and e4. After **9…d5 10.
 <details>
 <summary>Check your answer</summary>
 
-After **25.Bg4 Rc8+**, the bishop can play **26.Bxc8** along g4–f5–e6–d7–c8. A bishop on f3 cannot. It covers e4 instead. Try **25.Bf3 R8e4 26.Bxe4**.
+After **25.Bg4 Rc8+**, the bishop can play **26.Bxc8** along g4–f5–e6–d7–c8. A bishop on f3 cannot. It covers e4 instead. Try **25.Bf3 R8e4 26.Bxe4**. Black’s other rook can play **26…Rxe4**, so check the rest of the trade too.
 
 </details>
 

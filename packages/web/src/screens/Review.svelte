@@ -191,7 +191,7 @@
 
   // A return gesture must be as safe as the visible button, including
   // when the worker finishes while the question or another tool is open.
-  let fromButton = false;
+  let trialOpener = '';
   let inTrial = false;
   $effect(() => {
     const wasHere = inTrial;
@@ -200,7 +200,7 @@
       opponent.stop();
       leavePosition();
       tab = tabBeforeVariation;
-      if (fromButton) void tick().then(() => desk?.restoreFocus('trial'));
+      if (trialOpener) void tick().then(() => desk?.restoreFocus(trialOpener));
     });
   });
 
@@ -524,7 +524,7 @@
     }
     if (!trial.active) return;
     leavePosition();
-    fromButton = false;
+    trialOpener = 'why';
     branchOpen = false;
     trials.takeOver(visits, trial);
     tabBeforeVariation = tab;
@@ -569,7 +569,13 @@
     }
     if (!variation.active) {
       const trial = new Variation();
-      fromButton = !uci;
+      // Returning a keyboard move to its original square keeps the arrows
+      // on the board. A pointer move must leave them free to step the game.
+      const source = document.activeElement;
+      if (!uci) trialOpener = 'trial';
+      else if (source?.matches('[data-square]:focus-visible')) trialOpener = `.folio [data-square="${uci.slice(0, 2)}"]`;
+      else if (source?.matches('[data-trial]:focus-visible')) trialOpener = `.folio [data-trial="${source.getAttribute('data-trial')}"]`;
+      else trialOpener = '';
       trial.begin({ cursor: start, fen, history });
       trials.open(trial);
       tabBeforeVariation = tab;

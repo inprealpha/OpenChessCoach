@@ -101,7 +101,9 @@
   export function restoreFocus(source: string): void {
     const target = source === 'trial' ? trialButton : source === 'why' ? compareButton :
       source ? document.querySelector<HTMLElement>(source) : undefined;
-    if (target) target.focus({ preventScroll: true });
+    // The details pane is rebuilt at its top. A control can be focused
+    // below the fold unless the browser may scroll that pane back to it.
+    if (target) target.focus();
     else menuButton?.focus();
   }
 
@@ -522,7 +524,7 @@
         {@render reading(played)}
       </button>
       {#if first && best && !best.played}
-        <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${best.chances.text}`} onclick={() => tryMove(first.uci)}>
+        <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${best.chances.text}`} data-trial="best" onclick={() => tryMove(first.uci)}>
           <span class="name"><strong class:long={first.label.length > 10}>{first.label}{comparable ? '' : '!'}</strong><span>{comparable ? 'Also good' : 'Best'}</span></span>
           {@render reading(best.chances)}
         </button>
@@ -567,7 +569,7 @@
 
       {#if best && first && !best.played}
         <div class="point best">
-          <button type="button" class="tool" onclick={() => tryMove(first!.uci)}
+          <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
             aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
           <small>{comparable ? 'Also good' : 'Best'}</small>
           <b>{value(best.chances)}</b>
@@ -629,7 +631,7 @@
         onclick={toggleReplies}>Auto reply <i aria-hidden="true"></i></button>
     {:else if full}
       {#if first && !best?.played}
-        <button type="button" class="primary" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
+        <button type="button" class="primary" data-trial="best" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
         <button type="button" class="primary" onclick={() => onnotes('moments')}>Review notes</button>
       {/if}
@@ -857,7 +859,7 @@
   a, .tool { color: var(--text); text-decoration: none; background: none; padding: 0; gap: 6px; font-weight: 585; }
   a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .tool { justify-content: center; border-radius: 5px; }
-  .tool:focus-visible, .choice:focus-visible, .actions button:focus-visible { outline-offset: -2px; }
+  .tool:focus-visible, .choice:focus-visible, .notes:focus-visible, .actions button:focus-visible { outline-offset: -2px; }
   .tool:hover:not(:disabled) { background: var(--inset); }
   .mast { height: var(--head); border-bottom: 1px solid var(--text); padding-inline: var(--edge) 8px; font-size: 14px; gap: 16px; }
   .mast a { min-height: 44px; }
@@ -909,7 +911,7 @@
   h2 { font-size: 18px; margin: 0; font-weight: 725; }
   .subject div { margin-left: auto; }
   .subject button { width: 40px; height: 38px; }
-  .detail { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .detail { min-height: 0; flex: 1; overflow-y: auto; scroll-padding-block: 12px; overscroll-behavior: contain; scrollbar-width: thin; }
   .detail:focus-visible { outline: none; }
   p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
   .point { gap: 9px; min-height: 54px; padding-top: 6px; line-height: 1.1; }

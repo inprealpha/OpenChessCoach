@@ -84,7 +84,7 @@
       {@const score = pawns ? `White evaluation ${option.chances.evaluation}` : option.chances.text}
       <button type="button" class="option" class:pawns class:best={option.best} class:played={option.played}
         aria-label={`Try ${first.label}${option.best ? ', best' : ''}${option.played ? ', played' : ''}. ${words}. ${score}`}
-        title={`${words} · ${score}`} onclick={() => ontry(first.uci)}>
+        title={`${words} · ${score}`} data-trial={first.uci} onclick={() => ontry(first.uci)}>
         {#if pawns}
           {#each [0,1,2,3] as i (i)}
             {@const san = option.moves[i]?.san ?? ''}

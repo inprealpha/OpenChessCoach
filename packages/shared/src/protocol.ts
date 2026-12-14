@@ -91,6 +91,16 @@ export interface GameDetail extends GameSummary {
   startFen: string;
 }
 
+/** Only what opening practice needs from one finished game on the Player Profile's linked account. */
+export interface OpeningGame {
+  id: number;
+  playerSide: Side;
+  /** Recorded day (YYYY-MM-DD), or null. Two games on the same day have no implied order. */
+  date: string | null;
+  /** At most ten plies in UCI from the normal starting position. */
+  moves: string[];
+}
+
 export interface KeyMoment {
   ply: number;
   san: string;
@@ -326,6 +336,8 @@ export interface RequestMap {
    */
   'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number } };
   'games.get': { req: { gameId: number }; res: GameDetail };
+  /** Up to 150 games for the current account among the first 2,000 entries in the game list. */
+  'games.openingHistory': { req: Record<string, never>; res: { linked: boolean; games: OpeningGame[] } };
   /**
    * Sets which side the Player had in an Imported Game. A Review of the other side's moves no
    * longer applies, so it is dropped, with the Move Grades it counted into the Player Profile.

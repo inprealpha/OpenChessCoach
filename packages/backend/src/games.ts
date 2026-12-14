@@ -1,11 +1,12 @@
 // Imported Games and Engine Games, stored side by side in one table.
 import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
 import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, type ParsedGame } from '@chess-coach/shared/pgn';
-import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameDetail, type GameSource, type GameSummary } from '@chess-coach/shared/protocol';
+import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameDetail, type GameSource, type GameSummary, type OpeningGame, type ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
+import { pgnHeaders } from './game-pitch.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 
@@ -61,6 +62,50 @@ export function listGames(db: Db, offset = 0, limit = -1): GameSummary[] {
 
 export function countGames(db: Db): number {
   return one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM games')?.n ?? 0;
+}
+
+const CHESSCOM_GAME = /^https?:\/\/(?:www\.)?chess\.com\/game\/((?:live|daily)\/\d+)(?:[/?#]|$)/i;
+type OpeningRow = Pick<GameRow, 'id' | 'player_side' | 'date_known' | 'moves' | 'source_id'> & { head: string };
+
+/** Only the linked account on the recorded side can supply the Player's opening choices. */
+export function openingHistory(db: Db): ResponseBody<'games.openingHistory'> {
+  const account = one<{ site: string | null; username: string | null }>(
+    db, 'SELECT rating_site AS site, rating_username AS username FROM profile WHERE id = 1',
+  );
+  if (!account?.username || (account.site !== 'lichess' && account.site !== 'chesscom')) return { linked: false, games: [] };
+
+  // Keep the indexed window first even if a whole archive belongs to somebody else. CROSS JOIN
+  // makes SQLite look up these ids instead of sorting every game from the site. A UCI move with
+  // promotion and its space takes six characters. Read only a bounded prefix for the headers too.
+  const recent = db.prepare(`
+    WITH recent AS (SELECT id, played_at FROM games ORDER BY played_at DESC, id DESC LIMIT 2000)
+    SELECT g.id, g.player_side, g.date_known, g.source_id, substr(g.moves, 1, 60) AS moves, substr(g.pgn, 1, 2048) AS head
+    FROM recent r CROSS JOIN games g ON g.id = r.id
+    WHERE g.kind = 'imported' AND g.source = ? AND g.start_fen = ? AND g.result IN ('1-0', '0-1', '1/2-1/2')
+      AND CASE g.player_side WHEN 'white' THEN g.white WHEN 'black' THEN g.black END = ? COLLATE NOCASE
+    ORDER BY r.played_at DESC, r.id DESC`);
+  const games: OpeningGame[] = [];
+  const links = new Set<string>();
+  for (const record of recent.iterate(account.site, INITIAL_FEN, account.username)) {
+    const row = record as OpeningRow;
+    const moves = row.moves.split(' ', 10);
+    if (moves.length < (row.player_side === 'white' ? 3 : 4)) continue;
+    // The list substitutes "White"/"Black" for missing names and the import time for missing
+    // dates (even with date_known set on old site imports). Neither is evidence from the game.
+    const headers = pgnHeaders(row.head);
+    if (sideOf(headers, account.username) !== row.player_side || headers.White?.toLowerCase() === headers.Black?.toLowerCase()) continue;
+    const date = row.date_known ? headerDate(headers)?.slice(0, 10) ?? null : null;
+    // (source, source_id) is unique, but chess.com can supply a UUID on one import and only
+    // a URL on another. Identical moves, even on the same day, can be two different games.
+    if (account.site === 'chesscom') {
+      const link = (CHESSCOM_GAME.exec(row.source_id) ?? CHESSCOM_GAME.exec(headers.Link ?? ''))?.[1]?.toLowerCase();
+      if (link && links.has(link)) continue;
+      if (link) links.add(link);
+    }
+    games.push({ id: row.id, playerSide: row.player_side, date, moves });
+    if (games.length === 150) break;
+  }
+  return { linked: true, games };
 }
 
 function gameRow(db: Db, id: number): GameRow {

@@ -410,7 +410,7 @@
   {/if}
   <div class="under" class:captioned={positionLabel && !message}>
     {#if positionLabel && !message}
-      <span class="position-label">{SIDE_NAMES[toMove]} <span>to move</span> · {positionLabel}</span>
+      <span class="position-label">{SIDE_NAMES[toMove]}<span>&nbsp;to move</span> · {positionLabel}</span>
     {/if}
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">

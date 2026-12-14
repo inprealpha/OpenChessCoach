@@ -129,6 +129,12 @@
   let previous: Page | undefined;
   let opener = '';
   let detailsOpen = $state(false);
+  // The same move can be revisited after the whole Scoresheet has unmounted.
+  // Keep only its reading position, for the lifetime of this Review.
+  let bookmark = $state({ ply: 0, top: 0, open: false, pawns: false });
+  $effect.pre(() => {
+    if (bookmark.ply !== line.cursor) bookmark = { ply: line.cursor, top: 0, open: false, pawns: bookmark.pawns };
+  });
   let branchOpen = $state(false);
 
   function visit(next: Page, focus = ''): void {
@@ -949,7 +955,7 @@
     onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
     onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
-    bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
+    bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach} {questionStep} onreason={questions?.prompts.length ? (source) => practise(undefined, source) : undefined}
     replayed={!!(variation.active && decision && decision === (variation.from ?? 0) + variation.line.cursor)}
   >

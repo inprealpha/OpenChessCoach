@@ -101,8 +101,15 @@ test('keyboard returns reveal the launcher inside the scrollable notes and resto
     await expect(notes).toBeFocused();
     await expect(notes).toBeInViewport({ ratio: 1 });
     await expect(board(page)).toBeInViewport({ ratio: 1 });
-    if (phone) await btn(page, 'Done').press('Enter');
-    else {
+    if (phone) {
+      // The explanation and the action bar can both offer the same move.
+      const footer = btn(page, 'Try axb4');
+      await footer.press('Enter');
+      await expect(btn(page, 'Your line, 11… exf3')).toBeVisible({ timeout: 18_000 });
+      await back.press('Enter');
+      await expect(footer).toBeFocused();
+      await btn(page, 'Done').press('Enter');
+    } else {
       await expect(draft).toHaveValue('Does the rook have to take?');
       const played = btn(page, /^Try .*Bxf7\+, played/);
       await played.press('Enter');

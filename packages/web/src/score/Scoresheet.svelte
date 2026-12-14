@@ -31,7 +31,6 @@
   import { mateNote } from '../lib/mate-note.ts';
   import { contrast, type Note } from './caption.ts';
   import { replyNote } from './reply-note.ts';
-  import { consequence } from './consequence.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';

@@ -260,7 +260,8 @@ first. With no moments, start at the game's initial position.
   Winning Chances or mate distance to the position on screen.
 - **Replaying a check.** In manual play on the exact game line, keep the
   [answer hidden until the Player asks for it](https://doop.design/c/vDAxpNHVfJ?frame=wbxJA1b63D).
-  Keep **Test this check** beside the words. An unrelated variation cannot inherit the question.
+  Before prompting a recapture, check what happens next. A forced mate takes priority.
+  For a check the Player gave, keep **Test this check** beside the words. An unrelated variation cannot inherit the question.
   A choice from the Game row never replaces the Player's line.
 - **Practice.** From [this move](https://doop.design/c/vDAxpNHVfJ?frame=WlUS9770dh)
   offer one way to try a reply. When a [saved question fits the game](https://doop.design/c/vDAxpNHVfJ?frame=_J2vY15yEF),

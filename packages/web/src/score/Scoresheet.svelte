@@ -25,12 +25,13 @@
   import Scores from './Scores.svelte';
   import WhyFirst from './WhyFirst.svelte';
   import { chances, checkedPair, continuation, gameInfo, material, notation, options, value } from './score.ts';
-  import { boardNote, comparePrompt, tradeNote } from '../lib/review-words.ts';
+  import { boardNote, comparePrompt, recaptureMate, shortMate, tradeNote } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { mateNote } from '../lib/mate-note.ts';
   import { contrast, type Note } from './caption.ts';
   import { replyNote } from './reply-note.ts';
+  import { consequence } from './consequence.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -142,8 +143,9 @@
   // In manual analysis the Player might want to find the reply. Keep it
   // within reach without printing it beside the very check they replayed.
   let revealed = $state.raw<PlayedMove>();
-  const testCheck = $derived(own && !stored && replayed && onreason && path.lastMove?.san.endsWith('+') && !end && !opponent.waiting);
-  const hideReply = $derived(testCheck && !opponent.enabled && path.atEnd && path.lastMove !== revealed &&
+  const replayCheck = $derived(own && !stored && (split < 0 || split >= path.cursor) && path.lastMove?.san.endsWith('+') && !end && !opponent.waiting);
+  const testCheck = $derived(replayCheck && replayed);
+  const hideReply = $derived(replayCheck && !opponent.enabled && path.atEnd && path.lastMove !== revealed &&
     (!!follow || history.length < line.moves.length));
   function showReply() {
     revealed = path.lastMove;
@@ -171,8 +173,8 @@
     const other = checked.find(r => r.uci !== reply.uci);
     if (other) return compareReply(game.startFen, history.slice(0, (variation.from ?? 0) + 1), reply, choice, other.uci);
   });
-  const replay = $derived(path.cursor === 3 ? comparison : undefined);
-  const compareAt = $derived(checked && !end && path.atEnd && !opponent.waiting
+  const replay = $derived(!hideReply && path.cursor === 3 ? comparison : undefined);
+  const compareAt = $derived(!hideReply && checked && !end && path.atEnd && !opponent.waiting
     ? path.cursor === 2 ? 1 : fourth && comparison ? 3 : undefined
     : undefined);
   const sameMove = $derived(replay?.kind === 'same' ? replay : undefined);
@@ -227,6 +229,11 @@
       if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
       if (hideReply) return 'Find a way out of check.';
       if (opponent.failed) return `No reply came through. Play ${turn} or try again.`;
+      const last = variation.shownGrade;
+      const finish = last && shortMate(history, history.length, last, last.replyUci);
+      if (finish) return finish;
+      const trap = recaptureMate(history, history.length);
+      if (trap) return trap.text;
       if (resume && !twoReplies && !replay) return `Play ${turn}’s move or ask for a reply.`;
       if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
       if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
@@ -237,7 +244,7 @@
           const answer = moveTrace(reply, history.at(-2));
           if (answer?.kind === 'escape' || answer?.kind === 'block') return answer.text;
         }
-        const note = afterReply(reply);
+        const note = afterReply(reply, follow);
         if (note) return note;
       }
       if (branchPrompt) return branchPrompt;

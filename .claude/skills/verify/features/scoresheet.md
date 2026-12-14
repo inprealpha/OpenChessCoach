@@ -65,6 +65,11 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 - Turn off **Auto reply**. Move either colour, close the trial and reload. Check the
   switch stays off. After 11. axb4, turn it back on. Black should answer once.
   Check mate, a third repetition and a search failure with the automated cases.
+- With **Auto reply** off, replay 6… Bb4+ from the game. The defense stays hidden until
+  **Show reply**. Test the same behavior as White with 11. Bxf7+. Play …Rxf7 and 12. axb4.
+  The explanation should point to the knight on f3 that Black can still take with …exf3.
+- At 24. Bxc5 play the move and let Black answer …Qxd1. Try the same moves by hand.
+  Both ways, check that taking back with Rxd1 allows …Rxd1#. Neither is a suggestion.
 - At 18. d5 play Qe2. Use **Compare replies**, choose …Qd6 and play Qc4. Even after Black
   replies, **Compare Qc4** should still let you try it against …Nxd4.
 

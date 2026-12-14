@@ -120,6 +120,7 @@ def replay(full):
         ("lesson-ecology/return-match-lab", "audit.py"),
         ("worker-cost", "startup.py"),
         ("response-time", "check.py"),
+        ("king-return", "verify.py", "2014-09.json", "2015-09.json"),
         ("exhibits", "check.py", *(["--full"] if full else [])),
     ]
     if full:

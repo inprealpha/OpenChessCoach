@@ -1,0 +1,394 @@
+{
+  "inputs": {
+    "month": "2015-09",
+    "archive": "c3f9b718b2dd80545ac00d0ee8122f863353a7b901fea6ba0be06bff5675bfa7",
+    "node": "v24.22.3",
+    "protocol": "557de0a6638f0d5320dfc61eb904cc76d834775f5a4fe4f6feb576bbd917ad63",
+    "script": "966adc65ab7ccf402b1a3199417f919394822007ae14484bbbe90db2935f6bde",
+    "project": "bb18e3be207201250e967462b7b4f3507d0c7429"
+  },
+  "audit": {
+    "archiveRows": 2844677,
+    "duplicateSites": 0,
+    "keptGames": 2824324,
+    "tiedStarts": 555,
+    "accounts": 54535,
+    "partition": 26985,
+    "sampled": 4096,
+    "lengths": [
+      0,
+      398,
+      231,
+      186,
+      158,
+      119,
+      3004
+    ],
+    "windowGames": 17879,
+    "sharedGames": 145,
+    "missingRatings": 0,
+    "decodedGames": 12739,
+    "invalidGames": 0,
+    "matcherCalls": 35470,
+    "anchorsConfirmed": 1947,
+    "explicitChoicesChecked": 22530
+  },
+  "all": {
+    "complete": 3004,
+    "anchors": 1947,
+    "anchorYes": 1391,
+    "neverReturned": 22,
+    "returning": 1925,
+    "matchedGames": 6536,
+    "candidates": 22530,
+    "policies": {
+      "earliest": {
+        "inspected": 6536,
+        "exhausted": 0,
+        "changed": 0,
+        "inspectedMoreThanOne": 0,
+        "maxInspected": 1,
+        "firstChanged": 0,
+        "allWork": 151,
+        "forced": 175,
+        "allAndForced": 31,
+        "allOrForced": 295,
+        "mixed": 1260,
+        "yes": 1411,
+        "firstLegal": 1097,
+        "firstContrast": 753,
+        "yesToNo": 358,
+        "noToYes": 395,
+        "anyContrast": 1387,
+        "mixedLater": 1153,
+        "uniformExpected": 836.249098
+      },
+      "king": {
+        "inspected": 6878,
+        "exhausted": 228,
+        "changed": 284,
+        "inspectedMoreThanOne": 304,
+        "maxInspected": 5,
+        "firstChanged": 80,
+        "allWork": 71,
+        "forced": 170,
+        "allAndForced": 15,
+        "allOrForced": 226,
+        "mixed": 1305,
+        "yes": 1376,
+        "firstLegal": 1049,
+        "firstContrast": 768,
+        "yesToNo": 383,
+        "noToYes": 385,
+        "anyContrast": 1429,
+        "mixedLater": 1202,
+        "uniformExpected": 780.30386,
+        "vsEarliest": {
+          "allWork": {
+            "added": 0,
+            "removed": 80
+          },
+          "forced": {
+            "added": 7,
+            "removed": 12
+          },
+          "allAndForced": {
+            "added": 0,
+            "removed": 16
+          },
+          "allOrForced": {
+            "added": 0,
+            "removed": 69
+          },
+          "mixed": {
+            "added": 45,
+            "removed": 0
+          },
+          "yes": {
+            "added": 0,
+            "removed": 35
+          },
+          "firstLegal": {
+            "added": 0,
+            "removed": 48
+          },
+          "firstContrast": {
+            "added": 25,
+            "removed": 10
+          },
+          "yesToNo": {
+            "added": 25,
+            "removed": 0
+          },
+          "noToYes": {
+            "added": 0,
+            "removed": 10
+          },
+          "anyContrast": {
+            "added": 44,
+            "removed": 2
+          },
+          "mixedLater": {
+            "added": 57,
+            "removed": 8
+          }
+        }
+      },
+      "twoWithKing": {
+        "inspected": 7347,
+        "exhausted": 453,
+        "changed": 581,
+        "inspectedMoreThanOne": 666,
+        "maxInspected": 7,
+        "firstChanged": 160,
+        "allWork": 78,
+        "forced": 74,
+        "allAndForced": 17,
+        "allOrForced": 135,
+        "mixed": 1356,
+        "yes": 1434,
+        "firstLegal": 1086,
+        "firstContrast": 752,
+        "yesToNo": 346,
+        "noToYes": 406,
+        "anyContrast": 1350,
+        "mixedLater": 1105,
+        "uniformExpected": 810.497511,
+        "vsEarliest": {
+          "allWork": {
+            "added": 0,
+            "removed": 73
+          },
+          "forced": {
+            "added": 0,
+            "removed": 101
+          },
+          "allAndForced": {
+            "added": 0,
+            "removed": 14
+          },
+          "allOrForced": {
+            "added": 0,
+            "removed": 160
+          },
+          "mixed": {
+            "added": 96,
+            "removed": 0
+          },
+          "yes": {
+            "added": 48,
+            "removed": 25
+          },
+          "firstLegal": {
+            "added": 28,
+            "removed": 39
+          },
+          "firstContrast": {
+            "added": 36,
+            "removed": 37
+          },
+          "yesToNo": {
+            "added": 19,
+            "removed": 31
+          },
+          "noToYes": {
+            "added": 17,
+            "removed": 6
+          },
+          "anyContrast": {
+            "added": 32,
+            "removed": 69
+          },
+          "mixedLater": {
+            "added": 52,
+            "removed": 100
+          }
+        }
+      }
+    }
+  },
+  "under1500": {
+    "complete": 919,
+    "anchors": 599,
+    "anchorYes": 430,
+    "neverReturned": 11,
+    "returning": 588,
+    "matchedGames": 1967,
+    "candidates": 7175,
+    "policies": {
+      "earliest": {
+        "inspected": 1967,
+        "exhausted": 0,
+        "changed": 0,
+        "inspectedMoreThanOne": 0,
+        "maxInspected": 1,
+        "firstChanged": 0,
+        "allWork": 44,
+        "forced": 48,
+        "allAndForced": 5,
+        "allOrForced": 87,
+        "mixed": 388,
+        "yes": 432,
+        "firstLegal": 339,
+        "firstContrast": 230,
+        "yesToNo": 110,
+        "noToYes": 120,
+        "anyContrast": 421,
+        "mixedLater": 340,
+        "uniformExpected": 261.226876
+      },
+      "king": {
+        "inspected": 2068,
+        "exhausted": 69,
+        "changed": 85,
+        "inspectedMoreThanOne": 90,
+        "maxInspected": 4,
+        "firstChanged": 21,
+        "allWork": 23,
+        "forced": 51,
+        "allAndForced": 4,
+        "allOrForced": 70,
+        "mixed": 402,
+        "yes": 425,
+        "firstLegal": 331,
+        "firstContrast": 231,
+        "yesToNo": 114,
+        "noToYes": 117,
+        "anyContrast": 434,
+        "mixedLater": 360,
+        "uniformExpected": 247.639971,
+        "vsEarliest": {
+          "allWork": {
+            "added": 0,
+            "removed": 21
+          },
+          "forced": {
+            "added": 3,
+            "removed": 0
+          },
+          "allAndForced": {
+            "added": 0,
+            "removed": 1
+          },
+          "allOrForced": {
+            "added": 0,
+            "removed": 17
+          },
+          "mixed": {
+            "added": 14,
+            "removed": 0
+          },
+          "yes": {
+            "added": 0,
+            "removed": 7
+          },
+          "firstLegal": {
+            "added": 0,
+            "removed": 8
+          },
+          "firstContrast": {
+            "added": 4,
+            "removed": 3
+          },
+          "yesToNo": {
+            "added": 4,
+            "removed": 0
+          },
+          "noToYes": {
+            "added": 0,
+            "removed": 3
+          },
+          "anyContrast": {
+            "added": 13,
+            "removed": 0
+          },
+          "mixedLater": {
+            "added": 20,
+            "removed": 0
+          }
+        }
+      },
+      "twoWithKing": {
+        "inspected": 2211,
+        "exhausted": 130,
+        "changed": 175,
+        "inspectedMoreThanOne": 201,
+        "maxInspected": 6,
+        "firstChanged": 45,
+        "allWork": 25,
+        "forced": 22,
+        "allAndForced": 5,
+        "allOrForced": 42,
+        "mixed": 415,
+        "yes": 440,
+        "firstLegal": 343,
+        "firstContrast": 228,
+        "yesToNo": 105,
+        "noToYes": 123,
+        "anyContrast": 406,
+        "mixedLater": 330,
+        "uniformExpected": 255.073304,
+        "vsEarliest": {
+          "allWork": {
+            "added": 0,
+            "removed": 19
+          },
+          "forced": {
+            "added": 0,
+            "removed": 26
+          },
+          "allAndForced": {
+            "added": 0,
+            "removed": 0
+          },
+          "allOrForced": {
+            "added": 0,
+            "removed": 45
+          },
+          "mixed": {
+            "added": 27,
+            "removed": 0
+          },
+          "yes": {
+            "added": 11,
+            "removed": 3
+          },
+          "firstLegal": {
+            "added": 8,
+            "removed": 4
+          },
+          "firstContrast": {
+            "added": 6,
+            "removed": 8
+          },
+          "yesToNo": {
+            "added": 3,
+            "removed": 8
+          },
+          "noToYes": {
+            "added": 3,
+            "removed": 0
+          },
+          "anyContrast": {
+            "added": 8,
+            "removed": 23
+          },
+          "mixedLater": {
+            "added": 16,
+            "removed": 26
+          }
+        }
+      }
+    }
+  },
+  "drawAudit": {
+    "decodedAccountGames": 12739,
+    "continued": 89,
+    "threefold": 89,
+    "halfmove100": 0,
+    "affectedWindows": 85,
+    "laterOwnLiveCheck": 32,
+    "noEarlierOwnCheck": 5,
+    "windowsWithLaterCheck": 32
+  }
+}

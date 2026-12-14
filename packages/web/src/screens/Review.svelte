@@ -897,6 +897,12 @@
     {/if}
     {#if game}
       <p class="head-line" data-testid="review-summary">
+        {#if complete}
+          <!-- This header replaces the app header. Keep its live connection status,
+               with the move stamp taking this line back when the desktop returns. -->
+          <span role="status" aria-label="Connection" class="connection" class:visually-hidden={api.state === 'online'}
+            >{api.state === 'online' ? 'Desktop connected' : api.state === 'offline' ? 'Desktop offline' : 'Connecting…'}</span>
+        {/if}
         <span class="game-name">{summaryOf(game)}</span>
         {#if complete && line.lastMove && !variation.active}
           <span class="at">{line.cursor > shownIndex ? 'Before' : 'After'} {moveLabel(line.lastMove.fenBefore, line.lastMove.san)} · {SIDE_NAMES[turnOf(boardFen)]} to play</span>
@@ -1186,9 +1192,11 @@
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
+  .connection { color: var(--accent); font-weight: 600; margin-right: 0.6rem; }
   .at::before { content: ' · '; }
   @media (max-width: 820px) {
-    .head-line:has(.at) .game-name { display: none; }
+    .connection { margin-right: 0; }
+    .connection:not(.visually-hidden) ~ span, .head-line:has(.at) .game-name { display: none; }
     .at::before { content: none; }
   }
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }

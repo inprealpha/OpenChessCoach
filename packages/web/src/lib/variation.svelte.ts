@@ -5,8 +5,8 @@
 // play (ADR 0007); a Why Question about one sends only the moves, and the desktop's Engine works
 // out the Coach's facts. A variation started during an Engine Game waits for Analyze before it is
 // graded: until then the Engine's searches are the game's own.
-import type { GradedMove } from '@chess-coach/shared/analysis';
-import { outcomeOf, playUci, type PlayedMove } from '@chess-coach/shared/chess';
+import type { GameSoFar, GradedMove } from '@chess-coach/shared/analysis';
+import { outcomeOf, outcomeOfLine, playUci, type PlayedMove } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { gradeMove } from './engine/engine.svelte.ts';
 import { Line } from './game.svelte.ts';
@@ -39,6 +39,8 @@ export class Variation {
   analyzed = $state(true);
   /** Counts the variations started and dropped, so a Move Grade for one already gone is dropped too. */
   #runs = 0;
+  /** History up to the branch, when supplied. A FEN alone can't show a repeated position. */
+  #history: GameSoFar | undefined;
 
   get active(): boolean {
     return this.from !== null;
@@ -80,10 +82,11 @@ export class Variation {
    * plays from the position shown, stepping forward where the variation already has that move, as
    * on Lichess, and otherwise replacing the variation's later moves (never the game's).
    */
-  play(uci: string, at: { cursor: number; fen: string; analyzeLater?: boolean }): PlayedMove | undefined {
+  play(uci: string, at: { cursor: number; fen: string; analyzeLater?: boolean; history?: GameSoFar }): PlayedMove | undefined {
     if (this.from === null) {
       if (!playUci(at.fen, uci)) return undefined;
       this.#runs++;
+      this.#history = at.history;
       this.from = at.cursor;
       this.line.reset(at.fen);
       this.graded = [];
@@ -96,7 +99,7 @@ export class Variation {
     const m = this.line.play(uci);
     if (!m) return undefined;
     this.graded = this.graded.slice(0, index);
-    if (this.analyzed) this.#grade(index, m);
+    if (this.analyzed) this.#grade(index);
     return m;
   }
 
@@ -104,7 +107,7 @@ export class Variation {
   analyze(): void {
     if (this.from === null || this.analyzed) return;
     this.analyzed = true;
-    this.line.moves.forEach((m, index) => this.#grade(index, m));
+    this.line.moves.forEach((_, index) => this.#grade(index));
   }
 
   /** A Why Question about the position shown: the game's moves up to the branch, then the variation's, and the move that reached it. */
@@ -126,27 +129,34 @@ export class Variation {
   leave(): void {
     if (this.from === null) return;
     this.#runs++;
+    this.#history = undefined;
     this.from = null;
     this.line.reset();
     this.graded = [];
     this.analyzed = true;
   }
 
-  #grade(index: number, m: PlayedMove): void {
+  #grade(index: number): void {
     const run = this.#runs;
+    const m = this.line.moves[index]!;
+    const game = this.#history && {
+      startFen: this.#history.startFen,
+      moves: [...this.#history.moves, ...this.line.moves.slice(0, index)],
+    };
     const settle = (g: GradedMove | null): void => {
-      const now = this.line.moves[index];
-      if (run !== this.#runs || now?.fenBefore !== m.fenBefore || now.uci !== m.uci) return;
+      // Replaying the same move from the same FEN can still have a different history.
+      if (run !== this.#runs || this.line.moves[index] !== m) return;
       const next = [...this.graded];
       next[index] = g;
       this.graded = next;
     };
     // A move from a finished position has nothing to be graded against.
-    if (outcomeOf(m.fenBefore)) {
+    if (game ? outcomeOfLine(game.startFen, game.moves) : outcomeOf(m.fenBefore)) {
       settle(null);
       return;
     }
     // A move the Engine can't grade stays ungraded; an Engine that can't start says so itself.
-    gradeMove((this.from ?? 0) + index + 1, m.fenBefore, m.uci, m.fenAfter).then(settle, () => settle(null));
+    const ply = (game?.moves.length ?? (this.from ?? 0) + index) + 1;
+    gradeMove(ply, m.fenBefore, m.uci, m.fenAfter, game).then(settle, () => settle(null));
   }
 }

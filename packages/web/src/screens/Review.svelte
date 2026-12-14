@@ -48,6 +48,9 @@
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
+  import type { SameMove as Comparison } from '@chess-coach/shared/same-move';
+  import SameMove from './SameMove.svelte';
+  import FindSameMove from '../components/FindSameMove.svelte';
 
   type Tab = 'moments' | 'moves' | 'overview';
 
@@ -88,11 +91,31 @@
   const line = new Line();
   const coach = new CoachThread();
   let questionDraft = $state('');
+  let comparison = $state.raw<Comparison | 'example'>();
+  let panel = $state<HTMLElement>();
+  let scrollTop = 0;
+  let pulledUp = false;
+
+  // Leave the Review's line, open moment, thread and unsent question exactly where they are.
+  function compare(found: Comparison | 'example'): void {
+    scrollTop = panel?.scrollTop ?? 0;
+    pulledUp = sheet.full;
+    comparison = found;
+  }
+
+  async function backToReview(): Promise<void> {
+    comparison = undefined;
+    await tick();
+    sheet.full = pulledUp;
+    await tick();
+    panel?.scrollTo(0, scrollTop);
+    panel?.querySelector<HTMLButtonElement>('.find-same-move')?.focus({ preventScroll: true });
+  }
   /** The Player's own moves from a position of the game, graded by the browser's Engine; the game's line never changes. */
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -555,7 +578,9 @@
     threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
-{#if practising && !variation.active && review && game}
+{#if comparison}
+  <SameMove fromReview={comparison === 'example' ? undefined : comparison} onback={backToReview} />
+{:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">
@@ -625,7 +650,7 @@
       <div class="side panel">
         <SheetHandle />
         {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
-        <div class="panel-body" {@attach sheet.gestures}>
+        <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card start">
@@ -665,12 +690,20 @@
             <div id="panel-moments" role="tabpanel" aria-labelledby="tab-moments" hidden={tab !== 'moments'} class="tab-panel rows">
               <section aria-label="Key moments">
                 <h2 class="visually-hidden">Key moments</h2>
-                {#if defences.length && !variation.active}
+                {#if !variation.active && (defences.length || reviewingOwnSide)}
                   <div class="practice">
-                    <button type="button" class="secondary" onclick={() => (practising = true)}>Switch sides</button>
-                    <span class="muted small">Find your opponent’s best reply.</span>
+                    {#if defences.length}
+                      <button type="button" class="secondary" onclick={() => (practising = true)} title="Find your opponent’s best reply">Switch sides</button>
+                      {#if !reviewingOwnSide}<span class="muted small">Find your opponent’s best reply.</span>{/if}
+                    {/if}
+                    {#if reviewingOwnSide && tab === 'moments'}
+                      {#key `${boardFen} ${open}`}
+                        <FindSameMove moves={review.moves} side={game.playerSide} onfound={compare} />
+                      {/key}
+                    {/if}
                   </div>
-                {:else if practiseFirst && !defences.length}
+                {/if}
+                {#if practiseFirst && !defences.length}
                   <p class="muted small">No key moment has two replies to compare.</p>
                 {/if}
                 {#if review.moments.length === 0}
@@ -869,7 +902,7 @@
   .panel-body > .card { margin-top: 0.6rem; }
   .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
   .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
-  div.practice { margin: 0.5rem 0; }
+  div.practice { margin: 0.5rem 0; flex-wrap: wrap; }
   .practice button { flex-shrink: 0; }
   @media (max-width: 820px) {
     .better .try { min-height: var(--tap); }

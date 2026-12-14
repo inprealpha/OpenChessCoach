@@ -1,13 +1,18 @@
 // An Engine that can't start fails loudly instead of leaving its callers waiting.
 import { describe, expect, it } from 'vitest';
+import { INITIAL_FEN } from '../src/chess.ts';
 import { EngineCancelled } from '../src/engine.ts';
 import { EngineStartError, UciEngine, type UciTransport } from '../src/uci-engine.ts';
 
-function transport(answer: boolean): UciTransport & { fail(message: string): void } {
+function transport(answer: boolean): UciTransport & { fail(message: string): void; line(text: string): void; sent: string[] } {
+  const sent: string[] = [];
   let onLine: (line: string) => void = () => undefined;
   let onError: (error: Error) => void = () => undefined;
   return {
+    sent,
+    line: (text) => onLine(text),
     send: (cmd) => {
+      sent.push(cmd);
       if (!answer) return;
       if (cmd === 'uci') queueMicrotask(() => onLine('uciok'));
       if (cmd === 'isready') queueMicrotask(() => onLine('readyok'));
@@ -22,6 +27,29 @@ function transport(answer: boolean): UciTransport & { fail(message: string): voi
 describe('starting the Engine', () => {
   it('is ready once the Engine answers', async () => {
     await expect(new UciEngine(transport(true), { threads: 1, deterministic: true }).whenReady()).resolves.toBeUndefined();
+  });
+
+  it('can check search threads before accepting real work, then discards the trial search', async () => {
+    const t = transport(true);
+    const engine = new UciEngine(t, { threads: 2, deterministic: false, probeSearch: true });
+    const next = engine.analyse(INITIAL_FEN, { depth: 10, multiPv: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.sent.slice(-2)).toEqual(['position startpos', 'go depth 4']);
+    t.line('info depth 4 score cp 20 pv e2e4');
+    t.line('bestmove e2e4');
+    await engine.whenReady();
+    expect(t.sent.slice(-5)).toEqual(['ucinewgame', 'isready', 'setoption name MultiPV value 1', `position fen ${INITIAL_FEN}`, 'go depth 10']);
+    t.line('bestmove e2e4');
+    await expect(next).resolves.toMatchObject({ lines: [] });
+  });
+
+  it('reports a failed search thread as a startup failure even after readyok', async () => {
+    const t = transport(true);
+    const engine = new UciEngine(t, { threads: 2, deterministic: false, probeSearch: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.sent.at(-1)).toBe('go depth 4');
+    t.fail('Failed thread');
+    await expect(engine.whenReady()).rejects.toBeInstanceOf(EngineStartError);
   });
 
   it('fails when the Engine never answers', async () => {

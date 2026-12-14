@@ -9,7 +9,8 @@ what players at the Player's level choose. At each decision the Player picks a m
 Engine grades it, so the Move Grade matches the facts the Coach is given (ADR 0007), and the Coach
 explains. Nothing is locked: the app only says which Lesson to do next.
 
-**Reached from:** Main menu → `Learn` (`#/learn`, with "Your next Lesson: <name>") → `Lessons`
+**Reached from:** Main menu → `Learn` (`#/learn`, with a `Your next Lesson` or
+`Continue` region, a decision count and a direct link to the Lesson) → `Lessons`
 (`#/lessons`), then a Lesson (`#/lesson/<id>`). `data/lessons/index.json` lists every Lesson in the
 course order with its `track`, `level`, `goal` and `priorKnowledge`; `data-prep/course.ts` sets
 the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out:

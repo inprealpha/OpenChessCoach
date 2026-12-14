@@ -5,6 +5,7 @@
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
   import { bandFor, BANDS, COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
+  import StudyIcon from '../components/StudyIcon.svelte';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -68,15 +69,12 @@
   });
 </script>
 
-<section class="screen">
+<section class="screen lessons">
   <h1>Lessons</h1>
-  <p class="muted intro">
-    From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the Coach
-    explains it.
-  </p>
+  <p class="muted intro">Choose any Lesson. The Engine grades your moves and the Coach explains each choice.</p>
 
   <div class="top">
-    <section class="card next" aria-labelledby="next-heading">
+    <section class="next" aria-labelledby="next-heading">
       <h2 id="next-heading">Your next Lesson</h2>
       {#if suggestion}
         {@const s = suggestion.lesson}
@@ -87,7 +85,7 @@
         {#if ratedBeginner && s.level === 'beginner' && suggestion.why !== 'unfinished'}
           <p class="small">Your rating on {ratedOn} is {BANDS.beginner.label}, so the beginner Lessons come first.</p>
         {/if}
-        <a class="button" href={`#/lesson/${s.id}`}>{suggestion.why === 'unfinished' ? 'Resume' : 'Start'} {s.name}</a>
+        <a class="button" href={`#/lesson/${s.id}`}>{suggestion.why === 'unfinished' ? 'Resume' : 'Start'} {s.name}<StudyIcon name="arrow" size={19} /></a>
       {:else}
         <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
       {/if}
@@ -100,6 +98,7 @@
             <a href={`#/lessons?track=${t.track}`} onclick={(e) => { e.preventDefault(); jump(t.track); }}>
               <strong>{t.name}</strong>
               <span class="muted small">{t.items.length ? `${completeIn(t.items)} of ${t.items.length} complete` : 'No Lessons yet'}</span>
+              <StudyIcon name="right" size={20} />
             </a>
           </li>
         {/each}
@@ -109,76 +108,99 @@
 
   {#each tracks as t (t.track)}
     <section class="track" aria-labelledby={`track-${t.track}`}>
-      <h2 id={`track-${t.track}`} tabindex="-1">{t.name}</h2>
-      <p class="muted">{t.text}</p>
-      {#each t.levels as g (g.level)}
-        <h3>{LEVEL_NAMES[g.level]}</h3>
-        <ul class="list" aria-label={`${t.name}, ${LEVEL_NAMES[g.level]}`}>
-          {#each g.items as l (l.id)}
-            {@const st = status(l)}
-            <li>
-              <a class="card item" href={`#/lesson/${l.id}`} aria-label={`${l.name}: ${st}`}>
-                <strong>{l.name}</strong>
-                {#if l.goal}<span class="goal">{l.goal}</span>{/if}
-                <span class="foot">
-                  <span class="muted small">{about(l)}</span>
-                  <span class="progress" class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
-                </span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="muted">No Lessons in this track yet.</p>
-      {/each}
+      <div class="track-intro">
+        <h2 id={`track-${t.track}`} tabindex="-1">{t.name}</h2>
+        <p class="muted">{t.text}</p>
+      </div>
+      <div>
+        {#each t.levels as g (g.level)}
+          <h3>{LEVEL_NAMES[g.level]}</h3>
+          <ul class="list" aria-label={`${t.name}, ${LEVEL_NAMES[g.level]}`}>
+            {#each g.items as l (l.id)}
+              {@const st = status(l)}
+              <li>
+                <a class="item" href={`#/lesson/${l.id}`} aria-label={`${l.name}: ${st}`}>
+                  <strong>{l.name}</strong>
+                  {#if l.goal}<span class="goal">{l.goal}</span>{/if}
+                  <span class="foot">
+                    <span class="muted small">{about(l)}</span>
+                    <span class="progress" class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
+                  </span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted">No Lessons in this track yet.</p>
+        {/each}
+      </div>
     </section>
   {/each}
 </section>
 
 <style>
-  .intro { max-width: 46rem; margin-top: -0.5rem; }
-  .small { font-size: 0.85rem; }
-  h2 { font-size: 1.15rem; margin: 0 0 0.3rem; }
-  h3 { font-size: 1rem; margin: 0.9rem 0 0.5rem; }
+  .screen.lessons { --page: 70rem; padding-top: 1rem; }
+  h1 { font-size: clamp(1.75rem, 5vw, 2rem); letter-spacing: -0.038em; margin-bottom: 0.45rem; }
+  .intro { max-width: 44rem; margin: 0; }
+  .small { font-size: 0.875rem; }
+  h2 { margin: 0 0 0.3rem; }
+  h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+  h3:first-child { margin-top: 0; }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
-  .top { display: grid; gap: 0.75rem; margin: 1rem 0 0.5rem; }
-  @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 46rem) minmax(12rem, 1fr); } }
-  .next { border: 2px solid var(--accent); display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
-  .next h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0; }
-  .next h3 { font-size: 1.25rem; margin: 0; }
+  .top { display: grid; gap: 2.5rem; margin-block: 1.5rem 2rem; border-top: 1px solid var(--text); padding-top: 1rem; }
+  @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr); } }
+  .next { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .next h2 { font-size: 1rem; margin: 0; }
+  .next h3 { font-size: clamp(1.75rem, 3.3vw, 2.5rem); line-height: 1.08; letter-spacing: -0.04em; margin: 0; }
   .next p { margin: 0; }
-  .next .why { font-weight: 600; }
-  .button {
-    display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px; margin-top: 0.4rem;
-    padding: 0.6rem 1.1rem; text-decoration: none; font-weight: 600; text-align: center;
+  .next .why { font-size: 0.9rem; }
+  .next .button {
+    gap: 0.65rem; background: var(--accent); color: var(--accent-text); border-radius: var(--control); margin-top: 0.5rem;
+    padding: 0.5rem 1rem; text-decoration: none; font-weight: 700;
   }
-  .button:hover { filter: brightness(1.08); }
+  .next .button:hover { filter: brightness(1.1); }
 
-  .jump ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @media (max-width: 760px) { .jump ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 900px) { .jump ul { grid-template-columns: 1fr; grid-auto-rows: 1fr; height: 100%; } }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .jump ul { height: 100%; display: grid; grid-template-rows: repeat(4, 1fr); }
+  li + li { border-top: var(--hair) solid var(--line); }
   .jump a {
-    display: flex; flex-direction: column; gap: 0.1rem; height: 100%; padding: 0.5rem 0.7rem;
-    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none;
+    display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 0.1rem 0.6rem;
+    height: 100%; padding-block: 0.85rem; color: var(--text); text-decoration: none; min-height: var(--tap);
   }
-  .jump a:hover { border-color: var(--accent); }
+  .jump a :global(svg) { grid-column: 2; grid-row: 1 / 3; align-self: center; color: var(--accent); }
+  .jump a:hover strong, .item:hover strong { text-decoration: underline; text-decoration-thickness: 1px; color: var(--accent); }
 
-  .track { margin-top: 1.5rem; scroll-margin-top: 0.5rem; }
-  .track > h2 { font-size: 1.25rem; scroll-margin-top: 0.75rem; }
-  /* Focused by a jump link so the keyboard carries on from the track: a quiet ring, none after a click. */
-  .track > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-  .track > h2:focus:not(:focus-visible) { outline: none; }
-  .track > p { margin: 0 0 0.3rem; }
-  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .item { display: flex; flex-direction: column; gap: 0.25rem; height: 100%; text-decoration: none; color: var(--text); }
-  .item:hover { border-color: var(--accent); }
-  /* The goal in short: the Lesson's intro shows it whole. */
-  .goal { font-size: 0.9rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  /* How long the Lesson is and how far the Player got, on one line under the goal. */
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.6rem; margin-top: auto; padding-top: 0.15rem; }
+  .track { padding-top: 1.75rem; margin-top: 2rem; border-top: 1px solid var(--line); display: grid; align-items: start; gap: 1.25rem; }
+  @media (min-width: 800px) {
+    .track { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 2.5rem; }
+    .track-intro { position: sticky; top: 1rem; }
+  }
+  .track h2 { font: bold 2rem/1.1 var(--title); letter-spacing: -0.02em; scroll-margin-top: 1rem; }
+  .track h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .track h2:focus:not(:focus-visible) { outline: none; }
+  .track p { margin: 0; }
+  .item { display: grid; gap: 0.25rem; padding-block: 1.1rem; text-decoration: none; color: var(--text); }
+  .item strong { font-size: 1.075rem; }
+  .goal { font-size: 0.95rem; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.6rem; padding-top: 0.2rem; }
   .progress { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-  .progress.started { color: var(--text); }
-  .progress.complete { color: var(--accent); }
+  .progress.started, .progress.complete { color: var(--accent); }
   .progress.complete::before { content: '✓ '; }
+  @media (max-width: 899px) {
+    .jump { border-top: 1px solid var(--text); }
+    .jump ul { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; column-gap: 1.25rem; }
+    .jump li:nth-child(2) { border-top: none; }
+  }
+  @media (max-width: 600px) {
+    .top { margin-block: 1rem 1.25rem; gap: 1rem; }
+    .next { gap: 0.4rem; }
+    .next .button { width: 100%; }
+    .intro, .next p:not(.small) { font-size: 0.94rem; }
+    .jump ul { grid-template-columns: 1fr; grid-template-rows: auto; }
+    .jump li:nth-child(2) { border-top: var(--hair) solid var(--line); }
+    .jump a { padding-block: 0.6rem; }
+    .track { margin-top: 1.5rem; padding-top: 1.5rem; }
+    .track h2 { font-size: 1.65rem; }
+  }
 </style>

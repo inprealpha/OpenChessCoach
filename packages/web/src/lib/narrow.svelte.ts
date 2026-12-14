@@ -1,7 +1,6 @@
-// Whether the screen is phone-sized (up to 820 px wide), where the board frame stacks the panel
-// under the board. Some parts move between the two: the Winning Chances graph sits under the board
-// beside the panel, and folds into the panel on a phone.
-const QUERY = '(max-width: 820px)';
+// The compact board frame suits a phone in either orientation and short windows.
+// The Winning Chances graph folds into the reading panel at these sizes.
+const QUERY = '(max-width: 820px), (max-height: 559px)';
 
 class Narrow {
   on = $state(typeof matchMedia === 'function' && matchMedia(QUERY).matches);

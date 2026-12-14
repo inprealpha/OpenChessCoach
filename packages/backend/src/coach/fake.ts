@@ -9,6 +9,7 @@ import type { EngineAnswer, EngineQuestion } from '@chess-coach/shared/coach/eng
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { otherSide, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { isSoundGrade } from '@chess-coach/shared/grader';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export type ScriptedReply =
@@ -124,7 +125,9 @@ export function templateReply(brief: Brief): CoachRawReply {
   const cue = brief.candidates.find((c) => c.withinReach);
   const reason = cue?.does ? `it ${cue.does}` : cue?.result;
   const bestMove = best?.withinReach && !best.asked ? `${best.san}: ${reason}` : best?.san;
-  const alt = cue ? undefined : brief.candidates.find((c) => c.uci !== best?.uci && c.uci !== brief.move?.uci);
+  const alt = cue ? undefined : brief.candidates.find(
+    (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
+  );
   const reply = brief.replies?.[0];
   const moves: string[] = [];
   const arrows: CoachRawReply['arrows'] = [];

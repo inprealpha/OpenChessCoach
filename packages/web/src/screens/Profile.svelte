@@ -118,7 +118,7 @@
   const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
 </script>
 
-<section class="screen profile">
+<section class="screen form-screen profile">
   <h1>Player Profile</h1>
   {#if !p}
     <p class="muted">Your Player Profile lives on your desktop, which hasn’t been reached yet.</p>
@@ -127,7 +127,7 @@
       <!-- Says why the buttons below are greyed out. -->
       <p class="card muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
-    <section class="card" aria-label="Level, account and Goals">
+    <section class="card player" aria-label="Level, account and Goals">
       {#if editing}
         <label>
           Level
@@ -155,7 +155,7 @@
                 <option value="chesscom">chess.com</option>
               </select>
             </label>
-            <label class="grow">
+            <label>
               Username
               <input
                 bind:this={usernameBox}
@@ -279,13 +279,21 @@
 </section>
 
 <style>
-  .profile { display: flex; flex-direction: column; gap: 0.8rem; max-width: 46rem; }
-  h2 { font-size: 1rem; margin: 0.6rem 0 0.3rem; }
+  .player p { margin-block: 0; }
+  .player h2 { margin-top: 0.9rem; }
+  .player button:not(.link) { margin-top: 0.5rem; }
+  .player .row { align-items: end; }
+  .player .row input { margin: 0; }
+  .profile h2 + p, .profile h2 + ul { margin-top: 0; }
+  .profile ul { padding-left: 1.25rem; }
+  .profile li::marker { color: var(--accent); }
+  .profile .notes { padding-left: 0; }
+  .notes button { flex: none; }
+  [data-testid='profile-level'] { font-weight: 600; color: var(--accent); }
   .row { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
   label { display: flex; gap: 0.5rem; align-items: center; }
-  .account { border: 0; padding: 0; margin: 0.8rem 0 0; }
+  .account { min-width: 0; border: 0; padding: 0; margin: 0.8rem 0 0; }
   .account legend { font-weight: 600; padding: 0; }
-  .account .grow { flex: 1 1 12rem; }
   .account .error, .save-error { margin: 0.4rem 0 0; }
   .link { background: none; border: 0; padding: 0 0.2rem; color: var(--accent); text-decoration: underline; cursor: pointer; }
   input { display: block; width: 100%; margin: 0.25rem 0; }
@@ -293,7 +301,6 @@
   .check input { width: auto; margin: 0; flex: none; }
   .check + .muted { margin: 0.2rem 0 0; }
   .notes li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; margin: 0.25rem 0; }
-  .small { font-size: 0.85rem; }
   /* Only very large counts could still be too wide: then the table scrolls inside its card, never the page. */
   .table-scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
@@ -302,14 +309,19 @@
   .symbol, .legend { display: none; }
   @media (max-width: 32rem) {
     td:first-child { min-width: 0; }
-    th.grade, td:not(:first-child) { text-align: center; width: 2.6rem; }
+    .notes li { flex-wrap: wrap; padding-block: 0.4rem; }
+    .notes li + li { border-top: 1px solid var(--line); }
+    table { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 0.35rem 0; }
+    th:first-child, td:first-child { padding-right: 0.3rem; }
+    th.grade, td:not(:first-child) { text-align: center; width: 12%; }
     th.grade { position: relative; }
     /* Hidden from sight, not from screen readers, like .visually-hidden. */
     .grade .name {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
     }
-    .symbol { display: inline-block; min-width: 1.6rem; padding: 0 0.25rem; border-radius: 4px; font-weight: 700; }
+    .symbol { display: inline-block; min-width: 1.5rem; padding: 0 0.1rem; border-radius: 4px; font-weight: 700; }
     .legend { display: block; margin: 0.5rem 0 0; }
   }
 </style>

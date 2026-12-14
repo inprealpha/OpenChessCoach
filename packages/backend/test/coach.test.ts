@@ -398,6 +398,17 @@ describe('the Coach port', () => {
     expect((await briefFor('I played it because Nxe5 loses a piece', 'lesson-turn')).candidates.some((x) => x.asked || x.uci === 'f3e5')).toBe(false);
   });
 
+  it('keeps later captures out of the question’s list of immediate alternatives', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const fen = 'rn1q1rk1/1p2bppp/p2pbn2/4p3/4P3/1NN1BP2/PPPQ2PP/R3KB1R w KQ - 3 10';
+    const ask = { job: 'why' as const, fen, recentMoves: [], moveUci: 'e1c1', playerSide: 'black' as const };
+    await c.request('coach.ask', { ...ask, question: 'After O-O-O b5, does Nxb5 axb5 Bxb5 work?' });
+    expect(app.coach.lastBrief?.candidates.filter((m) => m.asked)).toEqual([]);
+    await c.request('coach.ask', { ...ask, question: 'Could White have played Nb5 or Bb5?' });
+    expect(app.coach.lastBrief?.candidates.filter((m) => m.asked).map((m) => m.san).sort()).toEqual(['Bb5', 'Nb5']);
+  });
+
   it('leaves out a named move either side could mean, unless the move asked about is the Player’s own', async () => {
     const app = await instance();
     const c = await client(app);

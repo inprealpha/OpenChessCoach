@@ -53,7 +53,7 @@
     <h1>Switch sides</h1>
     <p class="head-line"><span class="visually-hidden">Moment </span>{index + 1} of {moments.length}</p>
     <div class="frame-tools">
-      <button type="button" class="secondary" onclick={onback}>Back to Review</button>
+      <button type="button" class="secondary" aria-label="Back to Review" onclick={onback}><span class="wide">Back to</span><span class="short" aria-hidden="true">←</span> Review</button>
       <FlipButton onflip={() => (flipped = !flipped)} />
     </div>
   </header>
@@ -114,12 +114,18 @@
 </section>
 
 <style>
-  h2 { font-size: 1.15rem; }
+  .short { display: none; }
+  @media (max-width: 450px) {
+    .short { display: inline; }
+    .wide { display: none; }
+  }
+  h2 { font: bold 1.4rem/1.2 var(--title); }
   p, h2, ul { margin: 0; }
   ul { list-style: none; padding: 0; }
   li, li div, .actions { display: flex; align-items: center; gap: 0.4rem 0.65rem; }
   li { justify-content: space-between; padding-block: 0.5rem; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   li div { flex-wrap: wrap; }
   li button { flex-shrink: 0; }
+  li button, .actions button { min-height: var(--tap); }
   li strong:not(:first-child) { color: var(--accent); }
 </style>

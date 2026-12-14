@@ -54,7 +54,9 @@ describe('Winning Chances graph', () => {
       expect(p.percent).toBeGreaterThanOrEqual(0);
       expect(p.percent).toBeLessThanOrEqual(100);
     }
-    expect(points[57]?.label).toBe('29. Qxg6: White mates in 3');
+    // Qxg6 Qg1+ Rxg1 e4 Qg4# leaves White two moves to play after Qxg6.
+    expect(points[56]?.label).toBe('28… hxg6: White mates in 3');
+    expect(points[57]?.label).toBe('29. Qxg6: White mates in 2');
     expect(points[57]?.percent).toBeGreaterThan(97);
     // 8… Bxf3, Black's Mistake, still shows as a clear dip for Black: White's chances jump.
     const before = points[15]?.percent ?? NaN;

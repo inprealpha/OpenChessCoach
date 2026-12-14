@@ -16,8 +16,11 @@
     variation?: { from: number; moves: PlayedMove[]; grades: (MoveGrade | undefined)[]; cursor: number; ongoto: (cursor: number) => void } | undefined;
     /** The panel around the list scrolls to keep the current move in view (the default). */
     followInPanel?: boolean;
+    /** A Review always has step keys. Keep just its current move in the Tab order. */
+    stepKeys?: boolean;
   }
-  let { moves, grades = [], cursor, ongoto, variation, followInPanel = true }: Props = $props();
+  let { moves, grades = [], cursor, ongoto, variation, followInPanel = true, stepKeys = false }: Props = $props();
+  const id = $props.id();
   let list = $state<HTMLOListElement>();
 
   // Keep the current move in view: the list scrolls in its own box, never the page, and jumps
@@ -26,7 +29,7 @@
   function keepInView(el: HTMLOListElement): void {
     // A list on a tab that isn't shown has no box to scroll to: leave the panel where it is.
     if (el.getClientRects().length === 0) return;
-    const item = variation ? el.querySelector('.variation .current') ?? el.querySelector('.variation') : el.querySelector(`[data-ply="${cursor}"]`);
+    const item = variation ? el.querySelector('.variation .current') ?? el.querySelector('.variation') : el.querySelector(`[data-ply="${stepKeys ? Math.max(1, cursor) : cursor}"]`);
     if (!item) {
       el.scrollTop = 0;
       return;
@@ -43,6 +46,9 @@
     void grades[cursor - 1];
     void variation?.cursor;
     void variation?.grades[variation.cursor - 1];
+    if (stepKeys && list.contains(document.activeElement)) {
+      list.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus({ preventScroll: true });
+    }
     keepInView(list);
   });
   // And when the list's box shrinks, as when the Coach's answer grows beside it.
@@ -51,6 +57,9 @@
     if (!el) return;
     const watch = new ResizeObserver(() => keepInView(el));
     watch.observe(el);
+    // The list itself may stay the same height when a phone's notes close.
+    const panel = stepKeys && followInPanel ? el.closest('.panel-body') : null;
+    if (panel) watch.observe(panel);
     return () => watch.disconnect();
   });
 
@@ -71,7 +80,8 @@
     <ol aria-label={`Variation from ${v.from === 0 ? 'the start' : `move ${label(moves[v.from - 1] as PlayedMove)} ${moves[v.from - 1]?.san}`}`}>
       {#each v.moves as m, i (i)}
         <li class:current={v.cursor === i + 1}>
-          <button type="button" onclick={() => v.ongoto(i + 1)} aria-label={`Variation move ${label(m)} ${m.san}${v.grades[i] ? `, ${v.grades[i]}` : ''}`}>
+          <button type="button" tabindex={!stepKeys || i + 1 === Math.max(1, v.cursor) ? 0 : -1}
+            onclick={() => v.ongoto(i + 1)} aria-label={`Variation move ${label(m)} ${m.san}${v.grades[i] ? `, ${v.grades[i]}` : ''}`}>
             <span class="no">{label(m)}</span>
             <span class="san">{m.san}</span>
             {#if v.grades[i]}<GradeBadge grade={v.grades[i] as MoveGrade} />{/if}
@@ -83,13 +93,15 @@
 {/snippet}
 
 {#if moves.length || variation}
-<ol class="moves" class:exploring={variation} aria-label="Moves" bind:this={list}>
+{#if stepKeys}<span id={id} hidden>Step through the moves with the left and right arrows.</span>{/if}
+<ol class="moves" class:exploring={variation} aria-label="Moves" bind:this={list} aria-describedby={stepKeys ? id : undefined}>
   {#if anchor === 0 && variation}{@render branch(variation)}{/if}
   {#each moves as m, i (i)}
     {@const white = turnOf(m.fenBefore) === 'white'}
     <!-- Black's move opens its own row, in Black's column, at the start of a game set up with Black to move and after a variation. -->
     <li class:current={cursor === i + 1} data-ply={i + 1} class:white class:black={!white} class:opens-black={!white && (i === 0 || anchor === i)}>
-      <button type="button" onclick={() => ongoto?.(i + 1)} aria-label={`Move ${label(m)} ${m.san}${grades[i] ? `, ${grades[i]}` : ''}`}>
+      <button type="button" tabindex={!stepKeys || (!variation && i + 1 === Math.max(1, cursor)) ? 0 : -1}
+        onclick={() => ongoto?.(i + 1)} aria-label={`Move ${label(m)} ${m.san}${grades[i] ? `, ${grades[i]}` : ''}`}>
         <span class="no" aria-hidden="true">{label(m)}</span>
         <span class="san">{m.san}</span>
         {#if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}
@@ -111,9 +123,8 @@
     max-height: min(40vh, 18rem);
     overflow-y: auto;
     background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.25rem;
+    font-variant-numeric: tabular-nums;
+    align-items: start;
   }
   .moves:empty { display: none; }
   /* A game set up with Black to move opens in Black's column. */
@@ -130,10 +141,13 @@
     padding: 0.2rem 0.4rem;
     font: inherit;
     font-size: 0.9rem;
+    min-height: var(--tap);
     text-align: left;
+    flex-wrap: wrap;
+    border-bottom-color: var(--line);
   }
   button:hover { background: var(--bg); }
-  .current button { border-color: var(--accent); background: var(--bg); }
+  .current button { border-color: var(--accent); background: var(--soft); }
   /* The game's move stays marked, less strongly, while the board shows the variation. */
   .exploring > .current > button { border-style: dashed; background: none; }
   .variation { grid-column: 1 / -1; }
@@ -148,8 +162,13 @@
   }
   .variation button { width: auto; }
   .variation .no { min-width: 0; }
-  .no { color: var(--muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
-  /* The number shows once per row, before White's move; Black's keeps it for a screen reader only. */
-  .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
+  .no { color: var(--muted); white-space: nowrap; min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+  /* The number shows once per row. Each button still names it for a screen reader. */
+  .black:not(.opens-black) .no { display: none; }
   .san { font-weight: 600; }
+  @container (max-width: 400px) {
+    button { padding-inline: 0.15rem; font-size: 0.85rem; }
+    .no { min-width: 1.8rem; }
+    .moves > li > button :global(.grade) { font-size: 0.74rem; padding-inline: 0.3rem; }
+  }
 </style>

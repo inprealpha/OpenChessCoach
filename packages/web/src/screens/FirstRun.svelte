@@ -16,10 +16,10 @@
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet } from '../lib/this-device.ts';
 
-  const LEVEL_TEXT: Record<PlayerLevel, string> = {
-    beginner: 'Beginner: I know how the pieces move.',
-    casual: 'Casual: I play now and then and know some basics.',
-    club: 'Club: I play regularly and know some opening theory.',
+  const LEVEL_TEXT: Record<PlayerLevel, { name: string; description: string }> = {
+    beginner: { name: 'Beginner', description: 'I know how the pieces move.' },
+    casual: { name: 'Casual', description: 'I play now and then and know some basics.' },
+    club: { name: 'Club', description: 'I play regularly and know some opening theory.' },
   };
   const SUGGESTED = ['Learn the Italian Game', 'Learn the Caro-Kann Defence', 'Stop blundering pieces'];
   const DRAFT_KEY = 'occ.firstRunDraft';
@@ -181,12 +181,14 @@
   }
 </script>
 
-<section class="screen first-run">
-  <h1>Welcome to your chess Coach</h1>
-  <p>The Engine judges every move; the Coach explains why in plain language.</p>
+<section class="screen form-screen first-run">
+  <div class="welcome">
+    <h1>Welcome to your chess Coach</h1>
+    <p>The Engine judges every move. The Coach explains why in plain language.</p>
+  </div>
   {#if step === 'phone' && phone.info}
     <section class="card phone-step" aria-labelledby="phone-step-title">
-      <p class="muted small step">Step 1 of 2</p>
+      <p class="eyebrow step">Step 1 of 2</p>
       <h2 id="phone-step-title">Play on your phone</h2>
       <p>Most people play chess on their phone, and you can too. This desktop does the Coach’s work, and your phone connects to it over your Wi-Fi, or through the internet when the Wi-Fi way is blocked.</p>
       <PhonePairing info={phone.info} />
@@ -202,22 +204,35 @@
   {:else if step === 'about'}
     {#if askedPhone}
       <div>
-        <p class="muted small step">Step 2 of 2</p>
+        <p class="eyebrow step">Step 2 of 2</p>
         <h2 class="about" tabindex="-1" bind:this={aboutHeading}>About you</h2>
       </div>
     {/if}
-    <p>Tell the Coach a little about yourself.</p>
 
-    <fieldset class="card">
+    <fieldset class="card levels">
       <legend>Your level</legend>
+      <p class="muted small">Tell the Coach a little about yourself.</p>
       {#each PLAYER_LEVELS as l (l)}
-        <label class="option">
+        <label class="level">
           <input type="radio" name="level" value={l} bind:group={level} />
           <!-- The band each level stands for, so a Player who plays online can place themselves. -->
-          <span>{LEVEL_TEXT[l]} <span class="muted">Online: rated {BANDS[l].label}.</span></span>
+          <span>
+            <strong>{LEVEL_TEXT[l].name}</strong>
+            {LEVEL_TEXT[l].description}
+            <span class="muted small">Online: rated {BANDS[l].label}.</span>
+          </span>
         </label>
       {/each}
     </fieldset>
+
+    <div class="card suggest">
+      {#if firstLesson}
+        <p>At your level, the first Lesson is <strong>{firstLesson.name}</strong>.</p>
+      {/if}
+      <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
+      <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+    </div>
 
     <fieldset class="card" bind:this={account}>
       <legend>Your online account (optional)</legend>
@@ -273,45 +288,42 @@
       </div>
     </fieldset>
 
-    <div class="card suggest">
-      <p>
-        <strong>Where to begin:</strong> the Lessons take you from your first moves to the end of intermediate level, one choice of move at a time.
-        {#if firstLesson}At your level, the first Lesson is {firstLesson.name}.{/if}
-      </p>
-      <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
-      <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
-    </div>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
   {:else}
     <p class="muted">Loading…</p>
   {/if}
 </section>
 
 <style>
-  .first-run { max-width: 42rem; display: flex; flex-direction: column; gap: 0.8rem; }
-  /* The column's gap spaces the heading and the intro; in a flex column their own margins would add to it. */
-  .first-run > h1 { margin-bottom: 0; }
+  .welcome p { font-size: 0.95rem; margin: 0.55rem 0 0; }
   .first-run > p { margin: 0; }
-  fieldset { margin: 0; }
-  legend { font-weight: 600; padding: 0 0.3rem; }
-  .option { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; }
-  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin: 0.3rem 0; }
-  /* These rules outweigh app.css's, so say again that a card's last child adds no margin. */
-  .option:last-child, .row:last-child { margin-bottom: 0; }
-  .row label { display: flex; flex-direction: column; gap: 0.2rem; }
-  .grow { flex: 1; }
-  .grow input { width: 100%; }
-  .chip { font-size: 0.85rem; padding: 0.3rem 0.6rem; }
-  .small { font-size: 0.85rem; margin: 0 0 0.4rem; }
+  .levels + .suggest { margin-top: -1rem; }
+  .levels > p { margin-bottom: 0; }
+  .levels .level:has(input) {
+    display: flex; align-items: center; gap: 0.75rem; width: 100%; padding-block: 0.5rem;
+    cursor: pointer; min-height: 4.75rem; line-height: 1.32;
+  }
+  .level + .level { border-top: 1px solid var(--line); }
+  .level strong, .level .small { display: block; }
+  .level strong { font-size: 1rem; }
+  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin: 0.4rem 0 0; }
+  .chip { font-size: 0.875rem; padding: 0.3rem 0.6rem; }
+  fieldset > p { margin: 0 0 0.75rem; }
   #rating-error { margin: 0.4rem 0 0; }
   .suggest { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .suggest p { width: 100%; margin: 0 0 0.3rem; }
-  .step { margin: 0; }
-  .phone-step { padding: 1rem 1.25rem; }
-  .phone-step h2, h2.about { font-size: 1.3rem; margin: 0.1rem 0 0.4rem; }
+  .suggest p { width: 100%; margin: 0 0 0.25rem; }
+  .step { margin: 0 0 0.35rem; }
   h2.about { margin-bottom: 0; }
   h2.about:focus { outline: none; }
   .phone-step > p:not(.step) { margin: 0 0 0.9rem; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
   .next p { margin: 0; }
+  @media (max-width: 32rem) {
+    .first-run:has(.levels) .welcome h1 { font-size: clamp(1.375rem, 6.35vw, 1.75rem); }
+    .levels { padding-top: 0.75rem; }
+    .levels + .suggest { padding-top: 0.65rem; }
+    legend { font-size: 1.15rem; }
+    .level { font-size: 0.91rem; }
+    .suggest button { width: 100%; }
+    .chip { font-size: 0.825rem; }
+  }
 </style>

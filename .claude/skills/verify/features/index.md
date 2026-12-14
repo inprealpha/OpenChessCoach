@@ -11,15 +11,19 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Feature | Reached from | Journey | File |
 | --- | --- | --- | --- |
 | Main menu and navigation | the root (`#/`) once first run is done; the header on every screen | `menu.spec.ts` | [main-menu.md](main-menu.md) |
+| Would you still play it? | Learn, or a saved Review → Moments → Would you still play it? | `same-move.spec.ts` | [same-move.md](same-move.md) |
 | Change one clue | Learn → Change one clue | `change-one-clue.spec.ts` | [main-menu.md](main-menu.md) |
+| Test a plan | Learn or the Moves tab on the Board or a saved Review | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |
+| Move order | Learn → Move order, or a saved Review → Moments → Check move order | `move-order.spec.ts` | [move-order.md](move-order.md) |
 | Pairing (and away-from-home access) | the QR code on the desktop, `#pair=<code>` | `pairing.spec.ts` | [pairing.md](pairing.md) |
 | Play on your phone (first run's first step, the main menu's reminder) | first visit on a desktop; the menu with no phone paired | `phone.spec.ts` | [phone.md](phone.md) |
-| Board and Engine (Move Grades; the Lines, Moves and Coach tabs) | Main menu → the small Board link | `board.spec.ts` | [board-and-engine.md](board-and-engine.md) |
+| Board and Engine (keyboard play, Move Grades, Lines, Moves and Coach) | Main menu → the small Board link | `board.spec.ts`, `board-keyboard.spec.ts` | [board-and-engine.md](board-and-engine.md) |
 | Why Question | the Coach panel beside any board | `board.spec.ts` | [why-question.md](why-question.md) |
 | First run and Player Profile | first visit after pairing; the profile icon in the header | `first-run.spec.ts` | [first-run-and-player-profile.md](first-run-and-player-profile.md) |
 | Lesson (the four tracks, the Player's next Lesson) | Main menu → Learn → Lessons, or first run's `Start with the Lessons` | `lesson.spec.ts` | [lesson.md](lesson.md) |
 | Puzzle (Hint, then Show the solution) | Main menu → Learn → Puzzles, or the end of a Lesson | `puzzles.spec.ts` | [puzzles.md](puzzles.md) |
 | Imported Game | Main menu → Review your games, Import your games or Import more | `imported-game.spec.ts` | [imported-game.md](imported-game.md) |
+| Second look | Main menu → Review your games → Second look | `second-look.spec.ts` | [second-look.md](second-look.md) |
 | Review (the overview, then the key moments) | Main menu → Review your games → Review, or the end of an Engine Game | `imported-game.spec.ts`, `first-run.spec.ts` | [review.md](review.md) |
 | Engine Game, with Hints, Live Coaching and looking back | Main menu → Play a game | `engine-game.spec.ts` | [engine-game.md](engine-game.md) |
 | Exploring a position (variations, Back to the game) | a move on the Review board, a complete Lesson's, a finished Puzzle's or Engine Game's, an Engine Game's earlier position during play, or the Board after stepping back or from an Engine line | `explore.spec.ts` | [explore.md](explore.md) |

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import WebSocket from 'ws';
 import { gradeGame } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
@@ -18,7 +18,7 @@ import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';
-import { client, instance, rows } from './helpers.ts';
+import { beforePractice, client, instance, rows } from './helpers.ts';
 
 /** A finished client frame (1 text, 8 close), masked as clients must, with a zero key so the payload reads as sent. */
 function clientFrame(opcode: number, payload: Buffer): Buffer {
@@ -472,6 +472,7 @@ describe('importing a PGN', () => {
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     // A database as it was before: no date_known column, the import time stored as the date.
     const old = openDb(dir);
+    beforePractice(old);
     old.exec('ALTER TABLE games DROP COLUMN date_known; ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted; UPDATE schema_version SET version = 1;');
     const put = old.prepare(
       `INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
@@ -495,6 +496,7 @@ describe('importing a PGN', () => {
     const dir = mkdtempSync(join(tmpdir(), 'chess-coach-dates-'));
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     const old = openDb(dir);
+    beforePractice(old);
     old.exec('ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted; UPDATE schema_version SET version = 2;');
     const put = old.prepare(
       `INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, date_known, imported_at)
@@ -558,6 +560,38 @@ describe('the game list', () => {
 });
 
 describe('Reviews', () => {
+  it('only recommends sound moves, including when opening a saved Review that listed mistakes', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const review = await c.request('review.start', { gameId: 1 });
+    const [bxf7, bg5] = review.moments;
+    expect(bxf7!.betterOptions.map((o) => o.san)).toEqual(['axb4', 'Ng5', 'Ne5']);
+    expect(bg5!.betterOptions.map((o) => o.san)).toEqual(['Ng5']);
+    // The full five lines still reach the Coach. It can explain a temptation without recommending it.
+    const brief = app.coach.briefs.find((b) => b.job === 'review-moment' && b.move?.san === 'Bg5');
+    expect(brief?.candidates.map((c) => [c.san, c.grade])).toEqual([
+      ['Ng5', 'Best'], ['axb4', 'Mistake'], ['Ne5', 'Mistake'], ['Bg5', 'Mistake'], ['d5', 'Blunder'],
+    ]);
+    expect(bg5!.explanation).toContain('axb4 here, but it is graded Mistake');
+    expect(bg5!.explanation).not.toContain('another option worth a look');
+
+    // Earlier versions saved the first three unplayed moves regardless of grade.
+    const [row] = rows<{ moments: string }>(app, 'SELECT moments FROM reviews WHERE game_id = 1');
+    const old = JSON.parse(row!.moments) as typeof review.moments;
+    expect(old).toEqual(review.moments);
+    old[1]!.betterOptions.push({ uci: 'a3b4', san: 'axb4', score: '-3.39' }, { uci: 'f3e5', san: 'Ne5', score: '-3.69' });
+    app.app.db.prepare('UPDATE reviews SET moments = ? WHERE game_id = 1').run(JSON.stringify(old));
+    const saved = () => [rows(app, 'SELECT * FROM reviews'), rows(app, 'SELECT * FROM graded_moves ORDER BY ply')];
+    const before = saved();
+    const analyse = vi.spyOn(app.app.context.desktopEngine, 'analyse');
+    const ask = vi.spyOn(app.coach, 'ask');
+    expect((await c.request('review.get', { gameId: 1 })).review).toEqual(review);
+    expect(await c.request('review.start', { gameId: 1 })).toEqual(review);
+    expect(analyse).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+    expect(saved()).toEqual(before);
+  });
+
   it('saves the Review, then rereads it with no Coach call', async () => {
     const app = await instance();
     const c = await client(app);
@@ -748,6 +782,7 @@ describe('Reviews', () => {
     const old = openDb(dir);
     seed(old, new FakeClock(), 'default');
     // Back to before the overview's migration, undoing the later ones that change a table.
+    beforePractice(old);
     old.exec('ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted;');
     old.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.findIndex((m) => m.includes('ADD COLUMN overview')));
     old.prepare("INSERT INTO reviews (game_id, created_at, moments) VALUES (1, '2026-01-01T12:00:00.000Z', '[]')").run();

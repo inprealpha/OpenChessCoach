@@ -25,9 +25,11 @@ interface GameRow {
   played_at: string;
   date_known: number;
   has_review: number;
+  has_practice: number;
 }
 
-const SELECT = `SELECT g.*, (SELECT COUNT(*) FROM reviews r WHERE r.game_id = g.id) AS has_review FROM games g`;
+const SELECT = `SELECT g.*, (SELECT COUNT(*) FROM reviews r WHERE r.game_id = g.id) AS has_review,
+  EXISTS(SELECT 1 FROM practice_turns p WHERE p.game_id = g.id) AS has_practice FROM games g`;
 
 /** Engine Games saved before the levels were named say "Engine (level 2)": they read with the name. */
 const NUMBERED_ENGINE = /^Engine \(level (\d+)\)$/;
@@ -51,6 +53,7 @@ function toSummary(r: GameRow): GameSummary {
     opening: r.opening,
     date: r.date_known ? r.played_at : null,
     hasReview: r.has_review > 0,
+    ...(r.has_practice ? { hasPractice: true } : {}),
   };
 }
 
@@ -198,7 +201,12 @@ function playersSide(db: Db, headers: Record<string, string>): Side | undefined 
 
 /** Sets the Player's side in an Imported Game; an Engine Game's side is always known. */
 export function setPlayerSide(db: Db, id: number, side: Side): GameSummary {
-  if (gameRow(db, id).source === 'engine') throw new AppError('bad-request', 'The side you played in an Engine Game can’t be changed.');
+  const game = gameRow(db, id);
+  if (game.source === 'engine') throw new AppError('bad-request', 'The side you played in an Engine Game can’t be changed.');
+  if (game.player_side !== side) {
+    db.prepare('DELETE FROM practice_turns WHERE game_id = ?').run(id);
+    db.prepare('DELETE FROM practice_offers WHERE game_id = ?').run(id);
+  }
   db.prepare('UPDATE games SET player_side = ? WHERE id = ?').run(side, id);
   return toSummary(gameRow(db, id));
 }

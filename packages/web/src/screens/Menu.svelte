@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, or their
-  // next Lesson), then three equal choices, Learn, Play and Review your games, and a prompt to
-  // import games while the Player has none (with a sample Review to try first). The Board, Settings
-  // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
-  // Player to pair one (PhoneReminder).
-  import { SIDE_NAMES } from '@chess-coach/shared/chess';
+  // Continue the activity on this device, then offer the same three routes online or off.
+  import { MediaQuery } from 'svelte/reactivity';
   import { suggestNext } from '@chess-coach/shared/content/course';
   import type { GameSummary } from '@chess-coach/shared/protocol';
+  import MenuPreview from '../components/MenuPreview.svelte';
+  import NextActivity from '../components/NextActivity.svelte';
+  import ActivityLink from '../components/ActivityLink.svelte';
+  import StudyIcon from '../components/StudyIcon.svelte';
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
@@ -22,6 +22,9 @@
    */
   let games = $state<'none' | 'sample' | 'own' | null>(null);
 
+  const wide = new MediaQuery('(min-width: 58em)');
+  let latest = $state<GameSummary>();
+
   function whichGames(list: { games: GameSummary[]; total: number }): 'none' | 'sample' | 'own' {
     if (list.total === 0) return 'none';
     // There is only ever one sample game, so a second game is the Player's own.
@@ -31,12 +34,15 @@
   async function checkForGames(): Promise<void> {
     if (api.state === 'online') {
       try {
-        games = whichGames(await api.request('games.list', { limit: 1 }));
+        const list = await api.request('games.list', { limit: 1 });
+        games = whichGames(list);
+        latest = games === 'own' ? list.games[0] : undefined;
         return;
       } catch {
         // fall back to the list this device kept
       }
     }
+    latest = undefined;
     const kept = await keptGames();
     games = kept ? whichGames(kept) : null;
   }
@@ -76,11 +82,11 @@
     }
   }
 
-  const choices = [
-    { href: '#/learn', title: 'Learn', text: 'Lessons on Themes, endgames, openings and how to think during a game, and Puzzles to practise them.', offline: true },
-    { href: '#/engine-game', title: 'Play a game', text: 'An Engine Game at your strength, with Live Coaching and Hints.', offline: true },
-    { href: '#/games', title: 'Review your games', text: 'The Coach walks you through the key moments of the games you played.', offline: false },
-  ];
+  const choices = $derived([
+    { href: '#/learn', title: 'Learn', text: 'Lessons, Puzzles and practice', icon: 'book', offline: true },
+    { href: '#/engine-game', title: 'Play a game', text: offline ? 'Play the Engine on this device' : 'Play the Engine with Live Coaching', icon: 'play', offline: true },
+    { href: '#/games', title: 'Review your games', text: 'Explore key moments with the Coach', icon: 'review', offline: false },
+  ] as const);
 
   const progress = lessonProgress();
   /** The Player's next Lesson: the one they left unfinished, else the next one for their level. */
@@ -90,104 +96,119 @@
 <section class="screen menu">
   <h1 class="visually-hidden">Main menu</h1>
   {#if offline}
-    <p class="card muted" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work; Coach features are greyed out.</p>
+    <p class="card muted" role="note">Your desktop can’t be reached. The Coach and Reviews need a connection. You can still play, study Lessons and solve Puzzles.</p>
   {/if}
-  <nav aria-label="Main menu">
-    <!-- One card that follows the Player: the game they left, or their next Lesson. -->
-    {#if inProgress}
-      <section class="card continue-card" aria-labelledby="continue-heading">
-        <div>
-          <h2 id="continue-heading">Continue</h2>
-          <p class="muted">Your Engine Game: move {inProgress.moveNumber}, you play {SIDE_NAMES[inProgress.playerSide]}.</p>
-        </div>
-        <a class="button" href="#/engine-game">Continue your game</a>
-      </section>
-    {:else if nextLesson}
-      <section class="card continue-card" aria-labelledby="continue-heading">
-        <div>
-          <h2 id="continue-heading">{nextLesson.why === 'unfinished' ? 'Continue' : 'Your next Lesson'}</h2>
-          <p class="muted">{nextLesson.lesson.name}</p>
-        </div>
-        <a class="button" href={`#/lesson/${nextLesson.lesson.id}`}>{nextLesson.why === 'unfinished' ? 'Continue the Lesson' : 'Start the Lesson'}</a>
-      </section>
-    {/if}
+  <div class="layout" class:solo={!latest && !nextLesson}>
+    <nav aria-label="Main menu">
+      <NextActivity {inProgress} suggestion={nextLesson} />
+      {#if !wide.current && latest}<MenuPreview {latest} compact />{/if}
 
-    <ul class="choices">
-      {#each choices as c (c.href)}
-        <li class="card choice">
-          <a class="main" href={c.href}>
-            <h2>{c.title}</h2>
-            <span class="muted">{c.text}</span>
-          </a>
-          {#if offline}
-            <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
-          {/if}
-          {#if c.href === '#/games' && games === 'own'}
-            <a class="button secondary more" class:disabled={offline} {...importLink}>Import more</a>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+      <ul class="choices">
+        {#each choices as c (c.href)}
+          <li class="choice">
+            <ActivityLink {...c} />
+            {#if offline}
+              <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
+            {/if}
+            {#if c.href === '#/games' && games === 'own'}
+              <div class="extras">
+                <a class="more" class:disabled={offline} {...importLink}>
+                  <StudyIcon name="import" size={18} /> Import more
+                </a>
+                {#if api.state === 'online'}
+                  <a class="more" href="#/second-look"><StudyIcon name="again" size={18} /> Second look</a>
+                {/if}
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
 
-    {#if games === 'none' || games === 'sample'}
-      <section class="card import" aria-labelledby="import-heading">
-        <div>
-          <h2 id="import-heading">Import your games</h2>
-          <p>Bring in the games you played on Lichess or chess.com, or paste a PGN, and get a Review of their key moments.</p>
-          {#if offline}<p class="needs small">Needs your desktop</p>{/if}
-        </div>
-        <a class="button" class:disabled={offline} {...importLink}>Import your games</a>
-        {#if games === 'none'}
-          <div class="sample">
-            <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
-            <span class="muted small">No games at hand? See a Review of a real game first.</span>
-            {#if sampleError}<p class="error small" role="alert">{sampleError}</p>{/if}
+      {#if games === 'none' || games === 'sample'}
+        <section class="import" aria-labelledby="import-heading">
+          <div>
+            <h2 id="import-heading">Import your games</h2>
+            <p>Bring in the games you played on Lichess or chess.com, or paste a PGN, and get a Review of their key moments.</p>
+            {#if offline}<p class="needs small">Needs your desktop</p>{/if}
           </div>
-        {/if}
-      </section>
+          <a class="button" class:disabled={offline} {...importLink}>Import your games</a>
+          {#if games === 'none'}
+            <div class="sample">
+              <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
+              <span class="muted small">No games at hand? See a Review of a real game first.</span>
+              {#if sampleError}<p class="error small" role="alert">{sampleError}</p>{/if}
+            </div>
+          {/if}
+        </section>
+      {/if}
+    </nav>
+    {#if wide.current}
+      {#if games === 'own'}
+        <nav class="practice" aria-label="Practice">
+          <h2>Practice</h2>
+          <div>
+            <a href="#/puzzles"><StudyIcon name="puzzle" size={18} /> Puzzles</a>
+            <a href="#/plan"><StudyIcon name="plan" size={18} /> Test a plan</a>
+            <a href="#/move-order"><StudyIcon name="order" size={18} /> Move order</a>
+            <a href="#/change-one-clue"><StudyIcon name="compare" size={18} /> Change one clue</a>
+          </div>
+        </nav>
+      {/if}
+      <div class="preview">
+        <MenuPreview {latest} lesson={nextLesson?.lesson} />
+      </div>
     {/if}
-
-  </nav>
+  </div>
   <PhoneReminder />
 </section>
 
 <style>
-  .menu { display: flex; flex-direction: column; gap: 1rem; padding-top: 1.5rem; }
-  nav { display: flex; flex-direction: column; gap: 1rem; }
-  h2 { margin: 0 0 0.3rem; }
-  .import {
-    display: flex; flex-wrap: wrap; gap: 0.8rem 1.5rem; align-items: center; justify-content: space-between;
-    border: 2px solid var(--accent); padding: 1.1rem 1.25rem;
+  .screen.menu { --page: 70rem; padding-block: 1rem calc(0.5rem + var(--inset-b)); }
+  .layout { margin-inline: auto; }
+  h2, p { margin: 0; }
+  .menu > [role=note] { margin-bottom: 1rem; padding: 1rem; }
+  .choices { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--text); }
+  .choice + .choice { border-top: var(--hair) solid var(--line); }
+  .choice > p { margin: 0 0 0.75rem 2.2rem; }
+  .extras {
+    display: flex; align-items: center; justify-content: space-evenly; gap: 1rem;
+    padding-block: 0.35rem; border-top: var(--hair) solid var(--line);
   }
-  .import h2 { font-size: 1.3rem; }
-  .import p { margin: 0; }
+  .extras:has(> a + a)::after { content: ''; width: 1px; height: 1.5rem; background: var(--line); }
+  .extras a + a { order: 1; }
+  .button, .more, .practice a {
+    display: inline-flex; gap: 0.45rem; min-height: var(--tap); align-items: center;
+    text-decoration: none; font-size: 0.94rem; font-weight: 650;
+  }
+  .more:hover, .practice a:hover { text-decoration: underline; }
+  .import { display: flex; flex-wrap: wrap; gap: 0.8rem 1rem; align-items: center; padding-block: 1.1rem; }
+  .import h2 { font-size: 1.2rem; margin-bottom: 0.25rem; }
+  .import p { color: var(--muted); font-size: 0.925rem; }
   .import > div { flex: 1 1 20rem; }
-  .button {
-    display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px;
-    padding: 0.6rem 1.1rem; text-decoration: none; font-weight: 600; text-align: center;
-  }
-  .button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; padding: 0.4rem 0.9rem; }
-  .button:hover { filter: brightness(1.08); }
-  .button.disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
-  .button.secondary:hover { border-color: var(--accent); }
-  .choices { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 760px) { .choices { grid-template-columns: 1fr; } }
-  .choice { display: flex; flex-direction: column; gap: 0.6rem; padding: 0 0 1.1rem; }
-  .choice:hover { border-color: var(--accent); }
-  .main { display: flex; flex-direction: column; flex: 1; gap: 0.2rem; padding: 1.1rem 1.25rem 0; text-decoration: none; color: var(--text); }
-  @media (min-width: 761px) { .main { min-height: 7.5rem; } }
-  .main h2 { font-size: 1.25rem; }
-  .choice > p, .more { margin: 0 1.25rem; }
-  .more { align-self: flex-start; }
+  .import .button { background: var(--soft); color: var(--accent); padding: 0.5rem 1rem; border-radius: var(--control); }
+  .disabled { opacity: 0.6; cursor: not-allowed; }
   .small { font-size: 0.85rem; }
-  .works::before { content: '● '; color: #2e9b47; }
-  .needs::before { content: '● '; color: #c27c00; }
-  .continue-card {
-    display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center; justify-content: space-between;
-    border: 2px solid var(--accent); padding: 1rem 1.25rem;
-  }
-  .continue-card p { margin: 0; }
-  .continue-card h2 { font-size: 1.2rem; }
+  .works, .needs { margin-top: 0.5rem; color: var(--accent); }
+  .needs { color: var(--danger); }
   .import > .sample { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; }
-  .sample .error { flex-basis: 100%; margin: 0; }
+  .sample .error { flex-basis: 100%; color: var(--danger); }
+  .practice, .practice div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.9rem; }
+  .practice { padding-block: 0.5rem; }
+  .practice div { flex: 1 0 auto; max-width: 100%; justify-content: space-between; }
+  .practice h2 { font-size: 1.06rem; }
+  .practice a { font-size: 0.875rem; white-space: nowrap; }
+  @media (min-width: 58em) {
+    .screen.menu { padding-top: 1.5rem; }
+    .layout {
+      display: grid; grid-template-columns: minmax(0, 1.415fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr; align-items: start; column-gap: clamp(1.5rem, 3.75vw, 3rem);
+    }
+    .layout.solo { display: block; max-width: 44rem; }
+    .preview { grid-area: 1 / 2 / 3 / 3; }
+    .extras { justify-content: flex-start; }
+  }
+  @media (max-width: 360px) {
+    .extras { gap: 0.5rem; }
+    .more { font-size: 0.875rem; }
+  }
 </style>

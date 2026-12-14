@@ -3,14 +3,43 @@ import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { INITIAL_FEN } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, test } from '../fixtures/app.ts';
+import { type AppFixture, coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, test } from '../fixtures/app.ts';
 
 const PGNS = readFileSync(new URL('../../packages/shared/test/fixtures/lichess-games.pgn', import.meta.url), 'utf8')
   .trim()
   .split(/\n\n(?=\[Event )/);
 
-test('a pasted PGN is imported once, and a broken one shows an error', async ({ paired, app }) => {
+test('Games starts at the list, filters by result and remembers whether to show the import forms', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 320, height: 568 });
   await paired.goto(`${app.url}/#/games`);
+  const toggle = paired.getByRole('button', { name: 'Import more games' });
+  const username = paired.getByRole('textbox', { name: 'Username' });
+  const filter = paired.getByRole('combobox', { name: 'Filter by result' });
+  const row = paired.getByRole('row').filter({ hasText: 'ikatsca (PGN)' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(username).toBeHidden();
+  await expect(row).toBeInViewport();
+  await filter.selectOption({ label: 'Wins' });
+  await expect(row).toBeHidden();
+  await paired.getByRole('button', { name: 'Clear filter' }).click();
+  await filter.selectOption({ label: 'Losses' });
+  await expect(row).toContainText('Lost with White');
+  await row.getByRole('link', { name: /^Review:/ }).click();
+  await expect(paired.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+  await paired.goBack();
+  await expect(filter).toHaveValue('Lost');
+  await toggle.click();
+  await expect(username).toBeVisible();
+  await paired.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(username).toBeHidden();
+  await paired.goto(`${app.url}/#/games/import`);
+  await expect(username).toBeFocused();
+});
+
+test('a pasted PGN is imported once, and a broken one shows an error', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/games/import`);
   const before = (await app.rows('games')).length;
 
   await paired.getByLabel('PGN', { exact: true }).fill('1. e4 e5 2. Ke3 Nf6 1-0');
@@ -45,7 +74,7 @@ test('a pasted PGN is imported once, and a broken one shows an error', async ({ 
 });
 
 test('moves pasted without a result import when they end in checkmate, and an unfinished game says how to fix it', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   const before = (await app.rows('games')).length;
 
   await paired.getByLabel('PGN', { exact: true }).fill('1. e4 e5 2. Nf3');
@@ -69,7 +98,7 @@ test('moves pasted without a result import when they end in checkmate, and an un
 });
 
 test('the Player picks their side for a pasted PGN, none is picked for them, and the list shows it', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('PGN', { exact: true }).fill(PGNS[1] as string);
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   // Asked once, as a question rather than an error, with neither side picked.
@@ -88,7 +117,7 @@ test('the Player picks their side for a pasted PGN, none is picked for them, and
 });
 
 test('a side picked for one pasted game is asked again for another', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('PGN', { exact: true }).fill(PGNS[1] as string);
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   const question = paired.getByRole('group', { name: 'Which side did you play?' });
@@ -177,6 +206,45 @@ test('a side change asks first when another device made the game’s Review afte
   expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
+async function deleteOnAnotherDevice(app: AppFixture): Promise<void> {
+  const other = await CoachClient.connect(app.url, app.token);
+  try {
+    await other.request('games.delete', { gameId: 1 });
+  } finally {
+    await other.close();
+  }
+}
+
+test('a side change waits for the list and leaves no saved message if another device deleted the game', async ({ page, app }) => {
+  // Hold the refresh between the side change and the desktop reading the list.
+  let refresh: (() => void) | undefined;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    let changing = false;
+    ws.onMessage((m) => {
+      const { type } = JSON.parse(String(m)) as { type: string };
+      if (type === 'games.setSide') changing = true;
+      if (changing && type === 'games.list' && !refresh) refresh = () => server.send(m);
+      else server.send(m);
+    });
+  });
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+  await page.goto(`${app.url}/#/games`);
+  const table = page.getByRole('table', { name: 'Game list' });
+  await table.getByRole('button', { name: /^More: / }).click();
+  await table.getByRole('button', { name: 'I played Black' }).click();
+  await expect.poll(() => !!refresh).toBe(true);
+  await expect(table).toContainText('Lost with White');
+  const saved = page.getByRole('status').filter({ hasText: 'Saved: you played' });
+  await expect(saved).toHaveCount(0);
+  await deleteOnAnotherDevice(app);
+  refresh!();
+  await expect(page.getByText('No games yet.', { exact: false })).toBeVisible();
+  await expect.poll(() => storedOnDevice(page, 'games')).toEqual({ games: [], total: 0 });
+  await expect(saved).toHaveCount(0);
+});
+
 test('a game another device deleted leaves the list when the Player deletes it too', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   const table = paired.getByRole('table', { name: 'Game list' });
@@ -184,12 +252,9 @@ test('a game another device deleted leaves the list when the Player deletes it t
   await table.getByRole('button', { name: 'I played Black' }).click();
   const saved = paired.getByRole('status').filter({ hasText: 'Saved: you played Black against bijean.' });
   await expect(saved).toBeVisible();
-  const other = await CoachClient.connect(app.url, app.token);
-  try {
-    await other.request('games.delete', { gameId: 1 });
-  } finally {
-    await other.close();
-  }
+  // Delete only after this device has the new list, so it still offers the stale row.
+  await expect(table).toContainText('Won with Black');
+  await deleteOnAnotherDevice(app);
   await table.getByRole('button', { name: /^More: / }).click();
   await table.getByRole('button', { name: 'Delete game' }).click();
   await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();
@@ -230,7 +295,7 @@ test('on a phone, the More menu of the last game opens where the Player can see 
 });
 
 test('games are imported by username, finished ones only', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('Site').selectOption('lichess');
   await paired.getByRole('textbox', { name: 'Username' }).fill('CoachVerify');
   await paired.getByRole('button', { name: 'Fetch finished games' }).click();
@@ -260,7 +325,7 @@ test('games are imported by username, finished ones only', async ({ paired, app 
 });
 
 test('clearing an import box clears the message from the last import', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   const pgnBox = paired.getByLabel('PGN', { exact: true });
   await pgnBox.fill('1. e4 e5 2. Ke3 Nf6 1-0');
   await paired.getByRole('button', { name: 'Import PGN' }).click();
@@ -297,7 +362,7 @@ async function expectBxf7Chances(moment: Locator): Promise<void> {
   // The button says what it does, and its name is what it shows.
   await expect(moment.getByRole('button', { name: 'Try axb4 48%' })).toHaveText('Try axb4 48%');
   await moment.getByText('More moves').click();
-  await expect(moment.getByText('Ng5 44%, Ne5 44%')).toBeVisible();
+  await expect(moment.getByRole('button', { name: /^Try / })).toHaveText(['Try axb4 48%', 'Try Ng5 44%', 'Try Ne5 44%']);
 }
 
 /** Shows a Review panel's tab: Moments (the key moments), Moves or Overview. */
@@ -359,6 +424,24 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   expect(JSON.parse((await whyCalls()).at(-1)!.brief)).toMatchObject({ question: questions[0], move: { san: 'Bg5' } });
 });
 
+test('the compact Review header opens the full game details without moving the board', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 320, height: 568 });
+  await paired.goto(`${app.url}/#/review/1`);
+  const review = paired.getByRole('button', { name: 'Review', exact: true });
+  const board = paired.getByRole('group', { name: 'Review board' });
+  await expect(board).toBeVisible();
+  const position = await board.getAttribute('data-fen');
+  await review.press('Enter');
+  const details = paired.getByRole('dialog', { name: 'Game details' });
+  await expect(details.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(details).toContainText("Italian Game: Giuoco Piano, Greco's Attack");
+  await expect(details).toContainText('vs ikatsca · 2013-01-05');
+  for (const key of ['ArrowRight', 'f', 'Escape']) await paired.keyboard.press(key);
+  await expect(review).toBeFocused();
+  await expect(board).toHaveAttribute('data-orientation', 'white');
+  expect(await board.getAttribute('data-fen')).toBe(position);
+});
+
 test('opening Review questions on a short phone reveals a tappable choice below the tabs', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 375, height: 635 });
   await paired.goto(`${app.url}/#/review/1`);
@@ -366,6 +449,8 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   const prompt = paired.getByText('Ask about this move', { exact: true });
   await expect(prompt).toBeVisible({ timeout: 90_000 });
   const ask = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await paired.getByRole('button', { name: 'Ask why', exact: true }).click();
+  await expect(ask).toBeFocused();
   await ask.fill('My draft');
   await prompt.click();
   // Wait for the board to settle after the Ask box loses focus.
@@ -384,6 +469,70 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   await paired.getByRole('button', { name: /^(Put the answer away|Done)$/ }).click();
   await expect(ask).toHaveValue('My draft');
   await expect(first).toBeInViewport();
+});
+
+test('wide Review keeps moves, moments and Engine lines beside a stable board', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const moments = paired.getByRole('region', { name: 'Key moments' }).getByRole('button', { name: /^Show moment/ });
+  await expect(moments).toHaveCount(4, { timeout: 90_000 });
+  await expect(paired.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  const board = paired.getByRole('group', { name: 'Review board' });
+  const start = (await board.boundingBox())!;
+  const record = paired.getByRole('complementary', { name: 'Game record' });
+  const score = (await record.boundingBox())!;
+  expect(score.x).toBeGreaterThan(start.x + start.width);
+  const notes = paired.getByRole('region', { name: 'Engine lines' });
+  expect((await notes.boundingBox())!.x).toBeGreaterThan(score.x + score.width);
+  await expect(moments.first()).toBeInViewport({ ratio: 1 });
+  await expect(record.getByRole('list', { name: 'Moves' })).toBeVisible();
+  const candidate = notes.getByRole('button', { name: 'Play axb4 from Engine lines, 48%' });
+  await expect(candidate).toBeInViewport({ ratio: 1 });
+  const other = notes.getByRole('button', { name: /Play Ng5 from Engine lines/ });
+  await expect(other).toBeHidden();
+  await notes.getByText('More lines').click();
+  await expect(other).toBeVisible();
+  await expect(candidate).toHaveAccessibleDescription(/^exf3/);
+  await candidate.press('Enter');
+  await expect(board.getByRole('button', { name: /^b4,/ })).toBeFocused();
+  await expect(record.locator('.variation')).toContainText('axb4');
+  await paired.getByRole('button', { name: 'Back to the game' }).click();
+  const input = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await input.fill('Why this move?');
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(record).toBeHidden();
+  await expect(input).toHaveValue('Why this move?');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(input).toHaveValue('Why this move?');
+  await input.clear();
+  await expect(moments.first()).toHaveAttribute('aria-pressed', 'true');
+  await showTab(paired, 'Moves');
+  await paired.getByRole('navigation', { name: 'Jump to a key moment' }).getByRole('button', { name: /12. Bg5/ }).click();
+  await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(moments.nth(1)).toBeFocused();
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bg5');
+  await expect(paired.getByRole('navigation', { name: 'Jump to a key moment' }).getByRole('button').last()).toBeInViewport({ ratio: 0.99 });
+  await expect(paired.getByRole('button', { name: 'Next move', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await board.boundingBox()).toEqual(start);
+  await paired.setViewportSize({ width: 1024, height: 768 });
+  await expect(notes).toBeHidden();
+  await expect(board).toBeInViewport({ ratio: 1 });
+  await expect(moments.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await paired.setViewportSize({ width: 1440, height: 900 });
+  const size = paired.getByLabel('Panel size');
+  const balanced = (await board.boundingBox())!.width;
+  await size.selectOption('Board');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeGreaterThan(balanced);
+  await size.selectOption('Coach');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeLessThan(balanced);
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await paired.reload();
+  await expect(paired.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(paired.getByLabel('Panel size')).toHaveValue('Coach');
 });
 
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
@@ -415,6 +564,9 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // Jump to a moment: the board shows the position before the move.
   await moments.nth(1).getByRole('button', { name: /^Show moment/ }).click();
   await expect(moments.nth(1)).toHaveClass(/active/);
+  // At 12. Bg5 even the second and third Engine lines are Mistakes.
+  await expect(moments.nth(1).getByRole('button', { name: /^Try / })).toHaveAccessibleName('Try Ng5 34%');
+  await expect(moments.nth(1).getByText('More moves')).toHaveCount(0);
 
   // Move Grade symbols sit on the square each graded move landed on, and follow the steps.
   const board = paired.getByRole('group', { name: 'Review board' });
@@ -468,6 +620,16 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(reopened.getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-expanded', 'false');
   await reopened.getByRole('button', { name: /^Show moment/ }).click();
   await expectBxf7Chances(reopened);
+  // The header jumps between key positions without scrolling the explanation.
+  // At the end of the list the focused button stays put for the keyboard.
+  const previous = paired.getByRole('button', { name: 'Previous key moment' });
+  await expect(previous).toBeDisabled();
+  await paired.getByRole('button', { name: 'Next key moment' }).press('Enter');
+  await expect(moments.nth(1)).toHaveClass(/active/);
+  await previous.press('Enter');
+  await expect(previous).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await expect(reopened).toHaveClass(/active/);
   await paired.getByRole('button', { name: 'First position' }).click();
   await expectGraphMarks(paired);
   expect((await app.rows('graded_moves')).length).toBe(48);
@@ -669,7 +831,9 @@ test('a Review shows one number per position, and an open key moment shows its p
   const symbols = board.getByRole('img', { name: /^(Best|Inaccuracy|Mistake|Blunder) on [a-h][1-8]$/ });
   const threat = paired.getByRole('img', { name: /^Threat: / });
   const coachArrows = paired.getByRole('img', { name: /^Arrow / });
-  const moment = (san: string) => paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').filter({ hasText: san });
+  // The selected moment's score also names neighbouring moves. Target the moment itself.
+  const moment = (san: string) => paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem')
+    .filter({ has: paired.getByRole('button', { name: 'Show moment: move ' + san + ',' }) });
   /** The bar and the graph's current point name the same Winning Chances. */
   const expectShown = async (graphLabel: string, percent: string) => {
     await expect(current).toHaveAccessibleName(`Current position: ${graphLabel}: White’s winning chances: ${percent}`);
@@ -703,8 +867,8 @@ test('a Review shows one number per position, and an open key moment shows its p
   await expect(board.getByRole('img', { name: 'Best on e4' })).toBeVisible();
   await expect(threat).toHaveCount(1);
 
-  // Opening 11. Bxf7+ shows that same position, and everything follows it: the bar, the graph's
-  // cursor and the symbol. Only the Coach's arrows are drawn, not the threat.
+  // Opening 11. Bxf7+ keeps the same position and chances. Focus leaves the previous
+  // move’s grade and threat off the board so that only this decision is annotated.
   await showTab(paired, 'Moments');
   await expect(moment('11. Bxf7+').getByTestId('chances-before')).toHaveText('Before: White’s winning chances: 48%');
   const show = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
@@ -712,8 +876,7 @@ test('a Review shows one number per position, and an open key moment shows its p
   await expect(show).toHaveAttribute('aria-pressed', 'true');
   await expect(coachArrows.first()).toBeVisible();
   await expectShown('10… dxe4', '48%');
-  await expect(symbols).toHaveCount(1);
-  await expect(board.getByRole('img', { name: 'Best on e4' })).toBeVisible();
+  await expect(symbols).toHaveCount(0);
   await expect(threat).toHaveCount(0);
 
   // Closing it shows the position after the move again.
@@ -735,7 +898,7 @@ test('a Review draws the move played and the Engine’s best as arrows, and the 
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
 
-  // A Mistake: the move played in ink (its Move Grade is the badge on its square), the Engine's
+  // A Mistake: the move played in orange (its Move Grade is the badge on its square), the Engine's
   // best in green, with a legend of the two, the move played drawn last so nothing hides it.
   await pickMove(paired, 'Move 11. Bxf7+, Mistake');
   await expect(played('Bxf7+, Mistake')).toHaveAttribute('data-kind', 'played');
@@ -820,11 +983,14 @@ test('the board never scrolls away: on a phone it stays at the top while the pan
     return Boolean(box && box.y >= -1 && box.y + box.height <= height + 1);
   };
 
-  // The key moments and the moves scroll under the board on a phone; the Ask box stays docked.
+  // The key moments and the moves scroll under the board. Ask why opens a docked Ask box.
   await paired.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await moments.nth(2).getByRole('button', { name: /^Show moment/ }).click();
   await expect(moments.nth(2).getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => boardOnScreen(844)).toBe(true);
+  const ask = paired.getByRole('button', { name: 'Ask why', exact: true });
+  await expect(ask).toBeInViewport({ ratio: 1 });
+  await ask.click();
   await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport();
 
   await pickMove(paired, 'Move 16… Nc6, Inaccuracy');
@@ -860,7 +1026,7 @@ test('on an iPhone, a variation with the sheet pulled up keeps the page the scre
     await expect(show).toBeVisible({ timeout: 90_000 });
     if ((await show.getAttribute('aria-expanded')) !== 'true') await show.click();
     await first.getByRole('button', { name: 'Try axb4 48%' }).click();
-    const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down)$/ });
+    const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down|Open notes for moment \d+ of \d+)$/ });
     await expect(handle).toHaveAttribute('aria-expanded', 'false');
     await handle.click();
     await expect(handle).toHaveAttribute('aria-expanded', 'true');
@@ -879,17 +1045,22 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
     await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
     const size = await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
     expect(size, `at ${width}×${height}`).toEqual([width, height]);
+    const navigation = paired.getByRole('button', { name: 'Navigation', exact: true });
+    await expect(navigation).toBeInViewport({ ratio: 1 });
+    await navigation.click();
     await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await paired.keyboard.press('Escape');
+    await expect(navigation).toBeFocused();
   }
 
   const board = paired.getByRole('group', { name: 'Review board' });
   const panel = paired.locator('.side.panel');
   // The grab handle: its name says what a tap does, its state whether the sheet is up.
-  const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down)$/ });
+  const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down|Open notes for moment \d+ of \d+)$/ });
   const wide = (await board.boundingBox())!.width;
   const low = (await panel.boundingBox())!.height;
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
-  await expect(handle).toHaveAccessibleName('Pull the panel up');
+  await expect(handle).toHaveAccessibleName('Open notes for moment 1 of 4');
 
   // Pulled up: the board is a strip, still whole on screen, and the panel takes the height.
   await handle.click();
@@ -921,15 +1092,17 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
   await expect(paired.getByRole('button', { name: 'Back to the game' })).toBeVisible();
   await expect.poll(async () => (await board.boundingBox())!.width).toBe(wide);
-  // The moment stays open on its tab and says what the board shows; the way back sits on the header line's row.
+  // The moment stays open on its tab. Returning and trying the next reply share a row.
   await expect(paired.getByRole('tab', { name: 'Moments' })).toHaveAttribute('aria-selected', 'true');
   await expect(first.getByRole('status')).toContainText(/^Trying 11\. axb4.*instead of Bxf7\+ · 48%/);
   await expect(first.getByRole('status')).toBeInViewport();
   const back = (await paired.getByRole('button', { name: 'Back to the game' }).boundingBox())!;
-  const heading = (await paired.getByRole('heading', { name: 'Review', level: 1 }).boundingBox())!;
-  expect(Math.abs(back.y + back.height / 2 - (heading.y + heading.height / 2))).toBeLessThan(8);
+  const next = paired.getByRole('button', { name: 'Play …exf3', exact: true });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  expect((await next.boundingBox())!.y).toBe(back.y);
 
-  // A Why Question about it pulls the sheet up so its answer has room above the Ask box.
+  // The moment counter opens the sheet for a question about this variation.
+  await handle.click();
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   const conversation = paired.getByLabel('Coach conversation');
@@ -943,6 +1116,29 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
   await expect(conversation.locator(':scope > .entry')).toHaveCount(0);
   await expect(conversation.getByText(/^Earlier \(\d+\)$/)).toBeVisible();
   await expect(show).toBeInViewport();
+});
+
+test('saved Review practice fits between the tabs and Ask on a phone', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await expect(paired.getByRole('region', { name: 'Key moments' })).toBeVisible({ timeout: 90_000 });
+
+  const practice = paired.getByRole('group', { name: 'Review practice' });
+  for (const [width, height] of [[390, 844], [393, 659], [375, 548]] as const) {
+    await paired.setViewportSize({ width, height });
+    await paired.reload();
+    await expect(practice.getByRole('button')).toHaveCount(3);
+    await paired.evaluate(() => document.fonts.ready);
+    // On shorter screens scroll just the list, leaving the board and tabs in place.
+    if (height < 844) await paired.locator('.panel-body').evaluate((body) => body.scrollTop = body.scrollHeight);
+    await expect.poll(() => practice.evaluate((group) =>
+      [...group.querySelectorAll('button')].every((button) => {
+        const r = button.getBoundingClientRect();
+        return [r.top + 1, r.bottom - 1].every((y) => button.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+      })), { message: `all three actions are fully tappable at ${width}×${height}` }).toBe(true);
+    await expect(paired.getByRole('group', { name: 'Review board' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test('on a phone, an opened key moment and the current move show clear of the tabs', async ({ paired, app }) => {
@@ -980,7 +1176,7 @@ test('on a phone, an opened key moment and the current move show clear of the ta
 });
 
 test('a game set up from a position numbers its moves from that position', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired
     .getByLabel('PGN', { exact: true })
     .fill('[White "Alex"]\n[Black "Endgame"]\n[Date "2020.01.01"]\n[SetUp "1"]\n[FEN "8/8/8/8/8/4k3/8/R3K3 b - - 0 40"]\n\n40... Kd3 41. Ra3+ Kc4 42. Kd2 1/2-1/2');
@@ -1002,7 +1198,7 @@ test('a game set up from a position numbers its moves from that position', async
 
 test('a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
   // The Player was White, played the Engine's moves and resigned early: no Inaccuracy or worse.
-  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/games/import`);
   await paired.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n\n1. e4 e5 2. Nf3 Nc6 0-1');
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await paired.getByRole('radio', { name: 'White' }).check();
@@ -1143,6 +1339,7 @@ test.describe('a Player with more games than one page', () => {
     await expect.poll(keptOnDevice).toBe(61);
 
     // A new game joins the top of the list, and every game shown stays shown.
+    await paired.getByRole('button', { name: 'Import more games' }).click();
     await paired.getByLabel('PGN', { exact: true }).fill('[White "bijean"]\n[Black "latecomer"]\n[Date "2015.06.01"]\n\n1. e4 e5 2. Nf3 Nc6 1-0');
     await paired.getByRole('button', { name: 'Import PGN' }).click();
     await paired.getByRole('radio', { name: 'White' }).check();

@@ -417,8 +417,10 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
 
   // Learn offers the same Lesson, a click away.
   await paired.goto(`${app.url}/#/learn`);
-  await expect(paired.getByText(/^Your next Lesson:/)).toContainText(first.name);
-  await expect(paired.getByRole('link', { name: first.name, exact: true })).toHaveAttribute('href', `#/lesson/${first.id}`);
+  const nextActivity = paired.getByRole('region', { name: 'Your next Lesson' });
+  await expect(nextActivity).toContainText(first.name);
+  await expect(nextActivity).toContainText(`${first.decisions} decisions`);
+  await expect(nextActivity.getByRole('link', { name: 'Start the Lesson', exact: true })).toHaveAttribute('href', `#/lesson/${first.id}`);
 
   // Started on another device and one decision from the end: the suggestion says so and resumes it.
   const steps = decisions(readLesson(first.id));

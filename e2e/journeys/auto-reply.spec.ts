@@ -139,6 +139,46 @@ test('a recapture that loses to mate and a check the other side played', async (
 test.describe('phone trials', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
+  test('Black replies to 14. gxf3 on both the Timing board and the Review board', async ({ paired: p, app }) => {
+    await p.setViewportSize({ width: 390, height: 664 });
+    await start(p, app);
+    await button(p, 'Why axb4 first?').tap();
+    await play(p, 'f7f3', 'Timing board');
+    const before = await fenOf(p);
+    await play(p, 'g2f3', 'Timing board');
+    await expect(auto(p)).toBeChecked();
+    await expect(button(p, 'Your line, 14. gxf3')).toBeVisible();
+    const reply = button(p, /^Your line, 14… /);
+    await expect(reply).toHaveAttribute('aria-current', 'step', { timeout: 18_000 });
+    const answered = await fenOf(p);
+    await button(p, 'Retry').tap();
+    await at(p, before);
+    await play(p, 'g2f3', 'Review board');
+    await at(p, answered);
+  });
+
+  test('Play from here leaves the position alone and manual timing moves stay manual', async ({ paired: p, app }) => {
+    await start(p, app);
+    await button(p, 'Why axb4 first?').tap();
+    const shown = await fenOf(p);
+    await button(p, 'Play from here').tap();
+    await expect(button(p, 'Get reply')).toBeVisible();
+    await at(p, shown);
+    await play(p, 'f7f3', 'Review board');
+    await expect(button(p, 'Your line, 13… Rxf3')).toHaveAttribute('aria-current', 'step');
+    await expect(p.getByText('White to play', { exact: true })).toBeVisible();
+    await button(p, 'Back to Review').tap();
+    await button(p, 'Review options').tap();
+    await p.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
+    await button(p, 'Why axb4 first?').tap();
+    await play(p, 'f7f3', 'Timing board');
+    await play(p, 'g2f3', 'Timing board');
+    await expect(auto(p)).not.toBeChecked();
+    await expect(button(p, 'Your line, 14. gxf3')).toHaveAttribute('aria-current', 'step');
+    await expect(p.getByText('Black to play', { exact: true })).toBeVisible();
+    await expect(button(p, /^Your line, 14… /)).toHaveCount(0);
+  });
+
   test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', async ({ paired: p, app }) => {
     await start(p, app);
     await button(p, 'Try a move').tap();

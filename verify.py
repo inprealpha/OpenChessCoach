@@ -123,6 +123,7 @@ def replay(full):
     ]
     if full:
         plans.extend([
+            ("boards", "check.py"),
             ("longitudinal", "-m", "unittest", "discover", "-s", "."),
             ("field-checks", "check.py", "--simulation"),
             ("player-theory", "-m", "unittest", "-q"),

@@ -22,7 +22,7 @@ python3 -m pip install -r longitudinal/requirements.txt
 python3 -B verify.py --full
 ```
 
-The longer run adds the exercise trees, recorded worksheet scores, simulations and selected unit tests. It also checks the [repeated opening move](real-fork-audit/README.md) across three sets of stored engine scores. It reruns the 2014 arithmetic and synthetic tests. It cannot regenerate account-clustered intervals from totals alone. The [2014 archive replay](longitudinal/REPLAY.md) describes that separate check. The [exhibit runner](exhibits/check.py) and [supplementary runner](field-checks/check.py) also work individually.
+The longer run adds [four check evasions and ten worked positions](boards/README.md), the exercise trees, recorded worksheet scores, simulations and selected unit tests. It also checks the [repeated opening move](real-fork-audit/README.md) across three sets of stored engine scores. It reruns the 2014 arithmetic and synthetic tests. It cannot regenerate account-clustered intervals from totals alone. The [2014 archive replay](longitudinal/REPLAY.md) describes that separate check. The [exhibit runner](exhibits/check.py) and [supplementary runner](field-checks/check.py) also work individually.
 
 | Question | Where to look |
 |---|---|
@@ -55,5 +55,5 @@ Chapter-specific rebuilds can require a pinned checkout, a model, native engine,
 Run `python3 -B check_denominators.py` from the top directory to check the population counts against the stored inputs. These three further comparisons use Node 24 and a separate checkout of the app. Their chapters identify the revisions, inputs and commands.
 
 - [Goal recall](goal-recall/README.md) replays 450 in-memory calls with a fake Coach.
-- [Practice cadence](cadence/README.md) tests the scheduling and hint functions on four daily workloads.
+- [Practice cadence](cadence/README.md) tests the scheduling and hint functions in 30 cases with five rules and six daily workloads of 1, 2, 3, 4, 6 or 72 boards.
 - [Returns in games](real-returns/README.md) requires the original public January archive. Keep temporary output files outside the release when using the strict inventory check.

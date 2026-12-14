@@ -54,7 +54,7 @@ export function contrast(choices: Option[], personal = true): Note | undefined {
   const detail = `${b.san} attacks the ${first.role} on ${first.square} and the ${second.role} on ${second.square}.`;
   return {
     short: detail,
-    played: `After ${a.san} the Engine answers with ${reply.san}.`,
+    played: `One reply to ${a.san} is ${reply.san}.`,
     better: detail,
     branch: `What happens to those two pieces after ${next.san}?`,
   };

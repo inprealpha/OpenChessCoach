@@ -126,13 +126,13 @@ test('return from a comparison, change moments and explore another move without 
   const saved = await app.rows('reviews');
   await compare(page);
   await btn(page, 'Next moment').click();
-  await expect(page.getByText(/Ng5 attacks the pawn on e4 and the rook on f7/)).toBeVisible();
+  await expect(page.getByText(/moves the knight away from the pawn on e4 and attacks the rook on f7/)).toBeVisible();
   await btn(page, 'Next moment').click();
   await btn(page, 'Next moment').click();
   await expect(page.getByText(/Offer the queen trade/)).toBeVisible();
   await btn(page, 'Show the move played').click();
   const after = await fenOf(page);
-  await btn(page, /^Try Qxd5, the Engine/).click();
+  await btn(page, /^Try Qxd5, best move/).click();
   await expect(board(page)).not.toHaveAttribute('data-fen', after);
   await btn(page, 'Back to game').click();
   expect(await fenOf(page)).toBe(after);
@@ -233,6 +233,32 @@ test('switch views before an ordinary move, at the start, and while composing a 
 
 test.describe('reading and playing in a mobile browser', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
+
+  test('name the opening, show the resource against Bg5, and check what happens on a recapture', async ({ paired: page, app }) => {
+    await start(page, app);
+    const calls = await app.rows('coach_calls');
+    const ribbon = page.getByRole('navigation', { name: 'Game moves' });
+    const choose = (ply: number) => ribbon.locator(`button[data-ply="${ply}"]`).tap();
+    await choose(5);
+    await expect(btn(page, /The Italian Game.*knight attacks e5/)).toBeVisible();
+    await expect(btn(page, /Try d3, also good/)).toBeVisible();
+    await choose(23);
+    const why = btn(page, /Bg5 was a mistake.*Be7 blocks the attack on the queen/);
+    await inside(why);
+    const before = await fenOf(page);
+    await why.tap();
+    await expect(note(page)).toContainText('Bxe7 Rxe7');
+    await expect(note(page)).toContainText('attacks the rook on f7');
+    await expect(note(page)).not.toContainText(/graded|the Engine/i);
+    expect(await fenOf(page)).toBe(before);
+    await btn(page, 'Done').tap();
+    await choose(24);
+    await expect(ribbon.locator('[aria-current="step"]')).toContainText('Qd5');
+    await choose(48);
+    await expect(btn(page, /If White takes back with Rxd1, Black has checkmate with Rxd1#/)).toBeVisible();
+    await fits(page);
+    expect(await app.rows('coach_calls')).toEqual(calls);
+  });
 
   test('the ribbon identifies the position and the note links straight to the move order', async ({ paired: page, app }) => {
     await start(page, app);

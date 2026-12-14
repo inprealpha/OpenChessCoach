@@ -24,6 +24,9 @@
   import Scores from './Scores.svelte';
   import WhyFirst from './WhyFirst.svelte';
   import { chances, checkedPair, continuation, gameInfo, material, notation, options, value } from './score.ts';
+  import { boardNote, comparePrompt, tradeNote } from '../lib/review-words.ts';
+  import { moveTrace } from '../lib/move-trace.ts';
+  import { isSoundGrade } from '@chess-coach/shared/grader';
   import { mateNote } from '../lib/mate-note.ts';
   import { contrast, type Note } from './caption.ts';
   import { replyNote } from './reply-note.ts';
@@ -63,6 +66,10 @@
   const best = $derived(choices.find((o) => o.best));
   const first = $derived(best?.moves[0]);
 
+  const comparable = $derived(focus?.grade === 'Good' && !!played && !!best && !best.played
+    && !best.chances.mate && !played.mate && best.chances.short === played.short);
+  const boardChange = $derived(!moment && !own && boardNote(review.moves, current));
+
   // A candidate line is context for testing a move. A replay of the
   // same moves later is a conditional, never a second recommendation.
   const pairForBest = $derived(checkedPair(moment, first, choices));
@@ -72,7 +79,7 @@
   const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
   const exchange = $derived(timing && focus?.side === side ? trade(timing, reviewingOwnSide) : undefined);
   const example: Note | undefined = $derived(moment && focus?.side === side
-    ? mate ?? (flag ? undefined : exchange ?? contrast(choices, reviewingOwnSide) ??
+    ? mate ?? (flag ? undefined : exchange ?? tradeNote(review.moves, current) ?? contrast(choices, reviewingOwnSide) ??
       replyNote(choices, { startFen: game.startFen, moves: review.moves.slice(0, current - 1) }, reviewingOwnSide))
     : undefined);
   let comparing = $state(false);
@@ -171,18 +178,24 @@
     if (warning) return warning;
     if (own) {
       if (end) return end;
-      if (twoReplies?.[0]?.weaker) return `The later search grades ${twoReplies[0].label} as ${twoReplies[0].weaker}. Compare ${twoReplies[1]?.label}.`;
+      if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
       if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
       if (otherLine) return otherLine;
       if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
       if (branchPrompt) return branchPrompt;
-      return follow ? `The Engine’s line continues with ${follow.san}. You can also try another move.` : 'Move a piece to continue your line.';
+      if (path.lastMove && tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)) {
+        const fact = moveTrace(path.lastMove, history.at(-2));
+        if (fact) return fact.text;
+      }
+      return follow ? `Try ${follow.san} or play a reply of your own.` : 'Move a piece to continue your line.';
     }
+    if (end && !before) return end;
     if (example) return before ? example.short : example.played;
-    if (flag && pairForBest) return `The later search grades ${pairForBest[0]?.label} as ${flag}. Compare ${pairForBest[1]?.label}.`;
-    if (pairForBest && first) return `The Engine checked two replies to ${first.san}. Compare what happens next.`;
+    if (flag && pairForBest) return `The later search found a stronger reply. Compare ${pairForBest[0]?.label} with ${pairForBest[1]?.label}.`;
+    if (pairForBest && first) return `After ${first.san}, would you meet ${pairForBest[0]?.label} and ${pairForBest[1]?.label} the same way?`;
     if (moment?.explanation) return moment.explanation;
-    if (focus) return `The Engine grades ${label} ${focus.grade}. Tap for the moves it checked.`;
+    if (boardChange) return boardChange;
+    if (focus) return comparePrompt(focus);
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
   });
 
@@ -411,8 +424,8 @@
         {@render reading(played)}
       </button>
       {#if first && best && !best.played}
-        <button type="button" class="choice best" aria-label={`Try ${first.san}, best. ${best.chances.text}`} onclick={() => tryMove(first.uci)}>
-          <span class="name"><strong class:long={first.label.length > 10}>{first.label}!</strong><span>Best</span></span>
+        <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${best.chances.text}`} onclick={() => tryMove(first.uci)}>
+          <span class="name"><strong class:long={first.label.length > 10}>{first.label}{comparable ? '' : '!'}</strong><span>{comparable ? 'Also good' : 'Best'}</span></span>
           {@render reading(best.chances)}
         </button>
       {/if}
@@ -451,25 +464,25 @@
       {:else if moment?.explanation && !pairForBest}
         <p>{moment.explanation}</p>
       {:else}
-        <p>The Engine grades {label} <strong>{focus.grade}</strong>. {best?.played ? 'This was its first choice.' : ''}</p>
+        <p>{@render marked(openNote)}</p>
       {/if}
 
       {#if best && first && !best.played}
         <div class="point best">
           <button type="button" class="tool" onclick={() => tryMove(first!.uci)}
-            aria-label={`Try ${first.san}, the Engine’s best move`}>{first.label}!</button>
-          <small>Best</small>
+            aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
+          <small>{comparable ? 'Also good' : 'Best'}</small>
           <b>{value(best.chances)}</b>
         </div>
         {#if example}<p>{@render marked(example.better)}</p>
-        {:else if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search grades it as {flag} and prefers <b>{pairForBest[1]?.label}</b>.</p>
+        {:else if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
         {:else if pairForBest}<p>In the Review line, {pairForBest[0]?.label}. The Coach’s check also found {pairForBest[1]?.label}.</p>
         {:else if best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
       {/if}
       {#if !phone}{@render whyFirstButton()}{/if}
     </section>
     <Lines options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
-    <p class="readings">{player}’s chances are estimates from the Engine. Each row shows one possible continuation.</p>
+    <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
     {#if (example || pairForBest) && moment?.explanation}
       <details><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
     {/if}
@@ -587,13 +600,13 @@
   {#if !warning}<p class="branch-note">{openNote}</p>{/if}
   {#if sameMove}
     {#if sameMove.detail}<p>{sameMove.detail}</p>{/if}
-    <p>Tap the shaded row to step back. The Engine grades your move separately in each line.</p>
+    <p>Tap the shaded row to step back. Compare how the same move works in each position.</p>
   {/if}
   {#if twoReplies}
     <p>The first reply is in the saved line. The second came up when the Coach checked the position after your move. They may differ in strength.</p>
   {/if}
   {#if branchPrompt && example}<p>{example.better}</p>{/if}
-  <p class="readings">The Engine on this device checks each move as you play. Your saved Review stays the same.</p>
+  <p class="readings">Try either side here. Your saved Review stays the same.</p>
 {/snippet}
 
 <svelte:window onkeydown={escape} />

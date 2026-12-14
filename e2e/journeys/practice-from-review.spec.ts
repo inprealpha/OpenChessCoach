@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { importPgn } from '../../packages/backend/src/games.ts';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { playLine } from '@chess-coach/shared/chess';
-import { board, coachIdle, expect, fenOf, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, expect, fenOf, focusPracticeReturnOnOpen, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 
 const key = 'reasoning-practice';
 const nextGame = '[White "Lee"]\n[Black "River"]\n[Date "2026.11.10"]\n\n1. e4 e5 2. Bc4 Nf6 3. Bxf7+ Kxf7 4. d3 d5 0-1';
@@ -111,8 +111,10 @@ test('one saved question, opposite answers in two finished games and a separate 
   await expect(choice(page)).toContainText('Could the king stay put?');
   await expect(choice(page)).not.toContainText('Bxf7');
   expect(await storedOnDevice(page, key)).toEqual(original);
-  await button(page, 'Try a fresh board').click();
+  await focusPracticeReturnOnOpen(page);
+  await button(page, 'Try a fresh board').press('Enter');
   await expect(board(page, 'Practice board')).toBeVisible();
+  await expect(button(page, 'Learn')).toBeFocused();
   expect(await fenOf(page)).not.toBe(check.fenAfter);
   await button(page, 'Show me').click();
   await button(page, 'Record').click();

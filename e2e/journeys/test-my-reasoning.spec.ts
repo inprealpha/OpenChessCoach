@@ -5,7 +5,7 @@ import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
 import { importSample, importSiteGame } from '../../packages/backend/src/games.ts';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { board, coachIdle, connection, expect, fenOf, launchAfterRefusal, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, connection, expect, fenOf, focusPracticeReturnOnOpen, launchAfterRefusal, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { card, idsFor } from '../../packages/web/src/reasoning/positions.ts';
 import { readRecord, today } from '../../packages/web/src/reasoning/practice.ts';
 
@@ -57,6 +57,20 @@ async function currentBoard(page: Page, q: PracticeQuestion = 'other') {
   if (!position) throw Error('The board does not belong to this question');
   return position;
 }
+
+test('a player who moved focus during loading can immediately return to Review', async ({ paired: page, app }) => {
+  await review(page, app);
+  await focusPracticeReturnOnOpen(page);
+  const enter = button(page, 'Test my reasoning');
+  await enter.press('Enter');
+  await expect(button(page, questions[2]!)).toBeVisible();
+  await expect(button(page, 'Back to Review')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(enter).toBeFocused();
+
+  await enter.press('Enter');
+  await expect(page.getByRole('heading', { name: 'What did you count on?' })).toBeFocused();
+});
 
 test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a return to the same Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

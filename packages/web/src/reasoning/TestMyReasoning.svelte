@@ -40,14 +40,14 @@
   const canSave = $derived(book.mode !== 'failed' && saved?.question !== question);
 
   onMount(() => {
-    void book.open().then(() => {
+    void book.open().then(async () => {
       if (!alive) return;
       if (initial && choice) current = { prompt: initial };
       else if (!choice && book.saved) {
         page = 'record';
-        if (fresh && fresh === saved?.question && offer && day >= offer.day) void start(fresh, true);
+        if (fresh && fresh === saved?.question && offer && day >= offer.day) await start(fresh, 'open');
       }
-      void focusHeading();
+      void focusHeading('open');
     });
     return () => { alive = false; };
   });
@@ -66,8 +66,11 @@
     if (await book.current() && alive) day = today();
   }
 
-  async function focusHeading() {
+  async function focusHeading(reason: 'open' | 'action' = 'action') {
     await tick();
+    // The header works while the record loads. A player may already have
+    // tabbed to Review or opened the menu before the question appears.
+    if (reason === 'open' && root?.contains(document.activeElement)) return;
     root?.querySelector<HTMLElement>('.tr-page [data-focus], .tr-study:not([hidden]) [data-focus]')?.focus({ preventScroll: true });
   }
 
@@ -107,9 +110,10 @@
     return true;
   }
 
-  async function start(q: PracticeQuestion, later = false) {
+  async function start(q: PracticeQuestion, mode: 'now' | 'later' | 'open' = 'now') {
     if (book.busy || !await book.current() || !alive) return;
     const record = recordFor(q);
+    const later = mode !== 'now';
     const board = nextBoard(record, later);
     if (!board) {
       day = today();
@@ -122,7 +126,7 @@
     answer = undefined;
     forgotten = false;
     page = 'play';
-    void focusHeading();
+    if (mode !== 'open') void focusHeading();
   }
 
   // An interruption spends a fresh board but shouldn't cost the Player
@@ -305,7 +309,7 @@
         {:else if offer && day >= offer.day}
           <p>You chose this question for another day. Try it now on a board you haven’t seen here.</p>
           <div class="tr-actions">
-            <button class="primary" disabled={book.busy} onclick={() => start(saved.question, true)}>Try a fresh board</button>
+            <button class="primary" disabled={book.busy} onclick={() => start(saved.question, 'later')}>Try a fresh board</button>
           </div>
         {:else}
           {#if offer}

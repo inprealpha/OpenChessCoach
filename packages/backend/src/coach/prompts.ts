@@ -1,6 +1,8 @@
 // The Coach's instructions. Changing this file touches the Coach, so the PR needs the
 // real-Coach check on the owner's desktop (ADR 0006).
 import type { Brief } from '@chess-coach/shared/coach/brief';
+import type { PracticeOption } from '@chess-coach/shared/coach/engine-tool';
+import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
 import type { CoachJob } from '@chess-coach/shared/protocol';
 
 export const SYSTEM_PROMPT = `You are the Coach in a chess learning app. You teach one Player.
@@ -185,7 +187,27 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
   live: 'This is Live Coaching during an Engine Game. The Player\'s move was graded Mistake or Blunder. In one or two short sentences, say what it allows and what the better move was.',
 };
 
-export function userPrompt(brief: Brief): string {
+const PRACTICE_COUNTS: Record<PracticeQuestion, string> = {
+  other: 'non-king captures of the checker',
+  exceptKing: 'all replies except the king taking the checker',
+  stay: 'replies keeping the king in place',
+  take: 'immediate captures of the piece that just took',
+};
+
+function practicePrompt(brief: Brief, options: readonly PracticeOption[]): string {
+  const counts = options.map(({ question, count }) => {
+    const line = question === 'take' ? `${brief.move?.san} ${brief.replies?.[0]?.san}` : brief.move?.san;
+    return `After ${line}, ${question}=${count} (${PRACTICE_COUNTS[question]}).`;
+  });
+  return `
+In JSON set practiceQuestion to null unless brief.question states the Player's own belief
+about legality matching exactly one key and board below. Use that key. Respect corrections.
+Skip quotes, uncertainty, strength and commands. Never diagnose, mention the key or ask the
+Engine to choose. These legal counts supplement the Brief and authorize no moves or arrows.
+${counts.join('\n')}`;
+}
+
+export function userPrompt(brief: Brief, practice?: readonly PracticeOption[]): string {
   const style = brief.job === 'why' || brief.job === 'review-moment'
     ? '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
     : '';
@@ -193,7 +215,8 @@ export function userPrompt(brief: Brief): string {
   const cue = move
     ? `\nIn answering, teach how to spot ${move.san} next time in one short sentence. Use its "does" or "result" to explain what to notice and why it works. ${move === brief.candidates[0] ? 'Weave this into the best move explanation.' : 'It is a sound option, not the best move.'} Never mention models, likelihood or points, or claim what anyone thinks.`
     : '';
-  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
+  const choice = practice?.length ? practicePrompt(brief, practice) : '';
+  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}${choice}\n\nBrief:\n${JSON.stringify(brief)}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */
@@ -221,3 +244,24 @@ export const REPLY_SCHEMA = {
     note: { type: ['string', 'null'], maxLength: 140 },
   },
 } as const;
+
+/** Strict structured output requires every field. Only eligible calls get the nullable choice. */
+export function replySchema(practice?: readonly PracticeOption[]): Record<string, unknown> {
+  if (!practice?.length) return REPLY_SCHEMA;
+  return {
+    ...REPLY_SCHEMA,
+    required: [...REPLY_SCHEMA.required, 'practiceQuestion'],
+    properties: {
+      ...REPLY_SCHEMA.properties,
+      practiceQuestion: { type: ['string', 'null'], enum: [...practice.map((p) => p.question), null] },
+    },
+  };
+}
+
+/** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
+export function fencedReply(practice?: readonly PracticeOption[]): string {
+  return `After your plain-language explanation, append a fenced JSON block with the structured data:
+\`\`\`json
+{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[],"note":null${practice?.length ? ',"practiceQuestion":null' : ''}}
+\`\`\``;
+}

@@ -9,6 +9,17 @@ import type { Threat } from '../threat.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
 
+/** A question to try on another board. Only 'take' concerns the position after the first listed reply. */
+export const PRACTICE_QUESTIONS = ['other', 'exceptKing', 'stay', 'take'] as const;
+export type PracticeQuestion = (typeof PRACTICE_QUESTIONS)[number];
+
+/** Ready-made Review prompts are never a report of what the Player was thinking. */
+export const REVIEW_REFLECTIONS: readonly string[] = [
+  'Did I attack too soon?',
+  'How could I spot their reply?',
+  'I rushed. What did I miss?',
+];
+
 export interface Arrow {
   from: string;
   to: string;
@@ -33,6 +44,8 @@ export interface CoachRequest {
   moveUci?: string;
   /** The Player's question or typed answer. */
   question?: string;
+  /** A Review's Ask box, excluding a default Why Question and the ready-made choices. */
+  typedQuestion?: true;
   /** Lesson context: bundled notes and how often players at the Player's level choose each move. */
   lesson?: CoachAsk['lesson'];
   /** Sent with every Coach call during a Lesson (ADR 0012). */
@@ -180,6 +193,8 @@ export interface CoachAsk {
 /** What a Coach implementation returns before the guard. Moves are always data, never only prose. */
 export interface CoachRawReply {
   text: string;
+  /** A proposed question for this answer only. The desktop checks it and leaves it out of the call log. */
+  practiceQuestion?: PracticeQuestion;
   moves: string[];
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
@@ -205,6 +220,8 @@ export interface CoachUsage {
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
+  /** An optional question to practise, never a judgement about the Player or a saved choice. */
+  practiceQuestion?: PracticeQuestion;
   /** Every move the Coach shows, in UCI, each one checked against the Engine's output. */
   moves: string[];
   arrows: Arrow[];

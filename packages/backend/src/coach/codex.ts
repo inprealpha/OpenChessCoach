@@ -15,7 +15,7 @@ import {
 } from '../codex-check.ts';
 import { extractPartialJsonText, parseTextAndStructuredReply } from './parse.ts';
 import { CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
-import { REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { replySchema, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
 /** Minimal thread interface used by `CodexCoach`, so tests can inject a deterministic double. */
 export interface CodexThreadLike {
@@ -52,7 +52,7 @@ export interface CodexCoachOptions {
 }
 
 function buildCodexPrompt(call: CoachCall): string {
-  return `${SYSTEM_PROMPT}\n\nReturn a single JSON object matching the required output schema.\n\n${userPrompt(call.brief)}`;
+  return `${SYSTEM_PROMPT}\n\nReturn a single JSON object matching the required output schema.\n\n${userPrompt(call.brief, call.practice)}`;
 }
 
 export class CodexCoach implements CoachPort {
@@ -113,7 +113,7 @@ export class CodexCoach implements CoachPort {
 
     const thread = this.getClient().startThread(threadOptions);
     const turnOptions: TurnOptions = {
-      outputSchema: REPLY_SCHEMA as unknown as Record<string, unknown>,
+      outputSchema: replySchema(call.practice),
       ...(call.signal ? { signal: call.signal } : {}),
     };
 

@@ -1,7 +1,7 @@
 // Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
 // port, move guard, profile note.
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
-import { ENGINE_TOOL_JOBS, maxEngineQuestions } from '@chess-coach/shared/coach/engine-tool';
+import { ENGINE_TOOL_JOBS, maxEngineQuestions, practiceOptions } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
 import { modelJobOf, type CoachProvider, type CoachProviderInfo, type CoachStatus } from '@chess-coach/shared/protocol';
@@ -23,6 +23,8 @@ export function checkingText(n: number): string {
 /** What a Coach call may use besides its ask. */
 export interface AskOptions {
   signal?: AbortSignal;
+  /** The Review and device that asked must still be current when the Coach finishes. */
+  canPractise?: () => boolean;
   /** The desktop's Engine, which the Coach may ask with Think deeper on (ADR 0010). */
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
@@ -118,6 +120,9 @@ export class CoachService {
     const settings = getSettings(this.db);
     const model = settings.models[modelJobOf(ask.job)];
     const { engine, signal } = options;
+    // The brief may have trimmed a correction off the end of a long question. Never classify a fragment.
+    const practice = ask.job === 'why' && ask.question && ask.question === brief.question && !signal?.aborted && options.canPractise?.()
+      ? practiceOptions(brief) : [];
     // The tool's Engine searches end with the call: when the client cancels, and once the Coach is done or stopped.
     const stop = new AbortController();
     const cancel = () => stop.abort();
@@ -133,6 +138,7 @@ export class CoachService {
           job: ask.job,
           model,
           brief,
+          ...(practice.length ? { practice } : {}),
           ...(signal ? { signal } : {}),
           ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
@@ -160,17 +166,23 @@ export class CoachService {
       stop.abort();
       signal?.removeEventListener('abort', cancel);
     }
-    if (!raw.text.trim()) {
-      this.log(ask, model, brief, raw, [], tool?.calls);
+    // A proposed question lives only for this answer. Neither the ordinary Coach log nor the
+    // thread summary keeps it, including on a malformed or empty response.
+    const { practiceQuestion, ...answer } = raw;
+    if (!answer.text.trim()) {
+      this.log(ask, model, brief, answer, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
-    const guarded = guardReply(brief, raw, tool?.moves);
-    this.log(ask, model, brief, raw, guarded.stripped, tool?.calls);
+    const guarded = guardReply(brief, answer, tool?.moves);
+    this.log(ask, model, brief, answer, guarded.stripped, tool?.calls);
     const note = guarded.note && !options.holdNote ? addCoachNote(this.db, this.clock, guarded.note) : guarded.note;
     if (ask.threadId) this.remember(ask.threadId, ask.question, guarded.text);
+    const offer = practice.some((p) => p.question === practiceQuestion) && !guarded.stripped.length
+      && !tool?.calls.some((c) => c.refused) && !signal?.aborted && options.canPractise?.();
     return {
       text: guarded.text,
+      ...(offer ? { practiceQuestion } : {}),
       moves: guarded.moves,
       arrows: guarded.arrows,
       highlights: guarded.highlights,

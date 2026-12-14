@@ -4,11 +4,13 @@
 // them: Move Grades, lines and the explainability layer's facts, so the Coach still never works
 // the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
-import { legalMoves, outcomeOf, playSan, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '../chess.ts';
+import { parseSquare } from 'chessops/util';
+import { legalMoves, outcomeOf, playSan, playUci, positionFromFen, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
 import { negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
 import { readLine } from './explain.ts';
+import type { PracticeQuestion } from './types.ts';
 
 /** The Coach jobs that may ask the Engine. Hints and Live Coaching must stay short; Lessons have their own notes. */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
@@ -137,6 +139,43 @@ function boardFacts(fen: string, lastUci?: string): BoardFacts {
   // Count where a piece was taken, including en passant, even if the taker lands elsewhere.
   const captures = moves.filter((m) => m.capturedAt === lastUci.slice(2, 4));
   return { legal: { ...legal, takeLast: captures.length, kingTakeLast: captures.filter((m) => m.role === 'king').length } };
+}
+
+/** Legal moves matching a question, on a board the desktop already showed the Coach. No move authority. */
+export interface PracticeOption {
+  question: PracticeQuestion;
+  count: number;
+}
+
+/**
+ * After a reviewed check, and one ply further after the first listed reply. A zero answers a
+ * question. A missing count, a finished game or a false premise rules the question out instead.
+ * Use exactly the same counts as Think deeper, without asking the Engine another question.
+ */
+export function practiceOptions(brief: { fen: string; move?: { uci: string }; replies?: readonly { uci: string }[] }): PracticeOption[] {
+  if (!brief.move) return [];
+  const first = brief.replies?.[0];
+  const [move, reply] = readLine(brief.fen, first ? [brief.move.uci, first.uci] : [brief.move.uci]);
+  if (!move || outcomeOf(move.fenAfter)) return [];
+  const options: PracticeOption[] = [];
+  const checkers = positionFromFen(move.fenAfter).ctx().checkers;
+  if (checkers.nonEmpty()) {
+    const legal = boardFacts(move.fenAfter, move.uci).legal;
+    if (!legal) return [];
+    // A discovered check needn't come from the piece that just moved. Require an actual
+    // legal king capture of this checker, which also rules out a defended checker.
+    const to = parseSquare(move.to);
+    if (to !== undefined && checkers.has(to) && legal.kingTakeLast && legal.takeLast !== undefined) {
+      options.push({ question: 'other', count: legal.takeLast - legal.kingTakeLast });
+      options.push({ question: 'exceptKing', count: legal.total - legal.kingTakeLast });
+    }
+    options.push({ question: 'stay', count: legal.total - legal.king });
+  }
+  if (reply?.capturedAt && reply.role !== 'king') {
+    const count = boardFacts(reply.fenAfter, reply.uci).legal?.takeLast;
+    if (count !== undefined) options.push({ question: 'take', count });
+  }
+  return options;
 }
 
 /**

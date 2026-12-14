@@ -7,6 +7,16 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 
 ## Sub-features
 
+- Light on the right from either side. White's queen starts on a light square (d1), Black's on
+  a dark one (d8). A flip keeps each square's colour, even under the last move's highlights.
+- The squares are one Tab stop. Tab enters at e2 with White at the bottom, e7 with Black there,
+  then returns to the last square visited. Arrows follow the screen, stopping at the edges.
+  Home and End go to the left and right ends of the row. F keeps the same square in focus
+  when the board flips. A phone's board comes back full size when Tab reaches its squares.
+- Enter or Space selects a piece or plays its move. The board names the legal destinations
+  in a status and marks each one. Escape drops the selection and returns to the piece.
+  Promotion starts on the queen. Tab reaches the other choices and Cancel. Escape returns
+  to the pawn, choosing a piece returns to its new square. Tab or Shift+Tab leaves the board.
 - Move by clicking two squares or dragging; promotion asks for a piece. The king clicked (or
   dragged) onto its own rook castles, as on Lichess (`board.spec.ts`, "the king castles when …").
 - Illegal moves are refused, with the reason under the board when it is about the Player's own
@@ -53,8 +63,9 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 - The step buttons `First position`, `Previous move`, `Next move`, `Last position`, and Lichess's
   keys for them anywhere on the page (`aria-keyshortcuts` on each button): ← and → one move, Home
   or ↑ the start, End or ↓ the end. The keys do nothing while the Player types (the Why Question
-  box), while a dialog or a menu is open, with a modifier held, or while the Board's tabs have the
-  keyboard's focus (below), and Alt+← reaches the browser unhandled (`board.spec.ts`, "the arrow
+  box), while a dialog or a menu is open, with a modifier held, or while the keyboard is moving
+  between squares or tabs. After a click, tap or drag the keys still step the moves.
+  Alt+← reaches the browser unhandled (`board.spec.ts`, "the arrow
   keys step through the moves …" and "the arrow keys do nothing while the promotion dialog is open
   …"). One component, `StepButtons.svelte`, serves the Board, the Review and an Engine Game, during
   play and once it is over (see `engine-game.md`).
@@ -145,10 +156,20 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 
 - Browser: click `e2, white pawn` then `e4, empty`. Each square is a button named
   `<square>, <colour> <piece>` or `<square>, empty`.
+- Keyboard on a new Board: from `Flip board` press Tab, Enter, ↑, ↑, Space. Tab goes to
+  `Moves` on a desktop and to `Pull the panel up` on a phone.
 - coachctl: `$C play --moves "e4 Nf3 Bc4" --resign` prints each move's Move Grade.
 
 ## Proof
 
+- `board-keyboard.spec.ts` reads the 64 rendered background colours in screen order from
+  both sides, drags e2 to e3, checks both last-move shades, flips back and steps to the start.
+  On a fresh Board, selecting e2 announces e3 and e4. Escape from e3 returns to e2. Playing
+  e4 leaves the focus on e4. After a flip the arrows still reach the capture on d5.
+- With `8/2P1k2p/8/8/8/8/8/6K1 w - - 0 1` the keyboard can cancel c7–c8 and play it again.
+  Three Tabs from the queen, then Enter, give `c8, white knight` in focus and e7 in check.
+  On a touch phone, tapping e2 then e4 keeps the history keys. Shift+Tab from the raised
+  panel's handle restores the full board. Enter in the Ask box gets the Coach's answer about e4.
 - 1.e4 is graded Best; 1.e4 d5 2.Nf3 is graded Blunder; 1.g4 is graded Mistake.
 - The same line played twice (two runs, or browser and coachctl) gives identical grades
   (`board.spec.ts`, "the Engine grades every move, and finds the threat, the same way on every

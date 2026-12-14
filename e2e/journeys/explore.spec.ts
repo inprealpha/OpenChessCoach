@@ -76,10 +76,16 @@ test.describe('the Review board', () => {
     await expect(moment).toHaveAttribute('aria-pressed', 'true');
 
     // The game's own move steps the game, as on Lichess: no variation.
-    await play(paired, bxf7.uci, REVIEW);
+    await square(paired, 'c4', REVIEW).press('Enter');
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space']) await paired.keyboard.press(key);
     await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
     await expect(back).toHaveCount(0);
     await expect(board.getByRole('img', { name: 'Mistake on f7' })).toBeVisible();
+    // Closing a moment replaces the board. Keep the keyboard on the bishop, ready for the reply.
+    await expect(square(paired, 'f7', REVIEW)).toBeFocused();
+    await paired.keyboard.press('ArrowLeft');
+    await expect(square(paired, 'e7', REVIEW)).toBeFocused();
+    await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
 
     // A move picked in the game's move list leaves a variation for the game.
     await play(paired, anotherMove(bxf7.fenAfter, moves[21]?.uci), REVIEW);
@@ -237,7 +243,10 @@ test('on the Board, a move played after stepping back starts a variation and kee
   await expect(board).toHaveAttribute('data-fen', playUci(line[0]!.fenAfter, 'c7c5')!.fenAfter);
   await expect(moves.getByRole('button', { name: /^Move / })).toHaveCount(3);
   await expect(moves.getByRole('list', { name: 'Variation from move 1. e4' }).getByRole('button', { name: /^Variation move 1… c5/ })).toBeVisible();
-  await paired.getByRole('button', { name: 'Back to the main line' }).click();
+  await paired.keyboard.press('Tab');
+  await expect(paired.getByRole('button', { name: 'Back to the main line' })).toBeFocused();
+  await paired.keyboard.press('Enter');
+  await expect(square(paired, 'c5')).toBeFocused();
   await expect(board).toHaveAttribute('data-fen', line[0]!.fenAfter);
   await expect(moves.getByRole('list', { name: /^Variation/ })).toHaveCount(0);
 

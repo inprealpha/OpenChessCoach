@@ -181,6 +181,19 @@ export function piecesOf(fen: string): BoardPiece[] {
   return out;
 }
 
+/** A witness for an unsafe step by the king to move. Move the king off
+ * its old square first. It can be the only thing blocking a rook or bishop. */
+export function kingStepAttacker(fen: string, to: string): BoardPiece | undefined {
+  const pos = positionFromFen(fen);
+  const from = pos.board.kingOf(pos.turn), goal = parseSquare(to);
+  if (from === undefined || goal === undefined || pos.board.get(goal)?.color === pos.turn ||
+      Math.max(Math.abs(from % 8 - goal % 8), Math.abs(squareRank(from) - squareRank(goal))) !== 1) return;
+  const occupied = pos.board.occupied.without(from).with(goal);
+  const by = pos.kingAttackers(goal, opposite(pos.turn), occupied).without(goal).first();
+  if (by === undefined) return;
+  return { square: makeSquare(by), color: opposite(pos.turn), role: pos.board.get(by)!.role };
+}
+
 export function isPromotion(fen: string, from: string, to: string): boolean {
   const pos = positionFromFen(fen);
   const sq = parseSquare(from);

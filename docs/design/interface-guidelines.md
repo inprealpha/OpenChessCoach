@@ -66,8 +66,8 @@ bar" layout the owner picked from three mockups for 0.5.2).
   `vh`, which iOS takes as the height with its toolbars hidden.
 - When the Player needs the full height (reading a moment or the overview, asking a question), the
   sheet comes up: a tap or a swipe on its handle, a swipe up in the panel, or a Why Question. The
-  board shrinks to a strip (about 40% of the width), and a tap on the strip brings it back
-  (`lib/sheet.svelte.ts`).
+  board shrinks to a strip (about 40% of the width). Tapping the strip or tabbing into the
+  squares brings it back (`lib/sheet.svelte.ts`).
 - The board runs edge to edge, as wide as the screen; on a short screen (Safari's 393 by 659) it
   gives up a little so the panel keeps its tabs and first row. The Winning Chances bar lies flat
   above it as a thin band, its two numbers small inside it.
@@ -158,6 +158,7 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
 | --- | --- | --- |
 | Ink (near black) | The move that was played; its Move Grade shows as the badge on its square, not as the arrow's colour | Review, Engine Game, Lesson feedback |
 | Green | The Engine's best move | Review, Engine lines, Engine Game Hints that show the move; in a Lesson only where ADR 0012 allows (never a move the Lesson will ask for) |
+| Indigo | The capture to consider, which could be wrong | Read the reply |
 | Blue | Another good move (the Engine's second choice, or the Coach's alternative) | Review, Board |
 | Red, solid | A move that went wrong, when it isn't the move played (the Coach's red) | Review, Lesson feedback, Why Questions |
 | Red, dashed | The opponent's threat | Threat, the Blunder pause (the move that wins the piece) |
@@ -186,8 +187,11 @@ move's green.
   draw sit in a "⋯ Game" menu, away from Hint and the step buttons.
 - **A disabled button says why**, in its title and next to it ("Hint comes back once you've decided
   on the take-back").
-- **Keyboard**: ← → Home End step moves on every board screen, including a game in progress (they
-  show earlier positions without changing the game). F flips the board. Enter in the Ask box sends.
+- **Keyboard play** takes one Tab stop on the board. Inside it, the arrows follow the
+  screen, Home and End go to either end of the row, Enter or Space selects and plays, and
+  Escape cancels. Tab leaves the squares. Outside them, and after a click, tap or drag, ← →
+  Home End step moves, including in a game in progress. Tabs and the graph keep their own keys.
+  F flips the board. Enter in the Ask box sends.
 - **Touch**: every target is at least 44 by 44 px; nothing depends on hover.
 
 ## Waiting and feedback
@@ -224,6 +228,19 @@ move's green.
 - The graph sits under the board on desktop; a strip on a phone.
 - The board is free to move: any move starts a variation, "Back to the game" returns.
 - The Ask box is docked at the panel's foot and asks about the move on the board.
+
+### Read the reply
+
+- A paired browser can practise this question on its own. Keep Learn and Record in the top
+  row. The title opens the app menu with connection, Board, Player Profile and Settings.
+- Before an answer, use one indigo arrow with the capture to consider as its legend.
+  Withhold legal destinations and the checkmate sign. A proposed escape can name an
+  occupied square. Test it against the position and explain it without playing it.
+- Keep both sides of the comparison on one board. Open the question for more detail.
+  In a short window let the diagram shrink a little and scroll the note by itself.
+  After commitment, allow free play and a return to the exact step on each line.
+- The record is optional. Keep the prediction, demonstration and help distinct.
+  Ask again before erasing. Never show the pending result in the record.
 
 ### Lesson
 

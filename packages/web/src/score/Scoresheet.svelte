@@ -1147,6 +1147,9 @@
       position: fixed; min-height: 0; background: var(--bg); z-index: 6;
     }
     .question:has(.answered) { --board-max: min(95vw, 374px, max(100px, calc(var(--viewport) - 260px))); }
+    /* Keep the same line box before the count appears, so the input and
+       Ask stay under the player’s thumb as they type or erase a character. */
+    .question .ask-panel :global(.chars-left[hidden]) { display: block; visibility: hidden; }
     .question .mast .state { white-space: nowrap; }
     .question .mast .tool { width: 44px; flex: none; margin-left: auto; justify-content: center; }
     .question .ask-panel { height: auto; flex: 1; max-height: none; min-height: 0; padding-inline: 8px; border: 0; }

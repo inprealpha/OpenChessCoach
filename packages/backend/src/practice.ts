@@ -1,7 +1,7 @@
 // A short practice turn from a finished game. Select before the Player moves,
 // without consulting what was played. Keep the evidence on this desktop.
 import type { Candidate } from '@chess-coach/shared/analysis';
-import { isCheck, legalMoves, outcomeOf, playLine, positionFromFen, positionKey, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
+import { isCheck, legalMoves, playLine, positionKey, recordedGameStatus, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { gradeMove, winningChances } from '@chess-coach/shared/grader';
 import type { GameDetail, GameSummary, PracticeRecord, PracticeTurn, ResponseBody, Situation } from '@chess-coach/shared/protocol';
 import type { Clock } from './clock.ts';
@@ -60,6 +60,7 @@ export function practiceRecord(db: Db): PracticeRecord {
 }
 
 export function choices(db: Db, game: GameDetail, tried: ReadonlySet<string>, useReview = game.hasReview): Choice[] {
+  if (recordedGameStatus(game.startFen, 1) === 'ended') return [];
   const line = playLine(game.startFen, game.moves.slice(0, MAX_PLY - 1));
   const saved = useReview ? getReview(db, game.id)?.moves : undefined;
   const seen = new Map([[positionKey(game.startFen), 1]]);
@@ -68,12 +69,10 @@ export function choices(db: Db, game: GameDetail, tried: ReadonlySet<string>, us
     const key = positionKey(last.fenAfter);
     const ply = i + 2;
     const times = 1 + (seen.get(key) ?? 0);
-    // Imported games can continue without claiming a draw. Don't set a
-    // question at the claim itself. An automatic ending still stops the scan.
-    const end = outcomeOf(last.fenAfter);
-    if (times >= 5 || (end && (end.reason !== 'draw' || positionFromFen(last.fenAfter).halfmoves >= 150))) break;
+    const status = recordedGameStatus(last.fenAfter, times);
+    if (status === 'ended') break;
     seen.set(key, times);
-    if (times > 1 || end) continue;
+    if (times > 1 || status === 'claimable') continue;
     if (tried.has(key) || ply < 9 || ply > game.moves.length || turnOf(last.fenAfter) !== game.playerSide) continue;
     const legal = legalMoves(last.fenAfter).length;
     if (legal < 2) continue;

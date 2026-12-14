@@ -255,6 +255,8 @@ it.each([
   pgn('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8 9. e4 e5 10. Nf3'),
   '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 142 72"]\n' +
     pgn('72. Nf3 Nf6 73. Nc3 Nc6 74. Nb5 Nb4 75. Nh4 Nh5 76. e4 e5 77. Nf3'),
+  '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 150 76"]\n' +
+    pgn('76. e4 e5 77. Nf3 Nf6 78. Nc3 Nc6 79. Nb5 Nb4 80. Nh4 Nh5 81. a4'),
 ])('does not use a continuation beyond an automatic draw (%#)', async (game) => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);

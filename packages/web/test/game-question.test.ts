@@ -102,6 +102,29 @@ describe('Finding a kept question in a finished game', () => {
     expect(matchInGame(line, 'white', 'stay', 9)?.ply).toBe(1);
   });
 
+  it('continues after an unclaimed repetition and stops at five occurrences', () => {
+    const cycle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+    const check = ['e2e4', 'e7e5', 'f1c4', 'g8f6', 'c4f7', 'e8f7'];
+    for (const times of [2, 3, 4]) {
+      const line = game(INITIAL_FEN, [...Array.from({ length: times }, () => cycle).flat(), ...check]);
+      const ply = line.length - 1;
+      for (const cursor of [0, ply]) {
+        expect(matchInGame(line, 'white', 'stay', cursor)?.ply).toBe(times === 4 ? undefined : ply);
+      }
+    }
+  });
+
+  it('passes over a fifty-move claim but stops at the automatic seventy-five-move draw', () => {
+    const start = '6k1/8/8/8/8/8/P7/4R2K w - -';
+    const next = ['e1g1', 'g8h7', 'a2a3', 'h7h8', 'g1g8'];
+    for (const clock of [99, 100, 147, 148, 149, 150]) {
+      const line = game(start + ' ' + clock + ' 1', next);
+      // The first check reaches a claim. A pawn move resets the clock
+      // only if the game is still in progress two plies later.
+      expect(matchInGame(line, 'white', 'stay', 1)?.ply).toBe(clock >= 148 ? undefined : 5);
+    }
+  });
+
   it('counts the starting board even if its en passant square could never be used', () => {
     const repeat = ['h2g1', 'a2a3', 'g1h2', 'a3a2'];
     const line = game('7K/8/8/8/4P3/8/R6k/8 b - e3 0 1', [...repeat, ...repeat]);

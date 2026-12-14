@@ -2,8 +2,8 @@
 // next two plies are historical. Only the rules decide what would answer a question.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import {
-  INITIAL_FEN, illegalReason, kingStepAttacker, legalMoves, outcomeOf, outcomeOfLine, piecesOf,
-  playLine, playUci, positionKey, turnOf, type PlayedMove, type Side,
+  INITIAL_FEN, illegalReason, kingStepAttacker, legalMoves, outcomeOfLine, piecesOf,
+  playLine, playUci, positionKey, recordedGameStatus, turnOf, type PlayedMove, type Side,
 } from '@chess-coach/shared/chess';
 import { practiceOptions } from '@chess-coach/shared/coach/engine-tool';
 import { readLine, type LinePly } from '@chess-coach/shared/coach/explain';
@@ -110,7 +110,7 @@ export function matchInGame(moves: readonly GameMove[], side: Side, question: Pr
   if (!start) return;
   let startKey: string;
   try {
-    if (outcomeOf(start)) return;
+    if (recordedGameStatus(start, 1) === 'ended') return;
     // Match outcomeOfLine even if the starting FEN has an unusable en passant square.
     startKey = positionKey(readPosition(start).startFen);
   } catch {
@@ -121,7 +121,8 @@ export function matchInGame(moves: readonly GameMove[], side: Side, question: Pr
   // A final move can be replayed even when its position can't be practised.
   const line: PlayedMove[] = [];
   const seen = new Map([[startKey, 1]]);
-  let fen = start, live = 0;
+  const skipped = new Set<number>();
+  let fen = start;
   for (const m of moves) {
     if (!m || m.ply !== line.length + 1 || m.fenBefore !== fen || m.side !== turnOf(fen) || typeof m.uci !== 'string') return;
     const move = playUci(fen, m.uci);
@@ -130,15 +131,16 @@ export function matchInGame(moves: readonly GameMove[], side: Side, question: Pr
     fen = move.fenAfter;
     const key = positionKey(fen);
     const count = (seen.get(key) ?? 0) + 1;
-    if (count === 3 || outcomeOf(fen)) break;
+    const status = recordedGameStatus(fen, count);
+    if (status !== 'live') skipped.add(m.ply);
+    if (status === 'ended') break;
     seen.set(key, count);
-    live++;
   }
 
   function at(ply: number): Match | undefined {
     const move = line[ply - 1];
-    if (!move || ply > live || turnOf(move.fenBefore) !== side) return;
-    const reply = ply < live ? line[ply] : undefined;
+    if (!move || skipped.has(ply) || turnOf(move.fenBefore) !== side) return;
+    const reply = skipped.has(ply + 1) ? undefined : line[ply];
     // Skip quiet positions cheaply. The same rule checks as Review decide
     // whether a question applies, including when no legal move answers it.
     if (question === 'take' ? !reply?.san.includes('x') : !move.san.endsWith('+')) return;
@@ -149,7 +151,7 @@ export function matchInGame(moves: readonly GameMove[], side: Side, question: Pr
 
   const current = at(cursor);
   if (current) return current;
-  for (let ply = 1; ply <= live; ply++) {
+  for (let ply = 1; ply <= line.length; ply++) {
     if (ply === cursor) continue;
     const first = at(ply);
     if (first) return first;

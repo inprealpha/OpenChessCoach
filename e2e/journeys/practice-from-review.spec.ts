@@ -123,6 +123,29 @@ test('one saved question, opposite answers in two finished games and a separate 
   expect(await app.rows('coach_calls')).toEqual(calls);
 });
 
+test('a saved question comes back after an unclaimed repetition in an imported game', async ({ paired: page, app }) => {
+  await enter(page, app);
+  await button(page, 'Review options').click();
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).click();
+  await button(page, 'The king had to move.').click();
+  await button(page, 'Show me').click();
+  await keep(page);
+  await back(page).click();
+  const saved = await storedOnDevice(page, key);
+
+  // Both knights return home twice. The game continued and White's only
+  // relevant check came five plies after a draw could have been claimed.
+  const pgn = '[White "Lee"]\n[Black "River"]\n\n1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. e4 e5 6. Bc4 Nf6 7. Bxf7+ Kxf7 8. d3 d5 0-1';
+  const { game } = importPgn(app.app.db, app.clock, pgn, 'white');
+  await enter(page, app, game.id);
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
+  await expect(choice(page)).toContainText(/Black was in check after 7\.\s*Bxf7\+/);
+  await button(page, 'Play as Black').click();
+  await button(page, 'No such move').click();
+  await expect(page.getByText('You ruled it out')).toBeVisible();
+  expect(await storedOnDevice(page, key)).toEqual(saved);
+});
+
 test('recovering after a second tab forgets a question keeps the live Review intact', async ({ paired: page, app }) => {
   await enter(page, app);
   await button(page, 'Review options').click();

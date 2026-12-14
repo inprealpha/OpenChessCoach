@@ -215,6 +215,16 @@ export function outcomeOf(fen: string): Outcome {
   return undefined;
 }
 
+/** An imported game can continue when neither player claimed a draw. Skip
+ * practice at the claim itself, but scan later moves until an automatic end.
+ * The initial position counts as the first occurrence. */
+export function recordedGameStatus(fen: string, occurrences: number): 'live' | 'claimable' | 'ended' {
+  const pos = positionFromFen(fen);
+  if (pos.isEnd() || pos.halfmoves >= 150 || occurrences >= 5) return 'ended';
+  if (pos.halfmoves >= 100 || occurrences >= 3) return 'claimable';
+  return 'live';
+}
+
 /** How a game played from `startFen` ends: the final position's outcome, or a draw once that position has occurred three times. */
 export function outcomeOfLine(startFen: string, moves: readonly { fenAfter: string }[]): Outcome {
   // The start as the positions after it are written: an en passant square no pawn can use, or a

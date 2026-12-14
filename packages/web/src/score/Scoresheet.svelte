@@ -9,7 +9,7 @@
   import MenuButton from '../components/MenuButton.svelte';
   import Piece from '../components/Piece.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import { Visit } from '../lib/visit.svelte.ts';
+  import type { Visit } from '../lib/visit.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import type { Line } from '../lib/game.svelte.ts';
@@ -40,7 +40,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onnotes, onflip, onskip, onplan, onutility,
-    expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
+    questionStep: questions, onreason, expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet;
@@ -49,6 +49,7 @@
     oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
+    questionStep: Visit<boolean>; onreason?: () => void;
     expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
     onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
   } = $props();
@@ -180,7 +181,6 @@
   const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
   const branchPrompt = $derived(own && current === (variation.from ?? 0) + 1 && path.cursor === 1 && path.lastMove?.uci === first?.uci ? example?.branch : undefined);
 
-  const questions = new Visit<boolean>('question');
   const asking = $derived(!!questions.shown);
   let playing = $state(false);
   let ask = $state<HTMLElement>();
@@ -366,6 +366,7 @@
     <button type="button" role="menuitem" onclick={() => onnotes('moments')}>Review notes</button>
     <button type="button" role="menuitem" onclick={() => onnotes('moves')}>Full move list</button>
     {#if review.overview}<button type="button" role="menuitem" onclick={() => onnotes('overview')}>Game summary</button>{/if}
+    {#if onreason}<button type="button" role="menuitem" onclick={onreason}>Test my reasoning</button>{/if}
     {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
     {#if onplan}<button type="button" role="menuitem" onclick={onplan}>Test a plan</button>{/if}
     {#if !own}
@@ -373,6 +374,7 @@
     {/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
+      <a role="menuitem" href="#/learn" onclick={onutility}>Practice</a>
       <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>

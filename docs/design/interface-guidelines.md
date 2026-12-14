@@ -161,6 +161,7 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
 | Crimson, solid | A move that went wrong | Review, Lesson feedback, Why Questions |
 | Crimson, dashed | Opponent's threat or the reply that punishes a Blunder | Show threat, the Blunder pause |
 | Green | Opponent's reply | Review line, Lesson feedback, Why Questions |
+| Navy, marked as an idea | A capture the Player is considering | Read the reply |
 
 - Keep each arrow's accessible name and the **Arrow colours** list. Show the legend below the
   board in the standard frame. On the Scoresheet, label the moves **Played** and **Best** and
@@ -290,6 +291,19 @@ status bar background opaque and subtract the keyboard overlap only once.
 - The graph sits under the board on desktop and on the Moves tab on a phone.
 - The board accepts variations. **Back to the game** restores the original position.
 - The Ask box is docked at the panel's foot and asks about the move on the board.
+
+### Read the reply
+
+- A paired browser can practise this question on its own. Keep Learn and Record in the top
+  row. The title opens the app menu with connection, Board, Player Profile and Settings.
+- Before an answer, use one indigo arrow with the capture to consider as its legend.
+  Withhold legal destinations and the checkmate sign. A proposed escape can name an
+  occupied square. Test it against the position and explain it without playing it.
+- Keep both sides of the comparison on one board. Open the question for more detail.
+  In a short window let the diagram shrink a little and scroll the note by itself.
+  After commitment, allow free play and a return to the exact step on each line.
+- The record is optional. Keep the prediction, demonstration and help distinct.
+  Ask again before erasing. Never show the pending result in the record.
 
 ### Lesson
 

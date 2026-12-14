@@ -34,10 +34,32 @@ anything first: see [Install with npm](#already-have-nodejs-npx).
   forks and pins, endgames, openings, and how to think during a game, with the next Lesson
   suggested as you go, then practise them in Puzzles.
 - **Ask the Coach why** a move is good or bad, beside any board.
+- **[Test my reasoning](#test-my-reasoning)** in a saved Review or from Learn. Try a reply
+  on the board and check whether your idea works in another game.
 - **See the verdicts at a glance**: Winning Chances as a percentage and a bar, Move Grade symbols on
   the board, and a Threat arrow for what your opponent wants next.
 - **Play on your phone**: the first time the app opens on your desktop, it shows a QR code to scan
   with your phone.
+
+## Test my reasoning
+
+In the sample Italian Game, open **11. Bxf7+** in Review and choose **Test my reasoning**.
+“Only the king could take” and “The king had to take” are different claims. Could a rook
+take instead? Could the king step away? Pick the idea you had in mind. You can also type
+a Why Question and the Coach may suggest a question in its reply. Choose **Skip** to
+decline it or **Change question** to try a different idea. Choosing directly works
+without the Coach.
+
+Try a move, even if you’re unsure it’s legal. **No such move** gives your answer.
+**Show me** asks for help. Once you’ve answered, select a move below the explanation
+to see it on the board. Play either side, try **Another board**, or go back to **Review**.
+
+To revisit one question, choose **For another day → Save here**. Starting tomorrow,
+open **Learn → Test my reasoning** on this browser to try a fresh position. **Record**
+shows the dates, practice boards you opened and first answers or requests for help.
+Anyone using this browser can see that record. It excludes your game, your typed
+question and your attempts in Review. Practice makes no Coach calls and has no effect
+on your Player Profile. Use **Record → Forget this record** to remove it.
 
 ## What you need
 
@@ -183,8 +205,9 @@ Until a phone is paired, the main menu on the desktop asks again every few days,
 
 Browsers keep an offline copy of the app only on an `https://` address or on the desktop itself.
 There you can add the app to your home screen (or install it, on the desktop) to use it like an
-app: the board, the Engine, Lessons and Puzzles keep working when the desktop can't be reached,
-and Engine Games played offline are saved when it comes back. The QR code's Wi-Fi address is plain
+app. The board, the Engine, Lessons, Puzzles and **Learn → Test my reasoning** keep working
+when the desktop can't be reached. Engine Games played offline are saved when it comes back.
+The QR code's Wi-Fi address is plain
 `http://`, so a phone on it needs the desktop running each time it opens the app. For an
 `https://` address on your phone, see [Away from home](#away-from-home).
 

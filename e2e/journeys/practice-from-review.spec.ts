@@ -1,0 +1,139 @@
+import type { Page } from '@playwright/test';
+import { importPgn } from '../../packages/backend/src/games.ts';
+import { parseSinglePgn } from '@chess-coach/shared/pgn';
+import { playLine } from '@chess-coach/shared/chess';
+import { board, coachIdle, expect, fenOf, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+
+const key = 'reasoning-practice';
+const nextGame = '[White "Lee"]\n[Black "River"]\n[Date "2026.11.10"]\n\n1. e4 e5 2. Bc4 Nf6 3. Bxf7+ Kxf7 4. d3 d5 0-1';
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+const why = (page: Page) => page.getByRole('textbox', { name: 'Your Why Question' });
+const back = (page: Page) => button(page, 'Back to Review');
+const choice = (page: Page) => page.getByRole('region', { name: 'Suggested practice' });
+
+async function enter(page: Page, app: AppFixture, id = 1) {
+  await page.goto(app.url + '/#/review/' + id + '?view=score');
+  await button(page, 'Start the Review').click();
+  await expect(button(page, 'Review options')).toBeVisible({ timeout: 90_000 });
+}
+
+async function keep(page: Page) {
+  await button(page, 'For another day').click();
+  await expect(page.getByText(/Open Practice from a Review/)).toBeVisible();
+  await button(page, 'Save here').click();
+  await expect(button(page, 'Forget this record')).toBeVisible();
+}
+
+test('one saved question, opposite answers in two finished games and a separate return on a fresh board', async ({ paired: page, app }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 9, 18));
+  await enter(page, app);
+  const before = await fenOf(page);
+  await button(page, 'Flip board').click();
+  await why(page).fill('Does Black have to move the king?');
+  await button(page, 'Review options').press('Enter');
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).press('Enter');
+  await button(page, 'The king had to move.').press('Enter');
+  await square(page, 'f8').press('Enter');
+  await expect(board(page).locator('.dest, .highlight')).toHaveCount(0);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(page.getByText('You showed the move')).toBeVisible();
+  expect(await storedOnDevice(page, key)).toBeNull();
+  await keep(page);
+  const original = await storedOnDevice(page, key);
+  expect(original).toEqual({ revision: expect.any(String), data: { question: 'stay', since: expect.any(Number), visits: [] } });
+  await back(page).click();
+  await expect(board(page)).toHaveAttribute('data-fen', before);
+  await expect(board(page)).toHaveAttribute('data-orientation', 'black');
+  await expect(why(page)).toHaveValue('Does Black have to move the king?');
+
+  // The selected side in the new game gave an earlier check on f7. This
+  // time the rook is on h8. The position, not the last answer, decides.
+  const { game } = importPgn(app.app.db, app.clock, nextGame, 'white');
+  const line = parseSinglePgn(nextGame);
+  const check = playLine(line.startFen, line.moves)[4]!;
+  await page.clock.setFixedTime(new Date(2026, 10, 10, 18));
+  await enter(page, app, game.id);
+  const prior = await fenOf(page);
+  const calls = await app.rows('coach_calls');
+  const review = await app.rows('reviews');
+  const learn = page.getByRole('link', { name: 'Practice', exact: true });
+  await learn.click();
+  await expect(choice(page)).toContainText('Could the king stay put?');
+  await expect(choice(page)).toContainText(/Black was in check after 3\.\s*Bxf7\+/);
+  await expect(choice(page)).not.toContainText('Kxf7');
+  await expect(page.getByRole('navigation', { name: 'Learn' }).getByRole('link')).toHaveCount(9);
+  await button(page, 'Skip').click();
+  await expect(choice(page)).toHaveCount(0);
+  await back(page).click();
+  await learn.click();
+  await button(page, 'Play as Black').press('Enter');
+  await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', check.fenAfter);
+  await expect(page.locator('.tr-study')).not.toContainText('Kxf7');
+  await button(page, 'No such move').click();
+  await expect(page.getByText('You ruled it out')).toBeVisible();
+  await expect(page.locator('.tr-study')).toContainText('Kxf7');
+  await expect(back(page)).toHaveCount(1);
+  await back(page).click();
+  await expect(board(page)).toHaveAttribute('data-fen', prior);
+  expect(await storedOnDevice(page, key)).toEqual(original);
+  expect(await app.rows('coach_calls')).toEqual(calls);
+  expect(await app.rows('reviews')).toEqual(review);
+
+  await page.goto(app.url + '/#/learn');
+  await expect(choice(page)).toContainText('Could the king stay put?');
+  await expect(choice(page)).not.toContainText('Bxf7');
+  await page.getByRole('link', { name: 'Open question' }).click();
+  expect(await storedOnDevice(page, key)).toEqual(original);
+  await button(page, 'Try a fresh board').click();
+  await expect(board(page, 'Practice board')).toBeVisible();
+  expect(await fenOf(page)).not.toBe(check.fenAfter);
+  await button(page, 'Show me').click();
+  await button(page, 'Record').click();
+  await expect(page.getByText('Asked for help')).toBeVisible();
+  expect(await storedOnDevice(page, key)).toMatchObject({ data: { question: 'stay', visits: [{ answer: 'help' }] } });
+  expect(await app.rows('coach_calls')).toEqual(calls);
+});
+
+test.describe('on a short phone', () => {
+  test.use({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true });
+
+  test('one typed question, a choice, one step back to the same Scoresheet and draft', async ({ paired: page, app }) => {
+    await enter(page, app);
+    const prior = await fenOf(page);
+    await button(page, 'Ask why').tap();
+    await app.script({ kind: 'reply', reply: {
+      text: 'The rook on f8 can take the bishop.', practiceQuestion: 'other',
+    } });
+    await why(page).fill('I thought only the king could take.');
+    await button(page, 'Ask the Coach why').tap();
+    await coachIdle(page);
+    const offer = button(page, /Try it on the board/);
+    await expect(offer).toBeInViewport({ ratio: 1 });
+    await expect(offer).toContainText('Could another piece take?');
+    const count = (await app.rows<{ job: string }>('coach_calls')).filter(c => c.job === 'why').length;
+    expect(count).toBe(1);
+    await why(page).fill('Is f3 still in danger?');
+    await offer.tap();
+    await expect(button(page, 'No such move')).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    await square(page, 'f8').tap();
+    await square(page, 'f7').tap();
+    await expect(page.getByText('You showed the move')).toBeVisible();
+    await button(page, 'Change question').tap();
+    await button(page, 'The king had to move.').tap();
+    await play(page, 'f8f7');
+    await expect(page.getByText('You showed the move')).toBeVisible();
+    await back(page).tap();
+    await expect(button(page, 'Review options')).toBeVisible();
+    await expect(board(page)).toHaveAttribute('data-fen', prior);
+    await button(page, 'Ask why').tap();
+    await expect(why(page)).toHaveValue('Is f3 still in danger?');
+    await button(page, 'Skip').tap();
+    await expect(offer).toHaveCount(0);
+    await page.goBack();
+    await expect(button(page, 'Review options')).toBeVisible();
+    expect(await storedOnDevice(page, key)).toBeNull();
+    expect((await app.rows<{ job: string }>('coach_calls')).filter(c => c.job === 'why')).toHaveLength(count);
+  });
+});

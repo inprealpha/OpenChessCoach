@@ -8,8 +8,8 @@
   import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
-  import Piece from './Piece.svelte';
   import GradeSymbol from './GradeSymbol.svelte';
+  import Piece from './Piece.svelte';
 
   interface Props {
     fen: string;
@@ -28,6 +28,12 @@
     /** A compact screen can give the board's warning room in its caption. */
     onwarning?: (text: string) => void;
     onmove?: (uci: string) => void;
+    /** A guess can include an impossible destination. It must never reach onmove. */
+    onsketch?: (uci: string) => void;
+    /** Identify a square without picking up a piece. */
+    onpoint?: (square: string) => void;
+    /** A compact layout can mirror the current refusal beside its controls. */
+    message?: string;
   }
 
   let {
@@ -42,6 +48,9 @@
     refusal = '',
     onwarning,
     onmove,
+    onsketch,
+    onpoint,
+    message = $bindable(''),
   }: Props = $props();
 
   const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -49,7 +58,6 @@
   const ROLE_CHAR: Record<string, string> = { pawn: 'P', knight: 'N', bishop: 'B', rook: 'R', queen: 'Q', king: 'K' };
 
   let selected = $state<string | null>(null);
-  let message = $state('');
   $effect(() => { onwarning?.(message); });
   let promotion = $state<{ from: string; to: string } | null>(null);
   let drag = $state<{ from: string; piece: BoardPiece; x: number; y: number; moved: boolean } | null>(null);
@@ -62,9 +70,9 @@
 
   const pieces = $derived(new Map(piecesOf(fen).map((p) => [p.square, p])));
   const toMove = $derived(turnOf(fen));
-  const canMove = $derived(movable === 'both' || movable === toMove);
+  const canMove = $derived(!onpoint && (movable === 'both' || movable === toMove));
   const dests = $derived(canMove ? legalDests(fen) : new Map<string, string[]>());
-  const destinations = $derived(selected ? dests.get(selected) ?? [] : []);
+  const destinations = $derived(selected && !onsketch ? dests.get(selected) ?? [] : []);
   const squares = $derived.by(() => {
     const ranks = orientation === 'white' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
     const files = orientation === 'white' ? FILES : [...FILES].reverse();
@@ -90,6 +98,9 @@
   $effect(() => {
     void movable;
     void refusal;
+    void onsketch;
+    void onpoint;
+    drag = null;
     selected = null;
     promotion = null;
     message = '';
@@ -278,6 +289,15 @@
   function attempt(from: string, to: string, dragged = false): void {
     if (from === to) return;
     to = castlingTo(from, to) ?? to;
+    if (onsketch) {
+      selected = null;
+      message = '';
+      // A legal promotion still needs a piece. An impossible pawn destination
+      // belongs to the sketch, not to the promotion dialog.
+      if (isPromotion(fen, from, to) && dests.get(from)?.includes(to)) promotion = { from, to };
+      else onsketch(from + to);
+      return;
+    }
     const targets = dests.get(from) ?? [];
     if (!targets.includes(to)) {
       // The reason, where it is about the Player's own king: the lesson a beginner needs.
@@ -310,7 +330,7 @@
     selected = null;
     chooser?.close();
     focusSquare(role ? to : from, pointer);
-    if (role) onmove?.(`${from}${to}${role}`);
+    if (role) (onsketch ?? onmove)?.(`${from}${to}${role}`);
   }
 
   // Touch drags can leave focus outside the board or on a different square. Only a focused
@@ -324,10 +344,11 @@
   function click(sq: string, pointer: boolean): void {
     if (drag?.moved) return;
     if (pointer) usedPointer(sq);
+    if (onpoint) { onpoint(sq); return; }
     const p = pieces.get(sq);
     if (selected) {
       // Another of the Player's pieces is picked up instead, unless it is the king's rook to castle with.
-      if (p && p.color === toMove && canMove && sq !== selected && !castlingTo(selected, sq)) {
+      if (!onsketch && p && p.color === toMove && canMove && sq !== selected && !castlingTo(selected, sq)) {
         selected = sq;
         return;
       }
@@ -456,7 +477,7 @@
         </div>
       {/each}
     </div>
-    {#if selected}<span hidden id={`dest-${boardId}`}>Legal destination from {selected}.</span>{/if}
+    {#if selected && !onsketch}<span hidden id={`dest-${boardId}`}>Legal destination from {selected}.</span>{/if}
     {#if checkSquare}<span hidden id={`check-${boardId}`}>In check.</span>{/if}
 
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
@@ -533,14 +554,16 @@
       </ul>
     {/if}
     <span id={`keys-${boardId}`} class="keys" class:quiet={legend.length > 0 || !!message}>
-      {#if !selected}Arrow keys move. Enter or Space selects. Esc cancels.
+      {#if onpoint}Arrow keys move. Enter or Space chooses a square.
+      {:else if !selected}Arrow keys move. Enter or Space selects. Esc cancels.
+      {:else if onsketch}{selected} selected. Enter or Space tries a square. Esc cancels.
       {:else if destinations.length}{selected} selected. Enter or Space plays. Esc cancels.
       {:else}No legal moves from {selected}. Esc cancels.{/if}
     </span>
     <p class="board-status" class:feedback={!!message} role="status" aria-live="polite">
       {message}
       {#if selected}
-        <span class="visually-hidden">{squareName(selected)} selected. {destinations.length ? `You can move to ${destinations.join(', ')}.` : 'No legal moves.'}</span>
+        <span class="visually-hidden">{squareName(selected)} selected. {onsketch ? 'Choose the destination you had in mind.' : destinations.length ? `You can move to ${destinations.join(', ')}.` : 'No legal moves.'}</span>
       {/if}
     </p>
   </div>

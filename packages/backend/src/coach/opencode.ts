@@ -25,9 +25,9 @@ import {
   isOpenCodeLimitError,
   type OpenCodeCheckResult,
 } from '../opencode-check.ts';
-import { extractPartialJsonText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
+import { extractPartialJsonText, parseTextAndStructuredReply, structuredStart, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
-import { REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { fencedReply, replySchema, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
 export const OPENCODE_DISABLED_TOOLS: Record<string, boolean> = {
@@ -88,14 +88,6 @@ const OPENCODE_SERVER_CONFIG: Record<string, unknown> = {
   lsp: false,
   formatter: false,
 };
-
-const OPENCODE_V2_STRUCTURED_SUFFIX = `
-
-Answer directly in plain language without calling any tools.
-After your plain-language explanation, append a fenced JSON block with the structured data:
-\`\`\`json
-{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[],"note":null}
-\`\`\``;
 
 /** Minimal OpenCode v1 client interface used by `OpenCodeCoach`, so tests can inject a deterministic double. */
 export interface OpenCodeClientLike {
@@ -676,7 +668,7 @@ export class OpenCodeCoach implements CoachPort {
 
       const flushSafeProse = (force: boolean) => {
         if (enteredFence) return;
-        const fenceIdx = rawText.indexOf('```');
+        const fenceIdx = call.practice ? structuredStart(rawText) : rawText.indexOf('```');
         if (fenceIdx >= 0) {
           const before = rawText.slice(streamedLen, fenceIdx);
           if (before) onText(before);
@@ -755,7 +747,7 @@ export class OpenCodeCoach implements CoachPort {
         }
       })();
 
-      const fullPrompt = `${SYSTEM_PROMPT}${OPENCODE_V2_STRUCTURED_SUFFIX}\n\n${userPrompt(call.brief)}`;
+      const fullPrompt = `${SYSTEM_PROMPT}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.practice)}\n\n${userPrompt(call.brief, call.practice)}`;
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
       streamAbort.abort();
@@ -864,6 +856,8 @@ export class OpenCodeCoach implements CoachPort {
           }
           return;
         }
+        const end = call.practice ? structuredStart(nextRaw) : -1;
+        if (end >= 0) nextRaw = nextRaw.slice(0, end);
         if (nextRaw.length > emittedText.length && nextRaw.startsWith(emittedText)) {
           const delta = nextRaw.slice(emittedText.length);
           emittedText = nextRaw;
@@ -945,11 +939,11 @@ export class OpenCodeCoach implements CoachPort {
               ...(ctx.modelSpec ? { model: ctx.modelSpec } : {}),
               format: {
                 type: 'json_schema',
-                schema: REPLY_SCHEMA as unknown as Record<string, unknown>,
+                schema: replySchema(call.practice),
                 retryCount: 2,
               },
               system: SYSTEM_PROMPT,
-              parts: [{ type: 'text', text: userPrompt(call.brief) }],
+              parts: [{ type: 'text', text: userPrompt(call.brief, call.practice) }],
             },
             { signal: promptAbort.signal },
           );
@@ -1000,9 +994,12 @@ export class OpenCodeCoach implements CoachPort {
           .map((p) => p.text)
           .join('');
 
+        // A v1 provider can put the whole JSON object in a text part. A missing explanation
+        // in structured output should fall back to prose, never the serialized choice.
+        const prose = call.practice ? parseTextAndStructuredReply(textFromParts).text : textFromParts;
         const rawReply: CoachRawReply =
           info.structured && typeof info.structured === 'object'
-            ? toRawReply(info.structured, textFromParts || emittedText)
+            ? toRawReply(info.structured, prose || emittedText)
             : parseTextAndStructuredReply(textFromParts || rawStreamed);
 
         if (!emittedText && rawReply.text) {

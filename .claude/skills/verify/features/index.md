@@ -13,6 +13,8 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Main menu and navigation | the root (`#/`) once first run is done, or Main menu in Review options on a phone | `menu.spec.ts` | [main-menu.md](main-menu.md) |
 | Would you still play it? | Learn, or Review notes → Moments → Would you still play it? | `same-move.spec.ts` | [same-move.md](same-move.md) |
 | Opening switch | Learn → Opening switch | `opening-switch.spec.ts`, `opening-controls.spec.ts`, `opening-games.spec.ts` | [opening-switch.md](opening-switch.md) |
+| Read the reply | Learn → Read the reply | `read-the-reply.spec.ts` | [read-the-reply.md](read-the-reply.md) |
+| Test my reasoning | Review → Test my reasoning, Learn → Test my reasoning | `test-my-reasoning.spec.ts` | [test-my-reasoning.md](test-my-reasoning.md) |
 | Change one clue | Learn → Change one clue | `change-one-clue.spec.ts` | [main-menu.md](main-menu.md) |
 | Test a plan | Learn, the Board, Review notes, or Try a plan on the phone Scoresheet | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |
 | Move order | Learn → Move order, or Review notes → Moments → Check move order | `move-order.spec.ts` | [move-order.md](move-order.md) |

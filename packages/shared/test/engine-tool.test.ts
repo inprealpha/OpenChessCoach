@@ -10,6 +10,7 @@ import {
   engineAnswer,
   MAX_QUESTION_PLIES,
   placeQuestion,
+  practiceOptions,
   QuestionError,
   type EngineAnswer,
 } from '../src/coach/engine-tool.ts';
@@ -19,6 +20,44 @@ import { game } from './golden.ts';
 
 const profile = { level: 'casual' as const, rating: null, goals: [], weaknesses: [], notes: [] };
 const g = game('fzjtms6a');
+
+describe('a practice question from a Review', () => {
+  function counts(fen: string, move: string, ...replies: string[]) {
+    const options = practiceOptions({ fen, move: { uci: move }, replies: replies.map((uci) => ({ uci })) });
+    return Object.fromEntries(options.map(({ question, count }) => [question, count]));
+  }
+
+  it('separates the replies to 11.Bxf7+ from White’s immediate recaptures after the first listed Rxf7', () => {
+    const fen = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
+    const check = { other: 1, exceptKing: 2, stay: 1 };
+    expect(counts(fen, 'c4f7', 'f8f7', 'g8f7', 'g8h8')).toEqual({ ...check, take: 0 });
+    // No recapture test when the first reply is a king capture, a quiet move or absent.
+    expect(counts(fen, 'c4f7', 'g8f7', 'f8f7')).toEqual(check);
+    expect(counts(fen, 'c4f7', 'g8h8', 'f8f7')).toEqual(check);
+    expect(counts(fen, 'c4f7')).toEqual(check);
+    expect(counts(fen, 'c4f7', 'a8f7')).toEqual(check); // Illegal, despite the destination.
+    expect(counts(fen, 'c4c7')).toEqual({});
+  });
+
+  it('distinguishes the king as sole capturer from a forced king capture, even off the shortlist', () => {
+    // Only e5 changes. The king can go to e7 in both games, even though the brief lists only Kxf7.
+    const fen = 'r1bqkbnr/ppp2pp1/7p/4n3/2B1P3/8/PPP2PPP/RNBQK2R w KQkq - 0 7';
+    expect(counts(fen, 'c4f7', 'e8f7')).toEqual({ other: 1, exceptKing: 2, stay: 1 });
+    expect(counts(fen.replace('4n3', '4p3'), 'c4f7', 'e8f7')).toEqual({ other: 0, exceptKing: 1, stay: 0 });
+    expect(counts('rnbqkb1r/pp1ppppp/1n6/2p1P3/2B5/5N2/PPPP1PPP/RNBQK2R w KQkq - 3 5', 'c4f7', 'e8f7'))
+      .toEqual({ other: 0, exceptKing: 0, stay: 0 });
+  });
+
+  it('checks the actual checker, en passant, pins, promotions and the end of the game', () => {
+    // Nb7+ uncovers the rook. Kxb7 is legal, but the knight isn't the checker.
+    expect(counts('k7/8/8/N7/8/8/8/R6K w - - 0 1', 'a5b7', 'a8b7')).toEqual({ stay: 0 });
+    expect(counts('k7/2pp4/8/4P3/4K3/8/8/8 b - - 0 1', 'd7d5', 'e5d6')).toEqual({ other: 1, exceptKing: 7, stay: 1, take: 1 });
+    expect(counts('k3r3/3p4/2p5/4P3/4K3/8/8/8 b - - 0 1', 'd7d5', 'e5d6')).toEqual({ stay: 0 });
+    expect(counts('B6k/1P6/8/8/8/8/r7/7K w - - 0 1', 'h1g1', 'a2a8')).toEqual({ take: 4 });
+    expect(counts('7k/8/8/8/8/1n6/8/1R5K w - - 0 1', 'b1a1', 'b3a1')).toEqual({}); // Insufficient material.
+    expect(counts('6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1', 'd1d8')).toEqual({}); // Mate.
+  });
+});
 
 /** A move of the golden game and the Engine's lines after it, as the desktop's Engine grades them. */
 function moment(at: number): { m: GradedMove; replies: Candidate[]; asked: Candidate } {

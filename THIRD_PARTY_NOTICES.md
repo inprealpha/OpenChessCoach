@@ -83,6 +83,7 @@ The app bundles Latin WOFF2 files from Fontsource. Both faces are under the SIL 
 | Puzzles | `data/puzzles.json`, `data/theme-puzzles.json` | [Lichess puzzle database](https://database.lichess.org/#puzzles) | CC0 1.0 |
 | Opening names | `data/openings.json`, and the ECO codes of the opening Lessons | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 1.0 |
 | Golden-test games | `packages/shared/test/fixtures/` | Lichess games database, January 2013 | CC0 1.0 |
+| Test my reasoning positions and continuations | `packages/web/src/reasoning/data.json` | Lichess games database, rated standard games from January 2013 | CC0 1.0 |
 
 Lesson text is written for OpenChessCoach and is under the app's licence. The app shows each Lesson position's credit, and the credit of any text kept from Wikibooks or Wikipedia, with a link to its page, next to it.
 

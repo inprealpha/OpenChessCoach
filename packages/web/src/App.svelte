@@ -14,6 +14,8 @@
   import FirstRun from './screens/FirstRun.svelte';
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
+  import ReadTheReply from './reply/ReadTheReply.svelte';
+  import TestMyReasoning from './reasoning/TestMyReasoning.svelte';
   import Learn from './screens/Learn.svelte';
   import SameMove from './screens/SameMove.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
@@ -52,6 +54,7 @@
   const route = $derived(router.route);
   // A utility opened directly from the game can take the Player back to it.
   // Keep the Review state, never a second live board with keyboard handlers.
+  let activeReview = $state<ReturnType<typeof Review>>();
   const trip = new Visit<string>('away', true);
   const exit = $derived(route.name === '' || route.name === 'games' || route.name === 'review' || api.state === 'unpaired');
   const away = $derived(exit ? undefined : trip.shown);
@@ -79,6 +82,8 @@
     'opening-switch': 'Opening switch',
     plan: 'Test a plan',
     'same-move': 'Would you still play it?',
+    'read-the-reply': 'Read the reply',
+    'test-my-reasoning': 'Test my reasoning',
     'change-one-clue': 'Change one clue',
     'move-order': 'Move order',
     lessons: 'Lessons',
@@ -146,7 +151,7 @@
 <main>
   {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
-      <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
+      <Review bind:this={activeReview} gameId={Number(reviewId)} onutility={utility} paused={!!away} />
     {/key}
   {/if}
   {#if api.state === 'unpaired'}
@@ -162,7 +167,7 @@
   {:else if route.name === 'settings'}
     <Settings />
   {:else if route.name === 'learn'}
-    <Learn />
+    <Learn findInGame={away && activeReview ? activeReview.findInGame : undefined} onreview={away ? () => trip.close() : undefined} />
   {:else if route.name === 'opening-switch'}
     {#await import('./switch/OpeningSwitch.svelte')}
       <p class="screen">Opening the positions…</p>
@@ -179,6 +184,10 @@
     <ChangeOneClue />
   {:else if route.name === 'move-order'}
     <MoveOrder />
+  {:else if route.name === 'read-the-reply'}
+    <ReadTheReply onreview={away ? () => trip.close() : undefined} />
+  {:else if route.name === 'test-my-reasoning'}
+    <TestMyReasoning onback={away ? () => trip.close() : undefined} />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}
@@ -202,7 +211,7 @@
 
 <style>
   /* Hide the app header only once the screen's own navigation is available. */
-  :global(body:has(.folio, .timing, .os, .board-screen .review-return)) .top { display: none; }
+  :global(body:has(.folio, .timing, .os, .reasoning, .reply-root, .board-screen .review-return)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;

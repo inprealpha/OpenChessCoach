@@ -10,6 +10,7 @@
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { onDestroy, tick, untrack } from 'svelte';
   import { moveLabel, otherSide, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { checkMoveOrder, moveOrderCandidates, type MoveOrder as Order } from '@chess-coach/shared/move-order';
   import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -60,6 +61,10 @@
   import type { SameMove as Comparison } from '@chess-coach/shared/same-move';
   import SameMove from './SameMove.svelte';
   import FindSameMove from '../components/FindSameMove.svelte';
+  import TestMyReasoning from '../reasoning/TestMyReasoning.svelte';
+  import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
+  import Icon from '../score/Icon.svelte';
+  import { label as questionLabel, matchInGame, questionsFor, type Choice, type Prompt } from '../reasoning/positions.ts';
 
   type Tab = 'moments' | 'moves' | 'overview';
 
@@ -74,9 +79,11 @@
   let run = $state<ReviewRun | null>(null);
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
-  type Page = PlanPage | { kind: 'notes' | 'order' | 'switch' | 'why' } | { kind: 'same'; found: Comparison | 'example' };
+  type Page = PlanPage | { kind: 'reason'; choice: Choice; initial?: Prompt } | { kind: 'notes' | 'order' | 'switch' | 'why' } | { kind: 'same'; found: Comparison | 'example' };
   const visits = new Visit<Page>('visit');
+  const questionStep = new Visit<boolean>('question');
   const page = $derived(visits.shown);
+  const reasoning = $derived(page?.kind === 'reason' ? page : undefined);
   const planning = $derived(page?.kind === 'plan' ? page : undefined);
   const comparison = $derived(page?.kind === 'same' ? page.found : undefined);
   const showOrder = $derived(page?.kind === 'order');
@@ -131,6 +138,11 @@
       opener = focus;
     }
     // Reloading or sharing a notes link should still open the notes.
+    if (questionStep.shown) {
+      // A question already occupies one step above the board on a phone.
+      visits.takeOver(questionStep, next);
+      return;
+    }
     visits.open(next, next.kind === 'notes' ? `#/review/${gameId}` : undefined);
   }
 
@@ -199,7 +211,7 @@
   onDestroy(() => opponent.stop());
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => paused ? null : planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => paused ? null : reasoning ? 'Test my reasoning' : planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -664,12 +676,6 @@
     if (at !== null) void tick().then(() => revealMoment(at));
   }
 
-  const reflections = [
-    'Did I attack too soon?',
-    'How could I spot their reply?',
-    'I rushed. What did I miss?',
-  ];
-
   /** Opening either questions or More moves brings the choices into reach on a short phone. */
   async function revealQuestions(list: HTMLDetailsElement): Promise<void> {
     const body = list.closest<HTMLElement>('.panel-body');
@@ -691,7 +697,29 @@
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
   });
 
-  async function why(question: string): Promise<void> {
+  // Practice can ask about the game already open. It gets one position, never
+  // a copy of the game history. A sample or a known opponent is not a source.
+  export function findInGame(question: PracticeQuestion) {
+    if (!game || !review || !complete || !reviewingOwnSide || practising || variation.active) return;
+    const match = matchInGame(review.moves, game.playerSide, question, line.cursor);
+    if (match) return { ...match, opening: game.opening || 'This game' };
+  }
+
+  const canPractise = $derived(game && review && !variation.active && !practising &&
+    (reviewingOwnSide || game.source === 'sample') && review.moves[line.cursor - 1]?.side === game.playerSide);
+  const questions = $derived(canPractise && review ? questionsFor(review.moves, line.cursor, coach.suggestion) : undefined);
+  function practise(initial?: Prompt): void {
+    if (!questions?.prompts.length) return;
+    visit({ kind: 'reason', choice: questions, initial }, questionStep.shown ? '.folio .ask' : '.test-question');
+  }
+
+  async function skipQuestion() {
+    coach.suggestion = undefined;
+    await tick();
+    document.querySelector<HTMLElement>('.review .test-question, .folio .ask-panel input')?.focus({ preventScroll: true });
+  }
+
+  async function why(question: string, typed = false): Promise<void> {
     if (variation.active && game) {
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
       // Review has no score for a position the game never reached.
@@ -702,7 +730,6 @@
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
     if (!move || !game) return;
-    const grade = review?.moves[cursor - 1]?.grade;
     await coach.ask(
       {
         job: 'why',
@@ -714,8 +741,9 @@
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),
+        ...(typed && question && canPractise && !REVIEW_REFLECTIONS.includes(question) ? { typedQuestion: true } : {}),
       },
-      question || (grade ? `Why is ${move.san} graded ${grade}?` : `Why ${move.san}?`),
+      question || `Why ${move.san}?`,
     );
   }
 
@@ -838,8 +866,25 @@
     threats.follow(!paused && (!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
+{#snippet offerQuestion()}
+  {#if questions?.suggested}
+    {@const suggested = questions.suggested}
+    <div class="suggested" class:in-score={score} role="group" aria-label="Coach’s question">
+      <button class="test-question" onclick={() => practise(suggested)}>
+        <span><small>{score ? 'Try it on the board' : 'Coach’s question'}</small>{questionLabel(suggested.question)}</span>
+        {#if score}<Icon name="right" size={17} />{/if}
+      </button>
+      <button class="skip" onclick={skipQuestion}>Skip</button>
+    </div>
+  {:else}
+    <button class="test-question" onclick={() => practise()}>Test my reasoning</button>
+  {/if}
+{/snippet}
+
 {#if paused}
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
+{:else if reasoning}
+  <TestMyReasoning choice={reasoning.choice} initial={reasoning.initial} onback={backToReview} />
 {:else if planning}
   <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={backToReview} />
 {:else if showOrder}
@@ -865,7 +910,7 @@
     {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
     onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
     bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
-    {coach}
+    {coach} {questionStep} onreason={questions?.prompts.length ? () => practise() : undefined}
   >
     {#snippet diagram(answers, onwarning, onplay)}
       {#key momentFen}
@@ -881,7 +926,8 @@
       <CoachPanel thread={coach} closedPlaceholder="Choose a move"
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
-        onwhy={why} placeholder={askAbout(askedMove, narrow.on)}
+        onwhy={q => why(q, true)} actions={questions?.suggested ? offerQuestion : undefined}
+        placeholder={askAbout(askedMove, narrow.on)}
         closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}
   </Scoresheet>
@@ -1070,14 +1116,19 @@
                               instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
                             </p>
                           {/if}
-                          {#if reviewingOwnSide && openMoment?.ply === m.ply && !variation.active}
-                            <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
-                              <summary>Ask about this move</summary>
-                              {#each reflections as question (question)}
-                                <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}
-                                  onclick={() => why(question)}>{question}</button>
-                              {/each}
-                            </details>
+                          {#if openMoment?.ply === m.ply && !variation.active}
+                            {#if questions?.prompts.length && !questions.suggested}
+                              <button class="test-question" onclick={() => practise()}>Test my reasoning</button>
+                            {/if}
+                            {#if reviewingOwnSide}
+                              <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
+                                <summary>Ask about this move</summary>
+                                {#each REVIEW_REFLECTIONS as question (question)}
+                                  <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}
+                                    onclick={() => why(question)}>{question}</button>
+                                {/each}
+                              </details>
+                            {/if}
                           {/if}
                           <p class="explanation">{m.explanation}</p>
                           {#if m.betterOptions.length}
@@ -1165,7 +1216,8 @@
           bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
           onrestore={restoreDraft}
           closedPlaceholder="Select a move"
-          onwhy={why}
+          onwhy={q => why(q, true)}
+          actions={questions?.prompts.length && (questions.suggested || tab !== 'moments' || !openMoment) ? offerQuestion : undefined}
           placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
           closed={askedMove ? undefined : narrow.on ? 'Choose a move' : 'Step to a move to ask why about it'}
         >
@@ -1200,6 +1252,14 @@
     .at::before { content: none; }
   }
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
+  /* The optional question is one extra row above Ask. With the sheet up,
+     allow a long Coach exchange to scroll without pushing Ask off a short
+     phone. Keep room for the handle and tabs above it. */
+  .review:has(:global(.coach .test-question)) { --phone-reserve: 21.5rem; }
+  .review :global(.coach.unavailable > .actions) { opacity: 1; filter: none; }
+  @media (max-width: 820px) and (min-height: 560px) {
+    .review.sheet-full :global(.coach:has(.actions)) { max-height: calc(100% - 4.5rem); }
+  }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }
@@ -1220,6 +1280,22 @@
   .eval { font-size: 0.8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
   .explanation { margin: 0 0 0.45rem; }
   .reflection { margin-bottom: 0.45rem; }
+  .test-question, .skip {
+    font: 620 15px/1.23 Inter, system-ui, sans-serif; background: none; color: #af3318;
+    padding: 0; min-height: var(--tap); min-width: var(--tap); text-align: left; letter-spacing: -.02em;
+  }
+  .suggested { display: flex; width: 100%; justify-content: space-between; border-top: var(--hair) solid var(--line); }
+  .suggested small { display: block; color: var(--muted); font: 500 12px/1.4 'IBM Plex Mono', monospace; }
+  .suggested.in-score { border-bottom: var(--hair) solid var(--line); gap: 8px; }
+  .in-score .test-question {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: 1;
+    padding: 7px 0; color: var(--text); font-size: 16px;
+  }
+  .in-score small { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+  .in-score .skip { font-weight: 480; }
+  .skip { color: var(--muted); text-align: center; }
+  @media (prefers-color-scheme: dark) { .test-question { color: #ff9375; } }
+  .test-question:hover, .skip:hover { text-decoration: underline; }
   .reflection summary { cursor: pointer; color: var(--accent); font-weight: 600; line-height: var(--tap); }
   .reflection button { display: block; width: 100%; text-align: left; margin: 0.35rem 0; }
   /* Better: the best move as a button that tries it on the board, the others one tap away. */

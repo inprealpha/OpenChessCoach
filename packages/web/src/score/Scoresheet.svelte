@@ -32,6 +32,7 @@
   import { contrast, type Note } from './caption.ts';
   import { replyNote } from './reply-note.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
+  import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
   import ReviewReturn from '../components/ReviewReturn.svelte';
   import { trade } from './timing.ts';
@@ -119,6 +120,7 @@
   const reply = $derived(own && opponent.isReply(path.lastMove) ? path.lastMove : undefined);
   const retryAt = $derived(Math.max(0, path.cursor - (reply ? 2 : 1)));
   const plays = $derived(turnOf(path.startFen));
+  const trying = $derived<Side | 'both' | undefined>(own && !stored ? (opponent.enabled ? plays : 'both') : undefined);
   const resume = $derived(own && !stored && opponent.enabled && !opponent.waiting && !end && path.atEnd && turnOf(boardFen) !== plays);
   function toggleReplies(): void {
     opponent.toggle();
@@ -231,10 +233,17 @@
       if (otherLine) return otherLine;
       if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
       if (reply) {
+        if (history.at(-2)?.san.endsWith('+')) {
+          const answer = moveTrace(reply, history.at(-2));
+          if (answer?.kind === 'escape' || answer?.kind === 'block') return answer.text;
+        }
         const note = afterReply(reply);
         if (note) return note;
       }
       if (branchPrompt) return branchPrompt;
+      if (tried && !reply && !isSoundGrade(tried.grade)) {
+        return consequence(tried, tried.replyUci) ?? comparePrompt(tried);
+      }
       if (path.lastMove && (reply || (tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)))) {
         const fact = moveTrace(path.lastMove, history.at(-2));
         if (fact) return fact.text;
@@ -732,7 +741,7 @@
   {#if stored}
     <p class="readings">Choose a move in Yours to switch back. Playing here starts a new line.</p>
   {:else}
-  <p class="readings">{opponent.enabled ? 'Turn off Auto reply to play both sides.' : 'You control both sides.'} Your saved game stays the same.</p>
+  <p class="readings">{#if opponent.enabled}Turn off Auto reply to play both sides. {/if}Your saved game stays the same.</p>
   {/if}
 {/snippet}
 
@@ -756,7 +765,7 @@
 
       <div class="centre">
         {#if !full && !question && !short.current}
-          <Players {game} trying={own && !stored ? plays : undefined} side={otherSide(orientation)} {info} {taken} />
+          <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
         {/if}
         <div class="diagram" role="group" aria-label="Position" onpointerdown={() => playing = false} onfocusin={() => playing = false}>
           {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning, play)}
@@ -764,7 +773,7 @@
         {#if full}
           {@render turnBar()}
         {:else if !question && !short.current}
-          <Players {game} trying={own && !stored ? plays : undefined} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
+          <Players {game} {trying} side={orientation} {info} {taken} turn={stamp} before={!own && before && focus ? moveNumberOf(focus.fenBefore) : undefined} />
         {/if}
         {#if !phone}{@render steps()}{/if}
       </div>

@@ -64,7 +64,7 @@ choose a different kind of help or remove an answer in **Record**.
 ## Test my reasoning
 
 In the sample Italian Game, open **11. Bxf7+** in Review and choose **⋯ → Test my reasoning**.
-“Only the king could take” and “The king had to take” are different claims. Could a rook
+“Only the king could take” and “Kxf7 was the only legal move” are different claims. Could a rook
 take instead? Could the king step away? Pick the idea you had in mind. You can also type
 a Why Question and the Coach may suggest a question in its reply. Choose **Skip** to
 decline it or **Change question** to try a different idea. Choosing directly works

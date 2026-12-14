@@ -16,6 +16,7 @@ export type SetName = keyof typeof data;
 
 export interface Prompt {
   question: PracticeQuestion;
+  claim: string;
   text: string;
   fen: string;
   side: Side;
@@ -49,16 +50,6 @@ export function label(question: PracticeQuestion): string {
     stay: 'Could the king stay put?',
     take: 'Could I take back at once?',
   }[question];
-}
-
-export function claim(p: Prompt): string {
-  return {
-    other: 'Only the king could take.',
-    exceptKing: 'The king had to take.',
-    stay: 'The king had to move.',
-    // The name of the capture can give away a different question here.
-    take: 'I could take back at once.',
-  }[p.question];
 }
 
 export function idsFor(question: PracticeQuestion, set: SetName): string[] {
@@ -233,9 +224,10 @@ function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove
   });
   const witnesses = answers.map(({ uci, san, fenAfter }) => ({ uci, san, fenBefore: fen, fenAfter }));
   const example = answers[0];
-  let text: string, why: string;
+  let claim: string, text: string, why: string;
   switch (question) {
     case 'other': {
+      claim = 'Only the king could take.';
       text = `Can a piece besides the king take ${target}?`;
       const alternative = legal.find(m => m !== kingTake);
       why = example
@@ -244,15 +236,19 @@ function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove
       break;
     }
     case 'exceptKing':
+      claim = `${kingTake!.san} was the only legal move.`;
       text = `Is there a legal reply besides ${kingTake!.san}?`;
       why = answers[1] ? `${example!.san} and ${answers[1].san} both answer the check.`
         : example ? `${example.san} also answers the check.` : `${kingTake!.san} is the only legal reply.`;
       break;
     case 'stay':
+      claim = 'The king had to move.';
       text = 'Can you answer the check without moving the king?';
       why = example ? `The ${example.role} on ${example.from} can answer the check with ${example.san}.` : 'Every legal reply moves the king.';
       break;
     case 'take':
+      // The name of the capture can give away a different question here.
+      claim = 'I could take back at once.';
       text = `Can you take ${target} right away?`;
       if (example) {
         why = `The ${example.role} on ${example.from} can take ${target} immediately.`;
@@ -269,7 +265,7 @@ function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove
       }
       break;
   }
-  return { question, text, fen, side: turnOf(fen), last, witnesses, played, why };
+  return { question, claim, text, fen, side: turnOf(fen), last, witnesses, played, why };
 }
 
 function illegal({ fen, side }: Prompt, uci: string): string {

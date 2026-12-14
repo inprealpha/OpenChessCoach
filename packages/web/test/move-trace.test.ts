@@ -32,9 +32,17 @@ test('The four opening plies explain an attack and a concrete reply', () => {
   assert.equal(last('e4')?.text, 'The e4 pawn covers d5 and opens the f1 bishop’s diagonal.');
   assert.equal(last('e4 e5 Nf3')?.text, 'The knight on f3 attacks the undefended pawn on e5.');
   assert.equal(last('e4 e5 Nf3 Nc6')?.text, 'If the knight on f3 takes the e5 pawn, the knight on c6 can take back.');
-  assert.equal(last('e4 e5 Nf3 Nc6 Bc4')?.text, 'The bishop on c4 attacks f7. Only the king guards that pawn.');
+  assert.equal(last('e4 e5 Nf3 Nc6 Bc4')?.text, 'The bishop on c4 attacks the pawn on f7. Only Black’s king defends f7.');
   assert.equal(last('e4 e5 Nf3 Nc6 Bb5')?.text, 'The bishop on b5 attacks the knight on c6, which guards e5.');
 });
+test('Capturing the checker explains why the king can stay put before an incidental attack', () => {
+  const fen = 'r1bq1rk1/ppp2Bpp/2n5/8/1b1Pp3/P4N2/1P3PPP/R1BQ1RK1 b - - 0 11';
+  assert.equal(position(fen, 'Rxf7')?.text, 'The rook takes the checking bishop on f7. Black’s king stays on g8.');
+  assert.doesNotMatch(position(fen, 'Kxf7')?.text ?? '', /stays/);
+  assert.equal(position('r1bq2k1/ppp2rpp/2n5/8/1P1Pp3/5N2/1P3PPP/R1BQ1RK1 b - - 0 12', 'exf3')?.text,
+    'The pawn on f3 attacks the pawn on g2. Only White’s king defends g2.');
+});
+
 test('A real pin and unpin, without an imaginary line through c1', () => {
   const start = 'e4 d5 exd5 Qxd5 d3 e5 Nc3 Bb4';
   assert.equal(last(start)?.kind, 'pin');

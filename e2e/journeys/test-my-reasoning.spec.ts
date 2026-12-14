@@ -12,7 +12,7 @@ const path = '/#/test-my-reasoning';
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const why = (page: Page) => page.getByRole('textbox', { name: 'Your Why Question' });
 const other = 'Could another piece take?';
-const questions = ['Only the king could take.', 'The king had to take.', 'The king had to move.', 'I could take back at once.'];
+const questions = ['Only the king could take.', 'Kxf7 was the only legal move.', 'The king had to move.', 'I could take back at once.'];
 const sample = parseSinglePgn(SAMPLE_GAME_PGN);
 const line = playLine(sample.startFen, sample.moves);
 

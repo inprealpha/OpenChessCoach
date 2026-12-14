@@ -3,7 +3,7 @@
   import { moveLabel, otherSide, outcomeOf, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import Board from '../components/Board.svelte';
   import { Line } from '../lib/game.svelte.ts';
-  import { claim, type Card, type Choice, type Prompt } from './positions.ts';
+  import type { Card, Choice, Prompt } from './positions.ts';
   import { explain, squares } from './answer.ts';
 
   let { prompt, choices, board, later, answer, busy, canSave, unsaved, kept, more, forgotten, hidden, onchoose, onanswer, onkeep, onnext }: {
@@ -108,7 +108,7 @@
         <div class="tr-list">
           {#each choices.prompts as p (p.question)}
             <button class="tr-row" onclick={() => onchoose(p)}>
-              <span>{claim(p)}</span>
+              <span>{p.claim}</span>
               {#if choices.suggested === p}<span class="tr-pick">Coach’s pick</span>{/if}
               {@render next()}
             </button>

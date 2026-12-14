@@ -1,4 +1,4 @@
-import { otherSide, positionFromFen, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { otherSide, positionFromFen, SIDE_NAMES, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 
 type Position = ReturnType<typeof positionFromFen>;
 type Hit = { from: number; to: number };
@@ -100,6 +100,10 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
 
   const oldCtx = before.ctx();
   const checker = oldCtx.checkers.singleSquare();
+  if (checker === to && role(to) !== 'king' && before.board.getRole(from) === role(to)) {
+    const taken = before.board.getRole(to)!;
+    return trace('escape', `The ${role(to)} takes the checking ${taken} on ${name(to)}. ${SIDE_NAMES[us]}’s king stays on ${name(king)}.`, to, king);
+  }
   if (checker !== undefined && role(to) !== 'king' && board[them].has(checker)) {
     if (after.kingAttackers(oldCtx.king!, them, board.occupied.without(to)).has(checker)) {
       const counter = our.some(h => h.from === to && h.to === checker);
@@ -180,7 +184,7 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
     if (!kingAlone && weight(h.to) <= weight(to) && h.to !== last && h.to !== reply) continue;
     if (!canSuggestRecapture(after, h, guard)) return;
     if (kingAlone) {
-      return trace('attack', `The ${piece(to)} attacks ${name(h.to)}. Only the king guards that pawn.`, to, h.to, guard);
+      return trace('attack', `The ${piece(to)} attacks the pawn on ${name(h.to)}. Only ${SIDE_NAMES[them]}’s king defends ${name(h.to)}.`, to, h.to, guard);
     }
     return trace('attack', `The ${piece(to)} attacks the ${piece(h.to)}. The ${piece(guard)} defends it.`, to, h.to, guard);
   }

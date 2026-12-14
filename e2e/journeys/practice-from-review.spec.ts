@@ -148,7 +148,9 @@ test.describe('on a short phone', () => {
     await expect(board(page)).toHaveAttribute('data-fen', start);
 
     await button(page, 'Try a move').tap();
+    await expect(page.getByText('You · White', { exact: true })).toBeVisible();
     await page.getByRole('switch', { name: 'Auto reply' }).tap();
+    await expect(page.getByText(/^You · /)).toHaveCount(0);
     await play(page, 'c4f7');
     await expect(board(page)).toHaveAttribute('data-fen', check);
     await expect(button(page, 'Show reply')).toBeInViewport({ ratio: 1 });
@@ -187,6 +189,27 @@ test.describe('on a short phone', () => {
     await expect(choice(page)).toHaveCount(0);
     expect(await storedOnDevice(page, key)).toBeNull();
     expect(await app.rows('coach_calls')).toEqual(calls);
+  });
+
+  test('the words in a manual line explain both the check and a missed reply', async ({ paired: page, app }) => {
+    await enter(page, app);
+    await button(page, 'Review options').tap();
+    await page.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
+    await play(page, 'c4f7');
+    await play(page, 'f8f7');
+    await expect(page.getByText(/^You · /)).toHaveCount(0);
+    await expect(button(page, /rook takes the checking bishop on f7/)).toBeVisible();
+    await play(page, 'a3b4');
+    const words = button(page, /knight on f3.*exf3|exf3.*knight on f3/i);
+    await expect(words).toBeVisible();
+    await words.tap();
+    const detail = page.getByRole('region', { name: 'Your line in detail' });
+    await expect(detail).toContainText(/axb4 · Mistake/);
+    await expect(detail).not.toContainText('You control both sides');
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    await button(page, 'Done').tap();
+    await play(page, 'e4f3');
+    await expect(button(page, /White’s king defends g2/)).toBeVisible();
   });
 
   test('one typed question, a choice, one step back to the same Scoresheet and draft', async ({ paired: page, app }) => {

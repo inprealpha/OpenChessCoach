@@ -78,12 +78,18 @@ export class FakeCoach implements CoachPort {
     // No reset time: the backend then assumes one from its own (possibly fake) clock.
     if (scripted?.kind === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.');
     if (scripted?.kind === 'unavailable') throw new CoachUnavailableError('Claude Code is not logged in on the desktop.');
-    let base = this.recordings[recordingKey(call.brief)] ?? templateReply(call.brief);
+    const recording = this.recordings[recordingKey(call.brief)];
+    let base = recording ?? templateReply(call.brief);
     if (call.engine) {
       const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? defaultQuestions(call.brief);
       for (const q of questions) {
         const { text, refused } = await call.engine.ask(q);
-        if (!refused) base = withAnswer(base, JSON.parse(text) as EngineAnswer);
+        // The recording already contains the finished answer. Keep the tool move
+        // in the reply for the guard without appending a tool log to the prose.
+        if (!refused) {
+          const checked = withAnswer(base, JSON.parse(text) as EngineAnswer);
+          base = recording ? { ...checked, text: recording.text } : checked;
+        }
       }
     }
     const reply: CoachRawReply = scripted?.kind === 'reply' ? { ...base, ...scripted.reply } : base;
@@ -183,9 +189,13 @@ export function templateReply(brief: Brief): CoachRawReply {
     }
     case 'review-moment': {
       // A game the owner didn't play names the side by colour, as the real Coach is told to (#33).
-      const who = brief.ownGame === false && brief.playerSide ? SIDE_NAMES[brief.playerSide] : 'you';
-      text = `Here ${who} played ${brief.move?.san ?? 'a move'}, graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)} The better move was ${bestMove ?? 'another move'}.`;
-      if (alt) text += ` ${alt.san} was another option worth a look.`;
+      const who = brief.ownGame === false && brief.playerSide ? SIDE_NAMES[brief.playerSide] + '’s ' : '';
+      const grade = brief.move?.grade ?? 'Mistake';
+      text = `${who}${brief.move?.san ?? 'That move'} was ${grade === 'Inaccuracy' ? 'an' : 'a'} ${grade.toLowerCase()}.`;
+      if (reply?.does) text += ` ${reply.san} ${reply.does}.`;
+      else if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can play ${reply.san}.`;
+      if (best?.does) text += ` ${best.san} ${best.does}.`;
+      else if (best) text += ` Try ${best.san} instead.`;
       if (brief.move) add(brief.move, 'red');
       add(best, 'green');
       add(alt, 'blue');
@@ -221,9 +231,10 @@ export function templateReply(brief: Brief): CoachRawReply {
     const trap = [...brief.candidates.filter((c) => c.tempting), ...(brief.tempting ?? [])].find(
       (t) => t.uci !== brief.move?.uci && t.grade !== 'Best' && t.grade !== 'Good',
     );
-    if (brief.move?.tempting) text += ` Many players would reach for ${brief.move.san} here.`;
+    if (brief.move?.tempting && brief.job === 'why') text += ` Many players would reach for ${brief.move.san} here.`;
     else if (trap) {
-      text += ` Many players would reach for ${trap.san} here, but it is graded ${trap.grade}.`;
+      if (brief.job === 'why') text += ` Many players would reach for ${trap.san} here, but it is graded ${trap.grade}.`;
+      else text += ` ${trap.san} may look tempting.`;
       if (trap.does) text += ` It ${trap.does}.`;
       add(trap, 'red');
     }

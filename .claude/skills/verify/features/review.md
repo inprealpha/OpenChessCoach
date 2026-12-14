@@ -190,7 +190,7 @@ Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
 - `review --game 1` on the default seed reports `positionsGraded: 49` (the start and every move),
   `coachCalls: 5` and lists exactly those four key moments.
 - The overview of game 1 is the fake Coach's recorded reply (`packages/backend/src/verify/recordings/coach.json`),
-  starting "Your opening went well, and your opponent had to find 9… d5 there", and names
+  starting "Black had little room for error at 9… d5", and names
   `9… d5 (Best)`, `11. Bxf7+ (Mistake)`, `12. Bg5 (Mistake)`, `18. d5 (Inaccuracy)` and
   `24. Bxc5 (Inaccuracy)`. Its `coach_calls` row comes first, job `review-overview`, model
   `sonnet`, its brief within the 3,500-character budget with `game.standouts` =

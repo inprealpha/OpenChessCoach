@@ -1,4 +1,5 @@
 // Builds the compact, fresh brief every Coach call starts from (ADR 0004).
+import { blockAndTrade, moveWithTempo } from './review-idea.ts';
 import type { Candidate } from '../analysis.ts';
 import { otherSide, outcomeOf, playUci, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
@@ -250,6 +251,21 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
         brief.replies = briefCandidates(played.fenAfter, ask.replies, MAX_REPLIES, (r, i) =>
           cheap && i > 0 ? {} : explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: keepBack }),
         );
+        // A Review can contrast the two pieces moving away from danger.
+        // Each fact stays attached to the line that proves it and trims with it.
+        if (ask.job === 'review-moment' && !hideMoves && !keepBack) {
+          const best = ask.candidates[0];
+          if (best && candidates[0]?.uci === best.uci && best.pv[0] === best.uci) {
+            const plan = moveWithTempo(ask.fen, best.pv);
+            if (plan) candidates[0].does = plan.fact;
+          }
+          for (const reply of brief.replies) {
+            const pv = ask.replies.find(r => r.uci === reply.uci)?.pv;
+            if (pv?.[0] !== reply.uci) continue;
+            const trade = blockAndTrade(played, pv);
+            if (trade) reply.does = trade.fact;
+          }
+        }
         // Kept back, a reply is the opponent's move alone: the line after it is the Player's next moves.
         if (keepBack) for (const r of brief.replies) r.line = '';
       }

@@ -545,7 +545,7 @@
     gap: 0.1rem 1rem;
   }
   .under.captioned { align-items: center; gap: 0.2rem 0.55rem; padding: 0 0.25rem; }
-  .position-label { font-size: 0.75rem; font-weight: 600; line-height: 1.35; }
+  .position-label { font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
   .captioned:has(.legend li:nth-child(3)) .position-label span { display: none; }
   @media (max-width: 365px) {
     .captioned:has(.legend) .position-label span { display: none; }

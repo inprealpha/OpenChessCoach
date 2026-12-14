@@ -234,8 +234,10 @@
 
   // A moment is a teaching position. The steps beside Ask still move one ply at a time.
   const momentIndex = $derived(review?.moments.findIndex((m) => m.ply === openMoment?.ply) ?? -1);
-  function stepMoment(direction: number): void {
-    const target = review?.moments[momentIndex + direction];
+  // Stepping a move closes the comparison, but the arrows still follow the game's position.
+  const previousMoment = $derived(review?.moments.findLast((m) => m.ply < line.cursor));
+  const nextMoment = $derived(review?.moments.find((m) => m.ply > line.cursor));
+  function stepMoment(target: KeyMoment | undefined): void {
     if (!target) return;
     pickTab('moments');
     jump(target);
@@ -686,7 +688,7 @@
         </div>
         {#if review && review.moments.length > 1 && !variation.active && tab === 'moments'}
           <div class="pager" role="group" aria-label="Key moment navigation">
-            <button type="button" aria-label="Previous key moment" disabled={momentIndex <= 0} onclick={() => stepMoment(-1)}>
+            <button type="button" aria-label="Previous key moment" disabled={!previousMoment} onclick={() => stepMoment(previousMoment)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
             <button type="button" class="counter" popovertarget="moment-picker" aria-label="Choose a key moment">
@@ -707,7 +709,7 @@
                 </button>
               {/each}
             </div>
-            <button type="button" aria-label="Next key moment" disabled={momentIndex === review.moments.length - 1} onclick={() => stepMoment(1)}>
+            <button type="button" aria-label="Next key moment" disabled={!nextMoment} onclick={() => stepMoment(nextMoment)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
@@ -1179,12 +1181,12 @@
     .moment.expanded { background: var(--panel); }
     .moment.compare {
       display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.6rem;
-      padding: 0.35rem var(--panel-pad) 0;
+      padding: 0.2rem var(--panel-pad) 0;
     }
     .moment.compare .row, .alternative {
       display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center;
       min-width: 0; overflow-wrap: anywhere; gap: 0.22rem; text-align: left; border-radius: 6px;
-      padding: 0.35rem 0.5rem; font-size: 0.87rem; font-variant-numeric: tabular-nums;
+      padding: 0.25rem 0.5rem; font-size: 0.87rem; font-variant-numeric: tabular-nums;
     }
     .moment.compare .row { background: var(--bg); }
     .compare .row :global(.grade span) { display: none; }

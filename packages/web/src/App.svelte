@@ -246,8 +246,8 @@
   .top {
     height: var(--app-head);
     padding: var(--inset-t) var(--inset-r) 0 var(--inset-l);
-    background: var(--panel);
-    border-bottom: var(--hair) solid var(--line);
+    background: var(--bg);
+    border-bottom: 1px solid var(--text);
   }
   .bar {
     container: shortcuts / inline-size;
@@ -349,12 +349,7 @@
   .menu-brand button { display: inline-flex; color: var(--text); margin-left: -0.6rem; background: none; }
   .menu-brand .conn { padding-block: 0.25rem; }
 
-  :global(#app:has(.board-screen > .board-layout)) .top {
-    --focus: var(--cream);
-    color: white;
-    background: var(--rail);
-    border: 0;
-  }
+  :global(#app:has(.board-screen > .board-layout)) .top { border-width: min(1px, var(--app-head)); }
   :global(#app:has(.board-screen > .board-layout)) .bar {
     max-width: var(--screen-max);
     padding-inline: var(--board-pad);
@@ -363,11 +358,6 @@
     max-width: 1680px;
     padding-inline: clamp(1rem, 1.5vw, 1.5rem);
   }
-  :global(#app:has(.board-screen > .board-layout)) .bar :is(a, .name) { color: inherit; }
-  :global(#app:has(.board-screen > .board-layout)) .bar :is(.mark, .conn) { color: var(--cream); }
-  :global(#app:has(.board-screen > .board-layout)) .bar .conn.online { color: #c2ddcf; }
-  :global(#app:has(.board-screen > .board-layout)) .bar .conn.online::before { background: #8cdbac; }
-  :global(#app:has(.board-screen > .board-layout)) .bar nav :is(a:hover, a[aria-current='page']) { background: rgb(255 255 255 / 14%); }
   dialog { --focus: var(--accent); }
   @media (max-width: 820px), (max-height: 559px) {
     :global(#app:has(.board-screen > .board-layout)) .bar { display: none; }
@@ -379,9 +369,9 @@
       left: var(--inset-l);
       top: var(--inset-t);
       background: transparent;
-      color: white;
+      color: var(--text);
       outline-offset: -4px;
     }
-    .offline-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--cream); position: absolute; top: 0.4rem; right: 0.35rem; }
+    .offline-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--branch); position: absolute; top: 0.4rem; right: 0.35rem; }
   }
 </style>

@@ -83,11 +83,11 @@
     right: 0;
     width: var(--tap);
     margin: 0;
-    background: var(--rail);
+    background: var(--bg);
+    border-bottom: 1px solid var(--text);
     border-radius: 0;
     outline-offset: -3px;
-    --focus: var(--cream);
-    color: white;
+    color: var(--text);
     z-index: 2;
   }
   :global(.panel:has(.tabs)) .sheet-handle span { display: none; }

@@ -1,23 +1,35 @@
-/* The study table: paper, ink and a felt board. The book cover keeps its colours in both themes. */
+/* Set type from the local web bundle. A saved board needs no font service. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+/* Ivory paper, dark type, green actions. Orange follows the move under review. */
 :root {
-  --bg: #f6f5ef;
-  --panel: #ffffff;
-  --text: #192d29;
-  --muted: #50635c;
-  --line: #cdd7d1;
-  --field-line: #778c84;
-  --soft: #e5efe9;
-  --felt: #12493d;
-  --rail: #103f35;
-  --cream: #ffe5b8;
-  --gold: #e2b979;
-  --accent: #17634e;
+  --bg: #faf7ef;
+  --panel: #fffdf7;
+  --text: #161612;
+  --muted: #595b52;
+  --line: #b7b6ab;
+  --field-line: #827f74;
+  --soft: #e6ecdf;
+  --felt: #064830;
+  --rail: #063f2c;
+  --cream: #f3ebd9;
+  --gold: #e4c58e;
+  --accent: #004e32;
   --accent-text: #ffffff;
+  --branch: #be4204;
+  --branch-text: #ffffff;
+  --branch-soft: #f1b389;
   --danger: #9e3026;
-  --focus: #127052;
-  --title: Georgia, 'Liberation Serif', 'Times New Roman', serif;
-  --radius: 16px;
-  --control: 10px;
+  --focus: #007260;
+  --title: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --radius: 5px;
+  --control: 4px;
   --gutter: clamp(1rem, 3vw, 2rem);
   --page: 64rem;
   --inset-t: env(safe-area-inset-top, 0px);
@@ -26,7 +38,7 @@
   --inset-r: env(safe-area-inset-right, 0px);
   /* The board's largest size; it grows on a big screen with the height to show it whole. */
   --board-max: 600px;
-  --screen-max: 1200px;
+  --screen-max: 1280px;
   --board-pad: clamp(1rem, 2vw, 1.5rem);
   /* The board screens' frame (docs/design/interface-guidelines.md): the app's header, the largest
      board, and the smallest touch target. */
@@ -35,19 +47,20 @@
   --tap: 44px;
   /* The frame's rules and borders: one device pixel on a retina screen, crisp rather than heavy. */
   --hair: 1px;
-  /* One arrow colour per meaning, on every board. The played move is ink: its Move Grade is the
+  /* One arrow colour per meaning, on every board. The played move is orange: its Move Grade is the
      badge on its square, not the arrow's colour. */
-  --arrow-played: #262421;
+  --arrow-played: #c74404;
   --arrow-best: #005536;
-  --square-light: #efefd8;
-  --square-dark: #8bab9e;
-  --last-light: #f7e69f;
-  --last-dark: #d2bd62;
+  --square-light: #f2ead8;
+  --square-dark: #90a57c;
+  --last-light: #f3d58d;
+  --last-dark: #bda05b;
   --arrow-alt: #144991;
   --arrow-threat: #ad2026;
-  --arrow-reply: #ae5000;
+  --arrow-reply: #672b89;
   --coord-size: 11px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'DejaVu Sans', system-ui, sans-serif;
+  font-family: var(--title);
+  letter-spacing: -0.015em;
   color: var(--text);
   background: var(--bg);
   line-height: 1.45;
@@ -66,6 +79,9 @@
     --accent: #85e6b2;
     --accent-text: #10281f;
     --danger: #ffa49a;
+    --branch: #fc9a61;
+    --branch-text: #261004;
+    --branch-soft: #76411b;
     --focus: #85e6b2;
   }
 }
@@ -80,7 +96,7 @@
 /* The visible height: iOS takes 100vh as the height with its toolbars hidden, which leaves a page
    that fits the screen something to scroll, and the toolbars collapse and resize it mid-swipe. */
 body { margin: 0; min-height: 100vh; min-height: 100dvh; }
-button, input, select, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -226,7 +242,7 @@ a.button { display: inline-flex; align-items: center; justify-content: center; }
 .fold > summary .summary-line { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
 
 @media (min-width: 821px) and (min-height: 560px) {
-  :root { --radius: 11px; --control: 7px; --app-head: calc(3.25rem + var(--inset-t)); }
+  :root { --app-head: calc(3.5rem + var(--inset-t)); }
   body { font-size: 0.9375rem; }
   h1 { font-size: 2.1rem; }
   .screen:not(.board-screen), .screen.board-screen:not(:has(> .board-layout)) { padding-top: 1.6rem; }
@@ -303,7 +319,6 @@ a.button { display: inline-flex; align-items: center; justify-content: center; }
   .screen :is(input, textarea, select) { font-size: 1rem; }
   .board-screen:has(> .board-layout) > * { flex: none; }
   .board-screen:has(> .board-layout) .frame-head {
-    --focus: var(--cream);
     container: board-tools / inline-size;
     position: relative; z-index: 2;
     flex-wrap: nowrap; align-items: center; gap: 0.35rem;
@@ -311,7 +326,7 @@ a.button { display: inline-flex; align-items: center; justify-content: center; }
     margin: 0 calc(-1 * (var(--board-pad) + var(--inset-r))) 0 calc(-1 * (var(--board-pad) + var(--inset-l)));
     padding-left: calc(var(--tap) + var(--inset-l) + 0.25rem);
     padding-right: calc(0.25rem + var(--inset-r));
-    background: var(--rail); color: white;
+    background: var(--bg); color: var(--text);
   }
   .board-screen:has(> .board-layout) .frame-head > h1 {
     flex: 0 1 auto; min-width: 0;
@@ -320,23 +335,23 @@ a.button { display: inline-flex; align-items: center; justify-content: center; }
   }
   .board-screen:where(:has(> .board-layout)) .frame-head .head-line {
     flex: 1 1 0; min-width: 0; font-size: 0.8rem; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; color: #cfe4d9;
+    overflow: hidden; text-overflow: ellipsis; color: var(--muted);
   }
   .frame-head:has(.frame-tools > .back) > .head-line { display: none; }
-  .board-screen:where(:has(> .board-layout)) .frame-head a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: var(--tap); color: white; white-space: nowrap; }
+  .board-screen:where(:has(> .board-layout)) .frame-head a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: var(--tap); color: var(--text); white-space: nowrap; }
   .frame-tools { gap: 0; }
   .frame-tools > button, .frame-tools > .menu-button > button {
     min-width: var(--tap); min-height: var(--tap); padding-inline: 0.5rem;
     border: 0; font-size: 0.825rem; outline-offset: -4px;
   }
-  .frame-tools > button.secondary:not([aria-pressed="true"]), .frame-tools > .menu-button > button { background: none; color: white; }
+  .frame-tools > button.secondary:not([aria-pressed="true"]), .frame-tools > .menu-button > button { background: none; color: var(--text); }
   .frame-tools > button.back { white-space: nowrap; background: var(--cream); color: var(--rail); }
   .frame-tools .threat-button .words { display: none; }
   .board-screen .frame-head:has(.back) h1 { flex-shrink: 1; }
   .board-screen > .board-layout { flex: 1 1 auto; min-height: 0; }
   .board-screen .board-layout > .side { min-height: 0; }
   .board-screen .side.panel { --panel-pad: 1rem; }
-  .board-screen .frame-head .head-line.previewing { color: var(--cream); }
+  .board-screen .frame-head .head-line.previewing { color: var(--accent); }
   .board-screen .side.panel > .panel-body {
     flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding-block: 0.7rem;

@@ -3,7 +3,7 @@
 An accessible board where every move is graded by Stockfish running in the browser (ADR 0002,
 ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake, Blunder), with one floor: giving up 3 pawns or more against the best move is at least a Mistake, even in a decided game, unless the Engine still sees a forced mate after the move (ADR 0002).
 
-**Reached from:** the small `Board` link under the main menu's three choices (`#/board`).
+**Reached from:** the `Board` link in the header or in a phone's Navigation dialog (`#/board`).
 
 ## Sub-features
 
@@ -142,8 +142,8 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   panel's foot holds the step buttons either side of the Ask box, the panel beside the board scrolls inside itself on
   a desktop and under it on a phone, and the Coach's Ask box is docked at its foot: the page
   itself is one screen tall and never scrolls, so a choice at the panel's top (Continue, Take the
-  move back) is never under the board or the Ask box. Phone controls are at least 44 px tall. Each arrow colour has one meaning (ink played, green best,
-  blue other good move, red dashed threat, solid red a move that went wrong, orange the opponent's
+  move back) is never under the board or the Ask box. Phone controls are at least 44 px tall. Each arrow colour has one meaning (orange played, green best,
+  blue other good move, red dashed threat, solid red a move that went wrong, purple the opponent's
   reply, `packages/web/src/lib/arrows.ts`),
   and the list `Arrow colours` under the board names the ones on it.
 - In verify mode the Engine runs at depth 10, 5 lines, one thread: the same moves always get the

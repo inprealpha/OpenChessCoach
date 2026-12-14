@@ -413,6 +413,8 @@ test('opening Review questions on a short phone reveals a tappable choice below 
   const prompt = paired.getByText('Ask about this move', { exact: true });
   await expect(prompt).toBeVisible({ timeout: 90_000 });
   const ask = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await paired.getByRole('button', { name: 'Ask why', exact: true }).click();
+  await expect(ask).toBeFocused();
   await ask.fill('My draft');
   await prompt.click();
   // Wait for the board to settle after the Ask box loses focus.
@@ -439,6 +441,8 @@ test('wide Review keeps moves, moments and Engine lines beside a stable board', 
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   const moments = paired.getByRole('region', { name: 'Key moments' }).getByRole('button', { name: /^Show moment/ });
   await expect(moments).toHaveCount(4, { timeout: 90_000 });
+  await expect(paired.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
   const board = paired.getByRole('group', { name: 'Review board' });
   const start = (await board.boundingBox())!;
   const record = paired.getByRole('complementary', { name: 'Game record' });
@@ -791,7 +795,9 @@ test('a Review shows one number per position, and an open key moment shows its p
   const symbols = board.getByRole('img', { name: /^(Best|Inaccuracy|Mistake|Blunder) on [a-h][1-8]$/ });
   const threat = paired.getByRole('img', { name: /^Threat: / });
   const coachArrows = paired.getByRole('img', { name: /^Arrow / });
-  const moment = (san: string) => paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').filter({ hasText: san });
+  // The selected moment's score also names neighbouring moves. Target the moment itself.
+  const moment = (san: string) => paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem')
+    .filter({ has: paired.getByRole('button', { name: 'Show moment: move ' + san + ',' }) });
   /** The bar and the graph's current point name the same Winning Chances. */
   const expectShown = async (graphLabel: string, percent: string) => {
     await expect(current).toHaveAccessibleName(`Current position: ${graphLabel}: White’s winning chances: ${percent}`);
@@ -857,7 +863,7 @@ test('a Review draws the move played and the Engine’s best as arrows, and the 
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
 
-  // A Mistake: the move played in ink (its Move Grade is the badge on its square), the Engine's
+  // A Mistake: the move played in orange (its Move Grade is the badge on its square), the Engine's
   // best in green, with a legend of the two, the move played drawn last so nothing hides it.
   await pickMove(paired, 'Move 11. Bxf7+, Mistake');
   await expect(played('Bxf7+, Mistake')).toHaveAttribute('data-kind', 'played');
@@ -942,11 +948,14 @@ test('the board never scrolls away: on a phone it stays at the top while the pan
     return Boolean(box && box.y >= -1 && box.y + box.height <= height + 1);
   };
 
-  // The key moments and the moves scroll under the board on a phone; the Ask box stays docked.
+  // The key moments and the moves scroll under the board. Ask why opens a docked Ask box.
   await paired.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await moments.nth(2).getByRole('button', { name: /^Show moment/ }).click();
   await expect(moments.nth(2).getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => boardOnScreen(844)).toBe(true);
+  const ask = paired.getByRole('button', { name: 'Ask why', exact: true });
+  await expect(ask).toBeInViewport({ ratio: 1 });
+  await ask.click();
   await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeInViewport();
 
   await pickMove(paired, 'Move 16… Nc6, Inaccuracy');
@@ -982,7 +991,7 @@ test('on an iPhone, a variation with the sheet pulled up keeps the page the scre
     await expect(show).toBeVisible({ timeout: 90_000 });
     if ((await show.getAttribute('aria-expanded')) !== 'true') await show.click();
     await first.getByRole('button', { name: 'Try axb4 48%' }).click();
-    const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down)$/ });
+    const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down|Open notes for moment \d+ of \d+)$/ });
     await expect(handle).toHaveAttribute('aria-expanded', 'false');
     await handle.click();
     await expect(handle).toHaveAttribute('aria-expanded', 'true');
@@ -1012,11 +1021,11 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
   const board = paired.getByRole('group', { name: 'Review board' });
   const panel = paired.locator('.side.panel');
   // The grab handle: its name says what a tap does, its state whether the sheet is up.
-  const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down)$/ });
+  const handle = paired.getByRole('button', { name: /^(Pull the panel up|Let the panel down|Open notes for moment \d+ of \d+)$/ });
   const wide = (await board.boundingBox())!.width;
   const low = (await panel.boundingBox())!.height;
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
-  await expect(handle).toHaveAccessibleName('Pull the panel up');
+  await expect(handle).toHaveAccessibleName('Open notes for moment 1 of 4');
 
   // Pulled up: the board is a strip, still whole on screen, and the panel takes the height.
   await handle.click();
@@ -1048,15 +1057,17 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
   await expect(paired.getByRole('button', { name: 'Back to the game' })).toBeVisible();
   await expect.poll(async () => (await board.boundingBox())!.width).toBe(wide);
-  // The moment stays open on its tab and says what the board shows; the way back sits on the header line's row.
+  // The moment stays open on its tab. Returning and trying the next reply share a row.
   await expect(paired.getByRole('tab', { name: 'Moments' })).toHaveAttribute('aria-selected', 'true');
   await expect(first.getByRole('status')).toContainText(/^Trying 11\. axb4.*instead of Bxf7\+ · 48%/);
   await expect(first.getByRole('status')).toBeInViewport();
   const back = (await paired.getByRole('button', { name: 'Back to the game' }).boundingBox())!;
-  const heading = (await paired.getByRole('heading', { name: 'Review', level: 1 }).boundingBox())!;
-  expect(Math.abs(back.y + back.height / 2 - (heading.y + heading.height / 2))).toBeLessThan(8);
+  const next = paired.getByRole('button', { name: 'Play …exf3', exact: true });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  expect((await next.boundingBox())!.y).toBe(back.y);
 
-  // A Why Question about it pulls the sheet up so its answer has room above the Ask box.
+  // The moment counter opens the sheet for a question about this variation.
+  await handle.click();
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   const conversation = paired.getByLabel('Coach conversation');

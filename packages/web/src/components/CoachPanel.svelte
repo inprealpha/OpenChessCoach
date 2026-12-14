@@ -38,6 +38,10 @@
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
+
+  export function focusQuestion(): void {
+    whyInput?.focus({ preventScroll: true });
+  }
   /** The count shows only near the limit, so a short question isn't cluttered with it. */
   const charsLeft = $derived(MAX_QUESTION_LENGTH - question.length);
   const COUNT_FROM = 50;

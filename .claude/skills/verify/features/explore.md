@@ -19,6 +19,9 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
   `Variation from move 10… dxe4` (or `Variation from the start`), each move a button
   `Variation move 11. axb4, Best`. The game's moves stay. A Puzzle writes it out as
   `Your variation` under its solution; a Lesson has no move list.
+- In a revealed Review, Focus compares **Game** and **Yours** across the same half-moves.
+  Check that **Back to game** sits beside the suggested next move. After a different reply on
+  the board there must be no stale continuation. The full move list remains on **Moves**.
 - The game's own next move steps along the game, as on Lichess, also from the variation's first
   position, which leaves the variation.
 - The browser's Engine grades each variation move on screen (ADR 0007): its Move Grade badge in the
@@ -27,8 +30,7 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
   grade reads `Winning Chances bar: not graded in this variation`.
 - The step buttons and their keys walk the variation while it shows. `Back to the game` (in the
   Review and an Engine Game; `Back to the main line` on the Board, `Back to the Puzzle`,
-  `Back to the Lesson`), in the group `Your own line` at the top of the panel (during an Engine
-  Game, the group `Away from the game`), drops it and puts the board back where the Player left the game, an open key
+  `Back to the Lesson`) drops the variation and puts the board back where the Player left the game, an open key
   moment included. Leaving via the variation button with Enter or Space returns the keyboard
   to the board. Picking a move in the game's list, a key moment, an overview move or the graph
   leaves the variation for that position.

@@ -1,0 +1,67 @@
+// Presentation only. The two lines are the game's score and the variation already on the board.
+// Replies come from the saved Review, never a fresh search or a guess about what a player would do.
+import type { Candidate } from '@chess-coach/shared/analysis';
+import { moveNumberOf, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
+import { readLine } from '@chess-coach/shared/coach/explain';
+
+export interface Turn {
+  number: number;
+  white?: number;
+  black?: number;
+}
+
+/** Turn numbers come from FEN. Imported studies may start on Black's move, or well after move one. */
+export function scoreTurns(game: readonly PlayedMove[], ply: number, count: 3 | 5): Turn[] {
+  const start = game[0]?.fenBefore;
+  const at = game[ply - 1]?.fenBefore;
+  const end = game.at(-1)?.fenBefore;
+  if (!start || !at || !end) return [];
+  const first = moveNumberOf(start);
+  const last = moveNumberOf(end);
+  const left = Math.max(first, Math.min(moveNumberOf(at) - Math.floor(count / 2), last - count + 1));
+  const offset = turnOf(start) === 'white' ? 1 : 0;
+  return Array.from({ length: Math.min(count, last - first + 1) }, (_, i) => {
+    const number = left + i;
+    const white = (number - first) * 2 + offset;
+    return { number, white: white || undefined, black: white < game.length ? white + 1 : undefined };
+  });
+}
+
+type Source = { fenBefore: string; candidates: readonly Pick<Candidate, 'uci' | 'pv'>[] };
+
+/** Show a saved continuation only while the selected path is its exact prefix. The player may
+ * step back, replace a later move, or play on after the saved line runs out. */
+export function continuation(
+  source: Source | undefined,
+  history: readonly PlayedMove[],
+  played: readonly PlayedMove[],
+): PlayedMove[] {
+  const first = played[0];
+  if (!source || !first || source.fenBefore !== first.fenBefore) return [];
+  const pv = source.candidates.find((c) => c.uci === first.uci)?.pv;
+  if (!pv || !played.every((m, i) => m.uci === pv[i])) return [];
+  const path = [...history, ...played];
+  const start = path[0]!.fenBefore;
+  const rest: PlayedMove[] = [];
+  for (const uci of pv.slice(played.length, played.length + 5)) {
+    if (outcomeOfLine(start, path)) break;
+    const move = playUci(path.at(-1)!.fenAfter, uci);
+    if (!move) break;
+    path.push(move);
+    rest.push(move);
+  }
+  return rest;
+}
+
+/** One plain-language caption for the selected Engine move, including en passant and promotion.
+ * This describes the move itself. The Coach's full explanation stays with the moment. */
+export function moveCaption(move: PlayedMove): string {
+  const m = readLine(move.fenBefore, [move.uci])[0];
+  if (!m) return move.san;
+  const subject = SIDE_NAMES[m.side];
+  if (m.san.endsWith('#')) return `${subject} can mate with ${m.san}.`;
+  if (m.san.startsWith('O-O')) return `${subject} can castle ${m.san.startsWith('O-O-O') ? 'queenside' : 'kingside'}.`;
+  if (m.promotion) return `${subject} can promote to a ${m.promotion} on ${m.to}.`;
+  if (m.captured) return `${subject} can take the ${m.captured} on ${m.capturedAt}${m.capturedAt !== m.to ? ' en passant' : ''}.`;
+  return `${subject} can move the ${m.role} to ${m.to}.`;
+}

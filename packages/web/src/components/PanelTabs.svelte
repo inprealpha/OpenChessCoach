@@ -5,7 +5,7 @@
   // As the WAI-ARIA tabs pattern has it, Tab reaches the picked tab only, and ← → Home End move
   // between the tabs and pick them once the keyboard has brought the focus there; the tablist then
   // takes those keys, so the step buttons' keys don't also step the board.
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
 
   interface Tab {
     id: T;
@@ -17,13 +17,14 @@
     dot?: boolean;
   }
 
-  let { tabs, current, label, onpick, action }: {
+  let { tabs, current, label, onpick, action, navigation }: {
     tabs: readonly Tab[];
     current: T;
     label: string;
     onpick: (id: T) => void;
     /** A board action kept beside the tabs as the move list scrolls. */
     action?: { text: string; label: string; run: () => void };
+    navigation?: Snippet;
   } = $props();
 
   let list = $state<HTMLDivElement>();
@@ -70,6 +71,7 @@
   {#if action}
     <button type="button" class="link action" aria-label={action.label} onclick={action.run} title={action.label}><span>{action.text}</span><span class="small">Plan</span></button>
   {/if}
+  {@render navigation?.()}
 </div>
 
 <style>
@@ -80,10 +82,10 @@
     top: 0;
     z-index: 1;
     margin-inline: calc(-1 * var(--panel-pad));
-    padding: 0.25rem 0.5rem;
-    background: var(--rail);
-    color: white;
-    --focus: var(--cream);
+    padding: 0 0.5rem;
+    background: var(--bg);
+    color: var(--text);
+    border-bottom: 1px solid var(--text);
   }
   .list { flex: 1 1 auto; display: flex; justify-content: stretch; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
   .list:focus { outline: none; }
@@ -96,16 +98,16 @@
     font-size: 0.9rem;
     font-weight: 600;
     border: 0;
-    border-radius: var(--control);
+    border-radius: 0;
     white-space: nowrap;
     outline-offset: -3px;
   }
   .list button { flex: 1 0 auto; }
-  .list button:not(.on):hover, .action:hover { background: rgb(255 255 255 / 12%); }
-  .list button.on { background: var(--cream); color: var(--rail); outline-color: var(--rail); }
-  .action { margin-left: 0.5rem; color: var(--cream); }
+  .list button:not(.on):hover, .action:hover { background: var(--soft); }
+  .list button.on { box-shadow: inset 0 -3px var(--text); font-weight: 750; }
+  .action { margin-left: 0.5rem; color: var(--accent); }
   .small { display: none; }
-  .new-dot { display: inline-block; width: 0.425rem; height: 0.425rem; margin-left: 0.25rem; border-radius: 50%; background: var(--cream); vertical-align: 0.15rem; }
+  .new-dot { display: inline-block; width: 0.425rem; height: 0.425rem; margin-left: 0.25rem; border-radius: 50%; background: var(--branch); vertical-align: 0.15rem; }
   @container (max-width: 30rem) {
     .list button, .action { font-size: 0.825rem; padding-inline: 0.35rem; }
     .action { margin-left: 0.25rem; }
@@ -123,8 +125,5 @@
   @media (max-width: 820px), (max-height: 559px) {
     .tabs { padding: 0 0.25rem; }
     :global(.panel:has(.sheet-handle)) .tabs { padding-right: var(--tap); }
-    /* A narrow highlight inside a full 44px target. */
-    .list button.on { background: none; position: relative; z-index: 0; outline-color: var(--cream); }
-    .list button.on::before { content: ''; position: absolute; inset: 0.35rem 0; border-radius: 9px; background: var(--cream); z-index: -1; }
   }
 </style>

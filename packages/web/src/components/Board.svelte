@@ -13,6 +13,8 @@
   interface Props {
     fen: string;
     orientation?: Side;
+    /** Move the coordinates into the margin reserved by a scoresheet. */
+    outside?: boolean;
     /** Which side the Player may move. */
     movable?: Side | 'both' | 'none';
     lastMove?: { from: string; to: string } | undefined;
@@ -30,6 +32,7 @@
   let {
     fen,
     orientation = 'white',
+    outside = false,
     movable = 'both',
     lastMove = undefined,
     arrows = [],
@@ -405,7 +408,7 @@
 
 <svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={cancelDrag} onblur={cancelDrag} />
 
-<div class="wrap">
+<div class="wrap" class:outside>
   <div class="board" role="group" aria-label={label} tabindex="-1" bind:this={boardEl} data-fen={fen} data-orientation={orientation}>
     <div
       class="squares"
@@ -457,7 +460,7 @@
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse">
+          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
           </marker>
         {/each}
@@ -482,7 +485,7 @@
           y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
-          stroke-width="0.16"
+          stroke-width={outside ? 0.09 : 0.16}
           stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
           stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
           opacity={a.kind === 'played' ? 0.85 : 0.9}
@@ -601,7 +604,7 @@
   }
   .check { background-image: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
   .highlight { box-shadow: inset 0 0 0 4px rgb(230 143 0 / 85%); }
-  .sq:focus-visible { outline: 3px solid var(--arrow-played); outline-offset: -3px; }
+  .sq:focus-visible { outline: 3px solid #262421; outline-offset: -3px; }
   .keys { display: none; color: var(--muted); font-size: 0.8rem; }
   .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
   /* Coordinates at 11 px with at least 4.5:1 contrast on their square, above the piece. */
@@ -623,6 +626,15 @@
     .coord.file { bottom: 0; right: 1px; }
     .coord.rank { top: 1px; left: 1px; }
   }
+  .outside .board { overflow: visible; border-radius: 0; box-shadow: 0 0 0 1px var(--field-line); }
+  .outside .sq img { transform: scale(1.07); }
+  .outside .coord {
+    inset: auto; display: grid; place-items: center; width: var(--coordinate-space); height: var(--coordinate-space);
+    color: var(--text); text-shadow: none; font-size: 0.775rem; font-weight: 500;
+  }
+  .outside .coord.file { top: 100%; }
+  .outside .coord.rank { right: 100%; }
+  .outside .under { min-height: 0; margin: var(--coordinate-space) 0 0; }
   .overlay {
     position: absolute;
     inset: 0;

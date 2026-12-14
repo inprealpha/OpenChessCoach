@@ -5,8 +5,8 @@ suggested next Lesson), then three big choices, `Learn` (`#/learn`, which offers
 Puzzles, Change one clue, Test a plan and Move order), `Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
 `#/games`). While the Player has no
 games, a prompt to import them sits above the choices; once they have games it goes away and
-`Import more` sits inside Review your games. Settings and the Player Profile are icons in the top
-right of every screen, with the Board beside them.
+`Import more` sits inside Review your games. The header gives access to Settings, the Player Profile and the Board. On a
+phone with the board open, use the Navigation button to reach them.
 
 **Reached from:** the root (`#/`) once first run is done (or `#/menu`, also on an `empty` run whose
 first run isn't done); `OpenChessCoach` in the header from any screen.
@@ -16,7 +16,8 @@ first run isn't done); `OpenChessCoach` in the header from any screen.
 - The navigation `Main menu`: the card `Continue` (or `Your next Lesson`) with its one link; the
   list of three choices, each a link with a heading (`Learn`, `Play a game`, `Review your
   games`); with no games, the region `Import your games` (link `Import your games`, to
-  `#/games/import`). Nothing else. The header's `Board` icon opens `#/board`.
+  `#/games/import`). The header's `Board` icon opens `#/board`. Desktop also provides
+  practice links and a preview of the latest game when one is available.
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game
   verify mode seeds) with `games.importSample`, as source `sample` with the Player as White, and

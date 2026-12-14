@@ -12,9 +12,9 @@ export class DesktopLayout {
   layout = $state<(typeof layouts)[number]>('Analysis');
   width = $state<(typeof widths)[number]>('Balanced');
 
-  constructor(key: string) {
+  constructor(key: string, initial: (typeof layouts)[number] = 'Analysis') {
     this.#key = key;
-    this.layout = choiceOf(key + '-layout', layouts, 'Analysis');
+    this.layout = choiceOf(key + '-layout', layouts, initial);
     this.width = choiceOf(key + '-width', widths, 'Balanced');
   }
 

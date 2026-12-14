@@ -7,7 +7,6 @@
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
   import StudyIcon from './components/StudyIcon.svelte';
-  import StudyKnight from './components/StudyKnight.svelte';
   import SecondLook from './screens/SecondLook.svelte';
   import Pair from './screens/Pair.svelte';
   import Menu from './screens/Menu.svelte';
@@ -128,7 +127,10 @@
 
 {#snippet wordmark()}
   <a href="#/" class="brand" aria-label="OpenChessCoach" onclick={() => navigation?.close()}>
-    <span class="mark"><StudyKnight small /></span>
+    <svg class="mark" viewBox="0 0 180 180" aria-hidden="true" fill="currentColor" width="32" height="32">
+      <path fill-rule="evenodd" d="M26 86 17 69l36-45 1-21 23 17C139 12 164 75 156 141h-14c7-54-10-94-52-104 35 20 46 53 35 104H43c1-30 46-42 43-76L47 92 26 86ZM68 46a5 5 0 1 0-10 0 5 5 0 1 0 10 0Z" />
+      <path d="M39 149h109l11 19H28l11-19Z" />
+    </svg>
     <span class="name">OpenChessCoach</span>
   </a>
 {/snippet}
@@ -270,7 +272,7 @@
     border-radius: var(--control);
   }
   .brand { margin-right: auto; min-width: 0; font: bold 1.45rem/1.1 var(--title); letter-spacing: -0.04em; }
-  .mark { width: 1.9rem; color: var(--accent); flex: none; }
+  .mark { width: 1.9rem; height: auto; color: var(--accent); flex: none; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .conn { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
   .conn::before { content: ''; background: currentColor; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
@@ -280,7 +282,10 @@
   nav { display: flex; align-items: center; gap: 0.5rem; margin-right: -0.65rem; }
   nav a { min-width: var(--tap); justify-content: center; padding-inline: 0.65rem; font-weight: 600; font-size: 0.9rem; }
   nav a[aria-current='page'], nav a:hover { background: var(--soft); color: var(--accent); }
-  :global(#app:has(.screen.menu)) .bar { --page: 69rem; }
+  .bar nav a[aria-current='page'] {
+    box-shadow: inset 0 -2px var(--accent); color: var(--accent); background: none; border-radius: 0;
+  }
+  :global(#app:has(.screen:is(.menu, .learn, .games))) .bar { --page: 70rem; }
   .activities { display: none; }
   @media (min-width: 65em) and (min-height: 560px) {
     .activities { display: flex; margin-right: auto; gap: 0.25rem; }

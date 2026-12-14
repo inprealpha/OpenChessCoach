@@ -391,11 +391,11 @@ test('first-run level and draft Goal survive a browser reload before finishing',
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.getByRole('button', { name: 'I’ll do it later' }).click();
-    await page.getByRole('radio', { name: /^Casual:/ }).check();
+    await page.getByRole('radio', { name: /^Casual I play now and then and know some basics\./ }).check();
     await page.getByLabel('Goal 1').fill('Stop hanging pieces in rapid games');
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await expect(page.getByRole('radio', { name: /^Casual:/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^Casual I play now and then and know some basics\./ })).toBeChecked();
     await expect(page.getByLabel('Goal 1')).toHaveValue('Stop hanging pieces in rapid games');
   } finally {
     await page.close();

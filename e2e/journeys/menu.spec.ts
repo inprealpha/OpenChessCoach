@@ -247,11 +247,13 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
   }
 });
 
-test('no card starts or ends with a blank band', async ({ paired, app }) => {
+test('no card or ruled section starts or ends with a blank band', async ({ paired, app }) => {
   for (const route of ['', 'games', 'games/import', 'review/1', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
     // The import forms stay mounted while folded so a draft survives a trip to the list.
-    const visible = paired.getByRole('main').locator('.card:visible');
+    const visible = paired.getByRole('main').locator(
+      '.card:visible, section[aria-labelledby="continue-heading"]:visible, .games-list:visible, form.setup:visible',
+    );
     await expect(visible.first()).toBeVisible();
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
     const extra = await visible.evaluateAll((cards) =>
@@ -293,6 +295,43 @@ test('Settings offer the source code, as the AGPL of the Maia-3 model asks (ADR 
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the latest game opens in one tap, without loading the desktop diagram on a phone', async ({ paired }) => {
+    const fetched: string[] = [];
+    paired.on('websocket', (socket) =>
+      socket.on('framesent', ({ payload }) => {
+        if (typeof payload === 'string' && payload.includes('"games.get"')) fetched.push(payload);
+      }),
+    );
+    await paired.setViewportSize({ width: 393, height: 659 });
+    await paired.reload();
+    const latest = paired.getByRole('complementary', { name: 'Latest game' });
+    const review = latest.getByRole('link', { name: 'Review this game' });
+    await expect(review).toBeInViewport({ ratio: 1 });
+    await expect(latest).toContainText('You had White');
+    await expect(latest.getByRole('link', { name: 'Explore position' })).toHaveCount(0);
+    await expect(menu(paired).getByRole('link', { name: 'Second look' })).toBeInViewport({ ratio: 1 });
+    expect(fetched).toEqual([]);
+    await review.click();
+    await expect(paired).toHaveURL(/#\/review\/1$/);
+    await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+    await paired.goBack();
+    await expect(review).toBeVisible();
+    await paired.setViewportSize({ width: 1280, height: 800 });
+    await expect(latest.getByRole('link', { name: 'Explore position' })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the Engine Game setup keeps the chosen side and the start button in view', async ({ paired }) => {
+    await paired.setViewportSize({ width: 320, height: 568 });
+    await choice(paired, 'Play a game').getByRole('link').click();
+    const form = paired.getByRole('form', { name: 'New Engine Game' });
+    await expect(form.getByRole('img', { name: 'Starting position with White at the bottom' })).toBeInViewport({ ratio: 1 });
+    await form.getByRole('radio', { name: 'Black' }).check();
+    await expect(form.getByRole('img', { name: 'Starting position with Black at the bottom' })).toBeInViewport({ ratio: 1 });
+    await expect(form).toContainText('The Engine moves first.');
+    await expect(form.getByRole('button', { name: 'Start the Engine Game' })).toBeInViewport({ ratio: 1 });
+    expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
 
   test('the icons and the three choices fit without scrolling sideways', async ({ paired }) => {
     const banner = paired.getByRole('banner');

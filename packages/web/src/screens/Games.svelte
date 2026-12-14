@@ -336,11 +336,11 @@
 
 <section class="screen games">
   <header class="title">
-    <h1>Imported Games and Reviews</h1>
+    <h1 aria-label="Imported Games and Reviews">Games</h1>
     {#if games.length || listFrom === 'device'}
-      <button type="button" class="toggle" class:secondary={imports} aria-expanded={imports}
+      <button type="button" class="toggle" aria-label="Import more games" class:secondary={imports} aria-expanded={imports}
         aria-controls="import-forms" onclick={toggleImports}>
-        <StudyIcon name="import" size={20} /> Import more games
+        <StudyIcon name="import" size={19} /> <span>Import<span class="wide-only">&nbsp;more games</span></span>
       </button>
     {/if}
   </header>
@@ -349,7 +349,7 @@
     <a class="practice" href="#/second-look" onclick={rememberPlace}
       aria-label="Second look" aria-describedby="second-look-intro">
       <StudyIcon name="again" size={24} />
-      <span><strong>Second look</strong> <span id="second-look-intro">Try one turn from a finished game before seeing any Move Grades.</span></span>
+      <span><strong>Second look</strong> <span id="second-look-intro">Try one turn before seeing any Move Grades.</span></span>
       <StudyIcon name="right" size={20} />
     </a>
   {/if}
@@ -390,9 +390,18 @@
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
 
-  <div class="card games-list">
+  <div class="games-list">
     <div class="list-head">
-      <h2>Your games</h2>
+      <div>
+        <h2>Your games</h2>
+        {#if games.length}
+          <p class="muted small count" aria-live="polite">
+            {#if result}
+              {filtered.length.toLocaleString()} {filtered.length === 1 ? 'match' : 'matches'} in {games.length.toLocaleString()} loaded {games.length === 1 ? 'game' : 'games'}{games.length < total ? ' of ' + total.toLocaleString() : ''}.
+            {:else if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}1 shown{:else}Showing all {total.toLocaleString()} games.{/if}
+          </p>
+        {/if}
+      </div>
       {#if games.length}
         <select aria-label="Filter by result" bind:value={result} onchange={() => { menuFor = null; confirming = null; }}>
           <option value="">All results</option>
@@ -410,11 +419,6 @@
     {#if games.length === 0}
       {#if listFrom === 'desktop'}<p class="muted">No games yet. Import one above or play an Engine Game.</p>{/if}
     {:else}
-      <p class="muted small count" aria-live="polite">
-        {#if result}
-          {filtered.length.toLocaleString()} {filtered.length === 1 ? 'match' : 'matches'} in {games.length.toLocaleString()} loaded {games.length === 1 ? 'game' : 'games'}{games.length < total ? ' of ' + total.toLocaleString() : ''}.
-        {:else if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}Showing your one game.{:else}Showing all {total.toLocaleString()} games.{/if}
-      </p>
       {#if filtered.length}
         <table aria-label="Game list">
           <thead><tr><th class="wide-only">Date</th><th>Opponent</th><th>Result</th><th class="wide-only">Opening</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
@@ -423,13 +427,18 @@
               <tr data-game-id={g.id}>
                 <td class="wide-only date">{dateOf(g)}</td>
                 <td class="opponent">
-                  <strong>{g.opponent}</strong>{sourceOf(g)}
-                  <span class="narrow-only muted">{dateOf(g)}{g.opening ? ' · ' + g.opening : ''}</span>
+                  <span class="identity">
+                    <span><strong>{g.opponent}</strong>{sourceOf(g)}</span>
+                    <span class="narrow-only date">{dateOf(g)}</span>
+                  </span>
+                  {#if g.opening}<span class="narrow-only muted">{g.opening}</span>{/if}
                 </td>
                 <td class="result"><span data-result={resultOf(g)}>{outcome(g)}</span></td>
                 <td class="wide-only muted">{g.opening}</td>
                 <td class="actions" data-menu-of={g.id}>
-                  <a class:saved={g.hasReview} href={`#/review/${g.id}`} onclick={rememberPlace} aria-label={`${g.hasReview ? 'Open Review' : 'Review'}: ${nameOf(g)}`}>{g.hasReview ? 'Open Review' : 'Review'}</a>
+                  <a href={`#/review/${g.id}`} onclick={rememberPlace} aria-label={`${g.hasReview ? 'Open Review' : 'Review'}: ${nameOf(g)}`}>
+                    {g.hasReview ? 'Open Review' : 'Review'} <StudyIcon name={g.hasReview ? 'arrow' : 'right'} size={18} />
+                  </a>
                   {#if listFrom === 'desktop' && api.state === 'online'}
                     <button
                       type="button"
@@ -511,53 +520,58 @@
 </section>
 
 <style>
-  .games { display: flex; flex-direction: column; gap: 1.3rem; }
-  .title, .list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.85rem; }
-  .title h1 { margin: 0; }
+  .screen.games { --page: 70rem; padding-top: 0; }
+  .title, .list-head {
+    min-height: 4.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    flex-wrap: wrap; border-bottom: 1px solid var(--text); padding-block: 0.5rem;
+  }
+  .title h1 { margin: 0; font-size: 2rem; letter-spacing: -0.04em; }
   .toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
   .practice {
-    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem;
-    background: var(--soft); color: var(--accent); text-decoration: none;
-    border-radius: var(--radius); padding: 0.9rem 1.25rem; font-size: 0.9rem;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.875rem;
+    min-height: 4.75rem; border-bottom: var(--hair) solid var(--line);
+    color: var(--text); text-decoration: none; padding-block: 0.55rem;
   }
-  .practice strong { font-size: 1rem; margin-right: 0.5rem; }
-  .practice:hover strong { text-decoration: underline; }
-  .practice span span { color: var(--text); }
-  @media (max-width: 38rem) {
-    .practice { gap: 0.5rem; padding: 0.75rem; font-size: 0.825rem; }
-    .practice strong { display: block; }
+  .practice strong { font-size: 1.25rem; font-weight: 710; line-height: 1.22; display: block; }
+  .practice:hover strong { color: var(--accent); text-decoration: underline; }
+  .practice span span { color: var(--muted); }
+  .imports:not([hidden]) {
+    display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+    padding-block: 1.5rem; border-bottom: var(--hair) solid var(--line);
   }
-  .imports:not([hidden]) { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); }
-  form { display: flex; flex-direction: column; gap: 0.85rem; }
-  h2 { font: bold 1.65rem/1.15 var(--title); letter-spacing: -0.02em; margin: 0; }
-  textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.9rem; resize: vertical; }
+  form.card { display: flex; flex-direction: column; gap: 0.85rem; border: 0; padding: 0; background: none; }
+  h2 { font-size: 1.375rem; font-weight: 710; letter-spacing: -0.025em; margin: 0; line-height: 1.2; }
+  textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 1rem; resize: vertical; }
   form > button { margin-top: auto; align-self: flex-start; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .row input { flex: 1 1 9rem; min-width: 0; }
-  .small { font-size: 0.9rem; margin: 0; }
-  .games-list { min-width: 0; }
-  .list-head { margin-bottom: 0.5rem; }
-  .list-head select { font-weight: 600; font-size: 0.875rem; padding-inline: 0.65rem; }
-  .notice { padding: 1rem; background: var(--bg); border-radius: var(--control); }
-  .count { margin-bottom: 0.85rem; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.925rem; }
-  th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line); }
+  .small { font-size: 0.875rem; margin: 0; }
+  .list-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.5rem; flex: 1 1 9rem; }
+  .list-head select { font-weight: 540; font-size: 0.94rem; padding-inline: 0.65rem; background-color: var(--bg); }
+  .notice { margin-block: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+  th, td { text-align: left; padding: 0.64rem 0.5rem; border-bottom: var(--hair) solid var(--line); }
   th:first-child, td:first-child { padding-left: 0; }
   th:last-child, td:last-child { padding-right: 0; }
-  th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-  tbody tr:last-child td { border-bottom: 0; }
+  th { font-size: 0.875rem; font-weight: 660; padding-block: 0.375rem; border-bottom: 1px solid var(--text); }
+  td.muted { font-size: 1rem; color: var(--text); }
   .date { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
-  .opponent { overflow-wrap: anywhere; }
-  .opponent strong { font-weight: 700; }
-  .result span { display: inline-flex; font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0.45rem; border-radius: 6px; white-space: nowrap; background: var(--bg); }
-  .result [data-result='Won'] { background: var(--soft); color: var(--accent); }
-  .result [data-result='Lost'] { background: color-mix(in srgb, var(--danger) 9%, var(--panel)); color: var(--danger); }
+  .opponent { overflow-wrap: anywhere; color: var(--muted); font-size: 0.875rem; }
+  .opponent strong { color: var(--text); font-size: 1.06rem; }
+  .result span { display: inline-flex; font-weight: 630; white-space: nowrap; }
+  .result [data-result='Won'] { color: var(--accent); }
+  .result [data-result='Lost'] { color: var(--branch); }
   .actions { position: relative; white-space: nowrap; text-align: right; }
-  .actions a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); font-weight: 600; padding: 0.25rem 0.45rem; text-underline-offset: 0.25em; }
-  .actions .saved { background: var(--soft); border-radius: var(--control); text-decoration: none; padding-inline: 0.8rem; }
+  .actions a {
+    display: inline-flex; gap: 0.4rem; align-items: center; justify-content: center; vertical-align: middle;
+    min-height: var(--tap); font-weight: 650; text-decoration: none;
+  }
   .actions a:hover { text-decoration: underline; }
-  .more { display: inline-flex; justify-content: center; align-items: center; vertical-align: middle; border: 0; margin-left: 0.25rem; padding: 0; height: var(--tap); width: var(--tap); }
-  .more:hover, .more[aria-expanded="true"] { background: var(--bg); }
+  .more {
+    display: inline-flex; justify-content: center; align-items: center; vertical-align: middle;
+    border: 0; margin-left: 0.25rem; padding: 0; height: var(--tap); width: var(--tap);
+  }
+  .more:hover, .more[aria-expanded="true"] { background: var(--soft); }
   .menu {
     position: absolute;
     right: 0;
@@ -580,36 +594,37 @@
   .more-games { display: block; margin: 1.25rem auto 0; }
   fieldset { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: var(--control); }
   .narrow-only { display: none; }
-  /* Two lines per game on a phone: opponent with context, result beside actions. */
   @media (max-width: 900px) {
     .wide-only { display: none; }
-    .narrow-only { display: block; font-size: 0.85rem; margin-top: 0.35rem; }
+    .narrow-only { display: block; }
     .opponent { padding-left: 0; }
+    .identity { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 0.4rem; }
   }
   @media (max-width: 665px) {
-    .games { gap: 1rem; }
-    .title h1 { font-size: 1.9rem; }
-    .games-list, form { padding: 1rem; }
-    .list-head { gap: 0.4rem; }
-    .list-head h2 { font-size: 1.35rem; }
+    .title { min-height: 4rem; }
+    .title h1 { font-size: 1.625rem; }
+    .toggle { font-size: 0.94rem; }
+    .list-head { gap: 0.4rem; min-height: 3.875rem; }
+    h2 { font-size: 1.125rem; }
     .list-head select { font-size: 1rem; padding-inline: 0.4rem; }
-    .count { margin: 0; font-size: 0.85rem; }
+    .practice { gap: 0.7rem; font-size: 0.875rem; min-height: 4.375rem; line-height: 1.25; }
+    .practice strong { font-size: 1.06rem; margin-bottom: 0.125rem; }
     form .row > select, form .row > input { flex: 1 1 100%; }
-    form > button, .toggle { width: 100%; }
+    form > button { width: 100%; }
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     table, tbody { display: block; }
-    tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem 0.25rem; padding-block: 1rem; border-top: 1px solid var(--line); }
-    tr:last-child { padding-bottom: 0; }
+    tr {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      column-gap: 0.25rem; padding-block: 0.4rem; border-bottom: var(--hair) solid var(--line);
+    }
     td { padding: 0; border: 0; }
-    tbody tr:first-child { margin-top: 0.85rem; }
     .opponent, .confirm-row td { grid-column: 1 / -1; }
-    .more { margin-left: 0; }
-    .actions { font-size: 0.875rem; }
+    .opponent > .muted { font-size: 0.94rem; }
+    .more { margin-inline: 0.125rem -0.45rem; }
     .result span { white-space: normal; }
     .confirm { padding: 0.85rem; }
   }
-  @media (max-width: 385px) {
-    .result span { padding: 0.25rem; font-size: 0.8rem; }
-    .actions .saved { padding-inline: 0.45rem; }
+  @media (max-width: 365px) {
+    .actions a, .result span { font-size: 0.84rem; }
   }
 </style>

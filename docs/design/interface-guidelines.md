@@ -11,7 +11,7 @@ Words follow `CONTEXT.md`: Player, Coach, Engine, Move Grade, Winning Chances, R
 Why Question, Engine Game.
 
 The [Game and variation studies in Doop](https://doop.design/c/eo4L2d0Z_u) explore a denser
-Review. The sketches below are working drawings. The app reads the actual game, grades and Coach
+Review and ways of getting to it. The sketches below are working drawings. The app reads the actual game, grades and Coach
 notes. A saved position can have different pieces, a different reply or no continuation at all.
 
 ## Five principles
@@ -216,9 +216,22 @@ first choice can share the green arrow.
 
 ## Navigation and the main menu
 
-- The main menu leads with one next activity, such as a game waiting for its Review or the next
-  Lesson. Under it sit **Learn**, **Play a game** and **Review your games**. On desktop, the
-  latest game and its board can sit alongside them.
+Working sketches in Doop
+
+| Screen | Phone | Desktop |
+| --- | --- | --- |
+| Main menu | [Return to the table](https://doop.design/i/wTHegJBm3o.png?scale=2) | [Latest game beside the next activity](https://doop.design/i/e5rONmJ7aQ.png?scale=2) |
+| Learn | [Exercise list](https://doop.design/i/wu0ublO-lM.png?scale=2) | [Lesson beside the exercises](https://doop.design/i/iTrOSyoJbn.png?scale=2) |
+| Games | [Game rows](https://doop.design/i/qKI7xKrRDb.png?scale=2) | [Game table](https://doop.design/i/staT-aGzRQ.png?scale=2) |
+| Getting started | [Player level](https://doop.design/i/bO_tccNY9S.png?scale=2) | Same controls in one reading column |
+| Play | [Engine Game](https://doop.design/i/Q7MPMlGXtG.png?scale=2) | Larger board beside the controls |
+
+- The main menu leads with one next activity. Continue a game saved on this device or
+  offer the next Lesson. A full-width row opens each of **Learn**, **Play a game** and
+  **Review your games**. Separate groups with thin rules. Save solid green for the main action.
+- The latest game's score shows both names, the result and a direct link to the Review. On a
+  desktop, use the extra width for a position from the game, with a link to explore it on the Board.
+  On a phone, use just the summary the menu already fetched. Keep the preview out of blind practice.
 - The header keeps the Board, Player Profile and Settings within reach. On a phone with an
   active board, **Navigation** opens the links in a dialog. Escape returns to its button.
 - The game list comes before the import forms, which collapse to one "Import more games" button once

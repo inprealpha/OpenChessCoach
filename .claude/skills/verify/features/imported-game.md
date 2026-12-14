@@ -9,6 +9,9 @@ chess.com by username: the whole history the first time, then only games newer t
 
 ## Sub-features
 
+- Open `Games`. With an existing library, `Import more games` (shortened to `Import` on a phone)
+  toggles the two forms. Check that the filter, opponents, results and actions are still within
+  the width of a phone when an opening or opponent name wraps.
 - With games on the connected desktop, [Second look](second-look.md) opens a decision even before a Review has been made. Changing sides or deleting a game with completed turns asks before removing those turns. Cancelling leaves them in place.
 
 - The form `Import a PGN`: textarea `PGN`, `Import PGN`. The Player's side comes from the names in

@@ -69,12 +69,12 @@
   });
 </script>
 
-<section class="screen">
+<section class="screen lessons">
   <h1>Lessons</h1>
   <p class="muted intro">Choose any Lesson. The Engine grades your moves and the Coach explains each choice.</p>
 
   <div class="top">
-    <section class="card next" aria-labelledby="next-heading">
+    <section class="next" aria-labelledby="next-heading">
       <h2 id="next-heading">Your next Lesson</h2>
       {#if suggestion}
         {@const s = suggestion.lesson}
@@ -91,7 +91,7 @@
       {/if}
     </section>
 
-    <nav class="card jump" aria-label="Tracks">
+    <nav class="jump" aria-label="Tracks">
       <ul>
         {#each tracks as t (t.track)}
           <li>
@@ -115,7 +115,7 @@
       <div>
         {#each t.levels as g (g.level)}
           <h3>{LEVEL_NAMES[g.level]}</h3>
-          <ul class="card list" aria-label={`${t.name}, ${LEVEL_NAMES[g.level]}`}>
+          <ul class="list" aria-label={`${t.name}, ${LEVEL_NAMES[g.level]}`}>
             {#each g.items as l (l.id)}
               {@const st = status(l)}
               <li>
@@ -139,34 +139,29 @@
 </section>
 
 <style>
-  .intro { max-width: 44rem; margin-top: -0.4rem; }
+  .screen.lessons { --page: 70rem; padding-top: 1rem; }
+  h1 { font-size: clamp(1.75rem, 5vw, 2rem); letter-spacing: -0.038em; margin-bottom: 0.45rem; }
+  .intro { max-width: 44rem; margin: 0; }
   .small { font-size: 0.875rem; }
   h2 { margin: 0 0 0.3rem; }
   h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
   h3:first-child { margin-top: 0; }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
-  .top { display: grid; gap: 1.25rem; margin-block: 1.5rem 2rem; }
+  .top { display: grid; gap: 2.5rem; margin-block: 1.5rem 2rem; border-top: 1px solid var(--text); padding-top: 1rem; }
   @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr); } }
-  .next {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    background: var(--felt); border: none; color: white;
-  }
-  .next h2 { font-size: 0.775rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cream); margin: 0; }
-  .next h3 { font: bold clamp(1.8rem, 3.3vw, 2.5rem)/1.1 var(--title); letter-spacing: -0.02em; margin: 0; }
+  .next { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .next h2 { font-size: 1rem; margin: 0; }
+  .next h3 { font-size: clamp(1.75rem, 3.3vw, 2.5rem); line-height: 1.08; letter-spacing: -0.04em; margin: 0; }
   .next p { margin: 0; }
-  .next .muted { color: #cfe4d9; }
   .next .why { font-size: 0.9rem; }
-  .next a { color: var(--cream); --focus: var(--cream); }
   .next .button {
-    gap: 0.65rem; background: var(--cream); color: var(--rail); border-radius: var(--control); margin-top: 0.65rem;
-    padding: 0.65rem 1rem; text-decoration: none; font-weight: 700;
+    gap: 0.65rem; background: var(--accent); color: var(--accent-text); border-radius: var(--control); margin-top: 0.5rem;
+    padding: 0.5rem 1rem; text-decoration: none; font-weight: 700;
   }
-  .next .button:hover { background: #fff2dc; }
+  .next .button:hover { filter: brightness(1.1); }
 
   ul { list-style: none; margin: 0; padding: 0; }
-  .jump { padding: 0.3rem 1.25rem; }
   .jump ul { height: 100%; display: grid; grid-template-rows: repeat(4, 1fr); }
   li + li { border-top: var(--hair) solid var(--line); }
   .jump a {
@@ -185,7 +180,6 @@
   .track h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .track h2:focus:not(:focus-visible) { outline: none; }
   .track p { margin: 0; }
-  .list { padding: 0 1.25rem; }
   .item { display: grid; gap: 0.25rem; padding-block: 1.1rem; text-decoration: none; color: var(--text); }
   .item strong { font-size: 1.075rem; }
   .goal { font-size: 0.95rem; }
@@ -194,19 +188,19 @@
   .progress.started, .progress.complete { color: var(--accent); }
   .progress.complete::before { content: '✓ '; }
   @media (max-width: 899px) {
+    .jump { border-top: 1px solid var(--text); }
     .jump ul { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; column-gap: 1.25rem; }
     .jump li:nth-child(2) { border-top: none; }
   }
   @media (max-width: 600px) {
     .top { margin-block: 1rem 1.25rem; gap: 1rem; }
     .next { gap: 0.4rem; }
-    .next h3 { font-size: 1.65rem; }
-    .jump { padding-inline: 1rem; }
+    .next .button { width: 100%; }
+    .intro, .next p:not(.small) { font-size: 0.94rem; }
     .jump ul { grid-template-columns: 1fr; grid-template-rows: auto; }
     .jump li:nth-child(2) { border-top: var(--hair) solid var(--line); }
     .jump a { padding-block: 0.6rem; }
     .track { margin-top: 1.5rem; padding-top: 1.5rem; }
     .track h2 { font-size: 1.65rem; }
-    .list { padding-inline: 1rem; }
   }
 </style>

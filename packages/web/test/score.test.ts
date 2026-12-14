@@ -11,7 +11,7 @@ const after = playUci(sample, 'd4d5')!.fenAfter;
 const first = gradeFromAnalyses(1, 'd4d5', assessed(sample, -400, 'd1e2', 'c6d4', 'e2c4'), assessed(after, 600, 'd7d6'));
 const second = gradeFromAnalyses(2, 'c6e5', assessed(after, 600, 'd7d6'), assessed(playUci(after, 'c6e5')!.fenAfter, -580, 'd1e2'));
 const turn: KeyMoment = { ...first, arrows: [], betterOptions: [], explanation: '', checkedReplies: [{ move: 'd1e2', reply: 'd7d6' }] };
-const review: Review = { gameId: 23, createdAt: '', moves: [first, second], moments: [turn], overview: null };
+const review: Review = { counted: true, gameId: 23, createdAt: '', moves: [first, second], moments: [turn], overview: null };
 
 it('keeps a move missed by the top candidates, taking its reply from the next search, never the actual reply', () => {
   const lines = options(review, first, 'white');

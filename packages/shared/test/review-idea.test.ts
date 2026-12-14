@@ -16,3 +16,8 @@ it('checks promotion captures too before claiming a rook has escaped a pawn', ()
   expect(legalMoves(playUci(fen, 'a1c1')!.fenAfter).filter(m => m.startsWith('b2c1'))).toHaveLength(4);
   expect(moveWithTempo(fen, ['a1c1', 'h8h7', 'c1c7'])).toBeUndefined();
 });
+
+it('does not let counterplay replace the reason a move answers check', () => {
+  const fen = '4qrk1/5ppp/8/8/2p5/3R3Q/5P2/4K1n1 w - - 0 17';
+  expect(moveWithTempo(fen, ['d3e3', 'g1h3', 'e3e8'])).toBeUndefined();
+});

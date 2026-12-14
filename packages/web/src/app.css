@@ -256,7 +256,7 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
   /* A Coach reply or Earlier can leave less than one tap target below sticky tabs. */
   .review .panel-body { container-type: size; overflow-anchor: none; }
   .review .side.panel > .panel-body:has(> .tabs) { gap: 0; }
-  @container (height < 7rem) {
+  @container (height < 6rem) {
     .review .panel-body > .tabs { position: static; }
   }
   .thumb-row:has(form) > .step {
@@ -328,13 +328,17 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
 @media (max-width: 820px) {
   .review { --square-light: #eef0d8; --square-dark: #89aa9c; }
   .review .frame-head .frame-tools :is(.flip, .threat-button:not([aria-pressed='true'])) { color: white; }
-  .review .panel-body > .tabs { background: #103f35; padding-inline: 0.4rem; border: 0; }
+  .review .panel-body > .tabs { padding-inline: 0; border-bottom: 1px solid var(--line); }
   .review .panel-body > .tabs button {
-    background: transparent; color: white; border: 0; margin: 0; font-weight: 600;
+    font-size: 0.88rem; font-weight: 600; padding-inline: 0.15rem; white-space: nowrap;
   }
   .review .panel-body > .tabs button.on {
-    background: #ffe5b8; color: #103f35; border: 5px solid #103f35;
-    border-radius: 14px; padding-block: 0;
+    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    border-bottom: 3px solid var(--accent);
   }
-  .review .tabs .new-dot { background: #ffe5b8; }
+  .review .tabs .new-dot { margin-left: 0.18rem; width: 0.35rem; height: 0.35rem; }
+}
+
+@media (max-width: 820px) and (prefers-color-scheme: dark) {
+  .review { --accent: #87e8b6; --panel: #152321; --line: #344542; --muted: #b2c4be; }
 }

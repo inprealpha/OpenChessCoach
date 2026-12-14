@@ -6,15 +6,16 @@
   import { chances, notation, scoreRows } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { review, game, current, result, onpick, onsummary }: {
-    review: Review; game: GameDetail; current: number; result: string;
+  let { review, game, current, result, through, onpick, onsummary }: {
+    review: Review; game: GameDetail; current: number; result: string; through?: number;
     onpick: (ply: number) => void; onsummary: () => void;
   } = $props();
 
-  const rows = $derived(scoreRows(review.moves));
+  const moves = $derived(through === undefined ? review.moves : review.moves.slice(0, through));
+  const rows = $derived(scoreRows(moves));
   const side = $derived(game.playerSide);
   const offsets = $derived(review.moves[0]?.side === 'black' ? 1 : 0);
-  const dots = $derived(review.moves.map((m, i) => ({
+  const dots = $derived(moves.map((m, i) => ({
     ply: m.ply, y: i + offsets + 0.5, c: chances(review, m.ply, side),
     moment: review.moments.some((k) => k.ply === m.ply),
   })));

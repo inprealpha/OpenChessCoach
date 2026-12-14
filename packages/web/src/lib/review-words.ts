@@ -1,7 +1,7 @@
 // Write about this move on this board. The game's eventual opening is unknown
 // at an earlier position. No game id, result, player profile or search is needed.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, type PlayedMove } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { blockAndTrade, moveWithTempo } from '@chess-coach/shared/coach/review-idea';
 import { gradeMove, isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
 import { moveTrace } from './move-trace.ts';
@@ -33,7 +33,7 @@ export function openingNote(history: readonly PlayedMove[], ply: number): string
 /** If a natural recapture allows immediate mate on that very square, prove it
  * by playing both captures. This is one possibility, never a forced sequence.
  * The played move and both replies must survive repetition and draw checks. */
-export function recaptureMate(history: readonly GradedMove[], ply: number) {
+export function recaptureMate(history: readonly PlayedMove[], ply: number) {
   const move = history[ply - 1];
   if (!move || !move.san.includes('x') || move.san.endsWith('#')) return;
   const square = move.uci.slice(2, 4);
@@ -47,10 +47,50 @@ export function recaptureMate(history: readonly GradedMove[], ply: number) {
       const prefix = history.slice(0, ply);
       const start = prefix[0]!.fenBefore;
       if (outcomeOfLine(start, prefix) || outcomeOfLine(start, [...prefix, take])) continue;
+      const side = turnOf(move.fenBefore);
       return {
         take, mate,
-        text: `If ${SIDE_NAMES[otherSide(move.side)]} takes back with ${take.san}, ${SIDE_NAMES[move.side]} has checkmate with ${mate.san}.`,
+        text: `If ${SIDE_NAMES[otherSide(side)]} takes back with ${take.san}, ${SIDE_NAMES[side]} has checkmate with ${mate.san}.`,
       };
+    }
+  }
+}
+
+/** Show the actual finish before talking about a piece en prise. A score
+ * alone cannot establish which replies are forced or whether a repetition
+ * ends the line. Check the position before naming any continuation. */
+export function shortMate(history: readonly PlayedMove[], ply: number, m: GradedMove, observed?: string): string | undefined {
+  const mate = m.playedScore?.mate;
+  if (!mate || Math.abs(mate) > 2) return;
+  const reply = observed ?? m.candidates.find(c => c.uci === m.uci && c.pv[0] === m.uci)?.pv[1];
+  if (mate === -1) {
+    const replies = legalMoves(m.fenAfter);
+    if (reply) replies.unshift(reply);
+    for (const uci of replies) {
+      const finish = playUci(m.fenAfter, uci);
+      if (!finish?.san.endsWith('#')) continue;
+      const forced = legalMoves(m.fenBefore).length === 1 ? `${m.san} is the only legal move. ` : '';
+      return `${forced}${SIDE_NAMES[otherSide(m.side)]} has checkmate with ${finish.san}.`;
+    }
+    return;
+  }
+  // A check now, or a check the other side can give next, with only one escape.
+  const check = mate === 2 ? m : mate === -2 && reply ? playUci(m.fenAfter, reply) : undefined;
+  if (!check?.san.endsWith('+')) return;
+  const replies = legalMoves(check.fenAfter);
+  if (replies.length !== 1) return;
+  const escape = playUci(check.fenAfter, replies[0]!)!;
+  const past = history.slice(0, ply);
+  const start = past[0]!.fenBefore;
+  if (check !== m) {
+    past.push(check);
+    if (outcomeOfLine(start, past)) return;
+  }
+  if (outcomeOfLine(start, [...past, escape])) return;
+  for (const uci of legalMoves(escape.fenAfter)) {
+    const finish = playUci(escape.fenAfter, uci);
+    if (finish?.san.endsWith('#')) {
+      return `Only ${escape.san} answers ${check.san}. Then ${finish.san} is checkmate.`;
     }
   }
 }
@@ -61,20 +101,8 @@ export function boardNote(history: readonly GradedMove[], ply: number): string |
   const m = history[ply - 1];
   if (!m || !isSoundGrade(m.grade)) return;
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
-  // Even the best move can leave mate in one. Prefer the Engine's reply,
-  // but verify mate on this board without looking ahead in the game.
-  if (m.playedScore?.mate === -1) {
-    const reply = m.candidates.find(c => c.uci === m.uci && c.pv[0] === m.uci)?.pv[1];
-    const replies = legalMoves(m.fenAfter);
-    if (reply) replies.unshift(reply);
-    for (const uci of replies) {
-      const mate = playUci(m.fenAfter, uci);
-      if (!mate?.san.endsWith('#')) continue;
-      const forced = legalMoves(m.fenBefore).length === 1 ? `${m.san} is the only legal move. ` : '';
-      return `${forced}${SIDE_NAMES[otherSide(m.side)]} has checkmate with ${mate.san}.`;
-    }
-    return;
-  }
+  const finish = shortMate(history, ply, m);
+  if (finish || m.playedScore?.mate === -1) return finish;
   const opening = openingNote(history, ply);
   if (opening) return opening;
   return recaptureMate(history, ply)?.text ?? moveTrace(m, history[ply - 2])?.text;

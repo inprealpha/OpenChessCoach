@@ -257,6 +257,9 @@ first. With no moments, start at the game's initial position.
   its automatic reply together. Let the Player tap moves in [**Game** and **Yours**](https://doop.design/c/vDAxpNHVfJ?frame=GPCP6YlUUv)
   to compare boards while preserving their line. The grade belongs to their decision and any
   Winning Chances or mate distance to the position on screen.
+- **Replaying a check.** In manual play on the exact game line, keep the
+  [answer hidden until the Player asks for it](https://doop.design/c/vDAxpNHVfJ?frame=wbxJA1b63D).
+  Before prompting a recapture, check what happens next. A forced mate takes priority.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
   Show a possible continuation for each choice. Offer a comparison of move orders only when
   the legal moves support it. If the short note explains an exchange, place the question

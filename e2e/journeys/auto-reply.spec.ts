@@ -109,6 +109,33 @@ test('the grade names the decision and the mate count agrees with the board afte
   await at(p, before);
 });
 
+test('a recapture that loses to mate and a check the other side played', async ({ paired: p, app }) => {
+  await start(p, app);
+  const score = p.getByRole('region', { name: 'Game moves' });
+  const pick = async (name: RegExp) => {
+    await score.getByRole('button', { name }).click();
+    await button(p, 'Before').click();
+  };
+  await pick(/^24\. Bxc5,/);
+  await play(p, 'e3c5');
+  const trap = p.getByText('If White takes back with Rxd1, Black has checkmate with Rxd1#.', { exact: true });
+  await expect(trap).toBeVisible();
+  await expect(button(p, 'Play h3')).toBeVisible();
+  await button(p, 'Retry').click();
+  await auto(p).click();
+  await expect(p.getByText(/^You · /)).toHaveCount(0);
+  await play(p, 'e3c5');
+  await play(p, 'd5d1');
+  await expect(trap).toBeVisible();
+  await button(p, 'Back to Review').click();
+  await pick(/^6… Bb4\+,/);
+  await play(p, 'c5b4');
+  await expect(p.getByText('Find a way out of check.')).toBeVisible();
+  await expect(p.locator('body')).not.toContainText('Nc3');
+  await button(p, 'Show reply').press('Enter');
+  await expect(button(p, 'In the game, 7. Nc3')).toBeVisible();
+});
+
 test.describe('phone trials', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 

@@ -11,7 +11,7 @@
     taken: ReturnType<typeof material>;
     turn?: string;
     before?: number;
-    trying?: Side;
+    trying?: Side | 'both';
   } = $props();
 
   const count = $derived(taken.balance * (side === 'white' ? 1 : -1));

@@ -596,6 +596,10 @@ test('a new pairing clears the question and prevents the old tab from showing it
   expect(await storedOnDevice(fresh, key)).toBeNull();
   if (await button(page, 'Record').isVisible()) await button(page, 'Record').click();
   await expect(page.getByRole('alert')).toContainText('pairing may have changed');
+  const started = await page.evaluate(() => performance.timeOrigin);
+  await button(page, 'Reload record').click();
+  await expect(page.getByRole('heading', { name: 'Practising without saving' })).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
   await fresh.goto(app.url + path);
   await button(fresh, 'Record').click();
   await expect(fresh.getByRole('heading', { name: 'No question saved' })).toBeVisible();

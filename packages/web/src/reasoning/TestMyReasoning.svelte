@@ -138,6 +138,14 @@
     }
   }
 
+  // Refresh just the record. Reloading the page would discard the game
+  // position and any unsent question in the Review behind this screen.
+  async function reloadRecord() {
+    if (book.mode !== 'changed') return;
+    await book.open();
+    if (alive) await show('record');
+  }
+
   async function reset(unsaved: boolean) {
     if (book.busy) return;
     if (unsaved) book.continueUnsaved();
@@ -230,7 +238,7 @@
       {:else}
         <h2 tabindex="-1" data-focus>This tab can’t save changes.</h2>
         <p>The practice record or pairing may have changed, or storage may be full. Reload to see what’s saved.</p>
-        <button class="tr-link" onclick={() => location.reload()}>Reload</button>
+        <button class="tr-link" onclick={reloadRecord}>Reload record</button>
       {/if}
       <div class="tr-actions"><button class="primary" onclick={() => reset(true)}>Continue without saving</button></div>
     </section>

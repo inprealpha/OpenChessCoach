@@ -27,6 +27,7 @@ export class PracticeBook<T> {
   }
 
   async open() {
+    this.mode = 'loading';
     try {
       this.handle = await api.openPractice(this.slot);
       if (this.handle.data === undefined) {

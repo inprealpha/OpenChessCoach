@@ -96,6 +96,15 @@ describe('the Engine tool’s answers', () => {
     expect(other.lastMove?.does).toBe('gives check');
   });
 
+  it('does not blame a pin when en passant stays on the diagonal but fails to answer a discovered check', () => {
+    const fen = 'k7/2rpK3/8/2P5/1b6/8/8/8 b - - 0 1';
+    const answer = engineAnswer(placeQuestion(fen, { line: ['d5+'] }), [], undefined, 2);
+    expect(answer.legal?.takeLast).toBe(0);
+    expect(answer.lastMove?.does).toBe('gives check');
+    // Without the rook on c7, cxd6 is legal. The pawn still blocks the bishop on b4.
+    expect(placeQuestion(fen.replace('2rpK3', '3pK3'), { line: ['d5'], move: 'cxd6' }).move?.uci).toBe('c5d6');
+  });
+
   it('counts all four capture promotions even though they land on one square', () => {
     const placed = placeQuestion('7k/1P6/8/8/8/8/r7/7K b - - 0 1', { line: ['Ra8'] });
     expect(engineAnswer(placed, [], undefined, 2).legal).toEqual({ total: 11, king: 3, takeLast: 4, kingTakeLast: 0 });

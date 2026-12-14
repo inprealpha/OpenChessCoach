@@ -1,5 +1,7 @@
 # OpenChessCoach field notes
 
+[Compare the three Review designs and track changes to Scoresheet](versions/README.md)
+
 [Which decision deserves another look?](selection/clocked/README.md) Two selectors, 1,280 games, the same 4,836 local forecasts. The cheaper change found five extra recorded errors per hundred games. No player in this archive received a lesson.
 
 - [Protocol fixed before scoring](selection/clocked/frozen/PROTOCOL.md)

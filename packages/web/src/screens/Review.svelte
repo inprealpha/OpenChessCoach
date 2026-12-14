@@ -26,6 +26,8 @@
   import { DesktopLayout } from '../lib/desktop-layout.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
+  import type { SameMove as Comparison } from '@chess-coach/shared/same-move';
+  import FindSameMove from '../components/FindSameMove.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import MoveList from '../components/MoveList.svelte';
@@ -40,6 +42,7 @@
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import WinningChancesGraph from '../components/WinningChancesGraph.svelte';
   import MoveOrder from './MoveOrder.svelte';
+  import SameMove from './SameMove.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
@@ -109,11 +112,46 @@
   const line = new Line();
   const coach = new CoachThread();
   let questionDraft = $state('');
+  let comparison = $state.raw<Comparison | 'example'>();
+  let panel = $state<HTMLElement>();
+  let findButton = $state<ReturnType<typeof FindSameMove>>();
+  let scrollTop = 0;
+  let pulledUp = false;
+  let moreMoves = false;
+  let prompts = false;
+  const restoring = new WeakSet<HTMLDetailsElement>();
+
+  // Leave the Review's line, open moment, thread and unsent question exactly where they are.
+  function compare(found: Comparison | 'example'): void {
+    scrollTop = panel?.scrollTop ?? 0;
+    pulledUp = sheet.shown;
+    moreMoves = !!panel?.querySelector('details.more[open]');
+    prompts = !!panel?.querySelector('details.reflection[open]');
+    comparison = found;
+  }
+
+  async function backToReview(): Promise<void> {
+    comparison = undefined;
+    await tick();
+    if (pulledUp) sheet.pullUp();
+    // Opening the two disclosures normally reveals the first choice. Here the
+    // saved scroll position takes priority, including when the sheet is down.
+    for (const list of panel?.querySelectorAll<HTMLDetailsElement>('details.more, details.reflection') ?? []) {
+      if (list.classList.contains('more') ? moreMoves : prompts) {
+        restoring.add(list);
+        list.open = true;
+      }
+    }
+    await tick();
+    panel?.scrollTo(0, scrollTop);
+    // Analysis keeps practice beside the panel. In Focus it is inside it.
+    findButton?.focus();
+  }
   /** The Player's own moves from a position of the game, graded by the browser's Engine; the game's line never changes. */
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => planning ? 'Test a plan' : showOrder ? 'Move order · Review' : game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -200,7 +238,7 @@
       }
     }
     // A result arriving while the Player is elsewhere can wait for their next tap.
-    if (typeof order === 'object' && !planning && !practising && !variation.active && tab === 'moments') showOrder = true;
+    if (typeof order === 'object' && !comparison && !planning && !practising && !variation.active && tab === 'moments') showOrder = true;
   }
 
   /** Shows a Review being made until it is done, then opens its first key moment. */
@@ -475,6 +513,7 @@
 
   /** Opening either questions or More moves brings the choices into reach on a short phone. */
   async function revealQuestions(list: HTMLDetailsElement): Promise<void> {
+    if (restoring.delete(list)) return;
     const body = list.closest<HTMLElement>('.panel-body');
     const first = list.querySelector('button');
     if (!list.open || !body || !first) return;
@@ -640,8 +679,8 @@
 </script>
 
 {#snippet practice()}
-  {#if !variation.active}
-    <div class="practice">
+  {#if game && review && !variation.active && (defences.length || reviewingOwnSide)}
+    <div class="practice" role="group" aria-label="Review practice">
       {#if defences.length}
         <button type="button" class="secondary" onclick={() => (practising = true)} title="Find your opponent’s best reply">Switch sides</button>
         {#if !reviewingOwnSide}<span class="muted small">Find your opponent’s best reply.</span>{/if}
@@ -651,6 +690,11 @@
           <span class="muted small" role="status">The Engine is checking move orders…</span>
         {:else if order !== 'none'}
           <button type="button" class="secondary" onclick={findOrder} aria-label="Check move order">{analysis ? 'Move order' : 'Check move order'}</button>
+        {/if}
+        {#if order !== 'checking' && tab === 'moments'}
+          {#key `${boardFen} ${open}`}
+            <FindSameMove bind:this={findButton} moves={review.moves} side={game.playerSide} onfound={compare} />
+          {/key}
         {/if}
       {/if}
     </div>
@@ -685,6 +729,8 @@
   <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={() => plans.close()} />
 {:else if showOrder}
   <MoveOrder fromReview={typeof order === 'object' ? order : undefined} onback={() => (showOrder = false)} />
+{:else if comparison}
+  <SameMove fromReview={comparison === 'example' ? undefined : comparison} onback={backToReview} />
 {:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
@@ -831,8 +877,7 @@
       <div class="side panel">
         <SheetHandle />
         {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
-        <div class="panel-body" {@attach sheet.gestures}>
-
+        <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
           {#if phase === 'ready'}
             <div class="card start">
               <div class="intro">
@@ -1102,10 +1147,13 @@
   @media (max-width: 89em) { .analysis .head-line .detail-text { display: none; } }
   .analysis .explore-hint { margin-block: 0.6rem; font-size: 0.825rem; }
   .analysis .explore-hint:has(+ :global(.lines)) { margin-bottom: 0.9rem; }
-  .record-tools { flex: none; padding-inline: 0.4rem; max-height: 26%; overflow-y: auto; }
-  .record-tools .practice { margin-block: 0.5rem; justify-content: space-between; gap: 0.35rem; }
-  .record-tools .practice button { font-size: 0.8rem; padding-inline: 0.2rem; flex: 1 1 auto; }
-  .record-tools .practice span, .record-tools p { font-size: 0.825rem; }
+  .record-tools {
+    flex: none; max-height: 39%; overflow-y: auto; scrollbar-width: thin;
+    font-size: 0.8rem; scrollbar-color: var(--field-line) transparent;
+  }
+  .record-tools .practice { margin: 0; border: 0; border-radius: 0; }
+  .record-tools .practice button { padding-inline: 0.2rem; }
+  .record-tools .practice span, .record-tools p { font-size: 0.825rem; padding-inline: 0.55rem; }
   .move-context { margin-top: 0.5rem; }
   .move-context h2 { font: bold 1.6rem var(--title); margin: 0.35rem 0 0; }
   .move-context h2 :global(.grade) { font-family: system-ui, sans-serif; vertical-align: middle; }
@@ -1249,10 +1297,22 @@
   progress { width: 100%; }
   .panel-body > .card { margin-top: 0.6rem; }
   .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
-  .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
-  div.practice { margin: 0.5rem 0; flex-wrap: wrap; }
-  div.practice:not(:has(> *)) { display: none; }
-  .practice button { flex-shrink: 0; padding-inline: 0.65rem; }
+  label.practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
+  div.practice {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center;
+    margin-top: 0.65rem; font-size: 0.85rem; border: var(--hair) solid var(--line);
+    border-radius: var(--control); overflow: hidden;
+  }
+  .record-tools div.practice { font-size: inherit; }
+  .practice button {
+    flex-shrink: 0; padding-inline: 0.35rem; border: 0; border-radius: 0;
+    font-size: inherit; outline-offset: -3px;
+  }
+  .practice button + button { border-left: var(--hair) solid var(--line); }
+  .practice button:first-child:not(:has(+ button:not(:global(.find-same-move)))) { grid-column: 1 / -1; }
+  .practice span { grid-column: 1 / -1; }
+  .practice button:hover { background: var(--soft); }
+  .practice span { padding: 0.3rem; }
   .link.sample { display: block; color: var(--accent); min-height: var(--tap); text-decoration: underline; }
   .intro { flex-basis: 100%; }
   .practice input { accent-color: var(--accent); }
@@ -1260,6 +1320,6 @@
   @container (max-width: 27rem) {
     .start { gap: 0.5rem; }
     .start button { padding-inline: 0.6rem; }
-    .practice { gap: 0.35rem; }
+    label.practice { gap: 0.35rem; }
   }
 </style>

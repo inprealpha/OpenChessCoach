@@ -16,6 +16,7 @@
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
   import Learn from './screens/Learn.svelte';
+  import SameMove from './screens/SameMove.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
   import MoveOrder from './screens/MoveOrder.svelte';
   import Lessons from './screens/Lessons.svelte';
@@ -95,6 +96,7 @@
     settings: 'Settings',
     learn: 'Learn',
     plan: 'Test a plan',
+    'same-move': 'Would you still play it?',
     'change-one-clue': 'Change one clue',
     'move-order': 'Move order',
     lessons: 'Lessons',
@@ -147,7 +149,7 @@
         {#each activities as link (link.name)}
           {@const current = route.name === link.name
             || (link.name === 'games' && ['review', 'second-look'].includes(route.name))
-            || (link.name === 'learn' && ['lessons', 'lesson', 'puzzles', 'play-out', 'move-order', 'change-one-clue', 'plan'].includes(route.name))}
+            || (link.name === 'learn' && ['lessons', 'lesson', 'puzzles', 'play-out', 'move-order', 'same-move', 'change-one-clue', 'plan'].includes(route.name))}
           <a href={`#/${link.name}`} aria-current={current ? 'page' : undefined}>
             <StudyIcon name={link.icon} size={18} />
             {link.name === 'games' ? 'Games' : link.name === 'learn' ? 'Learn' : 'Play'}
@@ -213,6 +215,8 @@
     <Learn />
   {:else if route.name === 'plan'}
     <TestPlan />
+  {:else if route.name === 'same-move'}
+    <SameMove />
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
   {:else if route.name === 'move-order'}

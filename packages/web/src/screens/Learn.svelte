@@ -12,6 +12,12 @@
     { href: '#/lessons', title: 'Lessons', icon: 'book', text: 'Explore all four tracks with the Coach.' },
     { href: '#/puzzles', title: 'Puzzles', icon: 'puzzle', text: 'Find the best move in a real game.' },
     {
+      href: '#/same-move',
+      title: 'Would you still play it?',
+      icon: 'decision',
+      text: 'Give up a bishop for check? Choose twice, then play the defence.',
+    },
+    {
       href: '#/change-one-clue',
       title: 'Change one clue',
       icon: 'compare',
@@ -88,7 +94,7 @@
   nav { display: flex; padding-block: 0.4rem; }
   ul { width: 100%; list-style: none; padding: 0; margin: 0; }
   li + li { border-top: var(--hair) solid var(--line); }
-  li a { display: flex; align-items: center; gap: 1.25rem; text-decoration: none; padding-block: 1.4rem; border-radius: var(--control); }
+  li a { display: flex; align-items: center; gap: 1.25rem; text-decoration: none; padding-block: 1.1rem; border-radius: var(--control); }
   li a:hover strong { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; }
   .picture { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; background: var(--soft); border-radius: 50%; }
   .copy { display: grid; gap: 0.2rem; margin-right: auto; }
@@ -103,7 +109,7 @@
     .next a :global(svg) { width: 20px; }
     .next p, .next > span { font-size: 0.825rem; }
     nav { padding: 0.15rem 1rem; }
-    li a { padding-block: 0.75rem; gap: 0.7rem; }
+    li a { padding-block: 0.55rem; gap: 0.7rem; }
     .picture { width: 2.75rem; height: 2.75rem; }
     strong { font-size: 1.35rem; }
     .muted { font-size: 0.875rem; }

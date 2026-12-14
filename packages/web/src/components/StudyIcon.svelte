@@ -1,7 +1,7 @@
 <script lang="ts">
   // A shared set of line drawings. The link or button carries the name.
   type Name = 'board' | 'profile' | 'settings' | 'book' | 'play' | 'review' | 'puzzle' | 'plan'
-    | 'order' | 'again' | 'compare' | 'right' | 'arrow' | 'flip' | 'import' | 'more';
+    | 'order' | 'decision' | 'again' | 'compare' | 'right' | 'arrow' | 'flip' | 'import' | 'more';
   let { name, size = 22 }: { name: Name; size?: number } = $props();
 </script>
 
@@ -31,6 +31,9 @@
     <circle cx="5" cy="20" r="2.5" />
   {:else if name === 'order'}
     <path d="M3 6h3c5 0 6 12 11 12h4m-3-3 3 3-3 3M3 18h3c2 0 3-1.5 4-3m4-6c1-1.5 2-3 4-3h3m-3-3 3 3-3 3"/>
+  {:else if name === 'decision'}
+    <path d="M12 18V12c0-4.5-5-3.5-7-7m-2 5 2-5 5 1m4 4c2-1.5 4.5-1.5 5-5m-5 1 5-1 2 5" />
+    <circle cx="12" cy="20" r="2.25" />
   {:else if name === 'again'}
     <path d="M4 4v5h5M4 9a8.5 8.5 0 1 1 0 6"/>
     <circle cx="12" cy="12" r="2.5"/>

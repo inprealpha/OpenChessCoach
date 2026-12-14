@@ -46,7 +46,7 @@
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
-    ontry: (path: string[]) => void; onmove: (uci?: string, candidate?: boolean) => void;
+    ontry: (path: string[], uci?: string) => void; onmove: (uci?: string, candidate?: boolean) => void;
     oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 368" role="img" aria-labelledby="title description">
+<title id="title">Additional recorded errors found per 100 games</title>
+<desc id="description">Half credit compared with the listed-error rule on 1,280 paired games. All three paired 95 percent intervals are above zero. The last row counts only gains and losses where both choices had over 30 seconds left, retaining the full denominator.</desc>
+<rect width="1080" height="368" fill="#ffffff"/>
+<g font-family="DejaVu Sans, Arial, sans-serif" fill="#163045">
+<text x="20" y="35" font-size="25" font-weight="bold">Additional errors found per 100 games</text>
+<text x="20" y="65" font-size="17">Half credit compared with listed errors alone across 1,280 paired games</text>
+<text x="818" y="102" font-size="15" fill="#4b6473">Gain and 95% interval</text>
+<path d="M282 116 V292" stroke="#607a87" stroke-width="1.5"/>
+<text x="282" y="102" text-anchor="middle" font-size="16" fill="#4b6473">0</text>
+<path d="M350 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="350" y="102" text-anchor="middle" font-size="16" fill="#4b6473">1</text>
+<path d="M418 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="418" y="102" text-anchor="middle" font-size="16" fill="#4b6473">2</text>
+<path d="M486 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="486" y="102" text-anchor="middle" font-size="16" fill="#4b6473">3</text>
+<path d="M554 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="554" y="102" text-anchor="middle" font-size="16" fill="#4b6473">4</text>
+<path d="M622 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="622" y="102" text-anchor="middle" font-size="16" fill="#4b6473">5</text>
+<path d="M690 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="690" y="102" text-anchor="middle" font-size="16" fill="#4b6473">6</text>
+<path d="M758 116 V292" stroke="#dce5e9" stroke-width="1.5"/>
+<text x="758" y="102" text-anchor="middle" font-size="16" fill="#4b6473">7</text>
+<text x="20" y="148" font-size="17" font-weight="bold">Any error</text>
+<path d="M521.0625 142 H728.25" fill="none" stroke="#007365" stroke-width="5" stroke-linecap="round"/>
+<circle cx="622.0" cy="142" r="9" stroke="white" stroke-width="2" fill="#007365"/>
+<text x="818" y="148" font-weight="bold" font-size="19" fill="#007365">+5.00</text>
+<text x="906" y="148" font-size="18">3.52 to 6.56</text>
+<text x="20" y="210" font-size="17" font-weight="bold">Severe error</text>
+<path d="M478.5625 204 H680.4375" fill="none" stroke="#225586" stroke-width="5" stroke-linecap="round"/>
+<circle cx="579.5" cy="204" r="9" stroke="white" stroke-width="2" fill="#225586"/>
+<text x="818" y="210" font-weight="bold" font-size="19" fill="#225586">+4.38</text>
+<text x="906" y="210" font-size="18">2.89 to 5.86</text>
+<text x="20" y="272" font-size="17" font-weight="bold">Both turns over 30 s*</text>
+<path d="M510.4375 266 H712.3125" fill="none" stroke="#615485" stroke-width="5" stroke-linecap="round"/>
+<circle cx="611.375" cy="266" r="9" stroke="white" stroke-width="2" fill="#615485"/>
+<text x="818" y="272" font-weight="bold" font-size="19" fill="#615485">+4.84</text>
+<text x="906" y="272" font-size="18">3.36 to 6.33</text>
+<path d="M20 311 H1060" stroke="#dce5e9"/>
+<text x="20" y="341" font-size="15" fill="#4b6473">* Counts the contribution from pairs above 30 seconds on both turns, keeping all 1,280 games in the denominator.</text>
+</g></svg>

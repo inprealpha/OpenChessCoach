@@ -1,0 +1,392 @@
+{
+  "ampleClockContribution": {
+    "contributionPp": 4.84375,
+    "differencePp": 4.84375,
+    "intervalCounts": [
+      43,
+      81
+    ],
+    "intervalPp": [
+      3.359375,
+      6.328125
+    ],
+    "n": 1280,
+    "net": 62,
+    "newOnly": 83,
+    "oldOnly": 21,
+    "sameSelectedTurn": 1039
+  },
+  "band": {
+    "0": {
+      "contributionPp": 0.859375,
+      "differencePp": 3.4375,
+      "n": 320,
+      "net": 11,
+      "newOnly": 18,
+      "oldOnly": 7,
+      "sameSelectedTurn": 261
+    },
+    "1": {
+      "contributionPp": 2.03125,
+      "differencePp": 8.125,
+      "n": 320,
+      "net": 26,
+      "newOnly": 27,
+      "oldOnly": 1,
+      "sameSelectedTurn": 261
+    },
+    "2": {
+      "contributionPp": 1.25,
+      "differencePp": 5.0,
+      "n": 320,
+      "net": 16,
+      "newOnly": 23,
+      "oldOnly": 7,
+      "sameSelectedTurn": 260
+    },
+    "3": {
+      "contributionPp": 0.859375,
+      "differencePp": 3.4375,
+      "n": 320,
+      "net": 11,
+      "newOnly": 17,
+      "oldOnly": 6,
+      "sameSelectedTurn": 257
+    }
+  },
+  "controls": {
+    "flatHalf-flatListed": {
+      "contributionPp": 4.609375,
+      "differencePp": 4.609375,
+      "n": 1280,
+      "net": 59,
+      "newOnly": 80,
+      "oldOnly": 21,
+      "sameSelectedTurn": 1037
+    },
+    "half-flatHalf": {
+      "contributionPp": 0.859375,
+      "differencePp": 0.859375,
+      "n": 1280,
+      "net": 11,
+      "newOnly": 29,
+      "oldOnly": 18,
+      "sameSelectedTurn": 1156
+    },
+    "half-matched": {
+      "contributionPp": -0.390625,
+      "differencePp": -0.390625,
+      "n": 1280,
+      "net": -5,
+      "newOnly": 2,
+      "oldOnly": 7,
+      "sameSelectedTurn": 1253
+    },
+    "half-share": {
+      "contributionPp": 18.984375,
+      "differencePp": 18.984375,
+      "n": 1280,
+      "net": 243,
+      "newOnly": 318,
+      "oldOnly": 75,
+      "sameSelectedTurn": 440
+    },
+    "half-uniform": {
+      "contributionPp": 33.59375,
+      "differencePp": 33.59375,
+      "n": 1280,
+      "net": 430,
+      "newOnly": 532,
+      "oldOnly": 102,
+      "sameSelectedTurn": 75
+    },
+    "listed-flatListed": {
+      "contributionPp": 0.46875,
+      "differencePp": 0.46875,
+      "n": 1280,
+      "net": 6,
+      "newOnly": 24,
+      "oldOnly": 18,
+      "sameSelectedTurn": 1158
+    },
+    "matched-listed": {
+      "contributionPp": 5.390625,
+      "differencePp": 5.390625,
+      "n": 1280,
+      "net": 69,
+      "newOnly": 92,
+      "oldOnly": 23,
+      "sameSelectedTurn": 1015
+    }
+  },
+  "covered": 1280,
+  "decision": "eligible_on_proxy",
+  "flatSevere": {
+    "contributionPp": 3.828125,
+    "differencePp": 3.828125,
+    "n": 1280,
+    "net": 49,
+    "newOnly": 75,
+    "oldOnly": 26,
+    "sameSelectedTurn": 1037
+  },
+  "forecastsPerRatedRule": 4836,
+  "judgments": 3517,
+  "kind": "clocked",
+  "methods": {
+    "flatHalf": {
+      "errorPct": 57.34375,
+      "errors": 734,
+      "lowTime": 14,
+      "meanLossIfSelected": 0.1151157,
+      "severe": 564,
+      "severePct": 44.0625,
+      "unlisted": 327
+    },
+    "flatListed": {
+      "errorPct": 52.734375,
+      "errors": 675,
+      "lowTime": 12,
+      "meanLossIfSelected": 0.1049474,
+      "severe": 515,
+      "severePct": 40.234375,
+      "unlisted": 244
+    },
+    "half": {
+      "errorPct": 58.203125,
+      "errors": 745,
+      "lowTime": 13,
+      "meanLossIfSelected": 0.1154423,
+      "severe": 569,
+      "severePct": 44.453125,
+      "unlisted": 324
+    },
+    "listed": {
+      "errorPct": 53.203125,
+      "errors": 681,
+      "lowTime": 11,
+      "meanLossIfSelected": 0.1034305,
+      "severe": 513,
+      "severePct": 40.078125,
+      "unlisted": 231
+    },
+    "matched": {
+      "errorPct": 58.59375,
+      "errors": 750,
+      "lowTime": 13,
+      "meanLossIfSelected": 0.1169858,
+      "severe": 573,
+      "severePct": 44.765625,
+      "unlisted": 334
+    },
+    "share": {
+      "errorPct": 39.21875,
+      "errors": 502,
+      "lowTime": 8,
+      "meanLossIfSelected": 0.0891927,
+      "severe": 416,
+      "severePct": 32.5,
+      "unlisted": 260
+    },
+    "uniform": {
+      "errorPct": 24.609375,
+      "errors": 315,
+      "lowTime": 45,
+      "meanLossIfSelected": 0.0463824,
+      "severe": 201,
+      "severePct": 15.703125,
+      "unlisted": 341
+    }
+  },
+  "month": {
+    "2022-02": {
+      "contributionPp": 0.78125,
+      "differencePp": 6.25,
+      "n": 160,
+      "net": 10,
+      "newOnly": 12,
+      "oldOnly": 2,
+      "sameSelectedTurn": 131
+    },
+    "2022-08": {
+      "contributionPp": 0.859375,
+      "differencePp": 6.875,
+      "n": 160,
+      "net": 11,
+      "newOnly": 13,
+      "oldOnly": 2,
+      "sameSelectedTurn": 131
+    },
+    "2023-05": {
+      "contributionPp": 0.703125,
+      "differencePp": 5.625,
+      "n": 160,
+      "net": 9,
+      "newOnly": 11,
+      "oldOnly": 2,
+      "sameSelectedTurn": 129
+    },
+    "2023-11": {
+      "contributionPp": 0.234375,
+      "differencePp": 1.875,
+      "n": 160,
+      "net": 3,
+      "newOnly": 7,
+      "oldOnly": 4,
+      "sameSelectedTurn": 128
+    },
+    "2024-03": {
+      "contributionPp": 0.3125,
+      "differencePp": 2.5,
+      "n": 160,
+      "net": 4,
+      "newOnly": 7,
+      "oldOnly": 3,
+      "sameSelectedTurn": 135
+    },
+    "2024-09": {
+      "contributionPp": 0.9375,
+      "differencePp": 7.5,
+      "n": 160,
+      "net": 12,
+      "newOnly": 14,
+      "oldOnly": 2,
+      "sameSelectedTurn": 127
+    },
+    "2025-04": {
+      "contributionPp": 0.3125,
+      "differencePp": 2.5,
+      "n": 160,
+      "net": 4,
+      "newOnly": 6,
+      "oldOnly": 2,
+      "sameSelectedTurn": 131
+    },
+    "2025-10": {
+      "contributionPp": 0.859375,
+      "differencePp": 6.875,
+      "n": 160,
+      "net": 11,
+      "newOnly": 15,
+      "oldOnly": 4,
+      "sameSelectedTurn": 127
+    }
+  },
+  "n": 1280,
+  "node": [
+    "v24.22.1"
+  ],
+  "observedMixPp": 5.200307,
+  "primary": {
+    "contributionPp": 5.0,
+    "differencePp": 5.0,
+    "intervalCounts": [
+      45,
+      84
+    ],
+    "intervalPp": [
+      3.515625,
+      6.5625
+    ],
+    "n": 1280,
+    "net": 64,
+    "newOnly": 85,
+    "oldOnly": 21,
+    "sameSelectedTurn": 1039
+  },
+  "roots": 37439,
+  "severe": {
+    "contributionPp": 4.375,
+    "differencePp": 4.375,
+    "intervalCounts": [
+      37,
+      75
+    ],
+    "intervalPp": [
+      2.890625,
+      5.859375
+    ],
+    "n": 1280,
+    "net": 56,
+    "newOnly": 80,
+    "oldOnly": 24,
+    "sameSelectedTurn": 1039
+  },
+  "speed": {
+    "blitz": {
+      "contributionPp": 2.421875,
+      "differencePp": 4.84375,
+      "n": 640,
+      "net": 31,
+      "newOnly": 42,
+      "oldOnly": 11,
+      "sameSelectedTurn": 527
+    },
+    "rapid": {
+      "contributionPp": 2.578125,
+      "differencePp": 5.15625,
+      "n": 640,
+      "net": 33,
+      "newOnly": 43,
+      "oldOnly": 10,
+      "sameSelectedTurn": 512
+    }
+  },
+  "stamp": "8b0d717f061426fec9bb3563b7c9fd2846da0c4c58903f10414081ea584d590a",
+  "time": {
+    "bothAbove30": {
+      "contributionPp": 4.84375,
+      "differencePp": 4.901186,
+      "n": 1265,
+      "net": 62,
+      "newOnly": 83,
+      "oldOnly": 21,
+      "sameSelectedTurn": 1030
+    },
+    "bothLow": {
+      "contributionPp": 0.0,
+      "differencePp": 0.0,
+      "n": 9,
+      "net": 0,
+      "newOnly": 0,
+      "oldOnly": 0,
+      "sameSelectedTurn": 9
+    },
+    "halfOnlyLow": {
+      "contributionPp": 0.078125,
+      "differencePp": 25.0,
+      "n": 4,
+      "net": 1,
+      "newOnly": 1,
+      "oldOnly": 0,
+      "sameSelectedTurn": 0
+    },
+    "listedOnlyLow": {
+      "contributionPp": 0.078125,
+      "differencePp": 50.0,
+      "n": 2,
+      "net": 1,
+      "newOnly": 1,
+      "oldOnly": 0,
+      "sameSelectedTurn": 0
+    },
+    "none": {
+      "contributionPp": 0.0,
+      "differencePp": null,
+      "n": 0,
+      "net": 0,
+      "newOnly": 0,
+      "oldOnly": 0,
+      "sameSelectedTurn": 0
+    },
+    "unknown": {
+      "contributionPp": 0.0,
+      "differencePp": null,
+      "n": 0,
+      "net": 0,
+      "newOnly": 0,
+      "oldOnly": 0,
+      "sameSelectedTurn": 0
+    }
+  }
+}

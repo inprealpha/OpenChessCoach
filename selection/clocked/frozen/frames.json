@@ -1,0 +1,74 @@
+{
+  "2022-02": {
+    "end": 6931058165,
+    "sha256": "a2d868e094680d0205268c9d98066b2903791a7063c0a9985a7d84279297e5aa",
+    "size": 27971810913,
+    "start": 6926334859,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2022-02.pgn.zst",
+    "windowEnd": 6933415384,
+    "windowStart": 6923415385
+  },
+  "2022-08": {
+    "end": 18279420208,
+    "sha256": "468c14cb513265930a2d0b9a4f3b3d4274eb76e6f98a14af4b4455871413507f",
+    "size": 29984806278,
+    "start": 18274681318,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2022-08.pgn.zst",
+    "windowEnd": 18282858991,
+    "windowStart": 18272858992
+  },
+  "2023-05": {
+    "end": 31273084929,
+    "sha256": "5f3cf7311ca3d135ca5b1ff8dd7b9e19bded2d86c780d4b420fdaedc3a5df5e2",
+    "size": 33724525615,
+    "start": 31268365717,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2023-05.pgn.zst",
+    "windowEnd": 31277713565,
+    "windowStart": 31267713566
+  },
+  "2023-11": {
+    "end": 8395459418,
+    "sha256": "5cbe393141809918fe84f3420b2ae4bf9a251ea70c359e1e079174141d1a2fe2",
+    "size": 30047560534,
+    "start": 8390746878,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2023-11.pgn.zst",
+    "windowEnd": 8398320910,
+    "windowStart": 8388320911
+  },
+  "2024-03": {
+    "end": 21837828910,
+    "sha256": "497fc198aa055445b82030dfd37221e566a86ea364742e9596439a25719855c5",
+    "size": 31053615321,
+    "start": 21833139277,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2024-03.pgn.zst",
+    "windowEnd": 21842289940,
+    "windowStart": 21832289941
+  },
+  "2024-09": {
+    "end": 1789997224,
+    "sha256": "3d5b9c5c5396b9fa67a70f5d25250f1b14f5ee0c6a9d0fe633185df5cdc12668",
+    "size": 28565025781,
+    "start": 1785307817,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2024-09.pgn.zst",
+    "windowEnd": 1795064201,
+    "windowStart": 1785064202
+  },
+  "2025-04": {
+    "end": 12431880695,
+    "sha256": "cdcf7fce012c9992526ab4068159d356e4e67b966882479523baa830e8c82441",
+    "size": 29846260634,
+    "start": 12427148096,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2025-04.pgn.zst",
+    "windowEnd": 12432572435,
+    "windowStart": 12422572436
+  },
+  "2025-10": {
+    "end": 23136485118,
+    "sha256": "2cec5e1ab4a7bbc08073ceccf610141b3e4dc0beda987a31c69852dbbae3bf46",
+    "size": 29858966473,
+    "start": 23131771151,
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2025-10.pgn.zst",
+    "windowEnd": 23138481115,
+    "windowStart": 23128481116
+  }
+}

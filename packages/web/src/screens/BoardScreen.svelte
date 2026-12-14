@@ -517,8 +517,13 @@
       <p class="result" role="status" aria-label="Result">{result}</p>
       {#if display.analysis}
         <div class="thumb-row transport" role="group" aria-label="Step through moves">
+          <!-- Keep the return action one Tab after the board, ahead of the four step buttons. -->
+          {#if variation.active}<VariationBar place="transport" back="Back to the main line" onback={backToLine} />{/if}
           {@render controls('back')}
-          <span>{shownLast ? moveLabel(shownLast.fenBefore, shownLast.san) : 'Starting position'}</span>
+          <span>
+            {#if variation.active}<small>Your own line</small>{/if}
+            {shownLast ? moveLabel(shownLast.fenBefore, shownLast.san) : 'Starting position'}
+          </span>
           {@render controls('on')}
         </div>
       {/if}
@@ -536,7 +541,7 @@
     {/if}
     <div class="side panel">
       <SheetHandle />
-      {#if variation.active}<VariationBar place="panel" back="Back to the main line" onback={backToLine} />{/if}
+      {#if variation.active && !display.analysis}<VariationBar place="panel" back="Back to the main line" onback={backToLine} />{/if}
       <div class="panel-body" {@attach sheet.gestures} bind:this={panelBody}>
         <PanelTabs label="Board" current={tab} onpick={pickTab} tabs={TABS} action={settingUp || confirmingNew ? undefined : plans.action(from)} />
         {#if confirmingNew}
@@ -635,6 +640,8 @@
      top Engine line whole (44 px moves) above the Ask box. */
   .board-free { --phone-reserve: 19.25rem; }
   .board-free.analysis { --under-board: 5rem; }
+  .board-free.analysis .transport span:has(small) { padding-inline: 0.25rem; line-height: 1.25; color: var(--text); }
+  .transport small { display: block; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
   .board-free.analysis:has(.result:not(:empty)) { --under-board: 9rem; }
   .analysis :global(.record .moves:has(+ nav)) { flex: none; }
   .setup-intro { padding: 0.75rem; margin: 0; font-size: 0.825rem; }

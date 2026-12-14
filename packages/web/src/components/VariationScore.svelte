@@ -1,13 +1,14 @@
 <script lang="ts">
   // Align the played line and the temporary one by half-move. The shared cell is the last
   // move they have in common. Once it leaves the window, the two tracks run in parallel.
+  import type { Snippet } from 'svelte';
   import { moveLabel, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import { moveCaption, replyCaption } from '../lib/review-score.ts';
   import { ending } from '../lib/plan.ts';
   import StudyIcon from './StudyIcon.svelte';
   import ReviewNote from './ReviewNote.svelte';
 
-  let { game, from, moves, cursor, fen, rest, compact, noteOpen, ontoggle, best, ongoto, onplay, onback, onask, canAsk }: {
+  let { game, from, moves, cursor, fen, rest, compact, heading, noteOpen, ontoggle, best, ongoto, onplay, onback, onask, canAsk }: {
     game: readonly PlayedMove[];
     from: number;
     moves: readonly PlayedMove[];
@@ -15,6 +16,7 @@
     fen: string;
     rest: readonly PlayedMove[];
     compact: boolean;
+    heading?: Snippet;
     noteOpen: boolean;
     ontoggle: () => void;
     best: boolean;
@@ -54,7 +56,10 @@
 {/snippet}
 
 <section aria-label="Compare your line with the game" class="branch" class:compact class:reading-note={noteOpen}>
-  <h2>Your line <span class:turn={!result} class:white={side === 'White'}>{result ? 'Game over' : side + ' to move'}</span></h2>
+  <h2 class:trial={!!heading}>
+    {#if heading}{@render heading()}{:else}Your line{/if}
+    <span class:turn={!result} class:white={side === 'White'}>{result ? 'Game over' : side + ' to move'}</span>
+  </h2>
 
   {#if !noteOpen}
     <p class="short-title">{title}</p>
@@ -211,6 +216,8 @@
     .short-title { display: block; font-size: 1.2rem; font-weight: 700; }
   }
   .compact h2 { min-height: min(2.25rem, var(--tap)); padding-block: 0.25rem; }
+  .compact h2.trial { padding-block: 0; }
+  h2.trial::before { height: 1.5rem; }
   @container score-sheet (min-height: 20rem) {
     .compact h2 { min-height: var(--tap); }
     .compact .tracks { --head: 1.75rem; --step: 3rem; }
@@ -223,6 +230,7 @@
   }
   @container short-phone (min-width: 19rem) {
     .compact h2 { min-height: 1.5rem; padding-block: 0; font-size: 0.925rem; }
+    h2.trial::before { height: 1.05em; }
     .compact .tracks { --head: 0px; --step: 1.6875rem; }
     .compact .tracks::before, .compact .number { visibility: hidden; }
     /* Only the lower track is interactive. Its targets extend into the
@@ -256,6 +264,9 @@
     .labels, .actions button, .comment { font-size: 0.875rem; }
     .actions button { gap: 0.1rem; }
   }
+  @container (max-width: 18rem) {
+    .labels { padding-left: 0; font-size: 0.75rem; }
+  }
   @container (max-width: 16rem) {
     /* Follow the line sideways instead of wrapping a move over the next one. */
     .tracks { overflow-x: auto; grid-template-columns: repeat(5, 25%); }
@@ -265,17 +276,17 @@
     .column [aria-current] span { min-width: 0; padding-block: 0.125rem; }
     .column.long span { font-size: min(0.75rem, 4.5cqw); }
     .actions button.long { font-size: 0.625rem; }
-    .labels { padding-left: 0; }
     .compact h2 { font-size: 0.8rem; padding: 0; gap: 0.25rem; }
     .compact h2 span { font-size: 0.75rem; gap: 0.25rem; }
     .actions button { padding-inline: 0.1rem; font-size: 0.75rem; }
     .actions button :global(svg) { display: none; }
   }
-  @container (max-width: 11rem) {
+  @container (max-width: 12rem) {
     .compact h2 { flex-wrap: wrap; }
     .compact h2 .turn::before { display: none; }
     .compact .tracks { display: none; }
-    .short-title { display: block; font-weight: 700; }
+    /* The alternative heading already names the move at this text size. */
+    h2:not(.trial) + .short-title { display: block; font-weight: 700; }
   }
   @container notes (max-height: 9rem) {
     .compact h2, .compact h2 span { font-size: 0.7rem; }

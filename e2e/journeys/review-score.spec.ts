@@ -105,6 +105,15 @@ test.describe('Review on an upright phone', () => {
       await expect(button('Ask why')).toBeInViewport({ ratio: 1 });
       await expect(button('Try axb4 48%')).toBeInViewport({ ratio: 1 });
       const box = (await board(page).boundingBox())!;
+      const offsets = await board(page).locator('.coord').evaluateAll(labels => labels.map(label => {
+        const cell = label.parentElement!.getBoundingClientRect();
+        const mark = label.getBoundingClientRect();
+        return label.classList.contains('rank')
+          ? Math.abs(mark.y + mark.height / 2 - cell.y - cell.height / 2)
+          : Math.abs(mark.x + mark.width / 2 - cell.x - cell.width / 2);
+      }));
+      expect(offsets).toHaveLength(16);
+      expect(Math.max(...offsets)).toBeLessThan(1);
       if (size.height === 548) {
         expect(box.width).toBeGreaterThanOrEqual(306);
         await expect(score.getByRole('row')).toHaveCount(1);
@@ -216,6 +225,7 @@ test.describe('Review on an upright phone', () => {
     const caption = page.getByRole('button', { name: /^Take the bishop/ });
     const note = page.getByRole('region', { name: 'Explanation for 11. Bxf7+' });
     const raw = 'Look at the attacked knight first. ' + 'Which of your pieces could take back? '.repeat(14) + 'Now compare the captures.';
+    const consequence = 'If Black takes the knight with …exf3, Qxf3 takes back.';
     await app.script({ kind: 'reply', reply: {} }); // The overview comes first.
     await app.script({ kind: 'reply', reply: { text: raw } });
     await page.goto(`${app.url}/#/review/1`);
@@ -226,13 +236,13 @@ test.describe('Review on an upright phone', () => {
     await caption.press('Enter');
     await expect(note).toBeFocused();
     await expect(note).toContainText('The e4 pawn still attacks your knight on f3.');
-    await expect(note).toContainText('After …exf3 and Qxf3');
+    await expect(note).toContainText(consequence);
     await expect(note).toContainText('Mistake');
     await expect(note).not.toContainText(raw);
     await button('Coach’s notes').press('Enter');
     await expect(note).toBeFocused();
     await expect(note).toContainText(raw);
-    await expect(note).not.toContainText('After …exf3 and Qxf3');
+    await expect(note).not.toContainText(consequence);
     await note.press('End');
     await expect.poll(() => note.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     await expect(button('Compare moves')).toBeInViewport({ ratio: 1 });
@@ -242,7 +252,7 @@ test.describe('Review on an upright phone', () => {
     await button('Coach’s notes').tap();
     await button('11. Bxf7+ Mistake Less').tap();
     await caption.tap();
-    await expect(note).toContainText('After …exf3 and Qxf3');
+    await expect(note).toContainText(consequence);
     await button('Coach’s notes').tap();
     await page.keyboard.press('Escape');
     await expect(caption).toBeFocused();

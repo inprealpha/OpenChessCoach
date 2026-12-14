@@ -632,8 +632,10 @@
     inset: auto; display: grid; place-items: center; width: var(--coordinate-space); height: var(--coordinate-space);
     color: var(--muted); text-shadow: none; font-size: min(0.75rem, 10cqw); font-weight: 525;
   }
-  .outside .coord.file { top: 100%; }
-  .outside .coord.rank { right: 100%; }
+  /* A flex button with no piece can give a different static position to an
+     absolutely positioned child. Anchor each label to its own square. */
+  .outside .coord.file { top: 100%; left: 50%; transform: translateX(-50%); }
+  .outside .coord.rank { right: 100%; top: 50%; transform: translateY(-50%); }
   .outside .under { min-height: 0; margin: var(--coordinate-space) 0 0; }
   .overlay {
     position: absolute;

@@ -2,7 +2,8 @@
 // every Engine fact in a Coach brief, so the Coach move guard checks the Coach against facts the
 // backend produced, never facts a client sent. Each position is analysed once.
 import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, isValidFen, outcomeOf, playLine, playSan, playUci, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, outcomeOf, playLine, playUci, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
+import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import type { Analysis, Engine } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
@@ -26,8 +27,8 @@ function namedMoves(fen: string, question: string, moveUci: string | undefined, 
   const next = moveUci && turnOf(fen) !== playerSide ? playUci(fen, moveUci)?.fenAfter : undefined;
   const out: string[] = [];
   for (const san of sansIn(question, { pushes: true })) {
-    const uci = playSan(fen, san)?.uci;
-    if (uci && uci !== moveUci && !out.includes(uci) && !(next && playSan(next, san))) out.push(uci);
+    const uci = questionMove(fen, san)?.uci;
+    if (uci && uci !== moveUci && !out.includes(uci) && !(next && questionMove(next, san))) out.push(uci);
     if (out.length === MAX_ASKED) break;
   }
   return out;

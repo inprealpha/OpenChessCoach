@@ -19,6 +19,62 @@ function anotherMove(fen: string, not?: string): string {
   return move;
 }
 
+test.describe('More moves in a Review', () => {
+  test.use({ hasTouch: true });
+
+  test('tries each alternative from the same key moment by keyboard and by touch', async ({ paired, app }) => {
+    await paired.setViewportSize({ width: 1280, height: 800 });
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.getByRole('button', { name: 'Start the Review' }).click();
+    const moment = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
+    await expect(moment).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
+    const before = await fenOf(paired, REVIEW);
+    const board = paired.getByRole('group', { name: REVIEW });
+    const more = paired.getByText('More moves', { exact: true });
+    const ng5 = paired.getByRole('button', { name: 'Try Ng5 44%' });
+    const ne5 = paired.getByRole('button', { name: 'Try Ne5 44%' });
+    const back = paired.getByRole('button', { name: 'Back to the game' });
+    const status = paired.getByRole('region', { name: 'Key moments' }).getByRole('status');
+    await paired.getByRole('button', { name: 'Try axb4 48%' }).press('Tab');
+    await expect(more).toBeFocused();
+    await paired.keyboard.press('Enter');
+    await paired.keyboard.press('Tab');
+    await expect(ng5).toBeFocused();
+    await paired.keyboard.press('Enter');
+    await expect(board).toHaveAttribute('data-fen', playUci(before, 'f3g5')!.fenAfter);
+    await expect(status).toContainText(/^Trying 11\. Ng5.*Good.*instead of Bxf7\+ · 44%/);
+    // Trying a different option starts from the moment again. The previous answer belongs to Ng5.
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).press('Enter');
+    await coachIdle(paired);
+    const conversation = paired.getByLabel('Coach conversation');
+    await expect(conversation).toContainText('Ng5 is graded Good');
+    await ne5.press('Enter');
+    await expect(board).toHaveAttribute('data-fen', playUci(before, 'f3e5')!.fenAfter);
+    await expect(conversation.locator(':scope > .entry')).toHaveCount(0);
+    await expect(conversation.getByText(/^Earlier \(/)).toBeVisible();
+    await back.press('Enter');
+    await expect(board).toHaveAttribute('data-fen', before);
+    await expect(moment).toHaveAttribute('aria-pressed', 'true');
+
+    await paired.setViewportSize({ width: 390, height: 844 });
+    await more.tap(); // Close and reopen on the phone.
+    await expect(ne5).toBeHidden();
+    await more.tap();
+    for (const choice of [ng5, ne5]) {
+      await expect(choice).toBeInViewport({ ratio: 1 });
+      expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await ne5.tap();
+    await expect(board).toHaveAttribute('data-fen', playUci(before, 'f3e5')!.fenAfter);
+    await expect(status).toContainText(/^Trying 11\. Ne5.*Good.*instead of Bxf7\+ · 44%/);
+    await expect(status).toBeInViewport();
+    await back.tap();
+    await expect(board).toHaveAttribute('data-fen', before);
+    await expect(moment).toHaveAttribute('aria-pressed', 'true');
+    await expect(status).toHaveCount(0);
+  });
+});
+
 test.describe('the Review board', () => {
   test('takes moves as a variation, grades them, and Back to the game returns to the open key moment', async ({ paired, app }) => {
     const [game] = await app.rows<{ moves: string }>('games');
@@ -76,10 +132,16 @@ test.describe('the Review board', () => {
     await expect(moment).toHaveAttribute('aria-pressed', 'true');
 
     // The game's own move steps the game, as on Lichess: no variation.
-    await play(paired, bxf7.uci, REVIEW);
+    await square(paired, 'c4', REVIEW).press('Enter');
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space']) await paired.keyboard.press(key);
     await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
     await expect(back).toHaveCount(0);
     await expect(board.getByRole('img', { name: 'Mistake on f7' })).toBeVisible();
+    // Closing a moment replaces the board. Keep the keyboard on the bishop, ready for the reply.
+    await expect(square(paired, 'f7', REVIEW)).toBeFocused();
+    await paired.keyboard.press('ArrowLeft');
+    await expect(square(paired, 'e7', REVIEW)).toBeFocused();
+    await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
 
     // A move picked in the game's move list leaves a variation for the game.
     await play(paired, anotherMove(bxf7.fenAfter, moves[21]?.uci), REVIEW);
@@ -237,7 +299,10 @@ test('on the Board, a move played after stepping back starts a variation and kee
   await expect(board).toHaveAttribute('data-fen', playUci(line[0]!.fenAfter, 'c7c5')!.fenAfter);
   await expect(moves.getByRole('button', { name: /^Move / })).toHaveCount(3);
   await expect(moves.getByRole('list', { name: 'Variation from move 1. e4' }).getByRole('button', { name: /^Variation move 1… c5/ })).toBeVisible();
-  await paired.getByRole('button', { name: 'Back to the main line' }).click();
+  await paired.keyboard.press('Tab');
+  await expect(paired.getByRole('button', { name: 'Back to the main line' })).toBeFocused();
+  await paired.keyboard.press('Enter');
+  await expect(square(paired, 'c5')).toBeFocused();
   await expect(board).toHaveAttribute('data-fen', line[0]!.fenAfter);
   await expect(moves.getByRole('list', { name: /^Variation/ })).toHaveCount(0);
 

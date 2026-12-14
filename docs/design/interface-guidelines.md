@@ -66,8 +66,8 @@ bar" layout the owner picked from three mockups for 0.5.2).
   `vh`, which iOS takes as the height with its toolbars hidden.
 - When the Player needs the full height (reading a moment or the overview, asking a question), the
   sheet comes up: a tap or a swipe on its handle, a swipe up in the panel, or a Why Question. The
-  board shrinks to a strip (about 40% of the width), and a tap on the strip brings it back
-  (`lib/sheet.svelte.ts`).
+  board shrinks to a strip (about 40% of the width). Tapping the strip or tabbing into the
+  squares brings it back (`lib/sheet.svelte.ts`).
 - The board runs edge to edge, as wide as the screen; on a short screen (Safari's 393 by 659) it
   gives up a little so the panel keeps its tabs and first row. The Winning Chances bar lies flat
   above it as a thin band, its two numbers small inside it.
@@ -186,8 +186,11 @@ move's green.
   draw sit in a "⋯ Game" menu, away from Hint and the step buttons.
 - **A disabled button says why**, in its title and next to it ("Hint comes back once you've decided
   on the take-back").
-- **Keyboard**: ← → Home End step moves on every board screen, including a game in progress (they
-  show earlier positions without changing the game). F flips the board. Enter in the Ask box sends.
+- **Keyboard play** takes one Tab stop on the board. Inside it, the arrows follow the
+  screen, Home and End go to either end of the row, Enter or Space selects and plays, and
+  Escape cancels. Tab leaves the squares. Outside them, and after a click, tap or drag, ← →
+  Home End step moves, including in a game in progress. Tabs and the graph keep their own keys.
+  F flips the board. Enter in the Ask box sends.
 - **Touch**: every target is at least 44 by 44 px; nothing depends on hover.
 
 ## Waiting and feedback

@@ -297,7 +297,7 @@ async function expectBxf7Chances(moment: Locator): Promise<void> {
   // The button says what it does, and its name is what it shows.
   await expect(moment.getByRole('button', { name: 'Try axb4 48%' })).toHaveText('Try axb4 48%');
   await moment.getByText('More moves').click();
-  await expect(moment.getByText('Ng5 44%, Ne5 44%')).toBeVisible();
+  await expect(moment.getByRole('button', { name: /^Try / })).toHaveText(['Try axb4 48%', 'Try Ng5 44%', 'Try Ne5 44%']);
 }
 
 /** Shows a Review panel's tab: Moments (the key moments), Moves or Overview. */
@@ -415,6 +415,9 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // Jump to a moment: the board shows the position before the move.
   await moments.nth(1).getByRole('button', { name: /^Show moment/ }).click();
   await expect(moments.nth(1)).toHaveClass(/active/);
+  // At 12. Bg5 even the second and third Engine lines are Mistakes.
+  await expect(moments.nth(1).getByRole('button', { name: /^Try / })).toHaveAccessibleName('Try Ng5 34%');
+  await expect(moments.nth(1).getByText('More moves')).toHaveCount(0);
 
   // Move Grade symbols sit on the square each graded move landed on, and follow the steps.
   const board = paired.getByRole('group', { name: 'Review board' });

@@ -19,9 +19,20 @@
     },
     { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
     {
+      href: '#/same-move',
+      title: 'Would you still play it?',
+      text: 'Would you give up a bishop for a check? Choose on two boards, then turn the board and play the defence.',
+    },
+    {
       href: '#/change-one-clue',
       title: 'Change one clue',
       text: clueDue() ? 'Time to try a new pair. Can you spot when the same move works?' : 'Two boards, one move. Decide when it works, then replay the difference.',
+    },
+    { href: '#/plan', title: 'Test a plan', text: 'Play both sides of an idea. Can you find the reply that changes it?' },
+    {
+      href: '#/move-order',
+      title: 'Move order',
+      text: 'Two ways to reach the same position. Take the other side and see which plan you can interrupt.',
     },
   ];
 
@@ -51,7 +62,7 @@
 </section>
 
 <style>
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 760px) { ul { grid-template-columns: 1fr; } }
   .entry { display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none; color: var(--text); height: 100%; padding: 1.1rem 1.25rem; }
   .entry:hover { border-color: var(--accent); }

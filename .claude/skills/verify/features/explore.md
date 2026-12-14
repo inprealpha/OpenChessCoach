@@ -29,7 +29,8 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
   Review and an Engine Game; `Back to the main line` on the Board, `Back to the Puzzle`,
   `Back to the Lesson`), in the group `Your own line` at the top of the panel (during an Engine
   Game, the group `Away from the game`), drops it and puts the board back where the Player left the game, an open key
-  moment included. Picking a move in the game's list, a key moment, an overview move or the graph
+  moment included. Leaving via the variation button with Enter or Space returns the keyboard
+  to the board. Picking a move in the game's list, a key moment, an overview move or the graph
   leaves the variation for that position.
 - A Why Question (in the Review, on the Board, a complete Lesson and a finished Puzzle; `Analyze`
   on an Engine Game's own line asks one; a finished Engine Game's Review takes them) about a variation move sends only the moves (the game's up to the branch, then the
@@ -48,13 +49,18 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
 
 `e2e/journeys/explore.spec.ts`:
 
+- Review of game 1 at 11. Bxf7+: Tab from `Try axb4 48%` to `More moves`, press Enter, then Tab
+  and Enter to try Ng5. Ask why, then try Ne5 directly. The knight moves from f3 to e5 and the
+  Ng5 answer goes behind `Earlier`. On a phone tap `More moves` and `Try Ne5 44%`. Each move
+  shows Good, and `Back to the game` returns to the same open moment and board position.
 - Review of game 1: the Review opens on 11. Bxf7+; `a3b4` on the board shows the position after
   axb4, `Back to the game`, and `Variation move 11. axb4, Best` (or Good) in
   `Variation from move 10… dxe4`, with all 48 game moves still listed. A reply carries it on;
   `Previous move` and `First position` walk it. A Why Question about axb4 writes one `why` row to
   `coach_calls` whose brief names axb4. `Back to the game` shows the moment's position again with
   `Show moment: move 11. Bxf7+, Mistake` still pressed. `c4f7` from there steps the game
-  (`Mistake on f7`, no variation); `Move 12. Bg5, Mistake` leaves a variation.
+  (`Mistake on f7`, no variation). Replaying it by keyboard keeps the focus on f7. The next
+  ← reaches e7 with the bishop still on f7. `Move 12. Bg5, Mistake` leaves a variation.
 - Before the Review is started, `d2d4` shows `Variation from the start`, and `Back to the game`
   returns to the start.
 - Skewers, resumed at its last decision: waiting on Continue, a click on a piece says
@@ -65,5 +71,5 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
 - A resigned Engine Game: a move on the final board shows a one-move variation;
   `Back to the game` returns; from `Previous move` the Engine's own reply steps the game.
 - The Board: after 1. e4 e5 2. Nf3 and two steps back, 1… c5 keeps all three moves and shows
-  `Variation from move 1. e4`; `Back to the main line` returns; e5 steps along the line, and a move
-  at its end extends it.
+  `Variation from move 1. e4`. Tab then Enter on `Back to the main line` returns focus to c5.
+  Playing e5 steps along the line, and a move at its end extends it.

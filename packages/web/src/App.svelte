@@ -14,11 +14,14 @@
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
   import Learn from './screens/Learn.svelte';
+  import SameMove from './screens/SameMove.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
+  import MoveOrder from './screens/MoveOrder.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
   import Games from './screens/Games.svelte';
+  import TestPlan from './screens/TestPlan.svelte';
   import Review from './screens/Review.svelte';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
@@ -53,7 +56,10 @@
     profile: 'Player Profile',
     settings: 'Settings',
     learn: 'Learn',
+    plan: 'Test a plan',
+    'same-move': 'Would you still play it?',
     'change-one-clue': 'Change one clue',
+    'move-order': 'Move order',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
@@ -127,8 +133,14 @@
     <Settings />
   {:else if route.name === 'learn'}
     <Learn />
+  {:else if route.name === 'plan'}
+    <TestPlan />
+  {:else if route.name === 'same-move'}
+    <SameMove />
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
+  {:else if route.name === 'move-order'}
+    <MoveOrder />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}

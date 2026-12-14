@@ -152,6 +152,75 @@ test('only a fresh position after a delay supplies a follow-up, removing the ori
   expect(await app.rows('coach_calls')).toEqual([]);
 });
 
+test('daily visits keep a delayed check tied to the hint for that idea', async ({ paired: page, app }) => {
+  const start = Date.UTC(2026, 4, 1, 20);
+  await page.clock.setFixedTime(start);
+  await begin(page, app.url);
+  await button(page, 'No').click();
+  await play(page, 'b1b2');
+  await page.clock.setFixedTime(start + 2000);
+  await button(page, 'Try bxc3').click();
+  await play(page, 'b1b2');
+  await keep(page);
+
+  const link = page.getByRole('link', { name: /^Read the reply/ });
+  for (const night of [1, 2, 3]) {
+    await page.clock.setFixedTime(start + night * day);
+    await page.goto(app.url + '/#/learn');
+    if (night === 3) await expect(link).toContainText('Try an earlier idea on a fresh board');
+    await link.click();
+    await expect(button(page, 'Yes')).toBeVisible();
+    const entry = (await saved(page))!.entries[night]!;
+    expect(openings.get(entry.id)!.task).toBe(night === 3 ? 'defence' : 'line');
+    // On the second night it is still two seconds too early. Leave that board unfinished.
+    if (night === 2) continue;
+    await button(page, 'Not sure').click();
+    if (night === 1) {
+      await button(page, 'Try ' + exercise(entry.id).second.take.san).click();
+      await button(page, 'Show the attack').click();
+      await button(page, 'Show me').click();
+      await expect(button(page, 'Next position')).toBeVisible();
+    }
+  }
+  await expect(page.getByText(/We marked a square/)).toBeVisible();
+  await expect(button(page, /Hint · Change sides/)).toBeVisible();
+  const record = (await saved(page))!;
+  expect(record.entries.map(e => e.answer?.hint)).toEqual(['point', 'turn', undefined, undefined]);
+  expect(returns(record, start + 3 * day)).toEqual({
+    point: { offered: 1, tried: 0, shown: 0 }, turn: { offered: 0, tried: 0, shown: 0 },
+  });
+  await button(page, 'Record').click();
+  await page.getByText('Which hint should I offer?', { exact: false }).first().click();
+  await expect(page.getByText(/1 offered · 0 tried without help · 0 correct with a reason/)).toBeVisible();
+  expect(await app.rows('coach_calls')).toEqual([]);
+});
+
+test('removing the source of an open check also clears the reminder', async ({ paired: page, app }) => {
+  const start = Date.UTC(2026, 4, 1);
+  await page.clock.setFixedTime(start);
+  await begin(page, app.url);
+  await occupied(page);
+  await keep(page);
+  await page.clock.setFixedTime(start + day);
+  await button(page, 'Next position').click();
+  await expect(button(page, 'Yes')).toBeVisible();
+  await page.clock.setFixedTime(start + 3 * day);
+  await page.reload();
+  await button(page, /^After this capture/).click();
+  await expect(page.locator('#rr-help')).toContainText('an idea you tried earlier');
+  const before = await fenOf(page);
+  await button(page, 'Record').click();
+  await page.locator('summary').filter({ hasText: '22. Rxc3' }).click();
+  await button(page, 'Remove this answer').click();
+  await button(page, 'Remove').click();
+  await expect(page.getByText('0 answers', { exact: true })).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(button(page, 'Yes')).toBeVisible();
+  expect(await fenOf(page)).toBe(before);
+  await expect(page.locator('.rr-study')).not.toContainText('an idea you tried earlier');
+  expect(returns((await saved(page))!, start + 3 * day).point.offered).toBe(0);
+});
+
 test('removing the open answer keeps the position for study without the attempt', async ({ paired: page, app }) => {
   await begin(page, app.url);
   await button(page, 'No').click();

@@ -19,6 +19,7 @@ export interface Answer {
 export interface Entry {
   id: string;
   opened?: number;        // absent after dismissal
+  followUp?: true;        // this board was selected for a delayed check
   answer?: Answer;        // an exposure stays spent if abandoned or removed
 }
 export interface Practice {
@@ -51,9 +52,11 @@ export function firstResult(id: string, answer: Answer) {
 
 const topic = (id: string) => openings.get(id)?.task;
 
-export function expose(record: Practice, id: string, at: number): Practice {
+export function expose(record: Practice, id: string, at: number, followUp = false): Practice {
   if (!openings.has(id) || record.entries.some(e => e.id === id)) return record;
-  return { ...record, entries: [...record.entries, { id, opened: at }] };
+  const entry: Entry = { id, opened: at };
+  if (followUp) entry.followUp = true;
+  return { ...record, entries: [...record.entries, entry] };
 }
 
 /** Save a further step of the current attempt, never a new prediction on a retry. */
@@ -93,16 +96,48 @@ export function counts(record: Practice) {
   return totals;
 }
 
-/** Give an unfinished idea ONE fresh test 2–21 days after it was taught.
- * A successful first forecast with a demonstrated reason doesn't need one.
- * Never chain tests on the same task or dig an old miss out after it was retired. */
-function revisit(entries: Entry[], i: number, now: number) {
-  const last = entries[i];
-  if (!last?.answer || topic(last.id) === topic(entries[i - 1]?.id ?? '')) return false;
-  const a = last.answer;
-  if (!a.hint || a.hintedAt === undefined || a.hintedAt < a.at) return false;
+function recentHint(entry: Entry, now: number) {
+  const a = entry.answer;
+  if (!a?.hint || a.hintedAt === undefined || entry.opened === undefined ||
+      a.at < entry.opened || a.hintedAt < a.at) return;
   const elapsed = now - a.hintedAt;
-  return elapsed >= delay && elapsed <= recent && !firstResult(last.id, a).demonstrated;
+  if (elapsed >= 0 && elapsed <= recent) return { hint: a.hint, elapsed, hintedAt: a.hintedAt };
+}
+
+/** Only the most recent exposure to a task can be revisited. A skipped,
+ * removed or already repeated board retires the idea just as a success does. */
+function pending(entries: Entry[], i: number, now: number, end = entries.length) {
+  const entry = entries[i];
+  if (!entry?.answer || entry.followUp || topic(entry.id) === topic(entries[i - 1]?.id ?? '')) return;
+  const help = recentHint(entry, now);
+  if (!help) return;
+  // Don't infer spacing across a clock change that put visits out of order.
+  let previous = help.hintedAt;
+  for (let j = i + 1; j < end; j++) {
+    const { opened, answer } = entries[j]!;
+    for (const at of [opened, answer?.at, answer?.hintedAt]) {
+      if (at === undefined) continue;
+      if (at < previous || at > now) return;
+      previous = at;
+    }
+  }
+  if (!firstResult(entry.id, entry.answer).demonstrated) return help;
+}
+
+function testedHint(entries: Entry[], i: number, now: number) {
+  const entry = entries[i];
+  if (entry?.opened === undefined || entry.opened > now || now - entry.opened > recent) return;
+  const prior = entries.findLastIndex((e, j) => j < i && topic(e.id) === topic(entry.id));
+  // Earlier versions only offered adjacent checks. Never relabel an old
+  // alternation as a test, even if its dates happen to fit.
+  if (!entry.followUp && prior !== i - 1) return;
+  const help = pending(entries, prior, entry.opened, i);
+  if (help && help.elapsed >= delay) return help.hint;
+}
+
+/** The original answer can be removed while this question is open. */
+export function isFollowUp(record: Practice, now: number) {
+  return !!testedHint(record.entries, record.entries.length - 1, now);
 }
 
 /** These are observed answers, not an experiment comparing teaching effects.
@@ -115,10 +150,9 @@ export function returns(record: Practice, now: number) {
   };
   const entries = record.entries;
   entries.forEach(({ id, opened, answer }, i) => {
-    const prev = entries[i - 1];
-    if (opened === undefined || opened > now || now - opened > recent || !prev?.answer?.hint ||
-        topic(prev.id) !== topic(id) || !revisit(entries, i - 1, opened)) return;
-    const row = summary[prev.answer.hint];
+    const hint = testedHint(entries, i, now);
+    if (!hint || opened === undefined) return;
+    const row = summary[hint];
     row.offered++;
     if (!answer || answer.after || answer.predicted === 'unsure' || !answer.attempt ||
         answer.at < opened || answer.at > now) return;
@@ -128,14 +162,13 @@ export function returns(record: Practice, now: number) {
   return summary;
 }
 
-/** A result may be connected to the previous visit only after the
+/** A result may be connected to an earlier visit only after the
  * demonstration is over. Never suggest the answer during a prediction. */
-export function priorHint(record: Practice): Hint | undefined {
+export function priorHint(record: Practice, now: number): Hint | undefined {
   const n = record.entries.length;
-  const last = record.entries[n - 1], prior = record.entries[n - 2];
-  if (!prior || !last?.answer || last.opened === undefined || last.answer.at < last.opened ||
-      topic(prior.id) !== topic(last.id) || !revisit(record.entries, n - 2, last.opened)) return;
-  return prior.answer?.hint;
+  const last = record.entries[n - 1];
+  if (!last?.answer || last.opened === undefined || last.answer.at < last.opened || last.answer.at > now) return;
+  return testedHint(record.entries, n - 1, now);
 }
 
 /** Prefer an explicit choice. Mark the changed square after a missed move.
@@ -148,27 +181,42 @@ export function suggestHint(record: Practice, now: number): Hint {
     if (firstResult(current.id, current.answer).demonstrated) return 'turn';
     // If the idea still needs work, try the other way once. A single
     // follow-up changes this one suggestion, never the saved preference.
-    const tried = priorHint(record);
+    const tried = priorHint(record, now);
     if (tried) return tried === 'point' ? 'turn' : 'point';
     if (current.answer.attempt) return 'point';
   }
-  const prev = record.entries.findLast(e => e.answer?.hint && e.answer.hintedAt !== undefined &&
-    e.answer.hintedAt <= now && now - e.answer.hintedAt <= recent);
+  const prev = record.entries.findLast(e => recentHint(e, now));
   return prev?.answer?.hint === 'point' ? 'turn' : 'point';
 }
 
-/** Alternate tasks except for a spaced follow-up. Each pool includes both
+/** Check the older of the two tasks first. Each pool includes both
  * mate and nonmate examples. The first answer never selects the next verdict. */
 export function offer(record: Practice, now: number, random = Math.random) {
   const spent = new Set(record.entries.map(e => e.id));
   const remaining = [...openings.values()].filter(o => !spent.has(o.id));
   if (!remaining.length) return undefined;
   if (!spent.size) return { id: firstPosition, followUp: false };
-  const last = record.entries.at(-1)!;
-  const check = revisit(record.entries, spent.size - 1, now);
-  const candidates = remaining.filter(o => (o.task === topic(last.id)) === check);
-  const pool = candidates.length ? candidates : remaining;
-  return { id: pool[Math.floor(random() * pool.length)]!.id, followUp: check && !!candidates.length };
+  const entries = record.entries;
+  const last = entries.length - 1;
+  const task = topic(entries[last]!.id);
+  const same = remaining.filter(o => o.task === task);
+  const other = remaining.filter(o => o.task !== task);
+  const choose = (pool: typeof remaining, followUp: boolean) =>
+    ({ id: pool[Math.floor(random() * pool.length)]!.id, followUp });
+  const prior = entries.findLastIndex(e => topic(e.id) !== task);
+  const earlier = pending(entries, prior, now);
+  if (other.length && earlier && earlier.elapsed >= delay) return choose(other, true);
+  const latest = pending(entries, last, now);
+  if (same.length && latest && latest.elapsed >= delay) return choose(same, true);
+
+  // A daily visit can fall just short of 48 hours since the hint. Allow
+  // one extra board on this task instead of spending the other one early.
+  // Several boards a day can still leave both tasks too recent. Keep
+  // practice open and switch after a check instead of forcing a longer run.
+  if (same.length && earlier && earlier.elapsed >= day && prior === last - 1 && !entries[last]!.followUp) {
+    return choose(same, false);
+  }
+  return choose(other.length ? other : same, false);
 }
 
 function fields(obj: unknown, names: string[]): boolean {
@@ -185,7 +233,8 @@ export function readRecord(data: unknown): Practice | undefined {
   if (!['auto', 'point', 'turn'].includes(p.preference) || !Array.isArray(p.entries) || p.entries.length > openings.size) return;
   const seen = new Set<string>();
   for (const entry of p.entries) {
-    if (!fields(entry, ['id', 'opened', 'answer']) || (entry.opened !== undefined && !time(entry.opened))
+    if (!fields(entry, ['id', 'opened', 'answer', 'followUp']) || (entry.opened !== undefined && !time(entry.opened))
+      || (entry.followUp !== undefined && (entry.followUp !== true || entry.opened === undefined))
       || !openings.has(entry.id) || seen.has(entry.id)) return;
     seen.add(entry.id);
     const a = entry.answer;

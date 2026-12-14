@@ -18,6 +18,7 @@ async function blind(page: Page) {
 }
 
 async function importGame(page: Page, game: string, name: string) {
+  await button(page, 'Import more games').click();
   await page.getByLabel('PGN', { exact: true }).fill(`[White "Player"]\n[Black "${name}"]\n[Result "1-0"]\n\n${game} 1-0`);
   await button(page, 'Import PGN').click();
   await page.getByRole('radio', { name: 'White' }).check();

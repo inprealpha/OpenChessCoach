@@ -114,7 +114,7 @@
 <section class="screen board-screen" class:sheet-full={sheet.shown}>
   <header class="frame-head">
     <h1>Change one clue</h1>
-    <p class="head-line">Play as {SIDE_NAMES[side]}</p>
+    <p class="head-line"><span>Play as</span> {SIDE_NAMES[side]}</p>
     <div class="frame-tools">
       {#if variation.active}<VariationBar place="header" back="Back to replay" onback={() => replay(line.cursor)} />{/if}
       <FlipButton onflip={() => (flipped = !flipped)} />
@@ -201,11 +201,15 @@
 </section>
 
 <style>
-  h2 { font-size: 1.12rem; margin: 0; }
+  @media (max-width: 388px) { .head-line span { display: none; } }
+  h2 { font: bold 1.4rem/1.15 var(--title); margin: 0; }
   h2 + p { margin-top: 0.4rem; }
   p { margin: 0; }
   .row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  .row button { flex: 1; }
+  .row button { flex: 1; min-height: var(--tap); }
+  .row[aria-label="Compare boards"] { padding: 0.25rem; background: var(--bg); border-radius: var(--control); }
+  .row[aria-label="Compare boards"] button { border: 0; padding-inline: 0.4rem; }
+  .row[aria-label="Compare boards"] [aria-pressed="true"] { background: var(--felt); color: white; box-shadow: none; }
   .row a { display: inline-flex; align-items: center; padding-inline: 0.5rem; min-height: var(--tap); }
   .row [aria-pressed='true'], .row [aria-current] { color: var(--accent); border-color: currentColor; box-shadow: inset 0 0 0 1px; font-weight: 700; }
   .moves-row button { padding-inline: 0.4rem; }

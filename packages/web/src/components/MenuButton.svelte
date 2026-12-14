@@ -62,7 +62,7 @@
 
 <div class="menu-button" bind:this={root}>
   <button type="button" class="secondary" aria-haspopup="menu" aria-expanded={open} aria-label={label} bind:this={toggle} onclick={() => (open = !open)}
-    >{text}</button
+    ><span>{text}</span><span class="compact" aria-hidden="true">⋯</span></button
   >
   {#if open}
     <div class="menu" role="menu" aria-label={label} tabindex="-1" onclick={onmenuclick} onkeydown={onmenukeydown}>
@@ -72,6 +72,11 @@
 </div>
 
 <style>
+  .compact { display: none; }
+  @media (max-width: 480px) {
+    :global(.frame-tools) .menu-button > button > span { display: none; }
+    :global(.frame-tools) .menu-button > button > .compact { display: inline; font-size: 1.3rem; }
+  }
   .menu-button { position: relative; display: inline-block; }
   .menu {
     position: absolute;

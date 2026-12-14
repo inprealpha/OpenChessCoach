@@ -168,7 +168,8 @@
   .move:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
   .move.first { font-weight: 600; }
   /* The best line's first move is the green arrow on the board. */
-  .best .move.first { color: var(--arrow-best); }
+  .best .move.first { color: var(--accent); }
+  .best .chances { color: var(--accent); }
   .number { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
   .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin-top: 0.35rem; }
   .more { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
@@ -180,12 +181,13 @@
     .by-touch { display: inline; }
   }
   /* A phone: each move a full thumb's height, one row per line. */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 559px) {
     .score { min-width: 4.6rem; }
     /* One row per line: a long line scrolls sideways, every move whole and in reach. */
     .moves { flex: 1 1 auto; gap: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
     .moves::-webkit-scrollbar { display: none; }
-    .move { min-height: var(--tap); padding-inline: 0.3rem; }
+    .move { min-height: var(--tap); min-width: var(--tap); padding-inline: 0.3rem; }
+    .move:focus-visible { outline-offset: -2px; }
     li { align-items: center; padding: 0; gap: 0.3rem; }
   }
 </style>

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { moveLabel, otherSide, outcomeOfLine, piecesOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import type { SameMove } from '@chess-coach/shared/same-move';
   import Board from '../components/Board.svelte';
+  import Diagram from '../components/Diagram.svelte';
+  import PracticeSteps from '../components/PracticeSteps.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import MoveList from '../components/MoveList.svelte';
   import OtherMove from '../components/OtherMove.svelte';
@@ -13,7 +15,7 @@
   import type { BoardArrow } from '../lib/arrows.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { Line } from '../lib/game.svelte.ts';
-  import { describe, gameRound, learnRounds, pieceImage, type Trial } from '../lib/same-move-practice.ts';
+  import { describe, gameRound, learnRounds, type Trial } from '../lib/same-move-practice.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -35,6 +37,7 @@
   const replies = ['line', 'also', 'accepted'] as const;
   let reply = $state<typeof replies[number]>('line');
   let panel = $state<HTMLElement>();
+  let mainBoard = $state<ReturnType<typeof Board>>();
   const line = new Line();
   const variation = new Variation();
   const shown = $derived(variation.active ? variation.line : line);
@@ -42,6 +45,7 @@
 
   const round = $derived(rounds[part]!);
   const replay = $derived(phase === 'replay');
+  const stage = $derived(fromReview ? 'Your game' : ['First pair', 'New pair', 'One more position'][part]);
   const boards = $derived(replay && round.extra ? [...round.boards, round.extra] : round.boards);
   const trial = $derived(boards[board]!);
   const moves = $derived(trial[reply] ?? trial.line);
@@ -105,7 +109,15 @@
 
   function resetPanel(): void {
     sheet.full = false;
-    void tick().then(() => panel?.scrollTo(0, 0));
+    const active = document.activeElement;
+    const keyboard = active?.matches('button:focus-visible:not([data-square])');
+    void tick().then(() => {
+      panel?.scrollTo(0, 0);
+      // Keep the keyboard with the task when a step replaces its own button.
+      if (!keyboard || active?.isConnected) return;
+      if (waiting || phase === 'choose' || replay) mainBoard?.focus();
+      else panel?.querySelector<HTMLElement>(phase === 'write' ? 'textarea' : 'h2')?.focus({ preventScroll: true });
+    });
   }
 
   // Until a move has been tried or requested, it isn't in the line at all.
@@ -238,14 +250,8 @@
           <strong>{label(b.opponent)}</strong>
           {#if !replay && board !== i && answers[b.opponent.uci]}<span class="picked">{answers[b.opponent.uci]!.san}</span>{/if}
         </span>
-        <span class="diagram" aria-hidden="true">
-          {#each piecesOf(diagramFen(b)) as piece (piece.square)}
-            {@const file = 'abcdefgh'.indexOf(piece.square[0]!)}
-            {@const rank = Number(piece.square[1])}
-            <img src={pieceImage(piece.color, piece.role)} alt="" draggable="false"
-              style:grid-column={orientation === 'white' ? file + 1 : 8 - file}
-              style:grid-row={orientation === 'white' ? 9 - rank : rank} />
-          {/each}
+        <span class="preview" aria-hidden="true">
+          <Diagram fen={diagramFen(b)} {orientation} label={`After ${label(b.opponent)}`} />
         </span>
       </button>
     {/each}
@@ -259,15 +265,17 @@
 
 <section class="screen board-screen same" class:sheet-full={sheet.shown}>
   <header class="frame-head">
-    <h1>{variation.active ? 'Your own line' : 'Would you still play it?'}</h1>
-    <p class="head-line">{fromReview ? 'Your Review' : 'Learn example'} · {SIDE_NAMES[role]}</p>
+    <h1 aria-label={variation.active ? 'Your own line' : 'Would you still play it?'}>
+      {#if variation.active}Your own line{:else}<span class="long-title">Would you still play it?</span><span class="short-title">Still play it?</span>{/if}
+    </h1>
+    <p class="head-line">{fromReview ? 'Your Review' : stage} · {SIDE_NAMES[role]}</p>
     <div class="frame-tools">
       {#if variation.active}
         <VariationBar place="header" back="Back to replay" onback={() => go(line.cursor)} />
       {:else if onback}
-        <button type="button" class="secondary" aria-label="Back to Review" onclick={onback}><span class="long">Back to</span> Review</button>
+        <button type="button" class="secondary" aria-label="Back to Review" onclick={onback}><span class="long">Back to</span><span class="short" aria-hidden="true">←</span> Review</button>
       {:else}
-        <a href="#/learn" aria-label="Back to Learn"><span class="long">Back to</span> Learn</a>
+        <a href="#/learn" aria-label="Back to Learn"><span class="long">Back to</span><span class="short" aria-hidden="true">←</span> Learn</a>
       {/if}
       <FlipButton onflip={() => (flipped = !flipped)} />
     </div>
@@ -277,6 +285,7 @@
       <div class="board-and-bar">
         <SheetStrip />
         <Board
+          bind:this={mainBoard}
           label="Comparison board"
           fen={shown.fen}
           {orientation}
@@ -299,8 +308,11 @@
             variation={{ from: branch, moves: shown.moves, grades: variation.grades, cursor: shown.cursor, ongoto: (to) => shown.goTo(to) }} />
           {#if ended}<p role="status">The game ends here. Step back to try another move.</p>{/if}
         {:else}
+          <div class="progress">
+            <PracticeSteps labels={['Choose', 'Play', 'Replay']} current={phase === 'choose' ? 0 : replay ? 2 : 1} />
+          </div>
           <p class="stage" class:compact={phase === 'results' || (phase === 'choose' && boards.length > 1)}>
-            <span>{fromReview ? 'Your game' : ['First pair', 'New pair', 'One more position'][part]}</span>
+            <span>{stage}</span>
             {#if phase === 'choose'}
               <span>{boards.length === 1 ? label(trial.opponent) : `${board + 1} of ${boards.length}`}</span>
             {:else if !replay && phase !== 'results'}
@@ -311,12 +323,12 @@
           </p>
 
           {#if looking}
-            <h2>{line.cursor ? 'Looking back' : `Before ${theirs} moved`}</h2>
+            <h2 tabindex="-1">{line.cursor ? 'Looking back' : `Before ${theirs} moved`}</h2>
             <p>You can step through the moves so far.</p>
           {:else if phase === 'choose'}
             {#if boards.length > 1}{@render boardsToTry(boards)}{/if}
             <div class="prompt" class:compact={boards.length > 1} aria-live="polite">
-              <h2>What would you play as {ours}?</h2>
+              <h2 tabindex="-1">What would you play as {ours}?</h2>
               <p>{boards.length > 1 ? 'Choose twice before you see the replies.' : 'Try the same decision after a different move.'}</p>
             </div>
             <div class="choices" role="group" aria-label={`${ours}’s choices`}>
@@ -344,7 +356,7 @@
               <p>An x means a capture, + means check and # means checkmate. An extra letter tells you which piece moved.</p>
             </details>
           {:else if phase === 'results'}
-            <h2>The Engine compared two moves</h2>
+            <h2 tabindex="-1">The Engine compared two moves</h2>
             <div class="results" role="group" aria-label="Your choices and the Engine’s preference">
               <div class="labels"><span>After</span><span>Engine prefers</span><span>Your choice</span></div>
               {#each boards as b, i (i)}
@@ -376,7 +388,7 @@
               {/if}
             </p>
           {:else if phase === 'write'}
-            <h2>What changed between the boards?</h2>
+            <h2 tabindex="-1">What changed between the boards?</h2>
             <label>
               Put it in your own words
               <textarea bind:value={explanation} rows="3" placeholder="I would look for…" maxlength="600"
@@ -387,10 +399,10 @@
             {@render boardsToTry(boards)}
             <div aria-live="polite">
               {#if trial.accepted && reply === 'accepted'}
-                <h2>What if White accepts?</h2>
+                <h2 tabindex="-1">What if White accepts?</h2>
                 <p>White can’t take back on e4. Even so, after Kg1 and Nxg5 the pawn on b5 can still take the knight on c6.</p>
               {:else}
-                <h2>{round.title}</h2>
+                <h2 tabindex="-1">{round.title}</h2>
                 <p>{round.difference}</p>
                 {#if round.extra}<p>Before you sacrifice a piece, check what happens if they take it and if they leave it.</p>{/if}
               {/if}
@@ -401,10 +413,10 @@
           {:else if question}
             <div aria-live="polite">
               {#if phase === 'found'}
-                <h2>{question.heading}</h2>
+                <h2 tabindex="-1">{question.heading}</h2>
                 <p>{question.answer}</p>
               {:else if phase === 'other' && last}
-                <h2>A different move</h2>
+                <h2 tabindex="-1">A different move</h2>
                 <OtherMove start={trial.start} after={line.moves.slice(1, -1)} move={last} />
                 {#if trial.also && task === 0 && last.san.includes('x')}
                   <p>You took the bishop. Can you get out of check and leave it on the board?</p>
@@ -414,15 +426,14 @@
                   <p>Try another idea or see the move in this line.</p>
                 {/if}
               {:else}
-                <h2>{question.ask}</h2>
+                <h2 tabindex="-1">{question.ask}</h2>
                 <p>Play one move for <strong>{SIDE_NAMES[role]}</strong> on the board.</p>
                 {#if hint}<p class="clue">{question.hint}</p>{/if}
               {/if}
             </div>
-            {#if phase === 'other' || (hint && waiting)}
-              <button type="button" class="secondary" onclick={showAnswer}>Show one move</button>
-            {:else if waiting}
-              <button type="button" class="secondary" onclick={() => (hint = true)}>Hint</button>
+            {#if phase === 'other' || waiting}
+              {@const offer = phase === 'other' || hint}
+              <button type="button" class="secondary" onclick={() => { if (offer) showAnswer(); else hint = true; }}>{offer ? 'Show one move' : 'Hint'}</button>
             {/if}
           {/if}
 
@@ -506,46 +517,49 @@
 
 <style>
   .same { --phone-reserve: 21rem; }
+  .progress { display: contents; }
+  .short-title, .short { display: none; }
+  @container board-tools (max-width: 20.5rem) {
+    .long-title { display: none; }
+    .short-title { display: inline; }
+  }
   .frame-tools a { font-size: 0.9rem; padding-inline: 0.45rem; }
   p, h2 { margin: 0; }
-  h2 { font-size: 1.2rem; line-height: 1.25; }
+  h2 { font: bold 1.45rem/1.2 var(--title); letter-spacing: -0.015em; }
   h2 + p, p + p, .guide p { margin-top: 0.45rem; }
   .stage { display: flex; justify-content: space-between; gap: 0.4rem; align-items: baseline; color: var(--muted); font-size: 0.9em; }
   .stage span:first-child { font-weight: 650; color: var(--accent); }
   .switches, .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .switches button, .choices button { display: flex; align-items: center; gap: 0.55rem; text-align: left; padding-inline: 0.6rem; }
   .switches button { flex-direction: column; justify-content: center; }
+  .switches button, .choices button, .results button { min-width: 0; background: var(--panel); }
+  .switches .name strong, .choices span { min-width: 0; overflow-wrap: anywhere; }
   .switches .name { display: flex; align-items: center; gap: inherit; width: 100%; }
-  .diagram {
-    display: none; aspect-ratio: 1; width: min(100%, 10rem);
-    grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
-    background: conic-gradient(from 90deg, #f0d9b5 25%, #b58863 0 50%, #f0d9b5 0 75%, #b58863 0) 0 0 / 25% 25%;
-  }
-  .diagram img { width: 100%; }
-  .sheet-full .diagram { display: grid; }
+  .preview { display: none; width: min(100%, 11rem); }
+  .sheet-full .preview { display: block; }
   @media (min-width: 821px) and (min-height: 700px) {
-    .diagram { display: grid; }
+    .preview { display: block; }
   }
-  .letter { color: var(--muted); border-radius: 50%; background: var(--bg); font-size: 0.85em; font-weight: 650; width: 1.8em; line-height: 1.8em; text-align: center; }
+  .letter { flex: none; color: var(--muted); border-radius: 50%; background: var(--bg); font-size: 0.85em; font-weight: 650; width: 1.8em; line-height: 1.8em; text-align: center; }
   [aria-pressed='true'] .letter { color: var(--accent-text); background: var(--accent); }
   .picked { color: var(--muted); margin-left: auto; font-size: 0.85em; }
   .choices button { padding-block: 0.85rem; }
-  .choices img { width: 2.6rem; height: 2.6rem; padding: 0.1rem; border-radius: 0.25rem; background: #f0d9b5; }
+  .choices img { flex: none; width: 2.6rem; height: 2.6rem; padding: 0.1rem; border-radius: 0.25rem; background: var(--square-light); }
   .choices strong { font-size: 1.15em; }
   small { display: block; color: var(--muted); font-size: 0.86em; }
   button.secondary:hover { background: var(--bg); }
   button[aria-pressed='true'], button[aria-current] {
     border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    background: var(--soft); color: var(--accent);
   }
   .pick { display: flex; justify-content: space-between; align-items: center; }
   .guide { border-top: var(--hair) solid var(--line); font-size: 0.9em; }
-  .guide summary { cursor: pointer; display: list-item; line-height: var(--tap); }
+  .guide summary { cursor: pointer; display: list-item; min-height: var(--tap); padding-block: 0.7rem; color: var(--accent); font-weight: 600; }
   .results { display: grid; gap: 0.45rem; }
   .results button, .labels { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 0.2rem; padding-inline: 0.6rem; align-items: center; text-align: left; }
   .labels { color: var(--muted); font-size: 0.85em; }
   .match { color: var(--accent); }
-  .clue, .note { border-left: 3px solid var(--accent); padding-left: 0.7rem; }
+  .clue, .note { border-left: 3px solid var(--accent); padding: 0.65rem 0.8rem; background: var(--soft); }
   .note p { margin-top: 0.2em; overflow-wrap: anywhere; white-space: pre-wrap; }
   textarea { display: block; width: 100%; margin-top: 0.35rem; resize: vertical; font-size: 1rem; }
   .moves-row { display: flex; gap: 0.25rem; flex-wrap: wrap; }
@@ -557,17 +571,24 @@
   .credit { font-size: 0.8em; }
   .thumb-row > :is(button:not(:global(.step)), span) { flex: 5 1 auto; padding-inline: 0.45rem; }
   .thumb-row > span { color: var(--muted); text-align: center; font-size: 0.9em; }
-  @media (min-width: 821px) {
+  .thumb-bar { flex: none; }
+  .thumb-row > button:not(:global(.step)) { min-height: var(--tap); line-height: 1.15; }
+  @media (min-width: 821px) and (min-height: 560px) {
+    .stage { display: none; }
+    .stage:not(.compact):not(:has(+ .switches)) { display: flex; }
+    .stage span:first-child { display: none; }
+    .stage span:last-child { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
     .same { --board-cap: min(calc(100vw - 29rem), calc(var(--screen-max) - 29rem), 760px); }
-    .same .panel-body { padding-top: 1.15rem; gap: 1rem; }
-    .stage { padding-bottom: 0.7rem; border-bottom: var(--hair) solid var(--line); }
+    .same .panel-body { gap: 0.8rem; }
+    .stage { padding-bottom: 0.55rem; border-bottom: var(--hair) solid var(--line); }
     .same .panel-body button, .same .thumb-row :global(button) { min-height: var(--tap); }
     .same .thumb-row :global(button) { min-width: var(--tap); }
     .prompt { margin-top: 0.55rem; }
     .choices button { padding-block: 1rem; }
   }
-  @media (max-width: 820px) {
-    .head-line { visibility: hidden; }
+  @media (max-width: 820px), (max-height: 559px) {
+    .head-line, .progress { display: none; }
+    .short { display: inline; }
     .long { display: none; }
     .panel-body { gap: 0.5rem; }
     .choices, .switches { gap: 0.45rem; }
@@ -578,7 +599,7 @@
     h2 { font-size: 1.08rem; }
     .frame-tools a { min-width: var(--tap); }
   }
-  @media (max-width: 820px) and (max-height: 760px) {
+  @media (max-width: 820px) and (max-height: 760px), (max-height: 559px) {
     .panel-body { gap: 0.35rem; }
     .stage { font-size: 0.8em; }
     .stage.compact, .prompt.compact p { display: none; }
@@ -589,7 +610,6 @@
     .choices button { padding-block: 0.25rem; }
   }
   @media (max-width: 359px) {
-    .frame-head h1 { font-size: 0.82rem; }
     h2 { font-size: 0.95rem; }
     .stage, .switches, .choices, .moves-row { font-size: 0.9em; }
     .switches button { gap: 0.25rem; padding-inline: 0.25rem; }

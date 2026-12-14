@@ -282,6 +282,39 @@ async function onScreen(page: Page, el: Locator): Promise<boolean> {
   return Boolean(box && view && box.y >= -1 && box.x >= -1 && box.y + box.height <= view.height + 1 && box.x + box.width <= view.width + 1);
 }
 
+test('wide Board can continue a matching opening and keep the line in Focus', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await paired.goto(`${app.url}/#/board`);
+  const record = paired.getByRole('complementary', { name: 'Game record' });
+  const candidates = paired.getByRole('region', { name: 'Candidate moves' });
+  await expect(record.getByRole('button', { name: /^Queen’s Gambit/ })).toBeInViewport();
+  const pawn = candidates.getByRole('button', { name: /^Play 1\. e4,/ });
+  await expect(pawn).toBeVisible();
+  await pawn.press('Enter');
+  await expect(board(paired, 'Chess board').getByRole('button', { name: /^e4,/ })).toBeFocused();
+  await expect(record.getByRole('button', { name: /^Queen’s Gambit/ })).toHaveCount(0);
+  await record.getByRole('button', { name: /^Italian Game/ }).click();
+  const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
+  await expect(moves).toHaveCount(5);
+  await expect(moves.last()).toBeFocused();
+  await expect(moves.last()).toHaveAccessibleName(/^Move 3\. Bc4/);
+  await paired.getByRole('button', { name: 'Last position' }).press('Tab');
+  await expect(record.getByRole('button', { name: 'Skip to panel' })).toBeFocused();
+  await paired.keyboard.press('Enter');
+  await expect(paired.getByRole('tab', { name: 'Moves' })).toBeFocused();
+  const after = await fenOf(paired, 'Chess board');
+  await paired.getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(record).toBeHidden();
+  await expect(moves.last()).toBeVisible();
+  await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', after);
+  await paired.getByRole('button', { name: 'Analysis', exact: true }).click();
+  await expect(record).toBeVisible();
+  await candidates.getByRole('button', { name: /^Play 3…/ }).first().click();
+  await expect(moves).toHaveCount(6);
+  await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+  await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', after);
+});
+
 test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone sizes, and remembers the one picked', async ({ paired, app }) => {
   for (const size of PANEL_SIZES) {
     await paired.setViewportSize(size);
@@ -303,7 +336,8 @@ test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone s
     await expect(lines.getByText('Depth 10')).toBeAttached();
     await expect(lines.getByRole('listitem')).toHaveCount(1);
     await expect(lines.getByRole('button', { name: /^More lines/ })).toBeAttached();
-    await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(0);
+    // A wide Analysis keeps the scoresheet in its own column beside every tab.
+    await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(size.width === 1280 ? 1 : 0);
     expect(await onScreen(paired, lines.getByRole('listitem').first()), `top line at ${size.width}×${size.height}`).toBe(true);
 
     // Coach: the conversation, with the Ask box docked under every tab.

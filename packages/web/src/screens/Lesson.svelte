@@ -610,13 +610,13 @@
       <h1>{lesson.name}</h1>
       {#if phase !== 'intro' && part}
         <p class="head-line" aria-live="polite">
-          {#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}
+          {#if phase === 'done'}Lesson complete{:else}<span>Decision</span> {step + 1} of {decisionList.length}{/if}
         </p>
       {/if}
       {#if phase === 'decide' && part}
         <!-- In the header line, so on a phone the Hint and the arrow Show the move draws are both in view. -->
         <div class="frame-tools">
-          <button type="button" class="secondary" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+          <button type="button" class="secondary" class:reveal-hint={hintLevel > 0} bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
         </div>
       {:else if phase === 'done' && variation.active}
         <div class="frame-tools"><VariationBar place="header" back="Back to the Lesson" onback={backToLesson} /></div>
@@ -631,6 +631,17 @@
           <h2>What you will learn</h2>
           <p>{lesson.goal}</p>
         </div>
+        {#if isOpening}
+          <p>You play {SIDE_NAMES[lesson.side]}. There are {decisionList.length} decisions.</p>
+        {:else}
+          <p>There are {lesson.parts.length} {lesson.parts.length === 1 ? 'position' : 'positions'} and {decisionList.length} decisions.</p>
+        {/if}
+        {#if resumeStep > 0}
+          <button type="button" onclick={() => start(resumeStep)}>Resume the Lesson</button>
+          <button type="button" class="secondary" onclick={() => start(0)}>Start from the beginning</button>
+        {:else}
+          <button type="button" onclick={() => start(0)}>Start the Lesson</button>
+        {/if}
         {#if builtOn.length}
           <div class="built-on">
             <h2 id="built-on-heading">It builds on these Lessons</h2>
@@ -656,17 +667,6 @@
           <p class="credit small">Moves from {@render credited(firstPart.credit)}.</p>
         {/if}
         {@render notation()}
-        {#if isOpening}
-          <p>You play {SIDE_NAMES[lesson.side]}. There are {decisionList.length} decisions.</p>
-        {:else}
-          <p>There are {lesson.parts.length} {lesson.parts.length === 1 ? 'position' : 'positions'} and {decisionList.length} decisions.</p>
-        {/if}
-        {#if resumeStep > 0}
-          <button type="button" onclick={() => start(resumeStep)}>Resume the Lesson</button>
-          <button type="button" class="secondary" onclick={() => start(0)}>Start from the beginning</button>
-        {:else}
-          <button type="button" onclick={() => start(0)}>Start the Lesson</button>
-        {/if}
       </section>
     {:else if part}
       <div class="board-layout">
@@ -688,7 +688,7 @@
           />
           </div>
         </div>
-        <div class="side panel">
+        <div class="side panel" class:deciding={phase === 'decide'}>
           <SheetHandle />
           {#if phase === 'done' && variation.active}<VariationBar place="panel" back="Back to the Lesson" onback={backToLesson} />{/if}
           <div class="panel-body" {@attach sheet.gestures} bind:this={panelBody} class:feedback={phase === 'feedback' || phase === 'shown'}>
@@ -829,17 +829,64 @@
   .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; }
   .frame-tools + .back { margin-left: 0.3rem; }
   /* A phone keeps the header to one line: the link reads "← Lessons". */
-  @media (max-width: 820px) { .board-screen .back .long { display: none; } }
+  @media (max-width: 820px), (max-height: 559px) { .board-screen .back .long { display: none; } }
+  @media (max-width: 515px) {
+    .title .head-line { flex: 0 0 auto; }
+    .title .head-line span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .board-screen .title .back { font-size: 0.825rem; }
+  }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
   .board-screen { --under-board: 2.5rem; --phone-reserve: 20.5rem; }
   /* Lesson complete, and the Lesson's move (its note and popularity table come before Continue):
      the board gives the card room, so a short phone shows the next Lesson or Continue in any font. */
   .board-screen:has(.done, .choice.shown) { --phone-reserve: 22rem; }
-  .intro { max-width: 42rem; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+  .screen:has(> .intro) { --page: 48rem; }
+  .title:has(+ .intro) { align-items: center; margin-bottom: 1.25rem; }
+  .title:has(+ .intro) .back { min-height: var(--tap); display: inline-flex; align-items: center; gap: 0.3rem; }
+  .intro {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem;
+    line-height: 1.55; padding: clamp(1.1rem, 4vw, 2.25rem);
+  }
   .intro p { margin: 0; }
-  .intro h2 { margin: 0 0 0.2rem; }
-  .intro .goal { border-left: 3px solid var(--accent); padding-left: 0.7rem; }
+  .intro h2 { margin: 0 0 0.35rem; font: bold 1.35rem/1.15 var(--title); }
+  .intro .goal {
+    width: 100%; padding: 1.1rem 1.25rem; background: var(--soft);
+    border-radius: var(--control); color: var(--text);
+  }
+  .intro .track { font-weight: 600; color: var(--accent); font-size: 0.9rem; }
+  .intro .notation { width: 100%; border-block: 1px solid var(--line); font-size: 0.9rem; }
+  .intro .notation summary { font-weight: 600; line-height: var(--tap); color: var(--accent); }
+  .intro .notation[open] { padding-bottom: 0.8rem; }
+  .intro button { padding-inline: 1.3rem; }
+  .built-on { border-top: 1px solid var(--line); padding-top: 1rem; width: 100%; }
+  /* Until a move is graded, the Coach's question belongs above the
+     thinking box. There is no second Ask box in this phase. */
+  .deciding .panel-body { order: 1; }
+  .board-screen .side.deciding > :global(.coach) {
+    padding: 1rem var(--panel-pad);
+    border: 0;
+    background: var(--soft);
+    font-size: 1.025rem;
+    font-weight: 600;
+  }
+  .board-screen .side.deciding > :global(.coach .read-all span) { background: var(--soft); }
+  @media (max-width: 820px), (max-height: 559px) {
+    .board-screen .side.deciding > :global(.coach) {
+      --log-preview: 5.8em;
+      padding-block: 0.6rem;
+      font-size: 0.9rem;
+    }
+    .board-screen .frame-head.title h1 {
+      white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    }
+    .board-screen .frame-head.title .head-line { flex: none; }
+  }
+  @media (max-width: 570px) {
+    .title:has(+ .intro) { margin-bottom: 1rem; flex-direction: column-reverse; align-items: flex-start; }
+    .title:has(+ .intro) .back { margin: -0.7rem 0 0.25rem; }
+    .intro button { width: 100%; }
+  }
   .built-on ul { margin: 0; padding-left: 1.2rem; }
   .built-on li { margin: 0.15rem 0; }
   .built-on .complete { color: var(--accent); font-weight: 600; }
@@ -870,6 +917,12 @@
   .more { list-style: none; padding: 0; margin: 0.6rem 0 0; }
   .more a { display: inline-block; padding: 0.4rem 0; }
   .credit { color: var(--muted); }
+  @media (max-width: 820px), (max-height: 559px) {
+    li a, .credit a {
+      display: inline-flex; align-items: center; vertical-align: middle;
+      min-width: var(--tap); min-height: var(--tap);
+    }
+  }
   .small { font-size: 0.8rem; }
   .typed { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
   /* Two lines that wrap, so the example and the Player's own words show whole on any phone's font. */

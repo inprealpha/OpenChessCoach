@@ -1,6 +1,6 @@
 // The arrows on every board, one colour per meaning (docs/design/interface-guidelines.md, "Arrows
-// and marks"): the move played in ink, the Engine's best in green, another good move in blue, a
-// threat in dashed red, a move that went wrong in solid red, the opponent's reply in orange. Each keeps its accessible name, and the board
+// and marks"): the move played in orange, the Engine's best in green, another good move in blue, a
+// threat in dashed red, a move that went wrong in solid red, the opponent's reply in purple. Each keeps its accessible name, and the board
 // shows a legend of the colours it draws.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, piecesOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
@@ -36,12 +36,12 @@ export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'thre
 /**
  * What the Coach's brushes mean (prompts.ts): green the best move, blue another, red a move that
  * went wrong, yellow the opponent's reply. When the move that went wrong is the move played it is
- * drawn in ink, as every move played is.
+ * drawn in orange, as every move played is.
  */
 const BRUSH_KIND: Record<Brush, ArrowKind> = { green: 'best', blue: 'alt', red: 'wrong', yellow: 'reply' };
 
 /**
- * The Coach's arrows on the board. The move that was played (`played`, in UCI) is ink whatever its
+ * The Coach's arrows on the board. The move that was played (`played`, in UCI) is orange whatever its
  * brush, so it reads the same as on every other board; the rest take their brush's meaning.
  */
 export function coachArrows(arrows: readonly Arrow[], played?: string): BoardArrow[] {
@@ -64,7 +64,7 @@ export function threatArrows(threat: Pick<Threat, 'side' | 'uci' | 'san'> | null
 }
 
 /**
- * A Review's arrows for one graded move: the move played, in ink, and the Engine's best in green;
+ * A Review's arrows for one graded move: the move played, in orange, and the Engine's best in green;
  * one green arrow when they are the same move. Drawn only from what the Review already carries, so
  * they cost no Engine time (ADR 0002).
  */

@@ -3,6 +3,10 @@
   // at full strength and has to mate, or promote a pawn, on their own (ADR 0008).
   import { otherSide, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { LessonData, PlayOut } from '@chess-coach/shared/content/lessons';
+  import FlipButton from '../components/FlipButton.svelte';
+  import SheetHandle from '../components/SheetHandle.svelte';
+  import SheetStrip from '../components/SheetStrip.svelte';
+  import { sheet } from '../lib/sheet.svelte.ts';
   import Board from '../components/Board.svelte';
   import { loadLesson } from '../lib/content.ts';
   import { analyse, bestMove } from '../lib/engine/engine.svelte.ts';
@@ -17,6 +21,7 @@
   let missing = $state(false);
   let status = $state<'playing' | 'won' | 'lost'>('playing');
   let message = $state('');
+  let flipped = $state(false);
   let thinking = $state(false);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   const line = new Line();
@@ -100,56 +105,68 @@
   }
 </script>
 
-<section class="screen">
+<section class="screen play-out" class:board-screen={playOut} class:sheet-full={sheet.shown}>
   {#if missing}
     <h1>Nothing to play out</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
   {:else if !lesson || !playOut}
     <p class="muted">Loading…</p>
   {:else}
-    <!-- As on the Lesson screens: the way back first, then the name, on one line where both fit. -->
-    <div class="title">
-      <a class="back" href="#/lessons"><span aria-hidden="true">←</span> Back to the Lessons</a>
+    <header class="frame-head">
       <h1>{lesson.name}: play it out</h1>
-    </div>
+      <div class="frame-tools">
+        <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> <span class="full">Back to the</span> Lessons</a>
+        <FlipButton onflip={() => (flipped = !flipped)} />
+      </div>
+    </header>
     <div class="board-layout">
-      <div>
-        <Board
-          fen={line.fen}
-          orientation={playOut.side}
-          movable={playerToMove ? playOut.side : 'none'}
-          lastMove={line.lastMove ? { from: line.lastMove.uci.slice(0, 2), to: line.lastMove.uci.slice(2, 4) } : undefined}
-          arrows={hintArrow ? [hintArrow] : []}
-          {onmove}
-          label="Play-out board"
-        />
+      <div class="board-col">
+        <div class="board-and-bar">
+          <SheetStrip />
+          <Board
+            fen={line.fen}
+            orientation={flipped ? otherSide(playOut.side) : playOut.side}
+            movable={playerToMove ? playOut.side : 'none'}
+            lastMove={line.lastMove ? { from: line.lastMove.uci.slice(0, 2), to: line.lastMove.uci.slice(2, 4) } : undefined}
+            arrows={hintArrow ? [hintArrow] : []}
+            {onmove}
+            label="Play-out board"
+          />
+        </div>
         <p class="muted center" aria-live="polite">{thinking ? 'The Engine is thinking…' : `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played`}</p>
       </div>
-      <div class="side">
-        <section class="card" aria-label="Play it out">
-          <h2>{playOut.title}</h2>
-          <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
-          <p role="status" class:won={status === 'won'}>{message}</p>
-          <div class="row">
-            {#if status === 'playing'}
-              <!-- The Engine's choice for the Player's own side, not its reply. -->
-              <button type="button" class="secondary" onclick={hint} disabled={!playerToMove}>Show the best move</button>
-            {/if}
-            <button type="button" class={status === 'playing' ? 'secondary' : ''} onclick={restart} disabled={thinking}>Start again</button>
-          </div>
-        </section>
-        <p><a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a></p>
+      <div class="side panel">
+        <SheetHandle />
+        <div class="panel-body" {@attach sheet.gestures}>
+          <section class="card" aria-label="Play it out">
+            <h2>{playOut.title}</h2>
+            <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
+            <p role="status" class:won={status === 'won'}>{message}</p>
+            <div class="row">
+              {#if status === 'playing'}
+                <!-- The Engine's choice for the Player's own side, not its reply. -->
+                <button type="button" class="secondary" onclick={hint} disabled={!playerToMove}>Show the best move</button>
+              {/if}
+              <button type="button" class={status === 'playing' ? 'secondary' : ''} onclick={restart} disabled={thinking}>Start again</button>
+            </div>
+          </section>
+          <a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a>
+        </div>
       </div>
     </div>
   {/if}
 </section>
 
 <style>
-  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin-bottom: 0.8rem; }
-  .title h1 { margin: 0; }
-  .back { order: 1; font-size: 0.9rem; }
-  h2 { font-size: 1rem; margin: 0 0 0.4rem; }
-  .center { text-align: center; }
+  .play-out { --phone-reserve: 20.75rem; --under-board: 3.5rem; }
+  .back { margin-right: 0.75rem; font-size: 0.9rem; white-space: nowrap; }
+  .panel-body > a { min-height: var(--tap); display: inline-flex; align-items: center; }
+  .center { text-align: center; margin: 0.35rem 0; font-size: 0.875rem; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .won { font-weight: 700; }
+  @media (max-width: 820px), (max-height: 559px) {
+    .play-out.board-screen .frame-head > h1 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+    .full { display: none; }
+    .back { margin-right: 0; }
+  }
 </style>

@@ -79,13 +79,10 @@
     border-radius: 4px;
     overflow: hidden;
     /* A thin ring keeps the bar's edge visible where a side's colour is close to the page's. */
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 15%), 0 2px 10px rgb(0 0 0 / 30%);
+    box-shadow: 0 0 0 var(--hair) var(--line);
   }
-  @media (prefers-color-scheme: dark) {
-    .track { box-shadow: 0 0 0 1px rgb(255 255 255 / 30%), 0 2px 10px rgb(0 0 0 / 30%); }
-  }
-  .white { background: #f4f4f1; color: #262421; --halo: #f4f4f1; }
-  .black { background: #3a3835; color: #f4f4f1; --halo: #3a3835; }
+  .white { background: #fafaf6; color: #262421; --halo: #fafaf6; }
+  .black { background: #253733; color: #fafaf6; --halo: #253733; }
   .fill {
     position: absolute;
     left: 0;
@@ -102,20 +99,20 @@
     top: 0.25rem;
     background: none;
     text-align: center;
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     /* Readable where its own side's share is too small to hold it. */
-    text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo);
+    text-shadow: -1px 0 var(--halo), 1px 0 var(--halo), 0 -1px var(--halo), 0 1px var(--halo);
   }
   .percent.start { top: auto; bottom: 0.25rem; }
 
   /* Above the board on a phone: a horizontal bar, the bottom side filling from the left. */
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 559px) {
     .wc-bar {
       width: min(var(--board-max, 560px), 100cqw);
-      height: 0.8rem;
+      height: 0.95rem;
       justify-self: center;
       /* Above the board, so the board keeps the full width and the bar reads before it: a thin
          band flush with the board's top edge, its two numbers small inside it. */
@@ -123,7 +120,6 @@
       margin-bottom: 0;
     }
     .track { border-radius: 0; box-shadow: none; }
-    .percent { font-size: 0.6rem; }
     .fill { height: 100%; width: var(--share); }
     .percent { top: 50%; transform: translateY(-50%); left: auto; right: 0.35rem; width: auto; }
     .percent.start { top: 50%; bottom: auto; right: auto; left: 0.35rem; }

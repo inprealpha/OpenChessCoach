@@ -27,10 +27,26 @@
 </script>
 
 {#if place === 'header' && sheet.on}
-  <button type="button" class="back" onclick={leave}>{back}</button>
+  <button type="button" class="back" aria-label={back} title={back} onclick={leave}>
+    <span>{back}</span><span class="short" aria-hidden="true"><span>←</span>Back</span>
+  </button>
 {:else if place === 'panel' && !sheet.on}
   <div class="variation-bar" role="group" aria-label="Your own line">
     <span>Your own line</span>
     <button type="button" class="back" onclick={leave}>{back}</button>
   </div>
 {/if}
+
+<style>
+  .back .short { display: none; }
+  @container board-tools (max-width: 21rem) {
+    .back:has(.short) { min-width: 5.25rem; }
+    .back > span { display: none; }
+    .back .short { display: block; }
+    .short span { margin-right: 0.25rem; }
+  }
+  @container board-tools (max-width: 16rem) {
+    .back:has(.short) { min-width: var(--tap); padding-inline: 0.25rem; }
+    .short span { display: none; }
+  }
+</style>

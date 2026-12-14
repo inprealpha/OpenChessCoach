@@ -161,6 +161,10 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
       await expect(board(p)).toHaveAttribute('data-orientation', 'black');
       const position = await fenOf(p);
       const draft = p.getByRole('textbox', { name: 'Your Why Question' });
+      if (width < 800) {
+        await click('Ask why');
+        await expect(draft).toBeFocused();
+      }
       await draft.fill('Where can the bishop go?');
       expect(calls).toHaveLength(0);
       await search(p).click();

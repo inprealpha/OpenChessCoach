@@ -59,12 +59,23 @@ call.
   graded Inaccuracy or worse while the game was still open, …").
 - The step buttons step from the position on the board: from an open key moment (the position
   before its move) `Next move` plays that move and `Previous move` goes one move back.
-- The screen is one frame (`docs/design/interface-guidelines.md`): the header line names the
-  Player's side and the result ("You had White · Lost 0-1 · vs ikatsca · <opening> · <date>",
-  `data-testid="review-summary"`), the board never scrolls away, and the Ask box is docked. On a
-  desktop and on a phone the page is one screen tall and never scrolls: the panel beside (or under)
-  the board scrolls inside itself, with the Ask box docked at its foot. `Flip board` (or the F key) turns the board, the bar and the graph with it.
-- The panel is one card with three tabs, `Moments` (the key moments, the default), `Moves` (the move
+- The default Review layout is **Focus**. Desktop players flank the board above and below. Use
+  the opening button for game details. A phone puts **Review** and the moment arrows at the top.
+  Its **Review** menu gives the game details and the sections. On a wide desktop **Analysis**
+  adds the full game record and saved lines. Selecting **Focus** returns to a single panel.
+  Resizing the screen or switching the layout preserves the position and question draft.
+- The score in an open moment aligns the recorded White and Black moves by turn. A score cell
+  steps to the resulting position. The board starts before the selected move. The comparison
+  shows the same side's chances after each choice. The graph follows the position on the board
+  and remains in White's perspective when the Player flips the board.
+- At 375×548 the score shows the active move between adjacent plies in one row. Check that
+  each 44 px target names its side and turn. Left and Right select one ply at a time. The board
+  stays 306 px wide when trying the alternative and 241 px wide when reading its explanation.
+- The table `Moves around this moment` and the long move list each take one Tab stop.
+  In the table, arrow keys choose a cell and Enter takes the board to it. In the move list,
+  Left and Right step through the game. On a phone pull the panel up, then drop it. The
+  current row and the board must still agree, including on returning to the initial position.
+- The panel has three tabs, `Moments` (the key moments, the default), `Moves` (the move
   list; on a phone the graph too) and `Overview` (when the Review has one). Until the Player opens
   it on a first visit to a Review, the tab is `Overview, not read yet`, with a dot; on later visits
   (remembered per game) just `Overview`. The tabs are `PanelTabs.svelte`, shared with the Board's
@@ -75,12 +86,40 @@ call.
   Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
   its `question` and `move` against the choice and the open moment. Stepping away or trying a
   variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
-- Opening a key moment's row on a phone pulls the sheet up to read it. Its better move's button,
-  "Try axb4 48%" (its name is what it shows), lets the sheet down, plays the move as a variation and keeps the moment open with
-  "Trying 11. axb4 … instead of Bxf7+ · 48%"; `Back to the game` returns to the moment and puts the
-  Coach's answer about the variation behind `Earlier`. An open moment draws the move played and the
-  best (all its arrows when it has neither); `Show all N arrows` adds the others, and steps aside
-  while the Coach's own arrows are on the board. What was said before the variation stays.
+- At 393×659 open 11. Bxf7+. Tap either the comparison or the short description, including
+  the arrow. The explanation replaces the score, the board stays playable at 304 px and
+  both actions remain visible. **Less** restores the 352 px board and score. At 390×844
+  both boards stay 350 px wide. Try **axb4** and open its description to read the stored
+  Engine line. Advancing to **…exf3** closes the description.
+- In the first game, check the two consequences beneath the moves in the open phone note
+  and on desktop. The rook takes the bishop after **11. Bxf7+**. The **11. axb4** line
+  describes **…exf3** and **Qxf3**. **Coach’s notes** opens the original saved response.
+  Scroll to its end, then use **Compare moves** to return. The board and draft stay put
+  and there is no additional Coach call. Close and reopen the note, then change moments.
+  Each opens with its own explanation. When the recorded moves cannot establish a trade,
+  the saved response is shown directly. The desktop question field remains in the dock
+  (`review-score.spec.ts`).
+- Check a 390×844 screen with 59 px above the app and 34 px below it for the phone’s safe areas.
+  Enlarge browser text to 150% at 393×659 and 200% at 320×568. Keep both moment arrows,
+  the active choice and its reply in view. Tap the description in each position. The page
+  stays put while a long explanation or a wide variation can scroll within its own space.
+- In a phone's selected moment, the moment count opens the full notes. **Ask why** focuses
+  the field without sending a question. The small board and comparison stay above a short
+  software keyboard. Turn the phone sideways and back. The same field must keep focus
+  and an unsent draft. Tapping the board strip returns to the full board.
+- At 667×375, inspect the comparison, the original position, **Try axb4** and the docked
+  question field. At 568×320, the comparison stays while the surrounding moves fall away.
+  Open the description and scroll it to the end. No move should be played. Escape closes it.
+  Use Enter on **Try axb4**. Focus follows the branch to **Back to the game**. Escape
+  restores the board and puts the keyboard on a3.
+- In game 1 open **11. Bxf7+**. The score contains 10. a3 dxe4, 11. Bxf7+ Rxf7 and 12. Bg5
+  Qd5. Choose **Try axb4** (accessible name **Try axb4 48%**). Under **Your line**, Game
+  and Yours split after 10… dxe4. Choose **Play …exf3** followed by **Play Qxf3**. Each
+  move uses the stored Engine continuation. **Back to game** restores the same open moment
+  and puts the variation's answers under **Earlier**. A different legal move leaves the
+  saved path. Blind practice must never reveal the original reply or the continuation.
+- A moment draws the move played and the best (all its arrows when it has neither). **Show
+  all N arrows** adds the others while the Coach's own arrows are absent.
 - On a phone held upright the panel is a sheet under the board: the grab handle `Pull the panel up`
   / `Let the panel down` (`aria-expanded`), a swipe up in the panel or a wheel turned down pulls it up, the board
   shrinks to a strip beside its bar, and the strip, the button `Show the board full size`, brings it
@@ -124,12 +163,12 @@ call.
   `Show moment` button opens the moment on the board (the position before the move, with the
   Coach's arrows; `aria-pressed` true) and a second click closes it.
 - Review arrows on every move the board shows, drawn from the Review's graded moves with no
-  Engine run: the img `Move played: <SAN>, <Move Grade>` in ink (`data-kind="played"`, drawn
+  Engine run. The img `Move played: <SAN>, <Move Grade>` in orange (`data-kind="played"`, drawn
   last) and the img `Engine’s best: <SAN>` in green (`best`), or one `Move played: <SAN>, <Move
   Grade>, the Engine’s best` when they are the same move. Each arrow colour has one meaning
-  (`packages/web/src/lib/arrows.ts`): ink played, green best, blue other good move, red dashed
-  threat, solid red a move that went wrong, orange the opponent's reply; the list `Arrow colours` under the board names the ones it shows. While a key moment is open, or the Coach has answered a Why
-  Question on this move, only the Coach's arrows (`Arrow <from> to <to> (<kind>)`, such as `(best)`; an arrow on the move played is ink) show: no
+  (`packages/web/src/lib/arrows.ts`) uses orange for the played move, green best, blue other good move, red dashed
+  threat, solid red a move that went wrong, purple the opponent's reply. The list `Arrow colours` under the board names the ones it shows. While a key moment is open, or the Coach has answered a Why
+  Question on this move, only the Coach's arrows (`Arrow <from> to <to> (<kind>)`, such as `(best)`; an arrow on the move played is orange) show: no
   Review arrows and no threat arrow.
 - The meter `Winning Chances bar: …` beside the board (see `board-and-engine.md`), with the
   Player's side at the bottom. It follows the board through the game from the Review's own
@@ -146,8 +185,8 @@ call.
 - Move Grade symbols on the board: stepping to a graded move (either side's) draws its symbol in
   the corner of the square it landed on, an image named like `Mistake on f7`: `?!` Inaccuracy, `?`
   Mistake, `??` Blunder, a star for Best, in the Move Grade's badge colors. Good moves and the
-  start position get none. An open key moment shows the position before its move, so the symbol
-  is the one of the move that reached that position, as is the graph's current point.
+  start position get none. Focus hides the previous move’s symbol when it illustrates an
+  upcoming decision. The graph and bar still describe the position on the board.
 - The Winning Chances graph, under the board: the figure `Winning Chances graph` plots White's
   Winning Chances for every position of the game (the start, then after each move), as on Lichess,
   from the Review's own graded moves: no Coach call and no Engine run, so a saved Review shows it on
@@ -244,7 +283,7 @@ Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
   after 12. Bg5 (the Engine's fourth line) the bar, the graph's current point and the moment's
   `After 12. Bg5: White’s winning chances: 19%` all read 19%. With Threat on, `Move 10… dxe4`
   shows `Best on e4`, the graph at `10… dxe4` (48%) and one threat arrow; opening
-  `Show moment: move 11. Bxf7+, Mistake` keeps that symbol, graph point and bar, shows the Coach's
+  `Show moment: move 11. Bxf7+, Mistake` hides that symbol, keeps the graph point and bar, shows the Coach's
   arrows and no threat arrow; closing it shows `Mistake on f7` and `11. Bxf7+` (35%).
 - With Threat on, after `Move 9… d5` of game 1 the arrow names Black's dxc4 or dxe4, exactly what
   `engine.threat` answers for that position (`imported-game.spec.ts`).
@@ -252,7 +291,7 @@ Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
   `Current position: 11. Bxf7+: White’s winning chances: 35%` and `Mistake on f7`; from the open
   moment again, `Previous move` shows `10. a3` (`imported-game.spec.ts`, "from an open key moment …").
 - At 390×844 and 1280×800, picking any key moment or move leaves the whole `Review board` and the
-  Ask box on screen, and the page never scrolls the board away (`imported-game.spec.ts`, "the
+  Ask control or its field on screen. The page never scrolls the board away (`imported-game.spec.ts`, "the
   board never scrolls away …").
 - A pasted game from `[FEN "8/8/8/8/8/4k3/8/R3K3 b - - 0 40"]` lists `Move 40… Kd3`,
   `Move 41. Ra3+`, `Move 41… Kc4`, `Move 42. Kd2` (`imported-game.spec.ts`).

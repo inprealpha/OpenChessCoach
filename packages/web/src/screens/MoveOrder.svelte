@@ -4,6 +4,8 @@
   import { tick } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, SIDE_NAMES, type PlayedMove } from '@chess-coach/shared/chess';
   import { moveOrderExample, type MoveOrder } from '@chess-coach/shared/move-order';
+  import PracticeSteps from '../components/PracticeSteps.svelte';
+  import PositionHistory from '../components/PositionHistory.svelte';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import FlipButton from '../components/FlipButton.svelte';
@@ -224,6 +226,9 @@
       <SheetHandle />
       {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => go(line.cursor)} />{/if}
       <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+        {#if !variation.active}
+          <PracticeSteps labels={['Order', 'Reply', 'Compare']} current={phase === 'pick' ? 0 : comparing ? 2 : 1} />
+        {/if}
         {#if phase === 'pick'}
           <div>
             <p class="context source">{fromReview ? 'Your game' : 'Learn example'} · {theirs}’s move {moveNumberOf(start)}</p>
@@ -246,6 +251,7 @@
             <p>Read left to right. K means king, Q queen, R rook, B bishop and N knight. Pawns have no letter. The last square tells you where the piece lands.</p>
             <p>× or x means a capture, + means check and # means checkmate.</p>
           </details>
+          {#if !narrow.on}<PositionHistory moves={order.history.moves} />{/if}
         {:else if variation.active}
           <MoveList moves={line.moves} cursor={line.cursor} ongoto={go}
             variation={{ from: line.cursor, moves: variation.line.moves, grades: variation.grades, cursor: variation.line.cursor, ongoto: stepVariation }} />
@@ -349,7 +355,20 @@
 <style>
   .order { --phone-reserve: 21rem; }
   p, h2 { margin: 0; }
-  h2 { font-size: 1.15rem; }
+  h2 { font: bold 1.55rem/1.18 var(--title); letter-spacing: -0.015em; }
+  .side.panel button { min-height: var(--tap); }
+  .source { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+  .plan { border-color: var(--field-line); }
+  .plan span:not(.chevron) { padding-block: 0.3rem; }
+  .plan:hover { border-color: var(--accent); }
+  .plan .middle { color: var(--accent); background: var(--soft); border-radius: 5px; }
+  .row [aria-pressed='true'], .row [aria-current], .recapture { background: var(--soft); }
+  .notation { border-top: var(--hair) solid var(--line); }
+  .notation summary { font-weight: 600; color: var(--accent); }
+  @media (min-width: 821px) and (min-height: 560px) {
+    .plans { margin-block: 0.3rem; }
+    .plan strong { font: bold 1.1rem var(--title); }
+  }
   h2 + p, .notation p { margin-top: 0.35rem; }
   .frame-tools a { font-size: 0.9rem; padding-inline: 0.4rem; }
   .context { color: var(--muted); font-size: 0.9em; margin-bottom: 0.25rem; }
@@ -361,7 +380,6 @@
     align-items: center; gap: 0.3rem; padding: 0.75rem; font-variant-numeric: tabular-nums;
   }
   .plan strong { text-align: left; }
-  .plan .middle { color: var(--muted); background: var(--bg); border-radius: 5px; }
   .chevron { font-size: 1.35em; line-height: 1; color: var(--accent); }
   .row { display: flex; align-items: stretch; gap: 0.45rem; flex-wrap: wrap; }
   .row button { flex: 1; }
@@ -372,8 +390,9 @@
   @media (min-width: 821px) and (max-width: 1024px) {
     .order { --board-cap: calc(100vw - 29rem); }
   }
-  @media (max-width: 820px) {
-    h2 { font-size: 1.06rem; }
+  @media (max-width: 820px), (max-height: 559px) {
+    h2 { font-size: 1.3rem; }
+    .plan span:not(.chevron) { padding-block: 0.12rem; }
     .panel-body, .row, .plans { gap: 0.4rem; }
     .plan { padding: 0.5rem; grid-template-columns: minmax(7em, 1.8fr) repeat(3, minmax(max-content, 1fr)) auto; }
   }
@@ -381,7 +400,7 @@
     .long { display: none; }
   }
   @media (max-width: 360px) {
-    h2 { font-size: 1rem; }
+    h2 { font-size: 1.2rem; }
     .side-intro { display: none; }
     .frame-tools a, .frame-tools button { padding-inline: 0.2rem; }
     .row button { padding-inline: 0.4rem; }

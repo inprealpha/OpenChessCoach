@@ -13,6 +13,8 @@
   interface Props {
     fen: string;
     orientation?: Side;
+    /** Move the coordinates into the margin reserved by a scoresheet. */
+    outside?: boolean;
     /** Which side the Player may move. */
     movable?: Side | 'both' | 'none';
     lastMove?: { from: string; to: string } | undefined;
@@ -30,6 +32,7 @@
   let {
     fen,
     orientation = 'white',
+    outside = false,
     movable = 'both',
     lastMove = undefined,
     arrows = [],
@@ -405,7 +408,7 @@
 
 <svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={cancelDrag} onblur={cancelDrag} />
 
-<div class="wrap">
+<div class="wrap" class:outside>
   <div class="board" role="group" aria-label={label} tabindex="-1" bind:this={boardEl} data-fen={fen} data-orientation={orientation}>
     <div
       class="squares"
@@ -457,7 +460,7 @@
     <svg class="overlay" viewBox="0 0 8 8" aria-label="Coach annotations">
       <defs>
         {#each legend as kind (kind)}
-          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse">
+          <marker id={headId(kind)} viewBox="0 0 10 10" refX="5" refY="5" markerWidth={outside ? 3.1 : 2.6} markerHeight={outside ? 3.1 : 2.6} orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" style:fill={ARROW_LOOK[kind].color} />
           </marker>
         {/each}
@@ -470,22 +473,23 @@
         {@const s = center(a.from)}
         {@const t = center(a.to)}
         {@const len = Math.hypot(t.x - s.x, t.y - s.y)}
+        {@const start = outside && pieces.has(a.from) ? 0.31 : 0}
         {@const side = sideStep(a)}
         {@const ox = (-(t.y - s.y) / len) * side}
         {@const oy = ((t.x - s.x) / len) * side}
         <line
           role="img"
           aria-label={a.label}
-          x1={s.x + ox}
-          y1={s.y + oy}
+          x1={s.x + ((t.x - s.x) / len) * start + ox}
+          y1={s.y + ((t.y - s.y) / len) * start + oy}
           x2={t.x - ((t.x - s.x) / len) * 0.35 + ox}
           y2={t.y - ((t.y - s.y) / len) * 0.35 + oy}
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
-          stroke-width="0.16"
+          stroke-width={outside ? 0.08 : 0.16}
           stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
           stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
-          opacity={a.kind === 'played' ? 0.85 : 0.8}
+          opacity={outside ? 1 : a.kind === 'played' ? 0.85 : 0.9}
           marker-end={`url(#${headId(a.kind)})`}
         />
       {/each}
@@ -547,14 +551,14 @@
     position: relative;
     width: 100%;
     aspect-ratio: 1;
-    border-radius: 4px;
+    border-radius: 7px;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+    box-shadow: 0 0 0 var(--hair) rgb(18 73 61 / 18%), 0 2px 3px rgb(18 73 61 / 10%);
     touch-action: none;
     user-select: none;
   }
   /* Focused by a screen that moves on, such as a Lesson's next decision: a ring for the keyboard only. */
-  .board:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+  .board:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .board:focus:not(:focus-visible) { outline: none; }
   .squares {
     display: grid;
@@ -583,24 +587,25 @@
     height: 100%;
     pointer-events: none;
   }
-  .light { background: #f0d9b5; }
-  .dark { background: #b58863; }
-  .last.light { background: #cdd26a; }
-  .last.dark { background: #aaa23a; }
-  .selected { box-shadow: inset 0 0 0 4px rgb(20 85 30 / 70%); }
+  .sq { background-color: var(--tile); }
+  .light { --tile: var(--square-light); }
+  .dark { --tile: var(--square-dark); }
+  .last.light { --tile: var(--last-light); }
+  .last.dark { --tile: var(--last-dark); }
+  .selected { box-shadow: inset 0 0 0 4px var(--felt); }
+  /* Selection and keyboard focus have separate outlines. */
+  .selected:focus-visible { box-shadow: inset 0 0 0 6px var(--cream); }
   .dest::after {
     content: '';
     position: absolute;
     width: 28%;
     height: 28%;
     border-radius: 50%;
-    background: rgb(20 85 30 / 45%);
+    background: rgb(7 69 48 / 50%);
   }
-  .check { background: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
+  .check { background-image: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
   .highlight { box-shadow: inset 0 0 0 4px rgb(230 143 0 / 85%); }
-  .sq:focus-visible { outline: 3px solid var(--arrow-played); outline-offset: -3px; }
-  /* The check glow fades to the page colour, dark in dark mode. */
-  .sq.check:focus-visible { outline-color: var(--text); }
+  .sq:focus-visible { outline: 3px solid #262421; outline-offset: -3px; }
   .keys { display: none; color: var(--muted); font-size: 0.8rem; }
   .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
   /* Coordinates at 11 px with at least 4.5:1 contrast on their square, above the piece. */
@@ -608,14 +613,28 @@
     position: absolute;
     z-index: 1;
     font-size: var(--coord-size, 11px);
+    text-shadow: 0 0 1px var(--tile), 0 0 2px var(--tile), 0 0 2px var(--tile);
     font-weight: 700;
     line-height: 1;
     pointer-events: none;
   }
-  .light .coord { color: #7a5230; }
-  .dark .coord { color: #2f1f10; }
+  .light .coord { color: #305b4e; }
+  .dark .coord { color: #112f29; }
+  .last .coord { color: #48330f; }
   .coord.rank { top: 2px; left: 3px; }
   .coord.file { bottom: 2px; right: 3px; }
+  @container (max-width: 355px) {
+    .coord.file { bottom: 0; right: 1px; }
+    .coord.rank { top: 1px; left: 1px; }
+  }
+  .outside .board { overflow: visible; border-radius: 0; box-shadow: 0 0 0 1px var(--field-line); }
+  .outside .coord {
+    inset: auto; display: grid; place-items: center; width: var(--coordinate-space); height: var(--coordinate-space);
+    color: var(--muted); text-shadow: none; font-size: min(0.75rem, 10cqw); font-weight: 525;
+  }
+  .outside .coord.file { top: 100%; }
+  .outside .coord.rank { right: 100%; }
+  .outside .under { min-height: 0; margin: var(--coordinate-space) 0 0; }
   .overlay {
     position: absolute;
     inset: 0;
@@ -643,7 +662,7 @@
     justify-content: center;
     background: var(--panel, #fff);
     padding: 0.75rem;
-    border-radius: 8px;
+    border-radius: var(--radius);
     box-shadow: 0 4px 20px rgb(0 0 0 / 40%);
   }
   .promotion::backdrop { background: rgb(0 0 0 / 30%); }
@@ -653,9 +672,9 @@
     height: 56px;
     padding: 0;
     border-radius: 6px;
-    border: 1px solid #ccc;
-    background: #f7f7f7;
-    color: #222;
+    border: 1px solid var(--field-line);
+    background: var(--square-light);
+    color: var(--felt);
   }
   .promotion .cancel { width: auto; padding: 0 0.75rem; }
   .promotion img { width: 100%; height: 100%; }
@@ -678,13 +697,18 @@
   .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin: 0; padding: 0; font-size: 0.8rem; color: var(--muted, #555); }
   .legend li { display: inline-flex; align-items: center; gap: 0.3rem; }
   /* On a phone the line under the board is as short as its words: every pixel is the panel's. */
-  @media (max-width: 820px) {
-    .legend { gap: 0 0.5rem; font-size: 0.68rem; line-height: 1.2; }
+  @media (max-width: 820px), (max-height: 559px) {
+    .legend { gap: 0 0.8rem; font-size: 0.75rem; line-height: 1.2; }
     /* One legend line's height, kept while there are no arrows, so the panel under it doesn't jump. */
-    .under { min-height: calc(0.68rem * 1.2); margin-top: 0.1rem; }
+    .under { min-height: calc(0.75rem * 1.2); margin-top: 0.1rem; }
     .board-status { font-size: 0.8rem; line-height: 1.2; }
-    .keys { font-size: 0.68rem; line-height: 1.2; }
+    .keys { font-size: 0.6875rem; line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   .swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 0.3rem, transparent 0.3rem 0.45rem); }
+  /* Keep the legend's ink and green distinct against a dark page. */
+  @media (prefers-color-scheme: dark) {
+    .swatch { box-shadow: 0 0 0 1px var(--square-light); }
+    .swatch.dashed { background-color: var(--square-light); }
+  }
 </style>

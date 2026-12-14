@@ -11,8 +11,10 @@ own there, which `Analyze` grades.
 
 ## Sub-features
 
-- The form `New Engine Game`: `Level`, side, the checkbox `Live Coaching in this game` (its
-  default comes from Settings), `Start the Engine Game`.
+- In the form `New Engine Game`, switch `Your colour` between White and Black. The preview
+  turns and the text says who moves first. Pick `The Engine’s strength` and press
+  `Start the Engine Game`. During play, the checkbox `Live Coaching in this game` takes
+  its default from Settings.
 - The status region `Game status` ("Your move", "The Engine is thinking…", the result).
 - `Hint` then `Show the move` ("The Engine’s move: X." with a green arrow), said once per
   position: another click only brings the arrow back. The first Hint's words name no move: they

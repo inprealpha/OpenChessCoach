@@ -30,8 +30,9 @@
     <PracticeBoard turn={result.turn} onnext={start} />
   {/key}
 {:else}
-  <section class="screen">
+  <section class="screen waiting">
     <h1>Second look</h1>
+    <div class="card">
     {#if api.state === 'offline'}
       <p role="status">Your games are on the desktop. Reconnect to try a turn.</p>
     {:else if error}
@@ -42,9 +43,20 @@
     {:else}
       <p role="status">Finding a turn…</p>
     {/if}
+    <div class="actions">
     {#if !loading && (error || result) && api.state === 'online'}
       <button type="button" onclick={start}>Check again</button>
     {/if}
     <a class="button secondary" href="#/games">Back to games</a>
+    </div>
+    </div>
   </section>
 {/if}
+
+<style>
+  .waiting { --page: 36rem; }
+  .card { display: grid; gap: 1rem; }
+  p { margin: 0; }
+  .actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+  a { font-weight: 600; }
+</style>

@@ -14,7 +14,10 @@ Open **Learn → Read the reply** (`#/read-the-reply`) in a paired browser. Run
 3. Try **bxc3**, then b1 to b2. This time Kb2 is the only legal reply.
    In a fresh run try b1 to a1 instead. The rook on d1 covers a1 once b1 clears.
    Expand the sentence on a short phone. The whole diagram stays in view.
-4. **Just practise** leaves the device store alone. Switch captures, step
+4. In a fresh visit answer **No**, then **I see mate**. It credits the
+   correction after the check and leaves the initial prediction as a miss.
+   The other capture’s solution is still hidden. In Record expand **22. Rxc3**.
+5. **Just practise** leaves the device store alone. Switch captures, step
    through the moves, go to **Start**, play b2 to c3 and use **Back to study**.
    It restores that exact position. The app menu in the title also returns
    without losing the attempt. **Learn** leaves the activity.

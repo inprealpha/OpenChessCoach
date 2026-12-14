@@ -152,6 +152,23 @@ test('only a fresh position after a delay supplies a follow-up, removing the ori
   expect(await app.rows('coach_calls')).toEqual([]);
 });
 
+test('seeing mate after the check keeps the original prediction', async ({ paired: page, app }) => {
+  await begin(page, app.url);
+  await button(page, 'No').click();
+  await button(page, 'I see mate').click();
+  await expect(page.getByText('You saw mate after the check')).toBeVisible();
+  await expect(button(page, /The pawn on b2 leaves no room/)).toBeVisible();
+  await expect(page.locator('.rr-study')).not.toContainText('Kb2');
+  await button(page, 'Record').click();
+  await page.locator('details').filter({ hasText: '22. Rxc3' }).last().locator('summary').click();
+  await expect(page.getByText(/You saw mate after the check\./)).toBeVisible();
+  await expect(page.getByText(/Your prediction and your reason both worked/)).toHaveCount(0);
+  await button(page, 'Keep a record').click();
+  await expect.poll(async () => (await saved(page))?.entries[0]?.answer)
+    .toMatchObject({ predicted: 'no', attempt: 'mate', after: false });
+  expect(await app.rows('coach_calls')).toEqual([]);
+});
+
 test('a later unaided miss changes the next hint, and removing its source undoes the suggestion', async ({ paired: page, app }) => {
   const start = Date.UTC(2026, 4, 1, 12);
   await page.clock.setFixedTime(start);

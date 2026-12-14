@@ -6,7 +6,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { credit, notation, openings, trialMove, witness, type Branch, type Exercise } from './positions.ts';
   import { firstResult, isFollowUp, priorHint, recordStep, suggestHint, type Answer, type Hint, type Prediction } from './practice.ts';
-  import { attemptLabel, challenge, change, compare, explain, move } from './story.ts';
+  import { attemptLabel, challenge, change, compare, explain, move, rescueLine, reviewSquare } from './story.ts';
   import { privacy, type Notebook } from './notebook.svelte.ts';
 
   let { q, removed, book, hidden, onnext, onrecord, onpending }: {
@@ -72,9 +72,12 @@
   const caption = $derived(probing || stage === 'turn' ? trialMove(current) : notation(current));
   const arrows = $derived<BoardArrow[]>(stage === 'forecast' && !peek ?
     [{ ...move(branch.take), kind: 'idea', label: 'Consider ' + notation(branch.take) }] : []);
-  const focus = $derived(change(branch, other));
-  const highlights = $derived(!trial && !rescue && ((stage === 'second' && hint === 'point') ||
-    (review && step > 0 && !result)) ? [focus] : []);
+  const highlights = $derived.by(() => {
+    if (trial || rescue) return [];
+    if (stage === 'second' && hint === 'point') return [change(branch, other)];
+    if (review && step > 0 && !result) return [reviewSquare(branch, other)];
+    return [];
+  });
 
   const prompt = $derived.by(() => {
     if (trial) return {
@@ -97,16 +100,10 @@
       if (stage === 'second' && branch.result !== 'blocked') question.title = 'Can you escape this time? Try a move on the board.';
       return question;
     }
-    if (rescue) return {
-      title: notation(q.alternative!) + ' stops the immediate mate.',
-      more: 'Both captures allowed mate. This is one way to prevent it. Try another reply on the board.',
-    };
+    if (rescue) return rescueLine(q, q.alternative!);
     if (stage === 'compare') return compare(q);
-    const feedback = explain(q, branch, first ? answer : secondTry ? { predicted: 'no', attempt: secondTry } : undefined);
-    if (branch.result === 'mate' && current === branch.check && feedback.title === branch.check.san + ' is checkmate.') {
-      return { title: feedback.more, more: 'No move gets the king out of check. Step back to try a different continuation.' };
-    }
-    return feedback;
+    const response = first ? answer : secondTry ? { predicted: 'no' as const, attempt: secondTry } : undefined;
+    return explain(q, branch, response, branch.result === 'mate' && current === branch.check);
   });
 
   function reveal(line: Branch) {
@@ -223,6 +220,7 @@
       {:else if stage === 'explain'}
         <span>
           {#if demonstrated}You showed why
+          {:else if answer?.attempt === 'mate'}{q.first.result === 'mate' ? 'You saw mate after the check' : 'You saw no escape'}
           {:else if answer?.attempt}You tried <b>{attemptLabel(q, answer)}</b>
           {:else}After <b>{notation(branch.take)}</b>{/if}
         </span>

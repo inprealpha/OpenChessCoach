@@ -25,6 +25,7 @@
   import SwitchSides from '../components/SwitchSides.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
+  import ReviewScore from '../components/ReviewScore.svelte';
   import PanelTabs from '../components/PanelTabs.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import WinningChancesGraph from '../components/WinningChancesGraph.svelte';
@@ -258,6 +259,10 @@
     const row = document.querySelector<HTMLElement>(`.moment[data-ply="${ply}"]`);
     const body = row?.closest<HTMLElement>('.panel-body');
     if (!row || !body) return;
+    if (narrow.on && row.classList.contains('compare')) {
+      body.scrollTop += row.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      return;
+    }
     reveal(body, row, 'start');
   }
 
@@ -310,7 +315,7 @@
   const continuation = $derived.by(() => {
     const branch = variation.from;
     const v = variation.line;
-    if (!showLines || tab !== 'lines' || branch === null || !v.cursor) return [];
+    if (!showLines || (tab !== 'lines' && !(tab === 'moments' && tried)) || branch === null || !v.cursor) return [];
     const played = v.moves.slice(0, v.cursor);
     const candidate = review?.moves[branch]?.candidates.find((c) =>
       played.every((m, i) => m.uci === c.pv[i]));
@@ -610,7 +615,11 @@
     if (!row || !body) return;
     const box = row.getBoundingClientRect();
     const panel = body.getBoundingClientRect();
-    // Tabs become sticky again when a short viewport grows.
+    const bottom = row.nextElementSibling?.getBoundingClientRect().bottom ?? box.bottom;
+    if (open !== null && row.closest('.compare') && box.bottom > panel.top && bottom > panel.bottom) {
+      revealMoment(open);
+      return;
+    }
     if (box.bottom > panel.bottom || (box.bottom > panel.top && box.top < panel.top + coveredTop(body))) {
       reveal(body, row, 'start');
     }
@@ -618,6 +627,30 @@
 </script>
 
 <svelte:window onresize={fitComparison} />
+
+{#snippet branchLine(from: number)}
+  {@const next = continuation[0]}
+  {@const original = line.moves[from]}
+  <div class="comparison-line">
+    {#if original}<div class="original">Game <s>{moveLabel(original.fenBefore, original.san)}</s></div>{/if}
+    <div class="branch" role="group" aria-label="Your moves">
+      {#each variation.line.moves as move, i (i)}
+        <button type="button" class="secondary" aria-current={variation.line.cursor === i + 1 ? 'step' : undefined}
+          onclick={() => showVariationMove(i + 1)}>{moveLabel(move.fenBefore, move.san)}</button>
+      {/each}
+    </div>
+    {#if next}
+      <button type="button" class="reply" onclick={() => explore(next.uci)}>
+        <span>Engine line</span><strong>Play {moveLabel(next.fenBefore, next.san)}</strong>
+      </button>
+      {#if continuation.length > 1}
+        <p>Then {continuation.slice(1).map((m) => m.san).join(' ')}</p>
+      {/if}
+    {:else}
+      <p>Play on the board or step through your own moves.</p>
+    {/if}
+  </div>
+{/snippet}
 {#if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
@@ -634,7 +667,13 @@
 
 <section class="screen board-screen review">
   <header class="frame-head">
-    <h1>Review</h1>
+    <h1 aria-label="Review">{#if narrow.on && review && !variation.active}
+      <button class="sections" type="button" aria-label="Review sections" onclick={() => {
+        const tabs = document.querySelector<HTMLElement>('.review [role="tablist"]');
+        tabs?.closest('.panel-body')?.scrollTo(0, 0);
+        tabs?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+      }}>Review ▾</button>
+    {:else}Review{/if}</h1>
     {#if game}
       {#if narrow.on}
         <button class="head-line game-info" type="button" popovertarget="game-details" data-testid="review-summary">
@@ -794,6 +833,9 @@
                     }}
                     {@const option = (o: KeyMoment['betterOptions'][number]) => `${o.san} ${score(o)}`}
                     <li class="moment" class:compare={narrow.on && isOpen && best && !variation.active} class:active={selected === m.ply} class:expanded={isOpen} data-ply={m.ply}>
+                      {#if narrow.on && isOpen && best && !variation.active}
+                        <ReviewScore moves={line.moves} ply={m.ply} onpick={(cursor) => { pickTab('moves'); pickMove(cursor); }} />
+                      {/if}
                       <button type="button" class="row" style:--played={chances ? `${chances.after.percent}%` : undefined} onclick={() => jump(m)} aria-pressed={momentOpen && open === m.ply} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
                         <strong class="san">{label}</strong>
                         <GradeBadge grade={m.grade} />
@@ -810,8 +852,8 @@
                         {#if narrow.on && best && !variation.active}
                           <button class="alternative" type="button" onclick={() => tryBetter(m, best.uci)}
                             aria-label={`Try ${option(best)}`}>
-                            <span>Best move</span>
-                            <strong>Try {best.san}</strong>
+                            <span>Best</span>
+                            <strong>{moveLabel(m.fenBefore, best.san)}</strong>
                             <b>{score(best)}</b>
                             {#if chances?.options.has(best.uci)}
                               <i style:--best={`${chances.options.get(best.uci)?.percent}%`} aria-hidden="true"></i>
@@ -829,6 +871,9 @@
                               {#if g}<GradeBadge grade={g} />{/if}
                               instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
                             </p>
+                            {#if narrow.on && tab === 'moments' && variation.from !== null}
+                              {@render branchLine(variation.from)}
+                            {/if}
                           {/if}
                           {#if reviewingOwnSide && openMoment?.ply === m.ply && !variation.active}
                             <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
@@ -871,25 +916,7 @@
                 {#if tab === 'lines'}
                   {@const positionMove = review.moves[shownIndex]}
                   {#if variation.from !== null}
-                    {@const next = continuation[0]}
-                    {@const original = line.moves[variation.from]}
-                    {#if next}
-                      <button type="button" class="reply" onclick={() => explore(next.uci)}>
-                        <span>Engine line</span><strong>Play {moveLabel(next.fenBefore, next.san)}</strong>
-                      </button>
-                      {#if continuation.length > 1}
-                        <p>Then {continuation.slice(1).map((m) => m.san).join(' ')}</p>
-                      {/if}
-                    {:else}
-                      <p>Play on the board or step through your own moves.</p>
-                    {/if}
-                    {#if original}<p>In the game · {moveLabel(original.fenBefore, original.san)}</p>{/if}
-                    <div class="branch" role="group" aria-label="Your moves">
-                      {#each variation.line.moves as move, i (i)}
-                        <button type="button" class="secondary" aria-current={variation.line.cursor === i + 1 ? 'step' : undefined}
-                          onclick={() => showVariationMove(i + 1)}>{moveLabel(move.fenBefore, move.san)}</button>
-                      {/each}
-                    </div>
+                    {@render branchLine(variation.from)}
                   {:else if positionMove?.candidates.length}
                     <p><strong>{SIDE_NAMES[game.playerSide]}’s chances</strong> · Tap to play the first move</p>
                     <ReviewLines move={positionMove} side={game.playerSide} {evals} onplay={(uci) => explore(uci, { keepTab: true })} />
@@ -951,11 +978,18 @@
           bind:question={questionDraft}
           closedPlaceholder="Select a move"
           onwhy={why}
-          placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
+          placeholder={narrow.on && openMoment?.betterOptions.length && !variation.active && tab === 'moments' ? 'Why?' : askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
           closed={askedMove ? undefined : narrow.on ? 'Choose a move' : 'Step to a move to ask why about it'}
         >
           {#snippet steps(part: 'back' | 'on')}
             <!-- Steps from the position on the board: an open key moment shows the one before its move. -->
+            {#if part === 'on' && narrow.on && tab === 'moments' && openMoment && !variation.active && !questionDraft}
+              {@const moment = openMoment}
+              {@const option = moment.betterOptions[0]}
+              {#if option}
+                <button class="quick-try" type="button" onclick={() => tryBetter(moment, option.uci)}>Try {option.san} →</button>
+              {/if}
+            {/if}
             <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
           {/snippet}
         </CoachPanel>
@@ -1039,18 +1073,21 @@
   div.practice { margin: 0.5rem 0; }
   .practice button { flex-shrink: 0; }
   @media (max-width: 820px) {
-    .review.board-screen:has(> .board-layout) .frame-head { background: #103f35; color: white; }
-    .review .frame-head .game-info { color: #f4eedc; }
+    .review.board-screen:has(> .board-layout) .frame-head { background: var(--panel); color: var(--text); border-bottom: 1px solid var(--text); }
+    .review .frame-head .game-info { color: inherit; }
+    .sections { min-height: var(--tap); background: none; color: inherit; font: inherit; padding: 0; }
+    .review .pager .counter { order: -1; padding-inline: 0; border-inline: 1px solid var(--line); border-radius: 0; }
     .frame-head:has(.pager) .game-info { flex: 0 0 var(--tap); justify-content: center; }
     .frame-head:has(.pager) .game-info span:first-child { display: none; }
     .pager { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
     .pager .counter { width: auto; padding-inline: 0; display: flex; align-items: center; justify-content: center; min-width: var(--tap); }
-    .pager .counter svg { width: 0.8rem; }
+    .pager .counter svg { width: 0.7rem; }
+    @media (max-width: 399px) { .pager .counter svg { display: none; } }
     @media (max-width: 389px) {
       .review.board-screen:has(> .board-layout) .frame-head:has(.pager) { gap: 0; }
     }
-    .counter span { color: #ffe5b8; white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
-    .pager > button { background: none; padding: 0; width: var(--tap); height: var(--tap); flex: none; color: white; }
+    .counter span { color: inherit; white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .pager > button { background: none; padding: 0; width: var(--tap); height: var(--tap); flex: none; color: inherit; }
     .pager svg { width: 1.15rem; height: 1.15rem; stroke: currentColor; fill: none; stroke-width: 2; vertical-align: middle; }
     #moment-picker {
       inset: calc(env(safe-area-inset-top) + var(--tap)) 0 auto; margin: 0 auto;
@@ -1068,43 +1105,57 @@
     #moment-picker button span { justify-self: end; font-variant-numeric: tabular-nums; }
     .saved { gap: 0; }
     .reply { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); margin-top: 0.4rem; }
-    .branch { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .comparison-line { display: flex; flex-direction: column; margin-block: 0.35rem; }
+    .original { color: var(--muted); font-size: 0.9rem; border-block: 1px solid var(--line); padding-block: 0.5rem; }
+    .original s { margin-left: 1.2rem; font: 1rem var(--notation); }
+    .branch { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0.4rem; }
+    .branch::before { content: ''; width: 2.7rem; height: 1.85rem; margin: -1.85rem 0 0 1rem; border: solid var(--signal); border-width: 0 0 2px 2px; }
+    .branch button { font: 1rem var(--notation); border-radius: 0; border: none; }
+    .comparison-line .reply { border-radius: 3px; }
+    @container (height < 11.5rem) {
+      .comparison-line { margin: 0; }
+      .comparison-line .reply { order: -1; margin: 0; }
+    }
     .branch button[aria-current] { color: var(--accent); border-color: currentColor; font-weight: 600; }
     .saved p { font-size: 0.8rem; }
     .saved :global(.lines) { margin-top: 0; }
     .saved :global(.lines h3) { display: none; }
     .saved :global(.lines button) { min-height: var(--tap); gap: 0.4rem; }
     .saved :global(.lines button:active) { background: var(--bg); }
+    .quick-try { flex: none; max-width: 34vw; overflow-wrap: anywhere; font-size: 0.9rem; padding-inline: 0.55rem; min-height: var(--tap); }
     .moment.expanded { background: var(--panel); }
-    .moment.compare {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.6rem;
-      padding: 0.2rem var(--panel-pad) 0;
-    }
+    .moment.compare { padding: 0 var(--panel-pad); }
     .moment.compare .row, .alternative {
-      display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center;
-      min-width: 0; overflow-wrap: anywhere; gap: 0.22rem; text-align: left; border-radius: 6px;
-      padding: 0.25rem 0.5rem; font-size: 0.87rem; font-variant-numeric: tabular-nums;
+      display: grid; width: 100%; grid-template-columns: 24% 29% 25% 22%; align-items: center;
+      min-height: var(--tap); text-align: left; border-radius: 0; border-bottom: 1px solid var(--line);
+      background: none; color: var(--text); gap: 0; padding: 0; font: 600 0.88rem var(--notation);
+      overflow-wrap: anywhere;
     }
-    .moment.compare .row { background: var(--bg); }
+    .moment.compare .row { border-top: 1px solid var(--text); }
     .compare .row :global(.grade span) { display: none; }
-    .compare .row :global(.grade)::before { content: 'Played ·'; font-weight: 500; }
-    .compare .row .eval { display: block; }
-    .compare .row .san, .alternative strong { font-size: 1rem; line-height: 1.2; }
-    .compare .row .change { margin: 0; font-size: 0.78rem; }
-    .compare .row :global(.grade) { grid-area: 1 / 1 / 2 / -1; justify-self: start; font-size: 0.73rem; }
-    .alternative { background: #125743; color: white; }
-    .alternative span { color: #d9f4e8; font-size: 0.78rem; font-weight: 600; grid-column: 1 / -1; }
-    .alternative i, .compare .row::after { grid-column: 1 / -1; height: 4px; border-radius: 3px; }
-    .compare .row:has(.change)::after {
-      content: ''; background: linear-gradient(to right, currentColor var(--played), var(--line) var(--played));
+    .compare .row :global(.grade) {
+      grid-column: 1; grid-row: 1; font: 700 0.8rem system-ui; padding: 0; border-radius: 0;
+      color: inherit !important; background: none !important; white-space: normal;
     }
-    .alternative i { background: linear-gradient(to right, #a3fbca var(--best), #ffffff38 var(--best)); }
-    .compare .detail { grid-column: 1 / -1; padding-inline: 0; }
+    .compare .row .change { margin: 0; font-size: 0.75rem; }
+    .compare .row .eval { display: block; }
+    .alternative { border-color: var(--text); }
+    .alternative span { font: 700 0.88rem system-ui; }
+    .alternative strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .alternative i, .compare .row::after { height: 0.6rem; }
+    .compare .row:has(.change)::after {
+      content: ''; background: linear-gradient(to right, var(--signal) var(--played), var(--line) var(--played));
+    }
+    .alternative i { background: linear-gradient(to right, var(--accent) var(--best), var(--line) var(--best)); }
+    .compare .detail { padding-inline: 0; display: flex; flex-direction: column; }
+    .compare .detail .explanation { order: -1; }
+    .compare .detail .reflection { margin-bottom: 0; }
+    .moment.compare .row:hover, .alternative:hover { background: var(--bg); }
     .moment.compare .more { margin: 0; color: var(--accent); }
     .moment.compare .more summary { color: inherit; font-weight: 600; }
 
     .moment.active { box-shadow: none; }
-    .moment.active .row { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+    .moment.active:not(.compare) .row { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
     .row { font-size: 1rem; }
     .row .change { font-size: 0.875rem; }
     .detail { padding-top: 0.35rem; }
@@ -1116,8 +1167,10 @@
   @media (max-width: 365px) {
     .review .frame-head:has(.pager) { gap: 0; }
     .frame-head:has(.pager) h1 { position: absolute; width: 1px; clip-path: inset(50%); }
-    .moment.compare { padding-inline: 0.4rem; gap: 0.25rem; }
-    .moment.compare .row, .alternative { padding-inline: 0.35rem; }
+    .frame-head:has(.pager) .sections { display: none; }
+    .quick-try { display: none; }
+    .moment.compare { padding-inline: 0.4rem; }
+    .moment.compare .row, .alternative { font-size: 0.8rem; }
     .compare .row .san, .alternative strong { font-size: 0.9rem; }
     .compare .row .change { font-size: 0.7rem; }
   }

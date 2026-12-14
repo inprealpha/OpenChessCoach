@@ -912,6 +912,28 @@ test('on an iPhone, trying a move keeps the page the screen’s width', async ({
   }
 });
 
+test('phone score sheet follows the game and leaves room for the comparison', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  const sheet = paired.getByRole('table', { name: 'Game around this move' });
+  await expect(sheet).toBeInViewport({ ratio: 1, timeout: 90_000 });
+  await expect(sheet.locator('[aria-current]')).toHaveText('Bxf7+');
+  await paired.getByRole('button', { name: 'Review sections' }).click();
+  await expect(paired.getByRole('tab', { name: 'Lines' })).toBeInViewport({ ratio: 1 });
+  await showTab(paired, 'Moments');
+  await paired.getByRole('button', { name: 'Try axb4 →', exact: true }).click();
+  await expect(paired.getByRole('group', { name: 'Your moves' })).toContainText('11. axb4');
+  await paired.getByRole('button', { name: 'Back to the game' }).click();
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await expect(sheet).toBeHidden();
+  await expect(paired.getByRole('button', { name: 'Try axb4 48%' })).toBeInViewport({ ratio: 1 });
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await sheet.getByRole('button', { name: 'View Black move 11, Rxf7' }).click();
+  await expect(paired.locator('.position-label')).toContainText('After 11… Rxf7');
+  await expect(paired.locator('.moves .current')).toContainText('Rxf7');
+});
+
 test('phone Review keeps the position, move list and saved lines in sync', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 375, height: 635 });
   await paired.goto(`${app.url}/#/review/1`);

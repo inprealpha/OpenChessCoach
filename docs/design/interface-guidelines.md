@@ -220,7 +220,10 @@ move's green.
 - Header line: opponent, the Player's side, the result, the opening.
 - Panel tabs: **Moments** (default), **Moves**, **Overview**. Moments lists the key moments as one-line
   rows. On a phone the open row pairs the played move with a button to try the best move,
-  above the explanation. The header steps between key moments and opens game details on tap.
+  above the explanation. When the panel has room, a score sheet shows the surrounding moves.
+  Tap a square in the sheet to see the position after that move. On short screens the two
+  comparison rows take priority. Scroll up for the tabs or tap Review in the header.
+  The header steps between key moments and opens game details on tap.
   Tap the counter to jump to any key moment. The controls beside Ask step one move.
 - On phones, the board caption says whether the position comes before or after the move.
   The move list and the graph follow that position. **Lines** shows the saved Engine choices

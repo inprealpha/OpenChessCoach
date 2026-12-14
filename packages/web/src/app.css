@@ -324,10 +324,26 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
   }
 }
 
-/* The phone Review keeps its controls on felt, with the position on a lighter board. */
+/* Review uses the same notation and rules in the score sheet and the comparison. */
 @media (max-width: 820px) {
-  .review { --square-light: #eef0d8; --square-dark: #89aa9c; }
-  .review .frame-head .frame-tools :is(.flip, .threat-button:not([aria-pressed='true'])) { color: white; }
+  .review {
+    --square-light: #f4ecd6; --square-dark: #a4b38d; --notation: ui-monospace, "Liberation Mono", monospace;
+    --signal: #ff792f; --text: #191916; --panel: #fcfaf4; --bg: #f2f0e8; --line: #ceccc3;
+    --accent: #075331; --muted: #575751; color: var(--text); background: var(--panel);
+  }
+  .review .panel-body:has(.compare) > .tabs { position: static; }
+  .review .coach .thumb-row :is(button, input) { border-radius: 3px; }
+  .review .thumb-row form input { border: 1px solid var(--text); background: transparent; }
+  .review .thumb-row form button { min-width: var(--tap); }
+  .review .thumb-row:has(.quick-try) form button { background: var(--panel); border: 1px solid var(--text); color: var(--text); }
+  .review .coach.reading .quick-try, .review .thumb-row:has(input:focus) .quick-try { display: none; }
+  .review .thumb-row:has(.quick-try) form { gap: 0; }
+  .review .thumb-row:has(.quick-try) input { border-right: 0; border-radius: 3px 0 0 3px; }
+  .review .thumb-row:has(.quick-try) form button { border-radius: 0 3px 3px 0; }
+  .review .frame-tools .back { background: var(--text); color: var(--panel); border-radius: 3px; }
+  .review:has(.frame-tools .back) .under.captioned { background: var(--signal); color: #18160f; }
+  .review .panel-body .branch button[aria-current] { color: #18160f; background: var(--signal); }
+  .review .frame-head .frame-tools :is(.flip, .threat-button:not([aria-pressed='true'])) { color: var(--text); }
   .review .panel-body > .tabs { padding-inline: 0; border-bottom: 1px solid var(--line); }
   .review .panel-body > .tabs button {
     font-size: 0.88rem; font-weight: 600; padding-inline: 0.15rem; white-space: nowrap;
@@ -340,5 +356,5 @@ h1 { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
 }
 
 @media (max-width: 820px) and (prefers-color-scheme: dark) {
-  .review { --accent: #87e8b6; --panel: #152321; --line: #344542; --muted: #b2c4be; }
+  .review { --text: #f8f6ee; --bg: #202725; --accent: #87e8b6; --panel: #152321; --line: #344542; --muted: #b2c4be; }
 }

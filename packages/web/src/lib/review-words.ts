@@ -61,6 +61,20 @@ export function boardNote(history: readonly GradedMove[], ply: number): string |
   const m = history[ply - 1];
   if (!m || !isSoundGrade(m.grade)) return;
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
+  // Even the best move can leave mate in one. Prefer the Engine's reply,
+  // but verify mate on this board without looking ahead in the game.
+  if (m.playedScore?.mate === -1) {
+    const reply = m.candidates.find(c => c.uci === m.uci && c.pv[0] === m.uci)?.pv[1];
+    const replies = legalMoves(m.fenAfter);
+    if (reply) replies.unshift(reply);
+    for (const uci of replies) {
+      const mate = playUci(m.fenAfter, uci);
+      if (!mate?.san.endsWith('#')) continue;
+      const forced = legalMoves(m.fenBefore).length === 1 ? `${m.san} is the only legal move. ` : '';
+      return `${forced}${SIDE_NAMES[otherSide(m.side)]} has checkmate with ${mate.san}.`;
+    }
+    return;
+  }
   const opening = openingNote(history, ply);
   if (opening) return opening;
   return recaptureMate(history, ply)?.text ?? moveTrace(m, history[ply - 2])?.text;

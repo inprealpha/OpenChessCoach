@@ -96,3 +96,26 @@ test('An uneventful move need not speak', () => {
   assert.equal(last('a3'), undefined);
   assert.equal(last('a3 h6'), undefined);
 });
+
+test('The first capture can end the game with insufficient material', () => {
+  for (const fen of ['6k1/8/8/8/4n3/8/5P2/3K4 w - - 0 1', '6k1/8/8/2b5/8/8/5P2/3K4 w - - 0 1']) {
+    assert.notEqual(position(fen, 'Ke1')?.kind, 'defense');
+  }
+});
+
+test('A legal recapture can allow mate on the same square, elsewhere or by underpromotion', () => {
+  for (const [fen, move, take, back, mate] of [
+    ['r5k1/pp3ppp/2p1rn2/2Pp4/3Q1P2/2B1P1R1/P4P1q/2K3R1 b - - 1 22', 'Ne8', 'Rxg7+', 'Nxg7', 'Qxg7#'],
+    ['2k2bnr/pppr2pp/4Q3/8/1n6/2N5/PPP2PPP/R1BR2K1 b - - 2 15', 'Nf6', 'Rxd7', 'Nxd7', 'Qe8#'],
+    ['1n4bb/5Ppk/1p4pp/8/8/8/8/1R1K4 b - - 0 1', 'Nd7', 'Rxb6', 'Nxb6', 'f8=N#'],
+  ] as const) {
+    const played = playSan(fen, move)!;
+    const reply = continuation(played, take);
+    assert.equal(continuation(continuation(reply, back), mate).san, mate);
+    assert.equal(moveTrace(played), undefined);
+    assert.equal(moveTrace(played, undefined, reply), undefined);
+  }
+
+  // Without the b7 pawn the king can escape after Qe8+.
+  assert.equal(position('2k2bnr/p1pr2pp/4Q3/8/1n6/2N5/PPP2PPP/R1BR2K1 b - - 2 15', 'Nf6')?.kind, 'defense');
+});

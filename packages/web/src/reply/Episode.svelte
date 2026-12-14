@@ -5,13 +5,12 @@
   import type { BoardArrow } from '../lib/arrows.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { credit, notation, openings, trialMove, witness, type Branch, type Exercise } from './positions.ts';
-  import { firstResult, priorHint, recordStep, suggestHint, type Answer, type Hint, type Prediction } from './practice.ts';
+  import { firstResult, isFollowUp, priorHint, recordStep, suggestHint, type Answer, type Hint, type Prediction } from './practice.ts';
   import { attemptLabel, challenge, change, compare, explain, move } from './story.ts';
   import { privacy, type Notebook } from './notebook.svelte.ts';
 
-  let { q, followUp, removed, book, hidden, onnext, onrecord, onpending }: {
+  let { q, removed, book, hidden, onnext, onrecord, onpending }: {
     q: Exercise;
-    followUp: boolean;
     removed: boolean;
     book: Notebook;
     hidden: boolean;
@@ -40,7 +39,8 @@
   let secondTry = $state<string>();
   const variation = new Line();
 
-  const previous = $derived(followUp ? priorHint(book.practice) : undefined);
+  const followUp = $derived(isFollowUp(book.practice, Date.now()));
+  const previous = $derived(priorHint(book.practice, Date.now()));
   const branch = $derived(first ? q.first : q.second);
   const other = $derived(first ? q.second : q.first);
   const left = $derived(SIDE_NAMES[q.side]);
@@ -289,7 +289,7 @@
           <button class="rr-link rr-narrow" disabled={book.busy} onclick={onnext}>Another position <span aria-hidden="true">→</span></button>
         {/if}
         {#if previous && stage === 'explain' && !trial}
-          <p>{previous === 'point' ? 'Last time we marked a square.' : 'Last time we switched sides.'}
+          <p>{previous === 'point' ? 'We marked a square for this idea before.' : 'We switched sides for this idea before.'}
             {#if hint !== previous}Try a different view of the second capture.{/if}</p>
         {/if}
       {/if}

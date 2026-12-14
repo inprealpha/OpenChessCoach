@@ -31,7 +31,7 @@
     {
       href: '#/read-the-reply',
       title: 'Read the reply',
-      text: revisit ? 'Try the idea from last time on a fresh board. The answer can be different.'
+      text: revisit ? 'Try an earlier idea on a fresh board. The answer can be different.'
         : 'Predict what happens after a capture. Try the reply you see, even if you think it might be impossible.',
     },
     { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },

@@ -38,7 +38,7 @@
     if (!alive || book.busy) return;
     const now = Date.now();
     const selected = offer(book.practice, now);
-    if (selected && !await book.save(expose(book.practice, selected.id, now))) return;
+    if (selected && !await book.save(expose(book.practice, selected.id, now, selected.followUp))) return;
     pending = undefined;
     current = selected;
   }
@@ -120,7 +120,7 @@
       <!-- Removing this answer drops its sketch, feedback and variations. Keep
            both public lines to explore without making it a new first attempt. -->
       {#key removed ? 'removed' : current.id}
-        <Episode q={exercise(current.id)} followUp={current.followUp} {removed} {book} hidden={record}
+        <Episode q={exercise(current.id)} {removed} {book} hidden={record}
           onnext={next} onrecord={() => view(true)} onpending={value => pending = value}/>
       {/key}
     {:else if !record}

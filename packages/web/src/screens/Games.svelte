@@ -288,9 +288,11 @@
     message = '';
     const playerSide = otherSide(game.playerSide);
     try {
-      const saved = await api.request('games.setSide', { gameId: game.id, playerSide, ...(confirmed && game.hasReview ? { dropReview: true } : {}), ...(confirmed && game.hasPractice ? { dropPractice: true } : {}) });
-      message = `Saved: you played ${SIDE_NAMES[playerSide]} against ${saved.opponent}.`;
+      await api.request('games.setSide', { gameId: game.id, playerSide, ...(confirmed && game.hasReview ? { dropReview: true } : {}), ...(confirmed && game.hasPractice ? { dropPractice: true } : {}) });
       await refresh();
+      // Another device may already have changed or deleted the game.
+      const saved = games.find((g) => g.id === game.id);
+      if (saved?.playerSide === playerSide) message = `Saved: you played ${SIDE_NAMES[playerSide]} against ${saved.opponent}.`;
     } catch (err) {
       if (err instanceof ApiError && err.code === 'needs-confirm') {
         // Another device has used this game. Show the updated record and ask.

@@ -378,9 +378,38 @@ describe('facts the adversarial reviews broke, on real positions', () => {
     for (const k of absent) expect(got, `${sans[0]} should not say ${k}`).not.toContain(k);
   });
 
+  it.each([
+    ['8/1k6/8/P7/8/5K2/7p/8 w - - 0 49', 'white', 'f3f4', 'h2h1q', 'Black', 'Kf4 h1=Q'],
+    ['8/7P/5k2/8/p7/8/1K6/8 b - - 0 49', 'black', 'f6f5', 'h7h8q', 'White', 'Kf5 h8=Q'],
+  ] as const)('names the side promoting without inventing a capture after %s', (fen, side, move, reply, by, line) => {
+    const outcome = lineOutcome(side, readLine(fen, [move, reply]));
+    expect(outcome).toMatchObject({ gains: [], losses: [], gain: -8 });
+    const result = `${by} promotes a pawn to a queen`;
+    expect(explained(fen, move, [reply], { cp: -652 }).result).toBe(`${result} (${line})`);
+    expect(explained(fen, move, [reply], { cp: -652 }, { moves: true }).result).toBe(result);
+  });
+
+  it.each([
+    ['q', 'queen', 13], ['r', 'rook', 9], ['b', 'bishop', 7], ['n', 'knight', 7],
+  ] as const)('counts the rook taken separately from promotion to a %s', (suffix, role, gain) => {
+    const line = readLine('r7/1P6/8/7k/8/8/8/4K3 w - - 0 1', [`b7a8${suffix}`]);
+    const white = lineOutcome('white', line);
+    expect(white).toMatchObject({ gains: ['rook'], losses: [], gain });
+    expect(describeOutcome(white)).toBe(`White wins a rook and promotes a pawn to a ${role}`);
+    expect(describeOutcome(lineOutcome('black', line))).toBe(`Black loses a rook and White promotes a pawn to a ${role}`);
+  });
+
+  it('follows a promoted piece until it is taken, even after it moves', () => {
+    const fen = '7k/P7/8/8/8/8/1K6/4r3 w - - 0 1';
+    const line = readLine(fen, ucis(fen, ['a8=Q+', 'Kh7', 'Qe4+', 'Rxe4']));
+    expect(describeOutcome(lineOutcome('white', line))).toBe('White loses a pawn (a8=Q+ Kh7 Qe4+ Rxe4)');
+  });
+
   it('counts a promotion as material, so a new queen taken straight back is no gain', () => {
     // g8=Q Bxg8 Rxg8: the pawn became a queen and was taken, then the rook took the bishop.
     const fen = '5R2/6P1/8/7n/k2K4/8/b7/8 w - - 9 55';
+    // Stopping before the recapture is not evidence that the new queen survives.
+    expect(describeOutcome(lineOutcome('white', readLine(fen, ucis(fen, ['g8=Q', 'Bxg8']))))).toBe('material stays level');
     expect(describeOutcome(lineOutcome('white', readLine(fen, ucis(fen, ['g8=Q', 'Bxg8', 'Rxg8']))))).toBe('White wins a bishop for a pawn (g8=Q Bxg8 Rxg8)');
     // A quiet first move ends the count: a promotion further on is not counted at all.
     const before = '1R6/6P1/5n2/8/k2K4/8/b7/8 w - - 7 54';

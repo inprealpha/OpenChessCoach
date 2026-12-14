@@ -97,13 +97,13 @@ const forcing = (p: LinePly) => isForcing(p.san);
 function counted(plies: readonly LinePly[]): readonly LinePly[] {
   let end = Math.min(1, plies.length);
   while (end < Math.min(plies.length, COUNTED_PLIES) && (forcing(plies[end] as LinePly) || /[+#]$/.test(plies[end - 1]?.san ?? ''))) end++;
-  // Stopped while taking, with the taker taken back next (the count's limit cut the exchange) or
-  // able to be (the line ends there): the exchange is not over, so it is left out.
+  // If the taker or a newly promoted piece is taken next (the count's limit cut the exchange)
+  // or can be taken (the line ends there), leave the whole unfinished exchange out.
   const last = plies[end - 1];
   const next = plies[end];
-  const unfinished = last?.captured && (next ? next.capturedAt === last.to : loosePieces(last.fenAfter).some((l) => l.piece.square === last.to));
+  const unfinished = (last?.captured || last?.promotion) && (next ? next.capturedAt === last.to : loosePieces(last.fenAfter).some((l) => l.piece.square === last.to));
   if (unfinished) {
-    while (end > 0 && plies[end - 1]?.captured) end--;
+    while (end > 0 && (plies[end - 1]?.captured || plies[end - 1]?.promotion)) end--;
   }
   return plies.slice(0, end);
 }
@@ -114,6 +114,8 @@ export interface LineOutcome {
   /** What each side takes, with equal values cancelled (a knight for a bishop is a trade). */
   gains: Role[];
   losses: Role[];
+  /** Promoted pieces still on the board at the end of the count. */
+  promotions?: PieceAt[];
   /** Material gained by `side`, in pawns: Infinity for a mate by `side`, -Infinity against it. */
   gain: number;
   /** False when counting further into the line changes the count by a piece's worth or more. */
@@ -159,12 +161,23 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
   return { ...base, ...now, line: line.map((p) => p.san), settled: Math.abs(tally(side, plies.slice(0, end)).gain - now.gain) < MIN_GAIN };
 }
 
-/** What each side takes in `line`, for `side`: equal values cancel, and a promotion turns a pawn into the new piece. */
-function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' | 'losses' | 'gain'> {
-  const won = (by: Side) => line.flatMap((p) => (p.side === by ? [p.captured, p.promotion].filter((r): r is Role => r !== undefined) : []));
-  const promoted = (by: Side) => line.filter((p) => p.side === by && p.promotion).map((): Role => 'pawn');
-  const gains = [...won(side), ...promoted(otherSide(side))];
-  const losses = [...won(otherSide(side)), ...promoted(side)];
+/** What each side takes in `line`, keeping a pawn's change in value separate from captures. */
+function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' | 'losses' | 'promotions' | 'gain'> {
+  const gains: Role[] = [];
+  const losses: Role[] = [];
+  const promoted = new Map<string, PieceAt>();
+  for (const p of line) {
+    if (p.captured) {
+      // A pawn that promotes and is taken in this line cost its side the original pawn.
+      const taken = promoted.delete(p.capturedAt ?? p.to) ? 'pawn' : p.captured;
+      (p.side === side ? gains : losses).push(taken);
+    }
+    const role = p.promotion ?? promoted.get(p.from)?.role;
+    if (role) {
+      promoted.delete(p.from);
+      promoted.set(p.to, { side: p.side, role, square: p.to });
+    }
+  }
   // Cancel like pieces first. Trading a bishop for the first knight in
   // the list may hide a bishop taken later and misname the extra piece.
   for (const exact of [true, false]) {
@@ -176,7 +189,9 @@ function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' 
       }
     }
   }
-  return { gains, losses, gain: sum(gains) - sum(losses) };
+  let gain = sum(gains) - sum(losses);
+  for (const p of promoted.values()) gain += (p.side === side ? 1 : -1) * (VALUE[p.role] - VALUE.pawn);
+  return { gains, losses, gain, ...(promoted.size ? { promotions: [...promoted.values()] } : {}) };
 }
 
 /**
@@ -215,10 +230,17 @@ export function describeOutcome(o: LineOutcome, withMoves = true): string {
   }
   const name = SIDE_NAMES[o.side];
   const { gains, losses } = o;
-  if (!gains.length && !losses.length) return `material stays level${over}`;
-  if (!losses.length) return `${name} wins ${pieces(gains)}${over}`;
-  if (!gains.length) return `${name} loses ${pieces(losses)}${over}`;
-  return `${o.gain >= 0 ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`}${over}`;
+  const parts: string[] = [];
+  if (gains.length && losses.length) {
+    parts.push(sum(gains) >= sum(losses) ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`);
+  } else if (gains.length) parts.push(`${name} wins ${pieces(gains)}`);
+  else if (losses.length) parts.push(`${name} loses ${pieces(losses)}`);
+  let subject = parts.length ? o.side : undefined;
+  for (const p of o.promotions ?? []) {
+    parts.push(`${p.side === subject ? '' : SIDE_NAMES[p.side] + ' '}promotes a pawn to a ${p.role}`);
+    subject = p.side;
+  }
+  return `${list(parts) || 'material stays level'}${over}`;
 }
 
 /** A piece that the other side could take now and come out ahead: nothing defends it, or a cheaper piece attacks it. */

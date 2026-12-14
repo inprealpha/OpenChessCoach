@@ -28,8 +28,22 @@ export interface FakeCoachOptions {
   chunkDelayMs?: number;
 }
 
-/** A recorded reply's key: the job, the position, the move and the Player's side, which a Review's overview is written for. */
+/** Match a recording to the evidence behind its words, including any Player Profile note. */
 export function recordingKey(brief: Brief): string {
+  // A shorter game imported from a FEN can end on exactly the same position,
+  // including both counters, without ever having played the earlier moves.
+  if (brief.job === 'review-overview' && brief.game) {
+    const moves = [...brief.game.moments, ...brief.game.standouts].map((m) =>
+      [m.move, m.uci, m.grade, m.betterUci ?? (m.only ? 'only' : '')].join(' ').trim(),
+    );
+    return [brief.job, brief.fen, brief.playerSide, ...moves].join('|');
+  }
+  // A move in another game can reach the same diagram yet have different
+  // Review evidence. The recorded explanation depends on the full starting
+  // position and the actual grade and alternative in the current brief.
+  if (brief.job === 'review-moment') {
+    return [brief.job, brief.fen, brief.move?.uci, brief.playerSide, brief.move?.grade, brief.candidates[0]?.uci].join('|');
+  }
   return `${brief.job}|${positionKey(brief.fen)}|${brief.move?.uci ?? ''}|${brief.playerSide ?? ''}`;
 }
 
@@ -84,11 +98,11 @@ export class FakeCoach implements CoachPort {
       const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? defaultQuestions(call.brief);
       for (const q of questions) {
         const { text, refused } = await call.engine.ask(q);
-        // The recording already contains the finished answer. Keep the tool move
-        // in the reply for the guard without appending a tool log to the prose.
+        // Keep the tool move for the guard, without appending a search log
+        // to the Review or changing a recorded answer.
         if (!refused) {
           const checked = withAnswer(base, JSON.parse(text) as EngineAnswer);
-          base = recording ? { ...checked, text: recording.text } : checked;
+          base = recording || call.job === 'review-moment' ? { ...checked, text: base.text } : checked;
         }
       }
     }
@@ -123,6 +137,13 @@ function withAnswer(reply: CoachRawReply, answer: EngineAnswer): CoachRawReply {
     ? `${reply.text} I checked ${shown.san} with the Engine after ${answer.after}: it is graded ${shown.grade}.`
     : `${reply.text} I checked with the Engine: after ${answer.after}, its best move is ${shown.san}.`;
   return { ...reply, text, moves: reply.moves.includes(shown.uci) ? reply.moves : [...reply.moves, shown.uci] };
+}
+
+/** Give one reason for a possible reply or alternative. Some facts already have a subject. */
+function reviewReason(option: BriefCandidate): string {
+  const fact = option.san.endsWith('#') ? 'gives checkmate' : option.does?.split('; ')[0];
+  if (!fact) return '';
+  return fact.startsWith('now ') ? `. Now ${fact.slice(4)}` : `, which ${fact}`;
 }
 
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
@@ -189,14 +210,20 @@ export function templateReply(brief: Brief): CoachRawReply {
     }
     case 'review-moment': {
       // A game the owner didn't play names the side by colour, as the real Coach is told to (#33).
-      const who = brief.ownGame === false && brief.playerSide ? SIDE_NAMES[brief.playerSide] + '’s ' : '';
-      const grade = brief.move?.grade ?? 'Mistake';
-      text = `${who}${brief.move?.san ?? 'That move'} was ${grade === 'Inaccuracy' ? 'an' : 'a'} ${grade.toLowerCase()}.`;
-      if (reply?.does) text += ` ${reply.san} ${reply.does}.`;
-      else if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can play ${reply.san}.`;
-      if (best?.does) text += ` ${best.san} ${best.does}.`;
-      else if (best) text += ` Try ${best.san} instead.`;
-      if (brief.move) add(brief.move, 'red');
+      const side = SIDE_NAMES[brief.sideToMove];
+      const who = brief.ownGame === false ? side + '’s ' : '';
+      const move = brief.move;
+      // A direct Coach request can ask about a sound move, or only a position.
+      if (move) {
+        const verdict = { Best: 'the best move', Good: 'a good move', Inaccuracy: 'an inaccuracy', Mistake: 'a mistake', Blunder: 'a blunder' };
+        text = `${who}${move.san} was ${verdict[move.grade]}.`;
+        add(move, move.grade === 'Best' ? 'green' : move.grade === 'Good' ? 'blue' : 'red');
+      } else text = best ? `${side} could play ${best.san}${reviewReason(best)}.` : `${side} to move.`;
+      if (reply) {
+        text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can reply with ${reply.san}${reviewReason(reply)}.`;
+        moves.push(reply.uci);
+      }
+      if (move && best && best.uci !== move.uci) text += ` Instead, ${side} could play ${best.san}${reviewReason(best)}.`;
       add(best, 'green');
       add(alt, 'blue');
       break;

@@ -16,6 +16,9 @@
   import { overviewSegments } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, KeyMoment, OverviewMove, Review } from '@chess-coach/shared/protocol';
+  import TestPlan from './TestPlan.svelte';
+  import { PlanVisit } from '../lib/plan-visit.svelte.ts';
+  import { planStart } from '../lib/plan.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import FlipButton from '../components/FlipButton.svelte';
@@ -61,6 +64,8 @@
   let run = $state<ReviewRun | null>(null);
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
+  const plans = new PlanVisit();
+  const planning = $derived(plans.shown);
   let practising = $state(false);
   const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
@@ -92,7 +97,7 @@
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => planning ? 'Test a plan' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -555,7 +560,9 @@
     threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
-{#if practising && !variation.active && review && game}
+{#if planning}
+  <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={() => plans.close()} />
+{:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">
@@ -658,6 +665,7 @@
             {@const names = { moments: 'Moments', moves: 'Moves', overview: 'Overview' }}
             <PanelTabs
               label="Review"
+              action={practising ? undefined : plans.action(planStart(line, variation, shownIndex))}
               current={tab}
               onpick={pickTab}
               tabs={tabs.map((t) => ({ id: t, name: names[t], ...(t === 'overview' && overviewNew ? { label: 'Overview, not read yet', dot: true } : {}) }))}

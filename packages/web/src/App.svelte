@@ -18,6 +18,7 @@
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
   import Games from './screens/Games.svelte';
+  import TestPlan from './screens/TestPlan.svelte';
   import Review from './screens/Review.svelte';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
@@ -52,6 +53,7 @@
     profile: 'Player Profile',
     settings: 'Settings',
     learn: 'Learn',
+    plan: 'Test a plan',
     'change-one-clue': 'Change one clue',
     lessons: 'Lessons',
     lesson: 'Lesson',
@@ -125,6 +127,8 @@
     <Settings />
   {:else if route.name === 'learn'}
     <Learn />
+  {:else if route.name === 'plan'}
+    <TestPlan />
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
   {:else if route.name === 'lessons'}

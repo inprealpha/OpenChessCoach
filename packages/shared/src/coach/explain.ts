@@ -165,11 +165,15 @@ function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' 
   const promoted = (by: Side) => line.filter((p) => p.side === by && p.promotion).map((): Role => 'pawn');
   const gains = [...won(side), ...promoted(otherSide(side))];
   const losses = [...won(otherSide(side)), ...promoted(side)];
-  for (const g of [...gains]) {
-    const i = losses.findIndex((l) => VALUE[l] === VALUE[g]);
-    if (i >= 0) {
-      losses.splice(i, 1);
-      gains.splice(gains.indexOf(g), 1);
+  // Cancel like pieces first. Trading a bishop for the first knight in
+  // the list may hide a bishop taken later and misname the extra piece.
+  for (const exact of [true, false]) {
+    for (const g of [...gains]) {
+      const i = losses.findIndex((l) => exact ? l === g : VALUE[l] === VALUE[g]);
+      if (i >= 0) {
+        losses.splice(i, 1);
+        gains.splice(gains.indexOf(g), 1);
+      }
     }
   }
   return { gains, losses, gain: sum(gains) - sum(losses) };
@@ -222,7 +226,10 @@ export interface LoosePiece {
   piece: PieceAt;
   /** The cheapest piece that can take it. */
   attacker: PieceAt;
+  /** A legal recapture after this specific attacker takes, when the capture can be played. */
   defended: boolean;
+  /** One piece that covers the square but cannot legally recapture there. */
+  guard?: PieceAt;
 }
 
 /** Every piece in `fen` that the other side could take now and come out ahead, counting only legal captures. */
@@ -244,7 +251,19 @@ export function loosePieces(fen: string): LoosePiece[] {
     // Defended means it can be taken back, legally: not by a pinned piece, nor by a king the taker is protected against.
     const defended = mover ? legalTakers(played(mover, cheapest, sq), sq).length > 0 : pos.kingAttackers(sq, piece.color, pos.board.occupied).nonEmpty();
     if (role === 'king' ? defended : defended && VALUE[role] >= VALUE[piece.role]) continue;
-    out.push({ piece: { side: piece.color, role: piece.role, square: makeSquare(sq) }, attacker: { side: enemy, role, square: makeSquare(cheapest) }, defended });
+    const loose: LoosePiece = {
+      piece: { side: piece.color, role: piece.role, square: makeSquare(sq) },
+      attacker: { side: enemy, role, square: makeSquare(cheapest) },
+      defended,
+    };
+    // A king can guard f2 but be unable to take back there. A pinned defender
+    // can count geometrically too. Only say so where the capture was tested.
+    if (mover && !defended) {
+      const from = pos.kingAttackers(sq, piece.color, pos.board.occupied).first();
+      const guard = from === undefined ? undefined : pos.board.get(from);
+      if (guard && from !== undefined) loose.guard = { side: guard.color, role: guard.role, square: makeSquare(from) };
+    }
+    out.push(loose);
   }
   return out;
 }
@@ -393,7 +412,7 @@ function attackFacts(fen: string, move: LinePly, rest: readonly LinePly[], { bef
     const king = check ? checkedKing(move) : undefined;
     const byMoved = attacked.filter((l) => l.attacker.square === move.to);
     const double = byMoved.length + (king ? 1 : 0) > 1 && byMoved.some((l) => ownTakes.includes(l.piece.square));
-    if (double) facts.push({ kind: 'double-attack', by: { side: move.side, role: move.role, square: move.to }, targets: [...(king ? [king] : []), ...byMoved.map((l) => l.piece)] });
+    if (double) facts.push({ kind: 'double-attack', by: { side: move.side, role: move.promotion ?? move.role, square: move.to }, targets: [...(king ? [king] : []), ...byMoved.map((l) => l.piece)] });
     const others = (double ? attacked.filter((l) => l.attacker.square !== move.to) : attacked).filter((l) => taken(l.piece.square));
     if (others.length) facts.push({ kind: 'attacks', targets: others });
   }
@@ -412,7 +431,7 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
     // Taking a piece worth as much or more is a trade, even when the taker can be taken back.
     if (moved && move.captured && VALUE[move.captured] >= VALUE[move.role]) continue;
     const square = moved ? move.from : l.piece.square;
-    const wasLoose = before.some((b) => b.piece.square === square && b.piece.side === move.side);
+    const wasLoose = before.some((b) => b.piece.square === square && b.piece.side === move.side && b.piece.role === l.piece.role);
     // The moved piece was what kept it safe: it guarded the piece before the move and doesn't after.
     const at = parseSquare(l.piece.square) as number;
     const unguarded = !moved && !wasLoose && guards(fen, move.from).has(at) && !guards(after, move.to).has(at);
@@ -461,11 +480,11 @@ export function describeFact(f: MoveFact): string {
     case 'double-attack':
       return `attacks ${NUMBERS[f.targets.length] ?? f.targets.length} pieces at once: ${list(f.targets.map(named))}`;
     case 'attacks':
-      return f.targets.map((t) => `now ${named(t.attacker)} attacks ${named(t.piece)}${t.defended ? '' : ', which nothing defends'}`).join('; ');
+      return f.targets.map((t) => `now ${named(t.attacker)} attacks ${named(t.piece)}${defence(t, ', which nothing defends')}`).join('; ');
     case 'leaves': {
-      const { piece, attacker, defended } = f.loose;
+      const { piece, attacker } = f.loose;
       // Whether taking it pays is the line's result to say: a piece can be offered on purpose.
-      const takes = `where ${named(attacker)} can take it${defended ? '' : ' and nothing defends it'}`;
+      const takes = `where ${named(attacker)} can take it${defence(f.loose, ' and nothing defends it')}`;
       if (f.unguarded) return `stops guarding ${named(piece)}, ${takes.replace(/^where/, 'leaving it where')}`;
       if (!f.moved) return `leaves ${named(piece)} ${takes}`;
       return f.wasLoose ? `moves the attacked ${piece.role} to ${piece.square}, ${takes}` : `puts the ${piece.role} on ${piece.square}, ${takes}`;
@@ -481,6 +500,11 @@ export function describeFact(f: MoveFact): string {
     case 'blocks':
       return `blocks ${list(f.pieces.map(named))}, leaving ${f.pieces.length > 1 ? 'them' : 'it'} no squares to go to`;
   }
+}
+
+function defence(loose: LoosePiece, unguarded: string): string {
+  if (loose.defended) return '';
+  return loose.guard ? `. ${named(loose.guard)} guards ${loose.piece.square} but could not take back after that capture` : unguarded;
 }
 
 /** For a check by a long-range moved piece, the king and the first piece of its side beyond the king on the same line. */

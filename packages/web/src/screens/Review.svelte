@@ -53,6 +53,9 @@
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
+  import type { SameMove as Comparison } from '@chess-coach/shared/same-move';
+  import SameMove from './SameMove.svelte';
+  import FindSameMove from '../components/FindSameMove.svelte';
 
   type Tab = 'moments' | 'moves' | 'overview';
 
@@ -101,11 +104,31 @@
   const line = new Line();
   const coach = new CoachThread();
   let questionDraft = $state('');
+  let comparison = $state.raw<Comparison | 'example'>();
+  let panel = $state<HTMLElement>();
+  let scrollTop = 0;
+  let pulledUp = false;
+
+  // Leave the Review's line, open moment, thread and unsent question exactly where they are.
+  function compare(found: Comparison | 'example'): void {
+    scrollTop = panel?.scrollTop ?? 0;
+    pulledUp = sheet.full;
+    comparison = found;
+  }
+
+  async function backToReview(): Promise<void> {
+    comparison = undefined;
+    await tick();
+    sheet.full = pulledUp;
+    await tick();
+    panel?.scrollTo(0, scrollTop);
+    panel?.querySelector<HTMLButtonElement>('.find-same-move')?.focus({ preventScroll: true });
+  }
   /** The Player's own moves from a position of the game, graded by the browser's Engine; the game's line never changes. */
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => planning ? 'Test a plan' : showOrder ? 'Move order · Review' : game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -191,7 +214,7 @@
       }
     }
     // A result arriving while the Player is elsewhere can wait for their next tap.
-    if (typeof order === 'object' && !planning && !practising && !variation.active && tab === 'moments') showOrder = true;
+    if (typeof order === 'object' && !comparison && !planning && !practising && !variation.active && tab === 'moments') showOrder = true;
   }
 
   /** Shows a Review being made until it is done, then opens its first key moment. */
@@ -598,6 +621,8 @@
   <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={() => plans.close()} />
 {:else if showOrder}
   <MoveOrder fromReview={typeof order === 'object' ? order : undefined} onback={() => (showOrder = false)} />
+{:else if comparison}
+  <SameMove fromReview={comparison === 'example' ? undefined : comparison} onback={backToReview} />
 {:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
@@ -669,7 +694,7 @@
       <div class="side panel">
         <SheetHandle />
         {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
-        <div class="panel-body" {@attach sheet.gestures}>
+        <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card start">
@@ -710,7 +735,7 @@
             <div id="panel-moments" role="tabpanel" aria-labelledby="tab-moments" hidden={tab !== 'moments'} class="tab-panel rows">
               <section aria-label="Key moments">
                 <h2 class="visually-hidden">Key moments</h2>
-                {#if !variation.active}
+                {#if !variation.active && (defences.length || reviewingOwnSide)}
                   <div class="practice">
                     {#if defences.length}
                       <button type="button" class="secondary" onclick={() => (practising = true)} title="Find your opponent’s best reply">Switch sides</button>
@@ -723,7 +748,13 @@
                         <button type="button" class="secondary" onclick={findOrder}>Check move order</button>
                       {/if}
                     {/if}
+                    {#if reviewingOwnSide && order !== 'checking' && tab === 'moments'}
+                      {#key `${boardFen} ${open}`}
+                        <FindSameMove moves={review.moves} side={game.playerSide} onfound={compare} />
+                      {/key}
+                    {/if}
                   </div>
+
                   {#if reviewingOwnSide && (order === 'none' || order === 'failed')}
                     <p class="muted small" role="status">
                       {#if order === 'none'}
@@ -943,7 +974,6 @@
   .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
   .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
   div.practice { margin: 0.5rem 0; flex-wrap: wrap; }
-  div.practice:not(:has(> *)) { display: none; }
   .practice button { flex-shrink: 0; padding-inline: 0.65rem; }
   .link.sample { display: block; color: var(--accent); min-height: var(--tap); text-decoration: underline; }
   @media (max-width: 820px) {

@@ -19,6 +19,11 @@
     },
     { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
     {
+      href: '#/same-move',
+      title: 'Would you still play it?',
+      text: 'Would you give up a bishop for a check? Choose on two boards, then turn the board and play the defence.',
+    },
+    {
       href: '#/change-one-clue',
       title: 'Change one clue',
       text: clueDue() ? 'Time to try a new pair. Can you spot when the same move works?' : 'Two boards, one move. Decide when it works, then replay the difference.',

@@ -14,6 +14,7 @@
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
   import Learn from './screens/Learn.svelte';
+  import SameMove from './screens/SameMove.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
   import MoveOrder from './screens/MoveOrder.svelte';
   import Lessons from './screens/Lessons.svelte';
@@ -56,6 +57,7 @@
     settings: 'Settings',
     learn: 'Learn',
     plan: 'Test a plan',
+    'same-move': 'Would you still play it?',
     'change-one-clue': 'Change one clue',
     'move-order': 'Move order',
     lessons: 'Lessons',
@@ -133,6 +135,8 @@
     <Learn />
   {:else if route.name === 'plan'}
     <TestPlan />
+  {:else if route.name === 'same-move'}
+    <SameMove />
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
   {:else if route.name === 'move-order'}

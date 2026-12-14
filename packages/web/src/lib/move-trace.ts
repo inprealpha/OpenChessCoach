@@ -13,6 +13,7 @@ export interface MoveTrace {
 const index = (square: string) => square.charCodeAt(0) - 97 + 8 * (Number(square[1]) - 1);
 const name = (sq: number) => 'abcdefgh'.charAt(sq % 8) + (1 + (sq >> 3));
 const dest = (move: PlayedMove) => index(move.uci.slice(2, 4));
+const backRank = (sq: number) => sq < 8 || sq >= 56;
 const trace = (kind: TraceKind, text: string, ...squares: number[]): MoveTrace => ({ kind, text, squares: squares.map(name) });
 
 // Use legal captures on the fixed board to filter out pinned attackers. No assertion
@@ -29,9 +30,33 @@ function attacks(pos: Position, side: Side): Hit[] {
 function recaptures(pos: Position, hit: Hit): number[] {
   const reply = pos.clone();
   reply.turn = pos.board.getColor(hit.from)!;
-  const promotes = pos.board.pawn.has(hit.from) && (hit.to < 8 || hit.to >= 56);
+  const promotes = pos.board.pawn.has(hit.from) && backRank(hit.to);
   reply.play(promotes ? { ...hit, promotion: 'queen' } : hit);
+  // Even a legal-looking recapture is unavailable once the last pawn falls
+  // and neither player has mating material.
+  if (reply.isInsufficientMaterial()) return [];
   return [...reply.kingAttackers(hit.to, reply.turn, reply.board.occupied)].filter(s => reply.dests(s).has(hit.to));
+}
+
+// Check only the recapture we would name. The mating move can land anywhere,
+// including a promotion square. A generic "takes back" cannot specify a promotion.
+function canSuggestRecapture(pos: Position, hit: Hit, defender: number): boolean {
+  if (backRank(hit.to) && (pos.board.pawn.has(hit.from) || pos.board.pawn.has(defender))) return false;
+  const after = pos.clone();
+  after.turn = pos.board.getColor(hit.from)!;
+  after.play(hit);
+  after.play({ from: defender, to: hit.to });
+  for (const [from, targets] of after.allDests()) {
+    for (const to of targets) {
+      const options = backRank(to) && after.board.pawn.has(from) ? ['queen', 'rook', 'bishop', 'knight'] as const : [undefined];
+      for (const promotion of options) {
+        const reply = after.clone();
+        reply.play({ from, to, promotion });
+        if (reply.isCheck() && reply.isCheckmate()) return false;
+      }
+    }
+  }
+  return true;
 }
 
 /** One concrete, changed relationship. Adjacent moves help pick a focus without revealing the continuation. */
@@ -113,6 +138,7 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
       const old = recaptures(before, h);
       const added = defenders.find(s => !old.includes(s === to ? from : s));
       if (added !== undefined && (!old.length || h.from === last)) {
+        if (!canSuggestRecapture(after, h, added)) return;
         return trace('defense', `If the ${piece(h.from)} takes the ${name(h.to)} ${role(h.to)}, the ${piece(added)} can take back.`, h.from, h.to, added);
       }
     } else if (!after.kingAttackers(h.to, them, board.occupied).has(h.from)
@@ -131,7 +157,9 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
       return trace('pressure', `The ${piece(h.from)} joins the ${piece(partner.from)} in attacking ${name(h.to)}.`, h.from, partner.from, h.to);
     }
     const defended = our.find(a => a.to !== h.to && after.kingAttackers(a.to, them, board.occupied).has(h.to) && recaptures(after, a).includes(h.to));
-    if (defended && weight(h.to) > 1) return trace('attack', `The ${piece(h.from)} attacks the ${piece(h.to)}, which guards ${name(defended.to)}.`, h.from, h.to, defended.to);
+    if (defended && weight(h.to) > 1 && canSuggestRecapture(after, defended, h.to)) {
+      return trace('attack', `The ${piece(h.from)} attacks the ${piece(h.to)}, which guards ${name(defended.to)}.`, h.from, h.to, defended.to);
+    }
   }
   const escaped = against.find(h => h.from === last && h.to === from && board[them].has(last));
   if (escaped && before.board.getRole(from) === role(to) && !after.kingAttackers(to, them, board.occupied).has(last)) {
@@ -146,13 +174,15 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
     if (guards.isEmpty() && !legal.length) {
       return trace('attack', `The ${piece(to)} attacks the undefended ${piece(h.to)}.`, to, h.to);
     }
-    if (role(h.to) === 'pawn' && guards.singleSquare() === ctx.king && legal.length === 1 && legal[0] === ctx.king) {
-      return trace('attack', `The ${piece(to)} attacks ${name(h.to)}. Only the king guards that pawn.`, to, h.to, ctx.king!);
-    }
     const guard = legal.find(s => guards.has(s));
-    if (guard !== undefined && (weight(h.to) > weight(to) || h.to === last || h.to === reply)) {
-      return trace('attack', `The ${piece(to)} attacks the ${piece(h.to)}. The ${piece(guard)} defends it.`, to, h.to, guard);
+    if (guard === undefined) continue;
+    const kingAlone = role(h.to) === 'pawn' && guards.singleSquare() === ctx.king && legal.length === 1;
+    if (!kingAlone && weight(h.to) <= weight(to) && h.to !== last && h.to !== reply) continue;
+    if (!canSuggestRecapture(after, h, guard)) return;
+    if (kingAlone) {
+      return trace('attack', `The ${piece(to)} attacks ${name(h.to)}. Only the king guards that pawn.`, to, h.to, guard);
     }
+    return trace('attack', `The ${piece(to)} attacks the ${piece(h.to)}. The ${piece(guard)} defends it.`, to, h.to, guard);
   }
 
   const [one, two, third] = board.pieces(us, 'rook');
@@ -166,8 +196,11 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
   if (role(to) === 'knight' && center.length === 2 && !pinnedNow(to) && center.some(s => !before.kingAttackers(s, us, before.board.occupied).has(from))) {
     const pawn = center.find(s => board.pieces(us, 'pawn').has(s));
     const empty = center.find(s => !board.has(s));
-    if (pawn !== undefined && empty !== undefined && [...after.kingAttackers(pawn, them, board.occupied)].every(s =>
-      !after.dests(s, ctx).has(pawn) || recaptures(after, { from: s, to: pawn }).includes(to))) {
+    if (pawn !== undefined && empty !== undefined && [...after.kingAttackers(pawn, them, board.occupied)].every(s => {
+      if (!after.dests(s, ctx).has(pawn)) return true;
+      const hit = { from: s, to: pawn };
+      return recaptures(after, hit).includes(to) && canSuggestRecapture(after, hit, to);
+    })) {
       return trace('center', `The ${name(to)} knight guards the pawn on ${name(pawn)} and covers ${name(empty)}.`, to, pawn, empty);
     }
     if (center.every(s => !board.has(s))) return trace('center', `The knight on ${name(to)} now covers both ${name(center[0]!)} and ${name(center[1]!)}.`, to, ...center);

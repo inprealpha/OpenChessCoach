@@ -104,6 +104,22 @@ it('answers the last question of the Italian Game and withholds the claim if a p
   expect(recaptureMate(last('PP1'), 1)).toBeUndefined();
 });
 
+it('explains how even the only legal move allows mate, without needing the next game move', () => {
+  const move = playSan('1k3r2/ppp1n2p/3p4/4p2p/PP2P3/2PP3B/4n1PP/4Rr1K w - - 1 23', 'Rxf1')!;
+  const m: GradedMove = {
+    ...move, side: 'white', ply: 1, grade: 'Best', winLoss: 0, playedScore: { mate: -1 },
+    candidates: [{ uci: move.uci, san: move.san, score: { mate: -1 }, pv: [move.uci, 'f8f1'] }],
+  };
+  const note = 'Rxf1 is the only legal move. Black has checkmate with Rxf1#.';
+  expect(boardNote([m], 1)).toBe(note);
+  expect(boardNote([{ ...m, candidates: [] }], 1)).toBe(note);
+
+  // The same score and Engine line do not prove mate once h2 is free.
+  const escape = playSan(move.fenBefore.replace('4n1PP', '4n1P1'), 'Rxf1')!;
+  expect(playUci(escape.fenAfter, 'f8f1')?.san).toBe('Rxf1+');
+  expect(boardNote([{ ...m, ...escape }], 1)).toBeUndefined();
+});
+
 it('does not demand a reply to a final check in a threefold repetition', () => {
   const moves: GradedMove[] = [];
   let fen = 'r2r3k/p6q/2p5/2p5/3pQ3/1B2P3/PP4PP/6K1 w - - 0 31';

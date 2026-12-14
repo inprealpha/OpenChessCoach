@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flushSync, tick, type Snippet } from 'svelte';
+  import { flushSync, tick, untrack, type Snippet } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { compareReply, replyQuestion } from '@chess-coach/shared/reply-comparison';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
@@ -41,7 +41,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onnotes, onflip, onskip, onplan, onutility,
-    expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
+    bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet;
@@ -50,6 +50,7 @@
     oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
+    bookmark: { ply: number; top: number; open: boolean; pawns: boolean };
     expanded: boolean; lineExpanded: boolean; comparing: boolean; oncompare: () => void; onclose: () => void;
     onnotes: (tab: 'moments' | 'moves' | 'overview', source?: string) => void; onflip: () => void; onskip?: () => void; onplan?: () => void;
   } = $props();
@@ -100,8 +101,7 @@
   export function restoreFocus(source: string): void {
     const target = source === 'trial' ? trialButton : source === 'why' ? compareButton :
       source ? document.querySelector<HTMLElement>(source) : undefined;
-    // The details pane is rebuilt at its top. A control can be focused
-    // below the fold unless the browser may scroll that pane back to it.
+    // Keep a keyboard launcher in view even if the pane changed size.
     if (target) target.focus();
     else menuButton?.focus();
   }
@@ -214,6 +214,18 @@
 
   let caption = $state<HTMLButtonElement>();
   let details = $state<HTMLElement>();
+  // A question or a trial can replace the pane without changing the game move.
+  // Restore after the table and disclosure have both determined their height.
+  $effect(() => {
+    const panel = details;
+    if (!panel) return;
+    const place = own ? undefined : bookmark;
+    panel.scrollTop = place ? untrack(() => place.top) : 0;
+    if (!place) return;
+    const remember = () => { place.top = panel.scrollTop; };
+    panel.addEventListener('scroll', remember);
+    return () => panel.removeEventListener('scroll', remember);
+  });
   const full = $derived(phone && (own ? lineExpanded : expanded) && !asking);
   const question = $derived(phone && asking);
   const prompt = $derived(own ? path.lastMove : focus);
@@ -319,7 +331,11 @@
 
   function closeNote(): void {
     if (own) lineExpanded = false;
-    else expanded = false;
+    else {
+      expanded = false;
+      bookmark.open = false;
+      bookmark.top = 0;
+    }
     void tick().then(() => caption?.focus({ preventScroll: true }));
   }
 
@@ -578,10 +594,10 @@
       {/if}
       {#if !phone}{@render whyFirstButton()}{/if}
     </section>
-    <Lines options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
+    <Lines bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
     <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
     {#if (example || pairForBest) && moment?.explanation}
-      <details><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
+      <details bind:open={bookmark.open}><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
     {/if}
   {:else}
     <h2>Start of the game</h2>
@@ -1118,7 +1134,10 @@
     .own .actions button { font-size: clamp(13px, 3.8vw, 16px); }
 
     .question {
-      --head: 44px; --board-max: min(var(--usable-width), 390px, max(105px, calc(var(--viewport) - 104px)));
+      /* Reserve the counter line from the first keystroke. Appearing at 50
+         characters left must neither move the board nor cover the last rank. */
+      --head: 44px;
+      --board-max: min(var(--usable-width), 390px, max(80px, var(--viewport) - 104px - 1.25rem));
       /* When the keyboard pans the page, use the intersection of
          the visible rectangle and the cutout-free part of the screen. */
       --top: max(var(--offset), var(--safe-top));

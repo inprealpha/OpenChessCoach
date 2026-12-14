@@ -363,6 +363,46 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(caption(page).getByText('Take the bishop first.')).toBeInViewport({ ratio: 1 });
   });
 
+  test('return to the open paragraph after a move, a question and Review notes', async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 393, height: 659 });
+    await start(page, app);
+    await caption(page).tap();
+    const panel = note(page);
+    const paragraph = panel.getByText(/Bxf7\+ was a mistake/);
+    const offset = () => panel.evaluate(el => el.scrollTop);
+    await btn(page, /Showing White chances/).tap();
+    await panel.getByText('Coach’s explanation').tap();
+    await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(paragraph).toBeInViewport({ ratio: 1 });
+    const top = await offset();
+    expect(top).toBeGreaterThan(100);
+    async function samePlace() {
+      await expect(board(page)).toHaveAttribute('data-fen', first);
+      await expect(paragraph).toBeInViewport({ ratio: 1 });
+      await expect.poll(offset).toBeCloseTo(top, 0);
+      await expect(btn(page, /Showing White evaluation/)).toBeVisible();
+    }
+
+    await square(page, 'a3').tap();
+    await square(page, 'b4').tap();
+    await expect(btn(page, 'Your line, 11… exf3')).toBeVisible({ timeout: 18_000 });
+    await btn(page, 'Back to Review').tap();
+    await samePlace();
+    await btn(page, 'Ask why').tap();
+    await page.getByLabel('Your Why Question').fill('What happens if I take on f7 first?');
+    await btn(page, 'Close question').tap();
+    await samePlace();
+    await btn(page, 'Review notes and practice').tap();
+    await page.goBack();
+    await samePlace();
+
+    await btn(page, 'Done').tap();
+    await btn(page, 'Next key moment').tap();
+    await page.locator('.caption').tap();
+    await expect.poll(offset).toBe(0);
+    await expect(panel.locator('details[open]')).toHaveCount(0);
+  });
+
   test('the entire description opens more detail, leaving the same board playable', async ({ paired: page, app }) => {
     await start(page, app);
     await bothSides(page);
@@ -596,6 +636,18 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Ask why').tap();
     const box = page.getByLabel('Your Why Question');
     await expect(box).toBeFocused();
+    for (const [width, height] of [[393, 364], [320, 240]] as const) {
+      await page.setViewportSize({ width, height });
+      await box.fill('a'.repeat(249));
+      const diagram = page.getByRole('grid', { name: /at the bottom/ });
+      const initial = (await diagram.boundingBox())!;
+      await box.press('b');
+      await expect(page.getByText('50 characters left')).toBeInViewport({ ratio: 1 });
+      const visible = (await diagram.boundingBox())!;
+      expect(visible.width).toBe(initial.width);
+      expect(visible.y + visible.height).toBeLessThan((await box.boundingBox())!.y);
+      await fits(page);
+    }
     await page.setViewportSize({ width: 393, height: 335 });
     await box.fill('Why not Ng5?');
     await page.setViewportSize({width: 844, height: 187});

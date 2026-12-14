@@ -126,6 +126,14 @@ and draft. Direct links and reloads have no live parent. From a link to the note
 button opens the Scoresheet for that game. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
 
+On a short phone open the description at 11. Bxf7+, switch the table to Pawns
+and read the bottom of **Coach’s explanation**. Try a3 to b4. After ...exf3
+use **Back to Review**. The open paragraph, scroll position and unit should
+return. Check **Ask why** and the trip to Review notes too. Done closes the
+note. A different move starts at the top. While asking a first question, try
+typing character 250 with just 364 pixels above the keyboard. The count should
+appear below the input with no jump and all eight ranks still in view.
+
 Run `e2e/journeys/auto-reply.spec.ts`, `e2e/journeys/scoresheet.spec.ts` and `e2e/journeys/review-draft.spec.ts`. They also check a
 game starting at 40… Kd3 with no key moments, a late Coach failure and reduced viewport heights
 while typing. Check a real phone keyboard separately. `packages/backend/test/checked-replies.test.ts`

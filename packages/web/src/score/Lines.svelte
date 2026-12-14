@@ -4,10 +4,9 @@
   import { value, type Option } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { options, side, ontry, panel, why }: {
-    panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void; why?: Snippet;
+  let { options, side, ontry, panel, why, pawns = $bindable() }: {
+    pawns: boolean; panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void; why?: Snippet;
   } = $props();
-  let pawns = $state(false);
   let table = $state<HTMLElement>();
   let heading = $state<HTMLHeadingElement>();
   let raised = $state(false);

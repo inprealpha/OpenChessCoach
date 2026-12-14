@@ -77,9 +77,9 @@
   }
 
   const choices = [
-    { href: '#/learn', title: 'Learn', text: 'Lessons and Puzzles', offline: true },
-    { href: '#/engine-game', title: 'Play a game', text: 'Choose the Engine’s strength', offline: true },
-    { href: '#/games', title: 'Review your games', offline: false },
+    { href: '#/learn', title: 'Learn', text: 'Lessons on Themes, endgames, openings and how to think during a game, and Puzzles to practise them.', offline: true },
+    { href: '#/engine-game', title: 'Play a game', text: 'An Engine Game at your strength, with Live Coaching and Hints.', offline: true },
+    { href: '#/games', title: 'Review your games', text: 'The Coach walks you through the key moments of the games you played.', offline: false },
   ];
 
   const progress = lessonProgress();
@@ -117,7 +117,7 @@
         <li class="card choice">
           <a class="main" href={c.href}>
             <h2>{c.title}</h2>
-            {#if c.text}<span class="muted">{c.text}</span>{/if}
+            <span class="muted">{c.text}</span>
           </a>
           {#if offline}
             <p class="small {c.offline ? 'works' : 'needs'}">{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
@@ -174,6 +174,7 @@
   .choice { display: flex; flex-direction: column; gap: 0.6rem; padding: 0 0 1.1rem; }
   .choice:hover { border-color: var(--accent); }
   .main { display: flex; flex-direction: column; flex: 1; gap: 0.2rem; padding: 1.1rem 1.25rem 0; text-decoration: none; color: var(--text); }
+  @media (min-width: 761px) { .main { min-height: 7.5rem; } }
   .main h2 { font-size: 1.25rem; }
   .choice > p, .more { margin: 0 1.25rem; }
   .more { align-self: flex-start; }

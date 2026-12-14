@@ -16,7 +16,7 @@ In the third position, Black can put a pawn between the bishop and the king. In 
 
 A repeated check alone tells you little about what the player believed. **The question the player chose is worth remembering.** A game can show when to ask it again. An unfamiliar position on another day can show whether the player can answer it independently.
 
-[Try the four checks and ten more boards](boards/README.md) · [Download the ten exercises](exhibits/Questions.pgn) · [Compare the answers](exhibits/Answers.pgn) · [Read the short studies](exhibits/README.md) · [Browse by research question](INDEX.md) · [Design checkpoints](versions/README.md)
+[Which changes belong together?](CHOICES.md) · [Try the four checks and ten more boards](boards/README.md) · [Download the ten exercises](exhibits/Questions.pgn) · [Compare the answers](exhibits/Answers.pgn) · [Read the short studies](exhibits/README.md) · [Browse by research question](INDEX.md) · [Design checkpoints](versions/README.md)
 
 ## What changed our minds
 
@@ -52,7 +52,7 @@ A personal memory system can get the wrong question in front of the right person
 
 I replayed [six games for each of 1,227 public accounts](real-returns/README.md). In game one, 827 could ask whether the king had to move. In the next five games 820 had another chance to ask and 573 encountered the opposite answer at least once. But only 454 of the 827 even reached another UTC date within those games. Of all 2,048 accounts sampled, including those with short histories, 1,306 had the initial opportunity and 1,074 had another. These are opportunities, with no evidence that anyone would take them.
 
-A selector can inflate a number by choosing easy boards. In 56 of those 820 first returns, any legal move kept the king still. [Preferring at least two legal moves including a king move](real-returns/KING.md) reduced that to 22, while cutting first contrasts from 322 to 312. Preferring the fewest choices increased first contrasts to 385 and reduced positions with both a working and a failing legal reply from 529 to 430. Scoresheet keeps the player’s selected position if it fits. Otherwise it takes the first match. The separate unseen exercise serves a different purpose.
+What counts as a good practice position? In 56 of those 820 first returns, any legal move kept the king still. [Preferring a position with a legal king move](real-returns/KING.md) reduced that to 20 and increased first contrasts from 322 to 329. Requiring two legal moves in total as well reduced forced replies from 81 to 35, but first contrasts fell to 312. Preferring the fewest choices increased first contrasts to 385 and reduced positions with both a working and a failing legal reply from 529 to 430. Scoresheet keeps the player’s selected position if it fits. Otherwise it takes the first match. The separate unseen exercise serves a different purpose.
 
 Timing matters too. In [a simulated month](cadence/README.md), doing two boards each evening used up both topics before either could yield a 48-hour test. The earlier scheduler gave **zero** later checks. Allowing a short run of related boards gave **ten** on the same schedule. With four boards per evening the result fell back to zero. We kept the delay and the smaller allowance. Counting next-day attempts as two-day tests would change the label without changing what happened.
 
@@ -60,10 +60,12 @@ Timing matters too. In [a simulated month](cadence/README.md), doing two boards 
 
 1. **At a decision**, ask why, play a move, or choose the actual expectation. Automatic replies are on in ordinary exploration. Turn them off to test both sides. A blind exercise must give the player time to commit.
 2. **In the game**, test the expectation against legal replies. Ask a narrower question if necessary. Return to the same move and draft. A demonstration can correct an idea even if the player initially missed it.
-3. **For another day**, save one question on this paired browser. A matching later game offers a replay. The separate fresh-board path protects the first exposure. Reopen an interrupted board as practice without overwriting the original visit.
+3. **For another day**, save one question on this paired browser. Open Practice in an eligible Review. It checks that game for a replay. The later position in Learn is fresh within this saved record. Reopen an interrupted board as practice without overwriting the original visit.
 4. **In Read the reply**, compare captures, try the escape, and optionally keep a record. After a missed check on another board, the next ordinary miss can offer a change of perspective. A successful independent check can keep the previous cue. Inspect the reason, change the hint, remove the source answer, or forget the record.
 
 The two activities keep their own evidence. The saved question does not train an account-wide model. The hint rule compares a recent answer with its source. It cannot tell whether the player improved because of the hint. Keeping these records local also means a new browser cannot silently recover them. Existing desktop reviews, linked games, and explicit Coach requests have their own data paths. A browser shared by two people is a shared record.
+
+There is a shortcut in the [two reserved examples per question](practice-pairs/README.md). Knowing whether a move exists on the first one predicts the opposite on the second in all eight possible orders. Half still require finding the right move. These pairs can teach a contrast. Treating both answers as independent evidence of retention would overstate what the record shows.
 
 ## What I would measure next
 

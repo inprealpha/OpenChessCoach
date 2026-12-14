@@ -1,0 +1,23 @@
+{
+  "questions": 4,
+  "distinctReservedBoards": 8,
+  "orders": {
+    "checked": 8,
+    "oppositeCorrect": 8,
+    "alwaysNoneCorrect": 4,
+    "moveRequired": 4
+  },
+  "overlaps": {
+    "reviewLines": 8,
+    "matched": 8,
+    "identicalFen": 8,
+    "firstAnswersRecorded": 8
+  },
+  "sha256": {
+    "shared/src/chess.ts": "442fc363bf496149ce4b803132c3e03220617e6def0e48c2e60fcd6fed546511",
+    "shared/src/coach/types.ts": "949373c661e29dc584c1f7ba445b408c9578d8b5f6c73d998541ff1e0b1bbea3",
+    "web/src/reasoning/positions.ts": "79e8fe73a1657d7a2a6a53c71ab5aec5453508b502cb2fe061639c90a4342aef",
+    "web/src/reasoning/practice.ts": "f77e84ca39a7f65e3e6c4ac07797ee61a664a7152ceae5035b6f11f00bd61391",
+    "web/src/reasoning/data.json": "61069876c7e48972f31e68fb5747d0fcb5b9a76a4560aa1ca24d8e519b544458"
+  }
+}

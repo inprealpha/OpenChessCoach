@@ -84,8 +84,8 @@ function shortlist(choice: Choice) {
   return { choice, errors, share: (candidates.length - errors.length) / choice.legal };
 }
 
-/** Use no Engine and no remote prediction. Unknown moves contribute no evidence of a mistake. */
-async function pick(app: AppContext, game: GameDetail, options: Choice[], signal: AbortSignal): Promise<Choice> {
+/** Use only saved Engine lines and a local model that's already loaded. */
+async function pick(app: AppContext, game: GameDetail, options: Choice[], solo: boolean, signal: AbortSignal): Promise<Choice> {
   if (!game.hasReview) {
     // No ratings or verdicts are needed to play a turn. Start after a capture
     // when possible so there is an immediate question about taking back.
@@ -98,14 +98,18 @@ async function pick(app: AppContext, game: GameDetail, options: Choice[], signal
   let selected = fallback;
   let high = 0;
   for (const { choice, errors } of few) {
-    if (!errors.length) continue;
+    if (!errors.length || !choice.candidates) continue;
     const forecast = await app.temptingMoves.suggestMaia({
       startFen: game.startFen, moves: game.moves.slice(0, choice.ply - 1), ...maia, signal,
     }, { skipColdStart: true });
     const probabilities = forecast?.probabilities;
     if (!probabilities) return fallback;
-    const mass = errors.reduce((sum, c) => sum + (probabilities.get(c.uci) ?? 0), 0);
-    if (mass > high) { high = mass; selected = choice; }
+    const mass = (moves: readonly Candidate[]) => moves.reduce((sum, c) => sum + (probabilities.get(c.uci) ?? 0), 0);
+    // Half the unlisted probability counts only when ranking ordinary
+    // turns. It gives no move a grade. Solo turns still use listed errors.
+    const listedErrors = mass(errors);
+    const score = solo ? listedErrors : listedErrors + (1 - mass(choice.candidates)) / 2;
+    if (score > high) { high = score; selected = choice; }
   }
   return selected;
 }
@@ -192,7 +196,7 @@ export async function nextTurn(app: AppContext, signal: AbortSignal): Promise<Re
   // predictions. An unanswered turn never gets counted as a fresh test.
   const existing = open.find((o) => o.game_id === game.id && o.follows === follows && options.some((c) => c.ply === o.ply));
   if (existing) return offer(game, existing.ply, follows);
-  const { ply, last } = await pick(app, game, options, signal);
+  const { ply, last } = await pick(app, game, options, follows !== null, signal);
   const position = positionKey(last.fenAfter);
   if (signal.aborted) throw new AppError('cancelled', 'The turn was cancelled.');
   if (getGame(db, game.id).playerSide !== game.playerSide || !practiceAllowed(db, game)

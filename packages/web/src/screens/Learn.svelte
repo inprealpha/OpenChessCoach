@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api.svelte.ts';
   import { offer, readRecord } from '../reply/practice.ts';
-  import { due, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
+  import { due, onDayChange, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
   import { suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -31,6 +31,7 @@
       const record = readRecord(data);
       revisit = !!record && !!offer(record, Date.now(), () => 0)?.followUp;
     }).catch(() => { /* No saved answers are needed to practise. */ });
+    return onDayChange(checkQuestion);
   });
 
   /** The tracks as the Lessons screen names them: "Themes, Endgames, Openings and How to think during a game". */
@@ -66,6 +67,7 @@
 </script>
 
 <svelte:window onfocus={checkQuestion} onpageshow={e => { if (e.persisted) void checkQuestion(); }} />
+<svelte:document onvisibilitychange={() => { if (!document.hidden) void checkQuestion(); }} />
 
 <section class="screen learn">
   <h1>Learn</h1>

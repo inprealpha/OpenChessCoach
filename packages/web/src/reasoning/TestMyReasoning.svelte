@@ -5,7 +5,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { PracticeBook } from '../lib/practice-book.svelte.ts';
   import { card, idsFor, label, type Card, type Choice, type Prompt } from './positions.ts';
-  import { answerBoard, dateOf, describeVisit, due, nextBoard, openBoard, readRecord, today, type Practice } from './practice.ts';
+  import { answerBoard, dateOf, describeVisit, nextBoard, nextReturn, onDayChange, openBoard, readRecord, today, type Practice } from './practice.ts';
   import Study from './Study.svelte';
   import './reasoning.css';
 
@@ -26,7 +26,7 @@
   let nav = $state<HTMLButtonElement>();
   let alive = true;
   const saved = $derived(book.practice);
-  const ready = $derived(!!saved && due(saved, day).length > 0);
+  const offer = $derived(saved && nextReturn(saved));
   const question = $derived(current?.prompt.question);
   const pending = $derived(question ? recordFor(question) : undefined);
   const stillOpen = $derived(current?.board && !answer);
@@ -42,6 +42,8 @@
     return () => { alive = false; };
   });
 
+  onMount(() => onDayChange(refresh));
+
   $effect(() => {
     if (book.mode === 'changed') {
       menu?.close();
@@ -51,8 +53,7 @@
   });
 
   async function refresh() {
-    day = today();
-    await book.current();
+    if (await book.current() && alive) day = today();
   }
 
   async function focusHeading() {
@@ -259,13 +260,17 @@
         <h2 tabindex="-1" data-focus>{label(saved.question)}</h2>
         {#if stillOpen}
           <p>Finish the open position to continue. Back takes you there.</p>
-        {:else if ready}
+        {:else if offer && day >= offer.day}
           <p>You chose this question for another day. Try it now on a board you haven’t seen here.</p>
           <div class="tr-actions">
             <button class="primary" disabled={book.busy} onclick={() => start(saved.question, true)}>Try a fresh board</button>
           </div>
         {:else}
-          <p>{due(saved, day + 1).length ? 'You chose this question for another day. Look in Learn tomorrow for a fresh board.' : 'You’ve opened both return positions for this question.'}</p>
+          {#if offer}
+            <p>You chose this question for another day. Look in Learn {offer.day === day + 1 ? 'tomorrow' : `on ${dateOf(offer.day)}`} for a fresh board.</p>
+          {:else}
+            <p>You’ve opened both return positions for this question.</p>
+          {/if}
           {#if ordinaryLeft(saved.question)}
             <button class="tr-link" disabled={book.busy} onclick={() => start(saved.question)}>Practise now</button>
           {/if}

@@ -291,6 +291,50 @@ test('the record needs consent, distinguishes first answers and reserves unseen 
   expect(await app.rows('coach_calls')).toEqual([]);
 });
 
+test('a clock rollback preserves unopened returns and Learn and Record update across midnight', async ({ paired: page, app }) => {
+  const date = (day: number) => new Date(2026, 10, day, 23, 59);
+  const fresh = button(page, 'Try a fresh board');
+  const entry = page.getByRole('link', { name: /^Test my reasoning/ });
+  await page.clock.install({ time: date(9) });
+  await page.goto(app.url + path);
+  await button(page, other).click();
+  await button(page, 'Show me').click();
+  await keep(page);
+  const saved = await storedOnDevice(page, key);
+  await page.clock.setSystemTime(date(8));
+  await page.reload();
+  await expect(page.getByText(/Look in Learn on 10 Nov 2026/)).toBeVisible();
+  await expect(fresh).toHaveCount(0);
+
+  await page.clock.setSystemTime(date(9));
+  await page.getByRole('link', { name: 'Learn', exact: true }).click();
+  await expect(entry).toContainText('Open the question you saved here');
+  await page.clock.fastForward('01:01');
+  await expect(entry).toContainText('Try it now on a fresh board');
+  await entry.click();
+  await expect(fresh).toBeVisible();
+  expect(await storedOnDevice(page, key)).toEqual(saved);
+  await fresh.click();
+  const first = await currentBoard(page);
+  expect(first.set).toBe('reserve');
+  const opened = await storedOnDevice(page, key);
+
+  await page.clock.setSystemTime(date(9));
+  await page.reload();
+  await expect(page.getByText(/Look in Learn on 11 Nov 2026/)).toBeVisible();
+  await expect(fresh).toHaveCount(0);
+  await page.clock.setSystemTime(date(10));
+  await page.reload();
+  await expect(page.getByText(/Look in Learn tomorrow/)).toBeVisible();
+  await page.clock.fastForward('01:01');
+  await expect(fresh).toBeVisible();
+  expect(await storedOnDevice(page, key)).toEqual(opened);
+  await fresh.click();
+  const last = await currentBoard(page);
+  expect(last.set).toBe('reserve');
+  expect(last.id).not.toBe(first.id);
+});
+
 test('replacement is explicit, and a stale tab cannot resurrect the forgotten record', async ({ paired: page, app }) => {
   await page.goto(app.url + path);
   await button(page, other).click();

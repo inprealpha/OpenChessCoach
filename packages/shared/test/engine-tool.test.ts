@@ -62,6 +62,15 @@ describe('the Engine tool’s answers', () => {
     expect(answerReplies.map((r) => r.uci)).toEqual(replies.slice(0, 2).map((r) => r.uci));
   });
 
+  it('does not turn a capture in a later position into a quiet move here', () => {
+    const fen = 'rn1q1rk1/1p2bppp/p2pbn2/4p3/4P3/1NN1BP2/PPPQ2PP/R3KB1R w KQ - 3 10';
+    expect(placeQuestion(fen, { move: 'Nb5' }).move?.uci).toBe('c3b5');
+    expect(() => placeQuestion(fen, { move: 'Nxb5' })).toThrow(/not a legal move/);
+    expect(() => placeQuestion(fen, { line: ['Bxb5'] })).toThrow(/not a legal move/);
+    const branch = placeQuestion(fen, { line: ['O-O-O', 'b5', 'Nxb5', 'axb5'], move: 'Bxb5' });
+    expect(branch.move?.uci).toBe('f1b5');
+  });
+
   it('counts captures in the position asked about and separately after the optional move', () => {
     // Kxd5 or exd6 en passant answers the check. Only the c7 pawn can take the pawn on d6.
     const fen = 'k7/2pp4/8/4P3/4K3/8/8/8 b - - 0 1';

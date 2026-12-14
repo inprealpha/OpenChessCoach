@@ -4,7 +4,7 @@
 // them: Move Grades, lines and the explainability layer's facts, so the Coach still never works
 // the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
-import { legalMoves, outcomeOf, playSan, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
+import { legalMoves, outcomeOf, playSan, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
 import { negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
@@ -87,6 +87,15 @@ export interface EngineMove {
 export class QuestionError extends Error {}
 
 /**
+ * The SAN reader tolerates a spurious x. In a question, Nxb5 may belong
+ * later in the line. Grading Nb5 on this board would answer a different question.
+ */
+export function questionMove(fen: string, san: string): PlayedMove | undefined {
+  const move = playSan(fen, san.trim());
+  return san.includes('x') && !move?.san.includes('x') ? undefined : move;
+}
+
+/**
  * Checks a question against the board: every move of the line must be legal where it is played,
  * and so must the move. Throws a QuestionError the Coach can read and act on otherwise.
  */
@@ -98,7 +107,7 @@ export function placeQuestion(fen: string, question: EngineQuestion): PlacedQues
   const played: string[] = [];
   let last: PlacedQuestion['last'];
   for (const san of line) {
-    const move = playSan(current, san.trim());
+    const move = questionMove(current, san);
     if (!move) {
       const where = played.length ? `after ${played.join(' ')}` : 'in the brief’s position';
       throw new QuestionError(`${san} is not a legal move ${where}. Write the line in SAN, from the brief's fen.`);
@@ -110,7 +119,7 @@ export function placeQuestion(fen: string, question: EngineQuestion): PlacedQues
   const placed: PlacedQuestion = { line: played, fen: current, ...(last ? { last } : {}) };
   if (question.move === undefined || question.move === '') return placed;
   if (typeof question.move !== 'string') throw new QuestionError('move must be one SAN move.');
-  const move = playSan(current, question.move.trim());
+  const move = questionMove(current, question.move);
   if (!move) {
     const where = played.length ? `after ${played.join(' ')}` : 'in the brief’s position';
     throw new QuestionError(`${question.move} is not a legal move ${where}.`);

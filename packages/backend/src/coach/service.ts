@@ -183,6 +183,7 @@ export class CoachService {
     return {
       text: guarded.text,
       ...(offer ? { practiceQuestion } : {}),
+      ...(offer && practiceQuestion === 'take' && brief.replies?.[0] ? { practiceReplyUci: brief.replies[0].uci } : {}),
       moves: guarded.moves,
       arrows: guarded.arrows,
       highlights: guarded.highlights,

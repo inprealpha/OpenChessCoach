@@ -13,7 +13,7 @@ import {
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
-import { clearToken, loadToken, openPractice, saveToken, store } from './storage.ts';
+import { clearToken, loadToken, openPractice, saveToken, store, type PracticeSlot } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
 
 export type ConnectionState = 'starting' | 'online' | 'offline' | 'unpaired';
@@ -315,8 +315,8 @@ class Api {
   }
 
   /** Tie local answers to this tab’s pairing, even when another tab re-pairs. */
-  openPractice() {
-    return openPractice(this.token);
+  openPractice(slot?: PracticeSlot) {
+    return openPractice(this.token, slot);
   }
 
   /** Called after this device reset pairing and got a fresh token. */

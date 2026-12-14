@@ -222,6 +222,8 @@ export interface CoachReply {
   text: string;
   /** An optional question to practise, never a judgement about the Player or a saved choice. */
   practiceQuestion?: PracticeQuestion;
+  /** For 'take', the exact reply used for the question, even if a saved analysis differs. */
+  practiceReplyUci?: string;
   /** Every move the Coach shows, in UCI, each one checked against the Engine's output. */
   moves: string[];
   arrows: Arrow[];

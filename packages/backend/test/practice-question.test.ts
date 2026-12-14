@@ -65,6 +65,8 @@ describe('suggesting a question for practice', () => {
       const reply = await c.request('coach.ask', req, (text) => deltas.push(text));
       expect(search.mock.calls).toEqual(normal);
       expect(reply).toMatchObject({ text: 'The rook can take.', practiceQuestion, engineQuestions: 0, note: null });
+      if (practiceQuestion === 'take') expect(reply.practiceReplyUci).toBe('f8f7');
+      else expect(reply).not.toHaveProperty('practiceReplyUci');
       expect(deltas.join('')).toBe(reply.text);
       expect(app.coach.lastBrief).toMatchObject({ ownGame: false, move: { san: 'Bxf7+' }, allowNote: false });
       expect(app.coach.lastBrief?.replies?.[0]?.san).toBe('Rxf7');

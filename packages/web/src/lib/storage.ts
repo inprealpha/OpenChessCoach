@@ -52,8 +52,13 @@ export const store = {
 
 // These answers are private to this pairing in this browser. Replace them
 // atomically with the pairing, including when this origin is used by a new desktop.
-const PRACTICE_KEY = 'reply-practice';
+const PRACTICE_KEYS = { reasoning: 'reasoning-practice', reply: 'reply-practice' };
+export type PracticeSlot = keyof typeof PRACTICE_KEYS;
 const TOKEN_KEY = 'chess-coach.token';
+
+function clearPractice(s: IDBObjectStore): void {
+  for (const key of Object.values(PRACTICE_KEYS)) s.delete(key);
+}
 
 /** The device token lives in IndexedDB, mirrored in localStorage so it survives either being cleared. */
 export async function loadToken(): Promise<string | null> {
@@ -66,8 +71,9 @@ export async function saveToken(token: string): Promise<void> {
   safeLocal(() => localStorage.setItem(TOKEN_KEY, token));
   try {
     await run('readwrite', (s) => {
-      s.put(token, 'token');
-      return s.delete(PRACTICE_KEY);
+      const device = s.put(token, 'token');
+      clearPractice(s);
+      return device;
     });
   } catch {
     // As for other cached data, pairing still works without IndexedDB.
@@ -86,7 +92,7 @@ export async function clearToken(rejected: string): Promise<void> {
       device.onsuccess = () => {
         if (device.result !== rejected) return;
         s.delete('token');
-        s.delete(PRACTICE_KEY);
+        clearPractice(s);
       };
       return device;
     });
@@ -106,8 +112,9 @@ function safeLocal<T>(fn: () => T): T | undefined {
 /** Fixed-size, opt-in practice record. Unlike an offline cache, a failed write or
  * deletion must be visible. An old tab can never put a snapshot back after a
  * correction, a reset or a change of pairing. No additional token is stored. */
-export async function openPractice(paired: string | null) {
+export async function openPractice(paired: string | null, slot: PracticeSlot = 'reply') {
   if (!paired || await loadToken() !== paired) throw new Error('No pairing');
+  const key = PRACTICE_KEYS[slot];
   const db = await open();
   interface Snapshot { revision: string; data?: unknown }
   // Treat malformed snapshots as unreadable, even when IndexedDB returns a
@@ -119,7 +126,7 @@ export async function openPractice(paired: string | null) {
       const tx = db.transaction(STORE, next ? 'readwrite' : 'readonly');
       const kv = tx.objectStore(STORE);
       const device = kv.get('token');
-      const current = kv.get(PRACTICE_KEY);
+      const current = kv.get(key);
       current.onsuccess = () => {
         // A replacement pairing may have reached only localStorage if its
         // IndexedDB write failed. Already-open tabs must also check the mirror.
@@ -128,7 +135,7 @@ export async function openPractice(paired: string | null) {
           tx.abort();
           return;
         }
-        if (next) kv.put(next.value, PRACTICE_KEY);
+        if (next) kv.put(next.value, key);
       };
       tx.onabort = () => reject(tx.error ?? new Error('The pairing or practice record changed'));
       tx.oncomplete = () => resolve(next?.value ?? current.result);

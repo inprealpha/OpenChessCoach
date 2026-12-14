@@ -10,6 +10,7 @@
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { tick, untrack } from 'svelte';
   import { moveLabel, otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
@@ -48,6 +49,9 @@
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
+  import { Visit } from '../lib/visit.svelte.ts';
+  import TestMyReasoning from '../reasoning/TestMyReasoning.svelte';
+  import { label as questionLabel, questionsFor, type Choice, type Prompt } from '../reasoning/positions.ts';
 
   type Tab = 'moments' | 'moves' | 'overview';
 
@@ -93,7 +97,7 @@
   const variation = new Variation();
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => reasoning ? 'Test my reasoning' : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -407,12 +411,6 @@
     if (at !== null) void tick().then(() => revealMoment(at));
   }
 
-  const reflections = [
-    'Did I attack too soon?',
-    'How could I spot their reply?',
-    'I rushed. What did I miss?',
-  ];
-
   async function revealQuestions(list: HTMLDetailsElement): Promise<void> {
     const body = list.closest<HTMLElement>('.panel-body');
     const first = list.querySelector('button');
@@ -433,7 +431,40 @@
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
   });
 
-  async function why(question: string): Promise<void> {
+  const canPractise = $derived(game && review && !variation.active && !practising &&
+    (reviewingOwnSide || game.source === 'sample') && review.moves[line.cursor - 1]?.side === game.playerSide);
+  const questions = $derived(canPractise && review ? questionsFor(review.moves, line.cursor, coach.suggestion) : undefined);
+  const practice = new Visit<{ choice: Choice; initial?: Prompt; full: boolean; top: number }>('visit');
+  const reasoning = $derived(practice.shown);
+  let beforePractice: { full: boolean; top: number } | undefined;
+
+  function practise(initial?: Prompt) {
+    if (!questions?.prompts.length) return;
+    const panel = document.querySelector<HTMLElement>('.review .panel-body');
+    practice.open({ choice: questions, initial, full: sheet.full, top: panel?.scrollTop ?? 0 });
+  }
+
+  async function restoreReview({ full, top }: { full: boolean; top: number }) {
+    await tick();
+    if (full) sheet.pullUp();
+    await tick();
+    document.querySelector<HTMLElement>('.review .panel-body')?.scrollTo(0, top);
+    document.querySelector<HTMLButtonElement>('.review .test-question')?.focus({ preventScroll: true });
+  }
+
+  // The browser's Back gesture takes the same path as the Review button.
+  $effect(() => {
+    if (!reasoning && beforePractice) void restoreReview(beforePractice);
+    beforePractice = reasoning;
+  });
+
+  async function skipQuestion() {
+    coach.suggestion = undefined;
+    await tick();
+    document.querySelector<HTMLButtonElement>('.review .test-question')?.focus();
+  }
+
+  async function why(question: string, typed = false): Promise<void> {
     if (variation.active && game) {
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
       // Review has no score for a position the game never reached.
@@ -456,6 +487,7 @@
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),
+        ...(typed && question && canPractise && !REVIEW_REFLECTIONS.includes(question) ? { typedQuestion: true } : {}),
       },
       question || (grade ? `Why is ${move.san} graded ${grade}?` : `Why ${move.san}?`),
     );
@@ -561,7 +593,9 @@
     threats.follow((!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
-{#if practising && !variation.active && review && game}
+{#if reasoning}
+  <TestMyReasoning choice={reasoning.choice} initial={reasoning.initial} onback={() => practice.close()} />
+{:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
   <section class="screen">
@@ -714,14 +748,19 @@
                               instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
                             </p>
                           {/if}
-                          {#if reviewingOwnSide && openMoment?.ply === m.ply && !variation.active}
-                            <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
-                              <summary>Ask about this move</summary>
-                              {#each reflections as question (question)}
-                                <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}
-                                  onclick={() => why(question)}>{question}</button>
-                              {/each}
-                            </details>
+                          {#if openMoment?.ply === m.ply && !variation.active}
+                            {#if questions?.prompts.length && !questions.suggested}
+                              <button class="test-question" onclick={() => practise()}>Test my reasoning</button>
+                            {/if}
+                            {#if reviewingOwnSide}
+                              <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
+                                <summary>Ask about this move</summary>
+                                {#each REVIEW_REFLECTIONS as question (question)}
+                                  <button type="button" class="secondary" disabled={!api.coachReady || coach.busy}
+                                    onclick={() => why(question)}>{question}</button>
+                                {/each}
+                              </details>
+                            {/if}
                           {/if}
                           <p class="explanation">{m.explanation}</p>
                           {#if m.betterOptions.length}
@@ -800,11 +839,25 @@
           {/if}
         </div>
         {#if !preparingPractice}
+        {#snippet offerQuestion()}
+          {#if questions?.suggested}
+            {@const suggested = questions.suggested}
+            <div class="suggested" role="group" aria-label="Coach’s question">
+              <button class="test-question" onclick={() => practise(suggested)}>
+                <small>Coach’s question</small>{questionLabel(suggested.question)}
+              </button>
+              <button class="skip" onclick={skipQuestion}>Skip</button>
+            </div>
+          {:else}
+            <button class="test-question" onclick={() => practise()}>Test my reasoning</button>
+          {/if}
+        {/snippet}
         <CoachPanel
           thread={coach}
           bind:question={questionDraft}
           closedPlaceholder="Select a move"
-          onwhy={why}
+          onwhy={q => why(q, true)}
+          actions={questions?.prompts.length && (questions.suggested || tab !== 'moments' || !openMoment) ? offerQuestion : undefined}
           placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
           closed={askedMove ? undefined : narrow.on ? 'Choose a move' : 'Step to a move to ask why about it'}
         >
@@ -832,6 +885,14 @@
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
   .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
+  /* The optional question is one extra row above Ask. With the sheet up,
+     allow a long Coach exchange to scroll without pushing Ask off a short
+     phone. Keep room for the handle and tabs above it. */
+  .review:has(:global(.coach .test-question)) { --phone-reserve: 21.5rem; }
+  .review :global(.coach.unavailable > .actions) { opacity: 1; filter: none; }
+  @media (max-width: 820px) and (min-height: 560px) {
+    .review.sheet-full :global(.coach:has(.actions)) { max-height: calc(100% - 4.5rem); }
+  }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }
@@ -852,6 +913,15 @@
   .eval { font-size: 0.8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
   .explanation { margin: 0 0 0.45rem; }
   .reflection { margin-bottom: 0.45rem; }
+  .test-question, .skip {
+    font: 620 15px/1.23 Inter, system-ui, sans-serif; background: none; color: #af3318;
+    padding: 0; min-height: var(--tap); min-width: var(--tap); text-align: left; letter-spacing: -.02em;
+  }
+  .suggested { display: flex; width: 100%; justify-content: space-between; border-top: var(--hair) solid var(--line); }
+  .suggested small { display: block; color: var(--muted); font: 500 12px/1.4 'IBM Plex Mono', monospace; }
+  .skip { color: var(--muted); text-align: center; }
+  @media (prefers-color-scheme: dark) { .test-question { color: #ff9375; } }
+  .test-question:hover, .skip:hover { text-decoration: underline; }
   .reflection summary { cursor: pointer; color: var(--accent); font-weight: 600; line-height: var(--tap); }
   .reflection button { display: block; width: 100%; text-align: left; margin: 0.35rem 0; }
   /* Better: the best move as a button that tries it on the board, the others one tap away. */

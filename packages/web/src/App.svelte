@@ -13,6 +13,7 @@
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
   import ReadTheReply from './reply/ReadTheReply.svelte';
+  import TestMyReasoning from './reasoning/TestMyReasoning.svelte';
   import Learn from './screens/Learn.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
   import Lessons from './screens/Lessons.svelte';
@@ -54,6 +55,7 @@
     settings: 'Settings',
     learn: 'Learn',
     'read-the-reply': 'Read the reply',
+    'test-my-reasoning': 'Test my reasoning',
     'change-one-clue': 'Change one clue',
     lessons: 'Lessons',
     lesson: 'Lesson',
@@ -131,6 +133,8 @@
     <ChangeOneClue />
   {:else if route.name === 'read-the-reply'}
     <ReadTheReply />
+  {:else if route.name === 'test-my-reasoning'}
+    <TestMyReasoning />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}
@@ -161,7 +165,7 @@
     border-bottom: 1px solid var(--line);
     background: var(--panel);
   }
-  .top.studying { display: none; }
+  .top.studying, .top:has(+ main :global(.reasoning)) { display: none; }
   .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
   .brand { font-weight: 700; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .end { display: flex; flex-shrink: 0; align-items: center; gap: 0.35rem; }

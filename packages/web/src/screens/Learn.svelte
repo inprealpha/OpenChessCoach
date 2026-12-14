@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api.svelte.ts';
   import { offer, readRecord } from '../reply/practice.ts';
+  import { due, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
   import { suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -12,7 +13,20 @@
   import { clueDue } from '../lib/clue-practice.ts';
 
   let revisit = $state(false);
+  let question = $state('');
+  async function checkQuestion() {
+    try {
+      const { data } = await api.openPractice('reasoning');
+      const saved = savedQuestion(data);
+      question = !saved ? '' : due(saved, today()).length
+        ? 'You saved a question for another day. Try it now on a fresh board.'
+        : 'Open the question you saved here and see your first answers.';
+    } catch {
+      question = '';
+    }
+  }
   onMount(() => {
+    void checkQuestion();
     void api.openPractice().then(({ data }) => {
       const record = readRecord(data);
       revisit = !!record && !!offer(record, Date.now(), () => 0)?.followUp;
@@ -34,6 +48,11 @@
       text: revisit ? 'Try the idea from last time on a fresh board. The answer can be different.'
         : 'Predict what happens after a capture. Try the reply you see, even if you think it might be impossible.',
     },
+    {
+      href: '#/test-my-reasoning',
+      title: 'Test my reasoning',
+      text: question || 'Could another piece take? Did the king have to take? Try a move or say there’s none.',
+    },
     { href: '#/puzzles', title: 'Puzzles', text: 'Find the strongest move in positions from real games, picked near your level.' },
     {
       href: '#/change-one-clue',
@@ -45,6 +64,8 @@
   const progress = lessonProgress();
   const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
 </script>
+
+<svelte:window onfocus={checkQuestion} onpageshow={e => { if (e.persisted) void checkQuestion(); }} />
 
 <section class="screen learn">
   <h1>Learn</h1>

@@ -9,9 +9,11 @@
   import type { GradeMark } from '../lib/grades.ts';
   import { sheet } from '../lib/sheet.svelte.ts';
   import GradeSymbol from './GradeSymbol.svelte';
+  import Piece from './Piece.svelte';
 
   interface Props {
     fen: string;
+    ivory?: boolean;
     orientation?: Side;
     /** Which side the Player may move. */
     movable?: Side | 'both' | 'none';
@@ -35,6 +37,7 @@
 
   let {
     fen,
+    ivory = false,
     orientation = 'white',
     movable = 'both',
     lastMove = undefined,
@@ -132,7 +135,7 @@
     for (const sq of new Set([...before.pieces.keys(), ...pieces.keys()])) {
       const [was, now] = [before.pieces.get(sq), pieces.get(sq)];
       if (was?.color === now?.color && was?.role === now?.role) continue;
-      for (const slide of boardEl.querySelector(`[data-square="${sq}"] img`)?.getAnimations() ?? []) slide.cancel();
+      for (const slide of boardEl.querySelector(`[data-square="${sq}"] :is(img,.piece)`)?.getAnimations() ?? []) slide.cancel();
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!oneMoveApart(before, shown)) return;
@@ -140,7 +143,7 @@
       if (skip?.from === from && skip.to === to) continue;
       const a = untrack(() => center(from));
       const b = untrack(() => center(to));
-      boardEl.querySelector(`[data-square="${to}"] img`)?.animate(
+      boardEl.querySelector(`[data-square="${to}"] :is(img,.piece)`)?.animate(
         [
           { transform: `translate(${(a.x - b.x) * 100}%, ${(a.y - b.y) * 100}%)`, zIndex: 1 },
           { transform: 'none', zIndex: 1 },
@@ -462,7 +465,11 @@
                 onpointerdown={(e) => pointerDown(e, sq)}
               >
                 {#if p && !(drag?.moved && drag.from === sq)}
-                  <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
+                  {#if ivory}
+                    <Piece role={p.role} color={p.color} />
+                  {:else}
+                    <img src={`/pieces/${p.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[p.role]}.svg`} alt="" draggable="false" />
+                  {/if}
                 {/if}
                 {#if col === 0}<span class="coord rank" aria-hidden="true">{sq[1]}</span>{/if}
                 {#if row === 7}<span class="coord file" aria-hidden="true">{sq[0]}</span>{/if}
@@ -515,20 +522,25 @@
     {#if gradeMark}<GradeSymbol mark={gradeMark} {orientation} />{/if}
 
     {#if drag?.moved}
-      <img
-        class="ghost"
-        src={`/pieces/${drag.piece.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[drag.piece.role]}.svg`}
-        alt=""
-        style:left={`${drag.x}px`}
-        style:top={`${drag.y}px`}
-      />
+      {#if ivory}
+        <span class="ghost" style:left={`${drag.x}px`} style:top={`${drag.y}px`}>
+          <Piece role={drag.piece.role} color={drag.piece.color} />
+        </span>
+      {:else}
+        <img class="ghost" src={`/pieces/${drag.piece.color === 'white' ? 'w' : 'b'}${ROLE_CHAR[drag.piece.role]}.svg`}
+          alt="" style:left={`${drag.x}px`} style:top={`${drag.y}px`} />
+      {/if}
     {/if}
   </div>
 
   <dialog class="promotion" bind:this={chooser} aria-label="Choose a piece to promote to" oncancel={() => promote()}>
-    {#each [['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as [code, name] (code)}
+    {#each ([['q', 'queen'], ['r', 'rook'], ['b', 'bishop'], ['n', 'knight']] as const) as [code, name] (code)}
       <button type="button" onclick={(e) => promote(code as string, e.detail > 0)} aria-label={`Promote to ${name}`}>
-        <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name as string]}.svg`} alt="" />
+        {#if ivory}
+          <Piece role={name} color={toMove} />
+        {:else}
+          <img src={`/pieces/${toMove === 'white' ? 'w' : 'b'}${ROLE_CHAR[name]}.svg`} alt="" />
+        {/if}
       </button>
     {/each}
     <button type="button" class="cancel" onclick={(e) => promote(undefined, e.detail > 0)}>Cancel</button>

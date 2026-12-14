@@ -1,0 +1,245 @@
+// Lichess contributors, rated standard games, January 2013 (CC0). The path and
+// next two plies are historical. Only the rules decide what would answer a question.
+import type { GradedMove } from '@chess-coach/shared/analysis';
+import {
+  INITIAL_FEN, illegalReason, kingStepAttacker, legalMoves, outcomeOfLine, piecesOf, playLine,
+  playUci, turnOf, type PlayedMove, type Side,
+} from '@chess-coach/shared/chess';
+import { practiceOptions } from '@chess-coach/shared/coach/engine-tool';
+import { readLine, type LinePly } from '@chess-coach/shared/coach/explain';
+import { PRACTICE_QUESTIONS, type CoachReply, type PracticeQuestion } from '@chess-coach/shared/coach/types';
+import { obstruction } from '../lib/obstruction.ts';
+import data from './data.json' with { type: 'json' };
+
+export type SetName = keyof typeof data;
+
+export interface Prompt {
+  question: PracticeQuestion;
+  text: string;
+  fen: string;
+  side: Side;
+  last: PlayedMove;
+  witnesses: PlayedMove[];
+  /** What actually followed, empty on a branch the game didn't take. */
+  played: PlayedMove[];
+  why: string;
+  /** The specific illegal move, if any, explained by the position's text. */
+  explains?: string;
+}
+
+export interface Card extends Prompt {
+  id: string;
+  set: SetName;
+  /** Disambiguate identical move labels only in completed record entries. */
+  cue?: string;
+}
+
+export interface Assessment {
+  result: 'demonstrated' | 'none' | 'missed' | 'illegal' | 'different';
+  correct: boolean;
+  detail: string;
+  move?: PlayedMove;
+}
+
+export function label(question: PracticeQuestion): string {
+  return {
+    other: 'Could another piece take?',
+    exceptKing: 'Did the king have to take?',
+    stay: 'Could the king stay put?',
+    take: 'Could I take back at once?',
+  }[question];
+}
+
+export function claim(p: Prompt): string {
+  return {
+    other: 'Only the king could take.',
+    exceptKing: 'The king had to take.',
+    stay: 'The king had to move.',
+    // The name of the capture can give away a different question here.
+    take: 'I could take back at once.',
+  }[p.question];
+}
+
+export function idsFor(question: PracticeQuestion, set: SetName): string[] {
+  return data[set][question].map(row => row.id);
+}
+
+// The record, consent screen and board share these 24 fixed positions.
+// Keep only the checked position and its two moves, never a Player's answer.
+const checked = new Map<string, Card>();
+
+export function card(id: string): Card {
+  const ready = checked.get(id);
+  if (ready) return ready;
+  for (const set of Object.keys(data) as SetName[]) {
+    for (const question of PRACTICE_QUESTIONS) {
+      const row: { moves: string; played: string; why: string; explains?: string; cue?: string } | undefined =
+        data[set][question].find(r => r.id === id);
+      if (!row) continue;
+      const path = row.moves.split(' ');
+      const history = playLine(INITIAL_FEN, path);
+      const last = history.at(-1);
+      if (!last || history.length !== path.length) throw new Error('Invalid practice game');
+      const played = playLine(last.fenAfter, row.played.split(' '));
+      if (played.length !== 2) throw new Error('Invalid practice continuation');
+      const piece = row.cue && piecesOf(last.fenAfter).find(p => p.square === row.cue);
+      const cue = piece ? piece.role[0]!.toUpperCase() + piece.role.slice(1) + ' on ' + piece.square : undefined;
+      const board = { id, set, ...prompt(question, last, played), why: row.why, explains: row.explains, cue };
+      checked.set(id, board);
+      return board;
+    }
+  }
+  throw new Error('Unknown practice position');
+}
+
+type ReviewedMove = Pick<GradedMove, 'ply' | 'uci' | 'fenBefore' | 'fenAfter'> & {
+  side?: Side;
+  candidates: readonly { uci: string }[];
+};
+
+export interface Choice {
+  prompts: Prompt[];
+  suggested?: Prompt;
+}
+
+/** The desktop supplies a key, never a board. Match it against the current
+ * game again. If the saved Review and the Why answer differ on the reply,
+ * keep the exact capture in the offer. Dismissing it restores the saved line. */
+export function questionsFor(moves: readonly ReviewedMove[], ply: number, offer?: Pick<CoachReply, 'practiceQuestion' | 'practiceReplyUci'>): Choice {
+  const prompts = fromReview(moves, ply);
+  const key = offer?.practiceQuestion;
+  if (key !== 'take') return { prompts, suggested: prompts.find(p => p.question === key) };
+  if (typeof offer?.practiceReplyUci !== 'string') return { prompts };
+  const withReply = fromReview(moves, ply, offer.practiceReplyUci);
+  const suggested = withReply.find(p => p.question === key);
+  return suggested ? { prompts: withReply, suggested } : { prompts };
+}
+
+/** One-based reviewed ply. A fresh Why answer can list a different first reply
+ * from the saved Review, or give a reply even after its final recorded move. */
+export function fromReview(moves: readonly ReviewedMove[], ply: number, listedReply?: string): Prompt[] {
+  const m = moves[ply - 1];
+  if (!m || m.ply !== ply || (m.side && m.side !== turnOf(m.fenBefore))) return [];
+  if (ply > 1 && moves[ply - 2]?.fenAfter !== m.fenBefore) return [];
+  if (outcomeOfLine(moves[0]!.fenBefore, moves.slice(0, ply))) return [];
+  const move = playUci(m.fenBefore, m.uci);
+  if (!move || move.fenAfter !== m.fenAfter) return [];
+  const following = moves[ply];
+  const first = listedReply ?? (following?.fenBefore === move.fenAfter ? following.candidates[0]?.uci : undefined);
+  const reply = first && playUci(move.fenAfter, first);
+  const options = practiceOptions({ fen: move.fenBefore, move, replies: reply ? [reply] : [] });
+  return options.map(({ question }) => {
+    const afterReply = question === 'take';
+    const last = afterReply && reply ? reply : move;
+    const next = afterReply ? ply + 1 : ply;
+    const recorded = moves[next - 1]?.uci === last.uci && moves[next - 1]?.fenBefore === last.fenBefore &&
+      moves[next - 1]?.fenAfter === last.fenAfter;
+    const played = recorded ? playLine(last.fenAfter, moves.slice(next, next + 2).map(m => m.uci)) : [];
+    return prompt(question, last, played);
+  });
+}
+
+function targetOf(last: PlayedMove): string {
+  const square = last.uci.slice(2, 4);
+  const piece = piecesOf(last.fenAfter).find(p => p.square === square)!;
+  return `the ${piece.role} on ${square}`;
+}
+
+function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove[]): Prompt {
+  const fen = last.fenAfter;
+  const target = targetOf(last);
+  const legal = legalMoves(fen).flatMap(uci => readLine(fen, [uci]));
+  // En passant takes the pawn on a different square from the one the taker lands on.
+  const takes = (m: LinePly) => m.capturedAt === last.uci.slice(2, 4);
+  const kingTake = legal.find(m => m.role === 'king' && takes(m));
+  const answers = legal.filter(m => {
+    switch (question) {
+      case 'other': return m.role !== 'king' && takes(m);
+      case 'exceptKing': return m !== kingTake;
+      case 'stay': return m.role !== 'king';
+      case 'take': return takes(m);
+    }
+  });
+  const witnesses = answers.map(({ uci, san, fenAfter }) => ({ uci, san, fenBefore: fen, fenAfter }));
+  const example = answers[0];
+  let text: string, why: string;
+  switch (question) {
+    case 'other': {
+      text = `Can a piece besides the king take ${target}?`;
+      const alternative = legal.find(m => m !== kingTake);
+      why = example
+        ? `The ${example.role} on ${example.from} can take ${target}${example.to !== example.capturedAt ? ' en passant' : ''}.`
+        : `Only the king can take ${target}.${alternative ? ` ${alternative.san} also answers the check.` : ''}`;
+      break;
+    }
+    case 'exceptKing':
+      text = `Is there a legal reply besides ${kingTake!.san}?`;
+      why = answers[1] ? `${example!.san} and ${answers[1].san} both answer the check.`
+        : example ? `${example.san} also answers the check.` : `${kingTake!.san} is the only legal reply.`;
+      break;
+    case 'stay':
+      text = 'Can you answer the check without moving the king?';
+      why = example ? `The ${example.role} on ${example.from} can answer the check with ${example.san}.` : 'Every legal reply moves the king.';
+      break;
+    case 'take':
+      text = `Can you take ${target} right away?`;
+      if (example) {
+        why = `The ${example.role} on ${example.from} can take ${target} immediately.`;
+      } else {
+        why = `No legal move takes ${target} this turn.`;
+        const to = last.uci.slice(2, 4);
+        for (const piece of piecesOf(fen)) {
+          if (piece.color !== turnOf(fen)) continue;
+          const blocker = obstruction(fen, piece.square + to);
+          if (!blocker) continue;
+          why += ` The ${blocker.role} on ${blocker.square} blocks the ${piece.role} on ${piece.square}.`;
+          break;
+        }
+      }
+      break;
+  }
+  return { question, text, fen, side: turnOf(fen), last, witnesses, played, why };
+}
+
+function illegal({ fen, side }: Prompt, uci: string): string {
+  const from = uci.slice(0, 2), to = uci.slice(2, 4);
+  const pieces = piecesOf(fen);
+  const piece = pieces.find(p => p.square === from && p.color === side);
+  if (!piece || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return 'That isn’t a legal move.';
+  if (piece.role === 'pawn' && legalMoves(fen).some(m => m.startsWith(from + to) && m.length === 5)) {
+    return `Choose a piece for the pawn to become on ${to}.`;
+  }
+  const own = pieces.find(p => p.square === to && p.color === side);
+  if (own) return `A ${own.role} of the same colour already occupies ${to}.`;
+  const guard = piece.role === 'king' && kingStepAttacker(fen, to);
+  if (guard) return `The ${guard.role} on ${guard.square} guards ${to}.`;
+  if (illegalReason(fen, from, to)) return `Moving the ${piece.role} from ${from} to ${to} would leave the king in check.`;
+  return `The ${piece.role} on ${from} can’t move to ${to}.`;
+}
+
+/** An attempt is a UCI move or an explicit 'none'. An illegal attempt never advances the board. */
+export function assess(p: Prompt, answer: string): Assessment {
+  if (answer === 'none') {
+    const example = p.witnesses[0];
+    return example
+      ? { result: 'missed', correct: false, detail: `${example.san} is one way.` }
+      : { result: 'none', correct: true, detail: 'No legal move does that.' };
+  }
+  const move = playUci(p.fen, answer);
+  if (!move) return { result: 'illegal', correct: false, detail: illegal(p, answer) };
+  const { san } = move;
+  if (p.witnesses.some(w => w.uci === move.uci)) {
+    const detail = {
+      other: `${san} shows another piece can take.`,
+      exceptKing: `${san} gives another way out of check.`,
+      stay: `${san} keeps the king in place.`,
+      take: `${san} takes back at once.`,
+    }[p.question];
+    return { result: 'demonstrated', correct: true, detail, move };
+  }
+  let detail = `${san} is legal and leaves ${targetOf(p.last)} in place.`;
+  if (p.question === 'other' && move.uci.slice(2, 4) === p.last.uci.slice(2, 4)) detail = `${san} is legal, but the king made that capture.`;
+  if (p.question === 'exceptKing') detail = `${san} is legal. The question asks for a different reply.`;
+  if (p.question === 'stay') detail = `${san} is legal, but the king moved.`;
+  return { result: 'different', correct: false, detail, move };
+}

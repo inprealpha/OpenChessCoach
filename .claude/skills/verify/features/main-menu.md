@@ -2,7 +2,8 @@
 
 The main menu is a clear starting point: a `Continue` card (the Engine Game in progress, or the
 suggested next Lesson), then three big choices, `Learn` (`#/learn`, which offers Lessons,
-Puzzles and Change one clue), `Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
+Read the reply, [Test my reasoning](test-my-reasoning.md), Puzzles and Change one clue),
+`Play a game` (an Engine Game, `#/engine-game`) and `Review your games` (the game list,
 `#/games`). While the Player has no
 games, a prompt to import them sits above the choices; once they have games it goes away and
 `Import more` sits inside Review your games. Settings and the Player Profile are icons in the top

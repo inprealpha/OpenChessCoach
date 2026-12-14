@@ -62,7 +62,9 @@ test.describe('a Player with no games', () => {
     expect(await app.rows('games')).toHaveLength(1);
     await other.close();
 
-    // The sample isn't the Player's game: the menu still asks for theirs, but no longer offers the sample.
+    // Return through the live Review. The menu still asks for the Player's own game,
+    // but no longer offers the sample.
+    await page.getByRole('button', { name: 'Back to Review' }).click();
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
     await expect(menu(page)).toBeVisible();
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });

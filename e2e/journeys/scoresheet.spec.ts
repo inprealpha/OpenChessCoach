@@ -150,7 +150,7 @@ test('return from a comparison, change moments and explore another move without 
   await btn(page, /^Try Qxd5, best move/).click();
   await expect(board(page)).not.toHaveAttribute('data-fen', after);
   await btn(page, 'Back to Review').click();
-  expect(await fenOf(page)).toBe(after);
+  await expect(board(page)).toHaveAttribute('data-fen', after);
   // The two presentations share a question and the place on the board.
   const ask = page.getByLabel('Your Why Question');
   await ask.fill('Could I still take the knight?');
@@ -206,7 +206,7 @@ test('a short window still shows choices and never cuts a move into different no
   await page.keyboard.press('Enter');
   expect(await fenOf(page)).toBe(position);
   await btn(page, 'Back to Review').click();
-  expect(await fenOf(page)).toBe(first);
+  await expect(board(page)).toHaveAttribute('data-fen', first);
   await fits(page);
 });
 
@@ -483,7 +483,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Your line, 19… Kh8').tap();
     expect(await fenOf(page)).toBe(longer);
     await btn(page, 'Back to Review').tap();
-    expect(await fenOf(page)).toBe(before);
+    await expect(board(page)).toHaveAttribute('data-fen', before);
     expect(await app.rows('reviews')).toEqual(saved);
     expect(await app.rows('coach_calls')).toEqual(calls);
   });

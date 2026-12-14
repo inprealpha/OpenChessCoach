@@ -109,9 +109,11 @@ call.
   phrase). The visually hidden `chances-before` / `chances-after` lines keep the long form
   ("Before: White’s winning chances: 48%"). The open row shows the Coach's explanation,
   "Better" with the best move as a button ("Try axb4 48%", its name the same), which plays it on
-  the board as a variation from the position before the moment, and the Engine's other options
-  behind `More moves`. The first moment is
-  open on load.
+  the board as a variation from the position before the moment. Only unplayed moves graded Best
+  or Good qualify, up to three in Engine order. Each extra choice has its own Try button behind
+  `More moves`, which appears only when there is another sound choice. An older saved Review
+  uses its full saved Engine lines for the same selection, leaving the saved Review untouched.
+  The first moment is open on load.
   Winning Chances come from the Review's own graded moves: no new data and no Engine run. The
   `Show moment` button opens the moment on the board (the position before the move, with the
   Coach's arrows; `aria-pressed` true) and a second click closes it.
@@ -214,9 +216,13 @@ Mistake` in the list `Moves`, then `Next move`. A Review without the overview:
   edge goes back to `Start: White’s winning chances: 53%` (`imported-game.spec.ts`, "a Review
   lists key moments …"). Marks for Black, mates and huge evaluations are covered on real games in
   `packages/shared/test/winning-chances-graph.test.ts`.
-- The moment 11. Bxf7+ shows `48% → 35%` with no evaluations (Beginner), the button "Try axb4 48%" and,
-  under `More moves`, `Ng5 44%, Ne5 44%`, before and after a reopen
-  (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
+- The moment 11. Bxf7+ shows `48% → 35%`, `Try axb4 48%` and, under `More moves`, `Try Ng5 44%`
+  and `Try Ne5 44%`, before and after a reopen. At 12. Bg5 only `Try Ng5 34%` remains, with no
+  `More moves` (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
+  The fake Coach explains axb4 as a Mistake without recommending it. In `games.test.ts`, "only
+  recommends sound moves …", the brief still has all five candidates, and an older Review saved
+  with the two Mistakes among its options reopens with only Ng5, no change to `reviews` or
+  `graded_moves`, no Engine search and no Coach call.
 - On the `Review board`: `Move 11. Bxf7+` shows the image `Mistake on f7`; `Next move` shows
   `Best on f7` (11… Rxf7) and then `Mistake on g5` (12. Bg5), one symbol at a time;
   `Move 10. a3` (Good) and `First position` show none; 16… Nc6 shows `Inaccuracy on c6`.

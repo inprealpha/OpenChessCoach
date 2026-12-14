@@ -1,12 +1,31 @@
 // Picks the 3 to 5 key moments of a graded game for a Review (ADR 0004), and the moves that stood
 // out on both sides for the Review's overview.
 import type { GradedMove } from './analysis.ts';
-import type { Side } from './chess.ts';
-import { GRADE_THRESHOLDS, gradeRank, isBadGrade, winningChances } from './grader.ts';
+import { outcomeOf, playUci, type Side } from './chess.ts';
+import { GRADE_THRESHOLDS, gradeMove, gradeRank, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
+import type { KeyMoment } from './protocol.ts';
+import { winningChancesFor } from './winning-chances.ts';
 
 export const MAX_KEY_MOMENTS = 5;
 /** Winning chances beyond this mean the game was already decided. */
 export const DECIDED = 0.9;
+
+/** Up to three sound alternatives, best first. A high rank alone needn't mean a good move (ADR 0002). */
+export function betterOptions(move: GradedMove): KeyMoment['betterOptions'] {
+  const best = move.candidates[0];
+  if (!best) return [];
+  return move.candidates
+    .filter((c) => {
+      if (c.uci === move.uci) return false;
+      const played = playUci(move.fenBefore, c.uci);
+      if (!played) return false;
+      const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
+      return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate }).grade);
+    })
+    .slice(0, 3)
+    // Evaluations are always from White's point of view, even when the Player had Black.
+    .map((c) => ({ uci: c.uci, san: c.san, score: winningChancesFor(c.score, move.side).evaluation }));
+}
 
 export function isDecided(move: GradedMove): boolean {
   const best = move.candidates[0];

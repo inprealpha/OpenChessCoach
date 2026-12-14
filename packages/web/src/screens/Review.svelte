@@ -233,8 +233,10 @@
     // The move plays on the board, so a phone's board comes back full size to show it.
     sheet.full = false;
     if (!(momentOpen && open === m.ply) || variation.active) {
+      // A direct switch to another option leaves the last answer with the line it described.
+      if (variation.active) coach.settle(variationMark, { includeStreaming: true });
+      else coach.clearAnnotations();
       leaveVariation();
-      coach.clearAnnotations();
       selected = m.ply;
       open = m.ply;
       expanded = m.ply;
@@ -407,6 +409,7 @@
     'I rushed. What did I miss?',
   ];
 
+  /** Opening either questions or More moves brings the choices into reach on a short phone. */
   async function revealQuestions(list: HTMLDetailsElement): Promise<void> {
     const body = list.closest<HTMLElement>('.panel-body');
     const first = list.querySelector('button');
@@ -728,9 +731,13 @@
                               <!-- The fix, on the board: a variation from the position before the move. -->
                               <button type="button" class="secondary try" onclick={() => tryBetter(m, best!.uci)} >Try {option(best!)}</button>
                               {#if others.length}
-                                <details class="more">
+                                <details class="more" ontoggle={(e) => revealQuestions(e.currentTarget)}>
                                   <summary>More moves</summary>
-                                  <p>{others.map(option).join(', ')}</p>
+                                  <div class="options">
+                                    {#each others as other (other.uci)}
+                                      <button type="button" class="secondary try" onclick={() => tryBetter(m, other.uci)}>Try {option(other)}</button>
+                                    {/each}
+                                  </div>
                                 </details>
                               {/if}
                             </div>
@@ -853,7 +860,11 @@
   .more { margin-left: auto; }
   .more summary { cursor: pointer; color: var(--muted); }
   .more[open] { flex-basis: 100%; margin-left: 0; }
-  .more p { margin: 0.2rem 0 0; }
+  .options { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
+  @media (max-width: 820px) {
+    .more summary { line-height: var(--tap); }
+    .more-arrows { min-height: var(--tap); }
+  }
   .none { margin: 0.6rem 0 0; }
   .explore-hint { margin: 0.6rem 0 0; }
   .trying { margin: 0 0 0.45rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; }

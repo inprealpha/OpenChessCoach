@@ -88,6 +88,13 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
       await p.getByRole('textbox').fill(note);
       await click('See the difference');
       await expect(p.getByText(note)).toBeAttached();
+      // An alternative branches earlier than this position. Returning should
+      // restore the exact step that showed the fork, on both layouts.
+      const fork = await fenOf(p);
+      await click('Try h6 instead');
+      await expect(p.getByRole('button', { name: /^Variation move 10… h6/ })).toBeVisible();
+      await click('Back to replay');
+      expect(await fenOf(p)).toEqual(fork);
       await click('After 10. Nbd2');
       await expect(p.getByRole('img', { name: 'Possible reply: Nxe4' })).toBeVisible();
       if (width < 800) await click('Pull the panel up');

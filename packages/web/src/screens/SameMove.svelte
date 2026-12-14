@@ -63,10 +63,20 @@
   const waiting = $derived(phase === 'find' && line.atEnd);
   // The opponent move already starts the displayed line. Count it exactly once,
   // and only if we haven't stepped back to the position before it.
-  const history = $derived({
-    startFen: trial.start.startFen,
-    moves: [...trial.start.moves.slice(0, -1), ...line.moves.slice(0, line.cursor)],
-  });
+  function historyAt(cursor: number) {
+    return {
+      startFen: trial.start.startFen,
+      moves: [...trial.start.moves.slice(0, -1), ...line.moves.slice(0, cursor)],
+    };
+  }
+  const branch = $derived(variation.from ?? line.cursor);
+  const history = $derived(historyAt(branch));
+
+  // Try instead always branches after the opponent’s move. The replay
+  // cursor can be further on and is the place Back to replay must restore.
+  function tryInstead(uci: string): void {
+    variation.play(uci, { cursor: 1, fen: trial.opponent.fenAfter, history: historyAt(1) });
+  }
   const ended = $derived(replay && outcomeOfLine(history.startFen, [
     ...history.moves,
     ...(variation.active ? shown.moves.slice(0, shown.cursor) : []),
@@ -154,9 +164,9 @@
 
   function play(uci: string): void {
     if (replay) {
-      const to = variation.gameStep(uci, line.moves, line.cursor);
+      const to = variation.gameStep(uci, line.moves, branch);
       if (to !== null) return go(to);
-      variation.play(uci, { cursor: line.cursor, fen: line.fen, history });
+      variation.play(uci, { cursor: branch, fen: shown.fen, history });
     } else if (waiting) answer(uci);
     else if (phase === 'choose') choose(uci);
   }
@@ -285,8 +295,8 @@
       {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => go(line.cursor)} />{/if}
       <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
         {#if variation.active}
-          <MoveList moves={line.moves} cursor={line.cursor} ongoto={go}
-            variation={{ from: line.cursor, moves: shown.moves, grades: variation.grades, cursor: shown.cursor, ongoto: (to) => shown.goTo(to) }} />
+          <MoveList moves={line.moves} cursor={branch} ongoto={go}
+            variation={{ from: branch, moves: shown.moves, grades: variation.grades, cursor: shown.cursor, ongoto: (to) => shown.goTo(to) }} />
           {#if ended}<p role="status">The game ends here. Step back to try another move.</p>{/if}
         {:else}
           <p class="stage" class:compact={phase === 'results' || (phase === 'choose' && boards.length > 1)}>
@@ -439,7 +449,7 @@
             <p class="muted">Step through the line or move a piece to try your own idea.</p>
             <div class="replies" role="group" aria-label="Try another move">
               {#each alternatives as move (move.uci)}
-                <button type="button" class="secondary" onclick={() => { go(1); play(move.uci); }}>Try {move.san} instead</button>
+                <button type="button" class="secondary" onclick={() => tryInstead(move.uci)}>Try {move.san} instead</button>
               {/each}
             </div>
             {#if reached > 0}

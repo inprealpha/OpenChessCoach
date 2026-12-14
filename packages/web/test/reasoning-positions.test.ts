@@ -78,6 +78,17 @@ describe('Test my reasoning on another board', () => {
     expect(assess(card('ccb5a7d925313855'), 'none').correct).toBe(true);
   });
 
+  it('distinguishes a legal escape from the capture that happened in the game', () => {
+    const moves = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'c4f7'];
+    const claims = (reply: string[]) => fromReview(review(INITIAL_FEN, [...moves, ...reply]), 5)
+      .find(p => p.question === 'exceptKing')!;
+    const played = claims(['e8f7']);
+    expect(explain(played, 'none').reason).toBe('Ke7 gets out of check. In the game, Kxf7 also took the bishop on f7.');
+    expect(explain(played, 'none').steps.map(s => s.move.san)).toEqual(['Ke7', 'Kxf7']);
+    expect(explain(claims(['e8e7']), 'none').reason).not.toContain('took the bishop');
+    expect(explain(claims([]), 'none').reason).not.toContain('In the game');
+  });
+
   it('identifies otherwise identical move labels by a piece actually on each board', () => {
     for (const q of PRACTICE_QUESTIONS) {
       const cards = [...idsFor(q, 'practice'), ...idsFor(q, 'bank'), ...idsFor(q, 'reserve')].map(card);

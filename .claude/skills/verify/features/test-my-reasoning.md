@@ -8,6 +8,8 @@ Open the seeded Italian Game in **Review** or open **Learn → Test my reasoning
 
 1. Start the Review once. Reopen it and choose **11. Bxf7+ → Test my reasoning**.
    The chooser should name four ideas without showing which black piece moved.
+   Play f8 to f7 immediately or choose **Something else → Play both sides**.
+   Try a continuation and use **Back to questions**. Nothing was recorded.
 2. Choose **Only the king could take.** Check the position after the bishop lands
    on f7, with Black to play. Select f8. No dots or spoken legal destinations
    yet. Try f7. The rook takes the bishop, showing another piece can capture.
@@ -32,6 +34,11 @@ account, reopen 11. Bxf7+ in that same Review. The Ask box remains available.
 Neither **Test my reasoning** nor **Ask about this move** should appear. Both
 appear for the Player’s own Imported Game. On the sample, only **Test my
 reasoning** appears.
+
+For a shorter example, import **1. e4 e5 2. Bc4 Nc6 3. Bxf7+ Kxf7
+4. Nf3 Nf6 5. O-O d6 6. d4 Bg4 0-1** as White. At 3.Bxf7+, ask about
+the king capture. Both Ke7 and Kxf7 answer the check, but Kxf7 took the
+bishop in the game. Replay both, then go back and try the Player's idea.
 
 ## A Coach offer is optional
 
@@ -72,6 +79,9 @@ change the answer's moves or come from an unrelated position or game.
    one of two held-back positions. Reload before answering. **Record** now
    shows an opened board without an answer. The other held-back position
    becomes available the following day. No position repeats in that record.
+   Open the interrupted row and play it through. An answer or request for help
+   on this replay must leave the original row and revision untouched. Reopen
+   an answered row too. Verify that the first answer still stands.
 5. Check replacement and forgetting separately. Cancel each once, then
    confirm. Forgetting leaves only a new revision. Another tab with an older
    copy cannot restore it. Check disabled storage still allows practice and

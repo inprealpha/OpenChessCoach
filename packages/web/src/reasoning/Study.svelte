@@ -6,11 +6,12 @@
   import { claim, type Card, type Choice, type Prompt } from './positions.ts';
   import { explain, squares } from './answer.ts';
 
-  let { prompt, choices, board, later, answer, busy, canSave, unsaved, kept, more, forgotten, hidden, onchoose, onanswer, onkeep, onnext }: {
+  let { prompt, choices, board, later, revisiting, answer, busy, canSave, unsaved, kept, more, forgotten, hidden, onchoose, onanswer, onkeep, onnext }: {
     prompt: Prompt;
     choices?: Choice;
     board?: Card;
     later?: boolean;
+    revisiting?: boolean;
     answer?: string;
     busy: boolean;
     canSave: boolean;
@@ -30,7 +31,8 @@
   let source = $state<HTMLDialogElement>();
   let note = $state<HTMLDivElement>();
   const variation = new Line();
-  const exploring = $derived(variation.moves.length > 0);
+  let ownIdea = $state(false);
+  const exploring = $derived(ownIdea || variation.moves.length > 0);
   const feedback = $derived(answer && !choices ? explain(prompt, answer) : undefined);
   let replay = $state.raw<PlayedMove>();
   const step = $derived(replay ?? feedback?.shown ?? prompt.last);
@@ -57,10 +59,18 @@
   }
 
   function explore(uci: string) {
-    if (!feedback || ended || busy) return;
-    if (!exploring) variation.reset(step.fenAfter);
+    if ((!feedback && !choices) || ended || busy) return;
+    if (!variation.moves.length) variation.reset(step.fenAfter);
     variation.play(uci);
     resetReading();
+  }
+
+  async function changeView(free: boolean) {
+    ownIdea = free;
+    variation.reset();
+    resetReading();
+    await tick();
+    note?.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -94,15 +104,15 @@
     </div>
     <div class="tr-board">
       <Board label="Practice board" ivory {fen} {orientation} lastMove={squares(current)} highlights={marks}
-        bind:message={notice} movable={choices || ended ? 'none' : 'both'}
-        refusal={choices ? 'Choose a question to try a move.' : ended ? 'This line is over. Go back to try another move.' : ''}
+        bind:message={notice} movable={ended ? 'none' : 'both'}
+        refusal={ended ? 'This line is over. Go back to try another move.' : ''}
         onsketch={choices || feedback ? undefined : submit} onmove={explore} />
     </div>
   </div>
   <div class="tr-panel">
     <div class="tr-note" bind:this={note}>
       {#if notice}<p class="tr-warning" aria-hidden="true">{notice}</p>{/if}
-      {#if choices}
+      {#if choices && !exploring}
         <h2 data-focus tabindex="-1">What did you count on?</h2>
         {#if forgotten}<p role="status">Question and answers forgotten.</p>{/if}
         <div class="tr-list">
@@ -113,11 +123,14 @@
               {@render next()}
             </button>
           {/each}
+          <button type="button" class="tr-row" onclick={() => changeView(true)}>
+            <span>Something else</span><span class="tr-aside">Play both sides</span>{@render next()}
+          </button>
         </div>
       {:else if exploring}
         <h2 data-focus tabindex="-1">Your line</h2>
-        <p>You can play either side. This won’t change your first answer.</p>
-        <p class="tr-line">{variation.sansUntilCursor().join(' ')}</p>
+        <p>{choices ? 'Play both sides. This line won’t go in your record.' : 'Play either side. Your first answer won’t change.'}</p>
+        <p class="tr-line">{#if choices}<span>{moveLabel(step.fenBefore, step.san)}</span> {/if}{variation.sansUntilCursor().join(' ')}</p>
       {:else if feedback}
         <div class="tr-caption">
           <strong>{feedback.status}</strong>
@@ -142,15 +155,16 @@
         </div>
         <p>Pick a move to see it. Then play either side.</p>
         {#if unsaved}<p role="status">Practising without saving on this browser.</p>
+        {:else if revisiting}<p>Trying this again won’t change your record.</p>
         {:else if kept}<p>You saved this question. Only practice boards go in your record.</p>{/if}
         {#if !more}<p>You’ve opened all four practice boards for this question.</p>{/if}
       {:else}
         <div class="tr-caption">
-          <strong>{later ? 'For another day' : board ? 'Practice' : 'In this game'}</strong>
+          <strong>{revisiting ? 'Try again' : later ? 'For another day' : board ? 'Practice' : 'In this game'}</strong>
           <button disabled={busy} onclick={() => onchoose()}>Change question {@render next()}</button>
         </div>
         <h2 data-focus tabindex="-1">{prompt.text}</h2>
-        <p>Try a move. “Show me” counts as help.</p>
+        <p>{revisiting ? 'You’ve opened this board before. Your record won’t change.' : 'Try a move. “Show me” counts as help.'}</p>
         <p class="tr-help">Choose a piece, then a square. You can try the move even if you’re unsure it’s legal.</p>
         {#if later}<p>You saved this question for another day. The answer can be different here.</p>{/if}
         {#if unsaved}<p role="status">Practising without saving on this browser.</p>{/if}
@@ -161,11 +175,11 @@
         </div>
       {/if}
     </div>
-    {#if !choices}
+    {#if !choices || exploring}
       <div class="tr-actions">
         {#if exploring}
-          <button onclick={() => variation.takeBack()}>Take back</button>
-          <button class="primary" onclick={() => variation.reset()}>Back to answer</button>
+          <button disabled={!variation.moves.length} onclick={() => variation.takeBack()}>Take back</button>
+          <button class="primary" onclick={() => changeView(false)}>{choices ? 'Back to questions' : 'Back to answer'}</button>
         {:else if !feedback}
           <button disabled={busy} onclick={() => submit('none')}>No such move</button>
           <button disabled={busy} onclick={() => submit('help')}>Show me</button>

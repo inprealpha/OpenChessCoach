@@ -17,7 +17,7 @@
   const book = new PracticeBook<Practice | null>('reasoning', () => null, readRecord);
   let page = $state<Page>('play');
   let session = $state.raw<Partial<Record<PracticeQuestion, Practice>>>({});
-  let current = $state.raw<{ prompt: Prompt; board?: Card; later?: boolean }>();
+  let current = $state.raw<{ prompt: Prompt; board?: Card; later?: boolean; revisiting?: boolean }>();
   let answer = $state<string>();
   let forgotten = $state(false);
   let day = $state(today());
@@ -29,7 +29,7 @@
   const offer = $derived(saved && nextReturn(saved));
   const question = $derived(current?.prompt.question);
   const pending = $derived(question ? recordFor(question) : undefined);
-  const stillOpen = $derived(current?.board && !answer);
+  const stillOpen = $derived(current?.board && !current.revisiting && !answer);
   const canSave = $derived(book.mode !== 'failed' && saved?.question !== question);
 
   onMount(() => {
@@ -115,16 +115,28 @@
     void focusHeading();
   }
 
+  // An interruption spends a fresh board but shouldn't cost the Player
+  // the chance to try it. Replays leave the original evidence untouched.
+  async function revisit(id: string) {
+    if (stillOpen || book.busy || !await book.current() || !alive || page !== 'record') return;
+    if (!saved?.visits.some(v => v.id === id)) return;
+    const board = card(id);
+    current = { prompt: board, board, revisiting: true };
+    answer = undefined;
+    page = 'play';
+    void focusHeading();
+  }
+
   async function commit(value: string) {
     if (book.busy || answer || !current || page !== 'play') return;
     const active = current;
     // An answer on the original Review stays on that screen. Only the
     // finite practice boards can ever enter a record.
-    if (active.board) {
+    if (active.board && !active.revisiting) {
       const record = recordFor(active.board.question);
       const next = answerBoard(record, active.board, value);
       if (record === next || !await update(next)) return;
-    }
+    } else if (!await book.current()) return;
     if (active === current && alive) answer = value;
   }
 
@@ -178,14 +190,25 @@
   <ul class="tr-list">
     {#each record.visits as visit (visit.id)}
       {@const { last, cue } = card(visit.id)}
-      <li class="tr-row">
-        <div>
+      {#snippet fact()}
+        <span class="tr-when">
           <small>{dateOf(visit.day)}</small>
           <b>After {moveLabel(last.fenBefore, last.san)}</b>
           {#if visit.answer && cue}<small>{cue}</small>{/if}
-        </div>
+        </span>
         <span>{stillOpen && current?.board?.id === visit.id ? 'Still thinking' : describeVisit(visit)}</span>
-      </li>
+      {/snippet}
+      {#if page === 'record' && !stillOpen}
+        <li class="tr-visit">
+          <button class="tr-row" disabled={book.busy} onclick={() => revisit(visit.id)}>
+            <span class="visually-hidden">Try again</span>
+            {@render fact()}
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </li>
+      {:else}
+        <li class="tr-row">{@render fact()}</li>
+      {/if}
     {/each}
   </ul>
 {/snippet}
@@ -212,7 +235,7 @@
   {#if book.mode !== 'loading' && !book.problem && (choice || current)}
     {#key current}
       <Study prompt={current?.prompt ?? choice!.prompts[0]!} choices={current ? undefined : choice}
-        board={current?.board} later={current?.later} {answer} busy={book.busy} {forgotten} hidden={page !== 'play'}
+        board={current?.board} later={current?.later} revisiting={current?.revisiting} {answer} busy={book.busy} {forgotten} hidden={page !== 'play'}
         canSave={canSave} unsaved={book.mode === 'failed'} kept={!!saved && saved.question === question}
         more={!!question && ordinaryLeft(question)} onchoose={choose} onanswer={commit}
         onkeep={() => show('keep')} onnext={() => question && start(question)} />
@@ -286,7 +309,7 @@
         {#if saved.visits.length}
           <h3>First answers</h3>
           {@render visits(saved)}
-          <p>Playing on won’t change your first answers.</p>
+          {#if !stillOpen}<p>Open any board to try it again. Your first answers won’t change.</p>{/if}
         {:else}
           <p>No practice boards opened yet.</p>
         {/if}

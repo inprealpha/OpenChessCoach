@@ -2,7 +2,8 @@
   // The way back while the Player tries their own line on a board that shows a position to learn
   // from (docs/design/interface-guidelines.md, Exploring a position). A screen places it twice:
   // in its header line, which shows it on a phone held upright, where the resting sheet has no
-  // row to spare; and at the top of its panel, which shows it everywhere else.
+  // row to spare; and at the top of its panel elsewhere. In desktop Board Analysis the way
+  // back precedes the step controls instead, with the line's label beside its current move.
   import { tick } from 'svelte';
   import { sheet } from '../lib/sheet.svelte.ts';
 
@@ -10,7 +11,7 @@
     /** The button's words, such as "Back to the game". */
     back: string;
     onback: () => void;
-    place: 'header' | 'panel';
+    place: 'header' | 'panel' | 'transport';
   }
   let { back, onback, place }: Props = $props();
 
@@ -30,14 +31,15 @@
   <button type="button" class="back" aria-label={back} title={back} onclick={leave}>
     <span>{back}</span><span class="short" aria-hidden="true"><span>←</span>Back</span>
   </button>
-{:else if place === 'panel' && !sheet.on}
-  <div class="variation-bar" role="group" aria-label="Your own line">
-    <span>Your own line</span>
-    <button type="button" class="back" onclick={leave}>{back}</button>
+{:else if place !== 'header' && !sheet.on}
+  <div class:variation-bar={place === 'panel'} role="group" aria-label="Your own line">
+    {#if place === 'panel'}<span>Your own line</span>{/if}
+    <button type="button" class="back" class:compact={place === 'transport'} onclick={leave}>{back}</button>
   </div>
 {/if}
 
 <style>
+  .back.compact { min-height: var(--tap); padding-inline: 0.7rem; font-size: 0.875rem; }
   .back .short { display: none; }
   @container board-tools (max-width: 21rem) {
     .back:has(.short) { min-width: 5.25rem; }

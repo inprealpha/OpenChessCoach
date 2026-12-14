@@ -930,11 +930,11 @@
   {/if}
 {/snippet}
 
-{#snippet variationDiagram()}
+{#snippet variationDiagram(heading?: Snippet)}
   {#if branch && variation.from !== null}
     <VariationScore game={line.moves} from={variation.from} moves={variation.line.moves}
       cursor={variation.line.cursor} fen={boardFen} {rest}
-      {compact} {noteOpen} ontoggle={toggleNote}
+      {compact} {heading} {noteOpen} ontoggle={toggleNote}
       best={review?.moves[variation.from]?.candidates[0]?.uci === variation.line.moves[0]?.uci}
       ongoto={showVariationMove} onplay={explore} onback={leaveDiagram} onask={startQuestion} canAsk={api.coachReady} />
   {/if}
@@ -1198,6 +1198,8 @@
                       return c ? c.short + (evals ? ' (' + c.evaluation + ')' : '') : '(' + option.score + ')';
                     }}
                     {@const current = featured?.ply === m.ply && !sheet.shown}
+                    {@const trial = isOpen && tried?.ply === m.ply ? tried : null}
+                    {@const inHeading = !!trial && compact && current && branch && !sideways.current && !noteOpen && variation.line.cursor === 1}
                     {@const hasTrade = current && !compact && !!comparisonRows?.detail}
                     {@const paired = hasTrade && !savedNote}
                     {@const others = current && branch ? m.betterOptions.filter((option) => option.uci !== variation.line.moves[0]?.uci) : m.betterOptions.slice(1)}
@@ -1213,10 +1215,25 @@
                         {@render content()}
                       </button>
                     {/snippet}
+                    <!-- On a phone the first position of a saved alternative has room for
+                         one heading. Keep its live comparison above the score and both actions. -->
+                    {#snippet tryingMove()}
+                      {@const t = variation.line.moves[0]}
+                      {@const g = variation.grades[0]}
+                      {@const c = trial && chances?.options.get(trial.uci)}
+                      <span role="status" class:trial={inHeading} class:trying={!inHeading} {@attach current ? undefined : keepTryingInView}>
+                        <strong>Trying {t ? moveLabel(t.fenBefore, t.san) : ''}</strong>
+                        {#if g}
+                          {#if inHeading}<span class="grade" class:best-grade={g === 'Best'}>{g}</span>
+                          {:else}<GradeBadge grade={g} />{/if}
+                        {/if}
+                        <span class:against={inHeading}><span class="original">instead of {m.san}</span>{c ? ` · ${c.short}` : ''}<span class:visually-hidden={inHeading}>. Your own line: Back to the game returns here.</span></span>
+                      </span>
+                    {/snippet}
                     <li class="moment" class:active={line.cursor === m.ply} class:expanded={isOpen} class:current data-ply={m.ply}>
                       {#if current}
                         {#if branch}
-                          {@render variationDiagram()}
+                          {@render variationDiagram(inHeading ? tryingMove : undefined)}
                         {:else}
                           {#if !noteOpen}
                             <ReviewScore moves={line.moves} ply={m.ply} short={shortPhone.current} ongoto={chooseCell} />
@@ -1242,17 +1259,7 @@
                           {/if}
                         {/if}
                       {/if}
-                      {#if isOpen && tried?.ply === m.ply}
-                        {@const t = variation.line.moves[0]}
-                        {@const g = variation.grades[0]}
-                        {@const c = chances?.options.get(tried.uci)}
-                        <!-- What the board shows now, first, so it reads in a short sheet. -->
-                        <p class="trying" role="status" {@attach current ? undefined : keepTryingInView}>
-                          <strong>Trying {t ? moveLabel(t.fenBefore, t.san) : ''}</strong>
-                          {#if g}<GradeBadge grade={g} />{/if}
-                          instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
-                        </p>
-                      {/if}
+                      {#if trial && !inHeading}{@render tryingMove()}{/if}
                       {#if !paired}
                         {#snippet summary()}
                           <strong class="san">{label}</strong>
@@ -1751,6 +1758,13 @@
   .reading .detail details[open] summary::before { transform: rotate(225deg); vertical-align: -0.05rem; }
   .current .best { display: flex; justify-content: center; min-height: var(--tap); }
   .current .trying { margin-block: 0.25rem; font-size: 0.9rem; }
+  .trial { font-size: 0.9375rem; line-height: 1rem; }
+  .trial .grade { margin-left: 0.25rem; font-size: 0.8125rem; font-weight: 650; }
+  .trial .best-grade { color: var(--accent); }
+  .trial .against {
+    display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 525;
+    line-height: 0.9375rem; letter-spacing: -0.01em;
+  }
   .reading .current .trying {
     background: none; padding: 0.5rem 0.375rem; border-radius: 0; line-height: 1.45;
     border-block: var(--hair) solid var(--line);
@@ -1927,6 +1941,9 @@
     .reading-note .board-col { --note-space: 3rem; }
     .reading .board-layout.short { container: short-phone / inline-size; }
     @container short-phone (min-width: 19rem) {
+      /* The game move is also in the row just below. Keep the spoken comparison. */
+      .trial .against { display: inline; }
+      .trial .original { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       /* One row of half-moves returns the other row and the number line to
          the board. The open explanation still needs four readable lines. */
       .reading.compact .board-col { --saved-space: calc(var(--tap) + 1.3125rem); }

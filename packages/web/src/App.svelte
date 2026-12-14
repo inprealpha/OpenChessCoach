@@ -6,6 +6,7 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
+  import SecondLook from './screens/SecondLook.svelte';
   import Pair from './screens/Pair.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
@@ -58,6 +59,7 @@
     'play-out': 'Play it out',
     puzzles: 'Puzzles',
     games: 'Your games',
+    'second-look': 'Second look',
     review: 'Review',
     'engine-game': 'Engine Game',
   };
@@ -137,6 +139,8 @@
     {#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
+  {:else if route.name === 'second-look'}
+    <SecondLook />
   {:else if route.name === 'review'}
     {#key route.params[0]}<Review gameId={Number(route.params[0])} />{/key}
   {:else if route.name === 'engine-game'}

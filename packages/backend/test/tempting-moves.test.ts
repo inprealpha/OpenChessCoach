@@ -380,6 +380,23 @@ describe('choosing where the tempting moves come from', () => {
     expect(service.status()).toMatchObject({ source: 'opus', model: 'failed', detail: expect.stringContaining('the runtime crashed') });
   });
 
+  it('can skip a cold start when choosing a practice turn and reuse an already loaded model', async () => {
+    const maia = side('maia', ['e2e4']);
+    const opus = side('opus', ['d2d4']);
+    let loads = 0;
+    const service = new TemptingMovesService({
+      local: { downloader: await readyDownloader(), load: async () => { loads++; return maia; } },
+      fallback: opus,
+    });
+    expect(await service.suggestMaia(req, { skipColdStart: true })).toBeUndefined();
+    expect(loads).toBe(0);
+    await service.suggest(req);
+    expect(await service.suggestMaia(req, { skipColdStart: true })).toMatchObject({ moves: ['e2e4'] });
+    expect(loads).toBe(1);
+    expect(maia.calls).toBe(2);
+    expect(opus.calls).toBe(0);
+  });
+
   it('never starts a remote guess for practice, even if Maia fails on that request', async () => {
     const maia = side('maia', new Error('the runtime crashed'));
     const opus = side('opus', ['d2d4']);

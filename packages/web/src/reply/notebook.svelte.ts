@@ -9,6 +9,7 @@ type Mode = 'loading' | 'ask' | 'saved' | 'session' | 'failed' | 'unreadable' | 
  * without saving after a conflict, drop the stale copy rather than mixing them. */
 export class Notebook {
   private handle?: Awaited<ReturnType<typeof api.openPractice>>;
+  private writing?: Promise<void>;
   practice = $state.raw<Practice>(startRecord());
   mode = $state<Mode>('loading');
   busy = $state(false);
@@ -34,16 +35,26 @@ export class Notebook {
     }
   }
 
-  async current() {
+  async current(): Promise<boolean> {
+    // Coming back during a save still needs a check, against its committed
+    // revision. The save handles its own failure.
+    if (this.writing) {
+      try { await this.writing; } catch { return false; }
+    }
     const handle = this.handle;
-    if (this.busy || !handle || !this.saved) return this.mode !== 'changed';
+    if (!handle || !this.saved) return this.mode !== 'changed';
+    const before = this.practice;
+    let fresh = false;
     try {
-      if (await handle.current()) return true;
+      fresh = await handle.current();
     } catch {
       // Storage or pairing no longer available. Never display stale answers.
     }
-    this.invalidate();
-    return false;
+    // A delayed read must not reopen or invalidate a different visit.
+    if (this.handle !== handle || !this.saved) return false;
+    if (this.writing || before !== this.practice) return this.current();
+    if (!fresh) this.invalidate();
+    return fresh;
   }
 
   private invalidate() {
@@ -59,7 +70,8 @@ export class Notebook {
     try {
       if (mode === 'keep' || this.saved || this.mode === 'unreadable') {
         if (!this.handle) return false;
-        await this.handle.save(randomId(), mode === 'forget' ? undefined : next);
+        this.writing = this.handle.save(randomId(), mode === 'forget' ? undefined : next);
+        await this.writing;
       }
       if (mode === 'forget' && this.mode !== 'failed') this.mode = 'session';
       if (mode === 'keep') this.mode = 'saved';
@@ -69,6 +81,7 @@ export class Notebook {
       this.invalidate();
       return false;
     } finally {
+      this.writing = undefined;
       this.busy = false;
     }
   }

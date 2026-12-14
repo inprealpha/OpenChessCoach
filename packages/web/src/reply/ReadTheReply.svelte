@@ -10,6 +10,7 @@
 
   const book = new Notebook();
   let current = $state.raw<ReturnType<typeof offer>>();
+  const removed = $derived(book.practice.entries.some(e => e.id === current?.id && e.opened === undefined));
   let record = $state(false);
   let pending = $state<string>();
   let confirm = $state(false);
@@ -22,8 +23,19 @@
     return () => { alive = false; };
   });
 
+  // A conflict can arrive with the menu covering the study or the record.
+  // Discard the open attempt and leave the recovery controls accessible.
+  $effect(() => {
+    if (book.mode === 'changed') {
+      menu?.close();
+      record = false;
+      current = undefined;
+      pending = undefined;
+    }
+  });
+
   async function next() {
-    if (book.busy) return;
+    if (!alive || book.busy) return;
     const now = Date.now();
     const selected = offer(book.practice, now);
     if (selected && !await book.save(expose(book.practice, selected.id, now))) return;
@@ -41,16 +53,17 @@
   }
 
   async function view(show: boolean) {
-    if (show && !await book.current()) return;
+    if (!await book.current() || !alive) return;
     record = show;
     await tick();
     toggle?.focus({ preventScroll: true });
   }
 </script>
 
-<svelte:window onfocus={() => { if (record) void book.current(); }} onkeydown={e => {
+<svelte:window onfocus={() => void book.current()} onpageshow={e => { if (e.persisted) void book.current(); }} onkeydown={e => {
   if (record && !menu?.open && e.key === 'Escape' && !book.busy) void view(false);
 }} />
+<svelte:document onvisibilitychange={() => { if (!document.hidden) void book.current(); }} />
 
 <section class="reply-root" class:rr-long={record || !current || book.problem} aria-busy={book.busy}>
   <header class="rr-bar">
@@ -104,8 +117,10 @@
       }}/>
     {/if}
     {#if current}
-      {#key current.id}
-        <Episode q={exercise(current.id)} followUp={current.followUp} {book} hidden={record}
+      <!-- Removing this answer drops its sketch, feedback and variations. Keep
+           both public lines to explore without making it a new first attempt. -->
+      {#key removed ? 'removed' : current.id}
+        <Episode q={exercise(current.id)} followUp={current.followUp} {removed} {book} hidden={record}
           onnext={next} onrecord={() => view(true)} onpending={value => pending = value}/>
       {/key}
     {:else if !record}

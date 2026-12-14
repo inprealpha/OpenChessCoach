@@ -152,12 +152,40 @@ test('only a fresh position after a delay supplies a follow-up, removing the ori
   expect(await app.rows('coach_calls')).toEqual([]);
 });
 
+test('removing the open answer keeps the position for study without the attempt', async ({ paired: page, app }) => {
+  await begin(page, app.url);
+  await button(page, 'No').click();
+  await play(page, 'b1b2');
+  await expect(button(page, /Your pawn is still on b2/)).toBeVisible();
+  await button(page, 'Record').click();
+  await button(page, 'Keep a record').click();
+  await expect(page.getByText('This browser', { exact: true })).toBeVisible();
+  await page.locator('summary').filter({ hasText: '22. Rxc3' }).click();
+  await button(page, 'Remove this answer').click();
+  await button(page, 'Remove').click();
+  await expect(page.getByText('0 answers')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(board(page)).toHaveAttribute('data-fen', first.start.fenAfter);
+  await expect(page.locator('.rr-study')).not.toContainText(/b1–b2|Your pawn is still on b2/);
+  await play(page, 'b2c3');
+  await button(page, 'Back to study').click();
+  expect((await saved(page))?.entries).toEqual([{ id: firstPosition }]);
+  await button(page, 'Next position').click();
+  await expect(button(page, 'Yes')).toBeVisible();
+  await expect(board(page)).not.toHaveAttribute('data-fen', first.start.fenAfter);
+});
+
 test('a stale tab cannot read back or resurrect forgotten answers', async ({ paired: page, app }) => {
   await begin(page, app.url);
   const other = await page.context().newPage();
   await begin(other, app.url);
   await occupied(page);
   await keep(page);
+  await button(page, /Rxc3 → Mate/).click();
+  await expect(button(page, /Your pawn is still on b2/)).toBeVisible();
+  await button(page, 'Read the reply').click();
+  const menu = page.getByRole('dialog', { name: 'Main menu' });
+  await expect(menu).toBeVisible();
   // Other predates the first opt-in. Its compare-and-swap must also fail after deletion.
   const later = await page.context().newPage();
   await begin(later, app.url);
@@ -165,8 +193,10 @@ test('a stale tab cannot read back or resurrect forgotten answers', async ({ pai
   await button(later, 'Forget this record').click();
   await button(later, 'Forget everything').click();
   await expect(button(later, 'Yes')).toBeVisible();
-  await button(page, 'Record').click();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('alert')).toContainText('record or pairing may have changed');
+  await expect(menu).toBeHidden();
+  await expect(page.locator('.rr-study')).toHaveCount(0);
   await expect(page.getByText('First answers', { exact: true })).toHaveCount(0);
   await occupied(other);
   await button(other, 'Keep a record').click();

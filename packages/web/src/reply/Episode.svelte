@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { SIDE_NAMES, otherSide, outcomeOf, turnOf } from '@chess-coach/shared/chess';
   import Board from '../components/Board.svelte';
   import type { BoardArrow } from '../lib/arrows.ts';
@@ -9,9 +9,10 @@
   import { attemptLabel, challenge, change, compare, explain, move } from './story.ts';
   import { privacy, type Notebook } from './notebook.svelte.ts';
 
-  let { q, followUp, book, hidden, onnext, onrecord, onpending }: {
+  let { q, followUp, removed, book, hidden, onnext, onrecord, onpending }: {
     q: Exercise;
     followUp: boolean;
+    removed: boolean;
     book: Notebook;
     hidden: boolean;
     onnext: () => void;
@@ -19,7 +20,7 @@
     onpending: (id?: string) => void;
   } = $props();
   type Stage = 'forecast' | 'test' | 'explain' | 'turn' | 'second' | 'finish' | 'compare';
-  let stage = $state<Stage>('forecast');
+  let stage = $state<Stage>(untrack(() => removed ? 'compare' : 'forecast'));
   let answer = $state.raw<Answer>();
   let expanded = $state(false);
   let peek = $state(false);
@@ -51,7 +52,7 @@
   const review = $derived(stage === 'explain' || result);
   const sketch = $derived((probing && !mark && !rewind) || stage === 'turn');
   const trial = $derived(variation.moves.length > 0);
-  const askSave = $derived(result && book.mode === 'ask' && !trial);
+  const askSave = $derived(result && !removed && book.mode === 'ask' && !trial);
   const track = $derived(branch.result === 'mate' ? [branch.take, branch.check]
     : branch.result === 'escape' ? [branch.take, branch.check, branch.answer] : [branch.take]);
   // There is only one position on screen. Peek and rewind change it without

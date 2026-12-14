@@ -1,7 +1,7 @@
 // A short practice turn from a finished game. Select before the Player moves,
 // without consulting what was played. Keep the evidence on this desktop.
 import type { Candidate } from '@chess-coach/shared/analysis';
-import { isCheck, legalMoves, outcomeOf, playLine, positionKey, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
+import { isCheck, legalMoves, outcomeOf, playLine, positionFromFen, positionKey, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { gradeMove, winningChances } from '@chess-coach/shared/grader';
 import { sideOf } from '@chess-coach/shared/pgn';
 import type { GameDetail, GameSummary, PracticeRecord, PracticeTurn, ResponseBody, Situation } from '@chess-coach/shared/protocol';
@@ -54,9 +54,12 @@ export function choices(db: Db, game: GameDetail, tried: ReadonlySet<string>, us
     const key = positionKey(last.fenAfter);
     const ply = i + 2;
     const times = 1 + (seen.get(key) ?? 0);
-    if (times === 3 || outcomeOf(last.fenAfter)) break;
+    // Imported games can continue without claiming a draw. Don't set a
+    // question at the claim itself. An automatic ending still stops the scan.
+    const end = outcomeOf(last.fenAfter);
+    if (times >= 5 || (end && (end.reason !== 'draw' || positionFromFen(last.fenAfter).halfmoves >= 150))) break;
     seen.set(key, times);
-    if (times > 1) continue;
+    if (times > 1 || end) continue;
     if (tried.has(key) || ply < 9 || ply > game.moves.length || turnOf(last.fenAfter) !== game.playerSide) continue;
     const legal = legalMoves(last.fenAfter).length;
     if (legal < 2) continue;
@@ -158,8 +161,13 @@ export async function nextTurn(app: AppContext, signal: AbortSignal): Promise<Re
   }
 
   // Reloading a one-move turn must not turn it into a prompted revision.
-  const resume = open.find((o) => o.follows !== null && recent.some((g) => g.id === o.game_id));
-  if (resume) return offer(getGame(db, resume.game_id), resume.ply, resume.follows);
+  // The twelve-game limit applies to discovery. A bulk import shouldn't hide
+  // the already offered board while it still reserves the earlier decision.
+  for (const saved of open) {
+    if (saved.follows === null) continue;
+    const game = getGame(db, saved.game_id);
+    if (practiceAllowed(db, game, account)) return offer(game, saved.ply, saved.follows);
+  }
   recent.sort((a, b) => Number(a.source === 'sample') - Number(b.source === 'sample') || count(a.id) - count(b.id));
   let first: { game: GameDetail; options: Choice[] } | undefined;
   let follows: number | null = null;

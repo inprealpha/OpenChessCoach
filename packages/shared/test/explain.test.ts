@@ -83,6 +83,18 @@ describe('what a line leads to', () => {
     expect(describeOutcome(lineOutcome('black', readLine(p.fen, line)))).toBe('Black wins a rook and a bishop for a pawn (Qa6 Rxc1+ Ke2 Rxh1 Qxa7)');
   });
 
+  it('cancels matching pieces before trading one minor piece for another', () => {
+    // Both queens and a bishop on each side come off. The extra piece Black takes is the knight.
+    const fen = 'r1bqkb1r/pppn1ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR w KQkq - 0 6';
+    const moves = ucis(fen, ['Nxd5', 'Nxd5', 'Bxd8', 'Bb4+', 'Qd2', 'Bxd2+', 'Kxd2', 'Kxd8']);
+    const plies = readLine(fen, moves);
+    const white = lineOutcome('white', plies);
+    const black = lineOutcome('black', plies);
+    expect(white).toMatchObject({ gains: ['pawn'], losses: ['knight'], gain: -2 });
+    expect(black).toMatchObject({ gains: ['knight'], losses: ['pawn'], gain: 2 });
+    expect(describeOutcome(white)).toBe('White gives up a knight for a pawn (Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8)');
+  });
+
   it('names a back-rank mate by the king’s own pawns, and a mate the score shows beyond the line', () => {
     // Puzzle K1mbr: Rxb8 allows Qc8+ Rxc8 Rxc8#.
     const p = puzzle('K1mbr');
@@ -149,6 +161,50 @@ describe('pieces that can be taken', () => {
 });
 
 describe('what a move does', () => {
+  it.each([
+    ['k7/8/8/3pP3/4K3/8/8/8 w - d6 0 1', 'e5d6', 'black', 'd5', 'd6'],
+    ['8/8/8/4k3/3Pp3/8/8/K7 b - d3 0 1', 'e4d3', 'white', 'd4', 'd3'],
+  ])('taking a checker en passant names its square and the landing square (%s)', (fen, move, side, square, landing) => {
+    const piece = { side, role: 'pawn', square };
+    expect(moveFacts(fen, move, [])).toEqual([
+      { kind: 'answers-check', how: 'takes', checker: piece },
+      { kind: 'takes', piece, enPassantTo: landing },
+    ]);
+    const does = explained(fen, move, []).does;
+    expect(does).toContain('answers the check');
+    expect(does).toContain(`pawn on ${square} en passant, landing on ${landing}`);
+    expect(does?.match(/pawn on/g)).toHaveLength(1);
+    expect(does).not.toContain(`pawn on ${landing}`);
+  });
+
+  it('the same move onto an occupied square takes the pawn there', () => {
+    expect(explained('k7/8/3p4/4P3/4K3/8/8/8 w - - 0 1', 'e5d6', []).does).toBe("takes Black's pawn on d6");
+  });
+
+  it('keeps a guard of the square distinct from a legal recapture', () => {
+    const fen = 'r1bq1rk1/bpp2ppp/p1np1n2/4p3/4P3/1BPP1N2/PP1N1PPP/R1BQR1K1 b - - 3 9';
+    // The king guards f2, but the bishop on a7 covers it too. On this board the king cannot take the knight back.
+    const [move, ...rest] = ucis(fen, ['Ng4', 'a3', 'Nxf2']);
+    expect(moveFacts(fen, move!, rest).map(describeFact)).toContain(
+      "now Black's knight on g4 attacks White's pawn on f2. White's king on g1 guards f2 but could not take back after that capture",
+    );
+    expect(playSan(readLine(fen, [move!, ...rest]).at(-1)!.fenAfter, 'Kxf2')).toBeUndefined();
+
+    const pin = '3qr1k1/8/8/p7/1N2P3/8/8/4K3 w - - 0 1';
+    const [knight, takes] = ucis(pin, ['Nd5', 'Qxd5']);
+    expect(moveFacts(pin, knight!, [takes!]).map(describeFact)).toContain(
+      "moves the attacked knight to d5, where Black's queen on d8 can take it. White's pawn on e4 guards d5 but could not take back after that capture",
+    );
+  });
+
+  it('identifies the pawn before promotion and its new role after it', () => {
+    const fen = '8/1k6/8/P7/8/8/6Kp/8 b - - 1 49';
+    const [move, takes] = ucis(fen, ['h1=Q+', 'Kxh1']);
+    const facts = moveFacts(fen, move!, [takes!]).map(describeFact);
+    expect(facts).toContain('promotes to a queen');
+    expect(facts).toContain("puts the queen on h1, where White's king on g2 can take it and nothing defends it");
+  });
+
   it('a blunder that leaves a piece to be taken, when the line takes it, says the moved piece was its guard', () => {
     // Puzzle aSgS1: Qa6 steps off the c-file and leaves the bishop on c1, which the queen guarded, to the rook on c8.
     const p = puzzle('aSgS1');
@@ -274,8 +330,11 @@ describe('what a move does', () => {
           if (f.kind === 'skewer') [f.king, f.behind].forEach(check);
           if (f.kind === 'pinned-attackers') f.pins.flatMap((p) => [p.piece, p.by]).forEach(check);
           if (f.kind === 'blocks') f.pieces.forEach(check);
-          // The checker stood where it says before the move; the move may take it.
-          if (f.kind === 'answers-check') expect(boardOf(m.fenBefore).get(f.checker.square), `${g.site} ${m.ply}. ${m.san}`).toBe(`${f.checker.side} ${f.checker.role}`);
+          // A checker or captured piece stood there before the move.
+          if (f.kind === 'answers-check' || f.kind === 'takes') {
+            const p = f.kind === 'takes' ? f.piece : f.checker;
+            expect(boardOf(m.fenBefore).get(p.square), `${g.site} ${m.ply}. ${m.san}`).toBe(`${p.side} ${p.role}`);
+          }
         }
       });
     }

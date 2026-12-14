@@ -177,6 +177,50 @@ it('matches the setting in a fresh game after a day, counting only the unaided c
   expect(rows(app, 'SELECT * FROM practice_turns')).toEqual([]);
 });
 
+it('resumes an unanswered one-move turn after a bulk import moves it out of the search window', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  await c.request('games.importPgn', { pgn: first, playerSide: 'white' });
+  await c.request('practice.check', attempt((await c.request('practice.next', {})).turn!, 'e1g1', 'e8g8'));
+  app.clock.advance(DAY);
+  const follow = await c.request('games.importPgn', { pgn: another, playerSide: 'white' });
+  const { turn } = await c.request('practice.next', {});
+  expect(turn).toMatchObject({ gameId: follow.game.id, followUpOf: 1 });
+  for (const move of ['a3', 'b3', 'c3', 'd3', 'e3', 'f3', 'g3', 'h3', 'a4', 'b4', 'c4', 'd4']) {
+    await c.request('games.importPgn', { pgn: pgn('1. ' + move + ' e5'), playerSide: 'white' });
+  }
+  const next = await c.request('games.importPgn', { pgn: another.replace('Nc3', 'Nf3'), playerSide: 'white' });
+  expect((await c.request('practice.next', {})).turn).toEqual(turn);
+  const checked = await c.request('practice.check', attempt(turn!, 'e2e3', null));
+  expect(checked.record.later).toBe(1);
+  expect((await c.request('practice.next', {})).turn).toMatchObject({ gameId: next.game.id, followUpOf: null });
+});
+
+it.each([
+  pgn('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. e4 e5 6. Nf3'),
+  '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 92 47"]\n' +
+    pgn('47. Nf3 Nf6 48. Nc3 Nc6 49. Nb5 Nb4 50. Nh4 Nh5 51. e4 e5 52. Nf3'),
+])('skips a claimable draw and offers a later decision when the game continued (%#)', async (game) => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  await c.request('games.importPgn', { pgn: game, playerSide: 'white' });
+  const { turn } = await c.request('practice.next', {});
+  expect(turn).toMatchObject({ ply: 11 });
+  const checked = await c.request('practice.check', attempt(turn!, 'd2d4', 'e5d4'));
+  expect(checked.first.san).toBe('d4');
+});
+
+it.each([
+  pgn('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8 9. e4 e5 10. Nf3'),
+  '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 142 72"]\n' +
+    pgn('72. Nf3 Nf6 73. Nc3 Nc6 74. Nb5 Nb4 75. Nh4 Nh5 76. e4 e5 77. Nf3'),
+])('does not use a continuation beyond an automatic draw (%#)', async (game) => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  await c.request('games.importPgn', { pgn: game, playerSide: 'white' });
+  expect((await c.request('practice.next', {})).turn).toBeNull();
+});
+
 it('checks the linked account and side again before grading an offered site game', async () => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);

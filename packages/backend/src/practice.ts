@@ -3,7 +3,6 @@
 import type { Candidate } from '@chess-coach/shared/analysis';
 import { isCheck, legalMoves, outcomeOf, playLine, positionFromFen, positionKey, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { gradeMove, winningChances } from '@chess-coach/shared/grader';
-import { sideOf } from '@chess-coach/shared/pgn';
 import type { GameDetail, GameSummary, PracticeRecord, PracticeTurn, ResponseBody, Situation } from '@chess-coach/shared/protocol';
 import type { Clock } from './clock.ts';
 import { all, one, type Db } from './db.ts';
@@ -11,7 +10,6 @@ import { AppError } from './errors.ts';
 import { gamePitch } from './game-pitch.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
-import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 
 const RECENT_GAMES = 12;
@@ -33,8 +31,22 @@ export function situation(last: PlayedMove): Situation {
   return last.san.includes('x') ? 'capture' : 'other';
 }
 
+// A saved Review can rule out a friend's game even after unlinking. With
+// no Review, only a linked account on the same site can rule out a side.
+// Keep these lookups by game id, even for a large imported history.
+const PERSONAL_GAMES = `WITH personal AS NOT MATERIALIZED (
+  SELECT g.id FROM games g JOIN profile a ON a.id = 1
+  LEFT JOIN reviews r ON r.game_id = g.id
+  WHERE g.source <> 'sample' AND COALESCE(r.counted, 1) = 1
+    AND (a.rating_site IS NOT g.source OR a.rating_username IS NULL OR
+      CASE WHEN g.white = a.rating_username COLLATE NOCASE THEN 'white'
+           WHEN g.black = a.rating_username COLLATE NOCASE THEN 'black' END = g.player_side)
+)`;
+
 export function practiceRecord(db: Db): PracticeRecord {
-  return one<PracticeRecord>(db, `SELECT
+  // Check both games while linked. Deleting the original game clears
+  // follows and leaves the later choice as its own unprompted result.
+  return one<PracticeRecord>(db, `${PERSONAL_GAMES} SELECT
     COUNT(*) FILTER (WHERE disagreement = 0 AND solo = 0 AND reply IS NOT NULL) AS considered,
     COUNT(*) FILTER (WHERE disagreement = 0 AND first_move <> final_move) AS changed,
     COUNT(*) FILTER (WHERE disagreement = 0 AND first_grade NOT IN ('Best','Good') AND final_grade IN ('Best','Good')) AS improved,
@@ -42,7 +54,9 @@ export function practiceRecord(db: Db): PracticeRecord {
     COUNT(*) FILTER (WHERE disagreement = 1) AS uncertain,
     COUNT(*) FILTER (WHERE solo = 1) AS later,
     COUNT(*) FILTER (WHERE solo = 1 AND first_grade IN ('Best','Good')) AS laterSound
-    FROM practice_turns JOIN games ON games.id = game_id WHERE source <> 'sample'`)!;
+    FROM practice_turns p JOIN personal g ON g.id = p.game_id
+    WHERE p.follows IS NULL OR EXISTS (
+      SELECT 1 FROM practice_turns t JOIN personal origin ON origin.id = t.game_id WHERE t.id = p.follows)`)!;
 }
 
 export function choices(db: Db, game: GameDetail, tried: ReadonlySet<string>, useReview = game.hasReview): Choice[] {
@@ -117,16 +131,15 @@ interface Due {
 }
 
 export function due(db: Db, clock: Clock): Due[] {
-  return all<Due>(db, `SELECT p.id, p.game_id, p.situation FROM practice_turns p JOIN games g ON g.id = p.game_id
-    WHERE p.solo = 0 AND p.reply IS NOT NULL AND p.disagreement = 0 AND g.source <> 'sample' AND p.completed_at <= ?
+  return all<Due>(db, `${PERSONAL_GAMES} SELECT p.id, p.game_id, p.situation FROM practice_turns p JOIN personal g ON g.id = p.game_id
+    WHERE p.solo = 0 AND p.reply IS NOT NULL AND p.disagreement = 0 AND p.completed_at <= ?
     AND NOT EXISTS (SELECT 1 FROM practice_turns t WHERE t.follows = p.id)
     ORDER BY (p.first_grade NOT IN ('Best','Good') OR p.final_grade NOT IN ('Best','Good')) DESC, p.id`,
     new Date(clock.now().getTime() - DAY).toISOString());
 }
 
-export function practiceAllowed(db: Db, game: GameSummary, account = getProfile(db).ratingSource): boolean {
-  if (!account || game.source !== account.site) return true;
-  return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
+export function practiceAllowed(db: Db, game: GameSummary): boolean {
+  return game.source === 'sample' || !!one(db, `${PERSONAL_GAMES} SELECT 1 FROM personal WHERE id = ?`, game.id);
 }
 
 /** A second import of exactly the same game is not a fresh game. */
@@ -145,15 +158,13 @@ interface Offer {
 
 export async function nextTurn(app: AppContext, signal: AbortSignal): Promise<ResponseBody<'practice.next'>> {
   const db = app.db;
-  const account = getProfile(db).ratingSource;
-  const recent = listGames(db, 0, RECENT_GAMES).filter((g) => practiceAllowed(db, g, account));
   const attempts = all<{ game_id: number; position: string }>(db, 'SELECT game_id, position FROM practice_turns');
   const tried = new Set(attempts.map((a) => a.position));
   const counts = new Map<number, number>();
   for (const a of attempts) counts.set(a.game_id, (counts.get(a.game_id) ?? 0) + 1);
   const count = (id: number) => counts.get(id) ?? 0;
   const open = all<Offer>(db, 'SELECT * FROM practice_offers');
-  const pending = due(db, app.clock).filter((t) => !open.some((o) => o.follows === t.id));
+  const ready = due(db, app.clock);
 
   function offer(game: GameDetail, ply: number, followUpOf: number | null) {
     const turn: PracticeTurn = { gameId: game.id, ply, startFen: game.startFen, moves: game.moves.slice(0, ply - 1), sample: game.source === 'sample', followUpOf };
@@ -163,11 +174,18 @@ export async function nextTurn(app: AppContext, signal: AbortSignal): Promise<Re
   // Reloading a one-move turn must not turn it into a prompted revision.
   // The twelve-game limit applies to discovery. A bulk import shouldn't hide
   // the already offered board while it still reserves the earlier decision.
+  // A clock correction or account change can make the original turn
+  // ineligible again. Keep its other game fresh until it can be resumed.
+  const reserved = new Set<number>();
   for (const saved of open) {
     if (saved.follows === null) continue;
+    reserved.add(saved.game_id);
+    if (!ready.some((t) => t.id === saved.follows)) continue;
     const game = getGame(db, saved.game_id);
-    if (practiceAllowed(db, game, account)) return offer(game, saved.ply, saved.follows);
+    if (practiceAllowed(db, game)) return offer(game, saved.ply, saved.follows);
   }
+  const pending = ready.filter((t) => !open.some((o) => o.follows === t.id));
+  const recent = listGames(db, 0, RECENT_GAMES).filter((g) => !reserved.has(g.id) && practiceAllowed(db, g));
   recent.sort((a, b) => Number(a.source === 'sample') - Number(b.source === 'sample') || count(a.id) - count(b.id));
   let first: { game: GameDetail; options: Choice[] } | undefined;
   let follows: number | null = null;

@@ -46,6 +46,28 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
 
 export { expect };
 
+/** One refused launch as if the desktop had changed while this tab was
+ * closed. Keep the actual pairing request and subsequent session checks.
+ * The service worker can consume a routed session before Playwright sees it. */
+export async function launchAfterRefusal(tab: Page, app: AppFixture, pause?: () => Promise<void>) {
+  if (pause) await tab.exposeFunction('holdLaunch', pause);
+  await tab.addInitScript(() => {
+    if (!location.hash.startsWith('#pair=')) return;
+    const original = window.fetch;
+    let refused = false;
+    window.fetch = async (input, init) => {
+      if (!refused && input === '/api/session') {
+        refused = true;
+        return new Response(null, { status: 401 });
+      }
+      const result = await original(input, init);
+      if (input === '/api/pair') await (window as Window & { holdLaunch?: () => Promise<void> }).holdLaunch?.();
+      return result;
+    };
+  });
+  await tab.goto(app.url + '/#pair=' + app.code);
+}
+
 export function connection(page: Page): Locator {
   return page.getByRole('status', { name: 'Connection' });
 }

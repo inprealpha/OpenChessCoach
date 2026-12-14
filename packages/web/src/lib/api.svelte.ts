@@ -93,19 +93,17 @@ class Api {
     });
     window.addEventListener('online', () => this.wake());
     const pairCode = takePairCode();
-    if (pairCode) await this.pair(pairCode);
-    // Only startup can restore an existing pairing. A failed attempt in an
-    // unpaired tab must never borrow a different tab's new token.
-    if (!this.token) this.token = await loadToken();
-    if (!this.token) {
-      this.state = 'unpaired';
-      return;
-    }
-    await this.connect();
+    // The desktop opens the pairing link on every launch. Reuse this
+    // browser's session while it works. Only a new pairing clears practice.
+    this.token = await loadToken();
+    if (this.token) return this.connect(pairCode);
+    if (pairCode && await this.pair(pairCode)) return this.connect();
+    this.state = 'unpaired';
   }
 
   async pair(code: string): Promise<boolean> {
     this.pairError = null;
+    const prior = this.token;
     try {
       const res = await fetch('/api/pair', {
         method: 'POST',
@@ -117,8 +115,11 @@ class Api {
         this.pairError = body.error ?? 'Pairing failed.';
         return false;
       }
+      if (this.token !== prior || !await saveToken(body.token, prior)) {
+        this.pairError = 'The pairing changed in another tab. Reload to continue.';
+        return false;
+      }
       this.token = body.token;
-      await saveToken(body.token);
       if (this.state !== 'starting') await this.connect();
       return true;
     } catch {
@@ -147,7 +148,7 @@ class Api {
     }
   }
 
-  private async connect(): Promise<void> {
+  private async connect(launchCode: string | null = null): Promise<void> {
     // wake() may call in while a retry is already on its way.
     const token = this.token;
     if (!token || this.connecting === token) return;
@@ -169,7 +170,10 @@ class Api {
     // A response for an earlier pairing says nothing about this tab's new one.
     if (token !== this.token) return;
     if (res.status === 401) {
-      await this.unpair();
+      // Only use the link after an explicit refusal, never on a timeout.
+      // Consume the code at most once. Retries hold only the device token.
+      if (launchCode && await this.pair(launchCode)) return this.connect();
+      if (token === this.token) await this.unpair();
       return;
     }
     if (!res.ok) {

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { board, connection, expect, fenOf, play, square, storedOnDevice, test } from '../fixtures/app.ts';
+import { board, connection, expect, fenOf, launchAfterRefusal, play, square, storedOnDevice, test } from '../fixtures/app.ts';
 import { exercise, firstPosition, openings, witness } from '../../packages/web/src/reply/positions.ts';
 import { readRecord, returns } from '../../packages/web/src/reply/practice.ts';
 
@@ -343,6 +343,75 @@ test('a stale tab cannot read back or resurrect forgotten answers', async ({ pai
   await other.close();
 });
 
+test('a late launch cannot replace the pairing or answers saved while it was waiting', async ({ paired: page, app }) => {
+  const late = await page.context().newPage();
+  let release = () => {}, received = () => {};
+  const held = new Promise<void>(resolve => release = resolve);
+  const ready = new Promise<void>(resolve => received = resolve);
+  await launchAfterRefusal(late, app, async () => {
+    received();
+    await held;
+  });
+  await ready;
+  const fresh = await page.context().newPage();
+  await launchAfterRefusal(fresh, app);
+  await expect(connection(fresh)).toHaveText(/Desktop connected/);
+  await begin(fresh, app.url);
+  await occupied(fresh);
+  await keep(fresh);
+  const before = await storedOnDevice(fresh, key);
+  release();
+  await expect(connection(late)).toHaveText(/Not paired/);
+  expect(await storedOnDevice(fresh, key)).toEqual(before);
+  await fresh.reload();
+  await button(fresh, 'Record').click();
+  await expect(fresh.getByText('1 answer', { exact: true })).toBeVisible();
+  await late.close();
+  await fresh.close();
+});
+
+test('the desktop launch link in a new or existing tab keeps the same device and its record', async ({ paired: page, app }) => {
+  await begin(page, app.url);
+  await occupied(page);
+  await keep(page);
+  const prior = await storedOnDevice(page, key);
+  const devices = await app.rows('devices');
+  for (const tab of [page, await page.context().newPage()]) {
+    await tab.goto(app.url + '/#pair=' + app.code);
+    await expect(tab.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    await expect(connection(tab)).toHaveText(/Desktop connected/);
+    expect(tab.url().includes(app.code)).toBe(false);
+    expect((await app.rows('devices')).length).toBe(devices.length);
+    expect(await storedOnDevice(tab, key)).toEqual(prior);
+    if (page !== tab) await tab.close();
+  }
+});
+
+test('an unanswered position is visible in Record without showing a solution', async ({ paired: page, app }) => {
+  await begin(page, app.url);
+  await occupied(page);
+  await button(page, 'Keep a record').click();
+  const prompt = page.getByRole('dialog');
+  await expect(prompt).toContainText('future visits');
+  await expect(prompt).toContainText('even without an answer');
+  await button(page, 'Save here').click();
+  await expect(prompt).toBeHidden();
+  await page.reload();
+  await expect(button(page, 'Yes')).toBeVisible();
+  const before = await storedOnDevice(page, key);
+  const id = (await saved(page))!.entries.at(-1)!.id;
+  const question = exercise(id);
+  await button(page, 'Record').click();
+  await expect(page.getByText('1 answer', { exact: true })).toBeVisible();
+  const seen = page.locator('details').filter({ hasText: 'Opened without an answer' });
+  await seen.locator('summary').click();
+  await expect(seen).toContainText(question.start.san);
+  await expect(seen).not.toContainText(/mate|escape/i);
+  expect(await storedOnDevice(page, key)).toEqual(before);
+  await button(page, 'Back').click();
+  await expect(button(page, 'Yes')).toBeVisible();
+});
+
 test('the app menu preserves the open board, a new pairing clears the record', async ({ paired: page, app }) => {
   await begin(page, app.url);
   await occupied(page);
@@ -360,7 +429,7 @@ test('the app menu preserves the open board, a new pairing clears the record', a
   await button(page, 'Back').click();
   expect(await fenOf(page)).toBe(before);
   const other = await page.context().newPage();
-  await other.goto(app.url + '/#pair=' + app.code);
+  await launchAfterRefusal(other, app);
   await expect(other.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
   expect(await storedOnDevice(other, key)).toBeNull();
   await button(page, 'Record').click();
@@ -433,7 +502,7 @@ test('a pairing commit abort still connects and keeps old answers out of both ta
       return request;
     };
   });
-  await other.goto(app.url + '/#pair=' + app.code);
+  await launchAfterRefusal(other, app);
   await expect(connection(other)).toHaveText(/Desktop connected/);
   await begin(other, app.url);
   await button(other, 'Record').click();

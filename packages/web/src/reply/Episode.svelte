@@ -348,9 +348,9 @@
     <form method="dialog"><button class="rr-primary">Back to the board</button></form>
   </dialog>
   <dialog class="rr-dialog" bind:this={consent}>
-    <h2>Remember these answers?</h2>
+    <h2>Remember future visits?</h2>
     <p>{privacy}</p>
-    <p>Come back in two to 21 days. When you need another try, the next position can test the same idea. Nothing goes to the Coach.</p>
+    <p>A new board can test the same idea in 2 to 21 days. Nothing goes to the Coach.</p>
     <div class="rr-actions">
       <button disabled={book.busy} onclick={() => consent?.close()}>Cancel</button>
       <button class="rr-primary" disabled={book.busy}

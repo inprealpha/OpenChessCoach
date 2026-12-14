@@ -85,8 +85,9 @@ change the answer's moves or come from an unrelated position or game.
 5. Check replacement and forgetting separately. Cancel each once, then
    confirm. Forgetting leaves only a new revision. Another tab with an older
    copy cannot restore it. Check disabled storage still allows practice and
-   a broken record requires confirmation to remove. Pairing anew clears
-   both this record and Read the reply's separate record.
+   a broken record requires confirmation to remove. The normal desktop launch link reuses
+   a valid pairing and keeps this record. Reset pairing and verify that
+   both this record and Read the reply's separate record are cleared.
 
 ## Devices and positions
 

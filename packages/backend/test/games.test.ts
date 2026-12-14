@@ -10,6 +10,7 @@ import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, type Brief } from '@chess-coach/shared/coach/brief';
 import { GAMES_PAGE_SIZE, PROTOCOL_VERSION, type EngineGameRecord, type ReviewPart } from '@chess-coach/shared/protocol';
 import { FakeClock } from '../src/clock.ts';
+import { recordingKey } from '../src/coach/fake.ts';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { listGames } from '../src/games.ts';
@@ -576,6 +577,7 @@ describe('Reviews', () => {
     expect(brief?.candidates[0]?.does).toContain('away from the pawn on e4 and attacks the rook on f7');
     expect(bg5!.explanation).toContain('Bg5 was a mistake.');
     expect(bg5!.explanation).toContain('Be7');
+    expect(bg5!.explanation).toContain('Bxe7 Rxe7 trades the two bishops');
     expect(bg5!.explanation).toContain('Ng5');
     expect(bg5!.explanation).not.toContain('axb4');
     for (const moment of review.moments) expect(moment.explanation).not.toMatch(/graded|the Engine|winning chances/i);
@@ -595,6 +597,62 @@ describe('Reviews', () => {
     expect(analyse).not.toHaveBeenCalled();
     expect(ask).not.toHaveBeenCalled();
     expect(saved()).toEqual(before);
+  });
+
+  it('does not replay the seeded overview or its profile note for just the last two plies', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const pgn = '[SetUp "1"]\n[FEN "3r2k1/ppp2rpp/4b3/2nq4/4p3/1P2B3/5PPP/3Q1RK1 w - - 0 24"]\n\n24. Bxc5 Qxd1 0-1';
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
+    const review = await c.request('review.start', { gameId: game.id });
+    expect(review.overview?.moves.map((m) => m.label)).toEqual(['24. Bxc5']);
+    expect(review.overview?.text).toContain('24. Bxc5');
+    expect(review.overview?.text).not.toMatch(/Bxf7|Bg5|axb4|Ng5/);
+    expect(rows(app, 'SELECT text FROM coach_notes')).toEqual([{ text: 'Worked on a Review.' }]);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE stripped <> '[]'")).toEqual([]);
+  });
+
+  it('matches a recorded moment by its full position, Move Grade and best alternative', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    // The same diagram as the sample's 18. d5, but different counters. Here f3 is best and Qe2 is absent.
+    const pgn = '[SetUp "1"]\n[FEN "r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 0 1"]\n\n1. d5 Ne5 0-1';
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
+    const review = await c.request('review.start', { gameId: game.id });
+    const brief = app.coach.briefs.find((b) => b.job === 'review-moment')!;
+    expect(brief.candidates[0]?.san).toBe('f3');
+    expect(review.moments[0]?.explanation).toContain('Instead, White could play f3');
+    expect(review.moments[0]?.explanation).not.toMatch(/Qe2|graded|I checked/);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE stripped <> '[]'")).toEqual([]);
+    const key = recordingKey(brief);
+    expect(recordingKey({ ...brief, fen: brief.fen.replace('0 1', '4 18') })).not.toBe(key);
+    expect(recordingKey({ ...brief, move: { ...brief.move!, grade: 'Blunder' } })).not.toBe(key);
+    expect(recordingKey({ ...brief, candidates: brief.candidates.slice(1) })).not.toBe(key);
+  });
+
+  it('separates the possible reply from the alternative even when both have reasons', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    // Lichess xd9vkd47. After dxe5 the e-pawn is gone, so exd4 cannot be the next move.
+    const pgn = '[SetUp "1"]\n[FEN "r2q1rk1/ppp1bppp/2n2n2/2Pppb2/3P4/P1N1PN1P/1P3PP1/R1BQKB1R b KQ - 2 8"]\n\n8... Qd7 9. dxe5 1-0';
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
+    const review = await c.request('review.start', { gameId: game.id });
+    expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4.");
+    expect(review.moments[0]?.explanation).not.toMatch(/graded|I checked/);
+  });
+
+  it('does not invent a mistake for a position or suggest the same move instead', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const ask = (moveUci?: string) => c.request('coach.ask', { job: 'review-moment', fen: INITIAL_FEN, recentMoves: [], moveUci });
+    expect((await ask()).text).toMatch(/^White could play e4/);
+    const best = await ask('e2e4');
+    expect(best.text).toContain('e4 was the best move.');
+    expect(best.text).not.toContain('Instead');
+    expect(best.arrows[0]).toEqual({ from: 'e2', to: 'e4', brush: 'green' });
+    const good = await ask('d2d4');
+    expect(good.text).toContain('d4 was a good move.');
+    expect(good.arrows[0]).toEqual({ from: 'd2', to: 'd4', brush: 'blue' });
   });
 
   it('saves the Review, then rereads it with no Coach call', async () => {

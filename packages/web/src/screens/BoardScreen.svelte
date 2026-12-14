@@ -30,7 +30,6 @@
   import { BOARD_SIDE, type LinePreview } from '@chess-coach/shared/engine-lines';
   import PanelTabs from '../components/PanelTabs.svelte';
   import MoveList from '../components/MoveList.svelte';
-  import Scoresheet from '../components/Scoresheet.svelte';
   import SheetHandle from '../components/SheetHandle.svelte';
   import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
@@ -578,9 +577,8 @@
             {/if}
             {#if !display.analysis && !line.moves.length && !variation.active && !settingUp}
               <div class="empty">
-                <Scoresheet />
-                <h2>Your moves</h2>
-                <p class="muted none">Play a move or set up a position. Your moves will appear here.</p>
+                <p>Drag a piece or select two squares.</p>
+                <p class="muted">Use <strong>Set up</strong> to paste a position or game.</p>
               </div>
             {/if}
           {/if}
@@ -648,16 +646,8 @@
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .none { margin: 0; font-size: 0.925rem; }
-  .tab-panel:has(.empty) { flex-grow: 1; justify-content: center; }
-  .empty { max-width: 22rem; margin-inline: auto; text-align: center; text-wrap: balance; }
-  .empty h2 { font: bold 1.65rem/1.2 var(--title); margin: 0.5rem 0; }
-  @media (max-width: 820px), (max-height: 559px) {
-    .empty :global(svg) { width: 110px; height: auto; }
-    .empty h2 { font-size: 1.4rem; margin-top: 0; }
-  }
-  @media (max-width: 820px) and (max-height: 745px), (min-width: 450px) and (max-width: 820px) {
-    .empty :global(svg), .empty h2 { display: none; }
-  }
+  .empty { display: grid; gap: 0.5rem; font-size: 0.925rem; }
+  .empty p { margin: 0; }
   /* An Engine line on the board for a moment: the header line says so, in the accent colour. */
   .head-line.previewing { color: var(--accent); font-weight: 600; }
   /* On the Coach tab the panel's body is its tabs, and the conversation takes the room below them. */

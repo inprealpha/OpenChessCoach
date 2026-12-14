@@ -10,6 +10,11 @@ call.
 
 ## Sub-features
 
+- On a phone, reopen the saved Review of game 1 with its moments closed. All three practice
+  buttons fit between the tabs and Ask at 390×844. At 393×659 and 375×548 scroll the list to
+  its end. Each button is fully tappable with the board still in view (`imported-game.spec.ts`,
+  “saved Review practice fits between the tabs and Ask on a phone”).
+
 - [Would you still play it?](same-move.md) checks whether a move from the Player’s own game
   would have worked after a different opponent move. Only the button on the Moments tab starts
   this search. Back to Review restores the open moment, position, orientation and unsent question.

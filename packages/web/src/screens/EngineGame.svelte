@@ -15,7 +15,6 @@
   import StudyIcon from '../components/StudyIcon.svelte';
   import Diagram from '../components/Diagram.svelte';
   import Material from '../components/Material.svelte';
-  import Scoresheet from '../components/Scoresheet.svelte';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -832,9 +831,8 @@
           </div>
           {#if !line.moves.length && !variation.active && !finished && !awaitingChoice}
             <div class="score-intro">
-              <Scoresheet />
-              <p>Play a move by dragging a piece or selecting two squares.</p>
-              <p class="muted">Use the arrow keys on the board and Enter to pick up or place a piece.</p>
+              <p>Drag a piece or select two squares.</p>
+              <p class="muted">Use the arrow keys to move between squares. Press Enter to pick up or place a piece.</p>
             </div>
           {/if}
           <!-- At the game's latest position the panel stays on the game's status: its choice to take a
@@ -939,12 +937,7 @@
       border-block: var(--hair) solid var(--line);
     }
     .record-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .score-intro {
-      display: flex; align-items: center; justify-content: center; flex: 1; flex-direction: column;
-      text-align: center; gap: 0.5rem; font-size: 0.875rem;
-      max-width: 21rem; margin: 0.4rem auto;
-    }
-    .score-intro :global(svg) { max-width: 5.6rem; height: auto; }
+    .score-intro { display: grid; gap: 0.5rem; margin-block: 0.4rem; font-size: 0.875rem; }
     .score-intro p { margin: 0; }
     .engine-game .panel-body :global(.moves button) { font-size: 0.875rem; }
     .engine-game .panel-body :global(.moves .grade) { margin-left: auto; }
@@ -952,7 +945,7 @@
   @media (min-width: 58em) and (max-height: 46rem) {
     .setup { row-gap: 1rem; }
     .setup label:has(input) { min-height: var(--tap); padding-block: 0.4rem; }
-    .score-intro :global(svg), .score-intro p.muted { display: none; }
+    .score-intro p.muted { display: none; }
   }
   @media (max-width: 620px) {
     .setup label:has(input) { padding: 0.65rem; }

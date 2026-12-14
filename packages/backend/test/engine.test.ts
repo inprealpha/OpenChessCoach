@@ -30,6 +30,18 @@ describe('the desktop’s Engine', () => {
     expect(outcomeOfLine(start, [...line, ...playLine(fen, [seen])])).toBeUndefined();
   });
 
+  it('scores the proposed reply, even when it ranks far below the best move', async () => {
+    const engine = await createNodeEngine(1);
+    const startFen = 'r1bqkbnr/ppp2ppp/2np4/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 3 4';
+    const moves = ['c8g4', 'f3g5'];
+    const fen = playLine(startFen, moves).at(-1)!.fenAfter;
+    const setup = { multiPv: 1, nodes: 8000, history: { startFen, moves } };
+    for (const move of ['g4d1', 'd8g5']) {
+      const result = await engine.analyse(fen, { ...setup, searchMoves: [move] });
+      expect(result.lines[0]?.pv[0]).toBe(move);
+    }
+  });
+
   it('grades the move that draws by threefold repetition from the draw, in a Review', async () => {
     // A queen up after 1. e4 e5 2. Qh5 Qg5 3. Qxg5, White brings a knight home for the third time:
     // the game is drawn, so 7. Ng1 throws the win away, though the bare position still reads +6.

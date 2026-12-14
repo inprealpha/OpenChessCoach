@@ -2,7 +2,7 @@
 import type { Candidate } from '../analysis.ts';
 import { otherSide, outcomeOf, playUci, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
-import { formatScore, gradeMove, MOVE_GRADES, type MoveGrade } from '../grader.ts';
+import { formatScore, gradeMove, MOVE_GRADES, negateScore, type MoveGrade } from '../grader.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
 import type { CoachJob, GradeCounts, PlayerLevel, PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
@@ -234,14 +234,20 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
     allowNote: Boolean(ask.allowNote || ask.lesson?.finalTurn),
     hideMoves,
   };
+  const showChances = !ask.hideWinningChances && ask.job !== 'hint' && ask.job !== 'lesson-turn' && ask.job !== 'review-overview';
+  let after: PositionScore | undefined;
   if (ask.move) {
     const played = playUci(ask.fen, ask.move.uci);
     if (played) {
+      // The evaluation and Winning Chances describe the same position. Keep the evaluation
+      // in the mover's terms and the original score for the line that includes the move.
+      if (showChances) after = ask.positionAfter ?? bestLineScore(played.fenAfter, ask.replies ?? []);
+      const forMover = after && (after.pov === brief.sideToMove ? after.score : negateScore(after.score));
       brief.move = {
         san: played.san,
         uci: played.uci,
         grade: ask.move.grade,
-        evaluationAfter: formatScore(ask.move.playedScore),
+        evaluationAfter: formatScore(forMover ?? ask.move.playedScore),
         ...explained(ask.fen, played.uci, ask.replies?.[0]?.pv ?? [], ask.move.playedScore, keepBack ? { moves: true, mateDetails: true } : { moves: hideMoves }),
         ...(tempting.some((t) => t.uci === played.uci) ? { tempting: true as const } : {}),
       };
@@ -255,7 +261,7 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
       }
     }
   }
-  const chances = winningChancesOf(ask);
+  const chances = showChances && winningChancesOf(ask, after);
   if (chances) brief.winningChances = chances;
   const threat = threatOf(ask);
   // Kept back, the threat is the move's best reply and no more, as the replies are.
@@ -301,15 +307,11 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
  * which the desktop passes as `positionBefore` and `positionAfter`. Where the screen hides the bar so
  * it doesn't give the answer away (a Hint, a Lesson, a Puzzle), the brief leaves them out too.
  */
-function winningChancesOf(ask: CoachAsk): Brief['winningChances'] {
-  // An overview is about the whole game, not the final position.
-  if (ask.job === 'hint' || ask.job === 'lesson-turn' || ask.job === 'review-overview' || ask.hideWinningChances) return undefined;
+function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined): Brief['winningChances'] {
   // The side the bar names: White on the Board (#52), otherwise the Player's, or the side to move.
   const side = ask.chancesSide ?? ask.playerSide ?? turnOf(ask.fen);
   const before = ask.positionBefore ?? bestLineScore(ask.fen, ask.candidates);
   if (!before) return undefined;
-  const played = ask.move ? playUci(ask.fen, ask.move.uci) : null;
-  const after = played ? (ask.positionAfter ?? bestLineScore(played.fenAfter, ask.replies ?? [])) : undefined;
   return {
     side,
     before: winningChancesFor(before.score, before.pov, side).short,

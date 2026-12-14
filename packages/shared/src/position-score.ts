@@ -20,6 +20,17 @@ export function finishedScore(fen: string): PositionScore | null {
 }
 
 /**
+ * The position after a candidate's first move. The Engine counts the winner's moves to mate,
+ * including this one only when the mover wins. Only the board can establish checkmate.
+ */
+export function scoreAfterCandidate(side: Side, fenAfter: string, score: Score): PositionScore {
+  const done = finishedScore(fenAfter);
+  if (done) return done;
+  if (score.mate !== undefined && score.mate > 1) return { score: { mate: score.mate - 1 }, pov: side };
+  return { score, pov: side };
+}
+
+/**
  * The score of the position `ply` plies into a graded game: after a move, the score that graded
  * it (its `playedScore`, from the mover's point of view); at the start, the Engine's best line
  * there. Null outside the game.
@@ -32,5 +43,11 @@ export function scoreAfterPly(moves: readonly GradedMove[], ply: number): Positi
   }
   const move = moves[ply - 1];
   if (!move || ply < 0) return null;
-  return finishedScore(move.fenAfter) ?? { score: move.playedScore, pov: move.side };
+  const { side, fenAfter, playedScore } = move;
+  // gradeFromAnalyses uses the matching candidate or, for an unlisted move, a search that
+  // already starts after it. Match by value so the same rule works on a saved Review.
+  if (playedScore.mate !== undefined && move.candidates.find((c) => c.uci === move.uci)?.score.mate === playedScore.mate) {
+    return scoreAfterCandidate(side, fenAfter, playedScore);
+  }
+  return finishedScore(fenAfter) ?? { score: playedScore, pov: side };
 }

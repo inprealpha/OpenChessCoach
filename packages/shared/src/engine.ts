@@ -26,6 +26,15 @@ export interface AnalyseOptions {
   depth?: number;
   /** Node limit, used for quick Engine Game replies. */
   nodes?: number;
+  /** A controlled comparison needs the game's repetition history on each branch. */
+  history?: PlayOptions['history'];
+  /** Score a specified move or compare a subset at the root. Legal UCI moves only. */
+  searchMoves?: readonly string[];
+  /** Start this search independently of earlier lines, even outside verify mode. */
+  clearHash?: boolean;
+  /** For a fixed-node or fixed-depth comparison, use one thread and isolate the
+   * search from both its neighbours. A stopped comparison has no usable score. */
+  reproducible?: boolean;
   /** Time limit in milliseconds. */
   movetime?: number;
   /** Cancels the search: dropped if it hasn't started, stopped if it has. Either way it rejects with an EngineCancelled. */
@@ -60,7 +69,7 @@ export interface Engine {
    * with the side to move swapped. Undefined when the side to move is in check or the threat would
    * cost less than an Inaccuracy (see threat.ts).
    */
-  threat(fen: string, options: AnalyseOptions): Promise<Threat | undefined>;
+  threat(fen: string, options: Omit<AnalyseOptions, 'history' | 'searchMoves'>): Promise<Threat | undefined>;
   stop(): void;
   dispose(): void;
 }

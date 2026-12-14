@@ -1,5 +1,6 @@
 // Drives any Stockfish build over the UCI protocol: the WebAssembly Worker in the browser and the
 // same builds under Node on the backend (ADR 0007), so both grade a position the same way.
+import { legalMoves, playLine } from './chess.ts';
 import { AnalysisCollector, EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type PlayOptions } from './engine.ts';
 import { findThreat, type Threat } from './threat.ts';
 
@@ -23,6 +24,8 @@ export interface UciEngineOptions {
   deterministic: boolean;
   /** How long the Engine may take to start before it counts as failed. */
   startTimeoutMs?: number;
+  /** Some browsers only report a failed search thread on the first actual search. */
+  probeSearch?: boolean;
 }
 
 /** The Engine could not be started, for example because the browser refused its memory. */
@@ -34,6 +37,8 @@ export class UciEngine implements Engine {
   private listener: ((line: string) => void) | undefined;
   private queue: Job[] = [];
   private busy = false;
+  private stopSent = false;
+  private reproducible = false;
   protected readonly options: UciEngineOptions;
 
   constructor(transport: UciTransport, options: UciEngineOptions) {
@@ -41,6 +46,7 @@ export class UciEngine implements Engine {
     this.options = options;
     transport.listen((line) => this.listener?.(line));
     this.ready = new Promise((resolve, reject) => {
+      let probe = options.probeSearch;
       const timer = setTimeout(() => reject(new EngineStartError('The Engine did not start in time.')), options.startTimeoutMs ?? 30_000);
       transport.onError?.((error) => {
         clearTimeout(timer);
@@ -52,7 +58,14 @@ export class UciEngine implements Engine {
           this.send('setoption name Hash value 16');
           this.send('isready');
         }
-        if (line === 'readyok') {
+        if (probe && line === 'readyok') {
+          this.send('position startpos');
+          this.send('go depth 4');
+        } else if (probe && line.startsWith('bestmove ')) {
+          probe = false;
+          this.send('ucinewgame');
+          this.send('isready');
+        } else if (line === 'readyok') {
           clearTimeout(timer);
           this.listener = undefined;
           resolve();
@@ -88,13 +101,46 @@ export class UciEngine implements Engine {
 
   private done(): void {
     this.busy = false;
+    this.stopSent = false;
     this.pump();
+  }
+
+  private requestStop(): void {
+    if (!this.busy || this.stopSent) return;
+    this.stopSent = true;
+    this.send('stop');
+  }
+
+  // Change options only when the job reaches the front of the queue. An
+  // ordinary search after a comparison should not inherit its restricted line.
+  private prepare(options?: AnalyseOptions): void {
+    const reproducible = options?.reproducible ?? false;
+    // Clear before resizing. Stockfish's WASM workers can hang if asked to
+    // clear a newly expanded thread pool while its threads are starting.
+    if (this.options.deterministic || options?.clearHash || reproducible || this.reproducible) this.send('ucinewgame');
+    if (this.options.threads > 1 && this.reproducible !== reproducible) {
+      this.send(`setoption name Threads value ${reproducible ? 1 : this.options.threads}`);
+    }
+    this.reproducible = reproducible;
   }
 
   async analyse(fen: string, options: AnalyseOptions, onProgress?: (partial: Analysis) => void): Promise<Analysis> {
     await this.ready;
-    const { signal } = options;
+    const { signal, history, searchMoves } = options;
     if (signal?.aborted) throw new EngineCancelled();
+    // Validate before queueing. A malformed restriction can start a search of
+    // all moves, a misleading result when grading one particular reply.
+    if (history) {
+      const line = playLine(history.startFen, history.moves);
+      if (line.length !== history.moves.length || (line.at(-1)?.fenAfter ?? history.startFen) !== fen ||
+        line.some((move, i) => move.uci !== history.moves[i])) throw new Error('The history does not reach the requested position.');
+    }
+    if (searchMoves) {
+      const legal = legalMoves(fen);
+      if (!searchMoves.length || !searchMoves.every((uci) => legal.includes(uci))) throw new Error('Expected legal moves to analyse.');
+    }
+    const position = positionCommand(fen, history);
+    const go = goCommand(options) + (searchMoves ? ' searchmoves ' + searchMoves.join(' ') : '');
     return new Promise((resolve, reject) => {
       const collector = new AnalysisCollector(fen);
       let running = false;
@@ -102,26 +148,30 @@ export class UciEngine implements Engine {
         run: () => {
           running = true;
           this.listener = (line) => {
-            if (collector.push(line) && onProgress) onProgress(collector.snapshot());
+            if (collector.push(line) && onProgress && !this.stopSent && !signal?.aborted) onProgress(collector.snapshot());
             if (line.startsWith('bestmove')) {
               this.listener = undefined;
               signal?.removeEventListener('abort', onAbort);
-              if (signal?.aborted) reject(new EngineCancelled());
+              if (signal?.aborted || (this.reproducible && this.stopSent)) reject(new EngineCancelled());
               else resolve(collector.snapshot());
               this.done();
             }
           };
-          if (this.options.deterministic) this.send('ucinewgame');
+          this.prepare(options);
           this.send(`setoption name MultiPV value ${options.multiPv}`);
-          this.send(`position fen ${fen}`);
-          this.send(goCommand(options));
+          this.send(position);
+          this.send(go);
         },
-        cancel: () => resolve(collector.snapshot()),
+        cancel: () => {
+          signal?.removeEventListener('abort', onAbort);
+          if (options.reproducible) reject(new EngineCancelled());
+          else resolve(collector.snapshot());
+        },
       };
       // Not started: leave the queue. Running: stop it, and its bestmove rejects it.
       const onAbort = () => {
         if (running) {
-          this.send('stop');
+          this.requestStop();
           return;
         }
         const at = this.queue.indexOf(job);
@@ -148,7 +198,7 @@ export class UciEngine implements Engine {
               else reject(new Error('The Engine has no move in this position.'));
             }
           };
-          if (this.options.deterministic) this.send('ucinewgame');
+          this.prepare();
           this.send('setoption name MultiPV value 1');
           this.send(`setoption name Skill Level value ${options.skill}`);
           this.send(positionCommand(fen, options.history));
@@ -160,14 +210,14 @@ export class UciEngine implements Engine {
   }
 
   /** The opponent's threat, from two searches at these options: the position, and the position after a null move (one line). */
-  threat(fen: string, options: AnalyseOptions): Promise<Threat | undefined> {
+  threat(fen: string, options: Omit<AnalyseOptions, 'history' | 'searchMoves'>): Promise<Threat | undefined> {
     return findThreat((f, multiPv) => this.analyse(f, multiPv ? { ...options, multiPv } : options), fen);
   }
 
-  /** Stops the current search; its result resolves with what was found so far. Queued work is dropped. */
+  /** A stopped comparison rejects. Ordinary analysis returns what was found so far. */
   stop(): void {
     for (const job of this.queue.splice(0)) job.cancel();
-    if (this.busy) this.send('stop');
+    this.requestStop();
   }
 
   dispose(): void {

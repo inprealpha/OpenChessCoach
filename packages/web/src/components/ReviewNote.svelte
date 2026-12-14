@@ -28,9 +28,7 @@
     if (swap) coach = !coach;
     else ontoggle();
     await tick();
-    if (!paired || !explanation) return;
-    explanation.scrollTop = 0;
-    if (!event.detail) explanation.focus({ preventScroll: true });
+    if (paired && !event.detail) explanation?.focus({ preventScroll: true });
   }
 </script>
 
@@ -40,18 +38,22 @@
 {/snippet}
 
 {#if paired}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex (scroll long text without moving the board) -->
-  <div {id} class="explanation paired" role="region" aria-label={'Explanation for ' + title}
-    bind:this={explanation} tabindex="0" data-scroll-keys>
-    {#if coach}
-      <div class="saved">
-        <h3>Coach’s notes {@render heading()}</h3>
-        {@render children()}
-      </div>
-    {:else}
-      {@render comparison?.(true)}
-    {/if}
-  </div>
+  <!-- A swipe or End key can keep scrolling after the text changes. Give each
+       view its own scroller so the previous motion cannot move the new text. -->
+  {#key coach}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (scroll long text without moving the board) -->
+    <div {id} class="explanation paired" role="region" aria-label={'Explanation for ' + title}
+      bind:this={explanation} tabindex="0" data-scroll-keys>
+      {#if coach}
+        <div class="saved">
+          <h3>Coach’s notes {@render heading()}</h3>
+          {@render children()}
+        </div>
+      {:else}
+        {@render comparison?.(true)}
+      {/if}
+    </div>
+  {/key}
 {/if}
 <div class="tap-area" class:paired>
   {#if paired}

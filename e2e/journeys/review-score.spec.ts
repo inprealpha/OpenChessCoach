@@ -263,6 +263,8 @@ test.describe('Review on an upright phone', () => {
     await expect(button('Compare moves')).toBeInViewport({ ratio: 1 });
     await expect(button('Try axb4 48%')).toBeInViewport({ ratio: 1 });
     await button('Compare moves').tap();
+    // The End key can still be scrolling when the comparison replaces the long note.
+    await expect(note.getByText('White’s winning chances after each move')).toBeInViewport({ ratio: 1 });
     await expect.poll(() => note.evaluate((el) => el.scrollTop)).toBe(0);
     await button('Coach’s notes').tap();
     await button('11. Bxf7+ Mistake Less').tap();

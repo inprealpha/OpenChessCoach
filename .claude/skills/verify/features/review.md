@@ -103,11 +103,12 @@ call.
 - In the first game, check the two consequences beneath the moves in the open phone note
   and on desktop. The rook takes the bishop after **11. Bxf7+**. The **11. axb4** line
   describes **…exf3** and **Qxf3**. **Coach’s notes** opens the original saved response.
-  Scroll to its end, then use **Compare moves** to return. The board and draft stay put
-  and there is no additional Coach call. Close and reopen the note, then change moments.
-  Each opens with its own explanation. When the recorded moves cannot establish a trade,
-  the saved response is shown directly. The desktop question field remains in the dock
-  (`review-score.spec.ts`).
+  At 393×659 press End in a long response, then tap **Compare moves** while the text
+  is still scrolling. The comparison starts at the top with its first line fully visible.
+  The board and draft stay put and there is no additional Coach call. Close and reopen
+  the note, then change moments. Each opens with its own explanation.
+  When the recorded moves cannot establish a trade, the saved response is shown directly.
+  The desktop question field remains in the dock (`review-score.spec.ts`).
 - Check a 390×844 screen with 59 px above the app and 34 px below it for the phone’s safe areas.
   Enlarge browser text to 150% at 393×659 and 200% at 320×568. Keep both moment arrows,
   the active choice and its reply in view. Tap the description in each position. The page

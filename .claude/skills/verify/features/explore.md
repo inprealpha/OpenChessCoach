@@ -48,6 +48,10 @@ during play, or on the Board after `Previous move` or a click on an Engine line'
 
 `e2e/journeys/explore.spec.ts`:
 
+- Review of game 1 at 11. Bxf7+: Tab from `Try axb4 48%` to `More moves`, press Enter, then Tab
+  and Enter to try Ng5. Ask why, then try Ne5 directly. The knight moves from f3 to e5 and the
+  Ng5 answer goes behind `Earlier`. On a phone tap `More moves` and `Try Ne5 44%`. Each move
+  shows Good, and `Back to the game` returns to the same open moment and board position.
 - Review of game 1: the Review opens on 11. Bxf7+; `a3b4` on the board shows the position after
   axb4, `Back to the game`, and `Variation move 11. axb4, Best` (or Good) in
   `Variation from move 10… dxe4`, with all 48 game moves still listed. A reply carries it on;

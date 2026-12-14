@@ -7,29 +7,37 @@
   src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
 }
 
-/* Ivory paper, dark type, green actions. Orange follows the move under review. */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/plex-mono-latin.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+/* A two-colour study book. Keep the conventional arrow colours on Review boards. */
 :root {
-  --bg: #faf7ef;
-  --panel: #fffdf7;
-  --text: #161612;
-  --muted: #595b52;
-  --line: #b7b6ab;
-  --field-line: #827f74;
-  --soft: #e6ecdf;
-  --felt: #064830;
-  --rail: #063f2c;
-  --cream: #f3ebd9;
-  --gold: #e4c58e;
-  --accent: #004e32;
+  --bg: #fefefd;
+  --panel: #ffffff;
+  --text: #0c0e13;
+  --muted: #4e5866;
+  --line: #b7c5d5;
+  --field-line: #768190;
+  --soft: #edf2ff;
+  --felt: #122d79;
+  --rail: #0a225f;
+  --cream: #f1f4ff;
+  --gold: #f2c14f;
+  --accent: #103ef4;
   --accent-text: #ffffff;
   --branch: #be4204;
   --branch-text: #ffffff;
   --branch-soft: #f1b389;
   --danger: #9e3026;
-  --focus: #007260;
+  --focus: #103ef4;
   --title: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --radius: 5px;
-  --control: 4px;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --board-mark: #1536b0;
+  --radius: 0px;
+  --control: 0px;
   --gutter: clamp(1rem, 3vw, 2rem);
   --page: 64rem;
   --inset-t: env(safe-area-inset-top, 0px);
@@ -42,7 +50,7 @@
   --board-pad: clamp(1rem, 2vw, 1.5rem);
   /* The board screens' frame (docs/design/interface-guidelines.md): the app's header, the largest
      board, and the smallest touch target. */
-  --app-head: calc(3.75rem + var(--inset-t));
+  --app-head: calc(3.5rem + var(--inset-t));
   --board-cap: 680px;
   --tap: 44px;
   /* The frame's rules and borders: one device pixel on a retina screen, crisp rather than heavy. */
@@ -51,10 +59,10 @@
      badge on its square, not the arrow's colour. */
   --arrow-played: #c74404;
   --arrow-best: #005536;
-  --square-light: #f2ead8;
-  --square-dark: #90a57c;
-  --last-light: #f3d58d;
-  --last-dark: #bda05b;
+  --square-light: #edf1f3;
+  --square-dark: #829fba;
+  --last-light: #acc9ff;
+  --last-dark: #6486ca;
   --arrow-alt: #144991;
   --arrow-threat: #ad2026;
   --arrow-reply: #672b89;
@@ -69,20 +77,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131f1d;
-    --panel: #1a2b27;
-    --text: #edf5ef;
-    --muted: #afc4bd;
-    --line: #3c5149;
-    --field-line: #708d82;
-    --soft: #26423b;
-    --accent: #85e6b2;
-    --accent-text: #10281f;
+    --bg: #0c1019;
+    --panel: #141c2b;
+    --text: #f6f8fc;
+    --muted: #bbcadc;
+    --line: #43536a;
+    --field-line: #738fae;
+    --soft: #213459;
+    --accent: #90baff;
+    --accent-text: #091736;
     --danger: #ffa49a;
     --branch: #fc9a61;
     --branch-text: #261004;
     --branch-soft: #76411b;
-    --focus: #85e6b2;
+    --focus: #90baff;
   }
 }
 @media (max-width: 820px), (max-height: 600px) {

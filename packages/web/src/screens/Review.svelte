@@ -860,6 +860,9 @@
         {#if !reviewingOwnSide}<span class="muted small">Find your opponent’s best reply.</span>{/if}
       {/if}
       {#if reviewingOwnSide}
+        {#if tab === 'moments'}
+          <a class="find-decision" href={`#/book/${game.id}`}>Find a decision</a>
+        {/if}
         {#if order === 'checking'}
           <span class="muted small" role="status">The Engine is checking move orders…</span>
         {:else if order !== 'none'}
@@ -1453,6 +1456,11 @@
 {/if}
 
 <style>
+  .find-decision {
+    display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 660;
+    padding-inline: 0.55rem; letter-spacing: -0.02em; text-decoration: none;
+  }
+  .find-decision:hover { text-decoration: underline; }
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */

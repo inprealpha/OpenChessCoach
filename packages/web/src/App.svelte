@@ -90,6 +90,7 @@
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
   const TITLES: Record<string, string> = {
     'first-run': 'Welcome',
+    book: 'Decision Book',
     board: 'Board',
     profile: 'Player Profile',
     settings: 'Settings',
@@ -148,6 +149,9 @@
     {@render wordmark()}
     {#if api.state !== 'unpaired' && !needsFirstRun}
       <nav class="activities" aria-label="Activities">
+        <a href="#/book" aria-current={['', 'book', 'menu'].includes(route.name) ? 'page' : undefined}>
+          <StudyIcon name="book" size={18} />Decision Book
+        </a>
         {#each activities as link (link.name)}
           {@const current = route.name === link.name
             || (link.name === 'games' && ['review', 'second-look'].includes(route.name))
@@ -379,4 +383,19 @@
     }
     .offline-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--branch); position: absolute; top: 0.4rem; right: 0.35rem; }
   }
+  .top { border-color: var(--accent); }
+  .mark { display: none; }
+  .brand { font-weight: 822; letter-spacing: -0.054em; }
+  @media (min-width: 65em) and (min-height: 560px) {
+    .bar nav a { font-size: 0.9125rem; min-height: calc(var(--app-head) - var(--inset-t) - 2px); }
+    .bar .brand { font-size: 1.48rem; }
+    .bar .conn-text { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; }
+    .conn.online::before { display: none; }
+    :global(#app:has(.book)) .bar {
+      max-width: 98rem;
+      padding-inline: clamp(1rem, 1.72vw, 1.75rem);
+    }
+    .bar nav a[aria-current='page'] { box-shadow: inset 0 -4px var(--accent); }
+  }
+  :global(#app:has(.book.compact)) .top { display: none; }
 </style>

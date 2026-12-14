@@ -71,8 +71,8 @@ function compare(card: Counterplay, q: string, r: string, y: string): Counterpla
         between(parseSquare(hit.from)!, parseSquare(hit.to)!).has(parseSquare(plan.from)!)) {
       return show(`${repair.san} leaves your ${plan.role} on ${plan.from}, blocking the ${hit.role} on ${hit.from} from reaching ${repairSquare}.`);
     }
-    const action = repairSquare === origin ? 'leaves' : 'puts';
-    return show(`${repair.san} ${action} your ${role} on ${repairSquare}. It cannot be taken on the next move.`);
+    if (repairSquare === origin) return show(`${repair.san} leaves your ${role} on ${repairSquare}. It cannot be taken on the next move.`);
+    return show(`After ${plan.san}, ${hit.san} takes your ${role}. After ${repair.san}, no move takes it.`);
   }
   if (tries.length !== 1) return;
   const take = tries[0]!;

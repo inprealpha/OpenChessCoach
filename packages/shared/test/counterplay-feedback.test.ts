@@ -40,6 +40,13 @@ describe('the same piece on both boards', () => {
     });
   });
 
+  it('compares the capture with the saved piece in the submitted line', () => {
+    expect(counterplayFeedback(castle, 'd7d5', 'd5c4', 'c4d3')).toEqual({
+      planSquare: 'c4', repairSquare: 'd3', continuation: [],
+      caption: 'After O-O, dxc4 takes your bishop. After Bd3, no move takes it.',
+    });
+  });
+
   it('distinguishes identical rooks, including a rook moved by castling', () => {
     const c = counterplayExample('bishop');
     expect(counterplayFeedback(c, c.stop, c.reply, 'e8e4')).toMatchObject({ planSquare: 'c8', repairSquare: 'e4' });

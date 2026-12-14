@@ -4,7 +4,7 @@ import { PRACTICE_QUESTIONS, type PracticeQuestion } from '@chess-coach/shared/c
 import { explain } from '../src/reasoning/answer.ts';
 import { card, idsFor } from '../src/reasoning/positions.ts';
 import {
-  answerBoard, dateOf, describeVisit, due, nextBoard, openBoard, readRecord, today, type Practice,
+  answerBoard, dateOf, describeVisit, due, nextBoard, nextReturn, openBoard, readRecord, today, type Practice,
 } from '../src/reasoning/practice.ts';
 
 const record = (question: PracticeQuestion = 'other', since = today()): Practice => ({ question, since, visits: [] });
@@ -17,6 +17,19 @@ describe('One question for another day', () => {
       expect(today(new Date(year, month, date + 1))).toBe(today(new Date(year, month, date, 23, 59, 59)) + 1);
     }
     expect(dateOf(today(new Date(2026, 0, 1)))).toBe('1 Jan 2026');
+  });
+
+  it('keeps unopened returns scheduled when the local date goes backwards', () => {
+    const saved = today(new Date(2026, 10, 9));
+    const initial = record('other', saved);
+    const ids = idsFor('other', 'reserve');
+    expect(nextReturn(initial)).toEqual({ ids, day: saved + 1 });
+    expect(due(initial, saved - 1)).toEqual([]);
+    const first = openBoard(initial, card(ids[0]!), saved + 3);
+    expect(nextReturn(first)).toEqual({ ids: [ids[1]], day: saved + 4 });
+    expect(due(first, saved + 2)).toEqual([]);
+    expect(due(first, saved + 4)).toEqual([ids[1]]);
+    expect(nextReturn(openBoard(first, card(ids[1]!), saved + 4))).toBeUndefined();
   });
 
   it.each(PRACTICE_QUESTIONS)('keeps two %s boards unseen until later, even after using every ordinary board', question => {

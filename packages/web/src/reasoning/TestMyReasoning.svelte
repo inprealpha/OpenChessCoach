@@ -5,7 +5,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { PracticeBook } from '../lib/practice-book.svelte.ts';
   import { card, idsFor, label, type Card, type Choice, type Prompt } from './positions.ts';
-  import { answerBoard, dateOf, describeVisit, due, nextBoard, openBoard, readRecord, today, type Practice } from './practice.ts';
+  import { answerBoard, dateOf, describeVisit, nextBoard, nextReturn, onDayChange, openBoard, readRecord, today, type Practice } from './practice.ts';
   import ReviewReturn from '../components/ReviewReturn.svelte';
   import Study from './Study.svelte';
   import './reasoning.css';
@@ -32,7 +32,7 @@
   // Recheck a Learn invitation when opening the record. An older tab
   // must not bring back a question forgotten or changed in the meantime.
   const choice = $derived(!fromSaved || (book.saved && saved?.question === initial?.question) ? offered : undefined);
-  const ready = $derived(!!saved && due(saved, day).length > 0);
+  const offer = $derived(saved && nextReturn(saved));
   const question = $derived(current?.prompt.question);
   const pending = $derived(question ? recordFor(question) : undefined);
   const stillOpen = $derived(current?.board && !answer);
@@ -48,6 +48,8 @@
     return () => { alive = false; };
   });
 
+  onMount(() => onDayChange(refresh));
+
   $effect(() => {
     if (book.mode === 'changed') {
       menu?.close();
@@ -57,8 +59,7 @@
   });
 
   async function refresh() {
-    day = today();
-    await book.current();
+    if (await book.current() && alive) day = today();
   }
 
   async function focusHeading() {
@@ -141,6 +142,14 @@
       page = 'record';
       void focusHeading();
     }
+  }
+
+  // Refresh just the record. Reloading the page would discard the game
+  // position and any unsent question in the Review behind this screen.
+  async function reloadRecord() {
+    if (book.mode !== 'changed') return;
+    await book.open();
+    if (alive) await show('record');
   }
 
   async function reset(unsaved: boolean) {
@@ -235,7 +244,7 @@
       {:else}
         <h2 tabindex="-1" data-focus>This tab can’t save changes.</h2>
         <p>The practice record or pairing may have changed, or storage may be full. Reload to see what’s saved.</p>
-        <button class="tr-link" onclick={() => location.reload()}>Reload</button>
+        <button class="tr-link" onclick={reloadRecord}>Reload record</button>
       {/if}
       <div class="tr-actions"><button class="primary" onclick={() => reset(true)}>Continue without saving</button></div>
     </section>
@@ -265,13 +274,17 @@
         <h2 tabindex="-1" data-focus>{label(saved.question)}</h2>
         {#if stillOpen}
           <p>Finish the open position to continue. Back takes you there.</p>
-        {:else if ready}
+        {:else if offer && day >= offer.day}
           <p>You chose this question for another day. Try it now on a board you haven’t seen here.</p>
           <div class="tr-actions">
             <button class="primary" disabled={book.busy} onclick={() => start(saved.question, true)}>Try a fresh board</button>
           </div>
         {:else}
-          <p>{due(saved, day + 1).length ? 'You chose this question for another day. Look in Learn tomorrow for a fresh board.' : 'You’ve opened both return positions for this question.'}</p>
+          {#if offer}
+            <p>You chose this question for another day. Look in Learn {offer.day === day + 1 ? 'tomorrow' : `on ${dateOf(offer.day)}`} for a fresh board.</p>
+          {:else}
+            <p>You’ve opened both return positions for this question.</p>
+          {/if}
           {#if ordinaryLeft(saved.question)}
             <button class="tr-link" disabled={book.busy} onclick={() => start(saved.question)}>Practise now</button>
           {/if}

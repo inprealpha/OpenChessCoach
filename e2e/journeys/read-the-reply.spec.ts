@@ -306,41 +306,53 @@ test('the app menu preserves the open board, a new pairing clears the record', a
   await other.close();
 });
 
-test('an old tab refused after a reset cannot erase the new pairing or its answers', async ({ paired: page, app }) => {
-  const old = await page.context().newPage();
-  // Keep the browser's connection timeout from running while the old tab sleeps.
-  await old.clock.install();
-  await old.clock.pauseAt(new Date(Date.now() + 1000));
-  let wake = () => {};
-  const asleep = new Promise<void>(resolve => wake = resolve);
-  await old.route('**/api/session', async route => {
-    await asleep;
-    await route.continue();
+for (const delayed of [false, true]) {
+  test('an old tab refused after a reset cannot erase the new pairing or its answers' +
+    (delayed ? ' with delayed local storage' : ''), async ({ paired: page, app }) => {
+    const old = await page.context().newPage();
+    if (delayed) await old.addInitScript(() => {
+      // A suspended WebKit tab can still see the previous mirror when it
+      // wakes. The transaction in IndexedDB already has the new pairing.
+      const get = Storage.prototype.getItem;
+      const snapshot = get.call(localStorage, 'chess-coach.token');
+      Storage.prototype.getItem = function (key) {
+        return this === localStorage && key === 'chess-coach.token' ? snapshot : get.call(this, key);
+      };
+    });
+    // Keep the browser's connection timeout from running while the old tab sleeps.
+    await old.clock.install();
+    await old.clock.pauseAt(new Date(Date.now() + 1000));
+    let wake = () => {};
+    const asleep = new Promise<void>(resolve => wake = resolve);
+    await old.route('**/api/session', async route => {
+      await asleep;
+      await route.continue();
+    });
+    const checking = old.waitForRequest('**/api/session');
+    await old.goto(app.url);
+    await checking;
+
+    await page.goto(app.url + '/#/settings');
+    const pairing = page.getByRole('region', { name: 'Pairing' });
+    await pairing.getByRole('button', { name: 'Reset pairing' }).click();
+    await pairing.getByRole('button', { name: 'Yes, reset pairing' }).click();
+    await expect(pairing.getByRole('status')).toContainText('Pairing reset.');
+    await begin(page, app.url);
+    await occupied(page);
+    await keep(page);
+    const before = await saved(page);
+    expect(before?.entries[0]?.answer?.attempt).toBe('b1b2');
+
+    wake();
+    await expect(connection(old)).toHaveText(/Not paired/);
+    expect(await saved(page)).toEqual(before);
+    expect(await page.evaluate(() => !!localStorage.getItem('chess-coach.token'))).toBe(true);
+    await page.reload();
+    await button(page, 'Record').click();
+    await expect(page.getByText('1 answer', { exact: true })).toBeVisible();
+    await old.close();
   });
-  const checking = old.waitForRequest('**/api/session');
-  await old.goto(app.url);
-  await checking;
-
-  await page.goto(app.url + '/#/settings');
-  const pairing = page.getByRole('region', { name: 'Pairing' });
-  await pairing.getByRole('button', { name: 'Reset pairing' }).click();
-  await pairing.getByRole('button', { name: 'Yes, reset pairing' }).click();
-  await expect(pairing.getByRole('status')).toContainText('Pairing reset.');
-  await begin(page, app.url);
-  await occupied(page);
-  await keep(page);
-  const before = await saved(page);
-  expect(before?.entries[0]?.answer?.attempt).toBe('b1b2');
-
-  wake();
-  await expect(connection(old)).toHaveText(/Not paired/);
-  expect(await saved(page)).toEqual(before);
-  expect(await page.evaluate(() => !!localStorage.getItem('chess-coach.token'))).toBe(true);
-  await page.reload();
-  await button(page, 'Record').click();
-  await expect(page.getByText('1 answer', { exact: true })).toBeVisible();
-  await old.close();
-});
+}
 
 test('a pairing commit abort still connects and keeps old answers out of both tabs', async ({ paired: page, app }) => {
   await begin(page, app.url);

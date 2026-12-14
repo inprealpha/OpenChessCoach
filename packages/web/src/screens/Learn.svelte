@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
   import { suggestNext } from '@chess-coach/shared/content/course';
@@ -13,7 +13,7 @@
   import { Visit } from '../lib/visit.svelte.ts';
   import { offer, readRecord } from '../reply/practice.ts';
   import { label, type Match } from '../reasoning/positions.ts';
-  import { dateOf, due, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
+  import { dateOf, due, onDayChange, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
   import TestMyReasoning from '../reasoning/TestMyReasoning.svelte';
 
   let { findInGame, onreview }: {
@@ -56,6 +56,7 @@
     clue = clueDue();
   }
 
+  onMount(() => onDayChange(refresh));
   onDestroy(() => { version++; });
 
   $effect(() => {

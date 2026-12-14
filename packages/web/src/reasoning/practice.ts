@@ -23,6 +23,25 @@ export function today(date = new Date()): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
 }
 
+/** Refresh an open screen at local midnight. Check the clock once a minute
+ * too, in case the time or time zone changes without a focus event. */
+export function onDayChange(refresh: () => void) {
+  let day = today();
+  let timer: ReturnType<typeof setTimeout>;
+  function check() {
+    const now = new Date();
+    const current = today(now);
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    timer = setTimeout(check, Math.min(60_000, midnight.getTime() - now.getTime()));
+    if (current !== day) {
+      day = current;
+      refresh();
+    }
+  }
+  check();
+  return () => clearTimeout(timer);
+}
+
 export function dateOf(day: number): string {
   return new Date(day * 86_400_000).toLocaleDateString('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
@@ -33,13 +52,21 @@ function unvisited(record: Practice, ids: string[]) {
   return ids.filter(id => !record.visits.some(entry => entry.id === id));
 }
 
-/** Reserve the last pair for other days. No answer, prediction or offer from
- * the Coach affects the probability that there is a move on the next board. */
-export function due(record: Practice, day: number): string[] {
-  if (day <= record.since) return [];
+/** The next date can be more than a day away if the clock went back.
+ * Only opening both reserved positions exhausts the pair. */
+export function nextReturn(record: Practice) {
   const held = idsFor(record.question, 'reserve');
-  if (record.visits.some(v => held.includes(v.id) && v.day >= day)) return [];
-  return unvisited(record, held);
+  const ids = unvisited(record, held);
+  if (!ids.length) return;
+  const opened = record.visits.filter(v => held.includes(v.id));
+  return { ids, day: Math.max(record.since, ...opened.map(v => v.day)) + 1 };
+}
+
+/** No answer, prediction or offer from the Coach affects the probability
+ * that there is a move on the next board. */
+export function due(record: Practice, day: number): string[] {
+  const next = nextReturn(record);
+  return next && day >= next.day ? next.ids : [];
 }
 
 export function nextBoard(record: Practice, later = false, random = Math.random): Card | undefined {

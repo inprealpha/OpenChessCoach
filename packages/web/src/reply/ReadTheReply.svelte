@@ -22,7 +22,7 @@
   let alive = true;
 
   onMount(() => {
-    void book.open().then(() => { if (alive && !book.problem) void next(); });
+    void loadRecord();
     return () => { alive = false; };
   });
 
@@ -36,6 +36,11 @@
       pending = undefined;
     }
   });
+
+  async function loadRecord() {
+    await book.open();
+    if (alive && !book.problem) await next();
+  }
 
   async function next() {
     if (!alive || book.busy) return;
@@ -103,7 +108,7 @@
       {:else}
         <h2>Check the saved record.</h2>
         <p>This tab can’t save changes. The record or pairing may have changed, or storage may be full. Reload to see what’s saved.</p>
-        <button class="rr-link" onclick={() => location.reload()}>Reload</button>
+        <button class="rr-link" onclick={loadRecord}>Reload record</button>
       {/if}
       <button class="rr-primary" disabled={book.busy} onclick={() => reset(true)}>Continue without saving</button>
     </div>

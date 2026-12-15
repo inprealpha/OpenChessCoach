@@ -17,6 +17,17 @@ const bishop = moves[20]!.fenBefore;
 const san = (m: PlayedMove) => m.san;
 
 describe('Finding a kept question in a finished game', () => {
+  it('ranks examples from the reply position, while the replay keeps the actual moves', () => {
+    const line = game('7k/8/8/8/1b6/2N5/1P6/3QK3 b - - 0 1', ['b4c3', 'd1d2', 'c3d2']);
+    line[1]!.candidates = [{ uci: 'b2c3' }];
+    const stay = matchInGame(line, 'black', 'stay', 0)!.initial;
+    expect(stay.witnesses.map(san)).toEqual(['bxc3', 'Qd2']);
+    expect(stay.played.map(san)).toEqual(['Qd2', 'Bxd2+']);
+    expect(assess(stay, 'd1d2').correct).toBe(true);
+    line[1]!.candidates = [];
+    expect(matchInGame(line, 'black', 'stay', 1)!.initial.witnesses.map(san)).toEqual(['Qd2', 'bxc3']);
+  });
+
   it('prefers the selected Player move, then the earliest match regardless of its answer', () => {
     const here = matchInGame(moves, 'white', 'take', 21)!;
     expect(here.ply).toBe(21);

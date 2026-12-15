@@ -101,7 +101,7 @@ export interface Match {
   initial: Prompt;
 }
 
-type GameMove = PlayedMove & Pick<GradedMove, 'ply' | 'side'>;
+type GameMove = PlayedMove & Pick<GradedMove, 'ply' | 'side'> & Partial<Pick<ReviewedMove, 'candidates'>>;
 
 /** Match the question the Player kept to the current move, then the earliest
  * applicable move of theirs. Only the moves on the scoresheet belong here. */
@@ -144,7 +144,7 @@ export function matchInGame(moves: readonly GameMove[], side: Side, question: Pr
     // Skip quiet positions cheaply. The same rule checks as Review decide
     // whether a question applies, including when no legal move answers it.
     if (question === 'take' ? !reply?.san.includes('x') : !move.san.endsWith('+')) return;
-    const prompts = promptsFor(line, ply, move, reply, question);
+    const prompts = promptsFor(line, ply, move, reply, moves[ply]?.candidates, question);
     const initial = prompts.find(p => p.question === question);
     if (initial) return { ply, choice: { prompts }, initial };
   }
@@ -181,14 +181,16 @@ export function fromReview(moves: readonly ReviewedMove[], ply: number, listedRe
   const move = playUci(m.fenBefore, m.uci);
   if (!move || move.fenAfter !== m.fenAfter) return [];
   const following = moves[ply];
-  const first = listedReply ?? (following?.fenBefore === move.fenAfter ? following.candidates[0]?.uci : undefined);
+  const candidates = following?.ply === ply + 1 && following.fenBefore === move.fenAfter &&
+    (!following.side || following.side === turnOf(move.fenAfter)) ? following.candidates : undefined;
+  const first = listedReply ?? candidates?.[0]?.uci;
   const reply = first ? playUci(move.fenAfter, first) : undefined;
-  return promptsFor(moves, ply, move, reply);
+  return promptsFor(moves, ply, move, reply, candidates);
 }
 
 function promptsFor(
   moves: readonly Pick<PlayedMove, 'uci' | 'fenBefore' | 'fenAfter'>[], ply: number,
-  move: PlayedMove, reply?: PlayedMove, required?: PracticeQuestion,
+  move: PlayedMove, reply: PlayedMove | undefined, candidates?: ReviewedMove['candidates'], required?: PracticeQuestion,
 ): Prompt[] {
   const options = practiceOptions({ fen: move.fenBefore, move, replies: reply ? [reply] : [] });
   if (required && !options.some(o => o.question === required)) return [];
@@ -199,7 +201,7 @@ function promptsFor(
     const recorded = moves[next - 1]?.uci === last.uci && moves[next - 1]?.fenBefore === last.fenBefore &&
       moves[next - 1]?.fenAfter === last.fenAfter;
     const played = recorded ? playLine(last.fenAfter, moves.slice(next, next + 2).map(m => m.uci)) : [];
-    return prompt(question, last, played);
+    return prompt(question, last, played, candidates);
   });
 }
 
@@ -209,7 +211,9 @@ function targetOf(last: PlayedMove): string {
   return `the ${piece.role} on ${square}`;
 }
 
-function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove[]): Prompt {
+function prompt(
+  question: PracticeQuestion, last: PlayedMove, played: PlayedMove[], candidates: ReviewedMove['candidates'] = [],
+): Prompt {
   const fen = last.fenAfter;
   const target = targetOf(last);
   const legal = legalMoves(fen).flatMap(uci => readLine(fen, [uci]));
@@ -224,6 +228,16 @@ function prompt(question: PracticeQuestion, last: PlayedMove, played: PlayedMove
       case 'take': return takes(m);
     }
   });
+  // A legal block can cost a queen. Show the first non-king reply already
+  // listed in this Review, but let the board decide every valid answer.
+  if (question === 'stay' && answers.length > 1) {
+    for (const candidate of candidates) {
+      const i = answers.findIndex(m => m.uci === candidate.uci);
+      if (i < 0) continue;
+      if (i > 0) answers.unshift(...answers.splice(i, 1));
+      break;
+    }
+  }
   const witnesses = answers.map(({ uci, san, fenAfter }) => ({ uci, san, fenBefore: fen, fenAfter }));
   const example = answers[0];
   let claim: string, text: string, why: string;

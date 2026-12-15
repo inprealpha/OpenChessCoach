@@ -51,6 +51,39 @@ test('keyboard returns distinguish Review options from a question below the fold
   }
 });
 
+test('a legal block can lose the queen even when the pawn can take the checker', async ({ paired: page, app }) => {
+  const pgn = '[White "Ada"]\n[Black "Kai"]\n\n1. d4 d5 2. Nc3 e6 3. Bf4 Bb4 4. e3 Bxc3+ 5. Qd2 Bxd2+ 0-1';
+  const { game } = importPgn(app.app.db, app.clock, pgn, 'black');
+  const source = parseSinglePgn(pgn);
+  const moves = playLine(source.startFen, source.moves);
+  await enter(page, app);
+  await button(page, 'Review options').click();
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).click();
+  await button(page, 'The king had to move.').click();
+  await button(page, 'Show me').click();
+  await keep(page);
+  await back(page).click();
+  await enter(page, app, game.id);
+  const calls = await app.rows('coach_calls');
+  const saved = await storedOnDevice(page, key);
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
+  await button(page, 'Play as White').click();
+  await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', moves[7]!.fenAfter);
+  await expect(page.locator('.tr-study')).not.toContainText('bxc3');
+  await button(page, 'No such move').click();
+  await expect(page.getByText('You said none')).toBeVisible();
+  await expect(page.getByText('The pawn on b2 can answer the check with bxc3.')).toBeVisible();
+  await button(page, /^bxc3/).click();
+  await expect(square(page, 'c3')).toHaveAccessibleName(/white pawn/);
+  await button(page, /^Qd2/).click();
+  await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', moves[8]!.fenAfter);
+  await button(page, /^Bxd2/).click();
+  await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', moves[9]!.fenAfter);
+  await back(page).click();
+  expect(await storedOnDevice(page, key)).toEqual(saved);
+  expect(await app.rows('coach_calls')).toEqual(calls);
+});
+
 test('one saved question, opposite answers in two finished games and a separate return on a fresh board', async ({ paired: page, app }) => {
   await page.clock.setFixedTime(new Date(2026, 10, 9, 18));
   await enter(page, app);

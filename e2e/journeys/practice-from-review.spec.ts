@@ -82,6 +82,31 @@ test('a legal block can lose the queen even when the pawn can take the checker',
   await back(page).click();
   expect(await storedOnDevice(page, key)).toEqual(saved);
   expect(await app.rows('coach_calls')).toEqual(calls);
+
+  // Reverse the choice. If the game itself gives the example, don't put
+  // the losing block ahead of it. A Player can still try that block.
+  const took = pgn.replace('Qd2 Bxd2+ 0-1', 'bxc3 Nf6 1/2-1/2');
+  const capture = importPgn(app.app.db, app.clock, took, 'black').game;
+  await enter(page, app, capture.id);
+  const callsAfterImport = await app.rows('coach_calls');
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
+  await button(page, 'Play as White').click();
+  await button(page, 'Show me').click();
+  await expect(page.getByText('The pawn on b2 can answer the check with bxc3.')).toBeVisible();
+  await expect(button(page, /^Qd2/)).toHaveCount(0);
+  await button(page, /^bxc3/).click();
+  await expect(square(page, 'c3')).toHaveAccessibleName(/white pawn/);
+  await button(page, /^Nf6/).click();
+  await expect(square(page, 'f6')).toHaveAccessibleName(/black knight/);
+  await back(page).click();
+  await page.getByRole('link', { name: 'Practice', exact: true }).click();
+  await button(page, 'Play as White').click();
+  await play(page, 'd1d2', 'Practice board');
+  await expect(page.getByText('You showed the move')).toBeVisible();
+  await expect(button(page, /^Qd2/)).toBeVisible();
+  await expect(button(page, /^bxc3/)).toBeVisible();
+  expect(await storedOnDevice(page, key)).toEqual(saved);
+  expect(await app.rows('coach_calls')).toEqual(callsAfterImport);
 });
 
 test('one saved question, opposite answers in two finished games and a separate return on a fresh board', async ({ paired: page, app }) => {

@@ -211,6 +211,23 @@ describe('Test my reasoning in the saved Review', () => {
     expect(explain(stay, 'd1d2').reason).toContain('Qd2 keeps the king in place');
   });
 
+  it('leads with the named reply even when it was played, without volunteering a losing block', () => {
+    const check = review('7k/8/8/8/1b6/2N5/1P6/3QK3 b - - 0 1', ['b4c3', 'b2c3', 'h8g8']);
+    check[1]!.candidates = [{ uci: 'b2c3' }, { uci: 'd1d2' }];
+    const stay = fromReview(check, 1).find(p => p.question === 'stay')!;
+    for (const answer of ['help', 'none', 'b2c3']) {
+      const feedback = explain(stay, answer);
+      expect(feedback.reason).toContain('bxc3');
+      expect(feedback.steps.map(s => s.move.san)).toEqual(['bxc3', 'Kg8']);
+      expect(feedback.steps[0]?.caption).toBe('In the game');
+    }
+    // When the Player tries the block it belongs on the board, too.
+    const tried = explain(stay, 'd1d2');
+    expect(tried.shown?.san).toBe('Qd2');
+    expect(tried.steps.map(s => s.move.san)).toEqual(['Qd2', 'bxc3', 'Kg8']);
+    expect(tried.steps[0]?.caption).toBe('Your move');
+  });
+
   it('uses only legal examples on the exact reply board, even when the list is missing or stale', () => {
     const check = review('7k/8/8/2b5/8/8/2P5/3QK3 b - - 0 1', ['c5b4', 'c2c3']);
     const stay = () => fromReview(check, 1).find(p => p.question === 'stay')!.witnesses.map(san);

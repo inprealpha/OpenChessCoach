@@ -51,6 +51,59 @@ test('keyboard returns distinguish Review options from a question below the fold
   }
 });
 
+test('a replay asks about the move on the scoresheet even when another capture was listed first', async ({ paired: page, app }) => {
+  const pgn = '[White "Pilot"]\n[Black "Cedar"]\n\n1. e4 e5 2. Bc4 Nc6 3. Nf3 Bc5 4. c3 Nf6 5. d4 Nxe4 6. dxc5 Nxc5 1/2-1/2';
+  const { game } = importPgn(app.app.db, app.clock, pgn, 'white');
+  await enter(page, app, game.id);
+  const source = parseSinglePgn(pgn);
+  const moves = playLine(source.startFen, source.moves);
+  const options = button(page, 'Review options');
+  await button(page, /5\. d4/).click();
+  await expect(board(page)).toHaveAttribute('data-fen', moves[7]!.fenAfter);
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Auto reply · On' }).click();
+  await play(page, 'd2d4');
+  await play(page, 'f6e4');
+  const position = moves[9]!.fenAfter;
+  await expect(board(page)).toHaveAttribute('data-fen', position);
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).click();
+  await button(page, 'I could take back at once.').click();
+  await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', position);
+  await button(page, 'No such move').click();
+  await expect(page.getByText('You ruled it out')).toBeVisible();
+  await back(page).click();
+  await expect(board(page)).toHaveAttribute('data-fen', position);
+  expect(await storedOnDevice(page, key)).toBeNull();
+});
+
+test('a utility opened inside a question keeps the same Review one step away', async ({ paired: page, app }) => {
+  await enter(page, app);
+  await button(page, /5\. d4/).click();
+  await button(page, 'Flip board').click();
+  const position = await fenOf(page);
+  await why(page).fill('Can I take back here?');
+  const options = button(page, 'Review options');
+  const calls = await app.rows('coach_calls');
+  for (const name of ['Settings', 'Board', 'Player Profile']) {
+    await options.press('Enter');
+    await page.getByRole('menuitem', { name: 'Test my reasoning' }).press('Enter');
+    await button(page, 'I could take back at once.').click();
+    await button(page, 'Test my reasoning').click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(back(page)).toHaveCount(1);
+    if (name === 'Board') await page.goBack();
+    else await back(page).click();
+    await expect(options).toBeFocused();
+    await expect(board(page)).toHaveAttribute('data-fen', position);
+    await expect(board(page)).toHaveAttribute('data-orientation', 'black');
+    await expect(why(page)).toHaveValue('Can I take back here?');
+  }
+  expect(await storedOnDevice(page, key)).toBeNull();
+  expect(await app.rows('coach_calls')).toEqual(calls);
+});
+
 test('a legal block can lose the queen even when the pawn can take the checker', async ({ paired: page, app }) => {
   const pgn = '[White "Ada"]\n[Black "Kai"]\n\n1. d4 d5 2. Nc3 e6 3. Bf4 Bb4 4. e3 Bxc3+ 5. Qd2 Bxd2+ 0-1';
   const { game } = importPgn(app.app.db, app.clock, pgn, 'black');
@@ -112,7 +165,13 @@ test('a legal block can lose the queen even when the pawn can take the checker',
   await expect(page.getByText('You showed the move')).toBeVisible();
   await expect(page.getByText('If Black plays Bxd2+, Kxd2 trades the queen for the bishop.')).toBeVisible();
   await expect(button(page, /^Qd2/)).toBeVisible();
-  await expect(button(page, /^bxc3/)).toBeVisible();
+  await button(page, /After 5\. Qd2, position source/).click();
+  await expect(page.getByRole('dialog')).toContainText('A possible line from your Review.');
+  await button(page, 'Back to the board').click();
+  await button(page, /^bxc3/).click();
+  await button(page, /After 5\. bxc3, position source/).click();
+  await expect(page.getByRole('dialog')).toContainText('This move was played in your game.');
+  await button(page, 'Back to the board').click();
   expect(await storedOnDevice(page, key)).toEqual(saved);
   expect(await app.rows('coach_calls')).toEqual(callsAfterImport);
 });

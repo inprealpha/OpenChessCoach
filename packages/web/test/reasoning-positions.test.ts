@@ -165,7 +165,27 @@ describe('Test my reasoning in the saved Review', () => {
     expect(assess(take!, 'd1d4').correct).toBe(true);
   });
 
-  it('respects the first listed reply even off the recorded line and after the final graded move', () => {
+  it('uses the played capture even if the Review lists a different one first', () => {
+    const path = review(moves[8]!.fenBefore, ['d2d4', 'f6e4']);
+    path[1]!.candidates = [{ uci: 'e5d4' }];
+    const direct = questionsFor(path, 1).prompts[0]!;
+    expect(direct.last.san).toBe('Nxe4');
+    expect(direct.played).toEqual([]);
+    expect(direct.alternative).toBeUndefined();
+    expect(assess(direct, 'none').correct).toBe(true);
+    const offer = questionsFor(path, 1, { practiceQuestion: 'take', practiceReplyUci: 'e5d4' });
+    expect(offer.suggested?.last.san).toBe('exd4');
+    expect(offer.suggested?.played).toEqual([]);
+    expect(offer.suggested?.alternative).toBe(true);
+    expect(assess(offer.suggested!, 'd1d4').correct).toBe(true);
+    const quiet = review(moves[8]!.fenBefore, ['d2d4', 'c5b6']);
+    quiet[1]!.candidates = path[1]!.candidates;
+    expect(questionsFor(quiet, 1).prompts).toEqual([]);
+    path[1]!.fenAfter = INITIAL_FEN;
+    expect(questionsFor(path, 1).prompts).toEqual([]);
+  });
+
+  it('respects a specific reply even off the recorded line and after the final graded move', () => {
     const alternative = review(moves[20]!.fenBefore, ['c4f7', 'g8f7', 'f3g5']);
     expect(fromReview(alternative, 1).map(p => p.question)).not.toContain('take');
     for (const line of [alternative, alternative.slice(0, 1)]) {

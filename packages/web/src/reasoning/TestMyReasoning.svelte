@@ -12,8 +12,9 @@
 
   // Review owns the game and the return location. Learn can run the same
   // boards on a paired device without a game, a network or the Coach.
-  let { choice: offered, initial, onback, onlearn, fresh, fromSaved = false }: {
+  let { choice: offered, initial, onback, onutility, onlearn, fresh, fromSaved = false }: {
     choice?: Choice; initial?: Prompt; onback?: () => void; fromSaved?: boolean;
+    onutility?: (e: MouseEvent) => void;
     onlearn?: () => void; fresh?: PracticeQuestion;
   } = $props();
 
@@ -360,9 +361,9 @@
     <small role="status" aria-label="Connection">{api.state === 'offline' ? 'Desktop offline' : 'Desktop connected'}</small>
     <nav aria-label="OpenChessCoach">
       <a href="#/">OpenChessCoach</a>
-      <a href="#/board">Board</a>
-      <a href="#/profile">Player Profile</a>
-      <a href="#/settings">Settings</a>
+      <a href="#/board" onclick={onutility}>Board</a>
+      <a href="#/profile" onclick={onutility}>Player Profile</a>
+      <a href="#/settings" onclick={onutility}>Settings</a>
     </nav>
     <form method="dialog" class="tr-actions"><button class="primary">Close menu</button></form>
   </dialog>

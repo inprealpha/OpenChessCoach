@@ -40,6 +40,10 @@
   const comment = $derived(feedback && replayText(prompt, step));
   const current = $derived(variation.lastMove ?? step);
   const fen = $derived(current.fenAfter);
+  // A correct answer can move the board along a line nobody played.
+  const inGame = $derived(!prompt.alternative && [prompt.last, ...prompt.played].some(
+    m => m.fenBefore === current.fenBefore && m.uci === current.uci,
+  ));
   const ended = $derived(exploring ? outcomeOfLine(variation.startFen, variation.moves) : outcomeOf(fen));
   const marks = $derived(feedback && current === prompt.last ? feedback.marks : []);
   const orientation = $derived(flipped ? otherSide(prompt.side) : prompt.side);
@@ -166,7 +170,7 @@
         {#if !more}<p>You’ve opened all four practice boards for this question.</p>{/if}
       {:else}
         <div class="tr-caption">
-          <strong>{revisiting ? 'Try again' : later ? 'For another day' : board ? 'Practice' : 'In this game'}</strong>
+          <strong>{revisiting ? 'Try again' : later ? 'For another day' : board ? 'Practice' : prompt.alternative ? 'Another line' : 'In this game'}</strong>
           <button disabled={busy} onclick={() => onchoose()}>Change question {@render next()}</button>
         </div>
         <h2 data-focus tabindex="-1">{prompt.text}</h2>
@@ -209,11 +213,14 @@
   </div>
   <dialog class="tr-dialog" bind:this={source} aria-labelledby="tr-source">
     <h2 id="tr-source">Position source</h2>
-    {#if board}
-      <p>The position and the next two moves come from a rated Lichess game in January 2013 · CC0.</p>
+    {#if exploring}
+      <p>You’re trying your own line on the practice board.</p>
+    {:else if board}
+      <p>{inGame ? 'This move was played in the original game.' : 'This is another way to play the position.'}</p>
     {:else}
-      <p>Your saved Review. {prompt.played.length ? 'The game continued from this position.' : 'The Review shows this possibility.'}</p>
+      <p>{inGame ? 'This move was played in your game.' : 'A possible line from your Review.'}</p>
     {/if}
+    {#if board}<p>The starting position comes from a rated Lichess game in January 2013 · CC0.</p>{/if}
     <p>“After” names the last move on the board. A cross (+) means check. An x means a capture.</p>
     <p>The rules decide which moves answer the question. There’s no Move Grade here.</p>
     <form method="dialog" class="tr-actions"><button class="primary">Back to the board</button></form>

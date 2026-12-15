@@ -68,7 +68,7 @@
 
   type Tab = 'moments' | 'moves' | 'overview';
 
-  let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent) => void; paused: boolean } = $props();
+  let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent, from?: Visit<unknown>) => void; paused: boolean } = $props();
 
   let game = $state<GameDetail | null>(null);
   let board = $state<ReturnType<typeof Board>>();
@@ -172,10 +172,12 @@
     sheet.full = pulledUp;
     await tick();
     panel?.scrollTo(0, scrollTop);
-    if (opener) panel?.querySelector<HTMLElement>(opener)?.focus({ preventScroll: true });
+    // In the move list, questions sit beside the scrolling panel.
+    if (opener) panel?.closest('.review')?.querySelector<HTMLElement>(opener)?.focus({ preventScroll: true });
   }
 
   $effect(() => {
+    if (paused) return;
     const left = previous;
     previous = page;
     if (!left || page) return;
@@ -930,7 +932,7 @@
 {#if paused}
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
 {:else if reasoning}
-  <TestMyReasoning choice={reasoning.choice} initial={reasoning.initial} onback={backToReview} />
+  <TestMyReasoning choice={reasoning.choice} initial={reasoning.initial} onback={backToReview} onutility={e => onutility(e, visits)} />
 {:else if planning}
   <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={backToReview} />
 {:else if showOrder}

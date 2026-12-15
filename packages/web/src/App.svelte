@@ -63,12 +63,17 @@
     if (exit && trip.shown) trip.forget();
   });
 
-  function utility(e: MouseEvent): void {
+  function utility(e: MouseEvent, from?: Visit<unknown>): void {
     if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
     const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
     if (!reviewId || !href || !/^#\/(board|settings|profile|learn)$/.test(href)) return;
     e.preventDefault();
-    trip.open(reviewId, href);
+    if (from) {
+      // A question already owns the step above the Review. Use that
+      // step for the utility so both kinds of Back still reach the game.
+      trip.takeOver(from, reviewId);
+      router.replace(href.slice(2));
+    } else trip.open(reviewId, href);
   }
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 

@@ -24,9 +24,9 @@ node score.mjs "$PROJECT" december.json december-14.json | python3 -m json.tool
 
 ## Rebuild from public games
 
-We used Linux, Node 24.22.3, npm dependencies locked by the repo, zstd and Python 3.12.14 with `chess==1.11.2`. The Lichess [rated standard archives](https://database.lichess.org/) are CC0. The [Maia-3 ONNX conversion](https://github.com/inprealpha/OpenChessCoach/releases/download/maia3-5m-v1/maia3-5m.onnx) and [Stockfish](https://stockfishchess.org/) are external inputs. See [the project notices](https://github.com/inprealpha/OpenChessCoach/blob/884c05ea179376d414debf87bc88cf2a8dcc4807/THIRD_PARTY_NOTICES.md). No model weights, engine binaries, private games, provider credentials or user feedback files are included here.
+We used Linux, Node 24.22.3, npm dependencies locked by the repo, zstd and Python 3.12.14 with `chess==1.11.2`. The Lichess [rated standard archives](https://database.lichess.org/) are CC0. The [Maia-3 ONNX conversion](https://github.com/inprealpha/OpenChessCoach/releases/download/maia3-5m-v1/maia3-5m.onnx) and [Stockfish](https://stockfishchess.org/) are external inputs. See [the project notices](https://github.com/inprealpha/OpenChessCoach/blob/c1c74608770a8ad9ec96a1729addc57c9278b94c/THIRD_PARTY_NOTICES.md). No model weights, engine binaries, private games, provider credentials or user feedback files are included here.
 
-Set `PROJECT` to the current [integrated checkout](https://github.com/inprealpha/OpenChessCoach/tree/884c05ea179376d414debf87bc88cf2a8dcc4807) with `npm ci` completed. Its Git history must include [the pre-change code](https://github.com/inprealpha/OpenChessCoach/tree/c492a86edfe775454a7909daddbdea615b5893d3). The extraction pins the old rule to measure what it would have selected. The optional last argument to the candidate generator tests the new rule against these same opportunities.
+Set `PROJECT` to the current [integrated checkout](https://github.com/inprealpha/OpenChessCoach/tree/c1c74608770a8ad9ec96a1729addc57c9278b94c) with `npm ci` completed. Its Git history must include [the pre-change code](https://github.com/inprealpha/OpenChessCoach/tree/c492a86edfe775454a7909daddbdea615b5893d3). The extraction pins the old rule to measure what it would have selected. The optional last argument to the candidate generator tests the new rule against these same opportunities.
 
 Use a fresh private scratch directory with room for the archives and temporary game prefixes. Only emit the aggregate scores, indices and worksheet for sharing. The commands below assume Bash. Full searches can take a while.
 
@@ -34,7 +34,7 @@ Use a fresh private scratch directory with room for the archives and temporary g
 set -euo pipefail
 umask 077
 PROJECT=$(cd "$PROJECT" && pwd)
-test "$(git -C "$PROJECT" rev-parse HEAD)" = 884c05ea179376d414debf87bc88cf2a8dcc4807
+test "$(git -C "$PROJECT" rev-parse HEAD)" = c1c74608770a8ad9ec96a1729addc57c9278b94c
 d=$(mktemp -d)
 mkdir "$d/base"
 git -C "$PROJECT" archive c492a86edfe775454a7909daddbdea615b5893d3 | tar -xf - -C "$d/base"
@@ -79,7 +79,7 @@ To repeat just the candidate and implementation checks using the stored scores, 
 
 ## What was checked on the integrated head
 
-On [884c05e](https://github.com/inprealpha/OpenChessCoach/tree/884c05ea179376d414debf87bc88cf2a8dcc4807) both regenerated rankings matched the four published index files byte for byte. For each depth we saw these counts. The two entry points use the same chess code. These checks are repeated executions on the same boards.
+On [c1c7460](https://github.com/inprealpha/OpenChessCoach/tree/c1c74608770a8ad9ec96a1729addc57c9278b94c) both regenerated rankings matched the four published index files byte for byte. For each depth we saw these counts. The two entry points use the same chess code. These checks are repeated executions on the same boards.
 
 | 2013 sample | Boards | Have reply | Legal moves | Non-king | Attempt checks | Help or none checks |
 |---|---:|---:|---:|---:|---:|---:|
@@ -87,4 +87,4 @@ On [884c05e](https://github.com/inprealpha/OpenChessCoach/tree/884c05ea179376d41
 | December | 378 | 369 | 1,858 | 1,251 | 3,716 | 1,512 |
 | Total per depth | 1,101 | 1,084 | 5,442 | 3,710 | 10,884 | 4,404 |
 
-The implementation check reattaches the recorded first reply if any, compares the first eligible saved return with the direct decision, checks every legal attempt and both “Show me” and “No such move”, and verifies that it leaves the input intact. It does not reconstruct a second game move. The [two variations in the running application](../TRY.md) cover that continuation, touch, keyboard and persistence. A fully graded Review is required. An unusual imported game can run past a fifty-move claim. In a synthetic history beginning at 99 halfmoves the upstream grader returned a partial Review, so the app withheld practice even though the standalone matcher could see a later check. Treat archive results as opportunities in complete histories.
+The implementation check reattaches the recorded first reply if any, compares the first eligible saved return with the direct decision, checks that each attempt has a replay heading and an explanation, tests both “Show me” and “No such move”, and verifies that it leaves the input intact. It checks that text is present, without judging the writing. It does not reconstruct a second game move. The [two variations in the running application](../TRY.md) cover that continuation, touch, keyboard and persistence. A fully graded Review is required. An unusual imported game can run past a fifty-move claim. In a synthetic history beginning at 99 halfmoves the upstream grader returned a partial Review, so the app withheld practice even though the standalone matcher could see a later check. Treat archive results as opportunities in complete histories.

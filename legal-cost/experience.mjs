@@ -14,8 +14,8 @@ export async function testApp(project) {
   };
   const { matchInGame, fromReview, assess } = await use('web/src/reasoning/positions.ts',
     '56e04e498d19b13919c263c0ebe5e1d74f52a9c6ab51eb11dfbba2f5c0584646');
-  const { explain } = await use('web/src/reasoning/answer.ts',
-    '5f13304899d6af1eeebff56186c2d8a755c421da5773ff057392580054248879');
+  const { explain, replayText } = await use('web/src/reasoning/answer.ts',
+    '7eb5fe15adb31e549ef56ebdef45756b845f71d46b771aedea765f192421aac4');
   const { INITIAL_FEN, playLine } = await use('shared/src/chess.ts',
     '442fc363bf496149ce4b803132c3e03220617e6def0e48c2e60fcd6fed546511');
   const totals = {boards:0, withReply:0, legal:0, qualifying:0, byAttempt:0, byRequest:0};
@@ -51,6 +51,8 @@ export async function testApp(project) {
         const view = explain(p, move);
         const step = view.steps.find(s=>s.move.uci===move);
         assert(step);
+        const replay = replayText(p,step.move);
+        assert(replay?.reason && replay?.heading);
         if(result.correct) assert.equal(view.shown.uci,move);
         if(row.actual) assert(view.steps.some(s=>s.move.uci===row.actual && s.caption==='In the game'));
         totals.byAttempt++;

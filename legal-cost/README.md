@@ -6,7 +6,9 @@ Black takes the knight on c3 with check. **Could the king stay on e1?** You can 
 
 **What shipped in the PRs.** Enumerate the legal answers. If there are several, use the first one that appears in the analysis already attached to this reply position. If no such move exists, keep the original example. Show one proof of the claim alongside the player's own attempt and the actual game. When the proof is the game reply, let that move do both jobs. Still credit every legal non-king answer. No extra engine search, Maia inference, Coach call, practice write or new stored field.
 
-This applies to the question about **staying put** in Review and the return to that question through Practice. It does not change what the player may try, how any position is graded, the three other questions or the authored exercise bank.
+In the example, a player who blocks has answered the question correctly. The board can still warn that the bishop can take the queen. We check that capture against the legal replies. After **…Bxd2+**, we check the new position again. In this line the king must move. A second check on another board may still allow a block. None of this requires interpreting the player's intention.
+
+The choice of example applies to the question about **staying put** in Review and the return to that question through Practice. It does not change what the player may try, how any position is graded, the three other questions or the authored exercise bank.
 
 ## Which cases can change?
 

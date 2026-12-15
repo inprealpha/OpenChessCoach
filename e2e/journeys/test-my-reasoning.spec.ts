@@ -111,6 +111,8 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await page.keyboard.press('Space');
   await expect(page.getByText('You showed the move')).toBeVisible();
   await expect(board(page)).toHaveAttribute('data-fen', line[21]!.fenAfter);
+  await expect(page.getByRole('heading', { name: 'Rxf7 takes the bishop on f7.' })).toBeVisible();
+  await expect(page.getByText('The rook from f8 answered the check. The king stayed on g8.')).toBeVisible();
   await button(page, /^Start /).click();
   await expect(square(page, 'f8')).toHaveClass(/highlight/);
   await expect(square(page, 'f7')).toHaveClass(/highlight/);
@@ -167,6 +169,9 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await button(page, questions[3]!).click();
   await play(page, 'd1d4');
   await expect(page.getByText('You showed the move')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Qxd4 takes the pawn on d4.' })).toBeVisible();
+  await expect(page.getByText('After exd4, the queen could take straight back from d1.')).toBeVisible();
+  await expect(page.locator('.tr-study')).not.toContainText('You can take back now');
   await page.goBack();
   await expect(moves).toBeVisible();
   await expect(board(page)).toHaveAttribute('data-fen', line[8]!.fenAfter);
@@ -546,6 +551,10 @@ test.describe('phone with visible browser controls', () => {
     await square(page, 'e5').tap();
     await expect(board(page).locator('.dest, .highlight')).toHaveCount(0);
     await square(page, 'f7').tap();
+    if (c.witnesses.length) {
+      await expect(page.getByText('The knight from e5 answered the check. The king stayed on e8.')).toBeVisible();
+      await button(page, /Bxf7\+ Start/).tap();
+    }
     await expect(page.getByText(c.why, { exact: false })).toBeVisible();
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });

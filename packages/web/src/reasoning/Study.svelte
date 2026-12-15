@@ -37,7 +37,7 @@
   let replay = $state.raw<PlayedMove>();
   const step = $derived(replay ?? feedback?.shown ?? prompt.last);
   const selected = $derived(replay && feedback?.steps.find(s => s.move === replay));
-  const comment = $derived(feedback && replayText(prompt, step, !!selected));
+  const comment = $derived(feedback && replayText(prompt, step));
   const current = $derived(variation.lastMove ?? step);
   const fen = $derived(current.fenAfter);
   const ended = $derived(exploring ? outcomeOfLine(variation.startFen, variation.moves) : outcomeOf(fen));
@@ -140,7 +140,7 @@
             <button onclick={() => onchoose()}>Change question {@render next()}</button>
           {/if}
         </div>
-        <h2 class="tr-wide">{selected ? 'After ' + moveLabel(current.fenBefore, current.san) : prompt.text}</h2>
+        <h2 class="tr-wide">{step !== prompt.last ? 'After ' + moveLabel(current.fenBefore, current.san) : prompt.text}</h2>
         <h2 tabindex="-1" data-focus aria-live="polite">{comment?.heading ?? feedback.heading}</h2>
         <p aria-live="polite">{comment?.reason ?? ((feedback.attempt ? feedback.attempt + ' ' : '') + feedback.reason)}</p>
         <div class="tr-replay" role="group" aria-label="Show on the board">
@@ -155,7 +155,11 @@
             </button>
           {/each}
         </div>
-        <p>Pick a move to see it. Then play either side.</p>
+        {#if ended}
+          <p>Choose an earlier position to keep playing.</p>
+        {:else}
+          <p>{feedback.steps.length ? 'Pick a move to see it. Then play either side.' : 'Try a move for either side.'}</p>
+        {/if}
         {#if unsaved}<p role="status">Practising without saving on this browser.</p>
         {:else if revisiting}<p>Trying this again won’t change your record.</p>
         {:else if kept}<p>You saved this question. Only practice boards go in your record.</p>{/if}

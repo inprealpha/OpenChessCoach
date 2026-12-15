@@ -70,35 +70,48 @@ export function explain(prompt: Prompt, answer: string) {
 
 /** The original answer belongs to Start. A replay may show a different
  * defense, or even a fresh check after that defense. */
-export function replayText(prompt: Prompt, move: PlayedMove, selected = true) {
+export function replayText(prompt: Prompt, move: PlayedMove) {
   const first = move.fenBefore === prompt.fen;
   if (!first && move !== prompt.played[1]) return;
-  if (!selected && prompt.question !== 'stay') return;
   const [ply] = readLine(move.fenBefore, [move.uci]);
   if (!ply) return;
   const end = outcomeOf(ply.fenAfter);
   const side = SIDE_NAMES[turnOf(ply.fenAfter)];
   const answer = first ? assess(prompt, move.uci) : undefined;
 
-  // A block can be correct for the question and still leave the blocking
-  // piece available to the checker. Verify the capture even in a variation.
+  // Check whether the last mover can take the blocker, even if the
+  // player tried a defense that wasn't played in the game.
   if (prompt.question === 'stay' && answer?.correct && !ply.captured && !end) {
-    const checker = squares(prompt.last).to;
-    const capture = legalMoves(ply.fenAfter).find(uci => uci.startsWith(checker + ply.to));
+    const from = squares(prompt.last).to;
+    const capture = legalMoves(ply.fenAfter).find(uci => uci.startsWith(from + ply.to));
     const reply = capture && readLine(ply.fenAfter, [capture])[0];
     if (reply && reply.capturedAt === ply.to) {
-      return { heading: answer.detail, reason: `${side} can take the ${reply.captured} on ${ply.to} with ${reply.san}.` };
+      // A legal capture can itself lose a queen. Give a concrete exchange
+      // when the defender can take back, without recommending either move.
+      const back = legalMoves(reply.fenAfter).find(uci => uci.slice(2, 4) === reply.to);
+      const retake = back && readLine(reply.fenAfter, [back])[0];
+      const reason = retake && retake.capturedAt === reply.to
+        ? `If ${side} plays ${reply.san}, ${retake.san} trades the ${reply.captured} for the ${retake.captured}.`
+        : `${side} can take the ${reply.captured} on ${ply.to} with ${reply.san}.`;
+      return { heading: answer.detail, reason };
     }
   }
-  if (!selected) return;
 
   const heading = ply.captured
     ? `${ply.san} takes the ${ply.captured} on ${ply.capturedAt}.`
     : `${SIDE_NAMES[ply.side]} played ${ply.san}.`;
-  if (answer) return { heading, reason: answer.detail };
   if (end?.winner) return { heading, reason: 'Checkmate.' };
   if (end?.reason === 'stalemate') return { heading, reason: 'Stalemate.' };
   if (end?.reason === 'insufficient') return { heading, reason: 'Neither side has enough material to give mate.' };
+  if (end?.reason === 'draw') return { heading, reason: 'Practice ends the line at the fifty-move limit.' };
+  if (answer?.correct && (prompt.question === 'other' || prompt.question === 'stay')) {
+    const king = piecesOf(ply.fenAfter).find(p => p.color === ply.side && p.role === 'king')!;
+    return { heading, reason: `The ${ply.role} from ${ply.from} answered the check. The king stayed on ${king.square}.` };
+  }
+  if (answer?.correct && prompt.question === 'take') {
+    return { heading, reason: `After ${prompt.last.san}, the ${ply.role} could take straight back from ${ply.from}.` };
+  }
+  if (answer) return { heading, reason: answer.detail };
   if (isCheck(ply.fenAfter)) {
     const king = piecesOf(ply.fenAfter).find(p => p.color === prompt.side && p.role === 'king')!;
     const stay = legalMoves(ply.fenAfter).some(uci => !uci.startsWith(king.square));

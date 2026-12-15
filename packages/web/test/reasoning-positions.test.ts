@@ -242,7 +242,7 @@ describe('Test my reasoning in the saved Review', () => {
     const pawn = stay.witnesses.find(m => m.san === 'bxc3')!;
     expect(replayText(stay, block!)).toEqual({
       heading: 'Qd2 keeps the king in place.',
-      reason: 'Black can take the queen on d2 with Bxd2+.',
+      reason: 'If Black plays Bxd2+, Kxd2 trades the queen for the bishop.',
     });
     expect(replayText(stay, took!)).toEqual({
       heading: 'Bxd2+ takes the queen on d2.',
@@ -250,17 +250,41 @@ describe('Test my reasoning in the saved Review', () => {
     });
     expect(replayText(stay, pawn)).toEqual({
       heading: 'bxc3 takes the bishop on c3.',
-      reason: 'bxc3 keeps the king in place.',
+      reason: 'The pawn from b2 answered the check. The king stayed on e1.',
     });
     expect(replayText(stay, stay.last)).toBeUndefined();
-    expect(replayText(stay, block!, false)).toEqual(replayText(stay, block!));
-    expect(replayText(stay, pawn, false)).toBeUndefined();
 
     // When the bishop on f4 can reach d2, the second check can be
     // answered without a king move. The pawn on e3 no longer blocks it.
     const open = review('6k1/8/8/8/1b3B2/2N5/1P6/3QK3 b - - 0 1', ['b4c3', 'd1d2', 'c3d2']);
     const other = fromReview(open, 1).find(p => p.question === 'stay')!;
     expect(replayText(other, other.played[1]!)?.reason).toBe('White can get out of check without moving the king.');
+  });
+
+  it('explains the new board after a correct move without asking for a second click', () => {
+    const take = card('7a742a4bedfba8fd');
+    const move = explain(take, 'g5f7').shown!;
+    expect(replayText(take, move)).toEqual({
+      heading: 'Nxf7 takes the rook on f7.',
+      reason: 'After Rxf7, the knight could take straight back from g5.',
+    });
+    expect(replayText(take, move)).toEqual(replayText(take, take.played[0]!));
+    for (const [id, why] of [
+      ['36c3c1feb848d946', 'If Black plays Qxg3+, hxg3 trades the pawn for the queen.'],
+      ['cd83a901172f5120', 'If White plays Qxe6+, Kxe6 trades the bishop for the queen.'],
+    ] as const) {
+      const block = card(id);
+      expect(replayText(block, block.played[0]!)?.reason).toBe(why);
+    }
+  });
+
+  it('stops giving move instructions at the end of a practice line, even on a check', () => {
+    const end = (fen: string, moves: string[]) => {
+      const p = fromReview(review(fen, moves), 1).find(option => option.question === 'stay')!;
+      return replayText(p, p.played[1]!)?.reason;
+    };
+    expect(end('3r3k/8/8/8/1b6/2N1n3/1P2PP2/3QKR2 b - - 0 1', ['b4c3', 'd1d2', 'c3d2'])).toBe('Checkmate.');
+    expect(end('6k1/8/8/8/8/8/8/K3R3 w - - 97 50', ['e1g1', 'g8h7', 'g1h1'])).toContain('fifty-move limit');
   });
 
   it('uses only legal examples on the exact reply board, even when the list is missing or stale', () => {

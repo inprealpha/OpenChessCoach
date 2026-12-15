@@ -1,6 +1,6 @@
 # Which changes belong together?
 
-**For the full coach, choose the integrated Scoresheet branch.** It contains the twelve product PRs below. Keep its merge history so GitHub can recognize the work already in the branch. The command-line fix stands alone. No merge is necessary to [try the first game](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score).
+**For the full coach, choose the integrated Scoresheet branch.** It contains the twelve product PRs below. Keep its merge history so GitHub can recognize the work already in the branch. Then take [#170](https://github.com/inprealpha/OpenChessCoach/pull/170) for the latest Scoresheet controls. The command-line fix stands alone. No merge is necessary to [try the first game](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score).
 
 [Check an upgrade from the existing app](upgrade/README.md) · [See the desk and phone controls](versions/README.md)
 
@@ -9,6 +9,7 @@
 | Release | What you can try | Scope against [992c048](https://github.com/inprealpha/OpenChessCoach/tree/992c0481cd344c590e56a1692b4985f7225dc946) |
 |---|---|---|
 | **Full coaching** · [#168](https://github.com/inprealpha/OpenChessCoach/pull/168) · [25fbefa](https://github.com/inprealpha/OpenChessCoach/tree/25fbefac5865d44adf2f34b0ed95613eb7a1236c) | Save a question about a check. Replay it in a second game, return to the same draft, then try a fresh contrast in Learn. Compare two replies and see a different cue after a later miss. | 236 files. Includes the two practice records, the opening exercise, keyboard returns and the shared draw rule. |
+| **Choose before revealing** · [#170](https://github.com/inprealpha/OpenChessCoach/pull/170) · [326d444](https://github.com/inprealpha/OpenChessCoach/tree/326d444d216d6250693deeba16cf0a1b1b077d36) | Explore the opponent’s reply without the next move showing. Request a suggestion, try it or make another move. Let [the saved question](versions/first-invitation.md) inform the first invitation in Practice. | Five files on top of #168. Merge after the integration. |
 | **Scoresheet with Opening switch** · [#160](https://github.com/inprealpha/OpenChessCoach/pull/160) and [#164](https://github.com/inprealpha/OpenChessCoach/pull/164) | Try a move, see an automatic reply, explore both sides, then compare the same opening move after the opponent changes course. | 190 files. Includes Second look. Leaves out Read the reply and Test my reasoning. |
 | **Scoresheet** · [#160](https://github.com/inprealpha/OpenChessCoach/pull/160) | Keep the board on screen, expand an explanation, switch to manual analysis, restore the same paragraph on return. | 172 files. Also includes the eight component PRs in the first group below. |
 | **Practice on the existing Review** · through [#165](https://github.com/inprealpha/OpenChessCoach/pull/165) | Try question prompts, consent, fresh boards and cue changes on the earlier layout. | 83 files. The saved question does not return in an open Review. |

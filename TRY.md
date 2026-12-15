@@ -6,9 +6,11 @@ The preview has four saved games. Ask why uses saved notes. There is no live Coa
 
 ## First, try your own move
 
-In the [Italian Game](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score), tap the pawn on **a3**, then the bishop on **b4**. Black replies. Use **Retry** and switch **Auto reply** off to move both sides. Switch it back on when you want an opponent again.
+In the [Italian Game](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score), tap the pawn on **a3**, then the bishop on **b4**. Black replies. What would you do now? You can move right away. **Reveal move** shows an idea and leaves the turn with you. Press the button again to play the suggestion. After Black replies, use **Retry**. The suggestion is hidden again. Switch **Auto reply** off to move both sides. Switch it back on when you want an opponent again.
 
-Return with **‹ Review**. On a phone, tap the short sentence about your knight. Read more, scroll down and try the suggested move. Come back and check that you are still looking at the same paragraph. **Done** restores the full board.
+On a phone, **Done** closes the expanded note. Return with **‹ Review**. On a phone, tap the short sentence about your knight. Read more, scroll down and try the suggested move. Come back and check that you are still looking at the same paragraph. **Done** restores the full board.
+
+To see a different reply, move the bishop from **c4** to **f7**. After the rook takes it, read the note and decide what to do. Even if you reveal a suggestion, you can still choose another move on the board. Close the note if it’s open, then go back to **Review**. [See the phone sequence](versions/short-phones.md#think-before-revealing).
 
 ## What did the check force?
 

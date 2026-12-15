@@ -4,9 +4,22 @@
 
 Each link opens a capture from Playwright WebKit at **393 × 659 CSS pixels and 3× scale**. The short viewport leaves room for browser controls. The pictures show application content only. They do not establish how Safari on an actual iPhone renders its controls or the edges of a standalone app.
 
+## Think before revealing
+
+In the [follow-up](https://github.com/inprealpha/OpenChessCoach/pull/170) on [326d444](https://github.com/inprealpha/OpenChessCoach/tree/326d444d216d6250693deeba16cf0a1b1b077d36), the player decides when to see a suggestion. Black has already answered. White can move straight away, even after asking for the suggestion.
+
+1. [Read the compact note with the board in view](https://github.com/inprealpha/OpenChessCoach/raw/1f5ba71bb9c6dd2fe0e05ec1d2e87e6fb7c07016/h2-short-393.png)
+2. [Tap the note to see what the rook did](https://github.com/inprealpha/OpenChessCoach/raw/1f5ba71bb9c6dd2fe0e05ec1d2e87e6fb7c07016/h2-hidden-393.png)
+3. [Reveal the move and compare the unchanged position](https://github.com/inprealpha/OpenChessCoach/raw/1f5ba71bb9c6dd2fe0e05ec1d2e87e6fb7c07016/h2-shown-393.png)
+4. [Take the other route and decide how to recapture](https://github.com/inprealpha/OpenChessCoach/raw/1f5ba71bb9c6dd2fe0e05ec1d2e87e6fb7c07016/h2-recapture-393.png)
+
+## A saved question in the next game
+
+[The check from a different game](https://github.com/inprealpha/OpenChessCoach/raw/1f5ba71bb9c6dd2fe0e05ec1d2e87e6fb7c07016/h2-settled-393.png) · [What happens while the record loads](first-invitation.md)
+
 ## The recorded game and your own line
 
-The latest [integrated build](https://github.com/inprealpha/OpenChessCoach/tree/25fbefac5865d44adf2f34b0ed95613eb7a1236c) distinguishes a recorded capture from a move tried on the board. The first picture comes from an extra imported game in the desktop app. Its moves are in [the study](../recorded-reply/README.md).
+The [integrated build](https://github.com/inprealpha/OpenChessCoach/tree/25fbefac5865d44adf2f34b0ed95613eb7a1236c) distinguishes a recorded capture from a move tried on the board. The first picture comes from an extra imported game in the desktop app. Its moves are in [the study](../recorded-reply/README.md).
 
 1. [After 5.d4, test the capture Black actually played](https://github.com/inprealpha/OpenChessCoach/raw/c2fc0079c45f7af8369b7e27e26d030ed80eeca9/g19-played-393.png)
 2. [After 4…Bxc3+, try blocking with Qd2](https://github.com/inprealpha/OpenChessCoach/raw/c2fc0079c45f7af8369b7e27e26d030ed80eeca9/g19-source-393.png)

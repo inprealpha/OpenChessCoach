@@ -1,4 +1,5 @@
-import { piecesOf, type PlayedMove } from '@chess-coach/shared/chess';
+import { isCheck, legalMoves, outcomeOf, piecesOf, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
+import { readLine } from '@chess-coach/shared/coach/explain';
 import { assess, type Prompt } from './positions.ts';
 
 export function squares(move: PlayedMove) {
@@ -65,4 +66,44 @@ export function explain(prompt: Prompt, answer: string) {
     attempt: result && (result.result === 'different' || result.result === 'illegal' && prompt.explains !== answer) ? result.detail : '',
     shown: result?.correct ? player : undefined,
   };
+}
+
+/** The original answer belongs to Start. A replay may show a different
+ * defense, or even a fresh check after that defense. */
+export function replayText(prompt: Prompt, move: PlayedMove, selected = true) {
+  const first = move.fenBefore === prompt.fen;
+  if (!first && move !== prompt.played[1]) return;
+  if (!selected && prompt.question !== 'stay') return;
+  const [ply] = readLine(move.fenBefore, [move.uci]);
+  if (!ply) return;
+  const end = outcomeOf(ply.fenAfter);
+  const side = SIDE_NAMES[turnOf(ply.fenAfter)];
+  const answer = first ? assess(prompt, move.uci) : undefined;
+
+  // A block can be correct for the question and still leave the blocking
+  // piece available to the checker. Verify the capture even in a variation.
+  if (prompt.question === 'stay' && answer?.correct && !ply.captured && !end) {
+    const checker = squares(prompt.last).to;
+    const capture = legalMoves(ply.fenAfter).find(uci => uci.startsWith(checker + ply.to));
+    const reply = capture && readLine(ply.fenAfter, [capture])[0];
+    if (reply && reply.capturedAt === ply.to) {
+      return { heading: answer.detail, reason: `${side} can take the ${reply.captured} on ${ply.to} with ${reply.san}.` };
+    }
+  }
+  if (!selected) return;
+
+  const heading = ply.captured
+    ? `${ply.san} takes the ${ply.captured} on ${ply.capturedAt}.`
+    : `${SIDE_NAMES[ply.side]} played ${ply.san}.`;
+  if (answer) return { heading, reason: answer.detail };
+  if (end?.winner) return { heading, reason: 'Checkmate.' };
+  if (end?.reason === 'stalemate') return { heading, reason: 'Stalemate.' };
+  if (end?.reason === 'insufficient') return { heading, reason: 'Neither side has enough material to give mate.' };
+  if (isCheck(ply.fenAfter)) {
+    const king = piecesOf(ply.fenAfter).find(p => p.color === prompt.side && p.role === 'king')!;
+    const stay = legalMoves(ply.fenAfter).some(uci => !uci.startsWith(king.square));
+    const reason = stay ? `${side} can get out of check without moving the king.` : `${side} is in check. Only the king can move.`;
+    return { heading, reason };
+  }
+  return { heading, reason: `${side} answered ${prompt.last.san} with ${prompt.played[0]!.san}.` };
 }

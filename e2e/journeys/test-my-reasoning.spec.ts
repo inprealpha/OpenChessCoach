@@ -125,6 +125,7 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await expect(square(page, 'f8')).toHaveClass(/highlight/);
   await expect(square(page, 'f7')).toHaveClass(/highlight/);
   await button(page, /^Rxf7/).click();
+  await expect(page.getByRole('heading', { name: 'Rxf7 takes the bishop on f7.' })).toBeVisible();
   await play(page, 'f3g5');
   await expect(page.getByRole('heading', { name: 'Your line' })).toBeVisible();
   const variation = await fenOf(page);

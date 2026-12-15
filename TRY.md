@@ -12,11 +12,11 @@ Return with **‹ Review**. On a phone, tap the short sentence about your knight
 
 ## What did the check force?
 
-1. In the Italian Game at **11.Bxf7+**, open **Practice → Test a reply**. If a question is already saved, use **⋯ → Test my reasoning** to choose directly.
+1. In the Italian Game at **11.Bxf7+**, open **⋯ → Test my reasoning**. If this is your first visit, **Practice → Test a reply** also works.
 2. Choose **The king had to move**. You now have Black. Can you answer the check while leaving the king on g8? Show the move on the board. If you think it is impossible, use **No such move**.
-3. To carry this question to another game, choose **For another day → Save here**. Read the confirmation before saving. This feature holds a single question. Replacing one also replaces its earlier answers. If you already keep this question, skip the save.
-4. Open [the Bishop’s Opening](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/2?view=score) in the same browser. Open **Practice** and find **Could the king stay put?** Choose **Play as Black**. Try to keep the king on e8 after **3.Bxf7+**.
-5. Compare your two answers before opening the explanation below. If you cannot or prefer not to save, open each game separately and choose the same question directly.
+3. Saving is optional. To carry this question into another game, choose **For another day → Save here**. If another question is saved, the button says **Replace here**. Replacing it also deletes its earlier answers. Choose **Cancel** to leave that record alone. If this question is already saved, skip this step.
+4. Open [the Bishop’s Opening](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/2?view=score) in the same browser. At **3.Bxf7+**, use **⋯ → Test my reasoning → The king had to move** to repeat the question directly. If you saved it, you can instead open **Practice** and choose **Play as Black** under **Could the king stay put?** to see how the app brings it back.
+5. Try to keep the king on e8. Compare your two answers before opening the explanation below.
 
 <details>
 <summary>What changed between the games?</summary>
@@ -41,7 +41,7 @@ These are constructed endings of the same position. One tests what happens when 
 
 ## Come back another day
 
-The replay in your game leaves the practice record alone. From the next local date, open **Learn** and try a reserved position. You can keep thinking, play a move or ask to see one. The record distinguishes those outcomes. Reopening the same board cannot turn the first answer into a success.
+The replay in your game leaves the practice record alone. If you saved the question, come back tomorrow and open [Learn](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/learn) in the same browser. Select **Try a fresh board** for a reserved position. Inside a matching game, Practice can still offer the replay. You can keep thinking, play a move or ask to see one. The record distinguishes those outcomes. Reopening the same board cannot turn the first answer into a success.
 
 Someone who uses this browser can see what you saved. To remove it, open **Test my reasoning**. If you are looking at a board, tap **Record**. Choose **Forget this record** and confirm. The separate **Read the reply** exercise has its own record.
 

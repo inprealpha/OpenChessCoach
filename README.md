@@ -2,7 +2,7 @@
 
 **An OpenChessCoach field study · December 2026**
 
-[Try the four games before reading the answers](TRY.md) · [Choose a release](CHOICES.md) · [Study index](INDEX.md)
+[Try the four games before reading the answers](TRY.md) · [Choose a release](CHOICES.md) · [Verify an upgrade](upgrade/README.md) · [Study index](INDEX.md)
 
 A bishop checks on f7. “I thought the king had to take.” The usual review can show a better move. A coach has a more useful opportunity. Ask the player to turn the board around and find a single counterexample.
 

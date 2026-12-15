@@ -58,6 +58,8 @@ Archive dates below identify the games used. A later archive can include returni
 
 ## Software checkpoints
 
+[The upgrade check](upgrade/README.md) tests two paired browsers, two saved Reviews, a desktop restart and a later practice session without the desktop. The replay accepts the CI package or rebuilds the same commits.
+
 [Release choices](CHOICES.md) explain which PRs overlap and what the combined branch adds. [Design revisions](versions/README.md) preserve dated checkpoints. Links to [Study Table](https://github.com/inprealpha/OpenChessCoach/tree/bd51703a2ab81406844de20a698209de212171db), [Decision Book](https://github.com/inprealpha/OpenChessCoach/tree/a601abe7940de0ae6a778600de1b74101e0ec114), [Scoresheet](https://github.com/inprealpha/OpenChessCoach/tree/a392d15fd3412aa7cefc30e64a83b285a627da2a) and the [selector](https://github.com/inprealpha/OpenChessCoach/tree/a61b1792f0290c197f643afa5501ac3bcd6854f7) supply reference checkouts. Historical observations came from working copies during development. The links can include subsequent changes. Some early notes call Scoresheet “Paper” and Decision Book “Turn.”
 
 For the archived transfer, prepared-answer and grader checks, use [0b778b9](https://github.com/inprealpha/OpenChessCoach/tree/0b778b94f70e54a3d6cbbcb7e50c6ee4aa983bce). This ancestor of Decision Book reproduces the recorded outputs. The [paired replay](transfer/revisions.md) shows what changes by the later checkpoint.

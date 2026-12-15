@@ -2,6 +2,8 @@
 
 **For the full coach, choose the integrated Scoresheet branch.** It contains the twelve product PRs below. Keep its merge history so GitHub can recognize the work already in the branch. The command-line fix stands alone. No merge is necessary to [try the first game](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score).
 
+[Check an upgrade from the existing app](upgrade/README.md) · [See the desk and phone controls](versions/README.md)
+
 ## Compare the releases
 
 | Release | What you can try | Scope against [992c048](https://github.com/inprealpha/OpenChessCoach/tree/992c0481cd344c590e56a1692b4985f7225dc946) |

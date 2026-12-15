@@ -1,0 +1,1015 @@
+{
+  "inputs": {
+    "month": "2015-09",
+    "archive": "c3f9b718b2dd80545ac00d0ee8122f863353a7b901fea6ba0be06bff5675bfa7",
+    "node": "v24.22.3",
+    "pythonChess": "1.11.2",
+    "project": "c492a86edfe775454a7909daddbdea615b5893d3",
+    "hashes": {
+      "PROTOCOL.md": "6c52dc15e0bd7794cea1dccdef199dc05b6743c022d76bd7cfae08860a9b2e6e",
+      "cohort.mjs": "a9b53f6f4961f3367a094ff015ccec188c3c3110ca811b7f01fcb2dcc6a5f6d7",
+      "test.mjs": "0d2e5c2ec3e23795e06183d66ba61e58c2b492d5057560a87032619362450d89",
+      "replay.py": "bff5094fcafdfae177bd97cb1c50be57772479bde973ca2e47aa15aa403e5254"
+    }
+  },
+  "audit": {
+    "archiveRows": 2844677,
+    "duplicateSites": 0,
+    "keptGames": 2824324,
+    "tiedStarts": 555,
+    "accounts": 54535,
+    "partition": 26985,
+    "sampled": 4096,
+    "lengths": [
+      0,
+      398,
+      231,
+      186,
+      158,
+      119,
+      3004
+    ],
+    "windowGames": 17879,
+    "sharedGames": 145,
+    "missingRatings": 0,
+    "decodedGames": 12744,
+    "invalidGames": 0,
+    "matcherCalls": 35522,
+    "anchorsConfirmed": 1948,
+    "explicitChoicesChecked": 22679,
+    "legalMovesAssessed": 87512,
+    "echoesAssessed": 23852,
+    "independentGames": 12744,
+    "independentOffers": 24627
+  },
+  "all": {
+    "complete": 3004,
+    "anchors": {
+      "n": 1948,
+      "nonKing": 972,
+      "kingYes": 388,
+      "kingNo": 528,
+      "missingYes": 32,
+      "missingNo": 28,
+      "yes": 1392,
+      "allWork": 173,
+      "forced": 212,
+      "mixed": 1219,
+      "firstLegal": 1104,
+      "legal": 7274,
+      "answers": 3571,
+      "echoCorrect": 1500,
+      "oneAlternative": 185,
+      "white": {
+        "nonKing": 480,
+        "kingYes": 191,
+        "kingNo": 247,
+        "missingYes": 13,
+        "missingNo": 13
+      },
+      "black": {
+        "nonKing": 492,
+        "kingYes": 197,
+        "kingNo": 281,
+        "missingYes": 19,
+        "missingNo": 15
+      }
+    },
+    "returningAnchors": {
+      "n": 1926,
+      "nonKing": 957,
+      "kingYes": 386,
+      "kingNo": 523,
+      "missingYes": 32,
+      "missingNo": 28,
+      "yes": 1375,
+      "allWork": 172,
+      "forced": 211,
+      "mixed": 1203,
+      "firstLegal": 1089,
+      "legal": 7173,
+      "answers": 3519,
+      "echoCorrect": 1480,
+      "oneAlternative": 184,
+      "white": {
+        "nonKing": 476,
+        "kingYes": 190,
+        "kingNo": 244,
+        "missingYes": 13,
+        "missingNo": 13
+      },
+      "black": {
+        "nonKing": 481,
+        "kingYes": 196,
+        "kingNo": 279,
+        "missingYes": 19,
+        "missingNo": 15
+      }
+    },
+    "returning": 1926,
+    "matchedGames": 6545,
+    "candidates": 22679,
+    "afterClaim": {
+      "anchors": 1,
+      "laterCandidates": 122,
+      "laterGamesWithNoEarlierCheck": 4
+    },
+    "beforeCutoff": {
+      "anchors": 1947,
+      "anchorYes": 1391,
+      "returning": 1925,
+      "matchedGames": 6536,
+      "candidates": 22530,
+      "earliest": {
+        "allWork": 151,
+        "forced": 175,
+        "yes": 1411,
+        "mixed": 1260,
+        "firstLegal": 1097,
+        "firstContrast": 753,
+        "anyContrast": 1387,
+        "mixedLater": 1153,
+        "changed": 0,
+        "inspected": 6536
+      },
+      "king": {
+        "allWork": 71,
+        "forced": 170,
+        "yes": 1376,
+        "mixed": 1305,
+        "firstLegal": 1049,
+        "firstContrast": 768,
+        "anyContrast": 1429,
+        "mixedLater": 1202,
+        "changed": 284,
+        "inspected": 6878
+      }
+    },
+    "earliest": {
+      "first": {
+        "n": 1926,
+        "nonKing": 975,
+        "kingYes": 408,
+        "kingNo": 489,
+        "missingYes": 29,
+        "missingNo": 25,
+        "yes": 1412,
+        "allWork": 151,
+        "forced": 174,
+        "mixed": 1261,
+        "firstLegal": 1098,
+        "legal": 7381,
+        "answers": 3667,
+        "echoCorrect": 1464,
+        "oneAlternative": 211,
+        "white": {
+          "nonKing": 485,
+          "kingYes": 219,
+          "kingNo": 228,
+          "missingYes": 9,
+          "missingNo": 15
+        },
+        "black": {
+          "nonKing": 490,
+          "kingYes": 189,
+          "kingNo": 261,
+          "missingYes": 20,
+          "missingNo": 10
+        }
+      },
+      "later": {
+        "n": 6545,
+        "nonKing": 3286,
+        "kingYes": 1405,
+        "kingNo": 1682,
+        "missingYes": 101,
+        "missingNo": 71,
+        "yes": 4792,
+        "allWork": 512,
+        "forced": 641,
+        "mixed": 4280,
+        "firstLegal": 3723,
+        "legal": 24848,
+        "answers": 12416,
+        "echoCorrect": 4968,
+        "oneAlternative": 700,
+        "white": {
+          "nonKing": 1588,
+          "kingYes": 760,
+          "kingNo": 820,
+          "missingYes": 55,
+          "missingNo": 39
+        },
+        "black": {
+          "nonKing": 1698,
+          "kingYes": 645,
+          "kingNo": 862,
+          "missingYes": 46,
+          "missingNo": 32
+        }
+      },
+      "switched": {
+        "nonKing": 0,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "fallback": {
+        "nonKing": 0,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "inspected": 6545,
+      "changed": 0,
+      "reverted": 0,
+      "firstChanged": 0,
+      "firstFallback": 0,
+      "yes": 1412,
+      "error": 408,
+      "mixed": 1261,
+      "forced": 174,
+      "firstContrast": 755,
+      "anyContrast": 1390,
+      "bothLater": 1156,
+      "anyError": 1059,
+      "yesToNo": 359,
+      "noToYes": 396
+    },
+    "legal": {
+      "first": {
+        "n": 1926,
+        "nonKing": 922,
+        "kingYes": 426,
+        "kingNo": 524,
+        "missingYes": 29,
+        "missingNo": 25,
+        "yes": 1377,
+        "allWork": 71,
+        "forced": 169,
+        "mixed": 1306,
+        "firstLegal": 1050,
+        "legal": 7393,
+        "answers": 3507,
+        "echoCorrect": 1446,
+        "oneAlternative": 223,
+        "white": {
+          "nonKing": 459,
+          "kingYes": 226,
+          "kingNo": 247,
+          "missingYes": 9,
+          "missingNo": 15
+        },
+        "black": {
+          "nonKing": 463,
+          "kingYes": 200,
+          "kingNo": 277,
+          "missingYes": 20,
+          "missingNo": 10
+        }
+      },
+      "later": {
+        "n": 6545,
+        "nonKing": 3096,
+        "kingYes": 1474,
+        "kingNo": 1795,
+        "missingYes": 104,
+        "missingNo": 76,
+        "yes": 4674,
+        "allWork": 228,
+        "forced": 631,
+        "mixed": 4446,
+        "firstLegal": 3556,
+        "legal": 24824,
+        "answers": 11806,
+        "echoCorrect": 4891,
+        "oneAlternative": 743,
+        "white": {
+          "nonKing": 1498,
+          "kingYes": 788,
+          "kingNo": 880,
+          "missingYes": 56,
+          "missingNo": 40
+        },
+        "black": {
+          "nonKing": 1598,
+          "kingYes": 686,
+          "kingNo": 915,
+          "missingYes": 48,
+          "missingNo": 36
+        }
+      },
+      "switched": {
+        "nonKing": 27,
+        "kingYes": 18,
+        "kingNo": 35,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "fallback": {
+        "nonKing": 60,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 11,
+        "missingNo": 0
+      },
+      "inspected": 6887,
+      "changed": 284,
+      "reverted": 228,
+      "firstChanged": 80,
+      "firstFallback": 71,
+      "yes": 1377,
+      "error": 426,
+      "mixed": 1306,
+      "forced": 169,
+      "firstContrast": 770,
+      "anyContrast": 1432,
+      "bothLater": 1205,
+      "anyError": 1091,
+      "yesToNo": 384,
+      "noToYes": 386,
+      "vsEarliest": {
+        "yes": {
+          "added": 0,
+          "removed": 35
+        },
+        "error": {
+          "added": 18,
+          "removed": 0
+        },
+        "mixed": {
+          "added": 45,
+          "removed": 0
+        },
+        "forced": {
+          "added": 7,
+          "removed": 12
+        },
+        "firstContrast": {
+          "added": 25,
+          "removed": 10
+        },
+        "anyContrast": {
+          "added": 44,
+          "removed": 2
+        },
+        "bothLater": {
+          "added": 57,
+          "removed": 8
+        },
+        "anyError": {
+          "added": 32,
+          "removed": 0
+        }
+      }
+    },
+    "played": {
+      "first": {
+        "n": 1926,
+        "nonKing": 464,
+        "kingYes": 634,
+        "kingNo": 774,
+        "missingYes": 29,
+        "missingNo": 25,
+        "yes": 1127,
+        "allWork": 84,
+        "forced": 227,
+        "mixed": 1043,
+        "firstLegal": 814,
+        "legal": 6782,
+        "answers": 2641,
+        "echoCorrect": 1238,
+        "oneAlternative": 345,
+        "white": {
+          "nonKing": 245,
+          "kingYes": 333,
+          "kingNo": 354,
+          "missingYes": 9,
+          "missingNo": 15
+        },
+        "black": {
+          "nonKing": 219,
+          "kingYes": 301,
+          "kingNo": 420,
+          "missingYes": 20,
+          "missingNo": 10
+        }
+      },
+      "later": {
+        "n": 6545,
+        "nonKing": 1493,
+        "kingYes": 2181,
+        "kingNo": 2699,
+        "missingYes": 101,
+        "missingNo": 71,
+        "yes": 3775,
+        "allWork": 280,
+        "forced": 832,
+        "mixed": 3495,
+        "firstLegal": 2721,
+        "legal": 22737,
+        "answers": 8820,
+        "echoCorrect": 4192,
+        "oneAlternative": 1144,
+        "white": {
+          "nonKing": 751,
+          "kingYes": 1136,
+          "kingNo": 1281,
+          "missingYes": 55,
+          "missingNo": 39
+        },
+        "black": {
+          "nonKing": 742,
+          "kingYes": 1045,
+          "kingNo": 1418,
+          "missingYes": 46,
+          "missingNo": 32
+        }
+      },
+      "switched": {
+        "nonKing": 0,
+        "kingYes": 226,
+        "kingNo": 285,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "fallback": {
+        "nonKing": 464,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 29,
+        "missingNo": 25
+      },
+      "inspected": 9791,
+      "changed": 1793,
+      "reverted": 1665,
+      "firstChanged": 511,
+      "firstFallback": 518,
+      "yes": 1127,
+      "error": 634,
+      "mixed": 1043,
+      "forced": 227,
+      "firstContrast": 888,
+      "anyContrast": 1621,
+      "bothLater": 1416,
+      "anyError": 1386,
+      "yesToNo": 568,
+      "noToYes": 320,
+      "vsEarliest": {
+        "yes": {
+          "added": 0,
+          "removed": 285
+        },
+        "error": {
+          "added": 226,
+          "removed": 0
+        },
+        "mixed": {
+          "added": 21,
+          "removed": 239
+        },
+        "forced": {
+          "added": 64,
+          "removed": 11
+        },
+        "firstContrast": {
+          "added": 209,
+          "removed": 76
+        },
+        "anyContrast": {
+          "added": 250,
+          "removed": 19
+        },
+        "bothLater": {
+          "added": 321,
+          "removed": 61
+        },
+        "anyError": {
+          "added": 327,
+          "removed": 0
+        }
+      },
+      "vsLegal": {
+        "yes": {
+          "added": 0,
+          "removed": 250
+        },
+        "error": {
+          "added": 208,
+          "removed": 0
+        },
+        "mixed": {
+          "added": 0,
+          "removed": 263
+        },
+        "forced": {
+          "added": 58,
+          "removed": 0
+        },
+        "firstContrast": {
+          "added": 184,
+          "removed": 66
+        },
+        "anyContrast": {
+          "added": 207,
+          "removed": 18
+        },
+        "bothLater": {
+          "added": 268,
+          "removed": 57
+        },
+        "anyError": {
+          "added": 295,
+          "removed": 0
+        }
+      }
+    }
+  },
+  "under1500": {
+    "complete": 919,
+    "anchors": {
+      "n": 600,
+      "nonKing": 310,
+      "kingYes": 111,
+      "kingNo": 162,
+      "missingYes": 10,
+      "missingNo": 7,
+      "yes": 431,
+      "allWork": 63,
+      "forced": 65,
+      "mixed": 368,
+      "firstLegal": 344,
+      "legal": 2246,
+      "answers": 1121,
+      "echoCorrect": 472,
+      "oneAlternative": 53,
+      "white": {
+        "nonKing": 148,
+        "kingYes": 53,
+        "kingNo": 80,
+        "missingYes": 1,
+        "missingNo": 4
+      },
+      "black": {
+        "nonKing": 162,
+        "kingYes": 58,
+        "kingNo": 82,
+        "missingYes": 9,
+        "missingNo": 3
+      }
+    },
+    "returningAnchors": {
+      "n": 589,
+      "nonKing": 304,
+      "kingYes": 109,
+      "kingNo": 159,
+      "missingYes": 10,
+      "missingNo": 7,
+      "yes": 423,
+      "allWork": 63,
+      "forced": 65,
+      "mixed": 360,
+      "firstLegal": 337,
+      "legal": 2199,
+      "answers": 1103,
+      "echoCorrect": 463,
+      "oneAlternative": 52,
+      "white": {
+        "nonKing": 145,
+        "kingYes": 52,
+        "kingNo": 77,
+        "missingYes": 1,
+        "missingNo": 4
+      },
+      "black": {
+        "nonKing": 159,
+        "kingYes": 57,
+        "kingNo": 82,
+        "missingYes": 9,
+        "missingNo": 3
+      }
+    },
+    "returning": 589,
+    "matchedGames": 1973,
+    "candidates": 7235,
+    "afterClaim": {
+      "anchors": 1,
+      "laterCandidates": 33,
+      "laterGamesWithNoEarlierCheck": 1
+    },
+    "beforeCutoff": {
+      "anchors": 599,
+      "anchorYes": 430,
+      "returning": 588,
+      "matchedGames": 1967,
+      "candidates": 7175,
+      "earliest": {
+        "allWork": 44,
+        "forced": 48,
+        "yes": 432,
+        "mixed": 388,
+        "firstLegal": 339,
+        "firstContrast": 230,
+        "anyContrast": 421,
+        "mixedLater": 340,
+        "changed": 0,
+        "inspected": 1967
+      },
+      "king": {
+        "allWork": 23,
+        "forced": 51,
+        "yes": 425,
+        "mixed": 402,
+        "firstLegal": 331,
+        "firstContrast": 231,
+        "anyContrast": 434,
+        "mixedLater": 360,
+        "changed": 85,
+        "inspected": 2068
+      }
+    },
+    "earliest": {
+      "first": {
+        "n": 589,
+        "nonKing": 306,
+        "kingYes": 120,
+        "kingNo": 151,
+        "missingYes": 6,
+        "missingNo": 6,
+        "yes": 432,
+        "allWork": 44,
+        "forced": 48,
+        "mixed": 388,
+        "firstLegal": 339,
+        "legal": 2319,
+        "answers": 1195,
+        "echoCorrect": 457,
+        "oneAlternative": 61,
+        "white": {
+          "nonKing": 141,
+          "kingYes": 62,
+          "kingNo": 74,
+          "missingYes": 2,
+          "missingNo": 1
+        },
+        "black": {
+          "nonKing": 165,
+          "kingYes": 58,
+          "kingNo": 77,
+          "missingYes": 4,
+          "missingNo": 5
+        }
+      },
+      "later": {
+        "n": 1973,
+        "nonKing": 1048,
+        "kingYes": 397,
+        "kingNo": 487,
+        "missingYes": 26,
+        "missingNo": 15,
+        "yes": 1471,
+        "allWork": 154,
+        "forced": 181,
+        "mixed": 1317,
+        "firstLegal": 1167,
+        "legal": 7691,
+        "answers": 4041,
+        "echoCorrect": 1535,
+        "oneAlternative": 209,
+        "white": {
+          "nonKing": 488,
+          "kingYes": 209,
+          "kingNo": 248,
+          "missingYes": 16,
+          "missingNo": 6
+        },
+        "black": {
+          "nonKing": 560,
+          "kingYes": 188,
+          "kingNo": 239,
+          "missingYes": 10,
+          "missingNo": 9
+        }
+      },
+      "switched": {
+        "nonKing": 0,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "fallback": {
+        "nonKing": 0,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "inspected": 1973,
+      "changed": 0,
+      "reverted": 0,
+      "firstChanged": 0,
+      "firstFallback": 0,
+      "yes": 432,
+      "error": 120,
+      "mixed": 388,
+      "forced": 48,
+      "firstContrast": 231,
+      "anyContrast": 422,
+      "bothLater": 341,
+      "anyError": 308,
+      "yesToNo": 111,
+      "noToYes": 120
+    },
+    "legal": {
+      "first": {
+        "n": 589,
+        "nonKing": 291,
+        "kingYes": 128,
+        "kingNo": 158,
+        "missingYes": 6,
+        "missingNo": 6,
+        "yes": 425,
+        "allWork": 23,
+        "forced": 51,
+        "mixed": 402,
+        "firstLegal": 331,
+        "legal": 2309,
+        "answers": 1148,
+        "echoCorrect": 449,
+        "oneAlternative": 67,
+        "white": {
+          "nonKing": 138,
+          "kingYes": 63,
+          "kingNo": 76,
+          "missingYes": 2,
+          "missingNo": 1
+        },
+        "black": {
+          "nonKing": 153,
+          "kingYes": 65,
+          "kingNo": 82,
+          "missingYes": 4,
+          "missingNo": 5
+        }
+      },
+      "later": {
+        "n": 1973,
+        "nonKing": 988,
+        "kingYes": 418,
+        "kingNo": 523,
+        "missingYes": 26,
+        "missingNo": 18,
+        "yes": 1432,
+        "allWork": 69,
+        "forced": 186,
+        "mixed": 1363,
+        "firstLegal": 1116,
+        "legal": 7637,
+        "answers": 3832,
+        "echoCorrect": 1511,
+        "oneAlternative": 222,
+        "white": {
+          "nonKing": 463,
+          "kingYes": 216,
+          "kingNo": 266,
+          "missingYes": 16,
+          "missingNo": 6
+        },
+        "black": {
+          "nonKing": 525,
+          "kingYes": 202,
+          "kingNo": 257,
+          "missingYes": 10,
+          "missingNo": 12
+        }
+      },
+      "switched": {
+        "nonKing": 6,
+        "kingYes": 8,
+        "kingNo": 7,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "fallback": {
+        "nonKing": 21,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 2,
+        "missingNo": 0
+      },
+      "inspected": 2074,
+      "changed": 85,
+      "reverted": 69,
+      "firstChanged": 21,
+      "firstFallback": 23,
+      "yes": 425,
+      "error": 128,
+      "mixed": 402,
+      "forced": 51,
+      "firstContrast": 232,
+      "anyContrast": 435,
+      "bothLater": 361,
+      "anyError": 320,
+      "yesToNo": 115,
+      "noToYes": 117,
+      "vsEarliest": {
+        "yes": {
+          "added": 0,
+          "removed": 7
+        },
+        "error": {
+          "added": 8,
+          "removed": 0
+        },
+        "mixed": {
+          "added": 14,
+          "removed": 0
+        },
+        "forced": {
+          "added": 3,
+          "removed": 0
+        },
+        "firstContrast": {
+          "added": 4,
+          "removed": 3
+        },
+        "anyContrast": {
+          "added": 13,
+          "removed": 0
+        },
+        "bothLater": {
+          "added": 20,
+          "removed": 0
+        },
+        "anyError": {
+          "added": 12,
+          "removed": 0
+        }
+      }
+    },
+    "played": {
+      "first": {
+        "n": 589,
+        "nonKing": 149,
+        "kingYes": 191,
+        "kingNo": 237,
+        "missingYes": 6,
+        "missingNo": 6,
+        "yes": 346,
+        "allWork": 26,
+        "forced": 73,
+        "mixed": 320,
+        "firstLegal": 251,
+        "legal": 2045,
+        "answers": 811,
+        "echoCorrect": 386,
+        "oneAlternative": 106,
+        "white": {
+          "nonKing": 84,
+          "kingYes": 87,
+          "kingNo": 106,
+          "missingYes": 2,
+          "missingNo": 1
+        },
+        "black": {
+          "nonKing": 65,
+          "kingYes": 104,
+          "kingNo": 131,
+          "missingYes": 4,
+          "missingNo": 5
+        }
+      },
+      "later": {
+        "n": 1973,
+        "nonKing": 488,
+        "kingYes": 646,
+        "kingNo": 798,
+        "missingYes": 26,
+        "missingNo": 15,
+        "yes": 1160,
+        "allWork": 83,
+        "forced": 251,
+        "mixed": 1077,
+        "firstLegal": 847,
+        "legal": 6862,
+        "answers": 2754,
+        "echoCorrect": 1286,
+        "oneAlternative": 356,
+        "white": {
+          "nonKing": 241,
+          "kingYes": 320,
+          "kingNo": 384,
+          "missingYes": 16,
+          "missingNo": 6
+        },
+        "black": {
+          "nonKing": 247,
+          "kingYes": 326,
+          "kingNo": 414,
+          "missingYes": 10,
+          "missingNo": 9
+        }
+      },
+      "switched": {
+        "nonKing": 0,
+        "kingYes": 71,
+        "kingNo": 86,
+        "missingYes": 0,
+        "missingNo": 0
+      },
+      "fallback": {
+        "nonKing": 149,
+        "kingYes": 0,
+        "kingNo": 0,
+        "missingYes": 6,
+        "missingNo": 6
+      },
+      "inspected": 3019,
+      "changed": 560,
+      "reverted": 529,
+      "firstChanged": 157,
+      "firstFallback": 161,
+      "yes": 346,
+      "error": 191,
+      "mixed": 320,
+      "forced": 73,
+      "firstContrast": 273,
+      "anyContrast": 498,
+      "bothLater": 428,
+      "anyError": 429,
+      "yesToNo": 175,
+      "noToYes": 98,
+      "vsEarliest": {
+        "yes": {
+          "added": 0,
+          "removed": 86
+        },
+        "error": {
+          "added": 71,
+          "removed": 0
+        },
+        "mixed": {
+          "added": 9,
+          "removed": 77
+        },
+        "forced": {
+          "added": 25,
+          "removed": 0
+        },
+        "firstContrast": {
+          "added": 64,
+          "removed": 22
+        },
+        "anyContrast": {
+          "added": 80,
+          "removed": 4
+        },
+        "bothLater": {
+          "added": 102,
+          "removed": 15
+        },
+        "anyError": {
+          "added": 121,
+          "removed": 0
+        }
+      },
+      "vsLegal": {
+        "yes": {
+          "added": 0,
+          "removed": 79
+        },
+        "error": {
+          "added": 63,
+          "removed": 0
+        },
+        "mixed": {
+          "added": 0,
+          "removed": 82
+        },
+        "forced": {
+          "added": 22,
+          "removed": 0
+        },
+        "firstContrast": {
+          "added": 60,
+          "removed": 19
+        },
+        "anyContrast": {
+          "added": 68,
+          "removed": 5
+        },
+        "bothLater": {
+          "added": 84,
+          "removed": 17
+        },
+        "anyError": {
+          "added": 109,
+          "removed": 0
+        }
+      }
+    }
+  }
+}

@@ -121,6 +121,9 @@ def replay(full):
         ("worker-cost", "startup.py"),
         ("response-time", "check.py"),
         ("king-return", "verify.py", "2014-09.json", "2015-09.json"),
+        ("escape-audit", "verify.py"),
+        ("legal-cost", "check.py"),
+        ("legal-cost", "steps.py"),
         ("exhibits", "check.py", *(["--full"] if full else [])),
     ]
     if full:

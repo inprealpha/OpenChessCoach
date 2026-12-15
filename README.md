@@ -2,7 +2,7 @@
 
 **An OpenChessCoach field study · December 2026**
 
-[Try the two games before reading the answers](TRY.md) · [Choose a release](CHOICES.md) · [Study index](INDEX.md)
+[Try the four games before reading the answers](TRY.md) · [Choose a release](CHOICES.md) · [Study index](INDEX.md)
 
 A bishop checks on f7. “I thought the king had to take.” The usual review can show a better move. A coach has a more useful opportunity. Ask the player to turn the board around and find a single counterexample.
 
@@ -57,6 +57,10 @@ I replayed [six games for each of 1,227 public accounts](real-returns/README.md)
 What counts as a good practice position? In 56 of those 820 first returns, any legal move kept the king still. [Preferring a position with a legal king move](real-returns/KING.md) reduced that to 20 and increased first contrasts from 322 to 329. Requiring two legal moves in total as well reduced forced replies from 81 to 35, but first contrasts fell to 312. Preferring the fewest choices increased first contrasts to 385 and reduced positions with both a working and a failing legal reply from 529 to 430. Scoresheet keeps the player’s selected position if it fits. Otherwise it takes the first match. The separate unseen exercise serves a different purpose.
 
 I repeated the [king-move comparison](king-return/README.md) on two disjoint samples from September 2014 and September 2015. It changed 152 of 3,571 first return positions. It produced 95 more boards where some legal moves work and others fail, and 19 more first returns with an answer different from the original. For the 980 returning accounts below 1500 the latter gain was just one. That leaves a real candidate for testing. An only move can be hard to find, and easier-to-count choices do not establish what someone learns.
+
+There is a shortcut in replay. Copy the actual defense if it used a piece other than the king. Otherwise answer “no such move.” This rule scored [1,258 of 1,606 and 1,464 of 1,872](escape-audit/README.md) when the first return had a recorded reply. Yet on 348 of 794 and 408 of 897 king moves another piece could have answered. The same game can prompt a productive question without giving us a clean test of learning.
+
+A separate experiment changed the app twice. **Which legal defense should it show?** In 1,101 positions with multiple ways to keep the king still, using Review's existing list reduced preventable Mistake or Blunder examples from [357 to seven](legal-cost/README.md) at the main search budget. The first version improved the words but could still put a losing move first in the replay. Showing one proof alongside the recorded game aligned the first button with the sentence. Try the [two endings](TRY.md#could-the-queen-block) to see why we kept the actual game, including the bad move.
 
 Timing matters too. In [a simulated month](cadence/README.md), doing two boards each evening used up both topics before either could yield a 48-hour test. The earlier scheduler gave **zero** later checks. Allowing a short run of related boards gave **ten** on the same schedule. With four boards per evening the result fell back to zero. We kept the delay and the smaller allowance. Counting next-day attempts as two-day tests would change the label without changing what happened.
 

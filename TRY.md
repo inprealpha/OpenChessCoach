@@ -1,8 +1,8 @@
-# The same check in two games
+# Four games, one question
 
 Use [Scoresheet](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score) in a normal browser tab. On a phone, **Practice** is in the **⋯** menu at the top right. On a larger screen, it is in the top bar.
 
-The preview has two saved games. Ask why uses saved notes. There is no live Coach or account import. The game, review controls and practice exercises run in the browser. Use the **same browser and profile** for both games. A new private tab can have a different record.
+The preview has four saved games. Ask why uses saved notes. There is no live Coach or account import. The game, review controls and practice exercises run in the browser. Use the **same browser and profile** for both games. A new private tab can have a different record.
 
 ## First, try your own move
 
@@ -28,6 +28,16 @@ In the second game, the rook is still on h8. The bishop is checking from the nex
 Try [positions C and D](boards/README.md). On one board every way out is a block. On the other there is exactly one legal reply.
 
 </details>
+
+## Could the queen block?
+
+Open [North–South](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/3?view=score) in the same browser. With the question saved above, open **Practice → Play as White**. If you did not save it, select **4…Bxc3+** on the scoresheet and use **⋯ → Test my reasoning → The king had to move**.
+
+Try **Qd2**. The app gives credit for keeping the king on e1. Tap **Bxd2+** to see the price. Compare **bxc3**. Which reply would you actually play?
+
+Now open [East–West](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/4?view=score). Start the same question. This time choose **Show me**. The pawn capture is in the game itself. Tap **bxc3** and **Nf6**. You can still try the queen block yourself by starting the question again.
+
+These are constructed endings of the same position. One tests what happens when the player tries a legal but losing answer. The other tests whether the explanation points to the same move you can replay. Neither tests improvement.
 
 ## Come back another day
 

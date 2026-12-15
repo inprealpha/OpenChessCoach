@@ -1,0 +1,11 @@
+# Reusing a reply from Review
+
+**Follow-up comparison, after the January findings.** The simple ranking change missed its thresholds. A shallow search was promising. Can the coach use analysis the Review already has? Chosen before inspecting December scores or calculating any cached rankings. The December replay was already running.
+
+Replay the same January and December boards at the two settings below. On a positive board with two or more witnesses and a reply actually played, generate up to five candidates at the reply position with OpenChessCoach c492a86, once per position and setting. Use its bundled single-threaded Stockfish 18 Lite with the app's draw ordering. Use depth 10 (verify), then depth 14 (the desktop depth, with a single thread for this experiment). The live desktop can use multiple threads and another hash state. We are reconstructing a Review list for this study. The delivery path would not search again.
+
+Take the first listed candidate that is a legal non-king reply. Use the original first witness if none qualifies or there is no such list, including after the last game move. Also measure what happens when only the top candidate is consulted. Show how often the fallback is needed and how often a lower candidate improves the example. Never use a candidate as evidence of legality.
+
+Use the same independent Stockfish 17.1 reference as [before](PROTOCOL.md), both 16,384 and 65,536 nodes. In **each** block require at least a third fewer bad examples vs first on boards with a choice, three preventions per new bad example, and no more falls below the secondary threshold. Compare against using the actual reply and the human model. Keep the simpler top-only method if looking down the list adds no protection. Report non-returns and how few decisions are sensitive to the choice.
+
+Check how examples can go wrong despite an improved rule. In the app, confirm the explanation credits any legal answer, even a bad practical move, and includes the actual continuation. Preserve every candidate-independent ruling and existing bank. Inspect a withheld turn, a natural return, invalid or missing candidates, captures, blocks, en passant and promotions. Make no claim that receiving a more practical example teaches the player to choose it.

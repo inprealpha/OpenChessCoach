@@ -21,6 +21,8 @@ The [rejected tactical warning](real-fork-audit/README.md) uses the same public 
 
 ## Other archives and exercises
 
+- The [recorded capture test](recorded-reply/README.md) uses the first 400 standard games starting from the usual position in the January 2013 Lichess archive. Its deliberate preference for boards with conflicting answers makes it a regression test. The games can overlap other January studies. Counts from the two search depths refer to the same positions.
+
 - The [January selection study](selection/january/README.md), [smaller memory studies](memory-lab/reproduce.md), [Coach Studio](coach-studio/MEASUREMENTS.md) and [four legal questions](personal-protocol/README.md) all draw on the January 2013 Lichess archive. Their samples can overlap. Coach Studio also uses January 2025. The four questions exclude positions matching the 72-position bank, the application puzzles, lessons and reference games under the [stated placement filter](personal-protocol/REPRODUCE.md).
 - The [legal lesson lab](legal-lesson-lab/REPRODUCE.md) and [opening forecast study](testbed/REPLAY.md) both use January and February 2013. Their decision filters differ. The [opening rehearsal study](opening-thesis/replication.md) uses January, March and May 2013.
 - The [clock study](selection/clocked/README.md) uses eight short windows from 2022 through 2025. The [deployed Maia memory experiments](memory-lab/maia.md) use 2015 archives. [Player Theory](player-theory/README.md) and [Mind Reader](mind-reader/README.md) use historical games from PGN Mentor. Each study describes its own filters and additional sources.

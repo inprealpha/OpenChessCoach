@@ -6,7 +6,7 @@
 
 | Release | What you can try | Scope against [992c048](https://github.com/inprealpha/OpenChessCoach/tree/992c0481cd344c590e56a1692b4985f7225dc946) |
 |---|---|---|
-| **Full coaching** · [#168](https://github.com/inprealpha/OpenChessCoach/pull/168) · [0526e34](https://github.com/inprealpha/OpenChessCoach/tree/0526e34a39a4e68767cfde18c24aba2b1a124416) | Save a question about a check. Replay it in a second game, return to the same draft, then try a fresh contrast in Learn. Compare two replies and see a different cue after a later miss. | 236 files. Includes the two practice records, the opening exercise, keyboard returns and the shared draw rule. |
+| **Full coaching** · [#168](https://github.com/inprealpha/OpenChessCoach/pull/168) · [25fbefa](https://github.com/inprealpha/OpenChessCoach/tree/25fbefac5865d44adf2f34b0ed95613eb7a1236c) | Save a question about a check. Replay it in a second game, return to the same draft, then try a fresh contrast in Learn. Compare two replies and see a different cue after a later miss. | 236 files. Includes the two practice records, the opening exercise, keyboard returns and the shared draw rule. |
 | **Scoresheet with Opening switch** · [#160](https://github.com/inprealpha/OpenChessCoach/pull/160) and [#164](https://github.com/inprealpha/OpenChessCoach/pull/164) | Try a move, see an automatic reply, explore both sides, then compare the same opening move after the opponent changes course. | 190 files. Includes Second look. Leaves out Read the reply and Test my reasoning. |
 | **Scoresheet** · [#160](https://github.com/inprealpha/OpenChessCoach/pull/160) | Keep the board on screen, expand an explanation, switch to manual analysis, restore the same paragraph on return. | 172 files. Also includes the eight component PRs in the first group below. |
 | **Practice on the existing Review** · through [#165](https://github.com/inprealpha/OpenChessCoach/pull/165) | Try question prompts, consent, fresh boards and cue changes on the earlier layout. | 83 files. The saved question does not return in an open Review. |
@@ -21,7 +21,9 @@ The player can turn down the suggestion, change the question, explore without sa
 
 For a [check with several answers](legal-cost/README.md), both #165 and #168 now show one defense from the existing Review when available. The player can still try every legal answer and play through what actually happened. After a queen block, the board and text show whether the bishop can take the queen and what White can take back. Only #168 also brings the chosen question into the next game the player opens.
 
-The last step includes 26 commits, counting merges, beyond the two component tips [#164](https://github.com/inprealpha/OpenChessCoach/pull/164) and [#165](https://github.com/inprealpha/OpenChessCoach/pull/165). Combining the two tips alone leaves out this work.
+Both versions use the played capture when the player asks directly about taking back. When a Why answer proposes another capture, the heading says **Another line**. See [the recorded move test](recorded-reply/README.md) for a case where the correct answer changes. In Scoresheet, the Board, Settings and Player Profile links inside a question also return to the original move and draft.
+
+The last step includes 28 commits, counting merges, beyond the two component tips [#164](https://github.com/inprealpha/OpenChessCoach/pull/164) and [#165](https://github.com/inprealpha/OpenChessCoach/pull/165). Combining the two tips alone leaves out this work.
 
 ## Review in smaller pieces
 
@@ -38,7 +40,7 @@ The last step includes 26 commits, counting merges, beyond the two component tip
 | Scoresheet | [#160](https://github.com/inprealpha/OpenChessCoach/pull/160) · [f3a6806](https://github.com/inprealpha/OpenChessCoach/tree/f3a680684e8e05b773f75f4d86960179ac80f552) | Design, navigation, trials, explanations and phone layout |
 | | [#164](https://github.com/inprealpha/OpenChessCoach/pull/164) · [834a10a](https://github.com/inprealpha/OpenChessCoach/tree/834a10aa48d9fb4def927078620b0e7684528acc) | Opening switch, including offline practice |
 | Local practice | [#161](https://github.com/inprealpha/OpenChessCoach/pull/161) · [64a58b7](https://github.com/inprealpha/OpenChessCoach/tree/64a58b7dbeee272f56085c3c00fc42df38732d69) | Read the reply and the next hint |
-| | [#165](https://github.com/inprealpha/OpenChessCoach/pull/165) · [f00b187](https://github.com/inprealpha/OpenChessCoach/tree/f00b187d4af74099dcb48c898fd4b1347f7521f6) | Test my reasoning and delayed practice |
+| | [#165](https://github.com/inprealpha/OpenChessCoach/pull/165) · [faeef13](https://github.com/inprealpha/OpenChessCoach/tree/faeef13504407fdfc74dc3a0ecb7025ba2b5281f) | Test my reasoning and delayed practice |
 
 These are overlapping choices. [#164](https://github.com/inprealpha/OpenChessCoach/pull/164) targets [#160](https://github.com/inprealpha/OpenChessCoach/pull/160), [#155](https://github.com/inprealpha/OpenChessCoach/pull/155) targets [#147](https://github.com/inprealpha/OpenChessCoach/pull/147) and [#165](https://github.com/inprealpha/OpenChessCoach/pull/165) targets [#161](https://github.com/inprealpha/OpenChessCoach/pull/161), which targets [#146](https://github.com/inprealpha/OpenChessCoach/pull/146). Merging a child updates its parent branch. For a smaller rollout, check the destination and rerun CI and review on any changed parent before landing it. [#165](https://github.com/inprealpha/OpenChessCoach/pull/165) also contains [#151](https://github.com/inprealpha/OpenChessCoach/pull/151).
 

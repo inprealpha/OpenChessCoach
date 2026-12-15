@@ -1,0 +1,162 @@
+{
+  "before": "0526e34a39a4e68767cfde18c24aba2b1a124416",
+  "after": "25fbefac5865d44adf2f34b0ed95613eb7a1236c",
+  "archiveSHA256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635",
+  "panelSHA256": "98cc26780d37e9cccf2c590fb114ff697bf766e1cb554bc1483fd1294317fbb1",
+  "engine": {
+    "stockfish": "18.0.8",
+    "depth": 14,
+    "multiPv": 5,
+    "threads": 1,
+    "rankingSHA256": "af15d34a7af7a01fc48a785fd27f6f0035f65b5ca025eba8cbfd29d1d452ebfe"
+  },
+  "chessops": "0.15.1",
+  "chess": "1.11.2",
+  "games": 400,
+  "skippedNonstandard": 0,
+  "noEligiblePosition": 0,
+  "all": {
+    "positions": 400,
+    "transition": {
+      "absent": {
+        "absent": 94,
+        "no": 42,
+        "yes": 10
+      },
+      "no": {
+        "absent": 34,
+        "no": 174,
+        "yes": 9
+      },
+      "yes": {
+        "absent": 11,
+        "no": 4,
+        "yes": 22
+      }
+    },
+    "oldShown": 254,
+    "oldRecorded": 166,
+    "newShown": 261,
+    "newRecorded": 261,
+    "disappeared": 45,
+    "appeared": 52,
+    "sameCapture": 166,
+    "otherCapture": 43,
+    "otherSquare": 16,
+    "changedWitnessSet": 13,
+    "opposite": 13,
+    "oldYesNewNo": 4,
+    "oldNoNewYes": 9,
+    "disappearedRecordedReply": {
+      "nonCapture": 44,
+      "kingCapture": 1,
+      "terminalCapture": 0
+    },
+    "appearedPreviouslyRankedReply": {
+      "nonCapture": 52,
+      "kingCapture": 0,
+      "terminalCapture": 0
+    },
+    "namedAlternatives": 88,
+    "namedRecorded": 166,
+    "checkedLegalMoves": 13931,
+    "checkedNone": 515,
+    "changedRanking": 0
+  },
+  "bothAvailable": {
+    "positions": 380,
+    "transition": {
+      "absent": {
+        "absent": 76,
+        "no": 42,
+        "yes": 10
+      },
+      "no": {
+        "absent": 33,
+        "no": 174,
+        "yes": 9
+      },
+      "yes": {
+        "absent": 11,
+        "no": 4,
+        "yes": 21
+      }
+    },
+    "oldShown": 252,
+    "oldRecorded": 165,
+    "newShown": 260,
+    "newRecorded": 260,
+    "disappeared": 44,
+    "appeared": 52,
+    "sameCapture": 165,
+    "otherCapture": 43,
+    "otherSquare": 16,
+    "changedWitnessSet": 13,
+    "opposite": 13,
+    "oldYesNewNo": 4,
+    "oldNoNewYes": 9,
+    "disappearedRecordedReply": {
+      "nonCapture": 43,
+      "kingCapture": 1,
+      "terminalCapture": 0
+    },
+    "appearedPreviouslyRankedReply": {
+      "nonCapture": 52,
+      "kingCapture": 0,
+      "terminalCapture": 0
+    },
+    "namedAlternatives": 87,
+    "namedRecorded": 165,
+    "checkedLegalMoves": 13825,
+    "checkedNone": 512,
+    "changedRanking": 0
+  },
+  "fallback": {
+    "positions": 20,
+    "transition": {
+      "absent": {
+        "absent": 18,
+        "no": 0,
+        "yes": 0
+      },
+      "no": {
+        "absent": 1,
+        "no": 0,
+        "yes": 0
+      },
+      "yes": {
+        "absent": 0,
+        "no": 0,
+        "yes": 1
+      }
+    },
+    "oldShown": 2,
+    "oldRecorded": 1,
+    "newShown": 1,
+    "newRecorded": 1,
+    "disappeared": 1,
+    "appeared": 0,
+    "sameCapture": 1,
+    "otherCapture": 0,
+    "otherSquare": 0,
+    "changedWitnessSet": 0,
+    "opposite": 0,
+    "oldYesNewNo": 0,
+    "oldNoNewYes": 0,
+    "disappearedRecordedReply": {
+      "nonCapture": 1,
+      "kingCapture": 0,
+      "terminalCapture": 0
+    },
+    "appearedPreviouslyRankedReply": {
+      "nonCapture": 0,
+      "kingCapture": 0,
+      "terminalCapture": 0
+    },
+    "namedAlternatives": 1,
+    "namedRecorded": 1,
+    "checkedLegalMoves": 106,
+    "checkedNone": 3,
+    "changedRanking": 0
+  }
+}

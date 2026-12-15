@@ -1,0 +1,113 @@
+{
+  "all": {
+    "positions": 400,
+    "sameTopReply": 303,
+    "sameOffGameCapture": 69,
+    "sameSwitchedCapture": 33,
+    "sameOppositeCapture": 10,
+    "offGame": {
+      "only10": 20,
+      "both": 73,
+      "only14": 15
+    },
+    "switched": {
+      "only10": 13,
+      "both": 35,
+      "only14": 8
+    },
+    "disappeared": {
+      "only10": 7,
+      "both": 38,
+      "only14": 7
+    },
+    "appeared": {
+      "only10": 6,
+      "both": 39,
+      "only14": 13
+    },
+    "changedWitnessSet": {
+      "only10": 6,
+      "both": 11,
+      "only14": 2
+    },
+    "opposite": {
+      "only10": 5,
+      "both": 11,
+      "only14": 2
+    }
+  },
+  "bothAvailable": {
+    "positions": 380,
+    "sameTopReply": 295,
+    "sameOffGameCapture": 68,
+    "sameSwitchedCapture": 33,
+    "sameOppositeCapture": 10,
+    "offGame": {
+      "only10": 20,
+      "both": 72,
+      "only14": 15
+    },
+    "switched": {
+      "only10": 13,
+      "both": 35,
+      "only14": 8
+    },
+    "disappeared": {
+      "only10": 7,
+      "both": 37,
+      "only14": 7
+    },
+    "appeared": {
+      "only10": 6,
+      "both": 39,
+      "only14": 13
+    },
+    "changedWitnessSet": {
+      "only10": 6,
+      "both": 11,
+      "only14": 2
+    },
+    "opposite": {
+      "only10": 5,
+      "both": 11,
+      "only14": 2
+    }
+  },
+  "fallback": {
+    "positions": 20,
+    "sameTopReply": 8,
+    "sameOffGameCapture": 1,
+    "sameSwitchedCapture": 0,
+    "sameOppositeCapture": 0,
+    "offGame": {
+      "only10": 0,
+      "both": 1,
+      "only14": 0
+    },
+    "switched": {
+      "only10": 0,
+      "both": 0,
+      "only14": 0
+    },
+    "disappeared": {
+      "only10": 0,
+      "both": 1,
+      "only14": 0
+    },
+    "appeared": {
+      "only10": 0,
+      "both": 0,
+      "only14": 0
+    },
+    "changedWitnessSet": {
+      "only10": 0,
+      "both": 0,
+      "only14": 0
+    },
+    "opposite": {
+      "only10": 0,
+      "both": 0,
+      "only14": 0
+    }
+  }
+}

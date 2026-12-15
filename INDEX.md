@@ -31,6 +31,7 @@ Archive dates below identify the games used. A later archive can include returni
 
 | Try | Test or counterexample |
 |---|---|
+| [Which capture did they play?](recorded-reply/README.md) | Look at the position behind the question. Two rules produced exactly 261 prompts each in a stress test, but the moves and even the correct answers differed. |
 | [An expected reply](human-agency/README.md) · [keep the player's idea](coach-studio/README.md) | Play through a rook capture and the stronger reply it overlooks. Then try a nearby game where the original idea still works. |
 | [Can the king take?](legal-lesson-lab/README.md) · [Must the king take?](personal-protocol/README.md) · [Good and still lost](agent-trial/README.md) | Separate legal captures, forced replies and the best remaining move. A six-lesson library covered 35 of 58 screened cases. Adding newly generated comparisons covered 41. |
 | [Which recapture permits mate?](transfer-bank/README.md) · [Which check mates?](opportunity/README.md) | Include positions with both answers or neither. An elementary shortcut solved ten of twelve curated mate questions. |

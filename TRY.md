@@ -37,6 +37,8 @@ Try **Qd2**. The queen blocks the check and the king stays on e1. But can it sta
 
 Now open [East–West](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/4?view=score). Start the same question. This time choose **Show me**. The pawn capture is in the game itself. Tap **bxc3** and **Nf6**. You can still try the queen block yourself by starting the question again.
 
+To check which move was played, tap **After 5. Qd2** above the board in East–West. The position source describes a possible line. Close it, tap **bxc3** and check the source again. You are back in the game.
+
 These are constructed endings of the same position. One tests what happens when the player tries a legal but losing answer. The other tests whether the explanation points to the same move you can replay. Neither tests improvement.
 
 ## Come back another day

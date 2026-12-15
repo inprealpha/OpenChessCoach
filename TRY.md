@@ -33,7 +33,7 @@ Try [positions C and D](boards/README.md). On one board every way out is a block
 
 Open [North–South](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/3?view=score) in the same browser. With the question saved above, open **Practice → Play as White**. If you did not save it, select **4…Bxc3+** on the scoresheet. On a phone, if the move is out of view, step forward eight half-moves from **Start**. Choose **⋯ → Test my reasoning → The king had to move**. This also works for the second ending.
 
-Try **Qd2**. The queen blocks the check and the king stays on e1. But can it stay there for another move? Tap **Bxd2+**. Now the queen is gone and only the king can move. Tap **bxc3** to see the other answer. Which would you play?
+Try **Qd2**. The queen blocks the check and the king stays on e1. But can it stay there for another move? Tap **Bxd2+**. Now the queen is gone and only the king can move. Try **Kxd2** if you want to take the bishop, then use **Back to answer**. Tap **bxc3** to see the other answer. Which would you play?
 
 Now open [East–West](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/4?view=score). Start the same question. This time choose **Show me**. The pawn capture is in the game itself. Tap **bxc3** and **Nf6**. You can still try the queen block yourself by starting the question again.
 

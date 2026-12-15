@@ -67,6 +67,8 @@ The historical matcher stopped scanning at the third occurrence of a position or
 
 Of 10,769 decoded account-games in 2014 and 12,739 in 2015, 96 and 89 continued after a third occurrence. In all of these cases the first claimable point was a repetition. A later live check by the sampled player appeared in 23 and 32 of those histories, of which two and five lacked an earlier own check. These are possible extra choices. This diagnostic leaves the historical comparison unchanged and does not measure the effect of rerunning a newer matcher.
 
+For measurements of time spent in the selection code, see [the offline matcher benchmark](../king-cost/README.md).
+
 ## Scope and reproduction
 
 The study uses disjoint account samples from two Lichess rated standard archives. The [September 2014](https://database.lichess.org/standard/lichess_db_standard_rated_2014-09.pgn.zst) and [September 2015](https://database.lichess.org/standard/lichess_db_standard_rated_2015-09.pgn.zst) files are from Lichess contributors under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). [Archive checksums](https://database.lichess.org/standard/sha256sums.txt) are checked before indexing. Both months are outside the January 2013 data used to propose the rules. Earlier players and positions can recur, and two sampled players can share a game.

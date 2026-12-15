@@ -2,6 +2,8 @@
 
 **An OpenChessCoach field study · December 2026**
 
+[Try the two games before reading the answers](TRY.md) · [Choose a release](CHOICES.md) · [Study index](INDEX.md)
+
 A bishop checks on f7. “I thought the king had to take.” The usual review can show a better move. A coach has a more useful opportunity. Ask the player to turn the board around and find a single counterexample.
 
 In the Italian Game in [Scoresheet](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/1?view=score), try **11…Rxf7**. The rook takes the bishop and the king stays on g8. In the [second game](https://openchesscoach-compare.karmicinjustice.chatgpt.site/c/#/review/2?view=score), try the same idea after **3.Bxf7+**. The king really does have to move. **Ke7** gets out of check. **Kxf7** also takes the bishop. These two positions alone leave a trap. In both, the answer to “Can the king stay?” matches the answer to “Can another piece take?” Try two more checks before drawing a rule.

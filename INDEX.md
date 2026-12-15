@@ -63,6 +63,7 @@ For the archived transfer, prepared-answer and grader checks, use [0b778b9](http
 
 - [Blind visual assessment](blind-team/README.md), [interaction observations](qa/folio.md) and [fixed-input replay](qa/replay.md) concern particular builds. The images used for the assessment are absent.
 - [Grader regression cases](book-exam/README.md) and [caption hazards](review-exam/README.md) describe concrete misleading explanations.
+- [Cost of choosing a check](king-cost/README.md) times five implementations across 22,000 calls in Node and Chromium.
 - [Which check should come back?](king-return/README.md) compares three rules on two more archive months with a separate audit of unclaimed draws.
 - [How fresh is a fresh board?](practice-pairs/README.md) tests a shortcut and a deliberately repeated position across Review and Learn.
 - [How long does Black take to answer?](response-time/README.md) measures 64 replies in two browsers. A saved reply and a short search can look equally fast. Six interrupted searches show where the difference matters.

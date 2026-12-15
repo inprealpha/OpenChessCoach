@@ -53,8 +53,11 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 
 - Choose **Try a move** on a phone or **Try this position** on desktop. The board is
   unmarked. Play 11. axb4. Black should answer …exf3. Inspect the note to find out what
-  can take the pawn on f3. The grade belongs to axb4. Choose **Play Qxf3**, wait for the
-  reply and select **Retry**. The queen is on d1 again, the black pawn still on f3.
+  can take the pawn on f3. The grade belongs to axb4. Keep the recapture hidden until
+  **Reveal move**. The board stays still. Choose **Play Qxf3**, wait for the reply and
+  select **Retry**. The queen is on d1 again, the black pawn still on f3. Check for
+  **Reveal move** again. Repeat with 11.Bxf7+ Rxf7. Reveal **Play Ng5** from the
+  keyboard, check focus stays there, then play a different move on the board.
 - Tap **Rxf7** in Game. The black rook is on f7. Select **Back to your line** to get the
   same trial back. Try a different game move, then tap **axb4** in Yours. The knight is
   still on f3. Play …Nxd4 by hand. White remains yours to play. Browser Back returns to

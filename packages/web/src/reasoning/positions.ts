@@ -20,6 +20,8 @@ export interface Prompt {
   side: Side;
   last: PlayedMove;
   witnesses: PlayedMove[];
+  /** An explicit alternative to the game. A final recorded move also has no continuation. */
+  alternative?: true;
   /** What actually followed, empty on a branch the game didn't take. */
   played: PlayedMove[];
   why: string;
@@ -125,10 +127,14 @@ export function fromReview(moves: readonly ReviewedMove[], ply: number, listedRe
   const move = playUci(m.fenBefore, m.uci);
   if (!move || move.fenAfter !== m.fenAfter) return [];
   const following = moves[ply];
-  const candidates = following?.ply === ply + 1 && following.fenBefore === move.fenAfter &&
-    (!following.side || following.side === turnOf(move.fenAfter)) ? following.candidates : undefined;
-  const first = listedReply ?? candidates?.[0]?.uci;
-  const reply = first && playUci(move.fenAfter, first);
+  const nextMove = following?.ply === ply + 1 && following.fenBefore === move.fenAfter &&
+    (!following.side || following.side === turnOf(move.fenAfter)) ? following : undefined;
+  // A direct question tests the game. Only a specific Why answer may
+  // substitute a different capture, even when the Review lists one first.
+  const candidates = nextMove?.candidates;
+  const first = listedReply ?? nextMove?.uci;
+  const legal = first ? playUci(move.fenAfter, first) : undefined;
+  const reply = listedReply !== undefined || legal?.fenAfter === nextMove?.fenAfter ? legal : undefined;
   const options = practiceOptions({ fen: move.fenBefore, move, replies: reply ? [reply] : [] });
   return options.map(({ question }) => {
     const afterReply = question === 'take';
@@ -137,7 +143,9 @@ export function fromReview(moves: readonly ReviewedMove[], ply: number, listedRe
     const recorded = moves[next - 1]?.uci === last.uci && moves[next - 1]?.fenBefore === last.fenBefore &&
       moves[next - 1]?.fenAfter === last.fenAfter;
     const played = recorded ? playLine(last.fenAfter, moves.slice(next, next + 2).map(m => m.uci)) : [];
-    return prompt(question, last, played, candidates);
+    const result = prompt(question, last, played, candidates);
+    if (!recorded) result.alternative = true;
+    return result;
   });
 }
 

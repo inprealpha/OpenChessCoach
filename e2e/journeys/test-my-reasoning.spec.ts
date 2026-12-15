@@ -3,7 +3,7 @@ import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { playLine } from '@chess-coach/shared/chess';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
-import { importSample, importSiteGame } from '../../packages/backend/src/games.ts';
+import { importPgn, importSample, importSiteGame } from '../../packages/backend/src/games.ts';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
 import { board, coachIdle, connection, expect, fenOf, launchAfterRefusal, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { card, idsFor } from '../../packages/web/src/reasoning/positions.ts';
@@ -187,6 +187,37 @@ test('four different claims about 11. Bxf7+, an unspoiled attempt, replay and a 
   await expect(board(page)).toHaveAttribute('data-fen', line[8]!.fenAfter);
   expect(await app.rows('reviews')).toEqual(initial);
   expect(await app.rows('coach_calls')).toEqual(calls);
+});
+
+test('a game capture and a different line can give opposite answers to the same question', async ({ paired: page, app }) => {
+  const pgn = '[White "Pilot"]\n[Black "Cedar"]\n\n1. e4 e5 2. Bc4 Nc6 3. Nf3 Bc5 4. c3 Nf6 5. d4 Nxe4 6. dxc5 Nxc5 1/2-1/2';
+  const { game } = importPgn(app.app.db, app.clock, pgn, 'white');
+  await page.goto(app.url + '/#/review/' + game.id);
+  await button(page, 'Start the Review').click();
+  await page.getByRole('tab', { name: 'Moves' }).click({ timeout: 90_000 });
+  await button(page, /^Move 5\. d4/).click();
+  await button(page, 'Test my reasoning').press('Enter');
+  await button(page, questions[3]!).click();
+  await expect(button(page, /After 5… Nxe4, position source/)).toBeVisible();
+  await expect(page.getByText('In this game', { exact: true })).toBeVisible();
+  await button(page, 'No such move').click();
+  await expect(page.getByText('You ruled it out')).toBeVisible();
+  await button(page, 'Review').press('Enter');
+  await expect(button(page, 'Test my reasoning')).toBeFocused();
+
+  // The Why answer can intentionally ask about the other capture.
+  await app.script({ kind: 'reply', reply: {
+    text: 'What if the pawn had taken instead?', practiceQuestion: 'take',
+  } });
+  await ask(page, 'Could I take back if the pawn took instead?');
+  await button(page, /Could I take back at once/).click();
+  await expect(page.getByText('Another line', { exact: true })).toBeVisible();
+  await button(page, /After 5… exd4, position source/).click();
+  await expect(page.getByRole('dialog')).toContainText('A possible line from your Review.');
+  await button(page, 'Back to the board').click();
+  await play(page, 'd1d4');
+  await expect(page.getByText('You showed the move')).toBeVisible();
+  expect(await storedOnDevice(page, key)).toBeNull();
 });
 
 test('a friend’s saved Review stays outside personal practice after relinking or unlinking', async ({ paired: page, app }) => {

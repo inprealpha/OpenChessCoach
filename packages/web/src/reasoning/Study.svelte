@@ -4,7 +4,7 @@
   import Board from '../components/Board.svelte';
   import { Line } from '../lib/game.svelte.ts';
   import type { Card, Choice, Prompt } from './positions.ts';
-  import { explain, squares } from './answer.ts';
+  import { explain, replayText, squares } from './answer.ts';
 
   let { prompt, choices, board, later, revisiting, answer, busy, canSave, unsaved, kept, more, forgotten, hidden, onchoose, onanswer, onkeep, onnext }: {
     prompt: Prompt;
@@ -36,6 +36,8 @@
   const feedback = $derived(answer && !choices ? explain(prompt, answer) : undefined);
   let replay = $state.raw<PlayedMove>();
   const step = $derived(replay ?? feedback?.shown ?? prompt.last);
+  const selected = $derived(replay && feedback?.steps.find(s => s.move === replay));
+  const comment = $derived(feedback && replayText(prompt, step, !!selected));
   const current = $derived(variation.lastMove ?? step);
   const fen = $derived(current.fenAfter);
   const ended = $derived(exploring ? outcomeOfLine(variation.startFen, variation.moves) : outcomeOf(fen));
@@ -133,14 +135,14 @@
         <p class="tr-line">{#if choices}<span>{moveLabel(step.fenBefore, step.san)}</span> {/if}{variation.sansUntilCursor().join(' ')}</p>
       {:else if feedback}
         <div class="tr-caption">
-          <strong>{feedback.status}</strong>
+          <strong>{selected?.caption ?? feedback.status}</strong>
           {#if canSave && more}
             <button onclick={() => onchoose()}>Change question {@render next()}</button>
           {/if}
         </div>
-        <h2 class="tr-wide">{prompt.text}</h2>
-        <h2 tabindex="-1" data-focus aria-live="polite">{feedback.heading}</h2>
-        <p>{feedback.attempt ? feedback.attempt + ' ' : ''}{feedback.reason}</p>
+        <h2 class="tr-wide">{selected ? 'After ' + moveLabel(current.fenBefore, current.san) : prompt.text}</h2>
+        <h2 tabindex="-1" data-focus aria-live="polite">{comment?.heading ?? feedback.heading}</h2>
+        <p aria-live="polite">{comment?.reason ?? ((feedback.attempt ? feedback.attempt + ' ' : '') + feedback.reason)}</p>
         <div class="tr-replay" role="group" aria-label="Show on the board">
           <button aria-pressed={step === prompt.last} onclick={() => show(prompt.last)}>
             <span class="tr-wide">Start</span><small class="tr-wide">{step === prompt.last ? 'On the board' : 'Question'}</small>

@@ -9,7 +9,7 @@ import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import data from '../src/reasoning/data.json' with { type: 'json' };
 import { assess, card, fromReview, idsFor, questionsFor, type SetName } from '../src/reasoning/positions.ts';
-import { explain } from '../src/reasoning/answer.ts';
+import { explain, replayText } from '../src/reasoning/answer.ts';
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const san = (m: PlayedMove) => m.san;
@@ -44,6 +44,13 @@ describe('Test my reasoning on another board', () => {
           positions.add(c.fen.split(' ')[0]!);
           expect(c.played).toEqual(playLine(c.fen, row.played.split(' ')));
           expect(c.played).toHaveLength(2);
+          expect(replayText(c, c.last)).toBeUndefined();
+          for (const step of c.played) {
+            const note = replayText(c, step);
+            expect(note?.heading).toContain(step.san);
+            expect(note?.reason).toBeTruthy();
+            expect(note?.reason).not.toContain('undefined');
+          }
           expect(c.why).not.toMatch(/undefined|Best|Good|Blunder|Mistake/);
           const move = history.at(question === 'take' ? -2 : -1)!;
           const replies = question === 'take' ? [c.last] : [];
@@ -226,6 +233,34 @@ describe('Test my reasoning in the saved Review', () => {
     expect(tried.shown?.san).toBe('Qd2');
     expect(tried.steps.map(s => s.move.san)).toEqual(['Qd2', 'bxc3', 'Kg8']);
     expect(tried.steps[0]?.caption).toBe('Your move');
+  });
+
+  it('explains the move on the board and checks the new position after a second check', () => {
+    const line = review(INITIAL_FEN, ['d2d4', 'd7d5', 'b1c3', 'e7e6', 'c1f4', 'f8b4', 'e2e3', 'b4c3', 'd1d2', 'c3d2']);
+    const stay = fromReview(line, 8).find(p => p.question === 'stay')!;
+    const [block, took] = stay.played;
+    const pawn = stay.witnesses.find(m => m.san === 'bxc3')!;
+    expect(replayText(stay, block!)).toEqual({
+      heading: 'Qd2 keeps the king in place.',
+      reason: 'Black can take the queen on d2 with Bxd2+.',
+    });
+    expect(replayText(stay, took!)).toEqual({
+      heading: 'Bxd2+ takes the queen on d2.',
+      reason: 'White is in check. Only the king can move.',
+    });
+    expect(replayText(stay, pawn)).toEqual({
+      heading: 'bxc3 takes the bishop on c3.',
+      reason: 'bxc3 keeps the king in place.',
+    });
+    expect(replayText(stay, stay.last)).toBeUndefined();
+    expect(replayText(stay, block!, false)).toEqual(replayText(stay, block!));
+    expect(replayText(stay, pawn, false)).toBeUndefined();
+
+    // When the bishop on f4 can reach d2, the second check can be
+    // answered without a king move. The pawn on e3 no longer blocks it.
+    const open = review('6k1/8/8/8/1b3B2/2N5/1P6/3QK3 b - - 0 1', ['b4c3', 'd1d2', 'c3d2']);
+    const other = fromReview(open, 1).find(p => p.question === 'stay')!;
+    expect(replayText(other, other.played[1]!)?.reason).toBe('White can get out of check without moving the king.');
   });
 
   it('uses only legal examples on the exact reply board, even when the list is missing or stale', () => {

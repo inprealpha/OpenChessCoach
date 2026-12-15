@@ -75,10 +75,17 @@ test('a legal block can lose the queen even when the pawn can take the checker',
   await expect(page.getByText('The pawn on b2 can answer the check with bxc3.')).toBeVisible();
   await button(page, /^bxc3/).click();
   await expect(square(page, 'c3')).toHaveAccessibleName(/white pawn/);
+  await expect(page.getByRole('heading', { name: 'bxc3 takes the bishop on c3.' })).toBeVisible();
   await button(page, /^Qd2/).click();
+  await expect(page.getByText('Black can take the queen on d2 with Bxd2+.')).toBeVisible();
   await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', moves[8]!.fenAfter);
   await button(page, /^Bxd2/).click();
   await expect(board(page, 'Practice board')).toHaveAttribute('data-fen', moves[9]!.fenAfter);
+  await expect(page.getByRole('heading', { name: 'Bxd2+ takes the queen on d2.' })).toBeVisible();
+  await expect(page.getByText('White is in check. Only the king can move.')).toBeVisible();
+  await expect(page.locator('.tr-study')).not.toContainText('king can stay');
+  await button(page, /^Start /).click();
+  await expect(page.getByText('The pawn on b2 can answer the check with bxc3.')).toBeVisible();
   await back(page).click();
   expect(await storedOnDevice(page, key)).toEqual(saved);
   expect(await app.rows('coach_calls')).toEqual(calls);
@@ -103,6 +110,7 @@ test('a legal block can lose the queen even when the pawn can take the checker',
   await button(page, 'Play as White').click();
   await play(page, 'd1d2', 'Practice board');
   await expect(page.getByText('You showed the move')).toBeVisible();
+  await expect(page.getByText('Black can take the queen on d2 with Bxd2+.')).toBeVisible();
   await expect(button(page, /^Qd2/)).toBeVisible();
   await expect(button(page, /^bxc3/)).toBeVisible();
   expect(await storedOnDevice(page, key)).toEqual(saved);

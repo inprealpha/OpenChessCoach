@@ -220,7 +220,7 @@
     {:else}
       <p>{inGame ? 'This move was played in your game.' : 'A possible line from your Review.'}</p>
     {/if}
-    {#if board}<p>The exercise comes from a rated Lichess game in January 2013 · CC0.</p>{/if}
+    {#if board}<p>The starting position comes from a rated Lichess game in January 2013 · CC0.</p>{/if}
     <p>“After” names the last move on the board. A cross (+) means check. An x means a capture.</p>
     <p>The rules decide which moves answer the question. There’s no Move Grade here.</p>
     <form method="dialog" class="tr-actions"><button class="primary">Back to the board</button></form>

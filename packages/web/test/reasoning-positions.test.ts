@@ -199,6 +199,40 @@ describe('Test my reasoning in the saved Review', () => {
     expect(alternative.steps.map(s => s.short)).toEqual(['Yours', 'Game', 'Game']);
   });
 
+  it('uses a listed way out of check without rejecting a legal block that loses the queen', () => {
+    const check = review('7k/8/8/8/1b6/2N5/1P6/3QK3 b - - 0 1', ['b4c3', 'd1d2', 'c3d2']);
+    // A king move can be first on the list. The pawn still answers the question.
+    check[1]!.candidates = [{ uci: 'e1f1' }, { uci: 'b2c3' }, { uci: 'd1d2' }];
+    const stay = fromReview(check, 1).find(p => p.question === 'stay')!;
+    expect(stay.witnesses.map(san)).toEqual(['bxc3', 'Qd2']);
+    expect(explain(stay, 'help').reason).toContain('bxc3');
+    expect(explain(stay, 'none').steps.map(s => s.move.san)).toEqual(['bxc3', 'Qd2', 'Bxd2+']);
+    expect(assess(stay, 'd1d2').correct).toBe(true);
+    expect(explain(stay, 'd1d2').reason).toContain('Qd2 keeps the king in place');
+  });
+
+  it('uses only legal examples on the exact reply board, even when the list is missing or stale', () => {
+    const check = review('7k/8/8/2b5/8/8/2P5/3QK3 b - - 0 1', ['c5b4', 'c2c3']);
+    const stay = () => fromReview(check, 1).find(p => p.question === 'stay')!.witnesses.map(san);
+    expect(stay()).toEqual(['c3', 'Qd2']);
+    check[1]!.candidates = [{ uci: 'c2c4' }, { uci: 'e1f1' }];
+    expect(stay()).toEqual(['Qd2', 'c3']);
+    check[1]!.candidates = [{ uci: 'c2c3' }];
+    check[1]!.fenBefore = INITIAL_FEN;
+    expect(stay()).toEqual(['Qd2', 'c3']);
+    check.pop();
+    expect(stay()).toEqual(['Qd2', 'c3']);
+  });
+
+  it('can illustrate an underpromotion without dropping the other answers to check', () => {
+    const moves = review('7K/1P6/r7/8/8/8/8/6k1 b - - 0 1', ['a6a8', 'b7a8n']);
+    const stay = fromReview(moves, 1).find(p => p.question === 'stay')!;
+    expect(stay.witnesses.map(uci)).toEqual([
+      'b7a8n', 'b7a8q', 'b7a8r', 'b7a8b', 'b7b8q', 'b7b8r', 'b7b8b', 'b7b8n',
+    ]);
+    expect(assess(stay, 'b7a8q').correct).toBe(true);
+  });
+
   it('counts en passant on the captured square and accepts all four promotions', () => {
     const check = review('k7/2pp4/8/4P3/4K3/8/8/8 b - - 0 1', ['d7d5']);
     const prompts = fromReview(check, 1, 'e5d6');

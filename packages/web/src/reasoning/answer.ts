@@ -25,7 +25,10 @@ export function explain(prompt: Prompt, answer: string) {
     steps.push({ move, caption, short: shortCaption[caption] });
   }
   if (player && player.uci !== prompt.played[0]?.uci) add(player, 'Your move');
-  for (const move of prompt.witnesses.slice(0, 2)) {
+  // One example proves the king can stay. If it was played, let the game
+  // show it instead of leading with a different, possibly costly block.
+  const count = prompt.question === 'stay' ? 1 : 2;
+  for (const move of prompt.witnesses.slice(0, count)) {
     if (move.uci !== prompt.played[0]?.uci) add(move, 'One way');
   }
   for (const move of prompt.played) add(move, 'In the game');

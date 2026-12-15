@@ -156,7 +156,9 @@ expected from Black. **‹ Review** restores the position before the move.
    The question still belongs to this move in Practice. A different line
    such as 11. axb4 must not inherit this check.
 3. Save the question and open a different game as White. Try 1. e4 e5
-   2. Bc4 Nf6 3. Bxf7+ Kxf7 4. d3 d5. From Practice play as Black.
+   2. Bc4 Nf6 3. Bxf7+ Kxf7 4. d3 d5. In Practice, **Play as Black** should be the
+   first invitation. When storage is slow, **Test a reply** should not flash
+   in its place. Play as Black.
    This time the king cannot stay on its square. No answer goes into the
    practice record. **Try a fresh board** from Learn on another date
    does record an opened board and, separately, the first answer or help.

@@ -311,7 +311,7 @@
   .navigation, .destination { display: none; }
   @media (max-width: 820px) {
     .brand { display: flex; align-items: center; min-height: var(--tap); }
-    :global(body:has(.board-screen > .board-layout):not(:has(.board-screen .review-return, .top.visiting))) .navigation {
+    :global(body:has(.board-screen > .board-layout):not(:has(.board-screen .review-return))) .navigation {
       display: grid; place-items: center; width: var(--tap); height: var(--app-head);
       position: absolute; inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left); z-index: 10;
       background: transparent; color: var(--text); padding: 0;
@@ -324,7 +324,9 @@
       height: auto; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem;
       padding-block: 0.25rem 0.75rem; border-radius: 0 0 14px 14px;
     }
-    /* A trip from Review keeps its return target in the menu button's place. */
+    .navigation:has(+ .top.visiting) { margin-left: var(--tap); }
+    .top.visiting ~ :global(main .board-free .frame-head) { padding-left: calc(2 * var(--tap)); }
+    /* A trip from Review keeps its return target on the left. */
     :global(body:has(.board-screen > .board-layout)) .top.visiting :global(.review-return) {
       position: absolute; left: 0; bottom: 100%; visibility: visible;
       width: var(--tap); justify-content: center; padding: 0; font-size: 0;

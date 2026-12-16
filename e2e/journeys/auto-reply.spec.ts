@@ -188,6 +188,7 @@ test.describe('phone trials', () => {
   });
 
   test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', async ({ paired: p, app }) => {
+    await p.setViewportSize({ width: 375, height: 635 });
     await start(p, app);
     await button(p, 'Try a move').tap();
     await expect(auto(p)).toBeChecked();
@@ -212,9 +213,13 @@ test.describe('phone trials', () => {
     await expect(details).toContainText(/11\. axb4 · Best/);
     await expect(details).not.toContainText(/exf3 · Best/);
     await expect(details).not.toContainText('Qxf3');
-    await button(p, 'Reveal move').tap();
+    const reveal = button(p, 'Reveal move');
+    expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await reveal.tap();
     await at(p, trial);
-    await button(p, 'Play Qxf3').tap();
+    const recapture = button(p, 'Play Qxf3');
+    expect((await recapture.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await recapture.tap();
     await expect(button(p, /^Your line, 12… /)).toHaveAttribute('aria-current', 'step', { timeout: 18_000 });
     await button(p, 'Retry').tap();
     await at(p, trial);

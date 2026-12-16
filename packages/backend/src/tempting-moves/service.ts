@@ -3,10 +3,11 @@
 // Maia-3 happens on the first request after the download finishes, with no restart. Tempting moves
 // only add to what the Coach discusses, so a failure gives no moves rather than an error.
 import { readFileSync } from 'node:fs';
+import { legalMoves } from '@chess-coach/shared/chess';
 import type { TemptingMovesStatus } from '@chess-coach/shared/protocol';
 import type { ModelDownloader } from './download.ts';
 import { FakeTemptingMoves } from './fake.ts';
-import { MaiaTemptingMoves } from './maia.ts';
+import { gamePositions, MaiaTemptingMoves } from './maia.ts';
 import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './port.ts';
 
 export interface TemptingMovesResult extends TemptingMoves {
@@ -101,6 +102,14 @@ export class TemptingMovesService {
   /** Whether the next answer would come from this desktop's Maia-3 (or the fake), not a Claude call. */
   isLocal(): boolean {
     return this.status().source !== 'opus';
+  }
+
+  /** A full move distribution for the Board. Never fall back to a paid guess, even on load failure. */
+  async localPolicy(req: TemptingMovesRequest): Promise<ReadonlyMap<string, number> | undefined> {
+    if (this.local || this.fallback.name !== 'fake') return (await this.suggestMaia(req))?.probabilities;
+    const { moves } = await this.fallback.suggest(req);
+    const sample = moves.length ? moves : legalMoves(gamePositions(req.startFen, req.moves).at(-1)!).slice(0, 3);
+    return new Map(sample.map((move) => [move, 1 / sample.length]));
   }
 
   status(): TemptingMovesStatus {

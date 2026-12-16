@@ -19,6 +19,7 @@
     lastMove?: { from: string; to: string } | undefined;
     /** The board's arrows; a Coach arrow on the board's last move is drawn as the move played. */
     arrows?: (BoardArrow | Arrow)[];
+    reserveLegend?: boolean;
     highlights?: string[];
     /** A Move Grade to draw on the square its move landed on (nothing for Good). */
     gradeMark?: GradeMark | undefined;
@@ -42,6 +43,7 @@
     movable = 'both',
     lastMove = undefined,
     arrows = [],
+    reserveLegend = false,
     highlights = [],
     gradeMark = undefined,
     label = 'Chess board',
@@ -545,7 +547,7 @@
     {/each}
     <button type="button" class="cancel" onclick={(e) => promote(undefined, e.detail > 0)}>Cancel</button>
   </dialog>
-  <div class="under">
+  <div class="under" class:reserveLegend>
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">
         {#each legend as kind (kind)}
@@ -734,6 +736,8 @@
     /* Keep the board anchored and give an unused legend line back to the panel. */
     .under { min-height: 0; margin-top: 0; }
     .under:has(.legend, .feedback) { margin-top: 0.1rem; }
+    /* A line preview hides the arrows, but mustn't move the hovered move out from under the pointer. */
+    .under.reserveLegend { min-height: calc(0.68rem * 1.2); margin-top: 0.1rem; }
     .board-status { font-size: 0.8rem; line-height: 1.2; }
     .keys { font-size: 0.68rem; line-height: 1.2; }
   }

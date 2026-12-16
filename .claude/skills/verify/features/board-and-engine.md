@@ -7,6 +7,13 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 
 ## Sub-features
 
+- On the Lines tab, Compare next turns checks the desktop Engine’s top two sound moves, strong
+  and likely replies, then how often a natural follow-up is Best or Good. Overlapping ranges
+  stay unranked. A ranking estimates the next move only, showing the Lichess blitz rating
+  used for the estimate (1500 by default) or labelling sample moves in verify mode. The browser's best arrow disappears during the comparison and comes back
+  with Back to Engine lines. Try either line: Moves opens with both moves played, without revealing the
+  next Engine move. In verify mode use 1. e4 e5 for the sample comparison (`next-turn.spec.ts`).
+
 - Light on the right from either side. White's queen starts on a light square (d1), Black's on
   a dark one (d8). A flip keeps each square's colour, even under the last move's highlights.
 - The squares are one Tab stop. Tab enters at e2 with White at the bottom, e7 with Black there,

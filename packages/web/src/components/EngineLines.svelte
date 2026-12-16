@@ -109,8 +109,9 @@
                 class:first={k === 0}
                 class:on={previewing === key}
                 aria-label={`Try ${upTo.map((x) => x.label).join(' ')} on the board`}
-                onpointerenter={(e) => {
-                  if (e.pointerType !== 'mouse') return;
+                onpointermove={(e) => {
+                  // Returning from Compare can put a move under a stationary pointer.
+                  if (e.pointerType !== 'mouse' || hovered?.key === key) return;
                   hovered = { key, moves: upTo };
                   show();
                 }}
@@ -164,7 +165,7 @@
     background: none; border: 0; color: var(--text); font: inherit; padding: 0.1rem 0.3rem; border-radius: 4px;
     cursor: pointer; white-space: nowrap; min-height: 0;
   }
-  .move:hover, .move.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .move.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
   .move:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
   .move.first { font-weight: 600; }
   /* The best line's first move is the best-move arrow on the board. */

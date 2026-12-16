@@ -21,10 +21,11 @@ export function coveredTop(box: HTMLElement): number {
  */
 export function reveal(box: HTMLElement, item: Element, align: 'start' | 'nearest'): void {
   const b = box.getBoundingClientRect();
-  const top = b.top + coveredTop(box);
+  const top = b.top + Math.max(box.clientTop, coveredTop(box));
+  const bottom = b.bottom - (box.offsetHeight - box.clientHeight - box.clientTop);
   const at = item.getBoundingClientRect();
   if (align === 'start') {
-    if (at.top < top || at.bottom > b.bottom) box.scrollTop += at.top - top;
-  } else if (at.top < top) box.scrollTop -= top - at.top;
-  else if (at.bottom > b.bottom) box.scrollTop += Math.min(at.bottom - b.bottom, at.top - top);
+    if (at.top < top || at.bottom > bottom) box.scrollTop += Math.floor(at.top - top);
+  } else if (at.top < top) box.scrollTop -= Math.ceil(top - at.top);
+  else if (at.bottom > bottom) box.scrollTop += Math.min(Math.ceil(at.bottom - bottom), Math.floor(at.top - top));
 }

@@ -395,8 +395,8 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   expect(JSON.parse((await whyCalls()).at(-1)!.brief)).toMatchObject({ question: questions[0], move: { san: 'Bg5' } });
 });
 
-test('opening Review questions on a short phone reveals a tappable choice below the tabs', async ({ paired, app }) => {
-  await paired.setViewportSize({ width: 375, height: 635 });
+for (const height of [635, 812]) test(`opening Review questions reveals a tappable choice below the tabs at 375×${height}`, async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height });
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   const prompt = paired.getByText('Ask about this move', { exact: true });

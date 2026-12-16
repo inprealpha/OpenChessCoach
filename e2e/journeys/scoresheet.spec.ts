@@ -648,6 +648,44 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(btn(page, /Try it on the board/)).toBeVisible();
   });
 
+  for (const height of [635, 812]) {
+    test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width: 375, height });
+      await start(page, app);
+      await caption(page).tap();
+      await btn(page, 'Ask why').tap();
+      await page.getByLabel('Your Why Question').fill('Why not Ng5?');
+      await btn(page, 'Ask the Coach why').tap();
+      await coachIdle(page);
+      await btn(page, 'Close question').tap();
+      await btn(page, 'Review notes and practice').tap();
+
+      async function edges(target: Locator) {
+        await inside(target);
+        await expect.poll(() => target.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+        }), { message: target.toString() }).toBe(true);
+      }
+      await edges(btn(page, 'Try axb4 48%'));
+      for (const name of ['Overview', 'Moves', 'Lines']) {
+        await btn(page, 'Review sections').tap();
+        const tab = page.getByRole('tab', { name });
+        await edges(tab);
+        await tab.tap();
+        await edges(page.locator('.earlier summary'));
+        await edges(btn(page, 'Test my reasoning'));
+        expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
+        if (name === 'Moves') await edges(page.locator('.moves .current button'));
+      }
+      const move = btn(page, 'Play axb4 from Engine lines, 48%');
+      await edges(move);
+      const box = await inside(move);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
+      await expect(page.locator('.position-label')).toContainText('Your line · 11. axb4');
+    });
+  }
+
   test('typing, a reply and a blind retry at the position being read', async ({ paired: page, app }) => {
     await start(page, app);
     await caption(page).tap();

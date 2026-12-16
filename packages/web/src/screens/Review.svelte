@@ -1585,7 +1585,8 @@
   @media (max-width: 820px) {
     /* Reserve two 44px comparison rows even above a folded conversation. */
     .review { --panel-room: 13.4rem; }
-    .review:has(:global(.coach .test-question)) { --panel-room: 239px; }
+    /* Allow two full rows in the scrolling panel above a two-row Coach dock. */
+    .review:has(:global(.coach :is(.test-question, .earlier))) { --panel-room: 239px; }
     .review .board-col { padding-bottom: 0; }
     .review.board-screen:has(> .board-layout) .frame-head:has(:global(.review-return)) {
       display: flex; padding-left: 0; margin-inline: -0.75rem;

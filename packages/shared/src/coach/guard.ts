@@ -203,7 +203,15 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
       continue;
     }
     if (arrows.length >= MAX_ARROWS) continue;
-    arrows.push({ from: a.uci.slice(0, 2), to: a.uci.slice(2, 4), brush: a.brush });
+    // Green and blue promise "best" and "other good move". The Engine, not the Coach, decides.
+    let brush = a.brush;
+    if (brush === 'green' || brush === 'blue') {
+      const grade = brief.move?.uci === a.uci
+        ? brief.move.grade
+        : [...brief.candidates, ...(brief.tempting ?? []), ...(brief.replies ?? [])].find((c) => c.uci === a.uci)?.grade;
+      if (grade) brush = grade === 'Best' ? 'green' : grade === 'Good' ? 'blue' : 'red';
+    }
+    arrows.push({ from: a.uci.slice(0, 2), to: a.uci.slice(2, 4), brush });
   }
 
   const highlights = brief.hideMoves || brief.game

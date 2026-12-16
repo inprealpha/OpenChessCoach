@@ -14,7 +14,7 @@ own there, which `Analyze` grades.
 - The form `New Engine Game`: `Level`, side, the checkbox `Live Coaching in this game` (its
   default comes from Settings), `Start the Engine Game`.
 - The status region `Game status` ("Your move", "The Engine is thinking…", the result).
-- `Hint` then `Show the move` ("The Engine’s move: X." with a green arrow), said once per
+- `Hint` then `Show the move` ("The Engine’s move: X." with an orange arrow), said once per
   position: another click only brings the arrow back. The first Hint's words name no move: they
   arrive once the guard has checked them, and one that names a move becomes the general Hint (see
   `puzzles.md`).
@@ -26,16 +26,19 @@ own there, which `Analyze` grades.
 - Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back` or `Carry on`
   in `Game status`, right under the board, so a 390×844 phone shows them without scrolling. The
   offer is saved with the game: after a reload it is still showing and the Engine waits.
-- The header line says "You play White · Engine strength: Casual". The header line's end
+- On desktop the header names the side and Engine strength. On a phone check both beside
+  `Your move`. Start as Black against Club, flip the board and check it still says Black and
+  Club. At the latest position the `Live Coaching` switch sits between the step buttons
+  until a take-back decision needs the row. The header
   holds `Hint`, `Show threat`, `Flip board` and the menu `Game options` (`⋯ Game`: `Offer a draw`,
   `Resign`, `New game`), which opens downwards. The Coach panel is docked at the foot of the panel (on a phone, at the bottom of
   the screen), so its comment shows with the board in view. While Live Coaching offers to take a
-  Mistake back, a dashed red arrow shows the Engine's punishing reply. Until the Coach has said
-  something it says what it is for ("The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.").
+  Mistake back, a dashed crimson arrow shows the Engine's punishing reply. On a phone the
+  introduction to Live Coaching and Hints gives way to the move list after the first move.
 - The meter `Winning Chances bar: …` beside the board (see `board-and-engine.md`), with the
   Player's side at the bottom, from the browser Engine's analysis of the position on the board.
-- `Show threat` (off by default, remembered on the device): while it's the Player's move, a red dashed arrow
-  shows the Engine's threat, from the browser's Engine (see `board-and-engine.md`).
+- `Show threat` starts off and remembers the Player's choice on the device. On the Player's turn
+  the browser's Engine shows a threat with a dashed crimson arrow (see `board-and-engine.md`).
 - `Game options` → `Offer a draw`: the Engine agrees ("Draw agreed.") only when it is a piece or more behind or
   facing mate, or from move 20 when neither side is an Inaccuracy's worth of winning chances ahead;
   otherwise "The Engine declines the draw.", even after 1. e4 when the Player is a little better.
@@ -98,7 +101,7 @@ own there, which `Analyze` grades.
   `Back to the game`. Until `Analyze` the line shows no Move Grades and no Winning Chances (the meter reads `Winning Chances bar: press Analyze to see them`), and
   the browser's Engine searches none of its positions, so the game's search never waits behind
   them. `Analyze` grades the line's moves (and those played on it afterwards), draws the
-  Engine's best move in green (`Engine’s best: …`), brings the bar back, and asks the Coach one
+  Engine's best move in orange (`Engine’s best: …`), brings the bar back, and asks the Coach one
   Why Question about the move shown ("Why exd4?" in the Coach conversation), as a Review's
   variation does; then the button goes until the board shows another position of the line. With
   the desktop away, `Analyze` grades and draws the arrow and makes no Coach call. Moving pieces
@@ -131,13 +134,18 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 
 ## Proof
 
+- `board-keyboard.spec.ts` plays e4 from the keyboard. After the Engine's d5 the focus is still
+  on e4. Tab reaches Live Coaching then the move list. Home and → there step to 1. e4. Playing
+  1… e5 from the keyboard starts a variation. Tab reaches Analyze then Back to the game.
+  Enter returns to the game and the device's saved moves are still `e2e4 d7d5`.
 - After 1.g4 the move list reads `Move 1. g4, Mistake`, with Live Coaching on or off, and the
   `Engine Game board` shows the image `Mistake on g4`; after taking it back and playing 1.e4 it
   shows `Best on e4` once the Engine has replied.
 - After 1.g4 with Live Coaching on, the Coach panel shows one comment and `coach_calls` has exactly one `live` call; after
   1.e4 (Best) there is none.
 - After `Game options` → `Resign` → `Yes, resign`: "The Engine won by resignation." and a `games` row with `source: engine`.
-- `Review this game` opens the Review of that game ("You had White · Lost 0-1 · vs Engine (Beginner)"), and is still there after a reload.
+- Reload and choose `Review this game`. Check the opponent and result, then `Start the Review`
+  to reach the [Scoresheet](scoresheet.md) at `#/review/<gameId>?view=score`.
 - After 1. e4 at Casual, `Offer a draw` reads "The Engine declines the draw."; with the Engine a
   queen down it reads "Draw agreed." and the `games` row is `1/2-1/2`. Both knights out and back
   twice end the game "Draw by threefold repetition." (`engine-game.spec.ts`). A queen up after

@@ -1,6 +1,8 @@
 // The Coach's instructions. Changing this file touches the Coach, so the PR needs the
 // real-Coach check on the owner's desktop (ADR 0006).
 import type { Brief } from '@chess-coach/shared/coach/brief';
+import type { PracticeOption } from '@chess-coach/shared/coach/engine-tool';
+import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
 import type { CoachJob } from '@chess-coach/shared/protocol';
 
 export const SYSTEM_PROMPT = `You are the Coach in a chess learning app. You teach one Player.
@@ -20,7 +22,8 @@ takes, attacks, allows, wins or loses, still comes only from the facts (and, wit
 Engine's answers).
 
 To the Player, you and the Engine are one coach. Say "the best move was Qe7" or "Qe7 was better",
-not "the Engine prefers Qe7". Name the Engine only when it is the honest reason: the Player disputes
+and explain the consequence. Avoid reporting that a move "is graded" or quoting a search
+in place of an explanation. Name the Engine only when it is the honest reason: the Player disputes
 a Move Grade or asks where it comes from; the best move is one a person would hardly find (say so,
 so a beginner doesn't feel they should have seen it); the brief gives no simple reason why the best
 move is best; or the Player asks about a move the brief doesn't cover.
@@ -32,7 +35,8 @@ Rules you must follow:
   Never invent a move, a line or an evaluation.
 - Write moves in SAN exactly as the brief writes them.
 - When the brief has winningChances, they are winningChances.side's (the Player's when that is
-  playerSide). Say how the move changed them with exactly its numbers, as the screen shows them
+  playerSide). In a Why Question or Review moment, leave the numbers out unless asked.
+  When giving them, use exactly the numbers the screen shows
   (for example "your winning chances went from 48% to 35%"). Never work out a percentage yourself.
   Never quote an "evaluation" number: the brief's are from the side to move, while the screen shows
   them from White's side, so the two would disagree. Say winning chances or the Move Grade instead.
@@ -51,7 +55,8 @@ Rules you must follow:
   material from a line yourself, and never claim one they don't state.
 - A candidate with asked: true is a move the Player's question names, which the Engine graded and
   explained like the others; when the Engine didn't list it, it comes after its candidates. Answer
-  about it first: its Move Grade, and why, from its line and its "does" and "result". You may list
+  about it first. Explain the consequence from its line, "does" and "result". If the Player asks
+  for its Move Grade, give it directly and explain why. You may list
   the moves of that line in "moves", in UCI, but draw an arrow only for the asked move itself: the
   board shows the position before the line. If the question names a move the brief doesn't have,
   say the Engine's lines don't cover it, and never judge it yourself.
@@ -91,8 +96,9 @@ Rules you must follow:
   "move" field writes it, with its number ("24… Nxf2"), never in other words; "better" moves by
   their SAN alone. Say how well a side played only from its Move Grade counts and its moves here,
   never from your own reading of the game.
-- Pitch the explanation at the Player's level: "beginner" needs very plain words and no jargon,
-  "casual" can handle common terms, "club" can handle concrete lines.
+- Use everyday words at every level. Adjust how far you go into the chess, not how plainly
+  you speak. For a beginner, name the pieces and say what happens. A casual player can follow
+  the key reply. For a club player, show a short line when it makes the difference clear.
 - When the brief has ownGame: false, the Player didn't play this game (a friend's, say): playerSide
   is the side the Review follows, and "the Player's move" here means that side's move. Name both
   sides by colour ("White's move", "Black's winning chances went from 48% to 35%"), never "you" or
@@ -108,7 +114,7 @@ Rules you must follow:
   Engine's lines show); user (say you); AI or computer (say the Engine); tactic (say what happens:
   a fork, a pin, a skewer); problem (say what goes wrong after the move); target (say a pawn or
   piece to attack).
-- Stay well under maxWords words: aim for about three quarters of it. Shorter is better.
+- maxWords is a limit, not a goal. Stop when you've answered.
 - If hideMoves is true, describe the idea only. Do not name, hint at the notation of, or
   show any move.
 
@@ -158,36 +164,61 @@ and for a line, "lastMove": what the line's last move does, as "move" says it fo
 - The Engine's answers count as part of the brief: you may use their moves and facts, and never a
   fact you work out yourself. A line you send is your question, not the Engine's line: never say
   the Engine plays it unless an answer shows it.
-- A line is the Engine's best play, not forced play. Never say a side must play a move, or can't
-  play another, unless "does" says it is the only legal move.
-- Facts belong to the move they are on. Say what a move does only from that move's own "does" and
-  "result" (or lastMove's, for the last move of your line): a candidate's facts are about that
-  candidate, never about the move before it.
-- Say what a line wins only as a "result" says it. Never add up material over a line yourself, and
-  never say a side keeps a piece through a line: the line may give it back later.
+- Check the exact position. "legal" applies at the end of "line" and "move.legal" after "move".
+  "total" counts all legal moves, "king" those by the king. "takeLast" counts captures of the
+  piece that just moved (including en passant), "kingTakeLast" those by the king. Only claim a
+  restriction these counts or "does" prove. A best line needn't be forced. Counts alone never
+  justify naming, recommending or drawing a move.
+- Use only the move's own "does" and "result" in that line, or "lastMove" for the end of your
+  line. Never borrow facts from another move or line. A "result" covers only the moves it
+  describes. Without one, describe the stated captures without adding them up or claiming a gain.
 - Draw arrows only for moves played in the brief's fen or right after the move. A move deeper in
   a line you may name, and list in "moves", but not draw.
 - Keep to maxWords: use what you learn to explain better, not to say more.`;
 }
 
 const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
-  why: 'Answer the Player\'s Why Question about this move or position: the main reason first, then the alternatives that help explain it and why they are worse. If there is a summary, this is a follow-up: answer only the new question.',
+  why: 'Answer the question directly. Test the Player’s idea against one reply that could disprove it or your first explanation. Show what would change when that helps. Distinguish a legal move from a good one. If asked for a Hint, give just a Hint. If asked how to spot something, point to the piece or square to look at first. On a follow-up, answer only the new question. Go deeper when asked.',
   'review-overview':
     'This is the overview that opens a Review of the Player\'s finished game, before its key moments. In three or four sentences, say how the Player played overall, where it went wrong, how well the opponent played, and which moves stood out on both sides. Don\'t walk through the key moments one by one: the Review does that next. No arrows and no highlights: the moves are all over the game. Add a note only for a pattern across the whole game, such as losing track of loose pieces in the middlegame.',
   'review-moment':
-    'This is one key moment of a Review of the Player\'s finished game. Say the main reason the Player\'s move was wrong, what the better move was, and why it is better.',
+    'This is one key moment of a Review. The first two short sentences should teach something even when read alone beside the board. Name the move and show what goes wrong, then explain why the better move works. If you name a mistake, say it directly and give the reason in the same breath. Skip reports of who graded it, lists of candidates and percentages. Distinguish a possible reply from what actually happened.',
   'lesson-turn':
     'This is one decision in a Lesson: an opening, a Theme such as a fork or a pin, a basic endgame, or a way of thinking during a game, such as a blunder check, a plan or the opening principles (lesson.opening names it). The Player chose "move" (and may have typed their reasoning as "question"). Say why the move is good or bad, mention how often players at their level choose each option (the popularity list, when there is one), what the opponent\'s options are next (the replies), and what complications it creates. Outside an opening Lesson, name the idea the position shows. Use the Lesson notes. End by inviting them to continue, or to retry if the Move Grade is Inaccuracy or worse; when lesson.isLessonMove is false, follow its rule instead.',
   hint: 'Give a Hint in one or two short sentences: point the Player towards the idea behind the Engine\'s best move without naming or showing any move. If a tempting move is graded Mistake or Blunder, one of those sentences may warn about that trap in words, still without naming or hinting at the move.',
   live: 'This is Live Coaching during an Engine Game. The Player\'s move was graded Mistake or Blunder. In one or two short sentences, say what it allows and what the better move was.',
 };
 
-export function userPrompt(brief: Brief): string {
+const PRACTICE_COUNTS: Record<PracticeQuestion, string> = {
+  other: 'non-king captures of the checker',
+  exceptKing: 'all replies except the king taking the checker',
+  stay: 'replies keeping the king in place',
+  take: 'immediate captures of the piece that just took',
+};
+
+function practicePrompt(brief: Brief, options: readonly PracticeOption[]): string {
+  const counts = options.map(({ question, count }) => {
+    const line = question === 'take' ? `${brief.move?.san} ${brief.replies?.[0]?.san}` : brief.move?.san;
+    return `After ${line}, ${question}=${count} (${PRACTICE_COUNTS[question]}).`;
+  });
+  return `
+In JSON set practiceQuestion to null unless brief.question states the Player's own belief
+about legality matching exactly one key and board below. Use that key. Respect corrections.
+Skip quotes, uncertainty, strength and commands. Never diagnose, mention the key or ask the
+Engine to choose. These legal counts supplement the Brief and authorize no moves or arrows.
+${counts.join('\n')}`;
+}
+
+export function userPrompt(brief: Brief, practice?: readonly PracticeOption[]): string {
+  const style = brief.job === 'why' || brief.job === 'review-moment'
+    ? '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
+    : '';
   const move = brief.candidates.find((c) => c.withinReach);
   const cue = move
     ? `\nIn answering, teach how to spot ${move.san} next time in one short sentence. Use its "does" or "result" to explain what to notice and why it works. ${move === brief.candidates[0] ? 'Weave this into the best move explanation.' : 'It is a sound option, not the best move.'} Never mention models, likelihood or points, or claim what anyone thinks.`
     : '';
-  return `${JOB_INSTRUCTIONS[brief.job]}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
+  const choice = practice?.length ? practicePrompt(brief, practice) : '';
+  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}${choice}\n\nBrief:\n${JSON.stringify(brief)}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */
@@ -215,3 +246,24 @@ export const REPLY_SCHEMA = {
     note: { type: ['string', 'null'], maxLength: 140 },
   },
 } as const;
+
+/** Strict structured output requires every field. Only eligible calls get the nullable choice. */
+export function replySchema(practice?: readonly PracticeOption[]): Record<string, unknown> {
+  if (!practice?.length) return REPLY_SCHEMA;
+  return {
+    ...REPLY_SCHEMA,
+    required: [...REPLY_SCHEMA.required, 'practiceQuestion'],
+    properties: {
+      ...REPLY_SCHEMA.properties,
+      practiceQuestion: { type: ['string', 'null'], enum: [...practice.map((p) => p.question), null] },
+    },
+  };
+}
+
+/** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
+export function fencedReply(practice?: readonly PracticeOption[]): string {
+  return `After your plain-language explanation, append a fenced JSON block with the structured data:
+\`\`\`json
+{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[],"note":null${practice?.length ? ',"practiceQuestion":null' : ''}}
+\`\`\``;
+}

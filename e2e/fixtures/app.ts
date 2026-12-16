@@ -46,6 +46,28 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
 
 export { expect };
 
+/** One refused launch as if the desktop had changed while this tab was
+ * closed. Keep the actual pairing request and subsequent session checks.
+ * The service worker can consume a routed session before Playwright sees it. */
+export async function launchAfterRefusal(tab: Page, app: AppFixture, pause?: () => Promise<void>) {
+  if (pause) await tab.exposeFunction('holdLaunch', pause);
+  await tab.addInitScript(() => {
+    if (!location.hash.startsWith('#pair=')) return;
+    const original = window.fetch;
+    let refused = false;
+    window.fetch = async (input, init) => {
+      if (!refused && input === '/api/session') {
+        refused = true;
+        return new Response(null, { status: 401 });
+      }
+      const result = await original(input, init);
+      if (input === '/api/pair') await (window as Window & { holdLaunch?: () => Promise<void> }).holdLaunch?.();
+      return result;
+    };
+  });
+  await tab.goto(app.url + '/#pair=' + app.code);
+}
+
 export function connection(page: Page): Locator {
   return page.getByRole('status', { name: 'Connection' });
 }
@@ -53,6 +75,29 @@ export function connection(page: Page): Locator {
 /** First run on a desktop asks for the phone first: put it off, which the main menu asks again about in a few days. */
 export async function phoneLater(page: Page): Promise<void> {
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
+}
+
+export async function focusPracticeReturnOnOpen(page: Page) {
+  // Tab can reach the header while the local practice record is still
+  // opening. Take focus on insertion so this also covers fast devices.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const back = document.querySelector<HTMLButtonElement>('.tr-mast > button');
+      if (!back) return;
+      observer.disconnect();
+      back.focus();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+/** The full saved notes, reached from the compact Review. */
+export async function openReviewNotes(page: Page): Promise<void> {
+  const options = page.getByRole('button', { name: 'Review options' });
+  await expect(options).toBeVisible({ timeout: 90_000 });
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Review notes' }).click();
+  await expect(page.getByRole('button', { name: 'Back to Review' })).toBeVisible();
 }
 
 export function board(page: Page, name?: string): Locator {

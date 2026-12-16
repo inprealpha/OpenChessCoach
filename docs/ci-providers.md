@@ -129,3 +129,35 @@ The posted PR comment clearly records:
 - which commit SHA was tested,
 - that it ran as a local independent fallback and which agent ran it,
 - the full `verdict.md` evidence (what was checked, commands, and results).
+
+### Publish a local Verdict when the judge has read-only status access
+
+If the automated Verdict ended in an error (including a run limit) and the independent judge
+cannot write commit statuses, the repository owner can publish the result from GitHub Actions.
+The owner checks that the judge did not write the PR and that the evidence supports the result.
+The workflow checks the comment format and commit. It cannot establish independence by itself.
+
+1. Have the judge post the local report as a PR conversation comment from an owner, member or
+   collaborator account. Use the local format from `scripts/verdict.ts`, or this template.
+   Replace the placeholders with the actual SHA, result and observations.
+
+   ```markdown
+   <!-- verdict sha=FULL_40_CHARACTER_SHA -->
+
+   ## Independent local Verdict · PASS+NOTES
+
+   Name the judge and describe what they checked.
+
+   ### Evidence
+
+   Include the commands, results and any limitations.
+   ```
+
+2. Review the report and copy its comment link. In **Actions → Publish local Verdict → Run
+   workflow**, select **main**, paste the comment link and full tested SHA, and confirm the
+   exact result (`PASS` or `PASS+NOTES`). Start a fresh dispatch for each attempt.
+3. Check the PR's **Verdict** link. It should open the evidence on that PR. Only an open,
+   non-draft PR from this repository targeting main with the same head SHA is eligible.
+
+The publisher only handles a Verdict in the `error` state. A failure needs investigation.
+A new commit needs fresh evidence. CI, real Coach, owner review and merging remain separate.

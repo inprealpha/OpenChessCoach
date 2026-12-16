@@ -58,7 +58,7 @@ export const fakeTunnelStarter: TunnelStarter = async () => ({
   onExit: () => {},
 });
 
-/** The fake Coach's recorded replies (see recordings/coach.json): the seeded game's Review overview. */
+/** The fake Coach's recorded replies (see recordings/coach.json): the seeded game's Review overview and four key moments. */
 export function coachRecordings(): Record<string, CoachRawReply> {
   return (JSON.parse(readFileSync(new URL('./recordings/coach.json', import.meta.url), 'utf8')) as { replies: Record<string, CoachRawReply> }).replies;
 }

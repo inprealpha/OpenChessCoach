@@ -19,7 +19,9 @@ export class BrowserEngine extends UciEngine {
         },
         close: () => worker.terminate(),
       },
-      options,
+      // A failed search thread can answer readyok and then hang on its first
+      // move. Detect it during startup so the single-thread fallback can run.
+      { ...options, probeSearch: options.threads > 1 },
     );
   }
 }

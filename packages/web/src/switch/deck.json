@@ -1,0 +1,852 @@
+{
+  "version": 1,
+  "source": "Lichess standard rated games starting before 15 January 2013 UTC, January file, CC0",
+  "cards": [
+    {
+      "key": "italian-f6",
+      "side": "white",
+      "turn": 4,
+      "prefix": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4"
+      ],
+      "question": "What did Black’s last move change on the kingside?",
+      "cue": "Before jumping to g5, trace the queen’s path from d8 through f6. Then check who attacks e4.",
+      "directions": [
+        {
+          "usualReply": "f8c5",
+          "changedReply": "g8f6",
+          "habit": "c2c3",
+          "counter": "f6e4",
+          "adjustment": "f3g5",
+          "otherSound": [
+            "d2d3",
+            "b1c3"
+          ],
+          "pressure": "pawn offer",
+          "why": "The knight on f6 can take e4 after c3. If you meant to offer that pawn, what would you play next?",
+          "adjust": "Ng5 puts a second attacker on f7. The knight on f6 blocks the queen’s path to g5.",
+          "otherWhy": {
+            "b1c3": "Your knight on c3 defends e4 against Black’s knight on f6."
+          },
+          "counts": {
+            "parent": 1693,
+            "usual": 477,
+            "usualMove": 103,
+            "changed": 474,
+            "changedMove": 8,
+            "observedReply": 1
+          },
+          "example": {
+            "afterHabit": [
+              "f6e4",
+              "c4d5",
+              "e4f6",
+              "d5c6",
+              "d7c6",
+              "f3e5"
+            ]
+          }
+        },
+        {
+          "usualReply": "g8f6",
+          "changedReply": "f8c5",
+          "habit": "f3g5",
+          "counter": "d8g5",
+          "adjustment": "c2c3",
+          "otherSound": [
+            "e1g1",
+            "d2d3",
+            "b1c3"
+          ],
+          "pressure": "piece capture",
+          "why": "With the bishop on c5, f6 is empty. Black’s queen can take the knight on g5.",
+          "adjust": "The c-pawn can support a later d4. Black has no knight on f6 attacking e4.",
+          "otherWhy": {
+            "e1g1": "Black’s bishop aims at f2, which your rook on f1 now guards.",
+            "b1c3": "Your knight guards e4 before Black can play …Nf6."
+          },
+          "counts": {
+            "parent": 1693,
+            "usual": 474,
+            "usualMove": 179,
+            "changed": 477,
+            "changedMove": 8,
+            "observedReply": 6
+          }
+        }
+      ],
+      "sharedAlternative": "d2d3"
+    },
+    {
+      "key": "open-game-knight",
+      "side": "white",
+      "turn": 3,
+      "prefix": [
+        "e2e4",
+        "e7e5",
+        "g1f3"
+      ],
+      "question": "What changed in the centre?",
+      "cue": "A knight on c6 guards e5. A knight on f6 attacks e4.",
+      "directions": [
+        {
+          "usualReply": "b8c6",
+          "changedReply": "g8f6",
+          "habit": "f1c4",
+          "counter": "f6e4",
+          "adjustment": "f3e5",
+          "otherSound": [
+            "b1c3"
+          ],
+          "pressure": "pawn offer",
+          "why": "The knight on f6 can take your e4-pawn when you move the bishop.",
+          "adjust": "Black’s knight on f6 attacks e4 but leaves the e5-pawn unguarded.",
+          "counts": {
+            "parent": 8109,
+            "usual": 4812,
+            "usualMove": 1693,
+            "changed": 568,
+            "changedMove": 91,
+            "observedReply": 28
+          }
+        },
+        {
+          "usualReply": "g8f6",
+          "changedReply": "b8c6",
+          "habit": "f3e5",
+          "counter": "c6e5",
+          "adjustment": "f1c4",
+          "otherSound": [
+            "f1b5",
+            "d2d4",
+            "b1c3"
+          ],
+          "pressure": "piece capture",
+          "why": "Black’s knight on c6 guards e5 and can take your knight there.",
+          "adjust": "From c6, Black’s knight can’t take e4 when your bishop moves.",
+          "otherWhy": {
+            "f1b5": "Your bishop attacks the knight that guards Black’s pawn on e5.",
+            "d2d4": "Your pawn and knight both attack e5, which the c6-knight guards."
+          },
+          "counts": {
+            "parent": 8109,
+            "usual": 568,
+            "usualMove": 159,
+            "changed": 4812,
+            "changedMove": 1,
+            "observedReply": 1
+          }
+        }
+      ],
+      "sharedAlternative": "b1c3"
+    },
+    {
+      "key": "e-pawn-squares",
+      "side": "white",
+      "turn": 2,
+      "prefix": [
+        "e2e4"
+      ],
+      "question": "What would you do with your e-pawn?",
+      "cue": "The knight on f6 attacks e4. The pawn on d6 attacks e5.",
+      "directions": [
+        {
+          "usualReply": "d7d6",
+          "changedReply": "g8f6",
+          "habit": "g1f3",
+          "counter": "f6e4",
+          "adjustment": "e4e5",
+          "otherSound": [],
+          "pressure": "pawn offer",
+          "why": "The knight on f6 attacks e4, and your knight on f3 can’t defend it.",
+          "adjust": "Pushing to e5 moves the pawn out of reach and attacks the knight on f6.",
+          "counts": {
+            "parent": 32065,
+            "usual": 918,
+            "usualMove": 257,
+            "changed": 583,
+            "changedMove": 20,
+            "observedReply": 14
+          },
+          "example": {
+            "afterAdjustment": [
+              "f6d5"
+            ]
+          }
+        },
+        {
+          "usualReply": "g8f6",
+          "changedReply": "d7d6",
+          "habit": "e4e5",
+          "counter": "d6e5",
+          "adjustment": "g1f3",
+          "otherSound": [
+            "d2d4"
+          ],
+          "pressure": "pawn offer",
+          "why": "A pawn on d6 can take your pawn as soon as it reaches e5.",
+          "adjust": "The pawn on d6 attacks e5, so your pawn can stay on e4.",
+          "otherWhy": {
+            "d2d4": "Your pawn on d4 and Black’s pawn on d6 both control e5."
+          },
+          "counts": {
+            "parent": 32065,
+            "usual": 583,
+            "usualMove": 295,
+            "changed": 918,
+            "changedMove": 1,
+            "observedReply": 0
+          }
+        }
+      ]
+    },
+    {
+      "key": "queens-pawn-diagonal",
+      "side": "white",
+      "turn": 2,
+      "prefix": [
+        "d2d4"
+      ],
+      "question": "How does Black’s move affect your plan?",
+      "cue": "Trace d8 to g5. Then check whether a knight on f6 can take e4.",
+      "directions": [
+        {
+          "usualReply": "e7e6",
+          "changedReply": "g8f6",
+          "habit": "e2e4",
+          "counter": "f6e4",
+          "adjustment": "c1g5",
+          "otherSound": [
+            "c2c4",
+            "c1f4",
+            "g1f3"
+          ],
+          "pressure": "pawn offer",
+          "why": "The knight on f6 can take the pawn you just put on e4.",
+          "adjust": "Your bishop attacks the knight on f6, and the e7-pawn blocks the queen.",
+          "otherWhy": {
+            "c1f4": "Your bishop covers e5 while Black’s knight on f6 covers e4.",
+            "g1f3": "Your knight covers e5 while Black’s knight covers e4."
+          },
+          "counts": {
+            "parent": 13297,
+            "usual": 1778,
+            "usualMove": 328,
+            "changed": 1570,
+            "changedMove": 6,
+            "observedReply": 4
+          }
+        },
+        {
+          "usualReply": "g8f6",
+          "changedReply": "e7e6",
+          "habit": "c1g5",
+          "counter": "d8g5",
+          "adjustment": "e2e4",
+          "otherSound": [
+            "c2c4",
+            "c1f4"
+          ],
+          "pressure": "piece capture",
+          "why": "With e7 and f6 clear, Black’s queen can take the bishop on g5.",
+          "adjust": "The knight is still on g8, so it can’t take your pawn on e4.",
+          "otherWhy": {
+            "c1f4": "Black’s queen can reach g5 but can’t take a bishop on f4."
+          },
+          "counts": {
+            "parent": 13297,
+            "usual": 1570,
+            "usualMove": 44,
+            "changed": 1778,
+            "changedMove": 1,
+            "observedReply": 0
+          }
+        }
+      ],
+      "sharedAlternative": "c2c4"
+    },
+    {
+      "key": "french-pawn-step",
+      "side": "white",
+      "turn": 3,
+      "prefix": [
+        "e2e4",
+        "e7e6",
+        "d2d4"
+      ],
+      "question": "What changes for your e-pawn?",
+      "cue": "If the pawn stopped on d6 it attacks e5. On d5 it attacks e4.",
+      "directions": [
+        {
+          "usualReply": "d7d5",
+          "changedReply": "d7d6",
+          "habit": "e4e5",
+          "counter": "d6e5",
+          "adjustment": "g1f3",
+          "otherSound": [
+            "c2c4",
+            "b1c3"
+          ],
+          "pressure": "open file",
+          "why": "After …dxe5, taking back with your d-pawn opens the d-file. Black can play …Qxd1+ and after Kxd1 you can no longer castle.",
+          "adjust": "The pawn on d6 attacks e5, so you can leave your pawn on e4.",
+          "otherWhy": {
+            "c2c4": "Your pawn on c4 covers d5 if Black’s pawn on d6 advances."
+          },
+          "counts": {
+            "parent": 1482,
+            "usual": 860,
+            "usualMove": 370,
+            "changed": 107,
+            "changedMove": 10,
+            "observedReply": 5
+          },
+          "example": {
+            "afterHabit": [
+              "d6e5",
+              "d4e5",
+              "d8d1",
+              "e1d1"
+            ]
+          }
+        },
+        {
+          "usualReply": "d7d6",
+          "changedReply": "d7d5",
+          "habit": "g1f3",
+          "counter": "d5e4",
+          "adjustment": "e4e5",
+          "otherSound": [
+            "b1c3",
+            "e4d5"
+          ],
+          "pressure": "pawn offer",
+          "why": "Black’s d5-pawn can take on e4 and attack your new knight on f3.",
+          "adjust": "The pawn on d5 attacks e4, so the push to e5 takes your pawn past it.",
+          "otherWhy": {
+            "e4d5": "Your e4-pawn takes the d5-pawn that was attacking it."
+          },
+          "counts": {
+            "parent": 1482,
+            "usual": 107,
+            "usualMove": 41,
+            "changed": 860,
+            "changedMove": 4,
+            "observedReply": 3
+          }
+        }
+      ],
+      "sharedAlternative": "b1c3"
+    },
+    {
+      "key": "two-knights-fork",
+      "side": "black",
+      "turn": 4,
+      "prefix": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "g8f6"
+      ],
+      "question": "How would you answer White’s knight move?",
+      "cue": "On g5 the knight joins the attack on f7. On c3 it can recapture on e4, where a pawn fork becomes possible.",
+      "directions": [
+        {
+          "usualReply": "f3g5",
+          "changedReply": "b1c3",
+          "habit": "d7d5",
+          "counter": "e4d5",
+          "adjustment": "f6e4",
+          "otherSound": [
+            "f8c5"
+          ],
+          "pressure": "pawn capture",
+          "why": "After exd5, the knight on c3 and bishop on c4 both guard White’s pawn.",
+          "adjust": "If the knight on c3 takes back, …d5 attacks it and the bishop on c4.",
+          "otherWhy": {
+            "f8c5": "Only White’s bishop attacks f7, and yours now points at f2."
+          },
+          "counts": {
+            "parent": 474,
+            "usual": 179,
+            "usualMove": 137,
+            "changed": 95,
+            "changedMove": 4,
+            "observedReply": 3
+          },
+          "example": {
+            "afterAdjustment": [
+              "c3e4",
+              "d7d5"
+            ]
+          }
+        },
+        {
+          "usualReply": "b1c3",
+          "changedReply": "f3g5",
+          "habit": "f6e4",
+          "counter": "c4f7",
+          "adjustment": "d7d5",
+          "otherSound": [],
+          "pressure": "king pressure",
+          "why": "The knight on g5 guards f7, so your king can’t take back after Bxf7+.",
+          "adjust": "Your pawn cuts off the bishop, leaving just the knight attacking f7.",
+          "counts": {
+            "parent": 474,
+            "usual": 95,
+            "usualMove": 8,
+            "changed": 179,
+            "changedMove": 1,
+            "observedReply": 0
+          },
+          "example": {
+            "afterUsual": [
+              "c3e4",
+              "d7d5"
+            ],
+            "afterHabit": [
+              "c4f7",
+              "e8e7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "four-knights-fork",
+      "side": "white",
+      "turn": 4,
+      "prefix": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "b1c3"
+      ],
+      "question": "How would you open the centre?",
+      "cue": "Compare d4 before and after a knight trade on e5. Which pieces guard d4, and which pieces could a pawn on d4 attack?",
+      "directions": [
+        {
+          "usualReply": "f8c5",
+          "changedReply": "g8f6",
+          "habit": "f3e5",
+          "counter": "c6e5",
+          "adjustment": "d2d4",
+          "otherSound": [
+            "f1b5",
+            "f1c4"
+          ],
+          "pressure": "piece capture",
+          "why": "After …Nxe5, d4 attacks the knight but finds no bishop on c5.",
+          "adjust": "After …exd4, only the knight on c6 guards d4, so you can play Nxd4.",
+          "otherWhy": {
+            "f1b5": "Your c3-knight defends e4 against …Nf6 while your bishop attacks c6.",
+            "f1c4": "Your knight on c3 already guards e4 against Black’s knight on f6."
+          },
+          "counts": {
+            "parent": 448,
+            "usual": 104,
+            "usualMove": 12,
+            "changed": 199,
+            "changedMove": 10,
+            "observedReply": 9
+          },
+          "example": {
+            "afterUsual": [
+              "c6e5",
+              "d2d4"
+            ],
+            "afterHabit": [
+              "c6e5",
+              "d2d4"
+            ]
+          }
+        },
+        {
+          "usualReply": "g8f6",
+          "changedReply": "f8c5",
+          "habit": "d2d4",
+          "counter": "e5d4",
+          "adjustment": "f3e5",
+          "otherSound": [],
+          "pressure": "pawn capture",
+          "why": "After …exd4, the bishop on c5 and knight on c6 both guard d4. If you play Nxd4, Black can take your knight with …Bxd4.",
+          "adjust": "After …Nxe5, d4 attacks both the knight on e5 and the bishop on c5.",
+          "counts": {
+            "parent": 448,
+            "usual": 199,
+            "usualMove": 63,
+            "changed": 104,
+            "changedMove": 8,
+            "observedReply": 7
+          },
+          "example": {
+            "afterAdjustment": [
+              "c6e5",
+              "d2d4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "bishop-against-e6",
+      "side": "white",
+      "turn": 2,
+      "prefix": [
+        "e2e4"
+      ],
+      "question": "Is now the time for Bc4?",
+      "cue": "Before Bc4, check whether the pawn on e6 supports a central break.",
+      "directions": [
+        {
+          "usualReply": "e7e5",
+          "changedReply": "e7e6",
+          "habit": "f1c4",
+          "counter": "d7d5",
+          "adjustment": "d2d4",
+          "otherSound": [
+            "g1f3"
+          ],
+          "pressure": "tempo",
+          "usualWhy": "After …d5 exd5, Black has no pawn that can take back on d5.",
+          "why": "After …d5 exd5, the e6-pawn can take back and attack your bishop.",
+          "adjust": "Black’s e6-pawn supports …d5, but your bishop is still on f1.",
+          "otherWhy": {
+            "g1f3": "Black’s e6-pawn supports …d5, but your bishop can wait on f1."
+          },
+          "counts": {
+            "parent": 32065,
+            "usual": 14467,
+            "usualMove": 1744,
+            "changed": 3824,
+            "changedMove": 225,
+            "observedReply": 107
+          },
+          "example": {
+            "afterHabit": [
+              "d7d5",
+              "e4d5",
+              "e6d5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "bishop-against-c6",
+      "side": "white",
+      "turn": 2,
+      "prefix": [
+        "e2e4"
+      ],
+      "question": "Is now the time for Bc4?",
+      "cue": "Before Bc4, check whether the pawn on c6 supports a central break.",
+      "directions": [
+        {
+          "usualReply": "e7e5",
+          "changedReply": "c7c6",
+          "habit": "f1c4",
+          "counter": "d7d5",
+          "adjustment": "d2d4",
+          "otherSound": [
+            "g1f3"
+          ],
+          "pressure": "tempo",
+          "usualWhy": "After …d5 exd5, Black has no pawn that can take back on d5.",
+          "why": "After …d5 exd5, the c6-pawn can take back and attack your bishop.",
+          "adjust": "Black’s c6-pawn supports …d5, but your bishop is still on f1.",
+          "otherWhy": {
+            "g1f3": "Black’s c6-pawn supports …d5, but your bishop can wait on f1."
+          },
+          "counts": {
+            "parent": 32065,
+            "usual": 14467,
+            "usualMove": 1744,
+            "changed": 1289,
+            "changedMove": 134,
+            "observedReply": 95
+          },
+          "example": {
+            "afterHabit": [
+              "d7d5",
+              "e4d5",
+              "c6d5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scandinavian-knight",
+      "side": "white",
+      "turn": 2,
+      "prefix": [
+        "e2e4"
+      ],
+      "question": "What changed for your e-pawn?",
+      "cue": "Before developing the knight, check whether Black’s d-pawn can take e4.",
+      "directions": [
+        {
+          "usualReply": "e7e5",
+          "changedReply": "d7d5",
+          "habit": "g1f3",
+          "counter": "d5e4",
+          "adjustment": "e4d5",
+          "otherSound": [],
+          "pressure": "pawn offer",
+          "usualWhy": "Your knight attacks e5 without leaving e4 open to a pawn capture.",
+          "why": "Black’s d5-pawn can take on e4 and attack your knight on f3.",
+          "adjust": "Your e-pawn takes the d5-pawn before it can capture on e4.",
+          "counts": {
+            "parent": 32065,
+            "usual": 14467,
+            "usualMove": 8109,
+            "changed": 2719,
+            "changedMove": 101,
+            "observedReply": 92
+          }
+        }
+      ]
+    },
+    {
+      "key": "sicilian-d-pawn",
+      "side": "black",
+      "turn": 2,
+      "prefix": [
+        "e2e4",
+        "c7c5"
+      ],
+      "question": "Is now the time for …Nc6?",
+      "cue": "Before Nc6, check whether White can chase the knight with d5.",
+      "directions": [
+        {
+          "usualReply": "g1f3",
+          "changedReply": "d2d4",
+          "habit": "b8c6",
+          "counter": "d4d5",
+          "adjustment": "c5d4",
+          "otherSound": [],
+          "pressure": "tempo",
+          "usualWhy": "White’s pawn is still on d2, too far back to chase your knight with d5.",
+          "why": "The pawn on d4 can advance to d5, attacking your newly developed knight.",
+          "adjust": "Taking the pawn on d4 stops it from chasing your knight after …Nc6.",
+          "counts": {
+            "parent": 4899,
+            "usual": 2200,
+            "usualMove": 1038,
+            "changed": 432,
+            "changedMove": 27,
+            "observedReply": 14
+          }
+        }
+      ]
+    },
+    {
+      "key": "queen-on-d8",
+      "side": "black",
+      "turn": 2,
+      "prefix": [
+        "d2d4",
+        "d7d5"
+      ],
+      "question": "Which pawn would you move?",
+      "cue": "Before moving the e7-pawn, trace the bishop’s diagonal to d8.",
+      "directions": [
+        {
+          "usualReply": "c2c4",
+          "changedReply": "c1g5",
+          "habit": "e7e6",
+          "counter": "g5d8",
+          "adjustment": "c7c5",
+          "otherSound": [
+            "f7f6",
+            "b8c6",
+            "h7h6"
+          ],
+          "pressure": "queen capture",
+          "usualWhy": "White’s c-pawn attacks d5, and your pawn on e6 now guards it.",
+          "why": "Moving the e7-pawn clears the bishop’s path from g5 to your queen.",
+          "adjust": "Your c-pawn attacks d4 while the e7-pawn still shields your queen.",
+          "otherWhy": {
+            "f7f6": "Your f-pawn attacks the bishop and blocks its path to d8.",
+            "b8c6": "Your knight attacks d4 while the e7-pawn shields your queen.",
+            "h7h6": "Your h-pawn attacks the bishop on g5 without exposing your queen."
+          },
+          "counts": {
+            "parent": 6310,
+            "usual": 2716,
+            "usualMove": 750,
+            "changed": 67,
+            "changedMove": 3,
+            "observedReply": 3
+          }
+        }
+      ]
+    },
+    {
+      "key": "bishop-on-c5",
+      "side": "black",
+      "turn": 3,
+      "prefix": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6"
+      ],
+      "question": "Is now the time for …Bc5?",
+      "cue": "A pawn on c3 supports d4. A bishop on c4 supports a capture on d5.",
+      "directions": [
+        {
+          "usualReply": "f1c4",
+          "changedReply": "c2c3",
+          "habit": "f8c5",
+          "counter": "d2d4",
+          "adjustment": "d7d5",
+          "otherSound": [
+            "g8f6"
+          ],
+          "pressure": "tempo",
+          "usualWhy": "White’s c-pawn is still on c2, so it can’t take back after d4 exd4.",
+          "why": "White’s c3-pawn supports d4, which attacks your bishop on c5.",
+          "adjust": "After exd5 your queen can take back because White’s bishop is still on f1.",
+          "otherWhy": {
+            "g8f6": "Your knight attacks e4 as White’s pawn on c3 prepares d4."
+          },
+          "counts": {
+            "parent": 4812,
+            "usual": 1693,
+            "usualMove": 477,
+            "changed": 201,
+            "changedMove": 47,
+            "observedReply": 31
+          }
+        }
+      ]
+    },
+    {
+      "key": "sicilian-g7",
+      "side": "black",
+      "turn": 4,
+      "prefix": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "g7g6",
+        "d2d4",
+        "c5d4"
+      ],
+      "question": "When would you develop the bishop?",
+      "cue": "From d4, can the piece reach g7? Can it guard e4?",
+      "directions": [
+        {
+          "usualReply": "f3d4",
+          "changedReply": "d1d4",
+          "habit": "f8g7",
+          "counter": "d4g7",
+          "adjustment": "g8f6",
+          "otherSound": [],
+          "pressure": "piece capture",
+          "usualWhy": "White’s knight on d4 can’t follow the diagonal to take your bishop on g7.",
+          "why": "The queen on d4 has a clear path through e5 and f6 to g7.",
+          "adjust": "Your knight on f6 blocks the path from White’s queen on d4 to g7.",
+          "counts": {
+            "parent": 45,
+            "usual": 33,
+            "usualMove": 20,
+            "changed": 10,
+            "changedMove": 2,
+            "observedReply": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "sicilian-d4",
+      "side": "white",
+      "turn": 5,
+      "prefix": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "d2d4",
+        "c5d4",
+        "f3d4"
+      ],
+      "question": "Which knight would you move?",
+      "cue": "Count how many pieces attack d4 before developing the other knight.",
+      "directions": [
+        {
+          "usualReply": "g8f6",
+          "changedReply": "e7e5",
+          "habit": "b1c3",
+          "counter": "e5d4",
+          "adjustment": "d4b5",
+          "otherSound": [],
+          "pressure": "piece capture",
+          "usualWhy": "Your new knight guards e4 from the knight Black just put on f6.",
+          "why": "Your queen alone guards the knight on d4 against two attackers. The pawn on e5 and the knight on c6 can both take it.",
+          "adjust": "Nb5 takes your knight out of reach of the e5-pawn and the c6-knight.",
+          "counts": {
+            "parent": 423,
+            "usual": 47,
+            "usualMove": 35,
+            "changed": 130,
+            "changedMove": 1,
+            "observedReply": 1
+          },
+          "otherCounters": [
+            "c6d4"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "bishop-and-e5",
+      "side": "black",
+      "turn": 2,
+      "prefix": [
+        "e2e4",
+        "e7e5"
+      ],
+      "question": "Which piece would you develop?",
+      "cue": "Before Bc5, check whether White’s knight already attacks e5.",
+      "directions": [
+        {
+          "usualReply": "f1c4",
+          "changedReply": "g1f3",
+          "habit": "f8c5",
+          "counter": "f3e5",
+          "adjustment": "b8c6",
+          "otherSound": [
+            "d7d6",
+            "g8f6"
+          ],
+          "pressure": "pawn offer",
+          "usualWhy": "White’s knight is still on g1, so it can’t take e5 after …Bc5.",
+          "why": "White’s knight attacks e5 and …Bc5 leaves that pawn undefended.",
+          "adjust": "Your knight on c6 guards the e5-pawn that White’s knight attacks.",
+          "otherWhy": {
+            "d7d6": "Your d6-pawn guards e5 against White’s knight on f3.",
+            "g8f6": "White’s knight attacks e5, and yours attacks e4 in return."
+          },
+          "counts": {
+            "parent": 14467,
+            "usual": 1744,
+            "usualMove": 166,
+            "changed": 8109,
+            "changedMove": 138,
+            "observedReply": 38
+          }
+        }
+      ]
+    }
+  ]
+}

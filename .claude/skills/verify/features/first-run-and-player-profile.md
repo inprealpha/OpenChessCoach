@@ -5,19 +5,23 @@ and saves Goals. The Player Profile collects Move Grade counts by opening, Puzzl
 Coach's notes, and the Player can edit or delete any of it.
 
 **Reached from:** the first visit after pairing on an empty install (`npm run verify -- --seed
-empty`); later the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`),
-in the top right of every screen.
+empty`). Later use the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`).
+On the phone Scoresheet both are under `Review options`.
 
 ## Sub-features
 
 - Welcome screen ("Welcome to your chess Coach"): on a desktop with no phone paired, first the
   phone (`phone.md`), then ("Step 2 of 2") level, optional site username, Goals. Each level names
   the online band it stands for ("Online: rated under 1400.", "1400 to 1799", "1800 and above").
-  "Suggested Lesson" names the first Lesson for the level picked ("Attack and defence"
-  for a beginner, "Candidate moves and thinking ahead" for casual or club),
+  "Start here" names the first Lesson for the level picked ("Attack and defence" for a beginner, "Candidate moves and thinking ahead" for casual or club),
   from `suggestNext` in `packages/shared/src/content/course.ts`, which goes by the Player's band: a
   linked rating's band wins over the level picked.
-- `Start with the Lessons` (opens the Lessons, `#/lessons`, at their top) or `Skip to the main menu`.
+- On a 320 px phone, enter a Goal, open `+ More ideas` and choose `+ Learn the Caro-Kann Defence`.
+  `Add a Goal` focuses Goal 3. Removing it should keep the two previous Goals.
+- At 320 × 568, 393 × 659 and 1280 × 800 both buttons fit below the levels, ahead of the optional fields.
+  Without entering an account or Goal, choose `Start with the Lessons` to open `#/lessons` at
+  the top. Repeat on another empty run, fill the optional fields and use the same buttons
+  to save them and open Lessons or `Skip to the main menu`.
 - An unknown username (or a site that is limiting requests) shows its error inside the group `Your
   online account (optional)`, under the `Username` box, which takes the focus with
   `aria-invalid="true"`; the error says the Player can set Site to None instead. Onboarding waits.
@@ -45,16 +49,16 @@ in the top right of every screen.
   names as their accessible names, so every column fits a 320px phone), Coach notes with
   `Delete note: <text>`.
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
-- Settings → the group `Coach quality`: radios `Thrifty`, `Balanced` and `Best (recommended)`, each
-  with a line on what it costs in Claude limits. `Best` is the default, and an install that saved
+- With Claude selected, `Coach quality` lists `Thrifty`, `Balanced` and `Best (recommended)` with
+  their relative usage. Open `Advanced` to see each preset’s models and cost in Claude limits.
+  `Best` is the default, and an install that saved
   `sonnet` for Reviews, Why Questions or Lessons moved to `opus` once (0.5.0). The choice is not stored: it is read from the
   per-job models, and when they match no preset a checked, disabled `Custom` radio shows. Choosing a
   preset writes every job's model. `Advanced` (a disclosure) holds one select per job, `Model for
   <Reviews | Why Questions | Lessons | Hints | Live Coaching>`, with options `Fastest, latest Haiku`,
   `Balanced, latest Sonnet` and `Strongest, latest Opus` (values `haiku`, `sonnet`, `opus`). A
   Review's overview has no select of its own: it runs on the model for Reviews in every preset.
-- Settings → the region `Reviews`: the checkbox `Start each Review with a game summary`, on by
-  default (see `review.md`).
+- Settings → the region `Reviews`: the checkbox `Start each Review with a game summary`, on by default (see `review.md`).
 
 ## Drive
 

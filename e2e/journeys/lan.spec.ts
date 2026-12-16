@@ -3,7 +3,7 @@
 // Every screen a phone reaches that way must still work.
 import { networkInterfaces } from 'node:os';
 import type { Locator, Page } from '@playwright/test';
-import { board, connection, expect, play, test } from '../fixtures/app.ts';
+import { board, connection, expect, play, openReviewNotes, test } from '../fixtures/app.ts';
 
 const lanAddress = Object.values(networkInterfaces())
   .flat()
@@ -55,6 +55,7 @@ test('a phone on the desktop’s Wi-Fi address over http can use every screen wi
   await page.goto(`${url}/#/games`);
   await page.getByRole('link', { name: /^Review: ikatsca/ }).click();
   await page.getByRole('button', { name: 'Start the Review' }).click();
+  await openReviewNotes(page);
   await expect(page.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
 
   expect(errors).toEqual([]);

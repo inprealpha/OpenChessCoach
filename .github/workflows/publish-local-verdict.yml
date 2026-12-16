@@ -1,0 +1,55 @@
+name: Publish local Verdict
+
+on:
+  workflow_dispatch:
+    inputs:
+      evidence:
+        description: Link to the independent local Verdict comment on the PR
+        required: true
+        type: string
+      sha:
+        description: Full 40-character commit SHA tested by the independent judge
+        required: true
+        type: string
+      verdict:
+        description: I verified the judge was independent and the evidence supports this result
+        required: true
+        type: choice
+        options:
+          - Select a result
+          - PASS
+          - PASS+NOTES
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'inprealpha/OpenChessCoach' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      # Run only the publisher from the dispatch commit on main. Never check out the PR.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/publish-local-verdict.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate evidence and publish the Verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE: ${{ inputs.evidence }}
+          REVIEWED_SHA: ${{ inputs.sha }}
+          RESULT: ${{ inputs.verdict }}
+        run: node .github/publish-local-verdict.ts

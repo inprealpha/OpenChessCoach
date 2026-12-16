@@ -2,10 +2,10 @@
 // Coach's overview of the whole game (unless Settings turn it off) and the Coach's explanation of
 // each key moment. A saved Review is reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { turnOf } from '@chess-coach/shared/chess';
-import type { MoveGrade } from '@chess-coach/shared/grader';
-import { winningChancesFor } from '@chess-coach/shared/winning-chances';
-import { pickKeyMoments } from '@chess-coach/shared/key-moments';
+import { playSan, playUci } from '@chess-coach/shared/chess';
+import { changesContinuation } from '@chess-coach/shared/reply-comparison';
+import { isSoundGrade, type MoveGrade } from '@chess-coach/shared/grader';
+import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { gameFacts, namedMoves } from '@chess-coach/shared/overview';
 import { scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -14,6 +14,7 @@ import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { gamePitch } from './game-pitch.ts';
 import { getGame } from './games.ts';
+import type { EngineCall } from './coach/engine-tool.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
 import { addCoachNote, addGradeCounts, isNewNote, removeGradeCounts } from './profile.ts';
 import { getSettings } from './settings.ts';
@@ -23,16 +24,24 @@ import type { CoachService } from './coach/service.ts';
 import type { EngineService } from './engine/service.ts';
 
 export function getReview(db: Db, gameId: number): Review | null {
-  const row = one<{ created_at: string; overview: string | null; moments: string }>(db, 'SELECT * FROM reviews WHERE game_id = ?', gameId);
+  const row = one<{ created_at: string; counted: number; overview: string | null; moments: string }>(db, 'SELECT * FROM reviews WHERE game_id = ?', gameId);
   if (!row) return null;
   const moves = all<{ data: string }>(db, 'SELECT data FROM graded_moves WHERE game_id = ? ORDER BY ply', gameId).map(
     (r) => JSON.parse(r.data) as GradedMove,
   );
+  // Older Reviews recommended moves by rank alone. Read the options from the saved Engine
+  // lines for every Review without changing those lines or rewriting the saved moment.
+  const moments = JSON.parse(row.moments) as KeyMoment[];
+  for (const m of moments) {
+    const move = moves[m.ply - 1];
+    m.betterOptions = move ? betterOptions(move) : [];
+  }
   return {
     gameId,
     createdAt: row.created_at,
+    counted: row.counted === 1,
     overview: row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null,
-    moments: JSON.parse(row.moments) as KeyMoment[],
+    moments,
     moves,
   };
 }
@@ -42,6 +51,41 @@ export function reviewScores(graded: readonly GradedMove[], ply: number): Pick<C
   const before = scoreAfterPly(graded, ply - 1);
   const after = scoreAfterPly(graded, ply);
   return { ...(before ? { positionBefore: before } : {}), ...(after ? { positionAfter: after } : {}) };
+}
+
+/**
+ * The Coach can ask for the position after one move, or ask about that move in the original
+ * position. Keep the Engine's first reply. When it agrees with the saved line,
+ * also look for an already checked Best or Good reply that changes what the
+ * saved next move does. Never treat the move suggested by the question as evidence.
+ */
+export function checkedRepliesFor(moment: GradedMove, calls: readonly EngineCall[]): NonNullable<KeyMoment['checkedReplies']> {
+  const checked: KeyMoment['checkedReplies'] = [];
+  for (const { question, answer, refused } of calls) {
+    if (!answer || refused || (question.line?.length ?? 0) > 1) continue;
+    const afterMove = question.line?.length === 1;
+    const first = afterMove
+      ? answer.lastMove && playSan(moment.fenBefore, answer.lastMove.san)
+      : answer.move && playUci(moment.fenBefore, answer.move.uci);
+    if (!first || answer.fen !== (afterMove ? first.fenAfter : moment.fenBefore)) continue;
+    if (first.uci !== moment.uci && !moment.candidates.some((c) => c.uci === first.uci)) continue;
+    const answers = afterMove ? answer.candidates : answer.move?.replies;
+    const top = answers?.[0];
+    const reply = top && playUci(first.fenAfter, top.uci);
+    if (!reply || !answers || !top) continue;
+    const saved = moment.candidates.find((c) => c.uci === first.uci)?.pv.slice(1, 3);
+    const extra = saved && saved[0] === reply.uci && isSoundGrade(top.grade)
+      ? answers.slice(1).find((r) => isSoundGrade(r.grade) && changesContinuation(first.fenAfter, saved, r.uci))
+      : undefined;
+    const original = answers.find((r) => r.uci === saved?.[0]);
+    const weaker = original && original.uci !== reply.uci && !isSoundGrade(original.grade)
+      ? { uci: original.uci, grade: original.grade } : undefined;
+    for (const uci of extra ? [reply.uci, extra.uci] : [reply.uci]) {
+      if (checked.some((c) => c.move === first.uci && c.reply === uci)) continue;
+      checked.push({ move: first.uci, reply: uci, ...(weaker ? { weaker } : {}) });
+    }
+  }
+  return checked;
 }
 
 /**
@@ -244,12 +288,18 @@ async function makeReview(
       guess,
       engine,
     );
+    let checkedReplies: KeyMoment['checkedReplies'];
     const reply = await coach.ask(
       ask,
       (text) => delta(text, index),
       // Each moment's questions get the time the Review has left, at most the Coach's own deadline,
       // and a moment that runs out answers again from the brief alone rather than failing.
-      { holdNote: true, ...(signal ? { signal } : {}), ...(left > 0 ? { engine, deadlineMs: Math.min(THINK_DEEPER_DEADLINE_MS, left), retryWithoutEngine: true } : {}) },
+      {
+        holdNote: true,
+        ...(signal ? { signal } : {}),
+        ...(left > 0 ? { engine, deadlineMs: Math.min(THINK_DEEPER_DEADLINE_MS, left), retryWithoutEngine: true } : {}),
+        onReviewChecks: (calls) => { checkedReplies = checkedRepliesFor(m, calls); },
+      },
     );
     note ??= reply.note;
     out.push({
@@ -258,11 +308,8 @@ async function makeReview(
       uci: m.uci,
       grade: m.grade,
       fenBefore: m.fenBefore,
-      betterOptions: m.candidates
-        .filter((c) => c.uci !== m.uci)
-        .slice(0, 3)
-        // From White's point of view, as every evaluation the Player sees (#32).
-        .map((c) => ({ uci: c.uci, san: c.san, score: winningChancesFor(c.score, turnOf(m.fenBefore)).evaluation })),
+      betterOptions: betterOptions(m),
+      ...(checkedReplies?.length ? { checkedReplies } : {}),
       explanation: reply.text,
       arrows: reply.arrows,
     });

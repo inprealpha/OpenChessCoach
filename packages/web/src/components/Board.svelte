@@ -544,16 +544,16 @@
     {/each}
     <button type="button" class="cancel" onclick={(e) => promote(undefined, e.detail > 0)}>Cancel</button>
   </dialog>
-  <div class="under" class:captioned={positionLabel && !message}>
-    {#if positionLabel && !message}
-      <span class="position-label">{SIDE_NAMES[toMove]}<span>&nbsp;to move</span> · {positionLabel}</span>
-    {/if}
+  <div class="under">
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">
         {#each legend as kind (kind)}
           <li data-kind={kind}><span class="swatch" class:dashed={ARROW_LOOK[kind].dashed} style:--swatch={ARROW_LOOK[kind].color} aria-hidden="true"></span>{ARROW_LOOK[kind].legend}</li>
         {/each}
       </ul>
+    {/if}
+    {#if positionLabel && !message}
+      <span class="position-label">{SIDE_NAMES[toMove]}<span>&nbsp;to move</span> · {positionLabel}</span>
     {/if}
     <span id={`keys-${boardId}`} class="keys" class:quiet={legend.length > 0 || !!message}>
       {#if onpoint}Arrow keys move. Enter or Space chooses a square.
@@ -722,13 +722,13 @@
     align-items: baseline;
     gap: 0.1rem 1rem;
   }
-  .under.captioned { align-items: center; gap: 0.2rem 0.55rem; padding: 0 0.25rem; }
-  .position-label { font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
-  .captioned:has(.legend li:nth-child(3)) .position-label span { display: none; }
+  .under:has(.position-label) { align-items: center; gap: 0.2rem 0.55rem; padding: 0 0.25rem; }
+  .position-label { order: -1; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+  .legend:has(li:nth-child(3)) + .position-label span { display: none; }
   @media (max-width: 365px) {
-    .captioned:has(.legend) .position-label span { display: none; }
+    .legend + .position-label span { display: none; }
   }
-  .captioned .board-status:empty { display: none; }
+  .position-label ~ .board-status:empty { display: none; }
   .board-status {
     margin: 0;
     font-size: 0.9rem;

@@ -440,7 +440,7 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
   .review .thumb-row:has(.quick-try) input { border-right: 0; border-radius: 3px 0 0 3px; }
   .review .thumb-row:has(.quick-try) form button { border-radius: 0 3px 3px 0; }
   .review .frame-tools .back { background: var(--text); color: var(--panel); border-radius: 3px; }
-  .review:has(.frame-tools .back) .under.captioned { background: var(--signal); color: #18160f; }
+  .review:has(.frame-tools .back) .under:has(.position-label) { background: var(--signal); color: #18160f; }
   .review .panel-body .branch button[aria-current] { color: #18160f; background: var(--signal); }
   .review .frame-head .frame-tools :is(.flip, .threat-button:not([aria-pressed='true'])) { color: var(--text); }
   .review .panel-body > .tabs { padding-inline: 0; border-bottom: 1px solid var(--line); }

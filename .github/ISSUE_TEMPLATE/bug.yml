@@ -1,0 +1,41 @@
+name: Report a problem
+description: Something went wrong while installing, playing or studying.
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Keep the terminal and startup screen private. Leave out screenshots, logs, file paths, private questions, games, names, addresses, pairing codes, links, tokens and keys.
+  - type: input
+    id: version
+    attributes:
+      label: What are you using?
+      description: Paste only the summary line from `openchesscoach --support` if available. Otherwise tell us your operating system and app version.
+      placeholder: Windows 11, OpenChessCoach 0.6.0-rc.1
+    validations:
+      required: true
+  - type: dropdown
+    id: coach
+    attributes:
+      label: Which Coach did you choose?
+      options:
+        - "None or unsure"
+        - Claude
+        - Codex
+        - Pi
+        - OpenCode
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you try and what happened?
+      description: Tell us where you got stuck and what you expected. If you saw an error, use your own words or just the short issue code from the support line.
+      placeholder: I opened the sample game on my phone. I expected a Review, but the screen stayed blank.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before posting
+      options:
+        - label: I have left out private information.
+          required: true

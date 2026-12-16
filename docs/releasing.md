@@ -1,77 +1,32 @@
-# Sharing the app and releasing it
+# Releasing OpenChessCoach
 
-Friends and early testers install the standalone app with one command (no Node.js or npm needed)
-or run it from npm with `npx openchesscoach@latest`, and follow the welcome page, `site/index.html`,
-for everything else. This page is for the owner: what to do once to get there, and what a release
-takes after that.
+Use **Actions → Release → Run workflow** on the default branch when you intend to publish.
+A pull request runs the same package checks without publishing.
 
-## What a tester goes through
+1. Choose a new version with `npm version 0.6.0-rc.1 -w packages/backend`, substituting the
+   intended version. Commit both the manifest and lockfile. A version with a dash goes to
+   npm `next` and a GitHub prerelease. A stable version updates both `latest` links.
+2. Test the release candidate before publishing a stable version. The workflow checks
+   Node.js 22.19.0 and 24, runs the npm tarball on Windows, macOS and Linux, and builds
+   six standalone archives. The native installer checks run on Windows x64, macOS arm64
+   and Linux x64. They open the desktop without system Node, save the sample Review,
+   refuse removal while running, update, remove, reinstall and reopen the Review.
+3. Check the public download step. It compares the bytes from npm and GitHub with the
+   checked artifacts, including the scripts, archives and checksum list. Stable releases
+   must also pass via GitHub's `latest/download`. If this fails, hold the announcement.
+   Some files may already be public. Inspect the release before retrying. An npm version
+   cannot be overwritten.
+4. Try the signed-out links on a clean device. Check an upgrade with an old browser tab
+   open. Run the other architectures on matching hardware before advertising them.
+   Provider discovery uses test credentials in CI. Check a real reply on any provider
+   you plan to recommend and disclose costs or limits.
+5. Update the README and welcome page only after the corresponding release works.
+   For prereleases, use the exact npm version and the installer from the tagged
+   release, with `--version <tag>` on macOS/Linux or `-Version <tag>` on Windows.
+6. The welcome page is the static `site/` directory. Confirm its actual host matches
+   the canonical URL, Open Graph and X image URLs in `site/index.html` before sharing.
+   Open the public link signed out on a phone. Solve both positions, check the image
+   and follow the desktop instructions from that page on a clean device.
 
-The welcome page walks them through it for Windows, macOS and Linux:
-
-1. A logged-in Coach backend: recommended is a paid Claude plan (Pro or Max) via Claude Code (ADR 0001), or Codex, Pi, or OpenCode.
-2. One-line standalone install (`install.ps1` on Windows, `install.sh` on macOS and Linux), which
-   downloads a verified archive bundling the official signed Node.js runtime — no Node.js, npm, or
-   administrator rights required. Users who already have Node.js 22.18+ can also run
-   `npx openchesscoach@latest` (`npx.cmd` in Windows PowerShell).
-3. Claude Code, installed with its native installer, and logged in. The app also finds `claude`
-   in the installer's folder (`~/.local/bin`, Windows WinGet/npm links, and macOS Homebrew paths)
-   when the terminal's PATH doesn't have it yet.
-4. `openchesscoach` (or the **OpenChessCoach** Start Menu shortcut on Windows).
-
-## Once
-
-1. **An npm account.** Sign up at <https://www.npmjs.com/signup> and turn on two-factor
-   authentication. The name `openchesscoach` was free on 2026-10-13.
-2. **The first publish, from your desktop.** npm only lets a package trust GitHub once it exists.
-   On the default branch, build the package, run the same check the release workflow runs, and
-   publish that checked tarball:
-
-   ```bash
-   npm login
-   git pull
-   npm ci && npm run build && npm pack -w packages/backend
-   node scripts/package-smoke.ts openchesscoach-0.1.0.tgz
-   npm publish openchesscoach-0.1.0.tgz --access public
-   ```
-
-   This publishes the built app to npm under the GPL.
-3. **Trust the release workflow.** On npmjs.com, open the package's **Settings → Trusted
-   publishing**, choose **GitHub Actions** and enter owner `inprealpha`, repository `OpenChessCoach` and
-   workflow `release.yml`. Releases then publish from GitHub with no npm token stored anywhere.
-4. **Host the welcome page** where testers can open it without an account. Either share the
-   claude.ai page from its **Share** menu, or put `site/` on Cloudflare Pages: **Workers & Pages →
-   Create → Pages → Connect to Git**, pick this repository and the default branch, leave the build
-   command empty and set the output folder to `site`. Cloudflare redeploys it on every merge.
-   Then, in `site/index.html`, replace `og.png` in the `og:image` and `twitter:image` tags with the
-   page's full address (such as `https://<host>/og.png`): link previews on Twitter and elsewhere
-   only load an image from an absolute URL.
-
-## Each release
-
-1. Bump the version in `packages/backend/package.json` and merge that change: `minor` for new
-   features (0.1.1 → 0.2.0), `patch` for fixes only (0.2.0 → 0.2.1), `major` for the next whole
-   number (0.2.0 → 1.0.0).
-
-   ```bash
-   npm version minor -w packages/backend    # or patch, or major
-   ```
-
-2. On GitHub, open **Actions → Release → Run workflow**, keep the default branch and run it. It
-   releases the version in `package.json`, creates the `v` tag for it (`v0.2.0`) and stops if that
-   version is already released. Pushing the tag yourself works too, and stops if the tag and
-   `package.json` disagree:
-
-   ```bash
-   git tag v0.2.0 && git push origin v0.2.0
-   ```
-
-3. The **Release** workflow builds the npm tarball and standalone bundles (`scripts/build-standalone.ts`)
-   for Windows (`win-x64`, `win-arm64`), macOS (`darwin-arm64`, `darwin-x64`), and Linux (`linux-x64`,
-   `linux-arm64`). It checks both the npm package (`scripts/package-smoke.ts`) and the standalone
-   installers with system Node stripped from `PATH` (`scripts/standalone-smoke.ts`) on Windows,
-   macOS and Linux, then publishes the tarball to npm and attaches all standalone archives,
-   `SHA256SUMS.txt`, `install.ps1`, and `install.sh` to the GitHub release.
-
-The same package and standalone checks run on any PR that changes how the package or standalone
-bundles are built or started.
+The workflow uses npm trusted publishing for `inprealpha/OpenChessCoach` and
+`release.yml`. Pushing a matching `v<version>` tag also publishes.

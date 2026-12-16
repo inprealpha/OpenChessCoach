@@ -1,93 +1,162 @@
 #!/usr/bin/env bash
-# Installs, updates, or uninstalls the standalone OpenChessCoach bundle on macOS or Linux
-# without requiring Node.js, npm, or Homebrew.
-#
-#   curl -fsSL https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh | bash
+# Installs, updates or uninstalls the standalone bundle on macOS or Linux.
+# Download this script to a file and check that the download succeeded before running it.
 set -euo pipefail
 
 REPO="inprealpha/OpenChessCoach"
 VERSION="latest"
 ARCHIVE=""
 UNINSTALL=0
-INSTALL_DIR="${OPENCHESSCOACH_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/openchesscoach-app}"
+NO_PATH=0
+OS="$(uname -s)"
+DATA_HOME="${XDG_DATA_HOME:-}"
+case "$DATA_HOME" in /*) ;; *) DATA_HOME="$HOME/.local/share" ;; esac
+INSTALL_DIR="${OPENCHESSCOACH_INSTALL_DIR:-$DATA_HOME/openchesscoach-app}"
 BIN_DIR="${OPENCHESSCOACH_BIN_DIR:-$HOME/.local/bin}"
+DATA_DIR="$DATA_HOME/ai-chess-coach"
+if [ "$OS" = Darwin ]; then DATA_DIR="$HOME/Library/Application Support/ai-chess-coach"; fi
+case "${CHESS_COACH_DATA_DIR:-}" in /*) DATA_DIR="$CHESS_COACH_DATA_DIR" ;; esac
+
+fail() { echo "OpenChessCoach: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --version)     VERSION="$2"; shift 2 ;;
-    --archive)     ARCHIVE="$2"; shift 2 ;;
-    --install-dir) INSTALL_DIR="$2"; shift 2 ;;
-    --bin-dir)     BIN_DIR="$2"; shift 2 ;;
+    --version)     VERSION="${2:?--version needs a tag}"; shift 2 ;;
+    --archive)     ARCHIVE="${2:?--archive needs a file}"; shift 2 ;;
+    --install-dir) INSTALL_DIR="${2:?--install-dir needs a folder}"; shift 2 ;;
+    --bin-dir)     BIN_DIR="${2:?--bin-dir needs a folder}"; shift 2 ;;
+    --no-path)     NO_PATH=1; shift ;;
     --uninstall)   UNINSTALL=1; shift ;;
     -h|--help)
-      cat <<'EOF'
+      cat <<'USAGE'
 Usage: install.sh [options]
   --version <tag>       Install a specific release tag (default: latest)
-  --archive <path>      Install from a local .tar.gz archive instead of downloading
+  --archive <path>      Use a trusted local .tar.gz instead of a verified download
   --install-dir <path>  Where to install the app bundle
-  --bin-dir <path>      Where to place the openchesscoach symlink (default: ~/.local/bin)
-  --uninstall           Remove OpenChessCoach (keeps your games and Player Profile)
-EOF
+  --bin-dir <path>      Where to put the launcher link (default: ~/.local/bin)
+  --no-path             Leave shell settings alone
+  --uninstall           Remove the app and its PATH entry, keeping your games and Player Profile
+USAGE
       exit 0
       ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
-if [ "$UNINSTALL" -eq 1 ]; then
-  rm -f "$BIN_DIR/openchesscoach"
-  rm -rf "$INSTALL_DIR"
-  echo "OpenChessCoach has been uninstalled."
-  if [ "$(uname -s)" = "Darwin" ]; then
-    echo "Your games and Player Profile were kept in: $HOME/Library/Application Support/ai-chess-coach"
-  else
-    echo "Your games and Player Profile were kept in: ${XDG_DATA_HOME:-$HOME/.local/share}/ai-chess-coach"
+INSTALL_DIR="${INSTALL_DIR%/}"
+case "$INSTALL_DIR" in ''|/|.|..|*/.|*/..) fail "Choose a dedicated install folder." ;; esac
+[ ! -L "$INSTALL_DIR" ] || fail "The install folder is a symbolic link. Choose a dedicated folder."
+PARENT="$(dirname "$INSTALL_DIR")"
+if [ "$UNINSTALL" -eq 0 ]; then mkdir -p "$PARENT" "$BIN_DIR"; fi
+if [ -d "$PARENT" ]; then PARENT="$(cd -- "$PARENT" && pwd)"; fi
+INSTALL_DIR="$PARENT/$(basename "$INSTALL_DIR")"
+if [ -d "$BIN_DIR" ]; then BIN_DIR="$(cd -- "$BIN_DIR" && pwd)"; fi
+LINK="$BIN_DIR/openchesscoach"
+case "$BIN_DIR/" in "$INSTALL_DIR/"*) fail "Keep the launcher folder separate from the app." ;; esac
+case "$DATA_DIR/" in "$INSTALL_DIR/"*) fail "Choose an install folder separate from your saved games." ;; esac
+
+# Remove only a recognisable application. Never use an arbitrary --install-dir as a cleanup path.
+OLD=""
+if [ -e "$INSTALL_DIR" ]; then
+  if [ ! -f "$INSTALL_DIR/openchesscoach" ] || [ ! -f "$INSTALL_DIR/app/package.json" ] ||
+     ! grep -Eq '"name"[[:space:]]*:[[:space:]]*"openchesscoach"' "$INSTALL_DIR/app/package.json"; then
+    fail "This folder already exists and is not an OpenChessCoach install. Choose another --install-dir."
   fi
+  OLD="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$INSTALL_DIR/app/package.json")"
+  OLD="${OLD:-unknown}"
+fi
+
+check_stopped() {
+  local node="$INSTALL_DIR/runtime/node" exe
+  [ -e "$node" ] || return 0
+  if [ "$OS" = Linux ]; then
+    for exe in /proc/[0-9]*/exe; do
+      if [ "$exe" -ef "$node" ]; then fail "OpenChessCoach is running. Press Ctrl+C in its terminal, then retry."; fi
+    done
+  elif command -v lsof >/dev/null && lsof -t "$node" >/dev/null 2>&1; then
+    fail "OpenChessCoach is running. Press Ctrl+C in its terminal, then retry."
+  fi
+}
+check_stopped
+
+# Match an active export exactly. A comment mentioning the folder is not a PATH entry.
+case "${SHELL:-}" in
+  */zsh) SHELL_RC="${ZDOTDIR:-$HOME}/.zshrc" ;;
+  */bash)
+    SHELL_RC="$HOME/.bashrc"
+    if [ "$OS" = Darwin ]; then
+      SHELL_RC="$HOME/.bash_profile"
+      for rc in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [ -f "$rc" ]; then SHELL_RC="$rc"; break; fi
+      done
+    fi
+    ;;
+  *) SHELL_RC="$HOME/.profile" ;;
+esac
+printf -v EXPORT_LINE 'export PATH=%q:"$PATH"' "$BIN_DIR"
+if [ "$BIN_DIR" = "$HOME/.local/bin" ]; then EXPORT_LINE='export PATH="$HOME/.local/bin:$PATH"'; fi
+OWNED_LINE="$EXPORT_LINE # Added by OpenChessCoach"
+
+if [ "$UNINSTALL" -eq 1 ]; then
+  if [ -n "$OLD" ]; then
+    rm -rf "$INSTALL_DIR"
+    echo "Removed OpenChessCoach $OLD."
+  else
+    echo "OpenChessCoach is already removed from this folder."
+  fi
+  if [ -L "$LINK" ] && [ "$(readlink "$LINK")" = "$INSTALL_DIR/openchesscoach" ]; then rm -f "$LINK"; fi
+  if [ "$NO_PATH" -eq 0 ] && [ ! -L "$SHELL_RC" ] && grep -Fxq "$OWNED_LINE" "$SHELL_RC" 2>/dev/null; then
+    # Keep other edits and permissions. A user-written PATH line never matches our marker.
+    edited="$(mktemp "$SHELL_RC.XXXXXXXX")"
+    cp -p "$SHELL_RC" "$edited"
+    OCC_LINE="$OWNED_LINE" awk '$0 != ENVIRON["OCC_LINE"]' "$SHELL_RC" > "$edited"
+    mv "$edited" "$SHELL_RC"
+    echo "Removed the OpenChessCoach PATH entry from $SHELL_RC."
+  else
+    echo "Shell settings unchanged."
+  fi
+  echo "Games and Player Profile kept. Default data folder: $DATA_DIR"
   exit 0
 fi
 
-OS="$(uname -s)"
-ARCH="$(uname -m)"
+if [ -e "$LINK" ] || [ -L "$LINK" ]; then
+  if [ ! -L "$LINK" ] || [ "$(readlink "$LINK")" != "$INSTALL_DIR/openchesscoach" ]; then
+    fail "A different launcher exists at $LINK. Choose another --bin-dir."
+  fi
+fi
 
+ARCH="$(uname -m)"
 case "$OS" in
   Darwin)
     # Prefer native arm64 even when run inside a Rosetta terminal on Apple Silicon.
-    if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = "1" ]; then
-      ARCH="arm64"
-    fi
+    if [ "$ARCH" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then ARCH=arm64; fi
     case "$ARCH" in
-      arm64)  TARGET="darwin-arm64" ;;
-      x86_64) TARGET="darwin-x64" ;;
-      *) echo "Unsupported macOS architecture: $ARCH" >&2; exit 1 ;;
+      arm64)  TARGET=darwin-arm64 ;;
+      x86_64) TARGET=darwin-x64 ;;
+      *) fail "Unsupported macOS architecture: $ARCH" ;;
     esac
     ;;
   Linux)
     if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; then
-      echo "Standalone Linux bundles require glibc (Ubuntu, Debian, Fedora, Arch, etc.)." >&2
-      echo "On musl-based Linux (such as Alpine), install Node.js 22.18+ and run: npx openchesscoach@latest" >&2
-      exit 1
+      fail "Standalone Linux bundles require glibc. For musl, see the source instructions for Node.js 22.19 or newer."
     fi
     case "$ARCH" in
-      x86_64|amd64)  TARGET="linux-x64" ;;
-      aarch64|arm64) TARGET="linux-arm64" ;;
-      *) echo "Unsupported Linux architecture: $ARCH" >&2; exit 1 ;;
+      x86_64|amd64)  TARGET=linux-x64 ;;
+      aarch64|arm64) TARGET=linux-arm64 ;;
+      *) fail "Unsupported Linux architecture: $ARCH" ;;
     esac
     ;;
-  *)
-    echo "Unsupported operating system: $OS" >&2
-    exit 1
-    ;;
+  *) fail "Unsupported operating system: $OS" ;;
 esac
 
 download() {
   local url="$1" out="$2"
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --retry 3 "$url" -o "$out"
+    curl -fL --retry 3 --connect-timeout 20 "$url" -o "$out" || fail "Download failed. Check your connection and the release tag, then retry."
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$out" "$url"
+    wget --tries=3 --timeout=30 -O "$out" "$url" || fail "Download failed. Check your connection and the release tag, then retry."
   else
-    echo "Neither curl nor wget is installed. Please install curl and try again." >&2
-    exit 1
+    fail "Please install curl and try again."
   fi
 }
 
@@ -97,130 +166,80 @@ sha256_file() {
   elif command -v shasum >/dev/null 2>&1; then
     shasum -a 256 "$1" | awk '{print $1}'
   else
-    echo "Neither sha256sum nor shasum is available to verify the download." >&2
-    exit 1
+    fail "Neither sha256sum nor shasum is available to verify the download."
   fi
 }
 
-ARCHIVE_NAME="openchesscoach-${TARGET}.tar.gz"
-TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "$TMP_DIR"' EXIT
+# Stage beside the install, even when TMPDIR is on a different filesystem. Both moves are renames.
+STAGE="$(mktemp -d "$PARENT/.occ.XXXXXXXX")"
+cleanup() {
+  trap - EXIT HUP INT TERM
+  if [ -d "$STAGE/previous" ] && [ ! -e "$INSTALL_DIR" ]; then
+    mv "$STAGE/previous" "$INSTALL_DIR" || { echo "Restore the previous app from $STAGE/previous" >&2; return 1; }
+  fi
+  rm -rf "$STAGE"
+}
+trap cleanup EXIT
+trap 'exit 130' HUP INT TERM
 
+ARCHIVE_NAME="openchesscoach-$TARGET.tar.gz"
+echo "OpenChessCoach for $TARGET. Allow about 500 MB for the download and 1.3 GB for the new app, plus your saves."
 if [ -n "$ARCHIVE" ]; then
   TAR_PATH="$ARCHIVE"
 else
-  if [ "$VERSION" = "latest" ]; then
-    BASE_URL="https://github.com/${REPO}/releases/latest/download"
+  if [ "$VERSION" = latest ]; then
+    BASE_URL="https://github.com/$REPO/releases/latest/download"
   else
-    TAG="$VERSION"
-    case "$TAG" in v*) ;; *) TAG="v$TAG" ;; esac
-    BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+    BASE_URL="https://github.com/$REPO/releases/download/v${VERSION#v}"
   fi
-  TAR_PATH="$TMP_DIR/$ARCHIVE_NAME"
-  SUMS_PATH="$TMP_DIR/SHA256SUMS.txt"
-
-  echo "Downloading OpenChessCoach (${TARGET})..."
-  download "${BASE_URL}/${ARCHIVE_NAME}" "$TAR_PATH"
-  download "${BASE_URL}/SHA256SUMS.txt" "$SUMS_PATH"
-
+  TAR_PATH="$STAGE/$ARCHIVE_NAME"
+  SUMS_PATH="$STAGE/SHA256SUMS.txt"
+  echo "Downloading the release checksums and app..."
+  download "$BASE_URL/SHA256SUMS.txt" "$SUMS_PATH"
   EXPECTED="$(awk -v f="$ARCHIVE_NAME" '$2 == f || $2 == "*"f {print tolower($1); exit}' "$SUMS_PATH")"
-  if [ -z "$EXPECTED" ]; then
-    echo "Could not find checksum for ${ARCHIVE_NAME} in SHA256SUMS.txt." >&2
-    exit 1
-  fi
+  [ -n "$EXPECTED" ] || fail "Missing checksum for $ARCHIVE_NAME. Check the release and retry."
+  download "$BASE_URL/$ARCHIVE_NAME" "$TAR_PATH"
+  echo "Verifying the download..."
   ACTUAL="$(sha256_file "$TAR_PATH" | tr '[:upper:]' '[:lower:]')"
-  if [ "$ACTUAL" != "$EXPECTED" ]; then
-    echo "Checksum mismatch for ${ARCHIVE_NAME} (expected ${EXPECTED}, got ${ACTUAL})." >&2
-    exit 1
+  [ "$ACTUAL" = "$EXPECTED" ] || fail "Checksum mismatch for $ARCHIVE_NAME. Check the release and retry."
+fi
+
+echo "Unpacking the app. This can take several minutes..."
+mkdir "$STAGE/extract"
+tar -xzf "$TAR_PATH" -C "$STAGE/extract" || fail "Could not unpack the archive. Check free space and retry."
+NEW_DIR="$STAGE/extract/openchesscoach"
+[ -x "$NEW_DIR/openchesscoach" ] && [ -f "$NEW_DIR/app/package.json" ] || fail "This archive is incomplete. Download it again."
+echo "Checking the launcher..."
+RECEIPT="$("$NEW_DIR/openchesscoach" --version)" || fail "The new launcher failed its startup check. Your previous install is unchanged."
+NEW="${RECEIPT#OpenChessCoach }"
+[[ "$RECEIPT" = "OpenChessCoach "* && "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]] || fail "The new launcher did not report a version."
+if [ "$VERSION" != latest ] && [ "$NEW" != "${VERSION#v}" ]; then fail "Requested $VERSION but the download contains $NEW. Check the release and retry."; fi
+
+check_stopped
+if [ -n "$OLD" ]; then mv "$INSTALL_DIR" "$STAGE/previous"; fi
+mv "$NEW_DIR" "$INSTALL_DIR"
+if [ ! -L "$LINK" ]; then ln -s "$INSTALL_DIR/openchesscoach" "$LINK"; fi
+if [ -z "$OLD" ]; then
+  echo "Installed OpenChessCoach $NEW in $INSTALL_DIR."
+elif [ "$OLD" = "$NEW" ]; then
+  echo "Reinstalled OpenChessCoach $NEW in $INSTALL_DIR."
+else
+  echo "Updated OpenChessCoach from $OLD to $NEW in $INSTALL_DIR."
+fi
+echo "Games and Player Profile kept. Default data folder: $DATA_DIR"
+if [ "$(command -v openchesscoach || true)" = "$LINK" ]; then
+  echo "The launcher is already on PATH."
+elif [ "$NO_PATH" -eq 0 ]; then
+  if ! grep -Fxq -e "$OWNED_LINE" -e "$EXPORT_LINE" "$SHELL_RC" 2>/dev/null; then
+    if printf '\n%s\n' "$OWNED_LINE" >> "$SHELL_RC"; then
+      echo "Added $BIN_DIR to $SHELL_RC. Open a new terminal to use openchesscoach."
+    else
+      echo "Could not update $SHELL_RC. Use the full launcher path below." >&2
+    fi
+  else
+    echo "PATH entry found in $SHELL_RC. Open a new terminal to use openchesscoach."
   fi
 fi
-
-mkdir -p "$TMP_DIR/extract"
-tar -xzf "$TAR_PATH" -C "$TMP_DIR/extract"
-if [ ! -x "$TMP_DIR/extract/openchesscoach/openchesscoach" ]; then
-  echo "Archive did not contain openchesscoach/openchesscoach." >&2
-  exit 1
-fi
-
-mkdir -p "$(dirname "$INSTALL_DIR")" "$BIN_DIR"
-BACKUP_DIR="${INSTALL_DIR}.old"
-rm -rf "$BACKUP_DIR"
-if [ -d "$INSTALL_DIR" ]; then
-  mv "$INSTALL_DIR" "$BACKUP_DIR"
-fi
-if mv "$TMP_DIR/extract/openchesscoach" "$INSTALL_DIR"; then
-  rm -rf "$BACKUP_DIR"
-else
-  [ -d "$BACKUP_DIR" ] && mv "$BACKUP_DIR" "$INSTALL_DIR"
-  exit 1
-fi
-
-if [ "$OS" = "Darwin" ] && command -v xattr >/dev/null 2>&1; then
-  xattr -dr com.apple.quarantine "$INSTALL_DIR" 2>/dev/null || true
-fi
-
-INSTALL_DIR="$(cd -- "$INSTALL_DIR" && pwd)"
-BIN_DIR="$(cd -- "$BIN_DIR" && pwd)"
-ln -sf "$INSTALL_DIR/openchesscoach" "$BIN_DIR/openchesscoach"
-
-echo ""
-echo "Installed OpenChessCoach to $INSTALL_DIR"
-
-case ":${PATH}:" in
-  *":${BIN_DIR}:"*)
-    echo "Start it anytime by running:"
-    echo "  openchesscoach"
-    ;;
-  *)
-    SHELL_RC=""
-    case "${SHELL:-}" in
-      */zsh)  SHELL_RC="$HOME/.zshrc" ;;
-      */bash)
-        # macOS Terminal opens login bash shells, which read the first of ~/.bash_profile, ~/.bash_login, or ~/.profile (and ignore ~/.bashrc).
-        if [ "$OS" = "Darwin" ]; then
-          if [ -f "$HOME/.bash_profile" ]; then
-            SHELL_RC="$HOME/.bash_profile"
-          elif [ -f "$HOME/.bash_login" ]; then
-            SHELL_RC="$HOME/.bash_login"
-          elif [ -f "$HOME/.profile" ]; then
-            SHELL_RC="$HOME/.profile"
-          else
-            SHELL_RC="$HOME/.bash_profile"
-          fi
-        else
-          SHELL_RC="$HOME/.bashrc"
-        fi
-        ;;
-      *)      SHELL_RC="$HOME/.profile" ;;
-    esac
-    EXPORT_LINE="export PATH=\"\$HOME/.local/bin:\$PATH\""
-    if [ "$BIN_DIR" != "$HOME/.local/bin" ]; then
-      EXPORT_LINE="export PATH=\"${BIN_DIR}:\$PATH\""
-    fi
-    ALREADY_IN_RC=0
-    if [ -n "$SHELL_RC" ]; then
-      if grep -Fq "$BIN_DIR" "$SHELL_RC" 2>/dev/null; then
-        ALREADY_IN_RC=1
-      elif [ "$BIN_DIR" = "$HOME/.local/bin" ] && grep -Fq '.local/bin' "$SHELL_RC" 2>/dev/null; then
-        ALREADY_IN_RC=1
-      fi
-    fi
-    if [ -n "$SHELL_RC" ] && [ "$ALREADY_IN_RC" -eq 0 ]; then
-      printf '\n# OpenChessCoach\n%s\n' "$EXPORT_LINE" >> "$SHELL_RC"
-      echo "Added $BIN_DIR to $SHELL_RC."
-    fi
-    echo "Open a new terminal (or run: $EXPORT_LINE) and then run:"
-    echo "  openchesscoach"
-    ;;
-esac
-
-if ! command -v claude >/dev/null 2>&1 \
-  && [ ! -x "$HOME/.local/bin/claude" ] \
-  && [ ! -x "$HOME/.claude/local/claude" ] \
-  && [ ! -x "/opt/homebrew/bin/claude" ] \
-  && [ ! -x "/usr/local/bin/claude" ]; then
-  echo ""
-  echo "Next step — install Claude Code and sign in with your Claude Pro/Max account:"
-  echo "  curl -fsSL https://claude.ai/install.sh | bash"
-  echo "Then open a new terminal, run \"claude\" to sign in, and run \"openchesscoach\"."
-fi
+printf 'Start without an account or Coach calls:\n  %q --coach off\n' "$LINK"
+echo "For optional explanations, restart without --coach off and choose Claude, Codex, Pi or OpenCode in Settings."
+echo "A provider may process your positions and questions remotely and charge for use."

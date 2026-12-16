@@ -1,7 +1,5 @@
-# Installs, updates, or uninstalls the standalone OpenChessCoach bundle on Windows
-# without requiring Node.js, npm, Git, or administrator privileges.
-#
-#   irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex
+# Installs, updates or uninstalls the standalone bundle on Windows without admin rights.
+# Save the script locally before running it. -Archive accepts a trusted local ZIP.
 [CmdletBinding()]
 param(
   [string]$Version = 'latest',
@@ -13,51 +11,140 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-
 $Repo = 'inprealpha/OpenChessCoach'
-$ShortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenChessCoach.lnk'
+$InstallDir = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+$ParentDir = [IO.Path]::GetDirectoryName($InstallDir)
+if (-not $ParentDir) { throw 'Choose a dedicated install folder.' }
+$DataDir = Join-Path $env:APPDATA 'ai-chess-coach'
+if ($env:CHESS_COACH_DATA_DIR -match '^(?:[A-Za-z]:\\|\\\\)') { $DataDir = $env:CHESS_COACH_DATA_DIR }
+if (([IO.Path]::GetFullPath($DataDir) + '\').StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase)) {
+  throw 'Choose an install folder separate from your saved games.'
+}
+if (-not $NoShortcut) { $ShortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenChessCoach.lnk' }
 
 function Remove-FromUserPath([string]$Dir) {
   $current = [Environment]::GetEnvironmentVariable('Path', 'User')
   if (-not $current) { return }
-  $norm = $Dir.TrimEnd('\').ToLowerInvariant()
-  $kept = @($current -split ';' | Where-Object { $_ -and ($_.TrimEnd('\').ToLowerInvariant() -ne $norm) })
+  $kept = @($current -split ';' | Where-Object { $_.TrimEnd('\') -ne $Dir })
   [Environment]::SetEnvironmentVariable('Path', ($kept -join ';'), 'User')
 }
 
 function Add-ToUserPath([string]$Dir) {
   $current = [Environment]::GetEnvironmentVariable('Path', 'User')
-  $norm = $Dir.TrimEnd('\').ToLowerInvariant()
-  $parts = @()
-  if ($current) { $parts = @($current -split ';' | Where-Object { $_ }) }
-  $exists = $parts | Where-Object { $_.TrimEnd('\').ToLowerInvariant() -eq $norm }
-  if (-not $exists) {
-    $next = if ($parts.Count -gt 0) { ($parts + $Dir) -join ';' } else { $Dir }
+  $changed = -not ($current -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -eq $Dir })
+  if ($changed) {
+    $next = if ($current) { "$current;$Dir" } else { $Dir }
     [Environment]::SetEnvironmentVariable('Path', $next, 'User')
   }
-  $procParts = @($env:PATH -split ';' | Where-Object { $_ })
-  if (-not ($procParts | Where-Object { $_.TrimEnd('\').ToLowerInvariant() -eq $norm })) {
+  if (-not ($env:PATH -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -eq $Dir })) {
     $env:PATH = "$Dir;$env:PATH"
   }
+  return $changed
+}
+
+function Get-AppVersion([string]$Dir) {
+  $manifest = Join-Path $Dir 'app\package.json'
+  if ((Test-Path -LiteralPath $manifest -PathType Leaf) -and
+      (Test-Path -LiteralPath (Join-Path $Dir 'openchesscoach.cmd') -PathType Leaf)) {
+    $pkg = Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json
+    if ($pkg.name -eq 'openchesscoach' -and $pkg.version) { return $pkg.version }
+  }
+  throw 'Could not identify an OpenChessCoach install. Choose a dedicated folder or check the archive.'
+}
+
+function Assert-AppClosed {
+  $exe = Join-Path $InstallDir 'runtime\node.exe'
+  if (-not [IO.File]::Exists($exe)) { return }
+  # Windows allows partial recursive deletion when just the running executable is locked.
+  # Require exclusive write access before touching the app, its shortcut or PATH.
+  if (Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
+    throw 'OpenChessCoach is running. Press Ctrl+C in its terminal, then retry. No files were removed.'
+  }
+  try {
+    $handle = [IO.File]::Open($exe, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    $handle.Dispose()
+  } catch {
+    throw 'OpenChessCoach is running or locked. Press Ctrl+C in its terminal, close the app and retry. No files were removed.'
+  }
+}
+
+$Old = $null
+$PathMarker = Join-Path $InstallDir '.occ-added-path'
+$OwnPath = Test-Path -LiteralPath $PathMarker
+if (Test-Path -LiteralPath $InstallDir) {
+  if ((Get-Item -LiteralPath $InstallDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+    throw 'Choose a dedicated install folder instead of a symbolic link or junction.'
+  }
+  $Old = Get-AppVersion $InstallDir
+  Assert-AppClosed
 }
 
 if ($Uninstall) {
-  if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
-  if (-not $NoShortcut -and (Test-Path $ShortcutPath)) { Remove-Item -Force $ShortcutPath }
-  if (-not $NoPath) { Remove-FromUserPath $InstallDir }
-  $dataDir = Join-Path $env:APPDATA 'ai-chess-coach'
-  Write-Host 'OpenChessCoach has been uninstalled.'
-  Write-Host "Your games and Player Profile were kept in: $dataDir"
+  if ($Old) {
+    # A second check followed by a single directory rename also catches locks taken since startup.
+    Assert-AppClosed
+    $removed = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
+    [IO.Directory]::Move($InstallDir, $removed)
+    Remove-Item -LiteralPath $removed -Recurse -Force
+    Write-Host "Removed OpenChessCoach $Old."
+  } else {
+    Write-Host 'OpenChessCoach is already removed from this folder.'
+  }
+  if (-not $NoShortcut -and (Test-Path -LiteralPath $ShortcutPath)) {
+    $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($ShortcutPath)
+    if ($sc.WorkingDirectory -eq $InstallDir -and $sc.Description -eq 'OpenChessCoach') {
+      Remove-Item -LiteralPath $ShortcutPath -Force
+      Write-Host 'Removed the Start Menu shortcut.'
+    }
+  }
+  if (-not $NoPath -and $OwnPath) {
+    Remove-FromUserPath $InstallDir
+    Write-Host 'Removed the OpenChessCoach PATH entry.'
+  } else {
+    Write-Host 'User PATH unchanged.'
+  }
+  Write-Host "Games and Player Profile kept. Default data folder: $DataDir"
   return
 }
 
-# Stock Windows 10 PowerShell 5.1 can default to TLS 1.0 unless TLS 1.2+ is enabled.
-try {
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
-} catch {
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+# PowerShell 5.1's Expand-Archive can report success after skipping an overlong path.
+# Extract and check each file in a short staging folder on the destination drive.
+function Expand-CheckedZip([string]$File, [string]$Destination) {
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [IO.Compression.ZipFile]::OpenRead($File)
+  try {
+    $root = 'openchesscoach/'
+    $count = 0
+    foreach ($entry in $zip.Entries) {
+      $name = $entry.FullName.Replace('\', '/')
+      if (-not $name.StartsWith($root, [StringComparison]::Ordinal)) { throw 'Unexpected ZIP root.' }
+      if ($name.EndsWith('/')) { continue }
+      $relative = $name.Substring($root.Length)
+      if ($relative -match '(^|/)\.\.(/|$)|:|^/') { throw 'Unexpected file path in ZIP.' }
+      $path = [IO.Path]::GetFullPath([IO.Path]::Combine($Destination, $relative))
+      if (-not $path.StartsWith("$Destination\", [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Unexpected destination in ZIP.'
+      }
+      if ($PSVersionTable.PSVersion.Major -le 5 -and
+          ($path.Length -ge 260 -or $InstallDir.Length + 1 + $relative.Length -ge 260)) {
+        throw 'Windows path too long.'
+      }
+      [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path)) | Out-Null
+      [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $path, $false)
+      if (([IO.FileInfo]::new($path)).Length -ne $entry.Length) { throw 'Incomplete extracted file.' }
+      $count++
+      if (($count % 2000) -eq 0) { Write-Host "Extracted and checked $count files..." }
+    }
+    Write-Host "Checked all $count files."
+  } catch {
+    throw "Could not unpack the app. Try a shorter -InstallDir and check free space. Previous install unchanged. $($_.Exception.Message)"
+  } finally {
+    $zip.Dispose()
+  }
 }
 
+# Stock Windows 10 PowerShell 5.1 can default to TLS 1.0.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $archRaw = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 switch -Regex ($archRaw) {
   '^(AMD64|x64)$' { $Target = 'win-x64' }
@@ -66,12 +153,16 @@ switch -Regex ($archRaw) {
 }
 
 $ArchiveName = "openchesscoach-$Target.zip"
-$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("occ-install-" + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
+[IO.Directory]::CreateDirectory($ParentDir) | Out-Null
+$TempDir = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
+$Stage = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
+$BackupDir = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
+[IO.Directory]::CreateDirectory($TempDir) | Out-Null
 
 try {
+  Write-Host "OpenChessCoach for $Target. Allow about 500 MB for the download and 1.3 GB for the new app, plus your saves."
   if ($Archive) {
-    $ZipPath = (Resolve-Path $Archive).Path
+    $ZipPath = (Resolve-Path -LiteralPath $Archive).Path
   } else {
     $BaseUrl = if ($Version -eq 'latest') {
       "https://github.com/$Repo/releases/latest/download"
@@ -81,82 +172,79 @@ try {
     }
     $ZipPath = Join-Path $TempDir $ArchiveName
     $SumsPath = Join-Path $TempDir 'SHA256SUMS.txt'
-
-    Write-Host "Downloading OpenChessCoach ($Target)..."
-    Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$ArchiveName" -OutFile $ZipPath
-    Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath
-
-    $expectedLine = Get-Content $SumsPath | Where-Object { $_ -match ("^([a-fA-F0-9]{64})\s+\*?" + [Regex]::Escape($ArchiveName) + "$") } | Select-Object -First 1
+    Write-Host 'Downloading the release checksums and app...'
+    try {
+      Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath
+      Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$ArchiveName" -OutFile $ZipPath
+    } catch {
+      throw 'Download failed. Check your connection and the release tag, then retry.'
+    }
+    Write-Host "Verifying $(([IO.FileInfo]::new($ZipPath)).Length) bytes..."
+    $expectedLine = Get-Content -LiteralPath $SumsPath | Where-Object { $_ -match ("^([a-fA-F0-9]{64})\s+\*?" + [Regex]::Escape($ArchiveName) + "$") } | Select-Object -First 1
     if (-not $expectedLine) { throw "Could not find checksum for $ArchiveName in SHA256SUMS.txt." }
-    $expectedHash = ($expectedLine -split '\s+')[0].ToLowerInvariant()
-    $actualHash = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actualHash -ne $expectedHash) {
-      throw "Checksum mismatch for $ArchiveName (expected $expectedHash, got $actualHash)."
+    $expectedHash = ($expectedLine -split '\s+')[0]
+    if ((Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash -ne $expectedHash) {
+      throw "Checksum mismatch for $ArchiveName. Check the release and retry."
     }
   }
 
-  $ExtractDir = Join-Path $TempDir 'extract'
-  Expand-Archive -Path $ZipPath -DestinationPath $ExtractDir -Force
-  $ExtractedRoot = Join-Path $ExtractDir 'openchesscoach'
-  if (-not (Test-Path (Join-Path $ExtractedRoot 'openchesscoach.cmd'))) {
-    throw 'Archive did not contain openchesscoach/openchesscoach.cmd.'
+  Write-Host 'Unpacking the app. This can take several minutes...'
+  Expand-CheckedZip $ZipPath $Stage
+  $New = Get-AppVersion $Stage
+  if ($Version -ne 'latest' -and $Version.TrimStart('v') -ne $New) { throw "Requested $Version but the download contains $New." }
+  Write-Host 'Checking the launcher...'
+  $reported = & (Join-Path $Stage 'openchesscoach.cmd') --version
+  if ($LASTEXITCODE -ne 0 -or "$reported" -ne "OpenChessCoach $New") {
+    throw 'The new launcher failed its startup check. Previous install unchanged.'
   }
 
-  $ParentDir = Split-Path -Parent $InstallDir
-  if ($ParentDir -and -not (Test-Path $ParentDir)) {
-    New-Item -ItemType Directory -Path $ParentDir -Force | Out-Null
-  }
-  $BackupDir = "$InstallDir.old"
-  if (Test-Path $BackupDir) { Remove-Item -Recurse -Force $BackupDir }
-  if (Test-Path $InstallDir) { Move-Item -Path $InstallDir -Destination $BackupDir }
+  Assert-AppClosed
   try {
-    Move-Item -Path $ExtractedRoot -Destination $InstallDir
-    if (Test-Path $BackupDir) { Remove-Item -Recurse -Force $BackupDir }
-  } catch {
-    if (-not (Test-Path $InstallDir) -and (Test-Path $BackupDir)) {
-      Move-Item -Path $BackupDir -Destination $InstallDir
+    if ($Old) { [IO.Directory]::Move($InstallDir, $BackupDir) }
+    [IO.Directory]::Move($Stage, $InstallDir)
+  } finally {
+    if ([IO.Directory]::Exists($BackupDir) -and -not [IO.Directory]::Exists($InstallDir)) {
+      [IO.Directory]::Move($BackupDir, $InstallDir)
     }
-    throw
   }
+  if (Test-Path -LiteralPath $BackupDir) { Remove-Item -LiteralPath $BackupDir -Recurse -Force }
 
-  if (-not $NoPath) { Add-ToUserPath $InstallDir }
+  if ($Old -eq $New) { Write-Host "Reinstalled OpenChessCoach $New in $InstallDir." }
+  elseif ($Old) { Write-Host "Updated OpenChessCoach from $Old to $New in $InstallDir." }
+  else { Write-Host "Installed OpenChessCoach $New in $InstallDir." }
+  Write-Host "Games and Player Profile kept. Default data folder: $DataDir"
 
-  # Create a Start Menu shortcut that keeps the window open if startup exits with an error.
+  if (-not $NoPath -and (Add-ToUserPath $InstallDir)) {
+    $OwnPath = $true
+    Write-Host 'Added OpenChessCoach to your PATH. Open a new terminal to use openchesscoach.'
+  } else {
+    Write-Host 'User PATH unchanged.'
+  }
+  if ($OwnPath) { [IO.File]::WriteAllText($PathMarker, '') }
+
+  $cmdPath = Join-Path $InstallDir 'openchesscoach.cmd'
+  $escapedCmdPath = $cmdPath -replace "'", "''"
   if (-not $NoShortcut) {
     try {
       $ws = New-Object -ComObject WScript.Shell
       $sc = $ws.CreateShortcut($ShortcutPath)
-      $cmdPath = Join-Path $InstallDir 'openchesscoach.cmd'
-      $escapedCmdPath = $cmdPath -replace "'", "''"
+      if ((Test-Path -LiteralPath $ShortcutPath) -and $sc.WorkingDirectory -ne $InstallDir) {
+        throw 'The shortcut belongs to another install.'
+      }
       $sc.TargetPath = 'powershell.exe'
       $sc.Arguments = "-NoProfile -Command `"& '$escapedCmdPath'; if (`$LASTEXITCODE -ne 0) { Write-Host ''; Read-Host 'Press Enter to close' }`""
       $sc.WorkingDirectory = $InstallDir
       $sc.Description = 'OpenChessCoach'
       $sc.Save()
+      Write-Host 'OpenChessCoach is available in the Start Menu.'
     } catch {
-      # Non-fatal if Start Menu shortcut creation is blocked by policy.
+      Write-Warning 'Could not create the Start Menu shortcut. Use the command below.'
     }
   }
-
-  Write-Host ''
-  Write-Host "Installed OpenChessCoach to $InstallDir"
-  Write-Host 'You can start it from the Start Menu ("OpenChessCoach") or by running:'
-  Write-Host '  openchesscoach'
-
-  $claude = Get-Command claude -ErrorAction SilentlyContinue
-  if (-not $claude) {
-    $localClaude = @(
-      (Join-Path $env:USERPROFILE '.local\bin\claude.exe'),
-      (Join-Path $env:USERPROFILE '.claude\local\claude.exe'),
-      (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\claude.exe')
-    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $localClaude) {
-      Write-Host ''
-      Write-Host 'Next step — install Claude Code and sign in with your Claude Pro/Max account:'
-      Write-Host '  irm https://claude.ai/install.ps1 | iex'
-      Write-Host 'Then open a new PowerShell window, run "claude" to sign in, and run "openchesscoach".'
-    }
-  }
+  Write-Host "Start without an account or Coach calls:`n  & '$escapedCmdPath' --coach off"
+  Write-Host 'For optional explanations, restart without --coach off and choose Claude, Codex, Pi or OpenCode in Settings.'
+  Write-Host 'A provider may process your positions and questions remotely and charge for use.'
 } finally {
-  if (Test-Path $TempDir) { Remove-Item -Recurse -Force $TempDir }
+  if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
+  if (Test-Path -LiteralPath $TempDir) { Remove-Item -LiteralPath $TempDir -Recurse -Force }
 }

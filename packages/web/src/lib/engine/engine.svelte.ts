@@ -89,8 +89,15 @@ export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
  * the game so far, a move that repeats a position a third time is graded as the draw it is.
  */
 export async function gradeMove(ply: number, fenBefore: string, uci: string, fenAfter: string, game?: GameSoFar): Promise<GradedMove> {
+  return (await analyseMove(ply, fenBefore, uci, fenAfter, game)).move;
+}
+
+/** A variation can explain the reply even if the move was outside the top
+ * candidates. Both searches are already needed to grade it. */
+export async function analyseMove(ply: number, fenBefore: string, uci: string, fenAfter: string, game?: GameSoFar) {
   const [before, after] = await Promise.all([analyse(fenBefore), analyse(fenAfter)]);
-  return gradeFromAnalyses(ply, uci, before, after, game);
+  const move = gradeFromAnalyses(ply, uci, before, after, game);
+  return { move, reply: after.lines[0]?.pv[0] };
 }
 
 /**

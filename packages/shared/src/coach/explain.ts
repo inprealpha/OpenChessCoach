@@ -97,13 +97,13 @@ const forcing = (p: LinePly) => isForcing(p.san);
 function counted(plies: readonly LinePly[]): readonly LinePly[] {
   let end = Math.min(1, plies.length);
   while (end < Math.min(plies.length, COUNTED_PLIES) && (forcing(plies[end] as LinePly) || /[+#]$/.test(plies[end - 1]?.san ?? ''))) end++;
-  // Stopped while taking, with the taker taken back next (the count's limit cut the exchange) or
-  // able to be (the line ends there): the exchange is not over, so it is left out.
+  // If the taker or a newly promoted piece is taken next (the count's limit cut the exchange)
+  // or can be taken (the line ends there), leave the whole unfinished exchange out.
   const last = plies[end - 1];
   const next = plies[end];
-  const unfinished = last?.captured && (next ? next.capturedAt === last.to : loosePieces(last.fenAfter).some((l) => l.piece.square === last.to));
+  const unfinished = (last?.captured || last?.promotion) && (next ? next.capturedAt === last.to : loosePieces(last.fenAfter).some((l) => l.piece.square === last.to));
   if (unfinished) {
-    while (end > 0 && plies[end - 1]?.captured) end--;
+    while (end > 0 && (plies[end - 1]?.captured || plies[end - 1]?.promotion)) end--;
   }
   return plies.slice(0, end);
 }
@@ -114,6 +114,8 @@ export interface LineOutcome {
   /** What each side takes, with equal values cancelled (a knight for a bishop is a trade). */
   gains: Role[];
   losses: Role[];
+  /** Promoted pieces still on the board at the end of the count. */
+  promotions?: PieceAt[];
   /** Material gained by `side`, in pawns: Infinity for a mate by `side`, -Infinity against it. */
   gain: number;
   /** False when counting further into the line changes the count by a piece's worth or more. */
@@ -159,20 +161,37 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
   return { ...base, ...now, line: line.map((p) => p.san), settled: Math.abs(tally(side, plies.slice(0, end)).gain - now.gain) < MIN_GAIN };
 }
 
-/** What each side takes in `line`, for `side`: equal values cancel, and a promotion turns a pawn into the new piece. */
-function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' | 'losses' | 'gain'> {
-  const won = (by: Side) => line.flatMap((p) => (p.side === by ? [p.captured, p.promotion].filter((r): r is Role => r !== undefined) : []));
-  const promoted = (by: Side) => line.filter((p) => p.side === by && p.promotion).map((): Role => 'pawn');
-  const gains = [...won(side), ...promoted(otherSide(side))];
-  const losses = [...won(otherSide(side)), ...promoted(side)];
-  for (const g of [...gains]) {
-    const i = losses.findIndex((l) => VALUE[l] === VALUE[g]);
-    if (i >= 0) {
-      losses.splice(i, 1);
-      gains.splice(gains.indexOf(g), 1);
+/** What each side takes in `line`, keeping a pawn's change in value separate from captures. */
+function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' | 'losses' | 'promotions' | 'gain'> {
+  const gains: Role[] = [];
+  const losses: Role[] = [];
+  const promoted = new Map<string, PieceAt>();
+  for (const p of line) {
+    if (p.captured) {
+      // A pawn that promotes and is taken in this line cost its side the original pawn.
+      const taken = promoted.delete(p.capturedAt ?? p.to) ? 'pawn' : p.captured;
+      (p.side === side ? gains : losses).push(taken);
+    }
+    const role = p.promotion ?? promoted.get(p.from)?.role;
+    if (role) {
+      promoted.delete(p.from);
+      promoted.set(p.to, { side: p.side, role, square: p.to });
     }
   }
-  return { gains, losses, gain: sum(gains) - sum(losses) };
+  // Cancel like pieces first. Trading a bishop for the first knight in
+  // the list may hide a bishop taken later and misname the extra piece.
+  for (const exact of [true, false]) {
+    for (const g of [...gains]) {
+      const i = losses.findIndex((l) => exact ? l === g : VALUE[l] === VALUE[g]);
+      if (i >= 0) {
+        losses.splice(i, 1);
+        gains.splice(gains.indexOf(g), 1);
+      }
+    }
+  }
+  let gain = sum(gains) - sum(losses);
+  for (const p of promoted.values()) gain += (p.side === side ? 1 : -1) * (VALUE[p.role] - VALUE.pawn);
+  return { gains, losses, gain, ...(promoted.size ? { promotions: [...promoted.values()] } : {}) };
 }
 
 /**
@@ -211,10 +230,17 @@ export function describeOutcome(o: LineOutcome, withMoves = true): string {
   }
   const name = SIDE_NAMES[o.side];
   const { gains, losses } = o;
-  if (!gains.length && !losses.length) return `material stays level${over}`;
-  if (!losses.length) return `${name} wins ${pieces(gains)}${over}`;
-  if (!gains.length) return `${name} loses ${pieces(losses)}${over}`;
-  return `${o.gain >= 0 ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`}${over}`;
+  const parts: string[] = [];
+  if (gains.length && losses.length) {
+    parts.push(sum(gains) >= sum(losses) ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`);
+  } else if (gains.length) parts.push(`${name} wins ${pieces(gains)}`);
+  else if (losses.length) parts.push(`${name} loses ${pieces(losses)}`);
+  let subject = parts.length ? o.side : undefined;
+  for (const p of o.promotions ?? []) {
+    parts.push(`${p.side === subject ? '' : SIDE_NAMES[p.side] + ' '}promotes a pawn to a ${p.role}`);
+    subject = p.side;
+  }
+  return `${list(parts) || 'material stays level'}${over}`;
 }
 
 /** A piece that the other side could take now and come out ahead: nothing defends it, or a cheaper piece attacks it. */
@@ -222,7 +248,10 @@ export interface LoosePiece {
   piece: PieceAt;
   /** The cheapest piece that can take it. */
   attacker: PieceAt;
+  /** A legal recapture after this specific attacker takes, when the capture can be played. */
   defended: boolean;
+  /** One piece that covers the square but cannot legally recapture there. */
+  guard?: PieceAt;
 }
 
 /** Every piece in `fen` that the other side could take now and come out ahead, counting only legal captures. */
@@ -244,7 +273,19 @@ export function loosePieces(fen: string): LoosePiece[] {
     // Defended means it can be taken back, legally: not by a pinned piece, nor by a king the taker is protected against.
     const defended = mover ? legalTakers(played(mover, cheapest, sq), sq).length > 0 : pos.kingAttackers(sq, piece.color, pos.board.occupied).nonEmpty();
     if (role === 'king' ? defended : defended && VALUE[role] >= VALUE[piece.role]) continue;
-    out.push({ piece: { side: piece.color, role: piece.role, square: makeSquare(sq) }, attacker: { side: enemy, role, square: makeSquare(cheapest) }, defended });
+    const loose: LoosePiece = {
+      piece: { side: piece.color, role: piece.role, square: makeSquare(sq) },
+      attacker: { side: enemy, role, square: makeSquare(cheapest) },
+      defended,
+    };
+    // A king can guard f2 but be unable to take back there. A pinned defender
+    // can count geometrically too. Only say so where the capture was tested.
+    if (mover && !defended) {
+      const from = pos.kingAttackers(sq, piece.color, pos.board.occupied).first();
+      const guard = from === undefined ? undefined : pos.board.get(from);
+      if (guard && from !== undefined) loose.guard = { side: guard.color, role: guard.role, square: makeSquare(from) };
+    }
+    out.push(loose);
   }
   return out;
 }
@@ -291,7 +332,7 @@ function takesOn(line: readonly LinePly[], square: string, limit: number): strin
 
 /** One fact about a move, naming the pieces and squares involved. */
 export type MoveFact =
-  | { kind: 'takes'; piece: PieceAt }
+  | { kind: 'takes'; piece: PieceAt; enPassantTo?: string }
   | { kind: 'castles'; wing: 'king' | 'queen' }
   | { kind: 'promotes'; role: Role }
   | { kind: 'check' }
@@ -355,7 +396,10 @@ function ownFacts(fen: string, move: LinePly): MoveFact[] {
     facts.push({ kind: 'answers-check', how, checker, ...(also ? { also } : {}) });
   }
   if (move.san.startsWith('O-O')) facts.push({ kind: 'castles', wing: move.san.startsWith('O-O-O') ? 'queen' : 'king' });
-  else if (move.captured) facts.push({ kind: 'takes', piece: { side: otherSide(move.side), role: move.captured, square: move.to } });
+  else if (move.captured && move.capturedAt) {
+    const piece = { side: otherSide(move.side), role: move.captured, square: move.capturedAt };
+    facts.push({ kind: 'takes', piece, ...(move.capturedAt !== move.to ? { enPassantTo: move.to } : {}) });
+  }
   if (move.promotion) facts.push({ kind: 'promotes', role: move.promotion });
   if (move.san.endsWith('#')) facts.push({ kind: 'checkmate' });
   else if (move.san.endsWith('+')) facts.push({ kind: 'check' });
@@ -390,7 +434,7 @@ function attackFacts(fen: string, move: LinePly, rest: readonly LinePly[], { bef
     const king = check ? checkedKing(move) : undefined;
     const byMoved = attacked.filter((l) => l.attacker.square === move.to);
     const double = byMoved.length + (king ? 1 : 0) > 1 && byMoved.some((l) => ownTakes.includes(l.piece.square));
-    if (double) facts.push({ kind: 'double-attack', by: { side: move.side, role: move.role, square: move.to }, targets: [...(king ? [king] : []), ...byMoved.map((l) => l.piece)] });
+    if (double) facts.push({ kind: 'double-attack', by: { side: move.side, role: move.promotion ?? move.role, square: move.to }, targets: [...(king ? [king] : []), ...byMoved.map((l) => l.piece)] });
     const others = (double ? attacked.filter((l) => l.attacker.square !== move.to) : attacked).filter((l) => taken(l.piece.square));
     if (others.length) facts.push({ kind: 'attacks', targets: others });
   }
@@ -409,7 +453,7 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
     // Taking a piece worth as much or more is a trade, even when the taker can be taken back.
     if (moved && move.captured && VALUE[move.captured] >= VALUE[move.role]) continue;
     const square = moved ? move.from : l.piece.square;
-    const wasLoose = before.some((b) => b.piece.square === square && b.piece.side === move.side);
+    const wasLoose = before.some((b) => b.piece.square === square && b.piece.side === move.side && b.piece.role === l.piece.role);
     // The moved piece was what kept it safe: it guarded the piece before the move and doesn't after.
     const at = parseSquare(l.piece.square) as number;
     const unguarded = !moved && !wasLoose && guards(fen, move.from).has(at) && !guards(after, move.to).has(at);
@@ -438,7 +482,7 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
 export function describeFact(f: MoveFact): string {
   switch (f.kind) {
     case 'takes':
-      return `takes ${named(f.piece)}`;
+      return `takes ${named(f.piece)}${f.enPassantTo ? ` en passant, landing on ${f.enPassantTo}` : ''}`;
     case 'castles':
       return f.wing === 'king' ? 'castles' : 'castles on the queen side';
     case 'promotes':
@@ -458,11 +502,11 @@ export function describeFact(f: MoveFact): string {
     case 'double-attack':
       return `attacks ${NUMBERS[f.targets.length] ?? f.targets.length} pieces at once: ${list(f.targets.map(named))}`;
     case 'attacks':
-      return f.targets.map((t) => `now ${named(t.attacker)} attacks ${named(t.piece)}${t.defended ? '' : ', which nothing defends'}`).join('; ');
+      return f.targets.map((t) => `now ${named(t.attacker)} attacks ${named(t.piece)}${defence(t, ', which nothing defends')}`).join('; ');
     case 'leaves': {
-      const { piece, attacker, defended } = f.loose;
+      const { piece, attacker } = f.loose;
       // Whether taking it pays is the line's result to say: a piece can be offered on purpose.
-      const takes = `where ${named(attacker)} can take it${defended ? '' : ' and nothing defends it'}`;
+      const takes = `where ${named(attacker)} can take it${defence(f.loose, ' and nothing defends it')}`;
       if (f.unguarded) return `stops guarding ${named(piece)}, ${takes.replace(/^where/, 'leaving it where')}`;
       if (!f.moved) return `leaves ${named(piece)} ${takes}`;
       return f.wasLoose ? `moves the attacked ${piece.role} to ${piece.square}, ${takes}` : `puts the ${piece.role} on ${piece.square}, ${takes}`;
@@ -478,6 +522,11 @@ export function describeFact(f: MoveFact): string {
     case 'blocks':
       return `blocks ${list(f.pieces.map(named))}, leaving ${f.pieces.length > 1 ? 'them' : 'it'} no squares to go to`;
   }
+}
+
+function defence(loose: LoosePiece, unguarded: string): string {
+  if (loose.defended) return '';
+  return loose.guard ? `. ${named(loose.guard)} guards ${loose.piece.square} but could not take back after that capture` : unguarded;
 }
 
 /** For a check by a long-range moved piece, the king and the first piece of its side beyond the king on the same line. */
@@ -497,21 +546,28 @@ function behindKing(move: LinePly): { king: PieceAt; behind: PieceAt } | undefin
   return undefined;
 }
 
-/** The other side's pieces that attack the moved piece where it landed but can't take it, each with the piece that pins it to its king. */
+/** Pieces that can't take the moved piece because they're pinned to their king, and what pins them. */
 function pinnedAttackers(move: LinePly): { piece: PieceAt; by: PieceAt }[] {
   const pos = positionFromFen(move.fenAfter);
   const to = parseSquare(move.to) as number;
-  const king = pos.board.kingOf(pos.turn);
+  const { king, blockers, checkers } = pos.ctx();
   const out: { piece: PieceAt; by: PieceAt }[] = [];
-  if (king === undefined) return out;
-  const { blockers } = pos.ctx();
-  for (const from of pos.kingAttackers(to, pos.turn, pos.board.occupied)) {
+  // A played move's FEN keeps an en passant square only if someone can take there. In
+  // that case a pin is beside the point, just as when another piece can take normally.
+  if (king === undefined || pos.epSquare !== undefined) return out;
+  const start = parseSquare(move.from) as number;
+  const passed = move.role === 'pawn' && Math.abs(to - start) === 16 ? (start + to) / 2 : undefined;
+  for (const from of blockers.intersect(pos.board[pos.turn])) {
     const piece = pos.board.get(from);
-    if (!piece || piece.role === 'king' || !blockers.has(from) || pos.isLegal({ from, to })) continue;
-    // The pinner: a piece of the mover's that would attack the king were the pinned piece gone.
-    for (const s of pos.kingAttackers(king, move.side, pos.board.occupied.without(from))) {
+    if (!piece) continue;
+    // A pin only stops captures off its line. En passant lands on the square passed over.
+    const offLine = attacks(piece, from, pos.board.occupied).diff(ray(from, king));
+    const enPassant = piece.role === 'pawn' && passed !== undefined && offLine.has(passed);
+    if (!offLine.has(to) && !enPassant) continue;
+    // The pinner is the attacker uncovered by moving the blocker. An existing check can come from elsewhere.
+    for (const s of pos.kingAttackers(king, move.side, pos.board.occupied.without(from)).diff(checkers)) {
       const p = pos.board.get(s);
-      if (p && ray(s, king).has(from)) out.push({ piece: { side: piece.color, role: piece.role, square: makeSquare(from) }, by: { side: p.color, role: p.role, square: makeSquare(s) } });
+      if (p) out.push({ piece: { side: piece.color, role: piece.role, square: makeSquare(from) }, by: { side: p.color, role: p.role, square: makeSquare(s) } });
     }
   }
   return out;

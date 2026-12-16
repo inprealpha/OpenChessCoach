@@ -23,6 +23,7 @@
 
   function onkeydown(e: KeyboardEvent): void {
     if (open && e.key === 'Escape') {
+      e.preventDefault();
       open = false;
       toggle?.focus();
     }

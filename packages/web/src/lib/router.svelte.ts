@@ -46,7 +46,10 @@ const savedPlaces = {
 class Router {
   route = $state<Route>(parseRoute(location.hash));
   /** The step showing now. */
-  #key: string;
+  #key = $state('');
+  // Only links opened here have parents. Never infer a distance from
+  // history.length, which also counts visits to other sites.
+  #parent = new Map<string, string>();
   /** Where the Player had scrolled to on each step since the page loaded. */
   #places = new Map<string, number>();
   /** The place to put back on the step showing, once its screen has rendered. */
@@ -63,26 +66,47 @@ class Router {
     // short when that screen is shorter. So the router keeps each step's place and scrolls there once
     // the step's screen has rendered its content.
     window.addEventListener('scroll', () => this.#remember(), { passive: true });
-    window.addEventListener('hashchange', () => {
-      const next = parseRoute(location.hash);
-      const step = stepOf(history.state);
-      // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
-      // still be on its way (the browser sends them with the next frame), and that one would land on
-      // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
-      if (!step) this.#remember(this.#key, true);
-      const key = (this.#key = step?.key ?? markStep());
-      this.#loading = false;
-      this.#keeping = true;
-      this.#restore = step ? (this.#places.get(key) ?? savedPlaces.get(key)) : undefined;
-      const moved = next.name !== this.route.name || next.params.join('/') !== this.route.params.join('/');
-      this.route = next;
-      // A new step opens at the top of its screen, not at the scroll position of the one before.
-      if (this.#restore !== undefined) {
-        void tick().then(() => {
-          if (key === this.#key && !this.#loading) this.#putBack();
-        });
-      } else if (moved) scrollTo(0, 0);
-    });
+    window.addEventListener('hashchange', () => this.#arrive());
+  }
+
+  /** Enter a temporary screen in the same gesture so a phone can focus a text field. */
+  push(hash: string): void {
+    history.pushState(null, '', hash);
+    this.#arrive();
+  }
+
+  get step(): string { return this.#key; }
+
+  distanceFrom(step: string): number | undefined {
+    let cursor: string | undefined = this.#key;
+    for (let distance = 0; cursor; distance++) {
+      if (cursor === step) return distance;
+      cursor = this.#parent.get(cursor);
+    }
+    return undefined;
+  }
+
+  #arrive(): void {
+    const next = parseRoute(location.hash);
+    const step = stepOf(history.state);
+    // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
+    // still be on its way (the browser sends them with the next frame), and that one would land on
+    // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
+    if (!step) this.#remember(this.#key, true);
+    const key = step?.key ?? markStep();
+    if (!step) this.#parent.set(key, this.#key);
+    this.#key = key;
+    this.#loading = false;
+    this.#keeping = true;
+    this.#restore = step ? (this.#places.get(key) ?? savedPlaces.get(key)) : undefined;
+    const moved = next.name !== this.route.name || next.params.join('/') !== this.route.params.join('/');
+    this.route = next;
+    // A new step opens at the top of its screen, not at the scroll position of the one before.
+    if (this.#restore !== undefined) {
+      void tick().then(() => {
+        if (key === this.#key && !this.#loading) this.#putBack();
+      });
+    } else if (moved) scrollTo(0, 0);
   }
 
   /**

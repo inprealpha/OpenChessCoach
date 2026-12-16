@@ -8,6 +8,7 @@ import { store } from './storage.ts';
 const KEY = 'engineGame';
 
 export interface GameInProgress {
+  fen: string;
   playerSide: Side;
   /** The move number the game is at, as the move list counts them. */
   moveNumber: number;
@@ -26,7 +27,7 @@ export function continuable(saved: unknown): GameInProgress | null {
   const played = playLine(INITIAL_FEN, g.moves);
   const fen = played.at(-1)?.fenAfter ?? INITIAL_FEN;
   if (played.length !== g.moves.length || outcomeOf(fen)) return null;
-  return { playerSide: g.playerSide, moveNumber: moveNumberOf(fen) };
+  return { fen, playerSide: g.playerSide, moveNumber: moveNumberOf(fen) };
 }
 
 export async function gameInProgress(): Promise<GameInProgress | null> {

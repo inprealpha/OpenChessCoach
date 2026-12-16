@@ -12,6 +12,8 @@
     thread: CoachThread;
     /** A board that temporarily leaves the screen can keep the Player's unsent question. */
     question?: string;
+    /** A board with a draft per position can restore a failed question where it was sent. */
+    onrestore?: (question: string) => void;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
     whyLabel?: string;
@@ -27,13 +29,15 @@
     steps?: Snippet<['back' | 'on']>;
     /** The conversation takes the panel's room above the Ask box, rather than a few lines: the Board's Coach tab. */
     fill?: boolean;
+    /** Scoresheet provides its own full conversation and Close question control. */
+    standalone?: boolean;
     /**
      * A screen whose panel has a Coach tab (the Board): the id its tab controls, and while that tab is
      * picked, the tab's id. The Coach is then that tab's panel, so the tab leads to the conversation.
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, standalone = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -60,7 +64,18 @@
   // message (e.g. a Lesson's next prompt) releases it without losing the scroll position.
   let reading = $state<number>();
   const lastId = $derived(latest.at(-1)?.id);
-  const readingReply = $derived(narrow.on && !fill && reading !== undefined && reading === lastId);
+  const canExpand = $derived(narrow.on && !fill && !standalone);
+  const readingReply = $derived(canExpand && reading !== undefined && reading === lastId);
+
+  function done(): void {
+    reading = undefined;
+    if (answered) thread.settle();
+  }
+
+  function escape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || event.defaultPrevented || !readingReply || thread.busy) return;
+    if (event.target === document.body || (event.target instanceof Element && event.target.closest('.coach.reading'))) done();
+  }
   let cut = $state(false);
   $effect(() => {
     const el = log;
@@ -71,7 +86,7 @@
       const shown = [...el.children].filter((c) => !c.matches('details.earlier'));
       const first = shown[0]?.getBoundingClientRect();
       const last = shown.at(-1)?.getBoundingClientRect();
-      cut = !readingReply && !fill && Boolean(first && last) && last!.bottom - first!.top > el.clientHeight + 2;
+      cut = canExpand && !readingReply && Boolean(first && last) && last!.bottom - first!.top > el.clientHeight + 2;
     };
     void readingReply;
     void thread.entries[thread.entries.length - 1]?.text;
@@ -102,19 +117,25 @@
     e.preventDefault();
     if (!available || thread.busy || !onwhy || closed) return;
     const asked = question.trim();
+    const restore = onrestore;
     const calls = thread.calls;
     question = '';
     if (narrow.on) whyInput?.blur();
     const reply = onwhy(asked);
-    if (narrow.on && !fill) reading = lastId;
+    if (canExpand) reading = lastId;
     await reply;
     // The button was disabled while the Coach answered, which drops the focus: the box takes it back.
     // Not on a touch screen, where a focused box opens the on-screen keyboard over the board.
-    if (document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
+    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
     // Not answered (the desktop refused it, or the Coach couldn't be reached): give it back to edit.
-    if (asked && thread.calls > calls && thread.failed && !question) question = asked;
+    if (asked && thread.calls > calls && thread.failed) {
+      if (restore) restore(asked);
+      else if (!question) question = asked;
+    }
   }
 </script>
+
+<svelte:window onkeydown={escape} />
 
 <section
   class="coach"
@@ -129,10 +150,7 @@
   <header class:idle={available && !thread.busy && !readingReply}>
     <h2>Coach</h2>
     {#if readingReply}
-      <button type="button" class="done" disabled={thread.busy} onclick={() => {
-        reading = undefined;
-        if (answered) thread.settle();
-      }}>Done</button>
+      <button type="button" class="done" disabled={thread.busy} onclick={done}>Done</button>
     {:else}
       <span class="status" role="status">
         {#if !available}Coach unavailable{:else if thread.busy}Answering…{:else}Coach ready{/if}
@@ -269,7 +287,7 @@
   }
   /* The Board's Coach tab: the conversation fills the panel down to the Ask box, on a phone too. */
   :global(.board-screen .side) > .coach.fill { flex: 1 1 auto; max-height: none; border-top-color: transparent; }
-  .coach.fill .log-wrap { flex: 1 1 auto; }
+  .coach.fill .log-wrap { flex: 1 1 auto; contain: size; }
   .coach.fill .log, .coach.fill:focus-within .log { flex: 1 1 auto; max-height: none; }
   /* As in a chat, the newest message sits right above the Ask box, and earlier ones above it. */
   .coach.fill .log > :first-child { margin-top: auto; }

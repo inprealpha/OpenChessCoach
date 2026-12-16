@@ -16,6 +16,8 @@
 
   /** Opened from the main menu's Import your games or Import more (#/games/import): start at the username. */
   let { startImport = false }: { startImport?: boolean } = $props();
+  let notation = $state<HTMLTextAreaElement>();
+  let history = $state<HTMLDivElement>();
   let usernameInput = $state<HTMLInputElement | undefined>();
   $effect(() => {
     if (startImport && usernameInput) {
@@ -57,7 +59,7 @@
   let menuFor = $state<number | null>(null);
   /** Whether the open menu opens upwards, as on a phone's last row with no room below it. */
   let menuUp = $state(false);
-  /** A change to a game that asks first: deleting it, or a side change that drops its Review. */
+  /** A change to a game that asks first: deleting it, or a side change that removes a Review or practice. */
   let confirming = $state<{ game: GameSummary; action: 'delete' | 'side' } | null>(null);
   /** Why a change to a game was refused, shown by its row: the top of a long list is far off. */
   let refused = $state<{ gameId: number; text: string } | null>(null);
@@ -157,13 +159,17 @@
       needsSide = false;
       side = null;
       await refresh(r.duplicate ? 0 : 1);
+      await showResult();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'needs-side') {
         // A question, not an error: neither name in the PGN is one the app knows as the Player's.
         needsSide = true;
         await tick();
         sideQuestion?.querySelector('input')?.focus();
-      } else error = err instanceof ApiError ? err.message : 'Import failed.';
+      } else {
+        error = err instanceof ApiError ? err.message : 'Import failed.';
+        await showResult();
+      }
     } finally {
       busy = false;
     }
@@ -189,7 +195,16 @@
     } finally {
       busy = false;
       fetching = null;
+      await showResult();
     }
+  }
+
+  // The first game may have appeared above the form. Bring the outcome and list
+  // back into view together, even after pasting beneath several pages of games.
+  async function showResult(): Promise<void> {
+    await tick();
+    history?.focus({ preventScroll: true });
+    history?.scrollIntoView({ block: 'start' });
   }
 
   const RESULT: Record<string, string> = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
@@ -242,9 +257,8 @@
   async function ask(game: GameSummary, action: 'delete' | 'side'): Promise<void> {
     menuFor = null;
     refused = null;
-    // Nothing is lost when an unreviewed game changes side, so that needs no question; the
-    // desktop asks all the same if another device made a Review since this list was loaded.
-    if (action === 'side' && !game.hasReview) return setSide(game);
+    // The desktop checks again in case another device practised or made a Review meanwhile.
+    if (action === 'side' && !game.hasReview && !game.hasPractice) return setSide(game);
     await askFirst(game, action);
   }
 
@@ -262,20 +276,22 @@
     if (id !== undefined) moreButton(id)?.focus();
   }
 
-  /** Changes the game's side; `dropReview` once the Player agreed that its Review goes. */
-  async function setSide(game: GameSummary, dropReview = false): Promise<void> {
+  /** Changes the game's side; asking before removing a Review or Second look turns. */
+  async function setSide(game: GameSummary, confirmed = false): Promise<void> {
     confirming = null;
     refused = null;
     error = '';
     message = '';
     const playerSide = otherSide(game.playerSide);
     try {
-      const saved = await api.request('games.setSide', { gameId: game.id, playerSide, ...(dropReview ? { dropReview } : {}) });
-      message = `Saved: you played ${SIDE_NAMES[playerSide]} against ${saved.opponent}.`;
+      await api.request('games.setSide', { gameId: game.id, playerSide, ...(confirmed && game.hasReview ? { dropReview: true } : {}), ...(confirmed && game.hasPractice ? { dropPractice: true } : {}) });
       await refresh();
+      // Another device may already have changed or deleted the game.
+      const saved = games.find((g) => g.id === game.id);
+      if (saved?.playerSide === playerSide) message = `Saved: you played ${SIDE_NAMES[playerSide]} against ${saved.opponent}.`;
     } catch (err) {
       if (err instanceof ApiError && err.code === 'needs-confirm') {
-        // Another device made a Review of it since this list was loaded: show it, and ask.
+        // Another device has used this game. Show the updated record and ask.
         await refresh();
         const reviewed = games.find((g) => g.id === game.id);
         if (reviewed) await askFirst(reviewed, 'side');
@@ -316,156 +332,196 @@
 
 <svelte:window onpointerdown={closeMenuOutside} onkeydown={closeMenu} />
 
-<section class="screen games">
+<section class="screen games" class:startImport>
   <h1>Imported Games and Reviews</h1>
 
-  <div class="imports">
-    <form class="card" onsubmit={importPgn} aria-label="Import a PGN">
-      <h2>Paste a PGN</h2>
-      <label class="visually-hidden" for="pgn">PGN</label>
-      <textarea id="pgn" bind:value={pgn} oninput={edited} rows="5" placeholder={'[Event "…"]\n1. e4 e5 2. Nf3 …'} disabled={api.state !== 'online'}></textarea>
-      {#if needsSide}
-        <fieldset bind:this={sideQuestion}>
-          <legend>Which side did you play?</legend>
-          <label><input type="radio" bind:group={side} value="white" /> White</label>
-          <label><input type="radio" bind:group={side} value="black" /> Black</label>
-        </fieldset>
+  <div class="shelf">
+    <div class="history" bind:this={history} tabindex="-1">
+      {#if fetching !== null}<p class="muted" aria-live="polite">Fetching games… {fetching} so far.</p>{/if}
+      {#if message}<p role="status">{message}</p>{/if}
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
+      {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
+      {#if games.length && listFrom === 'desktop' && api.state === 'online'}
+        <div class="practice">
+          <div><h2>Second look</h2><span>Try one turn before seeing any Move Grades.</span></div>
+          <a class="button" href="#/second-look" onclick={rememberPlace} aria-label="Second look">Practise</a>
+        </div>
       {/if}
-      <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side)}>Import PGN</button>
-    </form>
-
-    <form class="card" onsubmit={importUser} aria-label="Import by username">
-      <h2>Fetch your games</h2>
-      <p class="muted small">Only finished games are imported. The first time brings your whole history, which can take a few minutes; after that, only new games.</p>
-      <div class="row">
-        <select bind:value={site} onchange={typedAccount} aria-label="Site">
-          <option value="lichess">Lichess</option>
-          <option value="chesscom">chess.com</option>
-        </select>
-        <input bind:this={usernameInput} bind:value={username} oninput={typedAccount} aria-label="Username" placeholder="Username" autocomplete="username" spellcheck="false" />
+      <div class="heading">
+        <h2>Your games</h2>
+        {#if games.length > 3 && api.state === 'online'}
+          <button class="jump" type="button" onclick={() => usernameInput?.focus()}>Fetch</button>
+          <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
+        {/if}
       </div>
-      <button type="submit" disabled={busy || !username.trim() || api.state !== 'online'}>Fetch finished games</button>
-    </form>
-  </div>
-
-  {#if fetching !== null}<p class="muted" aria-live="polite">Fetching games… {fetching} so far.</p>{/if}
-  {#if message}<p role="status">{message}</p>{/if}
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
-  {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
-
-  <h2>Your games</h2>
-  {#if listFrom === 'device'}
-    <p class="card muted" role="note">
-      Your games live on your desktop, which can’t be reached right now.{games.length ? ' This is the list from the last time it could.' : ''}
-    </p>
-  {/if}
-  {#if games.length === 0}
-    {#if listFrom === 'desktop'}<p class="muted">No games yet. Import one above or play an Engine Game.</p>{/if}
-  {:else}
-    <p class="muted small">
-      {#if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}Showing your one game.{:else}Showing all {total.toLocaleString()} games.{/if}
-    </p>
-    <table aria-label="Game list">
-      <thead><tr><th class="wide-only">Date</th><th>Opponent</th><th>Result</th><th class="wide-only">Opening</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-      <tbody>
-        {#each games as g (g.id)}
-          <tr data-game-id={g.id}>
-            <td class="wide-only date">{dateOf(g)}</td>
-            <td class="opponent">
-              {g.opponent}{sourceOf(g)}
-              <span class="narrow-only muted">{dateOf(g)} · {g.opening}</span>
-            </td>
-            <td>{outcome(g)}</td>
-            <td class="wide-only">{g.opening}</td>
-            <td class="actions" data-menu-of={g.id}>
-              <a href={`#/review/${g.id}`} onclick={rememberPlace} aria-label={`${g.hasReview ? 'Open Review' : 'Review'}: ${nameOf(g)}`}>{g.hasReview ? 'Open Review' : 'Review'}</a>
-              {#if listFrom === 'desktop' && api.state === 'online'}
-                <button
-                  type="button"
-                  class="secondary more"
-                  data-more-for={g.id}
-                  aria-label={`More: ${nameOf(g)}`}
-                  aria-expanded={menuFor === g.id}
-                  onclick={() => (menuFor = menuFor === g.id ? null : g.id)}>⋯</button
-                >
-                {#if menuFor === g.id}
-                  <div class="menu card" class:up={menuUp} use:fitMenu>
-                    {#if g.source !== 'engine'}
-                      <button type="button" class="secondary" onclick={() => ask(g, 'side')}>I played {SIDE_NAMES[otherSide(g.playerSide)]}</button>
+      {#if listFrom === 'device'}
+        <p class="card muted" role="note">
+          Your games live on your desktop, which can’t be reached right now.{games.length ? ' This is the list from the last time it could.' : ''}
+        </p>
+      {/if}
+      {#if games.length === 0}
+        {#if listFrom === 'desktop'}<p class="muted">No games yet. Import one or play an Engine Game.</p>{/if}
+      {:else}
+        <p class="muted small summary">
+          {#if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}Showing your one game.{:else}Showing all {total.toLocaleString()} games.{/if}
+        </p>
+        <table aria-label="Game list">
+          <thead><tr><th class="wide-only">Date</th><th>Opponent</th><th>Result</th><th class="wide-only">Opening</th><th>Review</th></tr></thead>
+          <tbody>
+            {#each games as g (g.id)}
+              <tr data-game-id={g.id}>
+                <td class="wide-only date">{dateOf(g)}</td>
+                <td class="opponent">
+                  {g.opponent}{sourceOf(g)}
+                  <span class="narrow-only muted">{dateOf(g)} · {g.opening}</span>
+                </td>
+                <td>{outcome(g)}</td>
+                <td class="wide-only">{g.opening}</td>
+                <td class="actions" data-menu-of={g.id}>
+                  <a href={`#/review/${g.id}?view=score`} onclick={rememberPlace} aria-label={`${g.hasReview ? 'Open Review' : 'Review'}: ${nameOf(g)}`}>{#if g.hasReview}Open<span class="wide-only">&nbsp;Review</span>{:else}Review{/if}</a>
+                  {#if listFrom === 'desktop' && api.state === 'online'}
+                    <button
+                      type="button"
+                      class="secondary more"
+                      data-more-for={g.id}
+                      aria-label={`More: ${nameOf(g)}`}
+                      aria-expanded={menuFor === g.id}
+                      onclick={() => (menuFor = menuFor === g.id ? null : g.id)}>⋯</button
+                    >
+                    {#if menuFor === g.id}
+                      <div class="menu card" class:up={menuUp} use:fitMenu>
+                        {#if g.source !== 'engine'}
+                          <button type="button" class="secondary" onclick={() => ask(g, 'side')}>I played {SIDE_NAMES[otherSide(g.playerSide)]}</button>
+                        {/if}
+                        <button type="button" class="secondary" onclick={() => ask(g, 'delete')}>Delete game</button>
+                      </div>
                     {/if}
-                    <button type="button" class="secondary" onclick={() => ask(g, 'delete')}>Delete game</button>
-                  </div>
-                {/if}
-              {/if}
-            </td>
-          </tr>
-          {#if refused?.gameId === g.id}
-            <tr class="confirm-row">
-              <td colspan="5"><p class="error refused" role="alert" bind:this={refusedLine}>{refused.text}</p></td>
-            </tr>
-          {/if}
-          {#if confirming && confirming.game.id === g.id}
-            {@const to = otherSide(g.playerSide)}
-            <tr class="confirm-row">
-              <td colspan="5">
-                <div
-                  class="card confirm"
-                  role="alertdialog"
-                  aria-labelledby="confirm-title"
-                  aria-describedby="confirm-detail"
-                  tabindex="-1"
-                  onkeydown={(e) => {
-                    if (e.key === 'Escape') void cancel();
-                  }}
-                >
-                  {#if confirming.action === 'delete'}
-                    <p id="confirm-title"><strong>Delete the game against {g.opponent}?</strong></p>
-                    <p id="confirm-detail" class="muted">
-                      {g.hasReview ? 'Its Review goes too, and its Move Grades leave your Player Profile.' : 'It leaves your game list.'}
-                    </p>
-                    <div class="row">
-                      <button type="button" onclick={cancel} bind:this={keepButton}>Keep the game</button>
-                      <button type="button" class="secondary" onclick={() => deleteGame(g)}>Yes, delete it</button>
-                    </div>
-                  {:else}
-                    <p id="confirm-title"><strong>Did you play {SIDE_NAMES[to]} against {opponentAs(g, to)}?</strong></p>
-                    <p id="confirm-detail" class="muted">
-                      Its Review is about {SIDE_NAMES[g.playerSide]}’s moves, so it goes, and its Move Grades leave your Player Profile. You can then
-                      start a Review of {SIDE_NAMES[to]}’s moves.
-                    </p>
-                    <div class="row">
-                      <button type="button" onclick={cancel} bind:this={keepButton}>Cancel</button>
-                      <button type="button" class="secondary" onclick={() => setSide(g, true)}>Yes, I played {SIDE_NAMES[to]}</button>
-                    </div>
                   {/if}
-                </div>
-              </td>
-            </tr>
+                </td>
+              </tr>
+              {#if refused?.gameId === g.id}
+                <tr class="confirm-row">
+                  <td colspan="5"><p class="error refused" role="alert" bind:this={refusedLine}>{refused.text}</p></td>
+                </tr>
+              {/if}
+              {#if confirming && confirming.game.id === g.id}
+                {@const to = otherSide(g.playerSide)}
+                <tr class="confirm-row">
+                  <td colspan="5">
+                    <div
+                      class="card confirm"
+                      role="alertdialog"
+                      aria-labelledby="confirm-title"
+                      aria-describedby="confirm-detail"
+                      tabindex="-1"
+                      onkeydown={(e) => {
+                        if (e.key === 'Escape') void cancel();
+                      }}
+                    >
+                      {#if confirming.action === 'delete'}
+                        <p id="confirm-title"><strong>Delete the game against {g.opponent}?</strong></p>
+                        <p id="confirm-detail" class="muted">
+                          {g.hasReview ? 'Its Review goes too, and its Move Grades leave your Player Profile.' : 'It leaves your game list.'}
+                          {#if g.hasPractice}Its Second look turns go too.{/if}
+                        </p>
+                        <div class="row">
+                          <button type="button" onclick={cancel} bind:this={keepButton}>Keep the game</button>
+                          <button type="button" class="secondary" onclick={() => deleteGame(g)}>Yes, delete it</button>
+                        </div>
+                      {:else}
+                        <p id="confirm-title"><strong>Did you play {SIDE_NAMES[to]} against {opponentAs(g, to)}?</strong></p>
+                        <p id="confirm-detail" class="muted">
+                          {#if g.hasReview}
+                            Its Review is about {SIDE_NAMES[g.playerSide]}’s moves, so it goes, and its Move Grades leave your Player Profile. You can then
+                            start a Review of {SIDE_NAMES[to]}’s moves.
+                          {/if}
+                          {#if g.hasPractice}Changing sides removes the Second look turns from this game.{/if}
+                        </p>
+                        <div class="row">
+                          <button type="button" onclick={cancel} bind:this={keepButton}>Cancel</button>
+                          <button type="button" class="secondary" onclick={() => setSide(g, true)}>Yes, I played {SIDE_NAMES[to]}</button>
+                        </div>
+                      {/if}
+                    </div>
+                  </td>
+                </tr>
+              {/if}
+            {/each}
+          </tbody>
+        </table>
+        {#if games.length < total && listFrom === 'desktop'}
+          <button type="button" class="more-games" onclick={showMore} disabled={loadingMore || api.state !== 'online'}>Show more</button>
+        {/if}
+      {/if}
+    </div>
+    <div class="imports">
+      <form onsubmit={importUser} aria-label="Import by username">
+        <div class="heading">
+          <h2>Fetch your games</h2>
+          {#if api.state === 'online'}
+            <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
           {/if}
-        {/each}
-      </tbody>
-    </table>
-    {#if games.length < total && listFrom === 'desktop'}
-      <button type="button" class="more-games" onclick={showMore} disabled={loadingMore || api.state !== 'online'}>Show more</button>
-    {/if}
-  {/if}
+        </div>
+        <p class="muted small">Import finished games. The first fetch can take a few minutes. After that, only new games are added.</p>
+        <div class="row">
+          <select bind:value={site} onchange={typedAccount} aria-label="Site">
+            <option value="lichess">Lichess</option>
+            <option value="chesscom">chess.com</option>
+          </select>
+          <input bind:this={usernameInput} bind:value={username} oninput={typedAccount} aria-label="Username" placeholder="Username" autocomplete="username" spellcheck="false" />
+        </div>
+        <button type="submit" disabled={busy || !username.trim() || api.state !== 'online'}>Fetch finished games</button>
+      </form>
+      <form onsubmit={importPgn} aria-label="Import a PGN">
+        <div class="heading"><h2>Paste a PGN</h2></div>
+        <label class="visually-hidden" for="pgn">PGN</label>
+        <textarea id="pgn" bind:this={notation} bind:value={pgn} oninput={edited} rows="5" placeholder={'[Event "…"]\n1. e4 e5 2. Nf3 …'} disabled={api.state !== 'online'}></textarea>
+        {#if needsSide}
+          <fieldset bind:this={sideQuestion}>
+            <legend>Which side did you play?</legend>
+            <label><input type="radio" bind:group={side} value="white" /> White</label>
+            <label><input type="radio" bind:group={side} value="black" /> Black</label>
+          </fieldset>
+        {/if}
+        <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side)}>Import PGN</button>
+      </form>
+    </div>
+  </div>
 </section>
 
 <style>
-  .games { display: flex; flex-direction: column; gap: 0.6rem; }
-  .imports { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
-  form { display: flex; flex-direction: column; gap: 0.5rem; }
-  h2 { font-size: 1.05rem; margin: 0.3rem 0; }
-  textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+  .games { max-width: 1300px; padding: clamp(15px, 3vw, 32px) clamp(12px, 3.5vw, 38px); }
+  h1 { font-size: clamp(20px, 6.1vw, 32px); font-weight: 740; letter-spacing: -.045em; line-height: 1.15; margin: 0 0 16px; }
+  .shelf { display: grid; gap: clamp(28px, 4vw, 60px); grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); }
+  .history { min-width: 0; scroll-margin-top: var(--app-head); }
+  .history:focus { outline: none; }
+  .practice { display: flex; align-items: center; gap: 14px; justify-content: space-between; padding: 15px 0; border-block: 1px solid var(--line); margin-bottom: 15px; }
+  .practice a { white-space: nowrap; font-size: 15px; font-weight: 630; min-height: 44px; padding-inline: 16px; display: inline-flex; align-items: center; }
+  .practice span { font-size: 15px; color: var(--muted); display: block; line-height: 1.24; margin-top: 4px; }
+  .imports, form { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+  form { gap: 10px; }
+  .heading { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--text); min-height: 46px; }
+  h2 { flex: 1; font-size: 20px; font-weight: 700; letter-spacing: -.035em; line-height: 1.18; margin: 0; }
+  .jump { background: none; border: 0; min-height: 44px; padding: 4px 0 4px 5px; color: var(--accent); font-size: 14px; font-weight: 650; }
+  .jump:hover { text-decoration: underline; }
+  textarea { width: 100%; font: 16px/1.4 var(--mono); }
+  input, select, form button:not(.jump) { min-height: 44px; font-size: 16px; }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .row input { flex: 1; min-width: 0; }
-  .small { font-size: 0.85rem; margin: 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-  th, td { text-align: left; padding: 0.35rem 0.3rem; border-bottom: 1px solid var(--line); }
+  .small { font-size: 14px; margin: 0; }
+  .summary { margin-block: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  th { font: 500 11.5px var(--mono); letter-spacing: .035em; color: var(--muted); text-transform: uppercase; border-color: var(--text); }
+  :is(th,td):first-child { padding-left: 0; }
+  :is(th,td):last-child { padding-right: 0; }
   .date { white-space: nowrap; }
-  .opponent { overflow-wrap: anywhere; }
-  .actions { position: relative; white-space: nowrap; text-align: right; }
-  .more { margin-left: 0.4rem; padding: 0.1rem 0.55rem; line-height: 1.2; }
+  td { overflow-wrap: anywhere; }
+  .opponent { font-weight: 685; }
+  .actions { position: relative; white-space: nowrap; text-align: right; overflow-wrap: normal; }
+  .actions a { font-weight: 635; text-decoration: none; }
+  .actions a:hover { text-decoration: underline; }
+  .more { margin-left: 5px; padding: 0 4px; line-height: 1.2; min-width: 36px; min-height: 36px; font-size: 22px; color: var(--text); border: none; }
   .menu {
     position: absolute;
     right: 0;
@@ -485,12 +541,30 @@
   .more-games { align-self: center; }
   fieldset { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: 8px; }
   .narrow-only { display: none; }
+  @media (min-width: 961px) {
+    .history .jump { display: none; }
+  }
+  @media (max-width: 960px) {
+    .games { max-width: 760px; }
+    .shelf { grid-template-columns: minmax(0, 1fr); }
+    .startImport .imports { grid-row: 1; }
+  }
   /* A phone: the date and opening go under the opponent, so the list never scrolls sideways. */
-  @media (max-width: 600px) {
+  @media (max-width: 660px) {
     .wide-only { display: none; }
-    .narrow-only { display: block; font-size: 0.8rem; }
-    /* The ⋯ button is a full 44 px tap on a phone, so the row gives it the room from its spacing,
-       and Open Review may take two lines on the narrowest phones. */
+    .narrow-only { display: block; font-size: 13px; margin-top: 3px; line-height: 1.24; font-weight: 465; }
+    .practice span { font-size: 14px; }
+    .practice h2, h2 { font-size: 19px; }
+    table { font-size: 14px; }
+    .actions a { min-height: 44px; display: inline-flex; align-items: center; }
+    .actions .more { min-width: 44px; min-height: 44px; }
+    .actions:last-child { width: 105px; }
+    .actions:has(.more) { white-space: nowrap; }
+    .menu { white-space: normal; width: max-content; max-width: 85vw; }
+    .row input { max-width: 100%; }
+    td { padding: 10px 3px; }
+    .heading { gap: 6px; }
+    .jump { font-size: 13px; }
     .actions { padding-right: 0; white-space: normal; }
     .more { margin-left: 0.15rem; }
   }

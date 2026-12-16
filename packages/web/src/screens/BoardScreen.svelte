@@ -14,6 +14,10 @@
   import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
+  import TestPlan from './TestPlan.svelte';
+  import { PlanVisit } from '../lib/plan-visit.svelte.ts';
+  import { titleFrom } from '../lib/page-title.svelte.ts';
+  import { planStart } from '../lib/plan.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -42,10 +46,15 @@
   /** The link the Board last opened, until it drops it from the address. */
   let opened = untrack(() => openAt);
 
+  let questionDraft = $state('');
+  const plans = new PlanVisit();
+  const planning = $derived(plans.shown);
+  titleFrom(() => planning ? 'Test a plan' : null);
   const line = new Line();
   const coach = new CoachThread();
   /** Moves played from an earlier position of the line, which keeps its own moves. */
   const variation = new Variation();
+  const from = $derived(planStart(line, variation, line.cursor));
   /** The position on the board: the line's, or the variation's. */
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
@@ -399,6 +408,9 @@
   });
 </script>
 
+{#if planning}
+  <TestPlan start={planning.start} draft={planning.draft} back="Board" onback={() => plans.close()} />
+{:else}
 <section class="screen board-screen board-free">
   <header class="frame-head stacked">
     <h1>Board</h1>
@@ -450,7 +462,7 @@
     <div class="side panel">
       {#if variation.active}<VariationBar place="panel" back="Back to the main line" onback={backToLine} />{/if}
       <div class="panel-body" bind:this={panelBody}>
-        <PanelTabs label="Board" current={tab} onpick={pickTab} tabs={TABS} />
+        <PanelTabs label="Board" current={tab} onpick={pickTab} tabs={TABS} action={settingUp || confirmingNew ? undefined : plans.action(from)} />
         {#if confirmingNew}
           <ConfirmDialog
             id="new-board"
@@ -479,6 +491,9 @@
         <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden={tab !== 'moves'} class="tab-panel">
           <!-- Drawn when shown, so it opens scrolled to the current move. -->
           {#if tab === 'moves'}
+            {#if !from && !outcomeOf(boardFen)}
+              <p class="muted none">This position has come up three times. Step back to test a plan before the draw.</p>
+            {/if}
             <MoveList
               moves={line.moves}
               {grades}
@@ -498,6 +513,7 @@
         tab={{ panel: 'panel-coach', ...(tab === 'coach' ? { selected: 'tab-coach' } : {}) }}
         empty={tab === 'coach' ? 'Ask the Coach why below: its answers show here.' : undefined}
         thread={coach}
+        bind:question={questionDraft}
         onwhy={why}
         placeholder={askAbout(shownLast, narrow.on)}
       >
@@ -508,6 +524,7 @@
     </div>
   </div>
 </section>
+{/if}
 
 <style>
   @media (max-width: 820px) { .wide { display: none; } }

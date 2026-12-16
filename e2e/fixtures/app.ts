@@ -5,6 +5,7 @@ import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '..
 import type { ScriptedReply } from '../../packages/backend/src/coach/fake.ts';
 import { READABLE_TABLES } from '../../packages/backend/src/db.ts';
 import type { Seed } from '../../packages/backend/src/verify/runs.ts';
+import { reviewEngine } from './review-engine.ts';
 
 export interface AppFixture extends VerifyInstance {
   /** Reads a table back from the instance's database. */
@@ -43,6 +44,8 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     await use(page);
   },
 });
+
+export const reviewTest = test.extend({ appOptions: { engineStarter: reviewEngine() } });
 
 export { expect };
 

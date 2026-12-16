@@ -61,6 +61,10 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 
 ## Verifying your work
 
+For a small change, reproduce the failure and check the fix locally. Use `npx vitest run <test file>`
+or `npm run test:quick -- 'journey title or tag'` (rebuilds the web app). Let draft PR CI run the
+complete suite instead of duplicating it locally. Wait for green CI before marking ready.
+
 Read `.claude/skills/verify/SKILL.md` before calling anything done: it launches a disposable copy of the app (`npm run verify`), drives it with `coachctl`, and says what evidence a PR needs. Every PR that changes what a Player sees embeds, for each changed screen, a heading and one before-and-after picture, desktop and phone, inline in its description; section 4 of the skill says how to capture, upload and embed them. The feature map in `.claude/skills/verify/features/` says what proves each Player-facing feature works.
 
 ## Previews

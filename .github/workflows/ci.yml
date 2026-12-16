@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline
       - name: Typecheck (strict TypeScript and Svelte)
         run: npm run typecheck
       - name: Lint and glossary lint
@@ -60,8 +60,12 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE"
           node data-prep/engine-check.ts --deep --changed-since="$BASE"
 
-  journeys:
-    name: Player journeys
+  chromium:
+    name: Chromium shard ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     if: ${{ github.event_name != 'push' || github.ref_name == github.event.repository.default_branch }}
     # Not ubuntu-latest: it is Ubuntu 26.04 now, and Playwright 1.56 can't install Chromium there
     # ("Playwright does not support chromium on ubuntu26.04-x64"). Back to ubuntu-latest once
@@ -74,20 +78,30 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --prefer-offline
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run build -w @chess-coach/web
       - name: Player journeys with the fake Coach
-        run: npm run test:journeys
+        run: npm run test:journeys -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=3 --forbid-only
         env:
           CI: 'true'
       - name: Keep the report and failure traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Keep the required check (also read by the Verdict). Never turn a failed,
+  # cancelled or skipped matrix into a skipped, and therefore green, check.
+  journeys:
+    name: Player journeys
+    needs: chromium
+    if: ${{ always() && (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.chromium.result }}" = success

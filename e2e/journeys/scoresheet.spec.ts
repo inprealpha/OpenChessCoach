@@ -625,6 +625,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Show reply').tap();
     await btn(page, /^Play …Rxf7/).tap();
     await expect(page.getByText('After 11… Rxf7', { exact: true })).toBeVisible();
+    await btn(page, 'Reveal move').tap();
     await btn(page, /^Play Ng5/).tap();
     await expect(page.getByText('Instead of 12. Bg5', { exact: true })).toBeVisible();
     await fits(page);

@@ -30,6 +30,9 @@
   let revisit = $state(false);
   let clue = $state(clueDue());
   let skip = $state(false);
+  // Reserve the space while reading local practice. A generic invitation
+  // could otherwise be tapped just before the saved question replaces it.
+  let loaded = $state(false);
   let checking = $state(false);
   let list = $state<HTMLElement>();
   let version = 0;
@@ -56,6 +59,7 @@
     };
     revisit = !!history && !!offer(history, Date.now(), () => 0)?.followUp;
     clue = clueDue();
+    loaded = true;
   }
 
   onMount(() => onDayChange(refresh));
@@ -121,7 +125,7 @@
         {#if match || here}<small>{match?.opening ?? here?.opening}</small>{/if}
       </header>
       {#if focus}
-        <section class="invitation" aria-label="Suggested practice">
+        <section class="invitation" style:visibility={loaded ? undefined : 'hidden'} aria-label="Suggested practice">
           {#if here}
             <small>From this game</small>
             <h2>After {moveLabel(here.fen, here.san)}</h2>

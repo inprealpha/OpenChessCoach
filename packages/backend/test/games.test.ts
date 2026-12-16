@@ -3,13 +3,14 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import WebSocket from 'ws';
 import { gradeGame } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, type Brief } from '@chess-coach/shared/coach/brief';
 import { GAMES_PAGE_SIZE, PROTOCOL_VERSION, type EngineGameRecord, type ReviewPart } from '@chess-coach/shared/protocol';
 import { FakeClock } from '../src/clock.ts';
+import { recordingKey } from '../src/coach/fake.ts';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { listGames } from '../src/games.ts';
@@ -18,7 +19,7 @@ import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';
-import { client, instance, rows } from './helpers.ts';
+import { beforePractice, client, instance, rows } from './helpers.ts';
 
 /** A finished client frame (1 text, 8 close), masked as clients must, with a zero key so the payload reads as sent. */
 function clientFrame(opcode: number, payload: Buffer): Buffer {
@@ -472,6 +473,7 @@ describe('importing a PGN', () => {
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     // A database as it was before: no date_known column, the import time stored as the date.
     const old = openDb(dir);
+    beforePractice(old);
     old.exec('ALTER TABLE games DROP COLUMN date_known; ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted; UPDATE schema_version SET version = 1;');
     const put = old.prepare(
       `INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
@@ -495,6 +497,7 @@ describe('importing a PGN', () => {
     const dir = mkdtempSync(join(tmpdir(), 'chess-coach-dates-'));
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     const old = openDb(dir);
+    beforePractice(old);
     old.exec('ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted; UPDATE schema_version SET version = 2;');
     const put = old.prepare(
       `INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, date_known, imported_at)
@@ -558,6 +561,100 @@ describe('the game list', () => {
 });
 
 describe('Reviews', () => {
+  it('only recommends sound moves, including when opening a saved Review that listed mistakes', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const review = await c.request('review.start', { gameId: 1 });
+    const [bxf7, bg5] = review.moments;
+    expect(bxf7!.betterOptions.map((o) => o.san)).toEqual(['axb4', 'Ng5', 'Ne5']);
+    expect(bg5!.betterOptions.map((o) => o.san)).toEqual(['Ng5']);
+    // The full five lines still reach the Coach. It can explain a temptation without recommending it.
+    const brief = app.coach.briefs.find((b) => b.job === 'review-moment' && b.move?.san === 'Bg5');
+    expect(brief?.candidates.map((c) => [c.san, c.grade])).toEqual([
+      ['Ng5', 'Best'], ['axb4', 'Mistake'], ['Ne5', 'Mistake'], ['Bg5', 'Mistake'], ['d5', 'Blunder'],
+    ]);
+    expect(brief?.replies?.find(r => r.san === 'Be7')?.does).toContain('blocks the attack on the queen on d8');
+    expect(brief?.candidates[0]?.does).toContain('away from the pawn on e4 and attacks the rook on f7');
+    expect(bg5!.explanation).toContain('Bg5 was a mistake.');
+    expect(bg5!.explanation).toContain('Be7');
+    expect(bg5!.explanation).toContain('Bxe7 Rxe7 trades the two bishops');
+    expect(bg5!.explanation).toContain('Ng5');
+    expect(bg5!.explanation).not.toContain('axb4');
+    for (const moment of review.moments) expect(moment.explanation).not.toMatch(/graded|the Engine|winning chances/i);
+
+    // Earlier versions saved the first three unplayed moves regardless of grade.
+    const [row] = rows<{ moments: string }>(app, 'SELECT moments FROM reviews WHERE game_id = 1');
+    const old = JSON.parse(row!.moments) as typeof review.moments;
+    expect(old).toEqual(review.moments);
+    old[1]!.betterOptions.push({ uci: 'a3b4', san: 'axb4', score: '-3.39' }, { uci: 'f3e5', san: 'Ne5', score: '-3.69' });
+    app.app.db.prepare('UPDATE reviews SET moments = ? WHERE game_id = 1').run(JSON.stringify(old));
+    const saved = () => [rows(app, 'SELECT * FROM reviews'), rows(app, 'SELECT * FROM graded_moves ORDER BY ply')];
+    const before = saved();
+    const analyse = vi.spyOn(app.app.context.desktopEngine, 'analyse');
+    const ask = vi.spyOn(app.coach, 'ask');
+    expect((await c.request('review.get', { gameId: 1 })).review).toEqual(review);
+    expect(await c.request('review.start', { gameId: 1 })).toEqual(review);
+    expect(analyse).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+    expect(saved()).toEqual(before);
+  });
+
+  it('does not replay the seeded overview or its profile note for just the last two plies', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const pgn = '[SetUp "1"]\n[FEN "3r2k1/ppp2rpp/4b3/2nq4/4p3/1P2B3/5PPP/3Q1RK1 w - - 0 24"]\n\n24. Bxc5 Qxd1 0-1';
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
+    const review = await c.request('review.start', { gameId: game.id });
+    expect(review.overview?.moves.map((m) => m.label)).toEqual(['24. Bxc5']);
+    expect(review.overview?.text).toContain('24. Bxc5');
+    expect(review.overview?.text).not.toMatch(/Bxf7|Bg5|axb4|Ng5/);
+    expect(rows(app, 'SELECT text FROM coach_notes')).toEqual([{ text: 'Worked on a Review.' }]);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE stripped <> '[]'")).toEqual([]);
+  });
+
+  it('matches a recorded moment by its full position, Move Grade and best alternative', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    // The same diagram as the sample's 18. d5, but different counters. Here f3 is best and Qe2 is absent.
+    const pgn = '[SetUp "1"]\n[FEN "r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 0 1"]\n\n1. d5 Ne5 0-1';
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
+    const review = await c.request('review.start', { gameId: game.id });
+    const brief = app.coach.briefs.find((b) => b.job === 'review-moment')!;
+    expect(brief.candidates[0]?.san).toBe('f3');
+    expect(review.moments[0]?.explanation).toContain('Instead, White could play f3');
+    expect(review.moments[0]?.explanation).not.toMatch(/Qe2|graded|I checked/);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE stripped <> '[]'")).toEqual([]);
+    const key = recordingKey(brief);
+    expect(recordingKey({ ...brief, fen: brief.fen.replace('0 1', '4 18') })).not.toBe(key);
+    expect(recordingKey({ ...brief, move: { ...brief.move!, grade: 'Blunder' } })).not.toBe(key);
+    expect(recordingKey({ ...brief, candidates: brief.candidates.slice(1) })).not.toBe(key);
+  });
+
+  it('separates the possible reply from the alternative even when both have reasons', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    // Lichess xd9vkd47. After dxe5 the e-pawn is gone, so exd4 cannot be the next move.
+    const pgn = '[SetUp "1"]\n[FEN "r2q1rk1/ppp1bppp/2n2n2/2Pppb2/3P4/P1N1PN1P/1P3PP1/R1BQKB1R b KQ - 2 8"]\n\n8... Qd7 9. dxe5 1-0';
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
+    const review = await c.request('review.start', { gameId: game.id });
+    expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4.");
+    expect(review.moments[0]?.explanation).not.toMatch(/graded|I checked/);
+  });
+
+  it('does not invent a mistake for a position or suggest the same move instead', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const ask = (moveUci?: string) => c.request('coach.ask', { job: 'review-moment', fen: INITIAL_FEN, recentMoves: [], moveUci });
+    expect((await ask()).text).toMatch(/^White could play e4/);
+    const best = await ask('e2e4');
+    expect(best.text).toContain('e4 was the best move.');
+    expect(best.text).not.toContain('Instead');
+    expect(best.arrows[0]).toEqual({ from: 'e2', to: 'e4', brush: 'green' });
+    const good = await ask('d2d4');
+    expect(good.text).toContain('d4 was a good move.');
+    expect(good.arrows[0]).toEqual({ from: 'd2', to: 'd4', brush: 'blue' });
+  });
+
   it('saves the Review, then rereads it with no Coach call', async () => {
     const app = await instance();
     const c = await client(app);
@@ -590,7 +687,7 @@ describe('Reviews', () => {
     const c = await client(app);
     const review = await c.request('review.start', { gameId: 1 });
     // The recorded reply for game 1 (verify/recordings/coach.json), and the game's moves it names, in game order.
-    expect(review.overview?.text).toMatch(/^Your opening went well, and your opponent had to find 9… d5 there/);
+    expect(review.overview?.text).toMatch(/^Black had little room for error at 9… d5/);
     expect(review.overview?.moves.map((m) => `${m.label} ${m.side} ${m.grade}`)).toEqual([
       '9… d5 black Best',
       '11. Bxf7+ white Mistake',
@@ -615,7 +712,7 @@ describe('Reviews', () => {
     // Every move in the recorded reply came from the brief: the guard stripped nothing.
     expect(JSON.parse(calls[0]?.stripped as string)).toEqual([]);
     // The Review's one Player Profile note is the overview's, a pattern across the whole game.
-    expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes').map((n) => n.text)).toEqual(['Lets one Mistake follow another in the middlegame.']);
+    expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes').map((n) => n.text)).toEqual(['In this game, White made mistakes on moves 11 and 12.']);
     expect(rows<{ allowNote: boolean }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls WHERE job = 'review-moment'").map((r) => r.allowNote)).toEqual([0, 0, 0, 0]);
 
     // Reopened, the overview is there with no Coach call.
@@ -674,13 +771,13 @@ describe('Reviews', () => {
     // A second game, whose overview repeats the note game 1's overview wrote.
     const pgn = PGNS.find((p) => p.includes('lichess.org/fzjtms6a')) as string;
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    app.coach.script({ kind: 'reply', reply: { note: 'Lets one Mistake follow another in the middlegame.' } });
+    app.coach.script({ kind: 'reply', reply: { note: 'In this game, White made mistakes on moves 11 and 12.' } });
     await c.request('review.start', { gameId: game.id });
     const lastMoment = rows<{ allowNote: number }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls WHERE job = 'review-moment' ORDER BY id DESC LIMIT 1");
     expect(lastMoment[0]?.allowNote).toBe(1);
     // The fake Coach's key moment writes "Worked on a Review." when it may.
     expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes ORDER BY id').map((n) => n.text)).toEqual([
-      'Lets one Mistake follow another in the middlegame.',
+      'In this game, White made mistakes on moves 11 and 12.',
       'Worked on a Review.',
     ]);
   });
@@ -748,6 +845,7 @@ describe('Reviews', () => {
     const old = openDb(dir);
     seed(old, new FakeClock(), 'default');
     // Back to before the overview's migration, undoing the later ones that change a table.
+    beforePractice(old);
     old.exec('ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted;');
     old.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.findIndex((m) => m.includes('ADD COLUMN overview')));
     old.prepare("INSERT INTO reviews (game_id, created_at, moments) VALUES (1, '2026-01-01T12:00:00.000Z', '[]')").run();

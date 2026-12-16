@@ -5,10 +5,10 @@
 // play (ADR 0007); a Why Question about one sends only the moves, and the desktop's Engine works
 // out the Coach's facts. A variation started during an Engine Game waits for Analyze before it is
 // graded: until then the Engine's searches are the game's own.
-import type { GradedMove } from '@chess-coach/shared/analysis';
-import { outcomeOf, playUci, type PlayedMove } from '@chess-coach/shared/chess';
+import type { GameSoFar, GradedMove } from '@chess-coach/shared/analysis';
+import { outcomeOf, outcomeOfLine, playUci, type PlayedMove } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
-import { gradeMove } from './engine/engine.svelte.ts';
+import { analyseMove } from './engine/engine.svelte.ts';
 import { Line } from './game.svelte.ts';
 import { gradeMark, type GradeMark } from './grades.ts';
 
@@ -29,16 +29,27 @@ export interface VariationQuestion {
   label: string;
 }
 
+interface BranchPoint {
+  cursor: number;
+  fen: string;
+  analyzeLater?: boolean;
+  history?: GameSoFar;
+}
+
+type TrialMove = GradedMove & { replyUci?: string };
+
 export class Variation {
   /** The game's cursor the variation branches from (its moves start in that position); null while the board shows the game. */
   from = $state<number | null>(null);
   readonly line = new Line();
   /** The browser Engine's Move Grade of each of the variation's moves: null where it can't have one (the Engine failed, or the game was over). */
-  graded = $state<(GradedMove | null | undefined)[]>([]);
+  graded = $state<(TrialMove | null | undefined)[]>([]);
   /** Whether the browser's Engine grades the variation's moves: from its first move, or only once `analyze` is called. */
   analyzed = $state(true);
   /** Counts the variations started and dropped, so a Move Grade for one already gone is dropped too. */
   #runs = 0;
+  /** History up to the branch, when supplied. A FEN alone can't show a repeated position. */
+  #history: GameSoFar | undefined;
 
   get active(): boolean {
     return this.from !== null;
@@ -59,7 +70,7 @@ export class Variation {
   }
 
   /** The Move Grade of the move that reached the position shown: undefined while it is coming, null when none will. */
-  get shownGrade(): GradedMove | null | undefined {
+  get shownGrade(): TrialMove | null | undefined {
     return this.graded[this.line.cursor - 1];
   }
 
@@ -74,20 +85,26 @@ export class Variation {
     return game[from]?.uci === uci ? from + 1 : null;
   }
 
+  /** Start with an unmarked position. No grading or reply until a piece moves. */
+  begin(at: BranchPoint): void {
+    this.#runs++;
+    this.#history = at.history;
+    this.from = at.cursor;
+    this.line.reset(at.fen);
+    this.graded = [];
+    this.analyzed = !at.analyzeLater;
+  }
+
   /**
    * Plays a move on the board. Away from a variation it starts one in the game's position `at`,
    * graded from its first move unless `at.analyzeLater` keeps the grades for `analyze`; in one, it
    * plays from the position shown, stepping forward where the variation already has that move, as
    * on Lichess, and otherwise replacing the variation's later moves (never the game's).
    */
-  play(uci: string, at: { cursor: number; fen: string; analyzeLater?: boolean }): PlayedMove | undefined {
+  play(uci: string, at: BranchPoint): PlayedMove | undefined {
     if (this.from === null) {
       if (!playUci(at.fen, uci)) return undefined;
-      this.#runs++;
-      this.from = at.cursor;
-      this.line.reset(at.fen);
-      this.graded = [];
-      this.analyzed = !at.analyzeLater;
+      this.begin(at);
     } else if (this.line.moves[this.line.cursor]?.uci === uci) {
       this.line.forward();
       return this.line.lastMove;
@@ -96,7 +113,7 @@ export class Variation {
     const m = this.line.play(uci);
     if (!m) return undefined;
     this.graded = this.graded.slice(0, index);
-    if (this.analyzed) this.#grade(index, m);
+    if (this.analyzed) this.#grade(index);
     return m;
   }
 
@@ -104,7 +121,7 @@ export class Variation {
   analyze(): void {
     if (this.from === null || this.analyzed) return;
     this.analyzed = true;
-    this.line.moves.forEach((m, index) => this.#grade(index, m));
+    this.line.moves.forEach((_, index) => this.#grade(index));
   }
 
   /** A Why Question about the position shown: the game's moves up to the branch, then the variation's, and the move that reached it. */
@@ -113,12 +130,11 @@ export class Variation {
     const moves = this.line.moves.slice(0, this.line.cursor);
     const last = moves.at(-1);
     if (!last) return { fen: this.fen, recentMoves: before, label: 'What are the options in this position?' };
-    const grade = this.grades[moves.length - 1];
     return {
       fen: last.fenBefore,
       recentMoves: [...before, ...moves.slice(0, -1).map((m) => m.san)],
       moveUci: last.uci,
-      label: grade ? `Why is ${last.san} graded ${grade}?` : `Why ${last.san}?`,
+      label: `Why ${last.san}?`,
     };
   }
 
@@ -126,27 +142,37 @@ export class Variation {
   leave(): void {
     if (this.from === null) return;
     this.#runs++;
+    this.#history = undefined;
     this.from = null;
     this.line.reset();
     this.graded = [];
     this.analyzed = true;
   }
 
-  #grade(index: number, m: PlayedMove): void {
+  #grade(index: number): void {
     const run = this.#runs;
-    const settle = (g: GradedMove | null): void => {
-      const now = this.line.moves[index];
-      if (run !== this.#runs || now?.fenBefore !== m.fenBefore || now.uci !== m.uci) return;
+    const m = this.line.moves[index]!;
+    const game = this.#history && {
+      startFen: this.#history.startFen,
+      moves: [...this.#history.moves, ...this.line.moves.slice(0, index)],
+    };
+    const settle = (g: TrialMove | null): void => {
+      // Replaying the same move from the same FEN can still have a different history.
+      if (run !== this.#runs || this.line.moves[index] !== m) return;
       const next = [...this.graded];
       next[index] = g;
       this.graded = next;
     };
     // A move from a finished position has nothing to be graded against.
-    if (outcomeOf(m.fenBefore)) {
+    if (game ? outcomeOfLine(game.startFen, game.moves) : outcomeOf(m.fenBefore)) {
       settle(null);
       return;
     }
     // A move the Engine can't grade stays ungraded; an Engine that can't start says so itself.
-    gradeMove((this.from ?? 0) + index + 1, m.fenBefore, m.uci, m.fenAfter).then(settle, () => settle(null));
+    const ply = (game?.moves.length ?? (this.from ?? 0) + index) + 1;
+    analyseMove(ply, m.fenBefore, m.uci, m.fenAfter, game).then(
+      ({ move, reply }) => settle({ ...move, replyUci: reply }),
+      () => settle(null),
+    );
   }
 }

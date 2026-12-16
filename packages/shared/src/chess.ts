@@ -181,6 +181,19 @@ export function piecesOf(fen: string): BoardPiece[] {
   return out;
 }
 
+/** A witness for an unsafe step by the king to move. Move the king off
+ * its old square first. It can be the only thing blocking a rook or bishop. */
+export function kingStepAttacker(fen: string, to: string): BoardPiece | undefined {
+  const pos = positionFromFen(fen);
+  const from = pos.board.kingOf(pos.turn), goal = parseSquare(to);
+  if (from === undefined || goal === undefined || pos.board.get(goal)?.color === pos.turn ||
+      Math.max(Math.abs(from % 8 - goal % 8), Math.abs(squareRank(from) - squareRank(goal))) !== 1) return;
+  const occupied = pos.board.occupied.without(from).with(goal);
+  const by = pos.kingAttackers(goal, opposite(pos.turn), occupied).without(goal).first();
+  if (by === undefined) return;
+  return { square: makeSquare(by), color: opposite(pos.turn), role: pos.board.get(by)!.role };
+}
+
 export function isPromotion(fen: string, from: string, to: string): boolean {
   const pos = positionFromFen(fen);
   const sq = parseSquare(from);
@@ -200,6 +213,16 @@ export function outcomeOf(fen: string): Outcome {
   if (pos.isInsufficientMaterial()) return { winner: undefined, reason: 'insufficient' };
   if (pos.halfmoves >= 100) return { winner: undefined, reason: 'draw' };
   return undefined;
+}
+
+/** An imported game can continue when neither player claimed a draw. Skip
+ * practice at the claim itself, but scan later moves until an automatic end.
+ * The initial position counts as the first occurrence. */
+export function recordedGameStatus(fen: string, occurrences: number): 'live' | 'claimable' | 'ended' {
+  const pos = positionFromFen(fen);
+  if (pos.isEnd() || pos.halfmoves >= 150 || occurrences >= 5) return 'ended';
+  if (pos.halfmoves >= 100 || occurrences >= 3) return 'claimable';
+  return 'live';
 }
 
 /** How a game played from `startFen` ends: the final position's outcome, or a draw once that position has occurred three times. */

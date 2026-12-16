@@ -8,7 +8,7 @@ import type { MoveGrade } from './grader.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 // ---------- Domain types ----------
 
@@ -77,6 +77,8 @@ export interface GameSummary {
   /** When the game was played; null when its PGN doesn't say. */
   date: string | null;
   hasReview: boolean;
+  /** Set only when the game has a completed Second look. */
+  hasPractice?: boolean;
 }
 
 /** How many games the game list sends at a time, newest first. */
@@ -91,6 +93,22 @@ export interface GameDetail extends GameSummary {
   startFen: string;
 }
 
+/** Only what opening practice needs from one finished game on the Player Profile's linked account. */
+export interface OpeningGame {
+  id: number;
+  playerSide: Side;
+  /** Recorded day (YYYY-MM-DD), or null. Two games on the same day have no implied order. */
+  date: string | null;
+  /** At most ten plies in UCI from the normal starting position. */
+  moves: string[];
+}
+
+/** Which limit left games out, and whether dates on either side overlap or are missing. */
+export interface OpeningCutoff {
+  limit: 'games' | 'list';
+  uncertain: boolean;
+}
+
 export interface KeyMoment {
   ply: number;
   san: string;
@@ -99,6 +117,13 @@ export interface KeyMoment {
   fenBefore: string;
   /** The Engine's better options, best first, in SAN. */
   betterOptions: { uci: string; san: string; score: string }[];
+  /** A move from fenBefore and a reply the Engine checked with Think deeper, both in UCI. */
+  checkedReplies?: {
+    move: string;
+    reply: string;
+    /** When the same check graded the original reply below Good, flag it on this exact line. */
+    weaker?: { uci: string; grade: MoveGrade };
+  }[];
   explanation: string;
   arrows: CoachReply['arrows'];
 }
@@ -126,11 +151,66 @@ export interface ReviewOverview {
 export interface Review {
   gameId: number;
   createdAt: string;
+  /** Whether this Review's Move Grades counted towards the Player Profile when saved. */
+  counted: boolean;
   /** Null for a Review made with the overview turned off in Settings, or saved before there was one. */
   overview: ReviewOverview | null;
   moments: KeyMoment[];
   /** Graded moves for the whole game, so rereading needs no Engine run. */
   moves: GradedMove[];
+}
+
+/** Just the position and how it was reached. No grade, result or move to copy. */
+export interface PracticeTurn {
+  gameId: number;
+  ply: number;
+  startFen: string;
+  /** Up to the decision, in UCI. Includes the history for draws. */
+  moves: string[];
+  sample: boolean;
+  /** A return to an earlier situation, on a different game, without the reply prompt. */
+  followUpOf: number | null;
+}
+
+export interface PracticeAttempt {
+  gameId: number;
+  ply: number;
+  followUpOf: number | null;
+  /** UCI moves. Only a final decision submits the attempt. */
+  first: string;
+  reply: string | null;
+  final: string;
+}
+
+export type Situation = 'check' | 'capture' | 'other';
+
+/** Counts on separate boards. A revision on the same board never counts as a new first try. */
+export interface PracticeRecord {
+  considered: number;
+  changed: number;
+  improved: number;
+  worsened: number;
+  /** Answered turns omitted from comparisons when the searches disagreed. */
+  uncertain: number;
+  later: number;
+  laterSound: number;
+}
+
+export interface PracticeMove extends GradedMove {
+  /** One Engine line starting with this move, even outside the saved candidates. */
+  line: string[];
+}
+
+export interface PracticeAnswer {
+  first: PracticeMove;
+  reply: PracticeMove | null;
+  /** A new move, or null when the first choice stands. */
+  revised: PracticeMove | null;
+  played: string[];
+  situation: Situation;
+  /** The search after the first move materially contradicts its original grade. */
+  disagreement: boolean;
+  record: PracticeRecord;
 }
 
 /** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
@@ -326,13 +406,15 @@ export interface RequestMap {
    */
   'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number } };
   'games.get': { req: { gameId: number }; res: GameDetail };
+  /** Up to 150 games for the current account among the first 2,000 entries in the game list. */
+  'games.openingHistory': { req: Record<string, never>; res: { linked: boolean; games: OpeningGame[]; cutoff?: OpeningCutoff } };
   /**
    * Sets which side the Player had in an Imported Game. A Review of the other side's moves no
    * longer applies, so it is dropped, with the Move Grades it counted into the Player Profile.
    * A game with a Review is refused with `needs-confirm` unless `dropReview` says the Player
    * agreed that it goes: a list loaded before another device made the Review doesn't know.
    */
-  'games.setSide': { req: { gameId: number; playerSide: Side; dropReview?: boolean }; res: GameSummary };
+  'games.setSide': { req: { gameId: number; playerSide: Side; dropReview?: boolean; dropPractice?: boolean }; res: GameSummary };
   /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
   'games.delete': { req: { gameId: number }; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
@@ -351,6 +433,9 @@ export interface RequestMap {
     /** Engine's best first, then a comparison, then the attempt if different from both. */
     res: { replies: CheckedReply[]; maiaFirst: string | null };
   };
+
+  'practice.next': { req: Record<string, never>; res: { turn: PracticeTurn | null; record: PracticeRecord } };
+  'practice.check': { req: PracticeAttempt; res: PracticeAnswer };
 
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };

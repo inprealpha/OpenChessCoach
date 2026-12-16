@@ -177,6 +177,11 @@ test('a connection that drops and comes back leaves a Review where the Player wa
 
     await app.stop({ keepData: true });
     await expect(connection(page)).toHaveText(/Desktop offline/);
+    await expect(connection(page)).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(connection(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Back to Review' })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1200, height: 900 });
     app = await startVerifyInstance({ dataDir, port });
     await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
 

@@ -84,6 +84,11 @@ export function isBadGrade(grade: MoveGrade): boolean {
   return grade === 'Mistake' || grade === 'Blunder';
 }
 
+/** Sound enough to recommend. An Inaccuracy is neither a Mistake nor a sound move. */
+export function isSoundGrade(grade: MoveGrade): boolean {
+  return grade === 'Best' || grade === 'Good';
+}
+
 export function gradeRank(grade: MoveGrade): number {
   return MOVE_GRADES.indexOf(grade);
 }

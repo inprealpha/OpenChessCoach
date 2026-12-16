@@ -17,7 +17,14 @@
     dot?: boolean;
   }
 
-  let { tabs, current, label, onpick }: { tabs: readonly Tab[]; current: T; label: string; onpick: (id: T) => void } = $props();
+  let { tabs, current, label, onpick, action }: {
+    tabs: readonly Tab[];
+    current: T;
+    label: string;
+    onpick: (id: T) => void;
+    /** A board action kept beside the tabs as the move list scrolls. */
+    action?: { text: string; label: string; run: () => void };
+  } = $props();
 
   let list = $state<HTMLDivElement>();
   /** The focus came into the tabs with a click or a tap, not the keyboard. */
@@ -44,29 +51,44 @@
   }
 </script>
 
-<div class="tabs" role="tablist" aria-label={label} tabindex="-1" bind:this={list} {onkeydown} {onfocusout} onpointerdown={() => (byPointer = true)}>
-  {#each tabs as t (t.id)}
-    <button
-      type="button"
-      role="tab"
-      id={`tab-${t.id}`}
-      aria-controls={`panel-${t.id}`}
-      aria-selected={current === t.id}
-      tabindex={current === t.id ? 0 : -1}
-      class:on={current === t.id}
-      onclick={() => onpick(t.id)}
-      aria-label={t.label}>{t.name}{#if t.dot}<span class="new-dot" aria-hidden="true"></span>{/if}</button
-    >
-  {/each}
+<div class="tabs" class:with-action={action}>
+  <div class="list" role="tablist" aria-label={label} tabindex="-1" bind:this={list} {onkeydown} {onfocusout} onpointerdown={() => (byPointer = true)}>
+    {#each tabs as t (t.id)}
+      <button
+        type="button"
+        role="tab"
+        id={`tab-${t.id}`}
+        aria-controls={`panel-${t.id}`}
+        aria-selected={current === t.id}
+        tabindex={current === t.id ? 0 : -1}
+        class:on={current === t.id}
+        onclick={() => onpick(t.id)}
+        aria-label={t.label}>{t.name}{#if t.dot}<span class="new-dot" aria-hidden="true"></span>{/if}</button
+      >
+    {/each}
+  </div>
+  {#if action}
+    <button type="button" class="link action" aria-label={action.label} onclick={action.run}>{action.text}</button>
+  {/if}
 </div>
 
 <style>
-  .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; margin-inline: calc(-1 * var(--panel-pad)); padding-inline: calc(var(--panel-pad) - 0.25rem); }
-  .tabs:focus { outline: none; }
-  .tabs button { background: none; color: var(--muted); border-radius: 0; padding: 0.45rem 0.75rem; min-height: 2.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .tabs button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+  .tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; margin-inline: calc(-1 * var(--panel-pad)); padding-inline: calc(var(--panel-pad) - 0.25rem); }
+  .list { display: flex; gap: 0.25rem; }
+  .tabs .action { margin-left: auto; white-space: nowrap; padding-inline: 0.35rem; }
+  .list:focus { outline: none; }
+  .list button { background: none; color: var(--muted); border-radius: 0; padding: 0.45rem 0.75rem; min-height: 2.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .list button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
   /* Something not read yet: a dot on its tab, not a row that costs a phone's sheet a line. */
   .new-dot { display: inline-block; width: 0.45rem; height: 0.45rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); vertical-align: 0.15rem; }
+  @media (max-width: 440px) {
+    .with-action .list button { padding-inline: 0.4rem; }
+    .with-action button { font-size: 0.9rem; }
+  }
+  @media (max-width: 355px) {
+    .with-action button { font-size: 0.84rem; }
+    .with-action .list button { padding-inline: 0.2rem; }
+  }
   @media (max-width: 820px) {
     .tabs button { min-height: var(--tap); }
   }

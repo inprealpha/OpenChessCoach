@@ -83,6 +83,18 @@ describe('what a line leads to', () => {
     expect(describeOutcome(lineOutcome('black', readLine(p.fen, line)))).toBe('Black wins a rook and a bishop for a pawn (Qa6 Rxc1+ Ke2 Rxh1 Qxa7)');
   });
 
+  it('cancels matching pieces before trading one minor piece for another', () => {
+    // Both queens and a bishop on each side come off. The extra piece Black takes is the knight.
+    const fen = 'r1bqkb1r/pppn1ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR w KQkq - 0 6';
+    const moves = ucis(fen, ['Nxd5', 'Nxd5', 'Bxd8', 'Bb4+', 'Qd2', 'Bxd2+', 'Kxd2', 'Kxd8']);
+    const plies = readLine(fen, moves);
+    const white = lineOutcome('white', plies);
+    const black = lineOutcome('black', plies);
+    expect(white).toMatchObject({ gains: ['pawn'], losses: ['knight'], gain: -2 });
+    expect(black).toMatchObject({ gains: ['knight'], losses: ['pawn'], gain: 2 });
+    expect(describeOutcome(white)).toBe('White gives up a knight for a pawn (Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8)');
+  });
+
   it('names a back-rank mate by the king’s own pawns, and a mate the score shows beyond the line', () => {
     // Puzzle K1mbr: Rxb8 allows Qc8+ Rxc8 Rxc8#.
     const p = puzzle('K1mbr');
@@ -149,6 +161,50 @@ describe('pieces that can be taken', () => {
 });
 
 describe('what a move does', () => {
+  it.each([
+    ['k7/8/8/3pP3/4K3/8/8/8 w - d6 0 1', 'e5d6', 'black', 'd5', 'd6'],
+    ['8/8/8/4k3/3Pp3/8/8/K7 b - d3 0 1', 'e4d3', 'white', 'd4', 'd3'],
+  ])('taking a checker en passant names its square and the landing square (%s)', (fen, move, side, square, landing) => {
+    const piece = { side, role: 'pawn', square };
+    expect(moveFacts(fen, move, [])).toEqual([
+      { kind: 'answers-check', how: 'takes', checker: piece },
+      { kind: 'takes', piece, enPassantTo: landing },
+    ]);
+    const does = explained(fen, move, []).does;
+    expect(does).toContain('answers the check');
+    expect(does).toContain(`pawn on ${square} en passant, landing on ${landing}`);
+    expect(does?.match(/pawn on/g)).toHaveLength(1);
+    expect(does).not.toContain(`pawn on ${landing}`);
+  });
+
+  it('the same move onto an occupied square takes the pawn there', () => {
+    expect(explained('k7/8/3p4/4P3/4K3/8/8/8 w - - 0 1', 'e5d6', []).does).toBe("takes Black's pawn on d6");
+  });
+
+  it('keeps a guard of the square distinct from a legal recapture', () => {
+    const fen = 'r1bq1rk1/bpp2ppp/p1np1n2/4p3/4P3/1BPP1N2/PP1N1PPP/R1BQR1K1 b - - 3 9';
+    // The king guards f2, but the bishop on a7 covers it too. On this board the king cannot take the knight back.
+    const [move, ...rest] = ucis(fen, ['Ng4', 'a3', 'Nxf2']);
+    expect(moveFacts(fen, move!, rest).map(describeFact)).toContain(
+      "now Black's knight on g4 attacks White's pawn on f2. White's king on g1 guards f2 but could not take back after that capture",
+    );
+    expect(playSan(readLine(fen, [move!, ...rest]).at(-1)!.fenAfter, 'Kxf2')).toBeUndefined();
+
+    const pin = '3qr1k1/8/8/p7/1N2P3/8/8/4K3 w - - 0 1';
+    const [knight, takes] = ucis(pin, ['Nd5', 'Qxd5']);
+    expect(moveFacts(pin, knight!, [takes!]).map(describeFact)).toContain(
+      "moves the attacked knight to d5, where Black's queen on d8 can take it. White's pawn on e4 guards d5 but could not take back after that capture",
+    );
+  });
+
+  it('identifies the pawn before promotion and its new role after it', () => {
+    const fen = '8/1k6/8/P7/8/8/6Kp/8 b - - 1 49';
+    const [move, takes] = ucis(fen, ['h1=Q+', 'Kxh1']);
+    const facts = moveFacts(fen, move!, [takes!]).map(describeFact);
+    expect(facts).toContain('promotes to a queen');
+    expect(facts).toContain("puts the queen on h1, where White's king on g2 can take it and nothing defends it");
+  });
+
   it('a blunder that leaves a piece to be taken, when the line takes it, says the moved piece was its guard', () => {
     // Puzzle aSgS1: Qa6 steps off the c-file and leaves the bishop on c1, which the queen guarded, to the rook on c8.
     const p = puzzle('aSgS1');
@@ -201,6 +257,16 @@ describe('what a move does', () => {
     const facts = moveFacts(afterBlunder(p), p.moves[1] as string, p.moves.slice(2));
     expect(facts).toContainEqual({ kind: 'pinned-attackers', pins: [{ piece: { side: 'white', role: 'pawn', square: 'g2' }, by: { side: 'black', role: 'rook', square: 'g8' } }] });
     expect(facts.map(describeFact)).toContain("can't be taken by White's pawn on g2, which Black's rook on g8 pins to its own king");
+  });
+
+  it('taking the pinner would leave the king in check from a rook', () => {
+    // After Bc4+, Bxc4 takes the bishop pinning it, but the rook on e1 still gives check.
+    expect(moveFacts('1k6/8/4K3/3B4/8/8/4b3/4r3 b - - 0 1', 'e2c4', [])).toEqual([{ kind: 'check' }]);
+  });
+
+  it('only the rook behind the knight pins it, even with a second rook checking along the same file', () => {
+    const facts = moveFacts('k3r3/8/4b3/8/4K3/4N3/8/4r3 b - - 0 1', 'e6c4', []);
+    expect(facts).toContainEqual({ kind: 'pinned-attackers', pins: [{ piece: { side: 'white', role: 'knight', square: 'e3' }, by: { side: 'black', role: 'rook', square: 'e1' } }] });
   });
 
   it('a check along a line with a piece behind the king is a skewer, and the king move that allowed it stops guarding the square', () => {
@@ -274,8 +340,11 @@ describe('what a move does', () => {
           if (f.kind === 'skewer') [f.king, f.behind].forEach(check);
           if (f.kind === 'pinned-attackers') f.pins.flatMap((p) => [p.piece, p.by]).forEach(check);
           if (f.kind === 'blocks') f.pieces.forEach(check);
-          // The checker stood where it says before the move; the move may take it.
-          if (f.kind === 'answers-check') expect(boardOf(m.fenBefore).get(f.checker.square), `${g.site} ${m.ply}. ${m.san}`).toBe(`${f.checker.side} ${f.checker.role}`);
+          // A checker or captured piece stood there before the move.
+          if (f.kind === 'answers-check' || f.kind === 'takes') {
+            const p = f.kind === 'takes' ? f.piece : f.checker;
+            expect(boardOf(m.fenBefore).get(p.square), `${g.site} ${m.ply}. ${m.san}`).toBe(`${p.side} ${p.role}`);
+          }
         }
       });
     }
@@ -309,9 +378,38 @@ describe('facts the adversarial reviews broke, on real positions', () => {
     for (const k of absent) expect(got, `${sans[0]} should not say ${k}`).not.toContain(k);
   });
 
+  it.each([
+    ['8/1k6/8/P7/8/5K2/7p/8 w - - 0 49', 'white', 'f3f4', 'h2h1q', 'Black', 'Kf4 h1=Q'],
+    ['8/7P/5k2/8/p7/8/1K6/8 b - - 0 49', 'black', 'f6f5', 'h7h8q', 'White', 'Kf5 h8=Q'],
+  ] as const)('names the side promoting without inventing a capture after %s', (fen, side, move, reply, by, line) => {
+    const outcome = lineOutcome(side, readLine(fen, [move, reply]));
+    expect(outcome).toMatchObject({ gains: [], losses: [], gain: -8 });
+    const result = `${by} promotes a pawn to a queen`;
+    expect(explained(fen, move, [reply], { cp: -652 }).result).toBe(`${result} (${line})`);
+    expect(explained(fen, move, [reply], { cp: -652 }, { moves: true }).result).toBe(result);
+  });
+
+  it.each([
+    ['q', 'queen', 13], ['r', 'rook', 9], ['b', 'bishop', 7], ['n', 'knight', 7],
+  ] as const)('counts the rook taken separately from promotion to a %s', (suffix, role, gain) => {
+    const line = readLine('r7/1P6/8/7k/8/8/8/4K3 w - - 0 1', [`b7a8${suffix}`]);
+    const white = lineOutcome('white', line);
+    expect(white).toMatchObject({ gains: ['rook'], losses: [], gain });
+    expect(describeOutcome(white)).toBe(`White wins a rook and promotes a pawn to a ${role}`);
+    expect(describeOutcome(lineOutcome('black', line))).toBe(`Black loses a rook and White promotes a pawn to a ${role}`);
+  });
+
+  it('follows a promoted piece until it is taken, even after it moves', () => {
+    const fen = '7k/P7/8/8/8/8/1K6/4r3 w - - 0 1';
+    const line = readLine(fen, ucis(fen, ['a8=Q+', 'Kh7', 'Qe4+', 'Rxe4']));
+    expect(describeOutcome(lineOutcome('white', line))).toBe('White loses a pawn (a8=Q+ Kh7 Qe4+ Rxe4)');
+  });
+
   it('counts a promotion as material, so a new queen taken straight back is no gain', () => {
     // g8=Q Bxg8 Rxg8: the pawn became a queen and was taken, then the rook took the bishop.
     const fen = '5R2/6P1/8/7n/k2K4/8/b7/8 w - - 9 55';
+    // Stopping before the recapture is not evidence that the new queen survives.
+    expect(describeOutcome(lineOutcome('white', readLine(fen, ucis(fen, ['g8=Q', 'Bxg8']))))).toBe('material stays level');
     expect(describeOutcome(lineOutcome('white', readLine(fen, ucis(fen, ['g8=Q', 'Bxg8', 'Rxg8']))))).toBe('White wins a bishop for a pawn (g8=Q Bxg8 Rxg8)');
     // A quiet first move ends the count: a promotion further on is not counted at all.
     const before = '1R6/6P1/5n2/8/k2K4/8/b7/8 w - - 7 54';

@@ -1,0 +1,89 @@
+import { expect, it } from 'vitest';
+import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
+import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
+import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
+import { chances, checkedPair, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
+
+const sample = 'r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 4 18';
+const assessed = (fen: string, cp: number, ...pv: string[]) =>
+  ({ fen, depth: 10, lines: [{ depth: 10, score: { cp }, pv }] });
+const after = playUci(sample, 'd4d5')!.fenAfter;
+const first = gradeFromAnalyses(1, 'd4d5', assessed(sample, -400, 'd1e2', 'c6d4', 'e2c4'), assessed(after, 600, 'd7d6'));
+const second = gradeFromAnalyses(2, 'c6e5', assessed(after, 600, 'd7d6'), assessed(playUci(after, 'c6e5')!.fenAfter, -580, 'd1e2'));
+const turn: KeyMoment = { ...first, arrows: [], betterOptions: [], explanation: '', checkedReplies: [{ move: 'd1e2', reply: 'd7d6' }] };
+const review: Review = { counted: true, gameId: 23, createdAt: '', moves: [first, second], moments: [turn], overview: null };
+
+it('keeps a move missed by the top candidates, taking its reply from the next search, never the actual reply', () => {
+  const lines = options(review, first, 'white');
+  expect(lines.map(l => l.played)).toEqual([false, true]);
+  expect(lines[1]?.moves.map(m => m.san)).toEqual(['d5', 'Qd6']);
+  expect(second.san).toBe('Ne5');
+  expect(lines[1]?.chances).toEqual(chances(review, 1, 'white'));
+  const mirror = chances(review, 1, 'black')!;
+  expect(mirror.percent).toBeGreaterThan(50);
+  expect(value(mirror, true)).toBe('-6.00');
+  const before = chances(review, 0, 'white')!;
+  expect(before.percent).toBeLessThan(50);
+  expect(before.percent).toBeGreaterThan(lines[1]!.chances.percent);
+  expect(chances(review, -1, 'white')).toBeUndefined();
+  expect(chances(review, 5, 'white')).toBeUndefined();
+});
+
+it('binds a comparison to the checked position, matching first move, legal reply and available line', () => {
+  const lines = options(review, first, 'white');
+  const [m, answer] = lines[0]!.moves;
+  expect(checkedPair(turn, m, lines)?.map(o => [o.label, o.source])).toEqual([['18… Nxd4', 'Review line'], ['18… Qd6', 'Coach’s check']]);
+  const warned = (uci: string) => checkedPair({
+    ...turn, checkedReplies: [{ move: 'd1e2', reply: 'd7d6', weaker: { uci, grade: 'Mistake' } }],
+  }, m, lines);
+  expect(warned('c6d4')?.map(o => o.weaker)).toEqual(['Mistake', undefined]);
+  expect(warned('c6e5')?.map(o => o.weaker)).toEqual([undefined, undefined]);
+  expect(checkedPair(undefined, m, lines)).toBeUndefined();
+  expect(checkedPair(turn, first, lines)).toBeUndefined();
+  expect(checkedPair({ ...turn, fenBefore: INITIAL_FEN }, m, lines)).toBeUndefined();
+  for (const reply of ['c6d4', 'e2e3', 'bogus']) {
+    expect(checkedPair({ ...turn, checkedReplies: [{ move: 'd1e2', reply }] }, m, lines)).toBeUndefined();
+  }
+  expect(checkedPair(turn, m, [])).toBeUndefined();
+  expect(continuation(lines, [m!, answer!])?.san).toBe('Qc4');
+  expect(continuation(lines, [m!, playUci(m!.fenAfter, 'd7d6')!])).toBeUndefined();
+  expect(continuation(lines, [{ ...m!, fenBefore: INITIAL_FEN }])).toBeUndefined();
+});
+
+it('respects a setup starting with Black and checkmate on the board', () => {
+  const from = playLine(INITIAL_FEN, ['f2f3', 'e7e5', 'g2g4']).at(-1)!.fenAfter;
+  const mate = gradeFromAnalyses(1, 'd8h4', assessed(from, 999, 'd8h4'), undefined);
+  expect(scoreRows([mate])).toEqual([{ number: 2, black: mate }]);
+  const result = chances({ ...review, moves: [mate] }, 1, 'white')!;
+  expect(value(result)).toBe('Black mates');
+  expect(value(result, true)).toBe('-M0');
+  expect(scoreRows([first, second])).toEqual([{ number: 18, white: first, black: second }]);
+});
+
+it('counts en passant and promotions separately from pieces missing in a setup', () => {
+  const ep = playLine(INITIAL_FEN, ['e2e4', 'a7a6', 'e4e5', 'd7d5', 'e5d6']);
+  expect(material(ep, ep.at(-1)!.fenAfter)).toEqual({ white: ['pawn'], black: [], balance: 1 });
+  const setup = 'k6r/6P1/8/8/8/8/8/6K1 w - - 0 20';
+  expect(material([], setup)).toEqual({ white: [], black: [], balance: -4 });
+  const promo = playUci(setup, 'g7h8n')!;
+  expect(material([promo], promo.fenAfter)).toEqual({ white: ['rook'], black: [], balance: 3 });
+});
+
+it('uses the saved game when tags are absent and reads the time control and ratings from the PGN when present', () => {
+  const game: GameDetail = {
+    id: 4, white: 'White', black: 'Black', opponent: 'Black', playerSide: 'white', source: 'pgn', sourceId: '4',
+    startFen: INITIAL_FEN, result: '1/2-1/2', opening: 'Italian Game: Giuoco Piano', pgn: '', date: null, moves: [], hasReview: true,
+  };
+  expect(gameInfo(game)).toMatchObject({ title: 'Italian Game', result: '½–½', clock: '', code: '', date: '', white: undefined });
+  const pgn = '[WhiteElo "1599"]\n[BlackElo "?"]\n[TimeControl "90+1"]\n[ECO "C54"]\n[Result "1/2-1/2"]\n\n1.e4 e5 1/2-1/2';
+  expect(gameInfo({ ...game, pgn, date: '2013-01-05' })).toMatchObject({ clock: '1:30+1', code: 'C54', date: '5 Jan 2013', white: '1599', black: undefined });
+});
+
+it('ends a saved continuation at the third occurrence of a position', () => {
+  const out = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+  const line = playLine(INITIAL_FEN, [...out, ...out]);
+  const moves = line.map((m, i) => gradeFromAnalyses(i + 1, m.uci,
+    assessed(m.fenBefore, 0, m.uci, ...i === 6 ? ['f6g8', 'e2e4', 'e7e5'] : []), undefined));
+  const [option] = options({ ...review, moves }, moves[6]!, 'white');
+  expect(option?.moves.map(m => m.san)).toEqual(['Ng1', 'Ng8']);
+});

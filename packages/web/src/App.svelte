@@ -6,19 +6,28 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
+  import SecondLook from './screens/SecondLook.svelte';
   import Pair from './screens/Pair.svelte';
+  import Piece from './components/Piece.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
   import FirstRun from './screens/FirstRun.svelte';
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
+  import ReadTheReply from './reply/ReadTheReply.svelte';
+  import TestMyReasoning from './reasoning/TestMyReasoning.svelte';
   import Learn from './screens/Learn.svelte';
+  import SameMove from './screens/SameMove.svelte';
   import ChangeOneClue from './screens/ChangeOneClue.svelte';
+  import MoveOrder from './screens/MoveOrder.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
   import Games from './screens/Games.svelte';
+  import TestPlan from './screens/TestPlan.svelte';
   import Review from './screens/Review.svelte';
+  import ReviewReturn from './components/ReviewReturn.svelte';
+  import { Visit } from './lib/visit.svelte.ts';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
   import { syncOfflineGames } from './lib/offline.ts';
@@ -43,6 +52,29 @@
   });
 
   const route = $derived(router.route);
+  // A utility opened directly from the game can take the Player back to it.
+  // Keep the Review state, never a second live board with keyboard handlers.
+  let activeReview = $state<ReturnType<typeof Review>>();
+  const trip = new Visit<string>('away', true);
+  const exit = $derived(route.name === '' || route.name === 'games' || route.name === 'review' || api.state === 'unpaired');
+  const away = $derived(exit ? undefined : trip.shown);
+  const reviewId = $derived(route.name === 'review' ? route.params[0] : away);
+  $effect(() => {
+    if (exit && trip.shown) trip.forget();
+  });
+
+  function utility(e: MouseEvent, from?: Visit<unknown>): void {
+    if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
+    const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
+    if (!reviewId || !href || !/^#\/(board|settings|profile|learn)$/.test(href)) return;
+    e.preventDefault();
+    if (from) {
+      // A question already owns the step above the Review. Use that
+      // step for the utility so both kinds of Back still reach the game.
+      trip.takeOver(from, reviewId);
+      router.replace(href.slice(2));
+    } else trip.open(reviewId, href);
+  }
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
@@ -52,12 +84,19 @@
     profile: 'Player Profile',
     settings: 'Settings',
     learn: 'Learn',
+    'opening-switch': 'Opening switch',
+    plan: 'Test a plan',
+    'same-move': 'Would you still play it?',
+    'read-the-reply': 'Read the reply',
+    'test-my-reasoning': 'Test my reasoning',
     'change-one-clue': 'Change one clue',
+    'move-order': 'Move order',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
     puzzles: 'Puzzles',
     games: 'Your games',
+    'second-look': 'Second look',
     review: 'Review',
     'engine-game': 'Engine Game',
   };
@@ -77,8 +116,12 @@
   });
 </script>
 
-<header class="top">
-  <a href="#/" class="brand">OpenChessCoach</a>
+<header class="top" class:visiting={!!away}>
+  {#if away && api.state !== 'unpaired'}
+    <ReviewReturn onback={() => trip.close()} />
+  {:else}
+    <a href="#/" class="brand"><span><Piece role="rook" /></span>OpenChessCoach</a>
+  {/if}
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
@@ -111,6 +154,11 @@
 {#if engineStatus.error}<p class="engine-error error" role="alert">{engineStatus.error}</p>{/if}
 
 <main>
+  {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
+    {#key reviewId}
+      <Review bind:this={activeReview} gameId={Number(reviewId)} onutility={utility} paused={!!away} />
+    {/key}
+  {/if}
   {#if api.state === 'unpaired'}
     <Pair />
   {:else if api.state === 'starting'}
@@ -124,9 +172,28 @@
   {:else if route.name === 'settings'}
     <Settings />
   {:else if route.name === 'learn'}
-    <Learn />
+    <Learn findInGame={away && activeReview ? activeReview.findInGame : undefined}
+      currentDecision={away && activeReview ? activeReview.currentDecision : undefined} onreview={away ? () => trip.close() : undefined} />
+  {:else if route.name === 'opening-switch'}
+    {#await import('./switch/OpeningSwitch.svelte')}
+      <p class="screen">Opening the positions…</p>
+    {:then page}
+      <page.default onreview={away ? () => trip.close() : undefined} />
+    {:catch}
+      <p class="screen">The positions couldn’t load. <a href="#/learn">Back to Learn</a></p>
+    {/await}
+  {:else if route.name === 'plan'}
+    <TestPlan />
+  {:else if route.name === 'same-move'}
+    <SameMove />
   {:else if route.name === 'change-one-clue'}
     <ChangeOneClue />
+  {:else if route.name === 'move-order'}
+    <MoveOrder />
+  {:else if route.name === 'read-the-reply'}
+    <ReadTheReply onreview={away ? () => trip.close() : undefined} />
+  {:else if route.name === 'test-my-reasoning'}
+    <TestMyReasoning onback={away ? () => trip.close() : undefined} />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}
@@ -137,8 +204,10 @@
     {#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
+  {:else if route.name === 'second-look'}
+    <SecondLook />
   {:else if route.name === 'review'}
-    {#key route.params[0]}<Review gameId={Number(route.params[0])} />{/key}
+    <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
     <EngineGame />
   {:else}
@@ -147,6 +216,8 @@
 </main>
 
 <style>
+  /* Hide the app header only once the screen's own navigation is available. */
+  :global(body:has(.folio, .timing, .os, .reasoning, .reply-root, .board-screen .review-return)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;
@@ -154,11 +225,23 @@
     align-items: center;
     padding: 0.5rem 0.9rem;
     gap: 0.5rem;
-    border-bottom: 1px solid var(--line);
-    background: var(--panel);
+    border-bottom: 1px solid var(--text);
+    background: var(--bg);
   }
+  /* History can restore a list with its first rows already above the
+     screen. Keep the way back visible without covering a focused row. */
+  .top.visiting { position: sticky; top: var(--safe-top); z-index: 5; }
+  .visiting::before {
+    content: ''; position: absolute; inset: calc(-1 * var(--safe-top)) 0 100%;
+    background: var(--bg); pointer-events: none;
+  }
+  :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
+  /* Opening the full list of puzzle sets can make a phone screen taller
+     than its board layout. Give the sticky header the full travel range. */
+  .top.visiting ~ main :global(.board-screen.puzzles:has(.picker details[open])) { height: auto; }
   .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
-  .brand { font-weight: 700; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 760; letter-spacing: -.055em; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand span { width: 29px; height: 29px; flex: none; }
   .end { display: flex; flex-shrink: 0; align-items: center; gap: 0.35rem; }
   .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.4rem; white-space: nowrap; }
   /* On a phone the dot alone says it; the words stay for screen readers. With the words, the three
@@ -166,10 +249,16 @@
   @media (max-width: 560px) {
     .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
-  .icon { display: inline-flex; padding: 0.35rem; border-radius: 8px; color: var(--muted); }
+  .icon { display: inline-flex; padding: 0.45rem; border-radius: 7px; color: var(--text); }
   @media (max-width: 820px) { .icon { min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; } }
   /* Three 44 px icons still fit a 320 px phone beside the name. */
-  @media (max-width: 360px) { .top { padding-inline: 0.5rem; } .end { gap: 0; } .conn { margin-right: 0; } }
+  @media (max-width: 360px) { .top { padding-inline: 0.5rem; } .end { gap: 0; } .conn { margin-right: 0; } .brand { font-size: 15px; gap: 2px; } .brand span { width: 20px; height: 20px; } }
+  @media (min-width: 361px) and (max-width: 455px) {
+    .top { padding-inline: 12px 6px; gap: 5px; }
+    .brand { font-size: 18px; }
+    .brand span { width: 25px; height: 25px; }
+    .end { gap: 2px; }
+  }
   .icon:hover, .icon[aria-current='page'] { color: var(--accent); background: var(--bg); }
   .conn.online::before { content: '● '; color: #2e9b47; }
   .conn.offline::before { content: '● '; color: #c27c00; }

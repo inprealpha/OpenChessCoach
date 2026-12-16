@@ -16,7 +16,27 @@ const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lesso
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
 
+  test('a beginner can start on a short phone without an online account or Goals', async ({ page, app }) => {
+    await page.setViewportSize({ width: 393, height: 659 });
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await phoneLater(page);
+    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    await expect(page.getByRole('radio', { name: /Beginner/ })).toBeChecked();
+    await expect(start).toBeInViewport({ ratio: 1 });
+    const club = page.getByRole('radio', { name: /Club/ });
+    expect((await start.boundingBox())!.y).toBeGreaterThan((await club.boundingBox())!.y);
+    expect((await start.boundingBox())!.y).toBeLessThan((await page.getByLabel('Site').boundingBox())!.y);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Skip to the main menu' })).toBeInViewport({ ratio: 1 });
+    await start.click();
+    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeInViewport();
+    const [profile] = await app.rows('profile');
+    expect(profile).toMatchObject({ onboarded: 1, level: 'beginner', rating: null });
+  });
+
   test('first run sets the level, reads the rating and saves Goals', async ({ page, app }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(page.getByRole('heading', { name: 'Welcome to your chess Coach' })).toBeVisible();
@@ -26,13 +46,14 @@ test.describe('a fresh install', () => {
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('beginner')}.`)).toBeVisible();
     await page.getByRole('radio', { name: /Club/ }).check();
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('club')}.`)).toBeVisible();
+    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 390, height: 659 });
     await page.getByLabel('Site').selectOption('lichess');
     await page.getByLabel('Username').fill('CoachVerify');
     await page.getByLabel('Goal 1').fill('Learn the Caro-Kann');
-    // On a phone the button is far down the form.
-    await page.setViewportSize({ width: 390, height: 844 });
-    const start = page.getByRole('button', { name: 'Start with the Lessons' });
-    await start.scrollIntoViewIfNeeded();
+    // Reaching optional fields still scrolls the form on a short phone.
+    await page.getByLabel('Goal 1').scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
     // The suggested start opens the Lessons themselves, not the Learn screen above them, at their top.
@@ -46,6 +67,27 @@ test.describe('a fresh install', () => {
     await page.goto(`${app.url}/#/profile`);
     await expect(page.getByTestId('profile-level')).toHaveText('Club');
     await expect(page.getByRole('list', { name: 'Goals' })).toContainText('Learn the Caro-Kann');
+  });
+
+  test('a narrow phone offers all three suggested Goals and keeps the entered ones', async ({ page, app }) => {
+    await page.setViewportSize({ width: 320, height: 659 });
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await phoneLater(page);
+    await page.getByLabel('Goal 1').fill('Improve my endgames');
+    const more = page.getByRole('button', { name: '+ More ideas' });
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await more.press('Enter');
+    for (const idea of ['Stop blundering pieces', 'Learn the Italian Game', 'Learn the Caro-Kann Defence']) {
+      await expect(page.getByRole('button', { name: `+ ${idea}` })).toBeVisible();
+    }
+    await page.getByRole('button', { name: '+ Learn the Caro-Kann Defence' }).click();
+    await expect(page.getByLabel('Goal 2', { exact: true })).toHaveValue('Learn the Caro-Kann Defence');
+    await page.getByRole('button', { name: 'Add a Goal' }).click();
+    await expect(page.getByLabel('Goal 3', { exact: true })).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.getByRole('button', { name: 'Remove Goal 3' }).click();
+    await expect(page.getByLabel('Goal 1', { exact: true })).toHaveValue('Improve my endgames');
+    await expect(page.getByLabel('Goal 2', { exact: true })).toHaveValue('Learn the Caro-Kann Defence');
   });
 
   for (const viewport of [
@@ -351,6 +393,7 @@ test.describe('Settings: Coach quality', () => {
     // One job changed by hand: the choice reads Custom, and a preset puts every job back.
     await paired.getByLabel('Model for Hints').selectOption('sonnet');
     await expect(quality.getByRole('radio', { name: /^Custom/ })).toBeChecked();
+    await expect(paired.getByLabel('Model for Hints')).toBeVisible();
     await quality.getByRole('radio', { name: /^Balanced/ }).check();
     await expect(paired.getByLabel('Model for Hints')).toHaveValue('haiku');
     await expect.poll(() => savedModels(app)).toEqual(BALANCED);

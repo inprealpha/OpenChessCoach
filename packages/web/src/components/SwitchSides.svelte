@@ -86,7 +86,11 @@
                   <GradeBadge grade={move.grade} />
                   <span>{winningChancesFor(move.score, reply.side).short}</span>
                   {#if move.uci === attempt.uci}<strong>Your reply</strong>{/if}
-                  {#if move.uci === result.maiaFirst}<span class="muted">Maia’s prediction</span>{/if}
+                  {#if move.uci === result.maiaFirst}
+                    <span class="muted">Maia’s prediction</span>
+                  {:else if i === 1}
+                    <span class="muted">{result.comparisonSource === 'maia' ? 'Maia’s second prediction' : 'Engine’s second choice'}</span>
+                  {/if}
                 </div>
                 <button type="button" class:secondary={i !== 0} onclick={() => onplay(moment.ply, move.uci)} aria-label={`Play on after ${move.san}`}>Play on</button>
               </li>

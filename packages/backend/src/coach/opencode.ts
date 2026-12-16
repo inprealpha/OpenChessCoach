@@ -25,7 +25,7 @@ import {
   isOpenCodeLimitError,
   type OpenCodeCheckResult,
 } from '../opencode-check.ts';
-import { extractPartialJsonText, parseTextAndStructuredReply, structuredStart, toRawReply } from './parse.ts';
+import { containsInternalText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 import { fencedReply, replySchema, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
@@ -148,22 +148,23 @@ export interface OpenCodeV2ClientLike {
   deleteSession(sessionID: string): Promise<void>;
 }
 
+interface LocalServer {
+  url: string;
+  close(): void | Promise<void>;
+  /** Fires on child exit even after startup has already succeeded. */
+  exited?: AbortSignal;
+}
+
 export type OpenCodeInstanceLike =
   | {
       apiVersion?: 'v1';
       client: OpenCodeClientLike;
-      server: {
-        url: string;
-        close(): void;
-      };
+      server: LocalServer;
     }
   | {
       apiVersion: 'v2';
       v2Client: OpenCodeV2ClientLike;
-      server: {
-        url: string;
-        close(): void;
-      };
+      server: LocalServer;
     };
 
 export interface OpenCodeCoachOptions {
@@ -420,9 +421,12 @@ async function startOpenCodeServer(
   const port = options.port && options.port > 0 ? options.port : await pickFreePort(hostname);
   const timeoutMs = options.timeout ?? 15_000;
   const bin = opencodePath || 'opencode';
+  // npm can launch a wrapper whose child owns the server and inherits both pipes.
+  const ownGroup = process.platform !== 'win32';
 
   const proc = spawn(bin, ['serve', `--hostname=${hostname}`, `--port=${port}`], {
     cwd: tmpdir(),
+    detached: ownGroup,
     env: {
       ...process.env,
       OPENCODE_CONFIG_CONTENT: JSON.stringify(OPENCODE_SERVER_CONFIG),
@@ -430,14 +434,33 @@ async function startOpenCodeServer(
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
-  const close = () => {
-    try {
-      proc.kill('SIGTERM');
-    } catch {
-      // Ignore shutdown errors.
-    }
-    proc.unref();
-  };
+  const ended = new AbortController();
+  proc.once('exit', () => ended.abort());
+  proc.once('error', () => ended.abort());
+
+  const close = () => new Promise<void>((resolve) => {
+    const pid = proc.pid;
+    if (!pid || ended.signal.aborted) return resolve();
+    const stop = (signal: NodeJS.Signals) => {
+      try {
+        if (ownGroup) process.kill(-pid, signal);
+        else proc.kill(signal);
+      } catch {
+        // The child may already have exited.
+      }
+    };
+    // A cancelled generation can leave OpenCode ignoring SIGTERM. Wait for close,
+    // including inherited pipes, then bound shutdown to this app's own process group.
+    const timer = setTimeout(() => {
+      stop('SIGKILL');
+      proc.stdout.destroy();
+      proc.stderr.destroy();
+      proc.unref();
+      resolve();
+    }, 1_500);
+    proc.once('close', () => { clearTimeout(timer); resolve(); });
+    stop('SIGTERM');
+  });
 
   const banner = await new Promise<{ apiVersion: 'v1' | 'v2'; url: string; password?: string }>((resolve, reject) => {
     let output = '';
@@ -445,8 +468,7 @@ async function startOpenCodeServer(
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
-      close();
-      reject(new Error(`Timeout waiting for OpenCode server to start after ${timeoutMs}ms`));
+      void close().then(() => reject(new Error(`Timeout waiting for OpenCode server to start after ${timeoutMs}ms`)));
     }, timeoutMs);
 
     const check = () => {
@@ -460,10 +482,12 @@ async function startOpenCodeServer(
     };
 
     proc.stdout?.on('data', (chunk: Buffer) => {
+      if (settled) return;
       output += chunk.toString('utf8');
       check();
     });
     proc.stderr?.on('data', (chunk: Buffer) => {
+      if (settled) return;
       output += chunk.toString('utf8');
       check();
     });
@@ -471,8 +495,7 @@ async function startOpenCodeServer(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      const detail = output.trim() ? `\nServer output: ${output.trim()}` : '';
-      reject(new Error(`OpenCode server exited with code ${code ?? 'unknown'}.${detail}`));
+      reject(new Error(`OpenCode server exited with code ${code ?? 'unknown'}.`));
     });
     proc.on('error', (err) => {
       if (settled) return;
@@ -486,7 +509,7 @@ async function startOpenCodeServer(
     return {
       apiVersion: 'v2',
       v2Client: createOpenCodeV2Client(banner.url, banner.password),
-      server: { url: banner.url, close },
+      server: { url: banner.url, close, exited: ended.signal },
     };
   }
 
@@ -494,9 +517,11 @@ async function startOpenCodeServer(
   return {
     apiVersion: 'v1',
     client,
-    server: { url: banner.url, close },
+    server: { url: banner.url, close, exited: ended.signal },
   };
 }
+
+const STOPPED = 'OpenCode stopped on the desktop. Choose Check again to restart it, then ask your question again.';
 
 export class OpenCodeCoach implements CoachPort {
   readonly name = 'opencode' as const;
@@ -510,6 +535,8 @@ export class OpenCodeCoach implements CoachPort {
   private instancePromise: Promise<OpenCodeInstanceLike> | undefined;
   private instance: OpenCodeInstanceLike | undefined;
   private unavailableReason: string | undefined;
+  private stoppedReason: string | undefined;
+  private listener?: () => void;
 
   constructor(options: OpenCodeCoachOptions = {}) {
     this.opencodePath = options.opencodePath;
@@ -518,51 +545,81 @@ export class OpenCodeCoach implements CoachPort {
     this.checkAuth = options.checkAuth ?? (() => checkOpenCode());
   }
 
+  watch(listener: () => void): void {
+    this.listener = listener;
+  }
+
+  private dropped(inst: OpenCodeInstanceLike): void {
+    if (this.instance !== inst) return;
+    this.instance = undefined;
+    this.instancePromise = undefined;
+    this.stoppedReason = STOPPED;
+    this.listener?.();
+  }
+
+  /** Concurrent checks share the same bounded local restart. Never replay a prompt. */
+  async retry(): Promise<void> {
+    this.unavailableReason = undefined;
+    if (!this.stoppedReason) return;
+    try {
+      await this.getInstance();
+    } catch {
+      this.stoppedReason = 'Could not restart OpenCode. Check that it is installed or choose another Coach in Settings.';
+    }
+  }
+
   private async getInstance(): Promise<OpenCodeInstanceLike> {
     if (this.instance) return this.instance;
     if (!this.instancePromise) {
-      this.instancePromise = this.createInstance({
+      const pending = this.createInstance({
         hostname: '127.0.0.1',
         port: 0,
         timeout: 15_000,
         config: OPENCODE_ISOLATED_CONFIG,
       })
-        .then((inst) => {
+        .then(async (inst) => {
+          if (this.instancePromise !== pending || inst.server.exited?.aborted) {
+            await inst.server.close();
+            throw new CoachUnavailableError(STOPPED);
+          }
           this.instance = inst;
+          this.stoppedReason = undefined;
+          inst.server.exited?.addEventListener('abort', () => this.dropped(inst), { once: true });
           return inst;
         })
-        .catch((err) => {
-          this.instancePromise = undefined;
-          throw err;
+        .catch(() => {
+          if (this.instancePromise === pending) {
+            this.instancePromise = undefined;
+            this.stoppedReason = STOPPED;
+            this.listener?.();
+          }
+          throw new CoachUnavailableError(STOPPED);
         });
+      this.instancePromise = pending;
     }
     return this.instancePromise;
   }
 
   /** Stops the background local OpenCode server if this Coach started one. */
-  close(): void {
+  async close(): Promise<void> {
     const inst = this.instance;
+    const pending = this.instancePromise;
     this.instance = undefined;
     this.instancePromise = undefined;
     try {
-      inst?.server.close();
+      if (inst) await inst.server.close();
+      else await pending; // A launch still waiting for its banner closes itself in getInstance.
     } catch {
       // Ignore shutdown errors.
     }
   }
 
   async status(): Promise<CoachStatus> {
-    if (this.unavailableReason) {
-      const check = await this.checkAuth();
-      if (check.ok) {
-        this.unavailableReason = undefined;
-        return { state: 'ready', provider: 'opencode' };
-      }
-      return { state: 'unavailable', provider: 'opencode', reason: this.unavailableReason };
-    }
+    const reason = this.stoppedReason ?? this.unavailableReason;
+    if (reason) return { state: 'unavailable', provider: 'opencode', retryable: true, reason };
     const check = await this.checkAuth();
-    if (!check.ok) return { state: 'unavailable', provider: 'opencode', reason: check.message };
-    return { state: 'ready', provider: 'opencode' };
+    if (this.stoppedReason) return { state: 'unavailable', provider: 'opencode', retryable: true, reason: this.stoppedReason };
+    return check.ok ? { state: 'ready', provider: 'opencode' } : { state: 'unavailable', provider: 'opencode', reason: check.message };
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
@@ -585,25 +642,27 @@ export class OpenCodeCoach implements CoachPort {
           }, call.deadlineMs)
         : undefined;
 
+    let inst: OpenCodeInstanceLike | undefined;
+    const onExit = () => controller.abort(new CoachUnavailableError(STOPPED));
     try {
-      const inst = await this.getInstance();
-      if (inst.apiVersion === 'v2') {
-        return await this.askV2(inst.v2Client, call, onText, {
-          started,
-          workingDirectory,
-          modelSpec,
-          signal: controller.signal,
-          isTimedOut: () => timedOut,
-        });
+      controller.signal.throwIfAborted();
+      inst = await this.getInstance();
+      if (inst.server.exited?.aborted) onExit();
+      inst.server.exited?.addEventListener('abort', onExit, { once: true });
+      controller.signal.throwIfAborted();
+      const ctx = { started, workingDirectory, modelSpec, signal: controller.signal, isTimedOut: () => timedOut };
+      const answer = inst.apiVersion === 'v2'
+        ? await this.askV2(inst.v2Client, call, ctx)
+        : await this.askV1(inst.client, call, ctx);
+      controller.signal.throwIfAborted();
+      // Nothing heard on the event stream is safe to display until the request succeeds.
+      if (!answer.text.trim() || containsInternalText(answer.text) || (answer.note && containsInternalText(answer.note))) {
+        throw new Error('OpenCode did not return a readable answer.');
       }
-      return await this.askV1(inst.client, call, onText, {
-        started,
-        workingDirectory,
-        modelSpec,
-        signal: controller.signal,
-        isTimedOut: () => timedOut,
-      });
+      if (!call.brief.hideMoves) onText(answer.text);
+      return answer;
     } catch (err) {
+      if (inst?.server.exited?.aborted) throw new CoachUnavailableError(STOPPED);
       if (
         err instanceof CoachUnavailableError ||
         err instanceof CoachLimitError ||
@@ -615,6 +674,7 @@ export class OpenCodeCoach implements CoachPort {
       if (call.signal?.aborted) throw err;
       throw this.mapError(formatOpenCodeError(err));
     } finally {
+      inst?.server.exited?.removeEventListener('abort', onExit);
       if (deadlineTimer) clearTimeout(deadlineTimer);
       if (call.signal) call.signal.removeEventListener('abort', onExternalAbort);
       rmSync(workingDirectory, { recursive: true, force: true });
@@ -624,7 +684,6 @@ export class OpenCodeCoach implements CoachPort {
   private async askV2(
     client: OpenCodeV2ClientLike,
     call: CoachCall,
-    onText: (delta: string) => void,
     ctx: {
       started: number;
       workingDirectory: string;
@@ -649,13 +708,11 @@ export class OpenCodeCoach implements CoachPort {
       });
       sessionID = created.id;
 
-      // Subscribe before prompting so no SSE deltas or failure events can be missed.
+      // Subscribe before prompting to observe tool attempts, failed executions and the final answer.
+      ctx.signal.throwIfAborted();
       const stream = await client.subscribeEvents(streamAbort.signal);
-
-      let rawText = '';
-      let finalEndedText = '';
-      let streamedLen = 0;
-      let enteredFence = false;
+      const answers = new Map<string, string>();
+      let assistantStep = false;
       let unexpectedTool: string | undefined;
       let executionError: ParsedOpenCodeError | undefined;
       let executionSucceeded = false;
@@ -666,23 +723,6 @@ export class OpenCodeCoach implements CoachPort {
         | { cost?: number; tokens?: { input?: number; output?: number; cache?: { read?: number; write?: number } } }
         | undefined;
 
-      const flushSafeProse = (force: boolean) => {
-        if (enteredFence) return;
-        const fenceIdx = call.practice ? structuredStart(rawText) : rawText.indexOf('```');
-        if (fenceIdx >= 0) {
-          const before = rawText.slice(streamedLen, fenceIdx);
-          if (before) onText(before);
-          streamedLen = fenceIdx;
-          enteredFence = true;
-          return;
-        }
-        const safeEnd = force ? rawText.length : Math.max(streamedLen, rawText.length - 2);
-        if (safeEnd > streamedLen) {
-          onText(rawText.slice(streamedLen, safeEnd));
-          streamedLen = safeEnd;
-        }
-      };
-
       const donePromise = (async () => {
         try {
           for await (const ev of stream) {
@@ -690,17 +730,20 @@ export class OpenCodeCoach implements CoachPort {
             const d = ev.data;
             if (!d || d.sessionID !== sessionID) continue;
 
-            if (ev.type === 'session.text.delta') {
-              const delta = typeof d.delta === 'string' ? d.delta : typeof d.text === 'string' ? d.text : '';
-              if (delta) {
-                rawText += delta;
-                flushSafeProse(false);
+            if (ev.type === 'session.text.ended') {
+              // v2 can omit roles on step-scoped output. A user message, a draft delta,
+              // or unscoped text is never evidence of the assistant's final answer.
+              if (d.role !== undefined ? d.role !== 'assistant' : !assistantStep) continue;
+              if (typeof d.text !== 'string' || !d.text.trim()) continue;
+              const key = JSON.stringify([d.messageID, d.partID]);
+              if (answers.has(key) && answers.get(key) !== d.text) {
+                streamErr = new Error('OpenCode returned conflicting answers.');
+                break;
               }
-            } else if (ev.type === 'session.text.ended') {
-              if (typeof d.text === 'string' && d.text.length > finalEndedText.length) {
-                finalEndedText = d.text;
-              }
+              answers.set(key, d.text);
             } else if (ev.type === 'session.step.started') {
+              assistantStep = d.role === undefined || d.role === 'assistant';
+              answers.clear();
               const m = d.model as { providerID?: unknown; id?: unknown } | undefined;
               if (m && typeof m.providerID === 'string' && typeof m.id === 'string') {
                 stepModel = { providerID: m.providerID, id: m.id };
@@ -748,6 +791,7 @@ export class OpenCodeCoach implements CoachPort {
       })();
 
       const fullPrompt = `${SYSTEM_PROMPT}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.practice)}\n\n${userPrompt(call.brief, call.practice)}`;
+      ctx.signal.throwIfAborted();
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
       streamAbort.abort();
@@ -768,9 +812,8 @@ export class OpenCodeCoach implements CoachPort {
         throw new Error('OpenCode stream disconnected before completing the Coach reply.');
       }
 
-      flushSafeProse(true);
-      const parsed = parseTextAndStructuredReply(finalEndedText || rawText);
-      if (streamedLen === 0 && parsed.text) onText(parsed.text);
+      if (answers.size !== 1) throw new Error('OpenCode did not return one completed answer.');
+      const parsed = parseTextAndStructuredReply([...answers.values()][0]!);
 
       const resolvedModel = created.model ?? stepModel;
       const modelLabel = resolvedModel
@@ -804,7 +847,6 @@ export class OpenCodeCoach implements CoachPort {
   private async askV1(
     client: OpenCodeClientLike,
     call: CoachCall,
-    onText: (delta: string) => void,
     ctx: {
       started: number;
       workingDirectory: string;
@@ -825,6 +867,7 @@ export class OpenCodeCoach implements CoachPort {
         throw this.mapError(err);
       }
       sessionID = created.data.id;
+      ctx.signal.throwIfAborted();
 
       const streamAbort = new AbortController();
       const promptAbort = new AbortController();
@@ -838,46 +881,18 @@ export class OpenCodeCoach implements CoachPort {
       if (ctx.signal.aborted) onRunAbort();
       else ctx.signal.addEventListener('abort', onRunAbort, { once: true });
 
-      let rawStreamed = '';
-      let emittedText = '';
-      const partTextById = new Map<string, string>();
+      // A session feed contains every role and part, including the prompt. v1 supplies
+      // the authoritative assistant message in the prompt response. Only observe the
+      // feed for tools, permissions and failures, never for answer text.
       let streamError: ParsedOpenCodeError | undefined;
       let unexpectedTool: string | undefined;
-
-      const emitFromRaw = (nextRaw: string) => {
-        if (!nextRaw) return;
-        const trimmed = nextRaw.trimStart();
-        if (trimmed.startsWith('{')) {
-          const partial = extractPartialJsonText(trimmed);
-          if (partial.length > emittedText.length && partial.startsWith(emittedText)) {
-            const delta = partial.slice(emittedText.length);
-            emittedText = partial;
-            onText(delta);
-          }
-          return;
-        }
-        const end = call.practice ? structuredStart(nextRaw) : -1;
-        if (end >= 0) nextRaw = nextRaw.slice(0, end);
-        if (nextRaw.length > emittedText.length && nextRaw.startsWith(emittedText)) {
-          const delta = nextRaw.slice(emittedText.length);
-          emittedText = nextRaw;
-          onText(delta);
-        }
-      };
 
       const streamTask = (async () => {
         try {
           const sub = await client.event.subscribe({ directory: ctx.workingDirectory }, { signal: streamAbort.signal });
           for await (const event of sub.stream) {
             if (streamAbort.signal.aborted) break;
-            if (event.type === 'message.part.delta') {
-              if (event.properties.sessionID !== sessionID) continue;
-              if (event.properties.field !== 'text') continue;
-              const prev = partTextById.get(event.properties.partID) ?? '';
-              partTextById.set(event.properties.partID, prev + event.properties.delta);
-              rawStreamed += event.properties.delta;
-              emitFromRaw(rawStreamed);
-            } else if (event.type === 'message.part.updated') {
+            if (event.type === 'message.part.updated') {
               const part = event.properties.part;
               if (part.sessionID !== sessionID) continue;
               if (part.type === 'tool' && part.tool !== 'StructuredOutput') {
@@ -886,15 +901,6 @@ export class OpenCodeCoach implements CoachPort {
                 promptAbort.abort();
                 void client.session.abort({ sessionID, directory: ctx.workingDirectory }).catch(() => {});
                 break;
-              }
-              if (part.type === 'text' && !part.ignored) {
-                const prev = partTextById.get(part.id) ?? '';
-                if (part.text.startsWith(prev) && part.text.length > prev.length) {
-                  const delta = part.text.slice(prev.length);
-                  partTextById.set(part.id, part.text);
-                  rawStreamed += delta;
-                  emitFromRaw(rawStreamed);
-                }
               }
             } else if (event.type === 'permission.asked') {
               if (event.properties.sessionID !== sessionID) continue;
@@ -910,17 +916,14 @@ export class OpenCodeCoach implements CoachPort {
               if (event.properties.sessionID !== sessionID) continue;
               const status = event.properties.status;
               if (status.type === 'retry') {
-                const msg = status.message || 'OpenCode entered retry loop.';
-                if (isOpenCodeLimitError(msg) || isOpenCodeAuthError(msg) || status.attempt >= 2) {
-                  streamError = { message: msg };
-                  streamAbort.abort();
-                  promptAbort.abort();
-                  void client.session.abort({ sessionID, directory: ctx.workingDirectory }).catch(() => {});
-                  break;
-                }
+                streamError = { message: status.message || 'OpenCode tried to repeat the request.' };
+                streamAbort.abort();
+                promptAbort.abort();
+                void client.session.abort({ sessionID, directory: ctx.workingDirectory }).catch(() => {});
+                break;
               }
             } else if (event.type === 'session.error') {
-              if (event.properties.sessionID && event.properties.sessionID !== sessionID) continue;
+              if (event.properties.sessionID !== sessionID) continue;
               streamError = formatOpenCodeError(event.properties.error);
             }
           }
@@ -940,7 +943,7 @@ export class OpenCodeCoach implements CoachPort {
               format: {
                 type: 'json_schema',
                 schema: replySchema(call.practice),
-                retryCount: 2,
+                retryCount: 0,
               },
               system: SYSTEM_PROMPT,
               parts: [{ type: 'text', text: userPrompt(call.brief, call.practice) }],
@@ -967,7 +970,8 @@ export class OpenCodeCoach implements CoachPort {
         if (unexpectedTool) {
           throw new Error(`OpenCode attempted an unexpected tool call (${unexpectedTool}) during Coach reply.`);
         }
-        if (streamError && (!promptResult.data || promptResult.error)) {
+        ctx.signal.throwIfAborted();
+        if (streamError) {
           throw this.mapError(streamError);
         }
         if (promptResult.error) {
@@ -975,14 +979,14 @@ export class OpenCodeCoach implements CoachPort {
         }
 
         const data = promptResult.data;
-        if (!data) {
-          if (streamError) throw this.mapError(streamError);
-          throw new Error('OpenCode returned an empty response.');
-        }
+        if (!data) throw new Error('OpenCode returned an empty response.');
 
         const { info, parts } = data;
         if (info.error) {
           throw this.mapError(formatOpenCodeError(info.error));
+        }
+        if (info.role !== 'assistant' || info.sessionID !== sessionID || !info.id) {
+          throw new Error('OpenCode did not return an assistant message for this session.');
         }
         const toolPart = parts.find((p) => p.type === 'tool' && p.tool !== 'StructuredOutput');
         if (toolPart && toolPart.type === 'tool') {
@@ -990,21 +994,17 @@ export class OpenCodeCoach implements CoachPort {
         }
 
         const textFromParts = parts
-          .filter((p): p is Extract<Part, { type: 'text' }> => p.type === 'text' && !p.ignored)
+          .filter((p): p is Extract<Part, { type: 'text' }> =>
+            p.type === 'text' && !p.ignored && !p.synthetic && p.sessionID === sessionID && p.messageID === info.id)
           .map((p) => p.text)
           .join('');
 
         // A v1 provider can put the whole JSON object in a text part. A missing explanation
         // in structured output should fall back to prose, never the serialized choice.
-        const prose = call.practice ? parseTextAndStructuredReply(textFromParts).text : textFromParts;
-        const rawReply: CoachRawReply =
-          info.structured && typeof info.structured === 'object'
-            ? toRawReply(info.structured, prose || emittedText)
-            : parseTextAndStructuredReply(textFromParts || rawStreamed);
-
-        if (!emittedText && rawReply.text) {
-          onText(rawReply.text);
-        }
+        const prose = parseTextAndStructuredReply(textFromParts);
+        const rawReply = info.structured && typeof info.structured === 'object'
+          ? toRawReply(info.structured, prose.text)
+          : prose;
 
         const modelLabel =
           info.providerID && info.modelID

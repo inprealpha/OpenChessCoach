@@ -44,6 +44,13 @@ describe('Second look', () => {
     expect(fact.note).toContain('With axb4 you take the bishop on b4 first.');
   });
 
+  it('explains the alternative to a trade without calling the missing recapture a threat', () => {
+    const fen = 'r1bq2k1/ppp2rp1/2np1n1p/2b1p1B1/4P3/2NP1N2/PPP2PPP/R2Q1RK1 w - - 0 9';
+    const note = compare(attempt(fen, 'g5f6', 'd8f6', 'd3d4'), [])?.note;
+    expect(note).toContain('Qxf6 takes your bishop back on f6');
+    expect(note).toContain('attacks both the bishop on c5 and the pawn on e5');
+  });
+
   it('does not offer a move that became illegal, and keeps actual checkmate distinct', () => {
     const fen = position('e2e4 e7e5 f1c4 b8c6 d1h5');
     const answer = attempt(fen, 'a7a6', 'h5f7', 'g7g6');
@@ -66,6 +73,15 @@ describe('Second look', () => {
     const fact = compare(attempt(fen, 'g8f8', 'd1d8', 'c6e7'), [])!;
     expect(fact.note).toContain('checkmate with Rxd8#');
     expect(fact.lines.map((l) => l.label)).toEqual(['Kf8 Rxd8+', 'Nxe7 Rxd8#']);
+  });
+
+  it('shows the mate avoided by the change, even when the new line loses a bishop', () => {
+    const fen = position('e2e4 e7e5 g1f3 d7d6 f1c4 c8g4 b1c3 g7g6 f3e5');
+    const answer = attempt(fen, 'g4d1', 'c4f7', 'd6e5');
+    answer.first.playedScore = { mate: -2 };
+    answer.first.line.push('e8e7', 'c3d5');
+    answer.revised!.line.push('d1g4');
+    expect(compare(answer, [])?.note).toContain('Bxf7+ Ke7 Nd5#. After dxe5, Black can answer Bxf7+ with Kxf7.');
   });
 
   it('names both mates accurately even when only one captures a pawn', () => {

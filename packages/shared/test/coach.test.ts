@@ -19,7 +19,7 @@ import { allowedMoves, askedLineMoves, guardReply, HINT_FALLBACK } from '../src/
 import type { CoachAsk, CoachRawReply, GameFacts } from '../src/coach/types.ts';
 import { MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts } from '../src/overview.ts';
-import { INITIAL_FEN, legalMoves, playUci, turnOf } from '../src/chess.ts';
+import { INITIAL_FEN, legalMoves, playLine, playUci, turnOf } from '../src/chess.ts';
 import { scoreAfterPly } from '../src/position-score.ts';
 import { nullMoveFen, type Threat } from '../src/threat.ts';
 import { winningChancesFor } from '../src/winning-chances.ts';
@@ -619,6 +619,50 @@ describe('the Coach-move guard', () => {
   const brief = buildBrief({ ask, profile });
   const reply = (over: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], note: null, ...over });
 
+  it('puts a concrete opening reason first and replaces unsupported recommendations even in prose', () => {
+    const start = buildBrief({ ask: {
+      job: 'why', fen: INITIAL_FEN, recentMoves: [], candidates: [],
+      move: { uci: 'e2e4', san: 'e4', grade: 'Good', playedScore: { cp: 25 } },
+    }, profile: { ...profile, level: 'beginner' } });
+    const reason = 'The pawn on e4 controls d5 and f5 and opens a diagonal for the bishop on f1.';
+    expect(guardReply(start, reply({ text: 'e4 is a good move.' })).text).toBe(`${reason} e4 is a good move.`);
+    expect(guardReply(start, reply({ text: 'e4 controls the centre.' })).text).toMatch(/^The pawn on e4 controls d5 and f5/);
+    for (const text of ['Play e5.', 'Try e2e5.', 'The bishop on d1 is free.', 'e4 is only legal on your first move.']) {
+      expect(guardReply(start, reply({ text })).text, text).toBe(`${reason} e4 is graded Good.`);
+    }
+    const correct = 'The pawn now controls d5 and f5.';
+    expect(guardReply(start, reply({ text: correct })).text).toBe(correct);
+  });
+
+  it('explains the draw and the rook alternative if the Coach only notices the capture', () => {
+    const promotion = buildBrief({ ask: {
+      job: 'why', fen: '8/2P5/8/8/3r4/8/2K5/k7 w - - 1 6', recentMoves: [],
+      candidates: [{ uci: 'c7c8r', san: 'c8=R', score: { cp: 920 }, pv: ['c7c8r'] }],
+      move: { uci: 'c7c8q', san: 'c8=Q', grade: 'Blunder', playedScore: { cp: 0 } },
+      replies: [{ uci: 'd4c4', san: 'Rc4+', score: { cp: 0 }, pv: ['d4c4', 'c8c4'] }],
+    }, profile });
+    const text = guardReply(promotion, reply({ text: 'The queen wins a rook.' })).text;
+    expect(text).toMatch(/stalemate.*Black has no legal move and is not in check.*c8=R/);
+  });
+
+  it('grounds the checker and distinguishes a newly forced mate from a newly available check', () => {
+    const mate = buildBrief({ ask: {
+      job: 'why', fen: '7k/5B2/5K1N/8/8/8/8/7R w - - 0 1', recentMoves: [], candidates: [],
+      move: { uci: 'h6g8', san: 'Ng8#', grade: 'Best', playedScore: { mate: 1 } },
+    }, profile });
+    const checked = guardReply(mate, reply({ text: 'The knight on g8 gives check.' })).text;
+    expect(checked).toMatch(/rook on h1.*check.*knight on g8.*bishop on f7/);
+    const fen = playLine(INITIAL_FEN, ['f2f3', 'e7e5']).at(-1)!.fenAfter;
+    const live = buildBrief({ ask: {
+      job: 'live', fen, recentMoves: [], candidates: [],
+      move: { uci: 'g2g4', san: 'g4', grade: 'Blunder', playedScore: { mate: -1 } },
+      replies: [{ uci: 'd8h4', san: 'Qh4#', score: { mate: 1 }, pv: ['d8h4'] }],
+    }, profile });
+    const explained = guardReply(live, reply({ text: 'g4 opens the way to h4 for the queen.' })).text;
+    expect(explained).toMatch(/already check from h4.*block on g3.*Qh4#/);
+    expect(playLine(fen, ['b1c3', 'd8h4', 'g2g3']).map((p) => p.san)).toEqual(['Nc3', 'Qh4+', 'g3']);
+  });
+
   it('allows the Engine’s candidates, the move itself and the replies to it', () => {
     const allowed = allowedMoves(brief);
     for (const c of brief.candidates) expect(allowed.has(c.uci)).toBe(true);
@@ -679,6 +723,17 @@ describe('the Coach-move guard', () => {
     const rook = hint('6k1/6p1/8/8/8/8/8/K5R1 w - - 0 1', 'g1g7', 'Rxg7+');
     // The pawn takes on e8 and promotes with mate: 1. fxe8=Q#.
     const pawn = hint('4r2k/5Ppp/8/8/8/8/8/K7 w - - 0 1', 'f7e8q', 'fxe8=Q#');
+
+    it('rejects an imaginary target and a future attack that is already on the board', () => {
+      const fen = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']).at(-1)!.fenAfter;
+      const position = hint(fen, 'h5f7', 'Qxf7#');
+      expect(said(position, 'The knight will attack your queen.').text).toBe(HINT_FALLBACK);
+      expect(said(position, 'Look at the king on f7.').text).toBe(HINT_FALLBACK);
+      expect(said(position, 'Look at the black pawn on f2.').text).toBe(HINT_FALLBACK);
+      expect(said(position, 'There is a mate on f2.').text).toBe(HINT_FALLBACK);
+      const correct = 'Your queen is under attack. Can you find a check?';
+      expect(said(position, correct).text).toBe(correct);
+    });
 
     it('that name a move, in SAN or UCI, become the fallback, and the guard says why', () => {
       for (const text of ['Play Rxg7+ now.', 'Rxg7 wins.', 'Look at Rg7!', 'Try g1g7.', 'G1-G7 is strong.', 'Rxg7# would be nice']) {

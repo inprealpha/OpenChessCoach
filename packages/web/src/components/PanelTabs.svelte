@@ -68,26 +68,30 @@
     {/each}
   </div>
   {#if action}
-    <button type="button" class="link action" aria-label={action.label} onclick={action.run}>{action.text}</button>
+    <button type="button" class="link action" aria-label={action.label} onclick={action.run}><span>{action.text}</span></button>
   {/if}
 </div>
 
 <style>
-  .tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; margin-inline: calc(-1 * var(--panel-pad)); padding-inline: calc(var(--panel-pad) - 0.25rem); }
+  .tabs { container-type: inline-size; display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; margin-inline: calc(-1 * var(--panel-pad)); padding-inline: calc(var(--panel-pad) - 0.25rem) var(--panel-pad); }
   .list { display: flex; gap: 0.25rem; }
-  .tabs .action { margin-left: auto; white-space: nowrap; padding-inline: 0.35rem; }
+  /* The button keeps the whole tap target. Inset its face from both rules. */
+  .tabs .action { margin-left: auto; white-space: nowrap; min-height: var(--tap); padding: 6px 0; background: none; }
+  .action span { display: block; background: var(--primary); border-radius: 7px; padding: 0.35rem 0.65rem; line-height: 1.2; }
+  .tabs button:focus-visible { outline-offset: -2px; }
   .list:focus { outline: none; }
   .list button { background: none; color: var(--muted); border-radius: 0; padding: 0.45rem 0.75rem; min-height: 2.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .list button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
   /* Something not read yet: a dot on its tab, not a row that costs a phone's sheet a line. */
   .new-dot { display: inline-block; width: 0.45rem; height: 0.45rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); vertical-align: 0.15rem; }
-  @media (max-width: 440px) {
+  @container (max-width: 26rem) {
     .with-action .list button { padding-inline: 0.4rem; }
     .with-action button { font-size: 0.9rem; }
   }
-  @media (max-width: 355px) {
+  @container (max-width: 21rem) {
+    .list { gap: 0; }
     .with-action button { font-size: 0.84rem; }
-    .with-action .list button { padding-inline: 0.2rem; }
+    .tabs .list button { font-size: min(0.84rem, 6.5cqw); padding-inline: 0.2rem; }
   }
   @media (max-width: 820px) {
     .tabs button { min-height: var(--tap); }

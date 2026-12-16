@@ -5,8 +5,8 @@
   import { notation } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { review, current, shownIndex, onstep, onpick }: {
-    review: Review; current: number; shownIndex: number; onstep: (step: 'previous' | 'next') => void; onpick: (ply: number) => void;
+  let { review, through, current, shownIndex, onstep, onpick }: {
+    review: Review; through?: number; current: number; shownIndex: number; onstep: (step: 'previous' | 'next') => void; onpick: (ply: number) => void;
   } = $props();
   let ribbon = $state<HTMLElement>();
   $effect(() => {
@@ -24,7 +24,7 @@
   <div class="window">
     <div class="moves" bind:this={ribbon}>
       <button type="button" data-ply="0" tabindex={current === 0 ? 0 : -1} aria-current={current === 0 ? 'step' : undefined} onclick={() => onpick(0)}><span>Start</span></button>
-      {#each review.moves as move (move.ply)}
+      {#each review.moves.slice(0, through) as move (move.ply)}
         {@const active = current === move.ply}
         <button type="button" aria-label={`Move ${moveLabel(move.fenBefore, move.san)}, ${move.grade}${active ? `, ${position} this move` : ''}`}
           aria-current={active ? 'step' : undefined} class:moment={moments.has(move.ply)} data-ply={move.ply} tabindex={active ? 0 : -1} onclick={() => onpick(move.ply)}>

@@ -1,12 +1,14 @@
 // Imported Games and Engine Games, stored side by side in one table.
+import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
-import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, type ParsedGame } from '@chess-coach/shared/pgn';
-import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameDetail, type GameSource, type GameSummary, type OpeningGame, type ResponseBody } from '@chess-coach/shared/protocol';
+import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
+import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameChange, type GameDetail, type GameSource, type GameSummary, type OpeningGame, type PgnResolution, type ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { pgnHeaders } from './game-pitch.ts';
+import { CHESSCOM_GAME, differentPlayersOrDate, siteIdentity } from './imports/identity.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 
@@ -67,7 +69,12 @@ export function countGames(db: Db): number {
   return one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM games')?.n ?? 0;
 }
 
-const CHESSCOM_GAME = /^https?:\/\/(?:www\.)?chess\.com\/game\/((?:live|daily)\/\d+)(?:[/?#]|$)/i;
+/** Together with the total, the last allocated id detects inserts, deletes, and a deletion
+ * followed by an insertion, even when neither affects the first game. Dates never move. */
+export function listRevision(db: Db): number {
+  return one<{ seq: number }>(db, "SELECT seq FROM sqlite_sequence WHERE name = 'games'")?.seq ?? 0;
+}
+
 type OpeningRow = Pick<GameRow, 'id' | 'player_side' | 'date_known' | 'moves' | 'source_id'> & { head: string };
 
 const OPENING_LIST_LIMIT = 2000;
@@ -142,8 +149,25 @@ function gameRow(db: Db, id: number): GameRow {
   return row;
 }
 
-export function getGame(db: Db, id: number): GameDetail {
-  return toDetail(gameRow(db, id));
+export function getGame(db: Db, id: number, includeNotes = false): GameDetail {
+  const game = toDetail(gameRow(db, id));
+  if (includeNotes) game.reviewNotes = reviewNotes(db, id);
+  return game;
+}
+
+function reviewNotes(db: Db, id: number): NonNullable<GameDetail['reviewNotes']> {
+  return all(db, 'SELECT n.id, n.text FROM review_notes r JOIN coach_notes n ON n.id = r.note_id WHERE r.game_id = ? ORDER BY n.id', id);
+}
+
+/** Notes go with their Review unless kept. The browser sends its choices (even an empty
+ * list) so an unseen note from another device asks again. Legacy notes stay independent. */
+export function settleReviewNotes(db: Db, id: number, choices: GameChange['notes']): void {
+  for (const note of reviewNotes(db, id)) {
+    const choice = Array.isArray(choices) ? choices.find((c) => c?.id === note.id) : undefined;
+    if (choices !== undefined && typeof choice?.keep !== 'boolean') throw new AppError('needs-confirm', 'Choose which Coach notes to keep before changing this game.');
+    if (!choice?.keep) db.prepare('DELETE FROM coach_notes WHERE id = ?').run(note.id);
+  }
+  db.prepare('DELETE FROM review_notes WHERE game_id = ?').run(id);
 }
 
 function toDetail(row: GameRow): GameDetail {
@@ -228,7 +252,59 @@ function insertRow(db: Db, clock: Clock, g: InsertGame): number {
   return Number(info.lastInsertRowid);
 }
 
-export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | undefined): { game: GameSummary; duplicate: boolean } {
+// The same moves can be played twice. Check known site IDs first, then matching
+// names and dates. Ask before saving a separate game or correcting a result.
+function matchingGame(db: Db, game: ParsedGame, playerSide: Side | undefined): ResponseBody<'games.importPgn'> | undefined {
+  const key = siteIdentity(game.headers, 'pgn', '');
+  const rows = all<GameRow>(db, `${SELECT}
+    WHERE g.source IN ('pgn','lichess','chesscom') AND g.start_fen = ? AND g.moves = ? ORDER BY g.id`,
+    game.startFen, game.moves.join(' '));
+  const possible = rows.flatMap((row) => {
+    const headers = pgnHeaders(row.pgn);
+    const other = siteIdentity(headers, row.source, row.source_id);
+    if (key && other && key !== other) return [];
+    const compatible = !differentPlayersOrDate(headers, game.headers) && (!playerSide || row.player_side === playerSide);
+    return [{ row, linked: key && key === other, compatible }];
+  });
+  const linked = possible.find((m) => m.linked);
+  const samePlayers = possible.filter((m) => m.compatible);
+  const matches = samePlayers.filter((m) => m.row.result === game.result);
+  const match = linked ?? matches[0] ?? samePlayers[0] ?? possible[0];
+  if (!match) return;
+  const summary = toSummary(match.row);
+  if ((linked && summary.result === game.result) || (!linked && matches.length === 1)) {
+    return { game: summary, duplicate: true };
+  }
+  const canCorrect = summary.result !== game.result && match.compatible && (linked !== undefined || samePlayers.length === 1);
+  return {
+    game: summary,
+    duplicate: true,
+    conflict: {
+      result: game.result,
+      canCorrect,
+      canSeparate: !linked,
+      ...(canCorrect ? { reviewNotes: reviewNotes(db, summary.id) } : {}),
+    },
+  };
+}
+
+/** Update only the result. Keep the original tags and annotations and verify the exact
+ * starting position and moves still agree with the grades already saved. */
+export function correctResult(db: Db, gameId: number, result: string): GameSummary {
+  const row = gameRow(db, gameId);
+  try {
+    const pgn = withPgnResult(row.pgn, result);
+    const game = parseSinglePgn(pgn);
+    if (game.result !== result || game.startFen !== row.start_fen || game.moves.join(' ') !== row.moves) throw new PgnImportError();
+    db.prepare('UPDATE games SET pgn = ?, result = ? WHERE id = ?').run(pgn, result, gameId);
+  } catch (err) {
+    if (!(err instanceof PgnImportError)) throw err;
+    throw new AppError('invalid-pgn', 'The original PGN could not be corrected safely. The game is unchanged.');
+  }
+  return toSummary(gameRow(db, gameId));
+}
+
+export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | undefined, resolution?: PgnResolution): ResponseBody<'games.importPgn'> {
   let game: ParsedGame;
   try {
     game = parseSinglePgn(pgn);
@@ -242,15 +318,18 @@ export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | 
       'That game has no result. Add it after the last move (1-0, 0-1 or 1/2-1/2), then import it again. Only finished games can be imported.',
     );
   }
-  const sourceId = movesHash(game.startFen, game.moves);
-  const existing = findBySource(db, 'pgn', sourceId);
-  if (existing) return { game: existing, duplicate: true };
+  if (playerSide !== undefined && playerSide !== 'white' && playerSide !== 'black') throw new AppError('bad-request', 'Pick White or Black.');
+  const match = matchingGame(db, game, playerSide);
+  if (resolution && (!match || resolution.gameId !== match.game.id || resolution.previousResult !== match.game.result)) {
+    throw new AppError('needs-confirm', 'The saved game changed. Check the PGN and import it again.');
+  }
+  if (match && !(match.conflict?.canSeparate && resolution?.action === 'separate')) return match;
   const side = playerSide ?? playersSide(db, game.headers);
   if (!side) throw new AppError('needs-side', 'Which side did you play in this game?');
   return insertGame(db, clock, {
     kind: 'imported',
     source: 'pgn',
-    sourceId,
+    sourceId: randomUUID(),
     pgn,
     game,
     playerSide: side,
@@ -282,12 +361,17 @@ export function setPlayerSide(db: Db, id: number, side: Side): GameSummary {
 }
 
 /**
- * Deletes a game; its Review and graded moves go with it. A game from Lichess or chess.com is
- * remembered, so fetching that username again doesn't bring it back.
+ * Deletes a game and its Review. Remember the id for site imports and Engine Games:
+ * a delayed offline retry must not bring back a game the Player has deleted.
  */
 export function deleteGame(db: Db, id: number): void {
-  const { source, source_id } = gameRow(db, id);
-  if (source === 'lichess' || source === 'chesscom') db.prepare('INSERT OR IGNORE INTO deleted_games (source, source_id) VALUES (?, ?)').run(source, source_id);
+  const { source, source_id, pgn } = gameRow(db, id);
+  if (source === 'lichess' || source === 'chesscom' || source === 'engine') db.prepare('INSERT OR IGNORE INTO deleted_games (source, source_id) VALUES (?, ?)').run(source, source_id);
+  if (source === 'chesscom') {
+    // Monthly archives may refer to the same game by URL or UUID on a later fetch.
+    const key = siteIdentity(pgnHeaders(pgn), source, source_id);
+    if (key) db.prepare('INSERT OR IGNORE INTO deleted_games (source, source_id) VALUES (?, ?)').run(source, key);
+  }
   db.prepare('DELETE FROM games WHERE id = ?').run(id);
 }
 
@@ -315,9 +399,28 @@ export function importSiteGame(
   username: string,
   pgn: string,
 ): 'imported' | 'duplicate' | 'deleted' {
-  // A whole history can be thousands of games, so this neither rereads nor returns the game.
+  // A whole history can be thousands of games. Check the indexed source id first,
+  // then only look at a paste or alternate chess.com URL with the exact same line.
   if (one(db, 'SELECT 1 FROM games WHERE source = ? AND source_id = ?', source, sourceId)) return 'duplicate';
   if (one(db, 'SELECT 1 FROM deleted_games WHERE source = ? AND source_id = ?', source, sourceId)) return 'deleted';
+  const key = siteIdentity(game.headers, source, sourceId);
+  if (key) {
+    if (source === 'chesscom' && one(db, 'SELECT 1 FROM deleted_games WHERE source = ? AND source_id = ?', source, key)) return 'deleted';
+    const rows = all<Pick<GameRow, 'id' | 'source' | 'source_id' | 'pgn' | 'result'>>(db, `
+      SELECT id, source, source_id, pgn, result FROM games
+      WHERE source IN ('pgn', ?) AND moves = ? AND start_fen = ?`, source === 'chesscom' ? source : 'pgn', game.moves.join(' '), game.startFen);
+    for (const row of rows) {
+      const headers = pgnHeaders(row.pgn);
+      if (siteIdentity(headers, row.source, row.source_id) !== key) continue;
+      // A paste alone is never proof for opening history. A matching fetch is.
+      // Keep the id, annotations, chosen side, grades and any saved Review.
+      if (row.source === 'pgn' && row.result === game.result && !differentPlayersOrDate(headers, game.headers)
+          && headers.White === game.headers.White && headers.Black === game.headers.Black) {
+        db.prepare('UPDATE games SET source = ?, source_id = ? WHERE id = ?').run(source, sourceId, row.id);
+      }
+      return 'duplicate';
+    }
+  }
   const side = sideOf(game.headers, username) ?? 'white';
   insertRow(db, clock, {
     kind: 'imported',
@@ -367,6 +470,9 @@ export const ENGINE_NAME = (strength: number) => `Engine (${ENGINE_LEVEL_NAMES[s
 
 export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): { game: GameSummary; duplicate: boolean } {
   if (!/^[\w-]{6,64}$/.test(record.clientId)) throw new AppError('bad-request', 'Engine Game id is not valid.');
+  if (one(db, "SELECT 1 FROM deleted_games WHERE source = 'engine' AND source_id = ?", record.clientId)) {
+    throw new AppError('not-found', 'This Engine Game was deleted.');
+  }
   if (!['1-0', '0-1', '1/2-1/2'].includes(record.result)) {
     throw new AppError('bad-request', 'Only finished Engine Games are saved.');
   }
@@ -374,6 +480,18 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
   const played = playLine(start, record.moves);
   if (played.length !== record.moves.length) throw new AppError('bad-request', `Move ${played.length + 1} of that Engine Game is not legal.`);
   const engine = ENGINE_NAME(record.strength);
+  // A retry can have a different timestamp on an older device. Its chess record
+  // must still agree before we hand out a link to that game's Review.
+  const existing = findBySource(db, 'engine', record.clientId);
+  if (existing) {
+    const row = gameRow(db, existing.id);
+    if (row.moves !== played.map((m) => m.uci).join(' ') || existing.opponent !== engine ||
+        existing.playerSide !== record.playerSide || existing.result !== record.result ||
+        pgnHeaders(row.pgn).Termination !== record.termination) {
+      throw new AppError('game-conflict', 'Another game was saved with this id. Keep this one separately.');
+    }
+    return { game: existing, duplicate: true };
+  }
   const white = record.playerSide === 'white' ? 'You' : engine;
   const black = record.playerSide === 'black' ? 'You' : engine;
   const date = record.finishedAt.slice(0, 10).replace(/-/g, '.');

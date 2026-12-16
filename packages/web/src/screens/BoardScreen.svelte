@@ -7,10 +7,10 @@
   // a button that previews it on the board; the best line's first move drawn as the green arrow),
   // Moves (with variations) and Coach (the conversation, with the Ask box docked under every tab).
   import { tick, untrack } from 'svelte';
-  import type { GradedMove } from '@chess-coach/shared/analysis';
+  import { keepDraft, readDraft } from '../lib/board-draft.ts';
   import type { Analysis } from '@chess-coach/shared/engine';
   import { INITIAL_FEN, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-  import type { MoveGrade } from '@chess-coach/shared/grader';
+  import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
   import TestPlan from './TestPlan.svelte';
   import { PlanVisit } from '../lib/plan-visit.svelte.ts';
@@ -82,10 +82,10 @@
   let confirmingNew = $state(false);
   let newButton = $state<HTMLButtonElement>();
   let analysis = $state<Analysis | null>(null);
-  let graded = $state<(GradedMove | undefined)[]>([]);
+  let grades = $state<(MoveGrade | undefined)[]>([]);
+  let tabOnly = $state(false);
   /** Counts new boards: each gets a fresh Board, so its start position shows at once rather than sliding. */
   let boards = $state(0);
-  const grades = $derived(graded.map((g) => g?.grade as MoveGrade | undefined));
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.lastMove, grades[line.cursor - 1]));
   /** The browser Engine's verdict on the position shown, for the Winning Chances bar (ADR 0007). */
@@ -128,7 +128,7 @@
   let setupBox = $state<HTMLTextAreaElement>();
   let setupButton = $state<HTMLButtonElement>();
 
-  const threats = new ThreatView(threat);
+  const threats = new ThreatView(threat, 'analysis');
   /**
    * The board's arrows: the threat, then the Lines tab's Engine's best or, on the other tabs, the
    * Coach's, never both, so at most one green arrow shows (guidelines, Arrows and marks). None over
@@ -171,7 +171,7 @@
   $effect(() => {
     const ply = line.cursor;
     const m = line.lastMove;
-    if (!m || graded[ply - 1]) return;
+    if (!m || grades[ply - 1]) return;
     // A move from a position whose game is over has nothing to be graded against: the Result says so.
     if (outcomeOf(m.fenBefore)) return;
     const key = `${m.fenBefore} ${m.uci}`;
@@ -183,9 +183,9 @@
           // Dropped if the line no longer has this move there: a new set-up, or another move played.
           const now = line.moves[ply - 1];
           if (now?.fenBefore !== m.fenBefore || now.uci !== m.uci) return;
-          const next = [...graded];
-          next[ply - 1] = g;
-          graded = next;
+          const next = [...grades];
+          next[ply - 1] = g.grade;
+          grades = next;
         },
         // The move stays ungraded; an Engine that can't start says so itself.
         () => undefined,
@@ -221,7 +221,7 @@
     }
     const ply = line.cursor + 1;
     line.play(uci);
-    graded = graded.slice(0, ply - 1);
+    grades = grades.slice(0, ply - 1);
     asked.length = Math.min(asked.length, ply - 1);
   }
 
@@ -263,7 +263,7 @@
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
     if (move) {
-      const grade = graded[cursor - 1]?.grade;
+      const grade = grades[cursor - 1];
       await coach.ask(
         {
           job: 'why',
@@ -287,7 +287,8 @@
     variation.leave();
     line.reset(p.startFen, p.moves);
     line.goTo(0);
-    graded = [];
+    grades = [];
+    questionDraft = '';
     asked.length = 0;
     coach.reset();
   }
@@ -305,7 +306,7 @@
 
   /** New board asks first when it would clear moves, as New game does in an Engine Game. */
   function askNewBoard(): void {
-    if (line.moves.length) confirmingNew = true;
+    if (line.moves.length || variation.active || questionDraft.trim()) confirmingNew = true;
     else newBoard();
   }
 
@@ -398,14 +399,49 @@
     setupBox?.focus();
   }
 
-  // The link the Board opened with, then each address the Player goes to while it is shown, as if
-  // the Board opened afresh: another link opens its position, and #/board (Back) a new board.
-  if (opened) void openLink(opened);
+  function resume(link?: string): void {
+    const draft = readDraft(link);
+    if (draft) {
+      try {
+        // Recreate the line by legal moves. Never trust stored positions or a
+        // saved grade as input to the desktop's Engine or to a Why Question.
+        const { startFen } = readPosition(draft.startFen);
+        start({ startFen, moves: draft.moves });
+        if (line.moves.length !== draft.moves.length) throw new Error('Incomplete line');
+        line.goTo(draft.cursor);
+        grades = draft.grades.slice(0, line.moves.length).map((g) => g && MOVE_GRADES.includes(g) ? g : undefined);
+        questionDraft = draft.question;
+        orientation = draft.orientation === 'black' ? 'black' : 'white';
+        chosenOrientation = draft.chosen === 'black' ? 'black' : 'white';
+        if (draft.variation && Number.isInteger(draft.variation.cursor)) {
+          variation.begin({ cursor: line.cursor, fen: line.fen, analyzeLater: true });
+          variation.line.reset(line.fen, draft.variation.moves);
+          variation.line.goTo(draft.variation.cursor);
+          variation.analyze();
+        }
+        return;
+      } catch {
+        start();
+      }
+    }
+    if (link) void openLink(link);
+    else newBoard();
+  }
+  resume(opened);
   $effect(() => {
     const fen = openAt;
     if (fen === opened) return;
     opened = fen;
-    untrack(() => (fen ? void openLink(fen) : newBoard()));
+    untrack(() => resume(fen));
+  });
+  $effect(() => {
+    if (settingUp && setupError) return;
+    const moves = (l: Line) => ({ moves: l.moves.map((m) => m.uci), cursor: l.cursor });
+    const stored = keepDraft({
+      link: openAt, startFen: line.startFen, ...moves(line), grades, question: questionDraft,
+      orientation, chosen: chosenOrientation, variation: variation.active ? moves(variation.line) : undefined,
+    });
+    tabOnly = !stored && Boolean(line.moves.length || variation.active || questionDraft);
   });
 </script>
 
@@ -470,15 +506,16 @@
           <ConfirmDialog
             id="new-board"
             title="Clear this board?"
-            detail="Its moves are not saved anywhere."
+            detail="This clears your moves and any unsent question in this tab."
             keepLabel="Keep this board"
             confirmLabel="Yes, a new board"
             onkeep={keepBoard}
             onconfirm={newBoard}
           />
         {/if}
+        {#if tabOnly}<p class="error" role="status">Device storage is unavailable. Reloading will clear this Board.</p>{/if}
         {#if settingUp}
-          <form class="card setup" aria-label="Set up a position" onsubmit={(e) => { e.preventDefault(); void submitSetUp(); }}>
+          <form class="card setup" {@attach sheet.makeRoom} aria-label="Set up a position" onsubmit={(e) => { e.preventDefault(); void submitSetUp(); }}>
             <label for="setup-text">Paste a FEN for one position, or a PGN to step through its moves.</label>
             <textarea id="setup-text" rows="3" bind:value={setupText} bind:this={setupBox} spellcheck="false" placeholder={'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1\nor 1. e4 e5 2. Nf3 …'}></textarea>
             {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
@@ -512,9 +549,9 @@
       </div>
       <!-- The Coach is docked under every tab; on the Coach tab it is that tab's panel and takes the panel's room. -->
       <CoachPanel
-        fill={tab === 'coach'}
+        fill={tab === 'coach' && !settingUp}
         tab={{ panel: 'panel-coach', ...(tab === 'coach' ? { selected: 'tab-coach' } : {}) }}
-        empty={tab === 'coach' ? 'Ask the Coach why below: its answers show here.' : undefined}
+        empty={tab === 'coach' && !settingUp ? 'Ask the Coach why below: its answers show here.' : undefined}
         thread={coach}
         bind:question={questionDraft}
         onwhy={why}
@@ -533,7 +570,14 @@
   @media (max-width: 820px) { .wide { display: none; } }
   /* On a short phone the board gives up a little more, so the sheet at rest keeps the tabs and the
      top Engine line whole (44 px moves) above the Ask box. */
-  .board-free { --phone-reserve: 19.25rem; }
+  .board-free { --phone-reserve: 19.75rem; }
+  @media (max-width: 375px) {
+    .board-free .frame-head {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto; align-content: center;
+    }
+    .board-free .frame-head .frame-tools { grid-area: 1 / 2 / 3; }
+  }
   /* A phone's header line with Back to the main line in it: Set up and New wait until the Player is back. */
   @media (max-width: 820px) and (min-height: 560px) { .frame-tools:has(> :global(.back)) > .board-action { display: none; } }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }

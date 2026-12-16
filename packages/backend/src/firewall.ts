@@ -29,12 +29,12 @@ export function isLoopbackHost(host: string): boolean {
 
 /**
  * What the system will ask about Node.js when the app starts listening, said before it asks: in the
- * start-up message and, through `pairing.info`, beside the QR code. Both boxes on Windows, as it
- * may call a home Wi-Fi Public.
+ * start-up message and, through `pairing.info`, beside the QR code. Limit the Windows prompt
+ * to the trusted home network.
  */
 export function systemPromptWarning(system: DesktopSystem = desktopSystem()): string | undefined {
   if (system === 'windows') {
-    return 'Windows may ask whether Node.js can use your networks. Tick both boxes (Private and Public) and click Allow access, or your phone can’t open the app.';
+    return 'Windows may ask whether Node.js can use your networks. For phone access on trusted home Wi-Fi, select Private networks only and click Allow access.';
   }
   if (system === 'macos') return 'If your Mac asks whether node can accept incoming network connections, click Allow, or your phone can’t open the app.';
   return undefined;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { reveal } from '../lib/reveal.ts';
+  import { sheet } from '../lib/sheet.svelte.ts';
   // A question asked in place before a game is ended or abandoned. Focus starts on the safe choice,
   // so a stray Enter changes nothing, and Escape is the same as the safe choice.
   interface Props {
@@ -33,7 +34,7 @@
   }}
 />
 
-<div class="card confirm" bind:this={card} role="alertdialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-detail`} tabindex="-1">
+<div class="card confirm" {@attach sheet.makeRoom} bind:this={card} role="alertdialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-detail`} tabindex="-1">
   <p id={`${id}-title`}><strong>{title}</strong></p>
   <p id={`${id}-detail`} class="muted">{detail}</p>
   <div class="row">

@@ -1,8 +1,8 @@
 // PGN parsing for imports. Every move is replayed with the move rules, so a game that
 // parses is a game every screen can show.
 import { makeFen } from 'chessops/fen';
-import { parsePgn as parseGames, startingPosition, type PgnNodeData, type Game } from 'chessops/pgn';
-import { INITIAL_FEN, moveNumberOf, outcomeOf, playSan, standardPosition, turnOf, type Side } from './chess.ts';
+import { makePgn, parsePgn as parseGames, startingPosition, type PgnNodeData, type Game } from 'chessops/pgn';
+import { INITIAL_FEN, moveNumberOf, outcomeOf, playSan, positionKey, recordedGameStatus, standardPosition, turnOf, type Side } from './chess.ts';
 
 export interface ParsedGame {
   headers: Record<string, string>;
@@ -28,12 +28,21 @@ export function parseSinglePgn(pasted: string): ParsedGame {
   const text = asStandardPgn(pasted);
   const games = parseGames(text);
   if (games.length === 0) throw new PgnImportError('That doesn’t look like a PGN. A PGN lists moves like "1. e4 e5 2. Nf3".');
-  if (games.length > 1) throw new PgnImportError('That PGN holds more than one game. Paste one game at a time.');
+  if (games.length > 1) throw new PgnImportError(MULTIPLE);
   const game = games[0] as Game<PgnNodeData>;
   if (!game.moves.children.length) throw new PgnImportError('That PGN has no moves.');
-  const stray = firstNonMove(text);
-  if (stray) throw new PgnImportError(`Move ${stray} is not a legal move.`);
-  return toParsedStrict(game);
+  const count = checkMovetext(text);
+  const parsed = toParsedStrict(game);
+  if (parsed.moves.length !== count) throw new PgnImportError('The PGN’s moves are unclear. Check the comments and variations.');
+  return parsed;
+}
+
+/** Rewrite only the result of an old score, preserving tags, variations and move comments. */
+export function withPgnResult(pgn: string, result: string): string {
+  const game = parseGames(asStandardPgn(pgn))[0];
+  if (!game || !RESULT.test(result)) throw new PgnImportError('Check the PGN and its result.');
+  game.headers.set('Result', result);
+  return makePgn(game);
 }
 
 // A move the novelty mark "N" can follow without making it a different move: a piece move, castling,
@@ -55,45 +64,84 @@ const PGN_TOKEN =
   /(?:[NBKRQ]?[a-h]?[1-8]?[-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?|[pnbrqkPNBRQK]?@[a-h][1-8]|[O0o][-–—][O0o](?:[-–—][O0o])?)[+#]?|--|Z0|0000|@@@@|\$\d{1,4}|[?!]{1,2}|\*|1[-–—]0|0[-–—]1|1\/2[-–—]1\/2/y;
 const SAN = /^(?:[NBKRQ]?[a-h]?[1-8]?[-x]?[a-h][1-8]|[pnbrqkPNBRQK]?@|[O0o][-–—]|--|Z0|0000|@@@@)/;
 
-/**
- * Finds the first word in a PGN's moves that isn't a move, a move number, an annotation or a
- * result, labelled like "2. Ke9". Comments, headers and annotation symbols such as "+-" are fine.
- */
-function firstNonMove(text: string): string | undefined {
-  const moves = text
-    .replace(/\{[^}]*(?:\}|$)/g, ' ')
-    .split(/\r?\n/)
-    .filter((line) => !line.startsWith('%') && !/^\s*\[\w+\s+".*"\s*\]\s*$/.test(line))
-    .map((line) => line.replace(/;.*$/, ''))
-    .join(' ')
-    .replace(/[()]/g, ' ');
+const RESULT = /^(?:\*|1-0|0-1|1\/2-1\/2)$/;
+const TAG = /^\s*\[([A-Za-z0-9][A-Za-z0-9_+#=:-]*)\s+"((?:[^"\\]|\\"|\\\\)*)"\]/;
+const MULTIPLE = 'That PGN holds more than one game. Paste one game at a time.';
+
+// chessops recovers from broken comments and joins two games on consecutive lines. Check the
+// original text as well as the parsed game. Scores in comments and variations do not end a game.
+function checkMovetext(text: string): number {
+  let comment = false;
+  let depth = 0;
+  let header: string | undefined;
+  let inHeaders = true;
+  const main: string[] = [];
+  for (let line of text.replace(/^\ufeff/, '').split(/\r?\n/)) {
+    if (!comment && line.startsWith('%')) continue;
+    while (inHeaders) {
+      const tag = TAG.exec(line);
+      if (!tag) {
+        if (line.trim()) inHeaders = false;
+        break;
+      }
+      if (tag[1] === 'Result') {
+        if (header !== undefined) throw new PgnImportError('The PGN has two Result headers. Keep only one.');
+        header = tag[2]!.replace(/[–—]/g, '-');
+        if (!RESULT.test(header)) throw new PgnImportError('Check the Result header. Use 1-0, 0-1, 1/2-1/2 or *.');
+      }
+      line = line.slice(tag[0].length);
+    }
+    for (const part of line.split(/([{}();])/)) {
+      if (comment) {
+        if (part === '}') comment = false;
+      } else if (part === ';') break;
+      else if (part === '{') comment = true;
+      else if (part === '}') throw new PgnImportError('The PGN has an extra } at the end of a comment.');
+      else if (part === '(') depth++;
+      else if (part === ')') {
+        if (!depth) throw new PgnImportError('The PGN has an extra ) at the end of a variation.');
+        depth--;
+      } else if (!depth) main.push(part);
+    }
+  }
+  if (comment) throw new PgnImportError('Close the unfinished PGN comment with } before importing.');
+  if (depth) throw new PgnImportError('Close the unfinished PGN variation with ) before importing.');
+
+  let result: string | undefined;
+  let count = 0;
   let moveNo = 1;
   let white = true;
-  for (const word of moves.split(/\s+/)) {
+  for (const word of main.join(' ').split(/\s+/)) {
     // Some sites write Black's move number with a "…", and an en passant capture as "exf6e.p.".
     let rest = word.replace(/…/g, '...').replace(/(?<=[a-h][36])e\.p\.$/, '');
     const number = /^(\d+)(\.+)/.exec(rest);
     if (number) {
+      if (result || (count >= 2 && Number(number[1]) === 1)) throw new PgnImportError(MULTIPLE);
       moveNo = Number(number[1]);
       white = (number[2] as string).length < 3;
       rest = rest.slice(number[0].length);
     }
-    if (!rest || /^[^\p{L}\p{N}]+$/u.test(rest) || rest === 'e.p.') continue;
+    if (!rest || /^[^\p{L}\p{N}*]+$/u.test(rest) || rest === 'e.p.') continue;
     let read = 0;
-    let isMove = false;
     while (read < rest.length) {
       PGN_TOKEN.lastIndex = read;
       const m = PGN_TOKEN.exec(rest);
-      if (!m) return `${moveNo}${white ? '.' : '...'} ${rest}`;
-      if (SAN.test(m[0])) isMove = true;
+      if (!m) throw new PgnImportError(`Move ${moveNo}${white ? '.' : '...'} ${rest} is not a legal move.`);
+      const token = m[0].replace(/[–—]/g, '-');
+      if (RESULT.test(token)) {
+        if (result) throw new PgnImportError(MULTIPLE);
+        result = token;
+      } else if (SAN.test(token)) {
+        if (result) throw new PgnImportError(MULTIPLE);
+        count++;
+        if (!white) moveNo++;
+        white = !white;
+      }
       read = PGN_TOKEN.lastIndex;
     }
-    if (isMove) {
-      if (!white) moveNo++;
-      white = !white;
-    }
   }
-  return undefined;
+  if (header && result && header !== result) throw new PgnImportError('The Result header and the result after the moves disagree. Check both before importing.');
+  return count;
 }
 
 function toParsed(game: Game<PgnNodeData>): ParsedGame | undefined {
@@ -103,8 +151,6 @@ function toParsed(game: Game<PgnNodeData>): ParsedGame | undefined {
     return undefined;
   }
 }
-
-const ENDED_BY_THE_BOARD: readonly string[] = ['checkmate', 'stalemate', 'insufficient'];
 
 function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
   const headers: Record<string, string> = {};
@@ -119,7 +165,10 @@ function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
   const moves: string[] = [];
   const sans: string[] = [];
   let fen = startFen;
+  const seen = new Map([[positionKey(fen), 1]]);
+  let ended = recordedGameStatus(fen, 1) === 'ended';
   for (const node of game.moves.mainline()) {
+    if (ended) throw new PgnImportError('The PGN continues after the game ended. Check the starting position and the last moves.');
     const played = playSan(fen, node.san);
     if (!played) {
       // Numbered from the position it was played in, so a game from a [FEN] counts from there.
@@ -128,18 +177,23 @@ function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
     moves.push(played.uci);
     sans.push(played.san);
     fen = played.fenAfter;
+    const key = positionKey(fen);
+    const occurrences = (seen.get(key) ?? 0) + 1;
+    seen.set(key, occurrences);
+    ended = recordedGameStatus(fen, occurrences) === 'ended';
   }
   const given = headers.Result ?? '*';
-  // Moves copied from a book or a chat often come without a result: when they end the game, the
-  // board decides it. A draw by the fifty-move rule or by repetition has to be claimed, so only
-  // checkmate, stalemate and too little material to mate decide it.
-  const end = given === '*' ? outcomeOf(fen) : undefined;
-  const decided = end && ENDED_BY_THE_BOARD.includes(end.reason) ? end : undefined;
-  const result = decided ? (decided.winner === 'white' ? '1-0' : decided.winner === 'black' ? '0-1' : '1/2-1/2') : given;
+  // A claimable draw does not settle a game, and a resignation need not be a mate. For an
+  // automatic ending the moves settle the result, with checkmate taking precedence at move 75.
+  const winner = ended ? outcomeOf(fen)?.winner : undefined;
+  const result = !ended ? given : winner === 'white' ? '1-0' : winner === 'black' ? '0-1' : '1/2-1/2';
+  if (given !== '*' && given !== result) {
+    throw new PgnImportError(`The final position gives ${result}, but the PGN says ${given}. Check the moves and correct the result.`);
+  }
   return { headers, startFen, moves, sans, result, finished: result !== '*' };
 }
 
-/** A stable hash of a game's moves, used to recognise a pasted game imported twice. */
+/** A stable hash of the starting position and moves, used for the built-in sample. */
 export function movesHash(startFen: string, moves: readonly string[]): string {
   const text = `${startFen}|${moves.join(' ')}`;
   let h1 = 0xdeadbeef;

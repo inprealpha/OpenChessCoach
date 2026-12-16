@@ -86,8 +86,8 @@ async function run(adapter: Adapter, call: CoachCall, bareJson = false) {
               prompt = params.parts![0]!.text;
               schema = params.format?.type === 'json_schema' && params.format.schema;
               const structured = bareJson ? { ...output, text: '' } : output;
-              const parts = bareJson ? [{ type: 'text', text: json } as Part] : [];
-              return { data: { info: { structured } as AssistantMessage, parts } };
+              const parts = bareJson ? [{ type: 'text', id: 'p', sessionID: 's', messageID: 'm', text: json } as Part] : [];
+              return { data: { info: { structured, id: 'm', sessionID: 's', role: 'assistant' } as AssistantMessage, parts } };
             },
             async abort() {}, async delete() {},
           },
@@ -102,6 +102,7 @@ async function run(adapter: Adapter, call: CoachCall, bareJson = false) {
           createSession: async () => ({ id: 's' }),
           subscribeEvents: async () => (async function* () {
             for (const delta of chunks) yield { type: 'session.text.delta', data: { sessionID: 's', delta } };
+            yield { type: 'session.text.ended', data: { sessionID: 's', role: 'assistant', text: fenced } };
             yield { type: 'session.execution.succeeded', data: { sessionID: 's' } };
           })(),
           async prompt(_id, text) { prompt = text; },

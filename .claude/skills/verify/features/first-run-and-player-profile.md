@@ -49,7 +49,14 @@ On the phone Scoresheet both are under `Review options`.
   show the Move Grade symbols ★ ✓ ?! ? ?? with a legend under the table, and keep the Move Grades'
   names as their accessible names, so every column fits a 320px phone), Coach notes with
   `Delete note: <text>`.
+- Under `Weaknesses`, two or more counted Reviews can show one repeated move and reply
+  across openings. Each game contributes once, for a Mistake or Blunder on the Player’s side.
+  Open the links in `Games with the same reply` for up to three examples. `Try the latest
+  position again` starts before the move. Switching sides or deleting a game removes its example.
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
+- On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
+  provider discovery and the Maia download. Check the account, usage and data-sharing
+  information before choosing a service. Verify mode uses a simulated Coach by default.
 - With Claude selected, `Coach quality` lists `Thrifty`, `Balanced` and `Best (recommended)` with
   their relative usage. Open `Advanced` to see each preset’s models and cost in Claude limits.
   `Best` is the default, and an install that saved

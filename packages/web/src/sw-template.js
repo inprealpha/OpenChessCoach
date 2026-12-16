@@ -27,7 +27,19 @@ self.addEventListener('fetch', (event) => {
   // The desktop's API is never cached: offline it fails and the app says so.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws') || url.pathname.startsWith('/__verify')) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('/', { cacheName: CACHE })));
+    // A sleeping desktop can leave TCP open for minutes. Prefer fresh HTML on
+    // upgrades, but a warm app must still open when fetch never rejects.
+    event.respondWith((async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 600);
+      try {
+        return await fetch(event.request, { signal: controller.signal });
+      } catch {
+        return (await caches.match('/', { cacheName: CACHE })) ?? Response.error();
+      } finally {
+        clearTimeout(timer);
+      }
+    })());
     return;
   }
   const response = caches.match(event.request, { cacheName: CACHE }).then((hit) => hit ?? fetch(event.request));

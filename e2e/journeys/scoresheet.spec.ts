@@ -162,7 +162,7 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   await page.keyboard.press('ArrowLeft');
   await btn(page, 'Before').click();
   expect(await fenOf(page)).toBe(first);
-  await page.keyboard.press('f');
+  await square(page, 'c4').press('f');
   await expect(board(page)).toHaveAttribute('data-orientation', 'black');
   await btn(page, 'Flip board').click();
   const why = btn(page, 'Why axb4 first?');
@@ -193,7 +193,7 @@ test('return from a comparison, change moments and explore another move without 
   await btn(page, 'Next moment').click();
   await btn(page, 'Next moment').click();
   await expect(page.getByText(/Offer the queen trade/)).toBeVisible();
-  await btn(page, 'Show the move played').click();
+  await btn(page, /, Show the move played$/).click();
   const after = await fenOf(page);
   await btn(page, /^Try Qxd5, best move/).click();
   await expect(board(page)).not.toHaveAttribute('data-fen', after);
@@ -226,7 +226,7 @@ test('a short window still shows choices and never cuts a move into different no
   await btn(page, 'Show the move comparison table').press('Enter');
   await expect(choices.last()).toBeInViewport({ ratio: 1 });
   await btn(page, 'Back to the move explanation').press('Enter');
-  await expect(btn(page, 'Show the move played')).toBeInViewport({ ratio: 1 });
+  await expect(btn(page, '11. Bxf7+?, Show the move played')).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await changeReply(page);

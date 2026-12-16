@@ -1,9 +1,11 @@
 <script lang="ts">
   // The main menu: a Continue card that follows the Player (an Engine Game in progress, or their
   // next Lesson), then three equal choices, Learn, Play and Review your games, and a prompt to
-  // import games while the Player has none (with a sample Review to try first). The Board, Settings
+  // import games while the Player has none. The sample stays available. The Board, Settings
   // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
   // Player to pair one (PhoneReminder).
+  import { onMount } from 'svelte';
+  import { due, onDayChange, readRecord, today, unfinished } from '../reasoning/practice.ts';
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisions, type Decision } from '@chess-coach/shared/content/lessons';
   import Piece from '../components/Piece.svelte';
@@ -15,6 +17,7 @@
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
+  import { engineStatus } from '../lib/engine/engine.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
@@ -28,6 +31,7 @@
   let games = $state<'none' | 'sample' | 'own' | null>(null);
 
   let latest = $state<GameSummary>();
+  let readable = $state(0);
 
   function whichGames(list: { games: GameSummary[]; total: number }): 'none' | 'sample' | 'own' {
     latest = list.games[0];
@@ -46,6 +50,7 @@
       }
     }
     const kept = await keptGames();
+    readable = kept?.readable.length ?? 0;
     games = kept ? whichGames(kept) : null;
   }
 
@@ -56,6 +61,9 @@
   });
 
   const offline = $derived(api.state === 'offline');
+  // A plain Wi-Fi address has no service worker. The installed worker
+  // controls this page only after caching all the assets in this build.
+  const cached = $derived(offline && Boolean(navigator.serviceWorker?.controller));
   /** Importing needs the desktop: offline, the import links are greyed out instead of leading to a screen where nothing works. */
   const importLink = $derived(
     offline ? { role: 'link', 'aria-disabled': 'true' as const } : { href: '#/games/import' },
@@ -65,6 +73,22 @@
   let inProgress = $state<GameInProgress | null>(null);
   $effect(() => {
     void gameInProgress().then((g) => (inProgress = g));
+  });
+
+  // The one saved question belongs to this browser. Leave its content and
+  // the answer out of the home screen and URL, even on a shared device.
+  let practice = $state('');
+  async function checkPractice() {
+    const slot = await api.openPractice('reasoning').catch(() => undefined);
+    const saved = readRecord(slot?.data);
+    practice = saved && unfinished(saved) ? 'Resume 1 saved question' :
+      saved && due(saved, today()).length ? '1 saved question ready' : '';
+  }
+  onMount(() => {
+    void checkPractice();
+    window.addEventListener('focus', checkPractice);
+    const stop = onDayChange(checkPractice);
+    return () => { stop(); window.removeEventListener('focus', checkPractice); };
   });
 
   let trying = $state(false);
@@ -113,9 +137,16 @@
   });
 </script>
 
+{#snippet sample()}
+  <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
+{/snippet}
+
 <section class="screen menu">
   {#if offline}
-    <p class="status" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work. Coach features are greyed out.</p>
+    <p class="status" role="note">Your desktop can’t be reached.
+      {#if cached}The board, Engine, Lessons and Puzzles are saved on this device.
+      {:else}Only what’s already loaded works here. Reconnect to load more and keep this tab open.{/if}
+    </p>
   {/if}
   <nav aria-label="Main menu">
     {#if inProgress || nextLesson}
@@ -141,6 +172,9 @@
     {/if}
     <div class="activities">
       <h1>Main menu</h1>
+      {#if practice}
+        <a class="ready" href="#/test-my-reasoning?return=1">{practice} on this device <Icon name="arrow" /></a>
+      {/if}
       <ul>
         {#each choices as c (c.href)}
           <li>
@@ -150,7 +184,12 @@
                 <h2>{c.title}</h2>
                 <span class="muted">{c.text}</span>
                 {#if offline}
-                  <p class:works={c.offline}>{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
+                  {@const works = c.offline && (cached || (c.href === '#/engine-game' && engineStatus.ready))}
+                  {#if c.href === '#/games' && readable}
+                    <p class="works">{readable} {readable === 1 ? 'Review' : 'Reviews'} available offline</p>
+                  {:else}
+                    <p class:works>{works ? 'Works without your desktop' : c.offline ? 'May need your desktop to load' : 'Needs your desktop'}</p>
+                  {/if}
                 {/if}
               </div>
               <Icon name="right" size={19} />
@@ -169,11 +208,8 @@
           {#if offline}<p>Needs your desktop</p>{/if}
           <div class="buttons">
             <a class="button" {...importLink}>Import your games</a>
-            {#if games === 'none'}
-              <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
-            {/if}
+            {@render sample()}
           </div>
-          {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
         </section>
       {:else if games === 'own' && latest}
         <section class="latest">
@@ -185,8 +221,10 @@
             </div>
             {latest.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
           </a>
+          {@render sample()}
         </section>
       {/if}
+      {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
     </div>
   </nav>
   <PhoneReminder />
@@ -214,6 +252,7 @@
   .secondary { background: none; color: var(--text); }
   .secondary:hover { border-color: var(--text); }
   [aria-disabled=true] { opacity: .55; pointer-events: none; }
+  .ready { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); padding-block: 8px; font-weight: 620; color: var(--accent); border-bottom: 1px solid var(--line); }
   ul { list-style: none; padding: 0; }
   li { display: flex; border-bottom: 1px solid var(--line); align-items: center; }
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
@@ -227,6 +266,7 @@
   .import, .latest { display: grid; gap: 8px; padding: 20px 0; margin-top: 40px; border-top: 2px solid var(--text); }
   .latest a { min-height: 64px; gap: 6px; padding-top: 6px; font-weight: 630; }
   .latest div { overflow-wrap: anywhere; }
+  .latest button { justify-self: start; min-height: var(--tap); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
   .buttons > * { flex: 1; padding-inline: 4px; }
 
@@ -259,5 +299,9 @@
     .next .button, .buttons > * { font-size: 14px; }
     .next .button :global(svg) { display: none; }
     .more { margin-left: 4px; padding-left: 8px; font-size: 13px; width: 64px; }
+  }
+  @media (max-width: 760px) and (max-height: 660px) {
+    .next, .import { padding-block: 12px; }
+    .main { min-height: 64px; padding-block: 7px; }
   }
 </style>

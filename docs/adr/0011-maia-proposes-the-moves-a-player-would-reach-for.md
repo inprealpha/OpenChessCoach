@@ -11,8 +11,8 @@ So Maia-3's 5M model proposes the moves a Player would reach for. The Engine gra
 
 - The backend runs the model itself, converted to ONNX (21 MB), with onnxruntime-web. A position takes 9 to 20 ms on the desktop.
 - Its input is the game's last 8 positions and the Player's rating, because both clearly improve its guesses.
-- The model is downloaded in the background after install, from a release asset we host, pinned by URL, size and SHA-256, and stored in the data folder.
-- Until the download is ready, or if it fails, Opus guesses instead.
+- The desktop downloads the model in the background from a release asset we host, pinned by URL, size and SHA-256, and stores it in the data folder. It skips the download with `--coach off` or when no supported Coach is installed.
+- If Maia-3 is unavailable, the Coach answers without predictions. A remote fallback could send the position and recent moves to an unselected provider and spend its usage limits. Settings offers a local retry after a failure.
 
 ## In the Coach
 
@@ -22,7 +22,7 @@ So Maia-3's 5M model proposes the moves a Player would reach for. The Engine gra
 | --- | --- | --- |
 | Why Question | Yes | The Coach has room to say why the natural move fails, or that it is fine. |
 | Review moment | Yes | The Player's own move is often one many players reach for; the Coach can say so, and name another trap. |
-| Hint | Only from Maia-3, and only those the Engine already lists | A Hint may warn of a trap without naming the move. It must stay quick: an Opus guess would add about 8 seconds, so while the model downloads, Hints get none; and a tempting move the Engine didn't list would cost a search of its own, so a Hint keeps only the tempting moves among the Engine's candidates. |
+| Hint | Only those the Engine already lists | A Hint can warn of a trap without naming the move. Using existing candidates avoids another Engine search. |
 | Live Coaching | No | One or two short sentences right after the move leave no room. |
 | Lesson turn | No | It already has how often players at the Player's level choose each move (ADR 0005). |
 
@@ -47,9 +47,8 @@ Tempting moves describe what players at the Player's level reach for, so a posit
 
 **What it costs:**
 
-- With Maia-3: a few milliseconds per call, and nothing from the owner's Claude limits.
-- While the model downloads, or if Maia-3 fails: one more Opus call per Why Question and Review moment, about 8 seconds and 1.5 cents at API prices. It runs alongside the Engine's searches. It has a 15-second deadline, after which the Coach answers without tempting moves, and an output ceiling of 2,000 tokens, as the Coach's own calls have one.
-- Each call's tempting moves are logged with it, in the `coach_tempting` table: where they came from, the moves, how long the guess took, and what an Opus guess cost.
+- Local prediction takes a few milliseconds per call and uses no provider quota.
+- The `coach_tempting` table records the source, moves and elapsed time. Its usage column preserves older entries.
 
 ## Measured
 

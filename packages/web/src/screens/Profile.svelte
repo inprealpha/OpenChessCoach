@@ -215,7 +215,19 @@
         <h2>Strengths</h2>
         {#if p.strengths.length}<ul>{#each p.strengths as s (s)}<li>{s}</li>{/each}</ul>{:else}<p class="muted">Play and review a few games to see your strengths.</p>{/if}
         <h2>Weaknesses</h2>
-        {#if p.weaknesses.length}<ul>{#each p.weaknesses as s (s)}<li>{s}</li>{/each}</ul>{:else}<p class="muted">Play and review a few games to see what to work on.</p>{/if}
+        {#if p.repeated?.length}
+          {@const recent = p.repeated[0]!}
+          <p>You played <strong>{recent.san}</strong> and met <strong>{recent.reply}</strong>. The Engine marked your move as a Mistake or Blunder in each game below.</p>
+          <div class="repeated" aria-label="Games with the same reply" role="group">
+            {#each p.repeated as example, i (example.gameId)}
+              <a href={`#/review/${example.gameId}?view=score&ply=${example.ply}`}>{i + 1}. vs {example.opponent}</a>
+            {/each}
+          </div>
+          <a class="button" href={`#/review/${recent.gameId}?view=score&ply=${recent.ply}&try=1`}>Try the latest position again</a>
+        {/if}
+        {#if p.weaknesses.length}
+          <ul>{#each p.weaknesses as s (s)}<li>{s}</li>{/each}</ul>
+        {:else if !p.repeated?.length}<p class="muted">Play and review a few games to see what to work on.</p>{/if}
       </section>
     </div>
 
@@ -310,6 +322,9 @@
   p, ul { font-size: .96rem; margin: 10px 0 0; }
   .small, .muted { font-size: .9rem; line-height: 1.35; }
   .fact, .browse, .level, .notes li { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
+  .repeated { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .repeated a { margin: 0; }
+  .repeated + a { width: 100%; justify-content: center; border: 1px solid var(--line); border-radius: 13px; color: var(--text); }
   .fact { margin: 0; min-height: var(--tap); border-bottom: 1px solid var(--line); font-size: 1rem; }
   .fact > strong {
     font: 500 .75rem var(--mono); color: var(--muted); letter-spacing: .04em;

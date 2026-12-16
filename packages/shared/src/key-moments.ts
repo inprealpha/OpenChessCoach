@@ -71,6 +71,13 @@ function onlyMoveGap(move: GradedMove): number {
   return Math.max(0, winningChances(best.score) - winningChances(next.score));
 }
 
+/** A clean win can still have one hard decision worth trying. Require a
+ * forced mate and a real alternative that gives it up, not a routine take-back. */
+export function winningDecision(moves: readonly GradedMove[], side: Side): GradedMove | undefined {
+  return moves.find((m, i) => m.side === side && m.uci === m.candidates[0]?.uci && (m.candidates[0].score.mate ?? 0) > 1 &&
+    onlyMoveGap(m) >= GRADE_THRESHOLDS.Mistake && !isRecapture(m, moves[i - 1]));
+}
+
 /** Takes back a piece just taken on the same square: the natural move, however much the others lose. */
 function isRecapture(move: GradedMove, previous: GradedMove | undefined): boolean {
   return Boolean(previous && previous.san.includes('x') && move.san.includes('x') && previous.uci.slice(2, 4) === move.uci.slice(2, 4));

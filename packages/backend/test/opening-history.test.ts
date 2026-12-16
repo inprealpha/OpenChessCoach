@@ -117,6 +117,13 @@ it('counts a chess.com game once if imported under both URL and UUID, and keeps 
   add(url);
   add('first-uuid', url);
   add('second-uuid', `${url}4`);
+  // New imports deduplicate by the canonical site link before a second row can be created.
+  expect(rows(app, 'SELECT id FROM games ORDER BY id')).toEqual([{ id: 1 }, { id: 2 }]);
+  expect(openingHistory(db).games.map((g) => g.id)).toEqual([2, 1]);
+  // Older installs can still have both forms. Opening history must deduplicate those too.
+  db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    SELECT kind, source, 'first-uuid', ? || char(10) || pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at
+    FROM games WHERE id = 1`).run(`[Link "${url}"]`);
   expect(openingHistory(db).games.map((g) => g.id)).toEqual([3, 2]);
 });
 

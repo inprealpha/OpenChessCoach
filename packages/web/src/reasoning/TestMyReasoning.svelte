@@ -5,7 +5,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { PracticeBook } from '../lib/practice-book.svelte.ts';
   import { card, idsFor, label, type Card, type Choice, type Prompt } from './positions.ts';
-  import { answerBoard, dateOf, describeVisit, nextBoard, nextReturn, onDayChange, openBoard, readRecord, today, type Practice } from './practice.ts';
+  import { answerBoard, dateOf, describeVisit, nextBoard, nextReturn, onDayChange, openBoard, readRecord, today, unfinished, type Practice } from './practice.ts';
   import ReviewReturn from '../components/ReviewReturn.svelte';
   import Study from './Study.svelte';
   import './reasoning.css';
@@ -15,14 +15,14 @@
   let { choice: offered, initial, onback, onutility, onlearn, fresh, fromSaved = false }: {
     choice?: Choice; initial?: Prompt; onback?: () => void; fromSaved?: boolean;
     onutility?: (e: MouseEvent) => void;
-    onlearn?: () => void; fresh?: PracticeQuestion;
+    onlearn?: () => void; fresh?: PracticeQuestion | true;
   } = $props();
 
   type Page = 'play' | 'record' | 'keep' | 'forget';
   const book = new PracticeBook<Practice | null>('reasoning', () => null, readRecord);
   let page = $state<Page>('play');
   let session = $state.raw<Partial<Record<PracticeQuestion, Practice>>>({});
-  let current = $state.raw<{ prompt: Prompt; board?: Card; later?: boolean; revisiting?: boolean }>();
+  let current = $state.raw<{ prompt: Prompt; board?: Card; later?: boolean; revisiting?: 'resume' | 'replay' }>();
   let answer = $state<string>();
   let forgotten = $state(false);
   let day = $state(today());
@@ -37,7 +37,7 @@
   const offer = $derived(saved && nextReturn(saved));
   const question = $derived(current?.prompt.question);
   const pending = $derived(question ? recordFor(question) : undefined);
-  const stillOpen = $derived(current?.board && !current.revisiting && !answer);
+  const stillOpen = $derived(current?.board && current.revisiting !== 'replay' && !answer);
   const canSave = $derived(book.mode !== 'failed' && saved?.question !== question);
 
   onMount(() => {
@@ -46,7 +46,11 @@
       if (initial && choice) current = { prompt: initial };
       else if (!choice && book.saved) {
         page = 'record';
-        if (fresh && fresh === saved?.question && offer && day >= offer.day) await start(fresh, 'open');
+        if (saved && (fresh === true || fresh === saved.question)) {
+          const resume = unfinished(saved);
+          if (resume) await revisit(resume.id);
+          else if (offer && day >= offer.day) await start(saved.question, 'open');
+        }
       }
       void focusHeading('open');
     });
@@ -134,9 +138,10 @@
   // the chance to try it. Replays leave the original evidence untouched.
   async function revisit(id: string) {
     if (stillOpen || book.busy || !await book.current() || !alive || page !== 'record') return;
-    if (!saved?.visits.some(v => v.id === id)) return;
+    const visit = saved?.visits.find(v => v.id === id);
+    if (!visit) return;
     const board = card(id);
-    current = { prompt: board, board, revisiting: true };
+    current = { prompt: board, board, revisiting: visit.answer || visit.resumed ? 'replay' : 'resume' };
     answer = undefined;
     page = 'play';
     void focusHeading();
@@ -147,9 +152,9 @@
     const active = current;
     // An answer on the original Review stays on that screen. Only the
     // finite practice boards can ever enter a record.
-    if (active.board && !active.revisiting) {
+    if (active.board && active.revisiting !== 'replay') {
       const record = recordFor(active.board.question);
-      const next = answerBoard(record, active.board, value);
+      const next = answerBoard(record, active.board, value, active.revisiting === 'resume');
       if (record === next || !await update(next)) return;
     } else if (!await book.current()) return;
     if (active === current && alive) answer = value;
@@ -209,14 +214,14 @@
         <span class="tr-when">
           <small>{dateOf(visit.day)}</small>
           <b>After {moveLabel(last.fenBefore, last.san)}</b>
-          {#if visit.answer && cue}<small>{cue}</small>{/if}
+          {#if (visit.answer || visit.resumed) && cue}<small>{cue}</small>{/if}
         </span>
         <span>{stillOpen && current?.board?.id === visit.id ? 'Still thinking' : describeVisit(visit)}</span>
       {/snippet}
       {#if page === 'record' && !stillOpen}
         <li class="tr-visit">
           <button class="tr-row" disabled={book.busy} onclick={() => revisit(visit.id)}>
-            <span class="visually-hidden">Try again</span>
+            <span class="visually-hidden">{visit.answer || visit.resumed ? 'Try again' : 'Resume'}</span>
             {@render fact()}
             <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
           </button>
@@ -288,7 +293,7 @@
       <h3 class="tr-ruled">{label(pending.question)}</h3>
       {#if saved}<p class="tr-warning">This will delete “{label(saved.question)}” and its saved answers.</p>{/if}
       <p>From tomorrow, Learn can offer a fresh position for this question. Open Practice from a Review and you may also see it in that game.</p>
-      <p>This browser will keep the date, which practice boards you opened and your first try or request for help on each one.</p>
+      <p>This browser will keep the date, which practice boards you opened and how you answered or asked for help. A resumed try is marked separately.</p>
       <p>Anyone using this browser can see the record. Your game and the words you typed stay out of it. Nothing from practice goes to the Coach.</p>
       {#if pending.visits.length}
         <h3>From this visit</h3>
@@ -317,6 +322,7 @@
             <p>You chose this question for another day. Look in Learn {offer.day === day + 1 ? 'tomorrow' : `on ${dateOf(offer.day)}`} for a fresh board.</p>
           {:else}
             <p>You’ve opened both return positions for this question.</p>
+            {#if !unfinished(saved)}<a class="tr-link" href="#/read-the-reply" onclick={onutility}>Next, predict the reply in another game</a>{/if}
           {/if}
           {#if ordinaryLeft(saved.question)}
             <button class="tr-link" disabled={book.busy} onclick={() => start(saved.question)}>Practise now</button>
@@ -325,7 +331,7 @@
         {#if saved.visits.length}
           <h3>First answers</h3>
           {@render visits(saved)}
-          {#if !stillOpen}<p>Open any board to try it again. Your first answers won’t change.</p>{/if}
+          {#if !stillOpen}<p>Select an unfinished board to resume. Your first answers won’t change.</p>{/if}
         {:else}
           <p>No practice boards opened yet.</p>
         {/if}

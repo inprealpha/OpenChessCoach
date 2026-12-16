@@ -3,6 +3,12 @@ import { PRACTICE_QUESTIONS, type Brush, type CoachRawReply } from '@chess-coach
 
 const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
 
+/** Raw prompts, thinking tags and serialized reply objects are never Coach prose.
+ * Apply before truncating: a marker at the end can identify an echo whose prefix looks safe. */
+export function containsInternalText(text: string): boolean {
+  return /\bBrief\s*:|You are the Coach in a chess learning app|Rules you must follow:|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|practiceQuestion|candidates|sideToMove|hideMoves|maxWords|allowNote|fen|job)"\s*:/i.test(text);
+}
+
 /** Only the four keys cross the provider boundary. The desktop checks the exact board afterwards. */
 export function practiceChoice(value: unknown): Pick<CoachRawReply, 'practiceQuestion'> {
   const practiceQuestion = PRACTICE_QUESTIONS.find((key) => key === value);

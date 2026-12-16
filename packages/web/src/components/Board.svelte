@@ -739,4 +739,43 @@
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   .swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 0.3rem, transparent 0.3rem 0.45rem); }
+
+  @media (forced-colors: active) {
+    /* This diagram has fixed black and ivory artwork. Keep a neutral checkerboard
+       under it, and draw the system's foreground and background together so each
+       marker stands out in light, dark and custom contrast themes. */
+    .board, .swatch { forced-color-adjust: none; }
+    .squares::after { background: none; }
+    .sq.light { background: #fafafa; }
+    .sq.dark { background: #929292; }
+    .sq :global(.piece) { filter: drop-shadow(0 0 1px #000); }
+    .coord { color: #000; font-weight: 750; }
+    .sq.last::before { --mark: linear-gradient(black 0 0); }
+    .sq.selected, .sq.highlight { box-shadow: inset 0 0 0 3px CanvasText, inset 0 0 0 5px Canvas; }
+    .sq.dest::after {
+      z-index: 2;
+      background: CanvasText;
+      border: 2px solid Canvas;
+      box-shadow: 0 0 0 1px CanvasText;
+      pointer-events: none;
+    }
+    /* An empty target is a dot. A capture rings the piece to take. */
+    .sq.dest:has(:global(.piece))::after {
+      width: 84%; height: 84%; background: none;
+      box-shadow: 0 0 0 2px CanvasText, inset 0 0 0 1px CanvasText;
+    }
+    .sq.check::after {
+      content: '+';
+      position: absolute; top: 5%; right: 5%; z-index: 2;
+      font: 800 3.2cqw/1 system-ui, sans-serif;
+      border-radius: 50%; padding: .1em .2em;
+      color: Canvas; background: CanvasText; border: 1px solid Canvas;
+    }
+    .board:focus-visible, .sq:focus-visible, .sq.check:focus-visible {
+      outline: 3px dashed Highlight;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 3px Canvas;
+    }
+    .sq.selected:focus-visible { box-shadow: inset 0 0 0 3px Canvas, inset 0 0 0 6px CanvasText; }
+  }
 </style>

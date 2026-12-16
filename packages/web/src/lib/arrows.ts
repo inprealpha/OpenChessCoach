@@ -6,7 +6,8 @@ import { legalMoves, piecesOf, SIDE_NAMES, turnOf, type Side } from '@chess-coac
 import type { Arrow, Brush } from '@chess-coach/shared/coach/types';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import type { Analysis } from '@chess-coach/shared/engine';
-import { nullMoveFen, type Threat } from '@chess-coach/shared/threat';
+import { nullMoveFen } from '@chess-coach/shared/threat';
+import type { ShownThreat } from './threat.svelte.ts';
 
 /** What an arrow means, which picks its colour on every board. */
 export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'idea';
@@ -56,11 +57,12 @@ export function coachArrows(arrows: readonly Arrow[], played?: string): BoardArr
  * The threat arrow, when Threat is on and the Engine found one: the opponent's best move if they
  * could move now, dashed.
  */
-export function threatArrows(threat: Pick<Threat, 'side' | 'uci' | 'san'> | null | undefined): BoardArrow[] {
+export function threatArrows(threat: ShownThreat | null | undefined): BoardArrow[] {
   if (!threat) return [];
   const from = threat.uci.slice(0, 2);
   const to = threat.uci.slice(2, 4);
-  return [{ from, to, kind: 'threat', label: `Threat: ${SIDE_NAMES[threat.side]} threatens ${threat.san} (${from} to ${to})` }];
+  const action = threat.now ? 'can mate now with' : 'threatens';
+  return [{ from, to, kind: 'threat', label: `Threat: ${SIDE_NAMES[threat.side]} ${action} ${threat.san} (${from} to ${to})` }];
 }
 
 /**

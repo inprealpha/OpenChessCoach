@@ -121,7 +121,7 @@ export interface CoachAsk {
   recentMoves: string[];
   playerSide?: Side;
   /** The move under discussion, played from `fen`. */
-  move?: { uci: string; san: string; grade: MoveGrade; playedScore: Score };
+  move?: { uci: string; san: string; grade: MoveGrade; playedScore: Score; draw?: string };
   /** The Engine's candidate moves in `fen`, best first. */
   candidates: Candidate[];
   /**
@@ -143,15 +143,15 @@ export interface CoachAsk {
   threat?: Threat;
   /**
    * The tempting moves in `fen` (ADR 0011): the moves many players at the Player's level would reach
-   * for there, from Maia-3 (or Opus until its model is downloaded), each graded by the desktop's
+   * for there, from local Maia-3 when available, each graded by the desktop's
    * Engine as an asked move is: a candidate as it is, any other with its score and the Engine's line
    * after it. Only the desktop sets them.
    */
   tempting?: Candidate[];
   /** Local Maia's top moves that gain probability at +300, largest gain first. Not Engine facts. */
   moreLikely?: readonly string[];
-  /** Where the tempting moves came from and what that cost, for the call log; never in the brief. */
-  temptingFrom?: { source: 'maia' | 'opus' | 'fake'; moves: string[]; ms: number; usage?: CoachUsage };
+  /** Where the tempting moves came from and how long they took, for the call log. */
+  temptingFrom?: { source: 'maia' | 'fake'; moves: string[]; ms: number };
   /** The Player's question or typed answer. */
   question?: string;
   /** Lesson context: bundled notes and how often players at the Player's level choose each move. */

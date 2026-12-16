@@ -1,6 +1,6 @@
 // One Engine for the whole app, with a cache so each position is analysed once.
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
-import { outcomeOf } from '@chess-coach/shared/chess';
+import { recordedGameStatus } from '@chess-coach/shared/chess';
 import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { api } from '../api.svelte.ts';
@@ -12,12 +12,23 @@ let starting: Promise<BrowserEngine> | undefined;
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const cache = new Map<string, Promise<Analysis>>();
 
-export const engineStatus = $state<{ error: string | null }>({ error: null });
+export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
+let resume: (() => void) | undefined;
+
+/** Initial searches wait together. Reconnecting and pressing Retry at the same
+ * time must start one worker and produce just one reply to the Player's move. */
+export function retryEngine(): void {
+  const retry = resume;
+  resume = undefined;
+  retry?.();
+}
 
 async function startEngine(threads: number): Promise<BrowserEngine> {
   const e = new BrowserEngine({ threads, deterministic: api.engine.singleThread, startTimeoutMs: 20_000 });
   try {
     await e.whenReady();
+    engineStatus.ready = true;
+    engineStatus.error = null;
     return e;
   } catch (err) {
     e.dispose();
@@ -31,6 +42,7 @@ async function startEngine(threads: number): Promise<BrowserEngine> {
  */
 export function engine(): Promise<BrowserEngine> {
   starting ??= (async () => {
+    const connection = api.reconnects;
     const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
     const threads = !api.engine.singleThread && isolated ? Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 2) - 1)) : 1;
     if (threads > 1) {
@@ -40,11 +52,20 @@ export function engine(): Promise<BrowserEngine> {
         // fall back to one thread below
       }
     }
-    return startEngine(1);
-  })().catch((err: unknown) => {
-    engineStatus.error = 'The Engine couldn’t start in this browser, so moves can’t be graded or played. Try another browser, such as Chrome, Safari or Firefox.';
-    throw err;
-  });
+    try {
+      return await startEngine(1);
+    } catch {
+      // On plain HTTP the Engine files may not have loaded before the Wi-Fi
+      // dropped. Keep pending searches alive instead of caching rejections.
+      if (api.reconnects === connection || api.state !== 'online') {
+        engineStatus.error = 'The Engine couldn’t start. Check your connection.';
+        await new Promise<void>((resolve) => { resume = resolve; });
+      }
+      engineStatus.error = null;
+      starting = undefined;
+      return engine();
+    }
+  })();
   return starting;
 }
 
@@ -58,7 +79,7 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   const key = `${fen}|${api.engine.depth}|${multiPv}`;
   let hit = cache.get(key);
   if (!hit) {
-    if (outcomeOf(fen)) hit = Promise.resolve({ fen, depth: 0, lines: [] });
+    if (recordedGameStatus(fen, 1) === 'ended') hit = Promise.resolve({ fen, depth: 0, lines: [] });
     else hit = engine().then((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, onProgress));
     cache.set(key, hit);
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);

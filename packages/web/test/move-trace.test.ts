@@ -130,7 +130,8 @@ test('A legal recapture can allow mate on the same square, elsewhere or by under
 
 test('A guarded piece is not called defended or undefended when taking back allows mate', () => {
   // After c4 the a6 pawn attacks b5, but cxb5 axb5 would allow Qxc7#.
-  assert.equal(position('2kr3r/1pp2ppp/p3qn2/1b1pN3/3P4/B1P1P3/P1Q2PPP/2R1K2R w K - 7 17', 'c4'), undefined);
+  assert.equal(position('2kr3r/1pp2ppp/p3qn2/1b1pN3/3P4/B1P1P3/P1Q2PPP/2R1K2R w K - 7 17', 'c4')?.text,
+    'The pawn on c4 attacks both the bishop on b5 and the pawn on d5.');
   // The king alone guards d5, but Bxd5+ Kxd5 would allow c4#.
   assert.equal(position('r1bq4/1pp3Q1/p1nkrR2/3ppB2/3P4/2P1P1P1/PP1N1PP1/R3K3 w Q - 1 20', 'Bxe6'), undefined);
 });

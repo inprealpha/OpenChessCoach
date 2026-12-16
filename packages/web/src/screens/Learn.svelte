@@ -13,7 +13,7 @@
   import { Visit } from '../lib/visit.svelte.ts';
   import { offer, readRecord } from '../reply/practice.ts';
   import { label, type Match, type Choice, type Prompt } from '../reasoning/positions.ts';
-  import { dateOf, due, onDayChange, readRecord as savedQuestion, today } from '../reasoning/practice.ts';
+  import { dateOf, due, onDayChange, readRecord as savedQuestion, today, unfinished } from '../reasoning/practice.ts';
   import TestMyReasoning from '../reasoning/TestMyReasoning.svelte';
 
   let { findInGame, currentDecision, onreview }: {
@@ -26,7 +26,7 @@
   const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
   const play = new Visit<{ choice?: Choice; initial?: Prompt; fromSaved?: boolean; fresh?: PracticeQuestion }>('practice');
   const game = $derived(play.shown);
-  let saved = $state.raw<{ question: PracticeQuestion; since: number; due: boolean; current: () => Promise<boolean> }>();
+  let saved = $state.raw<{ question: PracticeQuestion; since: number; due: boolean; resume: boolean; current: () => Promise<boolean> }>();
   let revisit = $state(false);
   let clue = $state(clueDue());
   let skip = $state(false);
@@ -42,7 +42,7 @@
   // open a practice position or consume a return until the Player opts in.
   const match = $derived(!skip && saved ? findInGame?.(saved.question) : undefined);
   const here = $derived(!skip && !match ? currentDecision?.() : undefined);
-  const focus = $derived(skip ? null : here ? 'here' : match || saved?.due ? 'question' : revisit ? 'reply' : clue ? 'clue' : null);
+  const focus = $derived(skip ? null : here ? 'here' : match || saved?.due || saved?.resume ? 'question' : revisit ? 'reply' : clue ? 'clue' : null);
 
   async function refresh() {
     if (game) return;
@@ -55,7 +55,7 @@
     const history = readRecord(reply?.data);
     saved = question && why && {
       question: question.question, since: question.since,
-      due: !!due(question, today()).length, current: why.current,
+      due: !!due(question, today()).length, resume: !!unfinished(question), current: why.current,
     };
     revisit = !!history && !!offer(history, Date.now(), () => 0)?.followUp;
     clue = clueDue();
@@ -75,7 +75,7 @@
   });
 
   async function tryQuestion() {
-    if (!saved || checking || (!match && !saved.due)) return;
+    if (!saved || checking || (!match && !saved.due && !saved.resume)) return;
     checking = true;
     const position = match;
     const read = version;
@@ -97,7 +97,7 @@
     { href: '#/puzzles', role: 'knight', title: 'Puzzles', text: 'Find a move in a real game.' },
     {
       href: '#/test-my-reasoning', role: 'king', title: 'Test my reasoning',
-      text: saved?.due ? 'Try it now on a fresh board.' : saved
+      text: saved?.resume ? 'Resume your unfinished board.' : saved?.due ? 'Try it now on a fresh board.' : saved
         ? 'Open the question you saved here.' : here ? 'Try other games or see your record.' : 'Test an assumption or see your record.',
     },
     {
@@ -142,6 +142,8 @@
               <p>{p.question === 'take' ? SIDE_NAMES[otherSide(p.side)] + ' captured with' : SIDE_NAMES[p.side] + ' was in check after'}
                 <strong>{moveLabel(p.last.fenBefore, p.last.san)}</strong>.<br />
                 This try won’t change your practice record.</p>
+            {:else if saved.resume}
+              <p>You opened a board without answering. Finish it here as a resumed try.</p>
             {:else}
               <p>You saved this on {dateOf(saved.since)}. Try a fresh position before seeing how the game continued.</p>
             {/if}
@@ -160,7 +162,7 @@
             {:else if match}
               <button class="start" disabled={checking} onclick={tryQuestion}>Play as {SIDE_NAMES[match.initial.side]} <Icon name="arrow" /></button>
             {:else if focus === 'question'}
-              <button class="start" disabled={checking} onclick={tryQuestion}>Try a fresh board <Icon name="arrow" /></button>
+              <button class="start" disabled={checking} onclick={tryQuestion}>{saved?.resume ? 'Resume this board' : 'Try a fresh board'} <Icon name="arrow" /></button>
             {:else if focus === 'reply'}
               <a class="start" href="#/read-the-reply">Try a new position <Icon name="arrow" /></a>
             {:else}

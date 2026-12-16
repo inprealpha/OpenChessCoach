@@ -157,7 +157,9 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
       const click = (name: string) => button(p, name).click();
       const moment = p.getByRole('button', { name: /^Show moment: move 15\. Qg3/ });
       await moment.click();
-      await p.keyboard.press('f');
+      // Focusing a square intentionally expands the board. Flip in the
+      // toolbar so this exercise also checks restoring the raised panel.
+      await button(p, 'Flip board').press('f');
       await expect(board(p)).toHaveAttribute('data-orientation', 'black');
       const position = await fenOf(p);
       const draft = p.getByRole('textbox', { name: 'Your Why Question' });

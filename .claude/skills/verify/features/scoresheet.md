@@ -5,6 +5,13 @@ For a saved Review use **Open Review**. Both lead to `#/review/1?view=score` on 
 Leave **Switch sides first** unchecked. Compare the saved `reviews` and `coach_calls`
 rows before and after exploring. Only sending a Why Question should add a Coach call.
 
+- From the public sample, choose **Review options → Save sample puzzle…**. Check
+  the anonymous board on a phone, save the PNG and close the preview with Escape.
+  The download matches `public/sample-question.png`. Check that the action is absent on personal games.
+- For a clean win, try `1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`.
+  Choose **Find the win as White**. Check that the board starts after Bxd1 and the move
+  list and phone ribbon conceal the continuation until you try it.
+
 ## Read a move
 
 - At 1280 × 800 the selected move in **Game moves** is 11. Bxf7+ (Mistake). Its dot on the

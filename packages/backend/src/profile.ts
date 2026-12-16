@@ -48,6 +48,29 @@ export function getProfile(db: Db): PlayerProfile {
   };
 }
 
+/** Show one recurring decision across openings. Each counted game contributes at most
+ * one example. Reading the saved grades keeps this current after a correction or deletion.
+ * Only the Player Profile screen needs these links, never a Coach brief. */
+export function forDisplay(db: Db, profile = getProfile(db)): PlayerProfile {
+  const repeated = all<NonNullable<PlayerProfile['repeated']>[number]>(db, `
+    WITH examples AS (
+      SELECT g.id AS gameId, g.played_at, g.player_side, min(m.ply) AS ply, m.san, next.san AS reply,
+        CASE g.player_side WHEN 'white' THEN g.black ELSE g.white END AS opponent
+      FROM reviews r JOIN games g ON g.id = r.game_id
+      JOIN graded_moves m ON m.game_id = g.id AND m.side = g.player_side
+      JOIN graded_moves next ON next.game_id = g.id AND next.ply = m.ply + 1
+      WHERE r.counted = 1 AND m.grade IN ('Mistake', 'Blunder')
+      GROUP BY g.id, m.san, next.san
+    )
+    SELECT gameId, ply, opponent, san, reply FROM examples
+    WHERE (player_side, san, reply) = (
+      SELECT player_side, san, reply FROM examples
+      GROUP BY player_side, san, reply HAVING count(*) >= 2
+      ORDER BY count(*) DESC, max(played_at) DESC, san, reply LIMIT 1
+    ) ORDER BY played_at DESC, gameId DESC LIMIT 3`);
+  return repeated.length ? { ...profile, repeated } : profile;
+}
+
 /** Puzzles tried and solved first time, each Puzzle counted once by its first attempt. */
 export function getPuzzleStats(db: Db): PuzzleStats {
   const stats = one<{ attempted: number; solved: number }>(
@@ -106,11 +129,12 @@ export function isNewNote(db: Db, text: string): boolean {
  * Saves a terse Coach note unless an equivalent one is already there. When the cap is
  * reached, the oldest notes are dropped first. Returns the saved text, or null.
  */
-export function addCoachNote(db: Db, clock: Clock, text: string): string | null {
+export function addCoachNote(db: Db, clock: Clock, text: string, gameId?: number): string | null {
   const line = text.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX_LENGTH);
   if (!isNewNote(db, line)) return null;
   transaction(db, () => {
-    db.prepare('INSERT INTO coach_notes (text, created_at) VALUES (?, ?)').run(line, iso(clock));
+    const note = db.prepare('INSERT INTO coach_notes (text, created_at) VALUES (?, ?)').run(line, iso(clock));
+    if (gameId !== undefined) db.prepare('INSERT INTO review_notes (note_id, game_id) VALUES (?, ?)').run(note.lastInsertRowid, gameId);
     db.prepare(
       'DELETE FROM coach_notes WHERE id NOT IN (SELECT id FROM coach_notes ORDER BY id DESC LIMIT ?)',
     ).run(NOTE_CAP);

@@ -4,13 +4,15 @@ import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } f
 import { ENGINE_TOOL_JOBS, maxEngineQuestions, practiceOptions } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
-import { modelJobOf, type CoachProvider, type CoachProviderInfo, type CoachStatus } from '@chess-coach/shared/protocol';
+import { modelJobOf, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { addCoachNote, getProfile } from '../profile.ts';
 import type { EngineService } from '../engine/service.ts';
-import { getSettings } from '../settings.ts';
+import { defaultModelsFor, getSettings } from '../settings.ts';
+import { withCoachDeadline } from './deadline.ts';
+import { containsInternalText } from './parse.ts';
 import { EngineTool, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachPort } from './port.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
@@ -31,8 +33,6 @@ export interface AskOptions {
   onStatus?: (status: string) => void;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
-  /** With the Engine, answer once more from the brief alone when the deadline stops the call. */
-  retryWithoutEngine?: boolean;
   /** Only the Engine checks from the successful attempt at explaining this Review moment. */
   onReviewChecks?: (calls: readonly EngineCall[]) => void;
   /**
@@ -43,7 +43,7 @@ export interface AskOptions {
 }
 
 const MAX_THREADS = 200;
-/** How long the Coach waits out a usage limit when Claude doesn't say when it resets. */
+/** How long the Coach waits out a usage limit with no reset estimate. */
 const LIMIT_WAIT_MS = 15 * 60_000;
 const MAX_LOGGED_CALLS = 500;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
@@ -56,7 +56,11 @@ export class CoachService {
   private readonly clock: Clock;
   readonly coach: CoachPort;
   private readonly threads = new Map<string, string>();
-  private limitUntil: Date | undefined;
+  private readonly limits = new Map<CoachSelection, Date>();
+  private resetTimer: NodeJS.Timeout | undefined;
+  private readonly stopWatchingClock?: () => void;
+  private closed = false;
+  private version = 0;
   private unavailableReason: string | undefined;
   private readonly onStatus: (status: CoachStatus) => void;
 
@@ -65,41 +69,105 @@ export class CoachService {
     this.clock = clock;
     this.coach = coach;
     this.onStatus = onStatus;
-    // Passed on as this service's own status, which also knows about the usage limit.
-    coach.watch?.((back) => {
-      if (back.limited) this.limitUntil = back.limited.resetsAt ?? new Date(this.clock.now().getTime() + LIMIT_WAIT_MS);
-      void this.status()
-        .then((status) => this.onStatus(status))
-        .catch(() => {});
+    this.stopWatchingClock = clock.onChange?.(() => this.resetIfDue());
+    coach.watch?.(() => {
+      if (this.closed) return;
+      void this.announce().catch(() => {});
     });
   }
 
+  get provider(): CoachSelection {
+    return this.coach.provider ?? (this.coach.name === 'real' || this.coach.name === 'fake' ? 'claude' : this.coach.name);
+  }
+
+  get lockedOff(): boolean {
+    return this.coach instanceof CoachRouter && this.coach.lockedOff;
+  }
+
+  settings(): Settings {
+    const saved = getSettings(this.db);
+    return this.lockedOff ? { ...saved, coachProvider: 'off', models: defaultModelsFor('off'), quality: 'best' } : saved;
+  }
+
+  close(): void {
+    this.closed = true;
+    this.stopWatchingClock?.();
+    clearTimeout(this.resetTimer);
+  }
+
+  private setLimit(provider: CoachSelection, reset?: Date): Date {
+    const now = this.clock.now().getTime();
+    const until = reset && reset.getTime() > now ? reset : new Date(now + LIMIT_WAIT_MS);
+    this.limits.set(provider, until);
+    if (provider === this.provider) this.watchReset();
+    return until;
+  }
+
+  private watchReset(): void {
+    clearTimeout(this.resetTimer);
+    const until = this.limits.get(this.provider);
+    if (!until || this.closed || this.clock.onChange) return;
+    // setTimeout treats values greater than 2^31-1 as 1 ms.
+    const ms = Math.max(1, Math.min(2_147_483_647, until.getTime() - this.clock.now().getTime()));
+    this.resetTimer = setTimeout(() => this.resetIfDue(), ms).unref();
+  }
+
+  private resetIfDue(): void {
+    const until = this.limits.get(this.provider);
+    if (!until || this.closed) return;
+    if (until > this.clock.now()) return this.watchReset();
+    this.limits.delete(this.provider);
+    void this.announce().catch(() => {});
+  }
+
   async status(): Promise<CoachStatus> {
-    if (this.limitUntil && this.limitUntil > this.clock.now()) {
-      return { state: 'limit-reached', reason: limitMessage(this.limitUntil, providerLabel(this.coach)) };
-    }
-    if (this.unavailableReason) return { state: 'unavailable', reason: this.unavailableReason };
-    return this.coach.status();
+    const provider = this.provider;
+    const until = this.limits.get(provider);
+    if (until && until > this.clock.now()) return { state: 'limit-reached', provider, reason: limitMessage(until, provider), retryable: true };
+    if (this.unavailableReason) return { state: 'unavailable', provider, reason: this.unavailableReason };
+    const status = await this.coach.status();
+    // Local login checks can outlive a Settings change or a second usage limit.
+    if (provider !== this.provider || until !== this.limits.get(provider)) return this.status();
+    return { ...status, provider };
+  }
+
+  private async announce(): Promise<CoachStatus> {
+    const version = ++this.version;
+    const status = await this.status();
+    if (!this.closed && this.version === version) this.onStatus(status);
+    return status;
   }
 
   setUnavailable(reason: string | undefined): void {
     this.unavailableReason = reason;
   }
 
-  /** Switches the active Coach provider when backed by a `CoachRouter`, clearing stale limit/unavailable state. */
-  async switchProvider(provider: CoachProvider): Promise<CoachStatus> {
+  /** Each provider keeps its own cooldown while another is in use. */
+  async switchProvider(provider: CoachSelection): Promise<CoachStatus> {
     if (this.coach instanceof CoachRouter) {
-      this.limitUntil = undefined;
       this.unavailableReason = undefined;
       this.coach.switchProvider(provider);
+      this.watchReset();
     }
-    const status = await this.status();
-    this.onStatus(status);
-    return status;
+    return this.announce();
+  }
+
+  assertProvider(expected: CoachSelection): void {
+    if (this.provider !== expected) throw new AppError('cancelled', 'The Coach changed. Ask again to use the new Coach.');
+  }
+
+  /** Recheck availability or restart a local service only when the Player asks.
+   * A reset estimate can be wrong. This allows a new question but never resends one. */
+  async retry(provider: CoachSelection): Promise<CoachStatus> {
+    this.assertProvider(provider);
+    this.limits.delete(provider);
+    this.watchReset();
+    await this.coach.retry?.();
+    return this.announce();
   }
 
   /** Lists available Coach providers when backed by a `CoachRouter`. */
-  async listProviders(): Promise<CoachProviderInfo[] | undefined> {
+  listProviders(): CoachProviderInfo[] | undefined {
     if (this.coach instanceof CoachRouter) return this.coach.listProviders();
     return undefined;
   }
@@ -116,8 +184,17 @@ export class CoachService {
    * Think deeper on, a Why Question or a Review moment may also ask `options.engine` while it answers (ADR 0010).
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
-    await this.assertAvailable();
+    const provider = this.provider;
+    return withCoachDeadline(ask, options.signal, async (signal) => {
+      await this.assertAvailable();
+      signal.throwIfAborted();
+      this.assertProvider(provider);
+      return this.answer(ask, onText, { ...options, signal }, provider);
+    }, options.deadlineMs);
+  }
 
+  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection): Promise<CoachReply> {
+    const coachName = this.coach.name;
     const brief = this.brief(ask);
     const settings = getSettings(this.db);
     const model = settings.models[modelJobOf(ask.job)];
@@ -130,9 +207,10 @@ export class CoachService {
     const cancel = () => stop.abort();
     signal?.addEventListener('abort', cancel, { once: true });
     const tool =
-      engine && settings.thinkDeeper && this.coach.supportsEngineTool !== false && ENGINE_TOOL_JOBS.includes(ask.job)
+      engine && !ask.move?.draw && settings.thinkDeeper && this.coach.supportsEngineTool !== false && ENGINE_TOOL_JOBS.includes(ask.job)
         ? new EngineTool(engine, brief.fen, { signal: stop.signal, onQuestion: (n) => options.onStatus?.(checkingText(n)), maxQuestions: maxEngineQuestions(ask.job) })
         : undefined;
+    const startedAtVersion = this.version;
     let raw;
     try {
       raw = await this.coach.ask(
@@ -144,26 +222,30 @@ export class CoachService {
           ...(signal ? { signal } : {}),
           ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
-        // A Hint's words reach the Player only once the guard has checked them for a move: none stream.
-        brief.hideMoves ? () => {} : onText,
+        // Provider deltas can contain the input, tool chatter or an answer later refused.
+        // Clients only see our own progress messages and the checked answer below.
+        () => {},
       );
+      signal?.throwIfAborted();
     } catch (err) {
+      if (signal?.aborted || this.closed) throw new AppError('cancelled', 'Coach request cancelled.');
+      this.log(coachName, ask, model, brief, null, [], tool?.calls);
       if (err instanceof CoachLimitError) {
-        this.log(ask, model, brief, null, [], tool?.calls);
-        this.limitUntil = err.resetsAt ?? new Date(this.clock.now().getTime() + LIMIT_WAIT_MS);
-        const next = await this.status();
-        this.onStatus(next);
-        throw new AppError('coach-limit', next.reason ?? err.message);
+        const until = this.setLimit(provider, err.resetsAt);
+        if (provider === this.provider) await this.announce();
+        throw new AppError('coach-limit', limitMessage(until, provider));
       }
       if (err instanceof CoachUnavailableError) {
-        this.log(ask, model, brief, null, [], tool?.calls);
-        this.onStatus({ state: 'unavailable', reason: err.message });
+        // The old process can finish failing after a successful manual restart.
+        if (provider === this.provider && this.version === startedAtVersion) {
+          this.version++;
+          this.onStatus({ provider, state: 'unavailable', reason: err.message, retryable: true });
+        }
         throw new AppError('coach-unavailable', err.message);
       }
-      this.log(ask, model, brief, null, [], tool?.calls);
-      // Out of time with the Engine: once, the Coach answers from the brief alone instead.
-      if (err instanceof CoachDeadlineError && options.retryWithoutEngine) return this.ask(ask, onText, { ...options, engine: undefined });
-      throw new AppError('coach-error', `The Coach couldn't answer: ${err instanceof Error ? err.message : String(err)}`);
+      if (err instanceof CoachDeadlineError) throw err;
+      // SDK failures can include complete prompts, command output or private paths.
+      throw new AppError('coach-error', 'The Coach couldn’t answer. Check your connection or choose another Coach in Settings.');
     } finally {
       stop.abort();
       signal?.removeEventListener('abort', cancel);
@@ -171,15 +253,20 @@ export class CoachService {
     // A proposed question lives only for this answer. Neither the ordinary Coach log nor the
     // thread summary keeps it, including on a malformed or empty response.
     const { practiceQuestion, ...answer } = raw;
+    if (containsInternalText(answer.text) || (answer.note && containsInternalText(answer.note))) {
+      this.log(coachName, ask, model, brief, null, [], tool?.calls);
+      throw new AppError('coach-error', 'The Coach returned an unreadable answer. Try asking again.');
+    }
     if (!answer.text.trim()) {
-      this.log(ask, model, brief, answer, [], tool?.calls);
+      this.log(coachName, ask, model, brief, answer, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, answer, tool?.moves);
-    this.log(ask, model, brief, answer, guarded.stripped, tool?.calls);
+    this.log(coachName, ask, model, brief, answer, guarded.stripped, tool?.calls);
     const note = guarded.note && !options.holdNote ? addCoachNote(this.db, this.clock, guarded.note) : guarded.note;
-    if (ask.threadId) this.remember(ask.threadId, ask.question, guarded.text);
+    if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask.question, guarded.text);
+    if (!brief.hideMoves) onText(guarded.text);
     if (ask.job === 'review-moment' && tool?.questions && !signal?.aborted) options.onReviewChecks?.(tool.calls);
     const offer = practice.some((p) => p.question === practiceQuestion) && !guarded.stripped.length
       && !tool?.calls.some((c) => c.refused) && !signal?.aborted && options.canPractise?.();
@@ -200,10 +287,11 @@ export class CoachService {
   /** Builds and checks the brief exactly as a Coach call would. */
   brief(ask: CoachAsk): Brief {
     try {
+      const thread = ask.threadId ? `${this.provider}:${ask.threadId}` : undefined;
       const brief = buildBrief({
         ask,
         profile: getProfile(this.db),
-        ...(ask.threadId && this.threads.has(ask.threadId) ? { summary: this.threads.get(ask.threadId) as string } : {}),
+        ...(thread && this.threads.has(thread) ? { summary: this.threads.get(thread) as string } : {}),
       });
       assertBriefWithinBudget(brief);
       return brief;
@@ -223,16 +311,16 @@ export class CoachService {
     if (this.threads.size > MAX_THREADS) this.threads.delete(this.threads.keys().next().value as string);
   }
 
-  private log(ask: CoachAsk, model: string, brief: Brief, raw: unknown, stripped: string[], engineCalls: readonly EngineCall[] = []): void {
+  private log(coach: CoachPort['name'], ask: CoachAsk, model: string, brief: Brief, raw: unknown, stripped: string[], engineCalls: readonly EngineCall[] = []): void {
     const { lastInsertRowid } = this.db
       .prepare('INSERT INTO coach_calls (coach, job, model, brief, raw_reply, stripped, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(this.coach.name, ask.job, model, JSON.stringify(brief), raw ? JSON.stringify(raw) : null, JSON.stringify(stripped), iso(this.clock));
-    // Where the tempting moves came from, and what an Opus guess cost on top of the call (ADR 0011).
+      .run(coach, ask.job, model, JSON.stringify(brief), raw ? JSON.stringify(raw) : null, JSON.stringify(stripped), iso(this.clock));
+    // Where the tempting moves came from (ADR 0011).
     const t = ask.temptingFrom;
     if (t) {
       this.db
-        .prepare('INSERT INTO coach_tempting (call_id, source, moves, ms, usage) VALUES (?, ?, ?, ?, ?)')
-        .run(lastInsertRowid, t.source, JSON.stringify(t.moves), t.ms, t.usage ? JSON.stringify(t.usage) : null);
+        .prepare('INSERT INTO coach_tempting (call_id, source, moves, ms) VALUES (?, ?, ?, ?)')
+        .run(lastInsertRowid, t.source, JSON.stringify(t.moves), t.ms);
     }
     const question = this.db.prepare('INSERT INTO coach_questions (call_id, question, answer, refused, ms) VALUES (?, ?, ?, ?, ?)');
     for (const c of engineCalls) {
@@ -250,22 +338,8 @@ export class CoachService {
   }
 }
 
-function providerLabel(coach: CoachPort): string {
-  if (coach instanceof CoachRouter) return PROVIDER_LABELS[coach.provider];
-  switch (coach.name) {
-    case 'codex':
-      return PROVIDER_LABELS.codex;
-    case 'pi':
-      return PROVIDER_LABELS.pi;
-    case 'opencode':
-      return PROVIDER_LABELS.opencode;
-    case 'real':
-    case 'fake':
-      return PROVIDER_LABELS.claude;
-  }
-}
-
-function limitMessage(until: Date, provider: string): string {
+function limitMessage(until: Date, provider: CoachSelection): string {
+  const label = provider === 'off' ? 'Coach' : PROVIDER_LABELS[provider];
   const time = until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `Your ${provider} usage limit has been reached. The Coach is back after ${time}.`;
+  return `Your ${label} usage limit has been reached. Try again after ${time}.`;
 }

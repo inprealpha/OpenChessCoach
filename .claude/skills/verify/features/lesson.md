@@ -31,6 +31,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     linked rating is under 1400 …"), and the card says why: "Your rating on Lichess is under
     1400, so the beginner Lessons come first." Like every screen, the catalogue opens at its top
     when reached from another one (first run's `Start with the Lessons`, `first-run.spec.ts`).
+  - Browser Back from a Lesson restores focus to the card that opened it.
   - The navigation `Tracks`: a link per track ("Themes", "2 of 6 complete") that scrolls to the
     track and moves the focus to its heading.
   - Each track: a heading, a line on what it covers, then a list per level named like
@@ -87,8 +88,8 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     brief then has no candidates, no notes, only the move's own popularity
     (`lesson: { …, isLessonMove: false }`), a `focus` with no `keyIdea`, and nothing of the Engine's lines past the replies: each
     reply's `line` and the threat's are empty, and `move.result` names no move; the prompt tells the
-    Coach to explain the move and what it allows, never another move for the Player. Without the Coach, the Coach panel says only the
-    Move Grade ("… a sound move, but not the one this Lesson is teaching.").
+    Coach to explain the move and what it allows, never another move for the Player. Without
+    the Coach, a local Lesson clue prompts a retry without revealing the Lesson's move.
   - `Continue with the Lesson’s move` plays it on the board: the region `The Lesson’s move` says "The
     Lesson continues with X, the move it teaches.", with its note, the popularity table, the key
     idea when the part ends and `Continue` (focused). No Coach call; a Why Question asks about it.
@@ -108,6 +109,11 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
 - While the Player's choice is shown, the board carries its Move Grade symbol on the square the
   move landed on (`Mistake on g4`, `Best on e4`; none for Good); `Try another move` and
   `Continue` clear it.
+- Without a Coach, try Ng4+ in Attack and defence. A Lesson clue asks if the knight that took
+  the rook can escape. Retry and tap `Hint`. The local hint suggests looking for checks without
+  naming the move. Play Nxg8+ and check that the Lesson note now appears. After Ne7 the key idea
+  fits above the two-line note preview on a short phone. `Read all` expands the note. At Lesson
+  complete, the last note joins the others under `Earlier`.
 - Every Lesson but an opening shows the region `Position` with the part's title, its text,
   "Position from <credit>" (`Lichess puzzle database, puzzle …`, a Lichess game, `Wikibooks, …`)
   and, only when the text is kept from Wikibooks or Wikipedia, "Text adapted from <credit>" (one
@@ -144,8 +150,8 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   king." or "Promote your pawn."); the Engine answers at full strength; `Start again` resets it;
   reaching the goal says "Well played!"; losing the pawn says "Your pawn is gone, so it can no
   longer promote."; a draw says why ("Neither side has enough pieces left to give checkmate, …").
-  `Show the best move` draws the Engine's move for the Player. Under the board, "N moves played"
-  counts the Player's own moves.
+  `Show the best move` draws the Engine's move for the Player. The panel counts the Player's
+  own moves. Both kings should be visible on opening at 1024 by 600.
 - No Winning Chances bar, in a Lesson or in Play it out: it would give the answer away. No Coach
   brief in a Lesson carries `winningChances` either: Lesson turns, Hints and Why Questions
   (`lesson.spec.ts`).

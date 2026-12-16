@@ -171,7 +171,7 @@ describe('suggesting a question for practice', () => {
         delta: onText, progress: () => {}, setToken: () => {},
       });
     };
-    expect(await ask(() => controller.abort(), controller.signal)).not.toHaveProperty('practiceQuestion');
+    await expect(ask(() => controller.abort(), controller.signal)).rejects.toMatchObject({ code: 'cancelled' });
     expect(await ask(() => { connected = false; })).not.toHaveProperty('practiceQuestion');
     connected = true;
     expect(await ask(() => link('Bob'))).not.toHaveProperty('practiceQuestion');

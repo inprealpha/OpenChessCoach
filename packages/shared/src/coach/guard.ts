@@ -3,9 +3,10 @@
 // desktop's Engine gave the Coach's questions in that call (ADR 0010), or, for a Review's overview,
 // against the graded moves of the game its brief lists. Anything else is stripped. A Hint names no
 // move at all, in its words either (`namedMove`).
-import { legalMoves, piecesOf, playSan, playUci, positionKey } from '../chess.ts';
+import { legalMoves, otherSide, piecesOf, playSan, playUci, positionFromFen, positionKey, sansIn } from '../chess.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
+import { moveFacts, openingControl } from './explain.ts';
 import type { Arrow, CoachRawReply } from './types.ts';
 
 const SQUARE = /^[a-h][1-8]$/;
@@ -174,6 +175,46 @@ export function namedMove(text: string, fen: string, engineMoves: ReadonlySet<st
   return undefined;
 }
 
+// Check explicit piece locations and direct recommendations. A square alone
+// is ambiguous, and a hypothetical line can refer to a later position.
+function conflicts(brief: Brief, text: string, allowed: Set<string>): boolean {
+  if (brief.game) return false;
+  const after = brief.move && playUci(brief.fen, brief.move.uci)?.fenAfter;
+  const boards = after ? [brief.fen, after] : [brief.fen];
+  for (const sentence of text.split(/[.!?]/)) {
+    if (/\b(if|after|would|could|then)\b/i.test(sentence)) continue;
+    const word = /^\s*(?:play|try|push|the best move is)\s+([\w=-]+)/i.exec(sentence)?.[1];
+    if (word && (sansIn(word, { pushes: true }).length || /^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(word))) {
+      if (!boards.some((fen) => allowed.has((playUci(fen, word) ?? playSan(fen, word))?.uci ?? ''))) return true;
+    }
+    // Check occupancy in a single-position Hint or question. A Review or
+    // reply line can accurately describe pieces that moved later.
+    if (!brief.hideMoves && (brief.job !== 'why' || brief.replies?.length)) continue;
+    for (const [, side, role, at] of sentence.toLowerCase().matchAll(/\b(?:(black|white)(?:['’]s)? )?(king|queen|rook|bishop|knight|pawn) (?:on|at) ([a-h][1-8])\b/g)) {
+      if (!boards.some((fen) => piecesOf(fen).some((p) => p.role === role && p.square === at && (!side || side === p.color)))) return true;
+    }
+  }
+  return false;
+}
+
+/** When the Coach invents a move, don't keep its recommendation in words or in a profile note. */
+function verifiedText(brief: Brief): string {
+  const best = brief.candidates[0];
+  const move = brief.move ?? best;
+  const moment = brief.game?.moments[0] ?? brief.game?.standouts[0];
+  if (moment) return `${moment.move} was graded ${moment.grade}.${moment.better ? ` The Engine preferred ${moment.better}.` : ''}`;
+  if (!move) return 'Look for checks, captures and threats for both sides.';
+  if (brief.move?.draw) return `${move.san} is graded ${move.grade}. ${brief.move.draw}`;
+  const reason = openingControl(brief.fen, move.uci);
+  if (reason && !move.result) return `The pawn on ${move.san} ${reason}. ${move.san} is graded ${move.grade}.`;
+  const what = move.does ?? `is graded ${move.grade}`;
+  const reply = brief.replies?.[0];
+  if (reply?.san.endsWith('#')) return `${move.san} ${what}. ${reply.san} is checkmate.`;
+  const result = move.result && !move.san.endsWith('#') ? ` In the Engine’s line, ${move.result}.` : '';
+  const alternative = best && best.uci !== move.uci ? ` The Engine preferred ${best.san}.` : '';
+  return `${move.san} ${what}.${result}${alternative}`.replace(/; (.)/g, (_, c: string) => `. ${c.toUpperCase()}`);
+}
+
 export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = []): GuardResult {
   const allowed = brief.hideMoves ? new Set<string>() : allowedMoves(brief);
   const named = brief.hideMoves ? new Set<string>() : askedLineMoves(brief);
@@ -225,13 +266,49 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
   }
   // A Hint's words name no move either: one that does is not passed on (ADR 0002).
   let text = raw.text;
+  // A deeper Engine move may be named but not drawn. Dropping an arrow
+  // for such a move needn't discard a correct explanation.
+  // Hints deliberately draw nothing, even for the Engine's actual move.
+  // Check their words separately so a hidden arrow doesn't erase a useful clue.
+  let replace = !brief.hideMoves && (raw.moves.some((uci) => !allowed.has(uci) && !named.has(uci))
+    || raw.arrows.some(({ uci }) => !allowed.has(uci) && !named.has(uci)));
   if (brief.hideMoves) {
     const engineMoves = new Set([...brief.candidates, ...(brief.tempting ?? [])].map((c) => c.uci));
     const leak = namedMove(text, brief.fen, engineMoves);
     if (leak) {
       stripped.push(`text names ${leak}, which a Hint keeps back`);
-      text = HINT_FALLBACK;
+      replace = true;
+    } else if (/\b(?:check)?mate (?:on|at) [a-h][1-8]\b/i.test(text)) {
+      replace = true; // A Hint keeps the mating square back too.
+    } else if (/\b(will|soon|about to|threatens to)\b.{0,30}\battack\b.{0,15}\bqueen\b/i.test(text)) {
+      const pos = positionFromFen(brief.fen);
+      // A queen already under attack might still have a winning move.
+      const enemy = otherSide(pos.turn);
+      replace ||= [...pos.board.pieces(pos.turn, 'queen')].some((sq) => pos.kingAttackers(sq, enemy, pos.board.occupied).nonEmpty());
     }
+  } else if (brief.move && brief.lesson?.isLessonMove !== false) {
+    const { san, uci, draw } = brief.move;
+    const reply = brief.replies?.[0];
+    // For a discovered mate or a check turned into mate by losing a block,
+    // the board settles exactly what happened. Use those facts directly.
+    if (san.endsWith('#') || reply?.san.endsWith('#')) {
+      replace ||= moveFacts(brief.fen, uci, reply ? [reply.uci] : []).some((f) =>
+        f.kind === 'lost-block' || (f.kind === 'checkmate' && f.discovery));
+    }
+    if (draw && !text.includes(draw)) replace = true;
+    if (brief.move.result?.includes('stalemate') && !/stalemate/i.test(text)) replace = true;
+    const opening = brief.job === 'why' && openingControl(brief.fen, uci);
+    if (opening) {
+      if (/\b(only|must|illegal)\b.{0,50}\b(your|white.s|black.s|the game.s) (very )?first\b/i.test(text)) replace = true;
+      const first = text.split(/[.!?]/)[0]!.toLowerCase();
+      const concrete = opening.match(/\b(?:[a-h][1-8]|bishop)\b/g)?.some((s) => first.includes(s));
+      if (brief.level === 'beginner' && !concrete) text = `The pawn on ${san} ${opening}. ${text}`;
+    }
+  }
+  if (replace || conflicts(brief, text, new Set([...allowed, ...named]))) {
+    if (!stripped.length) stripped.push('replaced text with verified board facts');
+    text = brief.hideMoves ? HINT_FALLBACK : verifiedText(brief);
+    note = null;
   }
   return { text, moves, arrows, highlights, note, stripped };
 }

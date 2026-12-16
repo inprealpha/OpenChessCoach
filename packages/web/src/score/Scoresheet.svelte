@@ -149,6 +149,11 @@
   const testCheck = $derived(replayCheck && replayed);
   const hideReply = $derived(replayCheck && !opponent.enabled && path.atEnd && path.lastMove !== revealed &&
     (!!follow || history.length < line.moves.length));
+  // The opponent's reply puts the choice back with the Player. Keep the
+  // continuation out of both the note and the move strip until requested.
+  const suggestion = $derived(!stored && !hideReply && turnOf(boardFen) === plays ? follow : undefined);
+  const hideMove = $derived(!!suggestion && path.lastMove !== revealed);
+  const hideGameMove = $derived(hideMove && split < 0 && line.moves[history.length]?.uci === suggestion?.uci);
   function showReply() {
     revealed = path.lastMove;
     void tick().then(() => document.querySelector<HTMLButtonElement>('.fork .proposed, .fork .played button[tabindex="0"]')?.focus({ preventScroll: true }));
@@ -245,22 +250,25 @@
       if (opponent.failed) return `No reply came through. Play ${turn} or try again.`;
       const last = variation.shownGrade;
       const finish = last && shortMate(history, history.length, last, last.replyUci);
-      if (finish) return finish;
+      if (hideMove && suggestion?.san.endsWith('#')) return `${turn} has mate in one. Can you find it?`;
+      if (finish && !hideMove) return finish;
       const trap = recaptureMate(history, history.length);
       if (trap) return trap.text;
       if (resume && !twoReplies && !replay) return `Play ${turn}’s move or ask for a reply.`;
       if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
       if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
-      if (otherLine) return otherLine;
+      if (otherLine && !hideMove) return otherLine;
       if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
-      if (reply) {
+      const response = reply ?? (suggestion ? path.lastMove : undefined);
+      if (response) {
         if (history.at(-2)?.san.endsWith('+')) {
-          const answer = moveTrace(reply, history.at(-2));
+          const answer = moveTrace(response, history.at(-2));
           if (answer?.kind === 'escape' || answer?.kind === 'block') return answer.text;
         }
-        const note = afterReply(reply, follow);
+        const note = afterReply(response, follow);
         if (note) return note;
       }
+      if (hideMove && path.lastMove) return moveTrace(path.lastMove, history.at(-2))?.text ?? `What would you play as ${turn}?`;
       if (branchPrompt) return branchPrompt;
       if (tried && !reply && !isSoundGrade(tried.grade)) {
         return consequence(tried, tried.replyUci) ?? comparePrompt(tried);
@@ -311,6 +319,7 @@
   function retry(): void {
     playing = false;
     hintShown = false;
+    revealed = undefined;
     const at = retryAt;
     ongoto(at);
     path.takeBack(path.moves.length - at);
@@ -709,9 +718,9 @@
       {/each}
     </div>
   {:else}
-    <Branch game={line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
+    <Branch game={hideGameMove ? line.moves.slice(0, history.length) : line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
       reveal={hideReply ? showReply : undefined}
-      next={stored || hideReply || opponent.waiting || (opponent.enabled && turnOf(boardFen) === plays) ? undefined : follow}
+      next={stored || hideReply || opponent.waiting || suggestion ? undefined : follow}
       ongoto={(cursor) => { if (stored) oninspect(); ongoto(cursor); }} onnext={play} />
   {/if}
 {/snippet}
@@ -730,6 +739,15 @@
         opponent.enabled ? `Move a piece. ${SIDE_NAMES[otherSide(plays)]} will reply.` : 'Move a piece. You play both sides.'}</p>
     </div>
   </div>
+{/snippet}
+
+{#snippet nextMove(inCaption: boolean)}
+  {#if suggestion}
+    <button type="button" class={inCaption ? 'tool compare' : 'light'} aria-live="polite"
+      onclick={() => { if (hideMove) revealed = path.lastMove; else play(suggestion!.uci); }}>
+      {hideMove ? 'Reveal move' : `Play ${suggestion.san}`}
+    </button>
+  {/if}
 {/snippet}
 
 {#snippet ownLine()}
@@ -753,12 +771,11 @@
   {#if twoReplies}
     <p>The first reply is in the saved line. The second came up when the Coach checked the position after your move. They may differ in strength.</p>
   {/if}
-  {#if branchPrompt && example}<p>{example.better}</p>{/if}
-  {#if reply && follow && opponent.enabled}
-    {#if path.cursor === 2 && example && current === (variation.from ?? 0) + 1 && path.moves[0]?.uci === first?.uci && timing?.now[1]?.uci === reply.uci && timing?.now[2]?.uci === follow.uci}
+  {@render nextMove(false)}
+  {#if reply && suggestion && !hideMove && opponent.enabled}
+    {#if path.cursor === 2 && example && current === (variation.from ?? 0) + 1 && path.moves[0]?.uci === first?.uci && timing?.now[1]?.uci === reply.uci && timing?.now[2]?.uci === suggestion.uci}
       <p>{example.better}</p>
     {/if}
-    <button type="button" class="light" onclick={() => play(follow!.uci)}>Play {follow.san}</button>
   {/if}
   {#if compareAt}
     <button type="button" class="light" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
@@ -785,7 +802,7 @@
     {@render heading()}
     <div class="desk">
       {#if !phone}
-        <Scores {review} {game} {current} through={ready || hideReply ? history.length : undefined} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
+        <Scores {review} {game} {current} through={ready || hideReply || hideGameMove ? history.length : undefined} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
       {/if}
 
       <div class="centre">
@@ -839,6 +856,8 @@
                 <button type="button" class="tool compare test-question" onclick={() => onreason?.('.folio .test-question')}>Test this check</button>
               {:else if own && compareAt}
                 <button type="button" class="tool compare" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
+              {:else if own}
+                {@render nextMove(true)}
               {/if}
             </div>
           {:else}

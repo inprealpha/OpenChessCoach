@@ -1,8 +1,18 @@
+import type { Locator } from '@playwright/test';
 import { INITIAL_FEN, playLine } from '../../packages/shared/src/chess.ts';
 import { board, expect, play, test } from '../fixtures/app.ts';
 
-test('every comparison response fits above the phone Ask box without scrolling', async ({ paired, app }) => {
-  await paired.setViewportSize({ width: 390, height: 844 });
+async function unobscured(item: Locator, ratio = 1) {
+  await expect(item).toBeInViewport({ ratio });
+  await expect.poll(() => item.evaluate(el => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return [top + 3, bottom - 3].every(y => el.contains(document.elementFromPoint((left + right) / 2, y)));
+  })).toBe(true);
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 375, height: 635 }])
+test(`each comparison status appears clear of the tabs and Ask at ${viewport.width}×${viewport.height}`, async ({ paired, app }) => {
+  await paired.setViewportSize(viewport);
   let respond: ((body: object) => void) | undefined;
   let disconnect: () => Promise<void>;
   let offline = false;
@@ -31,7 +41,9 @@ test('every comparison response fits above the phone Ask box without scrolling',
   const feedback = paired.getByRole('region', { name: 'Next turn' });
   const fits = async (text: string) => {
     await expect(feedback.getByRole('status')).toContainText(text);
-    await expect(feedback).toBeInViewport({ ratio: 1 });
+    await unobscured(feedback.getByRole('status'));
+    if (viewport.width === 390) await expect(feedback).toBeInViewport({ ratio: 1 });
+    await expect(board(paired, 'Chess board')).toBeInViewport({ ratio: 1 });
     await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
     await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
   };
@@ -59,12 +71,23 @@ test('every comparison response fits above the phone Ask box without scrolling',
       await expect(feedback.getByRole('button', { name: '1. e4 e5', exact: true })).toBeVisible();
       await expect(feedback.getByRole('button', { name: '1. d4 d5', exact: true })).toBeVisible();
     }
+    if (viewport.width === 375) {
+      for (const button of await feedback.getByRole('button').all()) {
+        await button.evaluate(el => el.scrollIntoView({ block: 'end' }));
+        await unobscured(button, 0.98); // Scroll offsets round to whole pixels.
+      }
+    }
     await feedback.getByRole('button', { name: 'Back to Engine lines' }).click();
     await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(1);
   }
   offline = true;
+  await paired.getByRole('button', { name: 'Compare next turns' }).scrollIntoViewIfNeeded();
   await disconnect!();
-  await expect(paired.getByText('Connect to your desktop to compare moves.')).toBeInViewport({ ratio: 1 });
+  await unobscured(paired.getByText('Connect to your desktop to compare moves.'));
+  await firstMove.evaluate(el => el.scrollIntoView({ block: 'end' }));
+  await unobscured(firstMove, 0.98);
+  await paired.getByRole('tab', { name: 'Coach', exact: true }).click();
+  await expect(paired.getByText(/Your desktop can’t be reached/).first()).toBeVisible();
 });
 
 test.describe('returning to Engine lines on a short phone', () => {
@@ -76,15 +99,24 @@ test.describe('returning to Engine lines on a short phone', () => {
     const best = paired.getByRole('img', { name: /^Engine’s best:/ });
     const first = paired.getByRole('button', { name: 'Try 1. e4 on the board', exact: true });
     await expect(best).toHaveCount(1);
-    for (const action of ['tap', 'click'] as const) {
-      await paired.getByRole('button', { name: 'Compare next turns' })[action]();
+    const rect = (await first.boundingBox())!;
+    for (const action of ['tap', 'click', 'Enter', 'Space'] as const) {
+      await paired.getByRole('button', { name: 'Compare next turns' }).click();
       const back = paired.getByRole('button', { name: 'Back to Engine lines' });
-      const [point] = await Promise.all([
-        paired.evaluate(() => new Promise<{ clientX: number; clientY: number }>(resolve => {
-          window.addEventListener('click', ({ clientX, clientY }) => resolve({ clientX, clientY }), { once: true });
-        })),
-        back[action](),
-      ]);
+      await back.scrollIntoViewIfNeeded();
+      let point: { clientX: number; clientY: number };
+      if (action === 'Enter' || action === 'Space') {
+        point = { clientX: Math.round(rect.x + 8), clientY: Math.round(rect.y + 12) };
+        await paired.mouse.move(point.clientX, point.clientY);
+        await back.press(action);
+      } else {
+        [point] = await Promise.all([
+          paired.evaluate(() => new Promise<{ clientX: number; clientY: number }>(resolve => {
+            window.addEventListener('click', ({ clientX, clientY }) => resolve({ clientX, clientY }), { once: true });
+          })),
+          back[action](),
+        ]);
+      }
       // Reproduce WebKit's synthetic mouse move even when the layout doesn't put a move under Back.
       await first.dispatchEvent('pointermove', { pointerType: 'mouse', ...point });
       await expect(best).toHaveCount(1);

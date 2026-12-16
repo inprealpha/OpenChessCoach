@@ -18,8 +18,8 @@
   let pointer: Point | null = null;
   let backPoint: Point | null = null;
 
-  function showStatus(el: HTMLElement): void {
-    // Compare can be a scroll below the tabs. Its response starts at the top of that same panel.
+  function startAtTop(el: HTMLElement): void {
+    // Don't carry scrolling to Compare or Back into the next view.
     const panel = el.closest<HTMLElement>('.panel-body');
     if (panel) panel.scrollTop = 0;
   }
@@ -56,7 +56,7 @@
 
 {#if result}
   <section aria-label="Next turn" class:offline={api.state !== 'online'}>
-    <p role="status" {@attach showStatus}>
+    <p role="status" {@attach startAtTop}>
       {#if result.kind === 'checking'}{result.message}
       {:else if result.kind === 'failed'}Couldn’t compare moves. Try again.
       {:else if result.kind === 'unavailable'}Move predictions aren’t ready yet.
@@ -82,9 +82,9 @@
   </section>
 {:else}
   {#if api.state !== 'online'}
-    <p class="muted offline" role="status" {@attach showStatus}>Connect to your desktop to compare moves.</p>
+    <p class="muted offline" role="status" {@attach startAtTop}>Connect to your desktop to compare moves.</p>
   {/if}
-  <div role="presentation" onpointermovecapture={checkMovement} onpointerleave={() => (backPoint = null)}>
+  <div role="presentation" {@attach startAtTop} onpointermovecapture={checkMovement} onpointerleave={() => (backPoint = null)}>
     {@render children()}
   </div>
   {#if api.state === 'online'}

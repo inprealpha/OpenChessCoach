@@ -101,9 +101,10 @@ test.describe('returning to Engine lines on a short phone', () => {
     await expect(best).toHaveCount(1);
     const rect = (await first.boundingBox())!;
     for (const action of ['tap', 'click', 'Enter', 'Space'] as const) {
+      if (action === 'Space') await paired.getByRole('button', { name: /^More lines/ }).click();
       await paired.getByRole('button', { name: 'Compare next turns' }).click();
       const back = paired.getByRole('button', { name: 'Back to Engine lines' });
-      await back.scrollIntoViewIfNeeded();
+      await back.evaluate(el => el.scrollIntoView({ block: 'end' }));
       let point: { clientX: number; clientY: number };
       if (action === 'Enter' || action === 'Space') {
         point = { clientX: Math.round(rect.x + 8), clientY: Math.round(rect.y + 12) };
@@ -121,6 +122,9 @@ test.describe('returning to Engine lines on a short phone', () => {
       await first.dispatchEvent('pointermove', { pointerType: 'mouse', ...point });
       await expect(best).toHaveCount(1);
       await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
+      await unobscured(first);
+      expect(Math.abs((await first.boundingBox())!.y - rect.y)).toBeLessThan(0.5);
+      if (action === 'Space') await expect(paired.getByRole('button', { name: 'Fewer lines' })).toBeVisible();
       await first.hover();
       await expect(best).toHaveCount(0);
       await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', playLine(INITIAL_FEN, ['e2e4'])[0]!.fenAfter);

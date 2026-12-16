@@ -55,19 +55,20 @@ bar" layout the owner picked from three mockups for 0.5.2).
 
 ### Phone (up to 820 px wide)
 
-![The board frame on a phone, as sketched before the thumb bar: header line, bar, board, board bar, then the panel as a sheet with tabs, and the Ask box above the keyboard](images/frame-phone.png)
+| Review on a 375 px phone | After asking why |
+| --- | --- |
+| Navigation · Review · Show threat · Flip board | Same tools |
+| Winning Chances | Winning Chances |
+| Playable board | Same size, still playable |
+| Moments · Moves · Overview | Coach · Done |
+| Scroll through key moments | Scroll through the answer |
+| ◀ Ask box ▶ | ◀ Ask box ▶ |
 
-![Review notes on a 393 by 659 phone with the board above the tabs and the Ask box between the step buttons](images/frame-phone-thumb-bar.png)
-
-- The board stays at the top and doesn't scroll away. The panel below it is a sheet: one card with
-  rounded top corners and a grab handle, its tabs, its content scrolling inside it, and the Ask box
-  at its foot, with no gaps the page shows through. The page itself is exactly the screen at every
-  phone width: nothing in the header or the frame may push it wider, and heights use `dvh`, not
-  `vh`, which iOS takes as the height with its toolbars hidden.
-- When the Player needs the full height (reading a moment or the overview, asking a question), the
-  sheet comes up: a tap or a swipe on its handle, a swipe up in the panel, or a Why Question. The
-  board shrinks to a strip (about 40% of the width). Tapping the strip or tabbing into the
-  squares brings it back (`lib/sheet.svelte.ts`).
+- The board stays at the top. Only the panel below it scrolls; swiping it never resizes
+  the board or intercepts a move. Turn the phone sideways and the panel sits beside the board.
+  Use `dvh` for the page height and the smaller visual viewport when the keyboard opens.
+- A Why Question or Read all uses the panel for the conversation. Done returns to the previous
+  view. On the Board, use the Coach tab instead. Automatic feedback must not hide choices.
 - The board runs edge to edge, as wide as the screen; on a short screen (Safari's 393 by 659) it
   gives up a little so the panel keeps its tabs and first row. The Winning Chances bar lies flat
   above it as a thin band, its two numbers small inside it.
@@ -296,7 +297,17 @@ status bar background opaque and subtract the keyboard overlap only once.
 
 - Header line: opponent, the Player's side, the result, the opening.
 - Panel tabs: **Moments** (default), **Moves**, **Overview**. Moments lists the key moments as one-line
-  rows; the open one expands in place with the Coach's explanation and the best move as a button.
+  rows. On a phone the open row pairs the played move with a button to try the best move,
+  above the explanation. When the panel has room, a score sheet shows the surrounding moves.
+  Tap a square in the sheet to see the position after that move. On short screens the two
+  comparison rows take priority. Scroll up for the tabs or tap Review in the header.
+  The header steps between key moments and opens game details on tap.
+  Tap the counter to jump to any key moment. The controls beside Ask step one move.
+- On phones, the board caption says whether the position comes before or after the move.
+  The move list and the graph follow that position. **Lines** shows the saved Engine choices
+  for the side to move, scored from the Player’s side. Tap a line to play its first move.
+  Hide saved scores in variations. Offer the next reply only while the moves match a saved
+  line and it cannot replace the Player’s continuation. Hide Lines during practice.
 - The panel is one card (`.side.panel` in `app.css`): sections inside it are ruled off, not cards
   of their own, and the Coach's name and "Coach ready" show only while it works or can't.
 - The graph sits under the board on desktop and on the Moves tab on a phone.

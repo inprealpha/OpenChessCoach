@@ -107,6 +107,9 @@ test('small phones can reach the reply, change and return controls in either ori
   for (const [width, height] of [[393, 659], [375, 548], [773, 320], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     await fits();
+    const menu = (await button(page, 'Navigation').boundingBox())!;
+    const title = (await page.getByRole('heading', { name: 'Second look' }).boundingBox())!;
+    expect(title.x).toBeGreaterThanOrEqual(menu.x + menu.width);
     await phase(page, 'Move');
     await expect(page.getByText(/Try the reply that worries you/)).toBeInViewport({ ratio: 1 });
     await expect(button(page, 'Flip board')).toBeInViewport({ ratio: 1 });

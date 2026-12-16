@@ -35,6 +35,18 @@ async function keyboard(page: Page, height?: number, offsetTop = 0) {
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } });
 
+test('the Ask dock clears the keyboard below a camera cutout', async ({ paired: page, app }) => {
+  await page.goto(app.url + '/#/board');
+  await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '59px'));
+  const question = page.getByLabel('Your Why Question');
+  await question.tap();
+  await keyboard(page, 380);
+  await expect.poll(async () => {
+    const ask = (await question.boundingBox())!;
+    return ask.y + ask.height;
+  }, { timeout: 3000 }).toBeLessThanOrEqual(380);
+});
+
 test('the Scoresheet clears the camera, home indicator and keyboard through rotation', async ({ paired: page, app, browserName }) => {
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await page.goto(`${app.url}/#/games`);

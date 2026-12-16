@@ -97,6 +97,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     });
     await expect(b).toBeInViewport({ ratio: 1 });
     await expect(ask(page)).toBeInViewport({ ratio: 1 });
+    if (viewport.width === 390) await pick('Done');
     await pick('Try as White');
     await expect(b).toHaveAttribute('data-orientation', 'white');
     await expect(coachPanel(page)).toHaveCount(0);

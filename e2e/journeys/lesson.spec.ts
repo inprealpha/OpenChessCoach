@@ -302,6 +302,15 @@ test('an endgame Lesson ends with a position to play out against the Engine', as
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', playOut.fen);
 });
 
+test('on a short phone, Play it out keeps the position while reaching its actions', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await paired.goto(`${app.url}/#/play-out/queen-mate`);
+  await paired.getByRole('button', { name: 'Show the best move' }).click();
+  await expect(paired.getByRole('group', { name: 'Play-out board' })).toBeInViewport({ ratio: 1 });
+  await paired.getByRole('button', { name: 'Start again' }).click();
+  expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([375, 635]);
+});
+
 test('a play-out that loses the pawn says the pawn is gone, not that the game is drawn', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/play-out/king-and-pawn`);
   const boardName = 'Play-out board';
@@ -886,13 +895,12 @@ test('Back to a Lesson the Player had started reopens its intro at the top, not 
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();
   await expect(paired.getByText(/^Decision 1 of/)).toBeVisible();
   // Scrolled down the first decision, then off to the Lessons.
-  const y = await paired.evaluate(async () => {
-    scrollTo(0, document.documentElement.scrollHeight);
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-    return scrollY;
+  const y = await paired.locator('.panel-body').evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
   });
-  expect(y).toBeGreaterThan(200);
+  expect(y).toBeGreaterThan(0);
+  expect(await paired.evaluate(() => scrollY)).toBe(0);
   await paired.evaluate(() => (location.hash = '#/lessons'));
   await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
   await paired.goBack();

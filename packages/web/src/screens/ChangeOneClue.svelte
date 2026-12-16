@@ -4,8 +4,6 @@
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import FlipButton from '../components/FlipButton.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { askAbout } from '../lib/ask.ts';
@@ -13,7 +11,6 @@
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   const labels = ['Board A', 'Board B'] as const;
@@ -40,7 +37,6 @@
 
   function show(board: Index): void {
     index = board;
-    sheet.full = false;
     variation.leave();
     if (revealed) {
       line.reset(twin.fen, twin.replay);
@@ -111,7 +107,7 @@
   }
 </script>
 
-<section class="screen board-screen" class:sheet-full={sheet.shown}>
+<section class="screen board-screen">
   <header class="frame-head">
     <h1>Change one clue</h1>
     <p class="head-line">Play as {SIDE_NAMES[side]}</p>
@@ -123,7 +119,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <Board
           {fen}
           label={labels[index]}
@@ -139,9 +134,8 @@
       </div>
     </div>
     <div class="side panel">
-      <SheetHandle />
       {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => replay(line.cursor)} />{/if}
-      <div class="panel-body" {@attach sheet.gestures}>
+      <div class="panel-body">
         <div class="row" role="group" aria-label="Compare boards">
           {#each [0, 1] as i (i)}
             <button type="button" class="secondary" aria-pressed={index === i} onclick={() => show(i as Index)}>

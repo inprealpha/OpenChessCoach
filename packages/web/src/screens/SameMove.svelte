@@ -7,15 +7,12 @@
   import FlipButton from '../components/FlipButton.svelte';
   import MoveList from '../components/MoveList.svelte';
   import OtherMove from '../components/OtherMove.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import type { BoardArrow } from '../lib/arrows.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { describe, gameRound, learnRounds, pieceImage, type Trial } from '../lib/same-move-practice.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   let { fromReview, onback }: { fromReview?: SameMove; onback?: () => void } = $props();
@@ -105,7 +102,6 @@
   }
 
   function resetPanel(): void {
-    sheet.full = false;
     void tick().then(() => panel?.scrollTo(0, 0));
   }
 
@@ -258,7 +254,7 @@
     onnext={() => go('next')} onlast={() => go('last')} />
 {/snippet}
 
-<section class="screen board-screen same" class:sheet-full={sheet.shown}>
+<section class="screen board-screen same">
   <header class="frame-head">
     {#if onback}<ReviewReturn {onback} />{/if}
     <h1>{variation.active ? 'Your own line' : 'Would you still play it?'}</h1>
@@ -275,7 +271,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <Board
           label="Comparison board"
           fen={shown.fen}
@@ -291,9 +286,8 @@
       </div>
     </div>
     <div class="side panel">
-      <SheetHandle />
       {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => go(line.cursor)} />{/if}
-      <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+      <div class="panel-body" bind:this={panel}>
         {#if variation.active}
           <MoveList moves={line.moves} cursor={branch} ongoto={go}
             variation={{ from: branch, moves: shown.moves, grades: variation.grades, cursor: shown.cursor, ongoto: (to) => shown.goTo(to) }} />
@@ -379,8 +373,7 @@
             <h2>What changed between the boards?</h2>
             <label>
               Put it in your own words
-              <textarea bind:value={explanation} rows="3" placeholder="I would look for…" maxlength="600"
-                onfocus={() => sheet.pullUp()}></textarea>
+              <textarea bind:value={explanation} rows="3" placeholder="I would look for…" maxlength="600"></textarea>
             </label>
             <p class="muted">Optional. Your note stays here until you leave or start again.</p>
           {:else if replay}
@@ -505,7 +498,7 @@
 </section>
 
 <style>
-  .same { --phone-reserve: 21rem; }
+  .same { --panel-room: 14.25rem; }
   .frame-tools a { font-size: 0.9rem; padding-inline: 0.45rem; }
   p, h2 { margin: 0; }
   h2 { font-size: 1.2rem; line-height: 1.25; }
@@ -522,7 +515,16 @@
     background: conic-gradient(from 90deg, #f0d9b5 25%, #b58863 0 50%, #f0d9b5 0 75%, #b58863 0) 0 0 / 25% 25%;
   }
   .diagram img { width: 100%; }
-  .sheet-full .diagram { display: grid; }
+  @media (max-width: 820px) {
+    .diagram { display: grid; }
+    .panel-body:has(.choices) { container: choices / size; }
+    @container choices (height < 24rem) {
+      .diagram { width: min(100%, 8rem); }
+    }
+    @container choices (height < 21rem) {
+      .diagram { display: none; }
+    }
+  }
   @media (min-width: 821px) and (min-height: 700px) {
     .diagram { display: grid; }
   }

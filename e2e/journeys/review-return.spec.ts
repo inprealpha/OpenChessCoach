@@ -89,6 +89,18 @@ test('browser Back and the visible return lead to the same live decision without
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
+  test('the Board offers both navigation and a way back to Review', async ({ paired: p, app }) => {
+    await enter(p, app.url);
+    await tool(p, 'Board');
+    await exitAtStart(p);
+    const menu = button(p, 'Navigation');
+    await expect(menu).toBeVisible({ timeout: 3000 });
+    await menu.tap();
+    await p.getByRole('link', { name: 'Settings', exact: true }).tap();
+    await (await exitAtStart(p)).tap();
+    await expect(button(p, 'Review options')).toBeVisible();
+  });
+
   test('Practice keeps the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {
     await enter(p, app.url);
     await button(p, 'Next key moment').tap();

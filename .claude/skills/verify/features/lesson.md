@@ -18,11 +18,11 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
 ## Sub-features
 
 - The catalogue (`#/lessons`), top to bottom:
-  - The region `Your next Lesson`: the Lesson's name (a heading), "<Track> · <Level>", its goal, one
-    line on why ("Start here.", "You started this Lesson and have made 3 of its 7 decisions.", "You
-    have done the Lessons it builds on.", "It comes next in the order of the Lessons.") and the link
-    `Start <name>` or `Resume <name>`. When every Lesson is complete it says "You have done every
-    Lesson." The choice is `suggestNext` in `packages/shared/src/content/course.ts`: the Lesson
+  - The region `Your next Lesson`: the Lesson's name (a heading), "<Track> · <Level>", its goal
+    and a link labelled `Start` or `Resume` (accessible name includes the Lesson name). Check
+    progress ("3 of 7 decisions") on a started Lesson, and the level or prior Lessons when
+    relevant. When every Lesson is complete it says "All Lessons complete." The choice is
+    `suggestNext` in `packages/shared/src/content/course.ts`: the Lesson
     most recently started and not finished; else the first in the course order whose prior
     knowledge is complete; a Player whose band is casual or club skips the beginner Lessons and
     counts them as known (`course.test.ts`). The band is `bandFor(level, rating)`, as for the

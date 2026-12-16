@@ -46,26 +46,26 @@
       name: 'Thrifty',
       usage: 'Low usage',
       description: 'Haiku for every job.',
-      cost: 'Haiku for every job. Uses the least of your Claude limits. Explanations are shorter and simpler.',
+      cost: 'Haiku for everything. Lowest Claude usage.',
     },
     balanced: {
       name: 'Balanced',
       usage: 'Medium',
       description: 'Sonnet for longer explanations.',
-      cost: 'Sonnet for Reviews, Why Questions and Lessons. Haiku for Hints and Live Coaching. Uses a moderate share of your Claude limits.',
+      cost: 'Haiku for Hints and Live Coaching, Sonnet for the rest. Moderate Claude usage.',
     },
     best: {
       name: 'Best (recommended)',
       usage: 'Highest',
       description: 'Opus for longer explanations.',
-      cost: 'Opus for Reviews, Why Questions and Lessons. Haiku for Hints and Live Coaching. Uses your Claude limits fastest.',
+      cost: 'Haiku for Hints and Live Coaching, Opus for the rest. Highest Claude usage.',
     },
   };
 
   const SINGLE_DEFAULT_TEXT: Record<Exclude<CoachProvider, 'claude'>, string> = {
-    codex: 'Uses your configured Codex default model for every job.',
-    pi: 'Uses your configured Pi default model for every job.',
-    opencode: 'Uses your configured OpenCode default or free Zen model for every job.',
+    codex: 'Your Codex default model.',
+    pi: 'Your Pi default model.',
+    opencode: 'Your OpenCode default or a free Zen model.',
   };
 
   /**
@@ -193,10 +193,10 @@
             aria-describedby="review-help"
             onchange={(e) => update('review', { reviewOverview: (e.currentTarget as HTMLInputElement).checked })}
           />
-          <span>Open each Review with the Coach’s overview <span class="visually-hidden">of the whole game</span></span>
+          <span>Start each Review with a game summary</span>
         </label>
         <p id="review-help" class="muted small">
-          How the game went and the moves that stood out. Turn this off to save one Coach call per game. Existing Reviews stay as they are.
+          Turn this off to save one Coach call per game. Past Reviews won’t change.
         </p>
         {@render said('review')}
       </section>
@@ -234,7 +234,7 @@
             <input type="radio" name="quality" value="custom" checked disabled />
             <span>
               <strong>Custom</strong>
-              <span class="muted small cost">Your own model for each job, chosen under Advanced. Pick a preset above to replace them.</span>
+              <span class="muted small cost">Choosing a preset replaces your Advanced settings.</span>
             </span>
           </label>
         {/if}
@@ -242,7 +242,7 @@
 
         <details class="advanced" bind:open={advancedOpen} ontoggle={(e) => rememberFold('coach-models', e.currentTarget.open)}>
           <summary><Icon name="right" size={16} /><span>Advanced</span><span class="meta">Models by job</span></summary>
-          <p class="muted small">The model for each Coach job. A Review’s overview uses the model for Reviews.</p>
+          <p class="muted small">Reviews and their summaries use the same model.</p>
           {#each MODEL_JOBS as job (job)}
             <label class="model">
               <span>{JOB_NAMES[job]}</span>
@@ -281,21 +281,20 @@
         </label>
         {#if activeProvider && !activeProvider.supportsEngineTool}
           <p id="deeper-help" class="small warning" data-testid="think-deeper-unsupported">
-            {activeProvider.label} does not support Think deeper Engine questions yet, so replies use only the initial Engine brief.
+            {activeProvider.label} doesn’t support Think deeper.
           </p>
         {:else}
           <p id="deeper-help" class="muted small">
-            The Coach can ask the Engine about other moves. Answers take a little longer and use a little more of your {activeProviderLabel} limits. Turn it off for quicker answers.
+            Turn this off for faster answers and lower {activeProviderLabel} usage.
           </p>
           <p class="muted small limits">
-            The Coach can ask up to three times per Why Question and twice per key moment in a Review. Hints, Live Coaching and Lessons stay as they are.
+            Up to three checks per Why Question and two per key moment in a Review.
           </p>
         {/if}
         {#if haikuThinksDeeper}
           <p class="small warning" data-testid="think-deeper-haiku">
-            Your Coach uses Haiku for Why Questions or Reviews.
             On Haiku, Think deeper makes answers fuller but can add mistakes.
-            A stronger Coach quality, Balanced or Best, gets the most from it.
+            Try Balanced or Best instead.
           </p>
         {/if}
         {@render said('deeper')}
@@ -317,9 +316,8 @@
 
     <div class="column">
       {#if api.coachProviders && api.coachProviders.length > 0}
-        <fieldset class="card" aria-label="Coach backend" data-testid="coach-backend-card">
-          <legend>Coach backend</legend>
-          <p class="muted small">Choose which logged-in Coach backend on your desktop answers your questions.</p>
+        <fieldset class="card" data-testid="coach-backend-card">
+          <legend>Coach provider</legend>
           {#each api.coachProviders as p (p.provider)}
             <label class="option">
               <input
@@ -335,9 +333,7 @@
                 {#if !p.available && p.reason}
                   <span class="muted small cost">{p.reason}</span>
                 {:else if !p.supportsEngineTool}
-                  <span class="muted small cost">Available (Think deeper Engine tool is not supported on this backend).</span>
-                {:else}
-                  <span class="muted small cost">Available on your desktop.</span>
+                  <span class="muted small cost">Think deeper unavailable.</span>
                 {/if}
               </span>
             </label>
@@ -428,7 +424,6 @@
   }
   legend { float: left; width: 100%; }
   legend + * { clear: both; }
-  legend + p.muted { margin-top: 0; padding-block: 10px 2px; }
   p, .settings .outcome { margin: 10px 0 0; }
   .small { font-size: .9rem; line-height: 1.32; }
   .meta { font: 500 .6875rem/1.35 var(--mono); letter-spacing: .035em; color: var(--muted); text-transform: uppercase; flex: none; }

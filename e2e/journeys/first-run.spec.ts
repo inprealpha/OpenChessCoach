@@ -11,7 +11,7 @@ const SYMBOL = { Best: '★', Good: '✓', Inaccuracy: '?!', Mistake: '?', Blund
 
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
-const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lessonIndex, [], { level, rating: null })?.lesson.name;
+const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lessonIndex, [], { level, rating: null })!.lesson.name;
 
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
@@ -42,10 +42,10 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('heading', { name: 'Welcome to your chess Coach' })).toBeVisible();
     // First the phone (phone.spec.ts), then the Player.
     await phoneLater(page);
-    // Where to begin names the first Lesson for the level chosen, from the Lessons the app has.
-    await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('beginner')}.`)).toBeVisible();
+    const suggestion = page.getByRole('paragraph').filter({ hasText: 'Start here' });
+    await expect(suggestion).toContainText(firstLesson('beginner'));
     await page.getByRole('radio', { name: /Club/ }).check();
-    await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('club')}.`)).toBeVisible();
+    await expect(suggestion).toContainText(firstLesson('club'));
     const start = page.getByRole('button', { name: 'Start with the Lessons' });
     await expect(start).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 390, height: 659 });
@@ -152,7 +152,7 @@ test('the Player Profile edits the level and Goals', async ({ paired, app }) => 
 test('the Player Profile can pitch each Review at the game’s rating, and the Review follows it (#33)', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/profile`);
   await paired.getByRole('button', { name: 'Edit level, account and Goals' }).click();
-  const box = paired.getByRole('checkbox', { name: 'Pitch each Review at the game’s rating' });
+  const box = paired.getByRole('checkbox', { name: 'Use your rating from each game' });
   await expect(box).not.toBeChecked();
   await paired.getByLabel('Level', { exact: true }).selectOption('club');
   await box.check();
@@ -374,8 +374,9 @@ test.describe('Settings: Coach quality', () => {
     await paired.goto(`${app.url}/#/settings`);
     const quality = paired.getByRole('group', { name: 'Coach quality' });
     await expect(quality.getByRole('radio', { name: /^Best \(recommended\)/ })).toBeChecked();
-    await expect(quality).toContainText('Haiku for every job. Uses the least of your Claude limits');
-    await expect(quality).toContainText('Uses your Claude limits fastest');
+    await expect(quality).toContainText('Haiku for everything. Lowest Claude usage.');
+    await expect(quality).toContainText('Sonnet for the rest. Moderate Claude usage.');
+    await expect(quality).toContainText('Opus for the rest. Highest Claude usage.');
     await expect(quality.getByRole('radio', { name: /^Custom/ })).toHaveCount(0);
     // The per-job models are tucked away until the Player opens Advanced.
     await expect(paired.getByLabel('Model for Reviews')).toBeHidden();

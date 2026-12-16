@@ -79,11 +79,11 @@
     <div class="how">
       <ol>
         {#if !viaTunnel}<li>Connect your phone to the same Wi-Fi as this desktop.</li>{/if}
-        <li>Open your phone’s camera and point it at the code.</li>
-        <li>Tap the link that appears. The app opens on your phone, already paired.</li>
+        <li>Scan the code with your phone’s camera.</li>
+        <li>Tap the link to pair your phone.</li>
       </ol>
       {#if !viaTunnel && info.systemPrompt}<p class="muted small">{info.systemPrompt}</p>{/if}
-      <p class="muted small">Keep OpenChessCoach running on this desktop while you play: your phone uses it for the Coach.</p>
+      <p class="muted small">Keep OpenChessCoach running on this desktop for the Coach.</p>
       {#if shown}
         <details>
           <summary bind:this={noLink}>No link appears?</summary>
@@ -120,7 +120,7 @@
           <button type="button" onclick={connectAnotherWay}>Try again</button>
         {/if}
       {:else}
-        <p class="muted small">Anyone who sees the code can pair a device with this desktop, so check nobody else can see your screen.</p>
+        <p class="muted small">Keep the code private. Anyone who sees it can pair a device.</p>
         <button type="button" onclick={show}>Show the code</button>
       {/if}
     </div>

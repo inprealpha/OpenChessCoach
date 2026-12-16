@@ -196,15 +196,12 @@
   <header>
     <h1>Welcome to your chess Coach</h1>
     {#if step === 'phone'}
-      <p class="muted">The Engine judges every move. The Coach explains why in plain language.</p>
-    {:else if step === 'about'}
-      <p class="muted">Tell the Coach a little about yourself.</p>
+      <p class="muted">The Engine grades your moves. The Coach explains why.</p>
     {/if}
   </header>
   {#if step === 'phone' && phone.info}
     <section class="card phone-step" aria-labelledby="phone-step-title">
       <div class="step"><h2 id="phone-step-title">Play on your phone</h2><span class="meta">Step 1 of 2</span></div>
-      <p>Your phone connects to the Coach on this desktop over Wi-Fi. If Wi-Fi is blocked, you can connect over the internet.</p>
       <PhonePairing info={phone.info} />
       <div class="next">
         {#if phone.info.phone.paired}
@@ -242,7 +239,7 @@
       {#if firstLesson}
         <p class="lesson" aria-live="polite">
           <span class="meta">Start here</span>
-          <strong><span class="visually-hidden">At your level, the first Lesson is</span> {firstLesson.name}.</strong>
+          <strong>{firstLesson.name}</strong>
         </p>
       {/if}
       {#if api.state !== 'online'}
@@ -257,7 +254,7 @@
 
     <fieldset class="card account" bind:this={account} aria-label="Your online account (optional)">
       <legend>Your online account <span class="meta">Optional</span></legend>
-      <p class="muted">The Coach uses your rating to compare your moves with other players at your level.</p>
+      <p class="muted">Your rating helps the Coach suggest Lessons and compare moves.</p>
       <div class="login">
         <label>
           Site
@@ -376,7 +373,6 @@
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .actions button { padding-inline: 6px; font-size: clamp(14px, 3.8vw, 16px); line-height: 1.2; }
   .about:focus { outline: none; }
-  .phone-step > p { margin: 14px 0; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }

@@ -89,8 +89,8 @@
   }
 
   const entries = $derived([
-    { href: '#/lessons', role: 'rook', title: 'Lessons', text: 'Study a theme, opening or endgame.' },
-    { href: '#/puzzles', role: 'knight', title: 'Puzzles', text: 'Find a move in a real game.' },
+    { href: '#/lessons', role: 'rook', title: 'Lessons', text: null },
+    { href: '#/puzzles', role: 'knight', title: 'Puzzles', text: null },
     {
       href: '#/test-my-reasoning', role: 'king', title: 'Test my reasoning',
       text: saved?.due ? 'Try it now on a fresh board.' : saved
@@ -185,7 +185,7 @@
               <span class="piece"><Piece role={e.role} /></span>
               <div>
                 <h3>{e.title}</h3>
-                <span class="muted">{e.text}</span>
+                {#if e.text}<span class="muted">{e.text}</span>{/if}
               </div>
               <Icon name="right" size={19} />
             </a>

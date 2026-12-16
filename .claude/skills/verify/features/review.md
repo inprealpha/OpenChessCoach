@@ -119,7 +119,7 @@ position, orientation, variation and unsent question for that position (`review-
   gets no overview and no Coach call. Saved with the Review
   (`reviews.overview`, JSON), it reopens with no Coach call; a Review saved before there were
   overviews, or made with the overview off, has none (`overview: null`).
-- Settings → `Reviews` → `Open each Review with the Coach’s overview of the whole game` (on by
+- Settings → `Reviews` → `Start each Review with a game summary` (on by
   default). Off, a Review is its key moments only and makes no `review-overview` call; turning it
   on later doesn't give a saved Review an overview.
 - Each key moment is one row: a button `Show moment: move N. <SAN>, <Move Grade>` with a Move
@@ -174,8 +174,8 @@ position, orientation, variation and unsent question for that position (`review-
   arrow shows the opponent's threat from the desktop's Engine (`engine.threat`, ADR 0007).
   Check it before starting the Review too (see `board-and-engine.md`).
 - The Player Profile's Move Grade counts update, and the Coach may add one note.
-- Who the Review speaks to (#33): at the Player Profile's level, or, with `Pitch each Review at the
-  game’s rating` on in the Player Profile, at the band of the rating the game gives the side the
+- Who the Review speaks to (#33): at the Player Profile's level, or, with `Use your rating from each game`
+  on in the Player Profile, at the band of the rating the game gives the side the
   Review follows (the brief's `level` and `rating`; Maia-3 reads the game's ratings too). A game
   from the site the Player's linked account is on that names neither side by that username (a
   friend's games fetched by their username) is someone else's: its briefs have `ownGame: false`,

@@ -115,7 +115,7 @@
 
 <section class="screen menu">
   {#if offline}
-    <p class="status" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work. Coach features are greyed out.</p>
+    <p class="status" role="note">Your desktop can’t be reached. The Coach is offline.</p>
   {/if}
   <nav aria-label="Main menu">
     {#if inProgress || nextLesson}
@@ -165,10 +165,10 @@
       {#if games === 'none' || games === 'sample'}
         <section class="import" aria-labelledby="import-heading">
           <h2 id="import-heading">Import your games</h2>
-          <p class="muted">Bring in a game from Lichess or chess.com, or paste its PGN.</p>
+          <p class="muted">Lichess, chess.com or PGN</p>
           {#if offline}<p>Needs your desktop</p>{/if}
           <div class="buttons">
-            <a class="button" {...importLink}>Import your games</a>
+            <a class="button" {...importLink}>Import <span class="visually-hidden">your games</span></a>
             {#if games === 'none'}
               <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
             {/if}

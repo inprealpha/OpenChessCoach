@@ -52,8 +52,13 @@ export class CoachThread {
    * dismisses the answer (all of them). A reply still arriving stays in view by default.
    */
   settle(from = 0, { includeStreaming = false } = {}): void {
-    this.entries = this.entries.map((e) => (e.id >= from && (includeStreaming || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
+    this.fold(from, includeStreaming);
     this.clearAnnotations();
+  }
+
+  /** Fold the conversation without leaving the position its arrows and question belong to. */
+  fold(from = 0, includeStreaming = false): void {
+    this.entries = this.entries.map((e) => (e.id >= from && (includeStreaming || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
   }
 
   reset(): void {

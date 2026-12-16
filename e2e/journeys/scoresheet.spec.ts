@@ -631,6 +631,23 @@ test.describe('reading and playing in a mobile browser', () => {
     await fits(page);
   });
 
+  test('opening notes preserves the Coach’s suggestion at the same position', async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 375, height: 635 });
+    await start(page, app);
+    await app.script({ kind: 'reply', reply: { text: 'The rook can take the bishop.', practiceQuestion: 'other' } });
+    await btn(page, 'Ask why').tap();
+    await page.getByLabel('Your Why Question').fill('Could only the king take?');
+    await btn(page, 'Ask the Coach why').tap();
+    await coachIdle(page);
+    await expect(btn(page, /Try it on the board/)).toBeVisible();
+    await btn(page, 'Close question').tap();
+    await openReviewNotes(page);
+    await expect(btn(page, /Coach’s question/)).toBeVisible({ timeout: 3000 });
+    await btn(page, 'Back to Review').tap();
+    await btn(page, 'Ask why').tap();
+    await expect(btn(page, /Try it on the board/)).toBeVisible();
+  });
+
   test('typing, a reply and a blind retry at the position being read', async ({ paired: page, app }) => {
     await start(page, app);
     await caption(page).tap();

@@ -544,7 +544,7 @@
   }
 
   function notes(t: Tab, source?: string): void {
-    if (narrow.on && !coach.busy) coach.settle();
+    if (narrow.on && !coach.busy) coach.fold();
     visit({ kind: 'notes' }, source);
     pickTab(t);
   }

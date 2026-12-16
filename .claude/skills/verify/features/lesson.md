@@ -59,7 +59,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   panel (see `board-and-engine.md`). Arrow names end in their kind: `(best)`, `(other good move)`,
   `(threat)`, `(went wrong)`, `(reply)` or `(played)`.
 - `Hint` then `Show the move`, at the end of the header line, so on a phone the arrow is in
-  view with it. After a Hint the focus stays on the button, now Show the move. Show the move gives the Lesson's move ("The Lesson’s move here is X." with a green
+  view with it. After a Hint the focus stays on the button, now Show the move. Show the move gives the Lesson's move ("The Lesson’s move here is X." with an orange
   arrow), never another move the Engine likes as well; it is said once per decision: another click
   only brings the arrow back. After a Hint, on a phone the Coach panel comes under the board too.
   A Hint names no move in its words either: it arrives once the guard has checked it (no words
@@ -80,7 +80,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     the Player, even the Engine's top choice, may be the next decision's answer.
   - Another move: the answer is kept back while the Player may try again. A Move Grade of Best or
     Good adds "A sound move, but not the one this Lesson is teaching." on the same line; only the move's own share
-    shows ("24.3% of players rated 1400 to 1799 play d4 here."), never the table, no green arrow, no
+    shows ("24.3% of players rated 1400 to 1799 play d4 here."), never the table, no arrow giving away the move, no
     note, no key idea and no Why Question box. The buttons are `Try another move` and `Continue with
     the Lesson’s move`, side by side on a phone, both disabled while the Coach answers; `Try another move` clears the arrows
     and the typed reasoning. The Lesson turn sends `lesson.isLessonMove: false`, and the desktop's

@@ -167,7 +167,7 @@
   .move:hover, .move.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
   .move:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
   .move.first { font-weight: 600; }
-  /* The best line's first move is the green arrow on the board. */
+  /* The best line's first move is the best-move arrow on the board. */
   .best .move.first { color: var(--arrow-best); }
   .number { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
   .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin-top: 0.35rem; }

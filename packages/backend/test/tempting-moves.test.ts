@@ -69,6 +69,47 @@ describe("Maia-3's input and output", () => {
 // Python. It runs when the model file is on this desktop: MAIA_MODEL, or the app's downloaded copy.
 const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
 describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model', () => {
+  it('ranks a Second look turn using the warm local model and the selected rating source', async () => {
+    const downloader = new ModelDownloader({ dir: tempDir() });
+    writeFileSync(downloader.path, readFileSync(modelPath));
+    const fallback = side('fake', []);
+    const service = new TemptingMovesService({ local: { downloader }, fallback });
+    const app = await instance({ seed: 'empty', temptingMoves: service });
+    const c = await client(app);
+    // A short prefix of the sample game, with synthetic rapid ratings.
+    const { game } = await c.request('games.importPgn', {
+      playerSide: 'white',
+      pgn: `[Event "Rated Rapid game"]
+[Site "https://lichess.org"]
+[White "Us"]
+[Black "Them"]
+[WhiteElo "900"]
+[BlackElo "1000"]
+[Result "0-1"]
+
+1. e4 e5 2. Bc4 Nc6 3. Nf3 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O O-O 9. Nxe4 d5 10. a3 0-1`,
+    });
+    await c.request('review.start', { gameId: game.id });
+    const calls = fallback.calls;
+    service.start();
+    expect(service.status().model).toBe('ready');
+    async function offer() {
+      app.app.db.exec('DELETE FROM practice_offers');
+      return (await c.request('practice.next', {})).turn?.ply;
+    }
+    expect(await offer()).toBe(15); // Cold, so use the first shortlisted turn.
+    expect((await service.suggestMaia({ startFen: INITIAL_FEN, moves: [] }))?.probabilities).toBeDefined();
+    // At 1500 apiece the listed error mass favours ply 15 (.151 vs .032).
+    // Including half of the unlisted mass favours ply 19 (.270 vs .307).
+    expect(await offer()).toBe(19);
+    await c.request('profile.update', { levelFromGames: true });
+    expect(await offer()).toBe(15);
+    updateProfile(app.app.db, { levelFromGames: false, rating: { site: 'lichess', username: 'Us', rating: 900, pool: 'blitz' } });
+    expect(await offer()).toBe(15);
+    expect(service.status().source).toBe('maia');
+    expect(fallback.calls).toBe(calls);
+  });
+
   it('suggests the knight move on both sides of each Change one clue pair at 800 blitz', async () => {
     const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 1);
     try {
@@ -380,6 +421,23 @@ describe('choosing where the tempting moves come from', () => {
     expect(await service.suggest(req)).toMatchObject({ moves: ['d2d4'], source: 'opus' });
     expect(maia.calls).toBe(1);
     expect(service.status()).toMatchObject({ source: 'opus', model: 'failed', detail: expect.stringContaining('the runtime crashed') });
+  });
+
+  it('can skip a cold start when choosing a practice turn and reuse an already loaded model', async () => {
+    const maia = side('maia', ['e2e4']);
+    const opus = side('opus', ['d2d4']);
+    let loads = 0;
+    const service = new TemptingMovesService({
+      local: { downloader: await readyDownloader(), load: async () => { loads++; return maia; } },
+      fallback: opus,
+    });
+    expect(await service.suggestMaia(req, { skipColdStart: true })).toBeUndefined();
+    expect(loads).toBe(0);
+    await service.suggest(req);
+    expect(await service.suggestMaia(req, { skipColdStart: true })).toMatchObject({ moves: ['e2e4'] });
+    expect(loads).toBe(1);
+    expect(maia.calls).toBe(2);
+    expect(opus.calls).toBe(0);
   });
 
   it('never starts a remote guess for practice, even if Maia fails on that request', async () => {

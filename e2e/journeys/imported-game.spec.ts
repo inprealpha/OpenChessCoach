@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { INITIAL_FEN } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, test } from '../fixtures/app.ts';
+import { type AppFixture, coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, openReviewNotes, test } from '../fixtures/app.ts';
 
 const PGNS = readFileSync(new URL('../../packages/shared/test/fixtures/lichess-games.pgn', import.meta.url), 'utf8')
   .trim()
@@ -177,6 +177,45 @@ test('a side change asks first when another device made the game’s Review afte
   expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
+async function deleteOnAnotherDevice(app: AppFixture): Promise<void> {
+  const other = await CoachClient.connect(app.url, app.token);
+  try {
+    await other.request('games.delete', { gameId: 1 });
+  } finally {
+    await other.close();
+  }
+}
+
+test('a side change waits for the list and leaves no saved message if another device deleted the game', async ({ page, app }) => {
+  // Hold the refresh between the side change and the desktop reading the list.
+  let refresh: (() => void) | undefined;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    let changing = false;
+    ws.onMessage((m) => {
+      const { type } = JSON.parse(String(m)) as { type: string };
+      if (type === 'games.setSide') changing = true;
+      if (changing && type === 'games.list' && !refresh) refresh = () => server.send(m);
+      else server.send(m);
+    });
+  });
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+  await page.goto(`${app.url}/#/games`);
+  const table = page.getByRole('table', { name: 'Game list' });
+  await table.getByRole('button', { name: /^More: / }).click();
+  await table.getByRole('button', { name: 'I played Black' }).click();
+  await expect.poll(() => !!refresh).toBe(true);
+  await expect(table).toContainText('Lost with White');
+  const saved = page.getByRole('status').filter({ hasText: 'Saved: you played' });
+  await expect(saved).toHaveCount(0);
+  await deleteOnAnotherDevice(app);
+  refresh!();
+  await expect(page.getByText('No games yet.', { exact: false })).toBeVisible();
+  await expect.poll(() => storedOnDevice(page, 'games')).toEqual({ games: [], total: 0 });
+  await expect(saved).toHaveCount(0);
+});
+
 test('a game another device deleted leaves the list when the Player deletes it too', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   const table = paired.getByRole('table', { name: 'Game list' });
@@ -184,12 +223,9 @@ test('a game another device deleted leaves the list when the Player deletes it t
   await table.getByRole('button', { name: 'I played Black' }).click();
   const saved = paired.getByRole('status').filter({ hasText: 'Saved: you played Black against bijean.' });
   await expect(saved).toBeVisible();
-  const other = await CoachClient.connect(app.url, app.token);
-  try {
-    await other.request('games.delete', { gameId: 1 });
-  } finally {
-    await other.close();
-  }
+  // Delete only after this device has the new list, so it still offers the stale row.
+  await expect(table).toContainText('Won with Black');
+  await deleteOnAnotherDevice(app);
   await table.getByRole('button', { name: /^More: / }).click();
   await table.getByRole('button', { name: 'Delete game' }).click();
   await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();
@@ -297,7 +333,7 @@ async function expectBxf7Chances(moment: Locator): Promise<void> {
   // The button says what it does, and its name is what it shows.
   await expect(moment.getByRole('button', { name: 'Try axb4 48%' })).toHaveText('Try axb4 48%');
   await moment.getByText('More moves').click();
-  await expect(moment.getByText('Ng5 44%, Ne5 44%')).toBeVisible();
+  await expect(moment.getByRole('button', { name: /^Try / })).toHaveText(['Try axb4 48%', 'Try Ng5 44%', 'Try Ne5 44%']);
 }
 
 /** Shows a Review panel's tab: Moments (the key moments), Moves or Overview. */
@@ -390,6 +426,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await paired.goto(`${app.url}/#/games`);
   await paired.getByRole('link', { name: /^Review: ikatsca/ }).click();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await openReviewNotes(paired);
   const moments = paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem');
   await expect(moments.first()).toBeVisible({ timeout: 90_000 });
   const count = await moments.count();
@@ -410,11 +447,16 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
   expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '48%', after: '35%' });
-  await expect(moments.first()).toContainText('Before it, White’s winning chances: 48%. After it, White’s winning chances: 35%.');
+  // The two percentages are already above the explanation. The words add the reason.
+  await expect(moments.first()).toContainText('Bxf7+ was a mistake. The rook can take the bishop, and the pawn on e4 still attacks the knight.');
+  await expect(moments.first()).not.toContainText('Before it, White’s winning chances');
 
   // Jump to a moment: the board shows the position before the move.
   await moments.nth(1).getByRole('button', { name: /^Show moment/ }).click();
   await expect(moments.nth(1)).toHaveClass(/active/);
+  // At 12. Bg5 even the second and third Engine lines are Mistakes.
+  await expect(moments.nth(1).getByRole('button', { name: /^Try / })).toHaveAccessibleName('Try Ng5 34%');
+  await expect(moments.nth(1).getByText('More moves')).toHaveCount(0);
 
   // Move Grade symbols sit on the square each graded move landed on, and follow the steps.
   const board = paired.getByRole('group', { name: 'Review board' });
@@ -534,7 +576,7 @@ test.describe('a Review’s overview', () => {
     await expect(overviewTab).toHaveAttribute('aria-selected', 'true');
     await expect(overviewTab).toHaveAccessibleName('Overview');
     const overview = paired.getByRole('region', { name: 'Overview' });
-    await expect(overview).toContainText('Your opening went well, and your opponent had to find 9… d5 there');
+    await expect(overview).toContainText('Black had little room for error at 9… d5');
     const calls = await app.rows<{ job: string }>('coach_calls');
     expect(calls.map((c) => c.job)).toEqual(['review-overview', 'review-moment', 'review-moment', 'review-moment', 'review-moment']);
 
@@ -879,7 +921,7 @@ test('on an iPhone the page fits the screen, and the panel is a sheet: pulled up
     await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
     const size = await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
     expect(size, `at ${width}×${height}`).toEqual([width, height]);
-    await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Back to Review' })).toBeInViewport({ ratio: 1 });
   }
 
   const board = paired.getByRole('group', { name: 'Review board' });
@@ -1011,6 +1053,7 @@ test('a Review with no key moments says so in a way that fits how the game ended
   await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
   await paired.getByLabel(/Switch sides first/).check();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await openReviewNotes(paired);
   const region = paired.getByRole('region', { name: 'Key moments' });
   await expect(region).toBeVisible({ timeout: 90_000 });
   await expect(region).toContainText('No key moment has two replies to compare.');
@@ -1110,6 +1153,7 @@ test('a double click on "Start the Review" starts one Review and shows no error'
     b.click();
     b.click();
   });
+  await openReviewNotes(page);
   const moments = page.getByRole('region', { name: 'Key moments' }).getByRole('listitem');
   await expect(moments.first()).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);

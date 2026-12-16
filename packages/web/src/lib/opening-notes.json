@@ -1,0 +1,282 @@
+[
+  {
+    "moves": "e2e4",
+    "text": "One pawn move opens diagonals for the queen and the f1 bishop."
+  },
+  {
+    "moves": "e2e4 e7e5",
+    "text": "The e-pawns block each other. Black’s pawn also covers d4."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4",
+    "text": "In the Bishop’s Opening, White attacks f7. Only the king guards it."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6",
+    "text": "The knight and the e5 pawn both cover d4."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3",
+    "text": "The Italian Game. The knight attacks e5 and clears the way to castle."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5",
+    "text": "In the Giuoco Piano, the bishops aim at f2 and f7."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3",
+    "text": "The c-pawn backs a push to d4 but takes c3 away from the knight."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6",
+    "text": "The knight attacks e4. That pawn has no defender."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4",
+    "text": "Backed by c3, the d-pawn attacks the bishop and the e5 pawn."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4",
+    "text": "Black removes the pawn attacking the bishop on c5."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4",
+    "text": "From d4 the c-pawn attacks the bishop on c5."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4",
+    "text": "White’s pawns cleared c3 and d2. The bishop checks through both."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3",
+    "text": "The knight blocks the check. It’s pinned to the king on e1."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4",
+    "text": "The c3 knight can’t take back. Moving it would expose the king."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1",
+    "text": "Castling breaks the pin. The knight on c3 is free to move."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 e8g8",
+    "text": "The rook joins the king in guarding f7 against White’s bishop."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 e8g8 c3e4",
+    "text": "The knight takes on e4. Black’s bishop now points at an empty e1."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 e8g8 c3e4 d7d5",
+    "text": "The d-pawn forks the bishop on c4 and the knight on e4."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 e8g8 c3e4 d7d5 a2a3",
+    "text": "White answers the fork by attacking Black’s bishop on b4."
+  },
+  {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 e8g8 c3e4 d7d5 a2a3 d5e4",
+    "text": "The pawn takes one knight and attacks the other on f3."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3",
+    "text": "White attacks the e5 pawn and clears g1 for castling."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6",
+    "text": "The knight guards e5 and leaves the f8 bishop’s diagonal open."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4",
+    "text": "This is the Italian Game. The bishop takes aim at f7."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6",
+    "text": "In the Two Knights Defense, the f6 knight attacks e4."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5",
+    "text": "This is the Ruy Lopez. The bishop attacks the knight guarding e5."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6",
+    "text": "In the Morphy Defense, the a-pawn challenges the bishop on b5."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4",
+    "text": "From a4 the bishop still attacks the knight on c6."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6",
+    "text": "Both e-pawns are under attack. Only Black’s has a defender."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1",
+    "text": "Castling clears e1 for the rook. The e4 pawn is still undefended."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6",
+    "text": "In the Berlin Defense, Black counters with an attack on e4."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 d2d4",
+    "text": "In the Scotch Game, a pawn joins the knight in attacking e5."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 g8f6",
+    "text": "In Petrov’s Defense, each knight attacks the other side’s e-pawn."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 d7d6",
+    "text": "In the Philidor Defense, a pawn guards e5. The f8 bishop loses d6."
+  },
+  {
+    "moves": "e2e4 e7e5 f2f4",
+    "text": "The King’s Gambit offers the f-pawn to draw Black’s pawn off e5."
+  },
+  {
+    "moves": "e2e4 e7e5 b1c3",
+    "text": "In the Vienna Game, White guards e4 and leaves the f-pawn free."
+  },
+  {
+    "moves": "e2e4 c7c5",
+    "text": "This is the Sicilian Defense. Black’s c-pawn contests d4."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3",
+    "text": "The knight supports d4, the square Black’s c-pawn covers."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6",
+    "text": "The d-pawn covers e5 and opens a diagonal for the c8 bishop."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4",
+    "text": "White offers the d-pawn for Black’s c-pawn. A knight backs d4."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4",
+    "text": "The c-file is half-open for Black. Only White has a pawn on it."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4",
+    "text": "White has a knight on d4. Black still has both central pawns."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6",
+    "text": "Black’s knight attacks e4. White’s knight on d4 can’t guard it."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3",
+    "text": "The knight guards e4 and helps control d5."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6",
+    "text": "In the Najdorf, the a-pawn covers b5 against both knights."
+  },
+  {
+    "moves": "e2e4 e7e6",
+    "text": "In the French Defense, Black’s e-pawn backs a push to d5."
+  },
+  {
+    "moves": "e2e4 e7e6 d2d4",
+    "text": "The two central pawns cover four squares from c5 to f5."
+  },
+  {
+    "moves": "e2e4 e7e6 d2d4 d7d5",
+    "text": "Black challenges e4 with a pawn already backed by e6."
+  },
+  {
+    "moves": "e2e4 e7e6 d2d4 d7d5 b1c3 f8b4",
+    "text": "In the Winawer, a pin keeps the c3 knight from defending e4."
+  },
+  {
+    "moves": "e2e4 c7c6",
+    "text": "The Caro-Kann Defense uses the c-pawn to support a push to d5."
+  },
+  {
+    "moves": "e2e4 c7c6 d2d4 d7d5",
+    "text": "The d-pawn attacks e4 and opens the c8 bishop’s diagonal."
+  },
+  {
+    "moves": "e2e4 d7d5",
+    "text": "This is the Scandinavian Defense. Black challenges e4 at once."
+  },
+  {
+    "moves": "d2d4",
+    "text": "The queen guards d4 from home. The c1 bishop has a way out."
+  },
+  {
+    "moves": "d2d4 d7d5",
+    "text": "Black covers e4 and opens the c8 bishop’s diagonal."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4",
+    "text": "In the Queen’s Gambit, the c-pawn challenges Black’s hold on d5."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 e7e6",
+    "text": "In the Queen’s Gambit Declined, Black’s e-pawn reinforces d5."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 c7c6",
+    "text": "In the Slav Defense, a pawn guards d5 and the c8 bishop stays free."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 d5c4",
+    "text": "In the Queen’s Gambit Accepted, the d-pawn gives up control of e4."
+  },
+  {
+    "moves": "d2d4 d7d5 c1f4",
+    "text": "In the London System, the bishop comes out ahead of the e-pawn."
+  },
+  {
+    "moves": "d2d4 g8f6",
+    "text": "The knight covers e4. Black’s center pawns are still at home."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4",
+    "text": "Side by side, the two pawns control four squares from b5 to e5."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6",
+    "text": "The e-pawn supports a push to d5 and opens the f8 bishop’s diagonal."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 b1c3",
+    "text": "Both knights contest e4, right beside White’s pawn on d4."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 b1c3 f8b4",
+    "text": "This is the Nimzo-Indian. Black pins the c3 knight to the king."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 g1f3",
+    "text": "White reinforces d4 without offering a knight to pin on c3."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 g1f3 b7b6",
+    "text": "This is the Queen’s Indian. Black clears b7 for the bishop."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6",
+    "text": "Black clears g7 for the bishop. That diagonal runs to a1."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6 b1c3 d7d5",
+    "text": "This is the Grünfeld Defense. Black’s d-pawn attacks c4."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6",
+    "text": "In the King’s Indian Defense, the d-pawn covers e5 and c5."
+  },
+  {
+    "moves": "c2c4",
+    "text": "This is the English Opening. White controls d5 from the flank."
+  },
+  {
+    "moves": "g1f3",
+    "text": "The knight covers d4 and e5 without a single pawn move."
+  }
+]

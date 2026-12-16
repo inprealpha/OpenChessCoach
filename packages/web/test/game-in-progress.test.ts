@@ -1,5 +1,6 @@
 // The main menu offers Continue your game only for an Engine Game this device can carry on with.
 import { describe, expect, it } from 'vitest';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import { continuable } from '../src/lib/game-in-progress.ts';
 
 const saved = (over: Record<string, unknown>) => ({ clientId: 'x', playerSide: 'white', strength: 2, moves: [], grades: [], live: false, startedAt: '2026-10-25T00:00:00Z', ...over });
@@ -7,9 +8,9 @@ const scholarsMate = ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6', 'h5f7'];
 
 describe('a saved Engine Game to continue', () => {
   it('gives the side and the move number the game is at, as the move list counts them', () => {
-    expect(continuable(saved({ moves: [] }))).toEqual({ playerSide: 'white', moveNumber: 1 });
-    expect(continuable(saved({ playerSide: 'black', moves: ['e2e4'] }))).toEqual({ playerSide: 'black', moveNumber: 1 });
-    expect(continuable(saved({ moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] }))).toEqual({ playerSide: 'white', moveNumber: 3 });
+    expect(continuable(saved({ moves: [] }))).toEqual({ fen: INITIAL_FEN, playerSide: 'white', moveNumber: 1 });
+    expect(continuable(saved({ playerSide: 'black', moves: ['e2e4'] }))).toEqual({ fen: playLine(INITIAL_FEN, ['e2e4'])[0]?.fenAfter, playerSide: 'black', moveNumber: 1 });
+    expect(continuable(saved({ moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] }))).toEqual({ fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3', playerSide: 'white', moveNumber: 3 });
   });
 
   it.each([

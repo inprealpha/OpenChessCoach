@@ -1,12 +1,12 @@
 {
   "name": "OpenChessCoach",
   "short_name": "Chess Coach",
-  "description": "Learn chess with a Coach that explains the Engine's verdicts in plain language.",
+  "description": "Review your games, try another move and find out why it works.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f1ea",
-  "theme_color": "#2f3a2f",
+  "background_color": "#efebe8",
+  "theme_color": "#efebe8",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

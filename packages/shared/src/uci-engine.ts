@@ -23,6 +23,8 @@ export interface UciEngineOptions {
   deterministic: boolean;
   /** How long the Engine may take to start before it counts as failed. */
   startTimeoutMs?: number;
+  /** Some browsers only report a failed search thread on the first actual search. */
+  probeSearch?: boolean;
 }
 
 /** The Engine could not be started, for example because the browser refused its memory. */
@@ -41,6 +43,7 @@ export class UciEngine implements Engine {
     this.options = options;
     transport.listen((line) => this.listener?.(line));
     this.ready = new Promise((resolve, reject) => {
+      let probe = options.probeSearch;
       const timer = setTimeout(() => reject(new EngineStartError('The Engine did not start in time.')), options.startTimeoutMs ?? 30_000);
       transport.onError?.((error) => {
         clearTimeout(timer);
@@ -52,7 +55,14 @@ export class UciEngine implements Engine {
           this.send('setoption name Hash value 16');
           this.send('isready');
         }
-        if (line === 'readyok') {
+        if (probe && line === 'readyok') {
+          this.send('position startpos');
+          this.send('go depth 4');
+        } else if (probe && line.startsWith('bestmove ')) {
+          probe = false;
+          this.send('ucinewgame');
+          this.send('isready');
+        } else if (line === 'readyok') {
           clearTimeout(timer);
           this.listener = undefined;
           resolve();

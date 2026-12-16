@@ -4,7 +4,7 @@
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
-import { connection, expect, phoneLater, play, resign, test } from '../fixtures/app.ts';
+import { connection, expect, phoneLater, play, resign, openReviewNotes, test } from '../fixtures/app.ts';
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 const choice = (page: Page, name: string) => menu(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
@@ -24,7 +24,9 @@ test.describe('a Player with no games', () => {
     for (const name of ['Review your games', 'Play a game', 'Learn']) await expect(choice(page, name)).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
     // The next Lesson first, then the three choices, Learn first, and the import prompt: nothing else.
-    await expect(menu(page).getByRole('link')).toHaveText([/^Start the Lesson$/, /^Learn/, /^Play a game/, /^Review your games/, /^Import your games$/]);
+    const choices = menu(page).getByRole('link');
+    const order = [/^Start the Lesson$/, /^Learn/, /^Play a game/, /^Review your games/, /^Import your games$/];
+    for (const [i, name] of order.entries()) await expect(choices.nth(i)).toHaveAccessibleName(name);
     await expect(page.getByRole('main').getByRole('link')).toHaveCount(5);
     await expect(menu(page).getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
 
@@ -43,10 +45,11 @@ test.describe('a Player with no games', () => {
     await expect(menu(other)).toBeVisible();
 
     await menu(page).getByRole('region', { name: 'Import your games' }).getByRole('button', { name: 'Try a sample Review' }).click();
-    await expect(page).toHaveURL(/#\/review\/\d+$/);
+    await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
     await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca', { exact: false })).toBeVisible();
     await expect(page.getByRole('note')).toHaveText('A sample game: it doesn’t count towards your Player Profile.');
     await page.getByRole('button', { name: 'Start the Review' }).click();
+    await openReviewNotes(page);
     await expect(page.getByRole('region', { name: 'Key moments' }).getByRole('listitem')).toHaveCount(4);
     await expect(page.getByText('Ask about this move', { exact: true })).toHaveCount(0);
     const games = await app.rows<{ id: number; player_side: string; source: string }>('games');
@@ -55,11 +58,13 @@ test.describe('a Player with no games', () => {
     expect(await app.rows('grade_counts')).toEqual([]);
 
     await menu(other).getByRole('button', { name: 'Try a sample Review' }).click();
-    await expect(other).toHaveURL(new RegExp(`#/review/${games[0]?.id}$`));
+    await expect(other).toHaveURL(new RegExp(`#/review/${games[0]?.id}\\?view=score$`));
     expect(await app.rows('games')).toHaveLength(1);
     await other.close();
 
-    // The sample isn't the Player's game: the menu still asks for theirs, but no longer offers the sample.
+    // Return through the live Review. The menu still asks for the Player's own game,
+    // but no longer offers the sample.
+    await page.getByRole('button', { name: 'Back to Review' }).click();
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
     await expect(menu(page)).toBeVisible();
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });
@@ -242,9 +247,12 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
 test('no card starts or ends with a blank band', async ({ paired, app }) => {
   for (const route of ['', 'games', 'review/1', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
-    await expect(paired.getByRole('main').locator('.card').first()).toBeVisible();
+    // On the lists, rows are separated by rules. Require them to render and
+    // check the same spacing there and on every remaining card.
+    const rows = paired.getByRole('main').locator('.menu a.main, .learn a.entry, .games form, .engine-game form.setup:visible, .card:visible');
+    await expect(rows.first()).toBeVisible();
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
-    const extra = await paired.getByRole('main').locator('.card').evaluateAll((cards) =>
+    const extra = await rows.evaluateAll((cards) =>
       cards.flatMap((card) => {
         const shown = [...card.children].filter((el) => el.getClientRects().length > 0);
         const first = shown[0];

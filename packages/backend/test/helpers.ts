@@ -30,3 +30,8 @@ export async function client(i: VerifyInstance, token = i.token): Promise<CoachC
 export function rows<T = Record<string, unknown>>(i: VerifyInstance, sql: string, ...params: (string | number)[]): T[] {
   return i.app.db.prepare(sql).all(...params) as T[];
 }
+
+/** Older migration fixtures must also undo the tables added for Second look. */
+export function beforePractice(db: VerifyInstance['app']['db']): void {
+  db.exec('DROP TABLE practice_offers; DROP TABLE practice_turns;');
+}

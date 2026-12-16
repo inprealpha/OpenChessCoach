@@ -158,7 +158,10 @@ describe("a game the owner didn't play", () => {
     // CoachVerify had Black in this game: the Review follows Black, named by colour.
     expect(review.overview?.text).toMatch(/^Black's Move Grades: .*\. White's: /);
     for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) expect(b).toMatchObject({ ownGame: false, playerSide: 'black', allowNote: false });
-    expect(review.moments.every((m) => m.explanation.startsWith('Here Black played'))).toBe(true);
+    for (const m of review.moments) {
+      expect(m.explanation).toMatch(/^Black’s /);
+      expect(m.explanation).not.toMatch(/\byou(r)?\b/i);
+    }
     expect(rows(app, 'SELECT * FROM coach_notes')).toEqual([]);
     // Nor do its Move Grades count into the owner's Player Profile, and dropping it takes none back,
     // even once the account no longer tells the game apart.

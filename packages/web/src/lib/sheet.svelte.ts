@@ -7,7 +7,7 @@
 import type { Attachment } from 'svelte/attachments';
 import { afterSwipe } from './swipe.ts';
 
-const query = typeof matchMedia === 'function' ? matchMedia('(max-width: 820px) and (min-height: 560px)') : null;
+const query = typeof matchMedia === 'function' ? matchMedia('(max-width: 820px) and (min-height: 560px), (max-width: 539px) and (min-height: 480px)') : null;
 
 class Sheet {
   /** Pulled up: the panel takes the height and the board is a strip. */

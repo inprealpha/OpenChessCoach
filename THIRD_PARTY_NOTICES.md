@@ -60,6 +60,18 @@ The piece set (`packages/web/public/pieces/`, and the knight in the app icon) is
 Colin M.L. Burnett, as distributed with Lichess (<https://github.com/lichess-org/lila>),
 licensed GPL-2.0-or-later.
 
+The Ivory board uses a new local chess piece atlas (`packages/web/public/pieces/ivory.png`),
+created for this project with OpenAI image generation. It requires no font or network access.
+
+## Type
+
+The app bundles Latin WOFF2 files from Fontsource. Both faces are under the SIL Open Font License 1.1.
+
+- [Inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors,
+  from `@fontsource-variable/inter@5.3.2` ([license](packages/web/public/fonts/inter-LICENSE.txt)).
+- [IBM Plex Mono](https://github.com/IBM/plex), © 2017 IBM Corp.,
+  from `@fontsource/ibm-plex-mono@5.3.2` ([license](packages/web/public/fonts/plex-mono-LICENSE.txt)).
+
 ## Data
 
 | Data | Where | Source | Licence |
@@ -71,5 +83,10 @@ licensed GPL-2.0-or-later.
 | Puzzles | `data/puzzles.json`, `data/theme-puzzles.json` | [Lichess puzzle database](https://database.lichess.org/#puzzles) | CC0 1.0 |
 | Opening names | `data/openings.json`, and the ECO codes of the opening Lessons | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 1.0 |
 | Golden-test games | `packages/shared/test/fixtures/` | Lichess games database, January 2013 | CC0 1.0 |
+| Test my reasoning positions and continuations | `packages/web/src/reasoning/data.json` | Lichess games database, rated standard games from January 2013 | CC0 1.0 |
 
 Lesson text is written for OpenChessCoach and is under the app's licence. The app shows each Lesson position's credit, and the credit of any text kept from Wikibooks or Wikipedia, with a link to its page, next to it.
+
+## Opening switch
+
+Practice uses moves from [Lichess standard rated games in January 2013](https://database.lichess.org/), CC0.

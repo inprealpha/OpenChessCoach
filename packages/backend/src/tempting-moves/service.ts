@@ -125,8 +125,10 @@ export class TemptingMovesService {
     await maia?.close?.();
   }
 
-  /** Practice must never start a remote guess, even if the local model fails mid-request. */
-  async suggestMaia(req: TemptingMovesRequest): Promise<TemptingMoves | undefined> {
+  /** Practice must never start a remote guess, even if the local model fails mid-request.
+   * A picker with an instant fallback can also skip loading the model from disk. */
+  async suggestMaia(req: TemptingMovesRequest, options?: { skipColdStart: boolean }): Promise<TemptingMoves | undefined> {
+    if (options?.skipColdStart && !this.maia) return undefined;
     try {
       const maia = await this.ready();
       if (maia) return await maia.suggest(req);

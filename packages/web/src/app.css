@@ -254,7 +254,7 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
   body:has(.board-screen > .board-layout) { --app-head: var(--tap); }
   .board-screen:has(> .board-layout) {
     display: flex; flex-direction: column;
-    height: var(--visible-height, var(--usable-height));
+    height: min(var(--usable-height), calc(var(--visible-height, 100dvh) - var(--safe-top)));
     padding-block: 0;
   }
   .board-screen:has(> .board-layout) > * { flex: none; }

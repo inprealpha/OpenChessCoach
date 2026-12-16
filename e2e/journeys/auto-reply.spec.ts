@@ -2,7 +2,7 @@
 // must never give control of both colours to the browser.
 import type { Page } from '@playwright/test';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, expect, fenOf, play, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, expect, fenOf, play, square, reviewTest as test, type AppFixture } from '../fixtures/app.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const auto = (page: Page) => page.getByRole('switch', { name: 'Auto reply' });
@@ -18,7 +18,7 @@ async function start(page: Page, app: AppFixture) {
   await at(page, first);
 }
 
-test('moving the actual bishop or a move outside the list both get a reply without editing the game', async ({ paired: p, app }) => {
+test('moving the actual bishop or a move outside the list both get a reply without editing the game', { tag: '@review-practice' }, async ({ paired: p, app }) => {
   await start(p, app);
   const reviews = await app.rows('reviews');
   const calls = await app.rows('coach_calls');
@@ -187,7 +187,7 @@ test.describe('phone trials', () => {
     await expect(button(p, /^Your line, 14… /)).toHaveCount(0);
   });
 
-  test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', async ({ paired: p, app }) => {
+  test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', { tag: '@review-practice' }, async ({ paired: p, app }) => {
     await start(p, app);
     await button(p, 'Try a move').tap();
     await expect(auto(p)).toBeChecked();

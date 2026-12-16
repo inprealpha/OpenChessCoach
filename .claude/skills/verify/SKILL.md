@@ -11,21 +11,27 @@ gets that evidence. You need no prior knowledge of the app: follow the five sect
 Words: use the terms in `CONTEXT.md` (Player, Coach, Engine, Move Grade, Lesson, Review, Puzzle,
 Hint, Engine Game, Live Coaching, Why Question, Imported Game, Player Profile).
 
-## Checks: once per commit
+## Small edits: reproduce locally, run the whole gate once in CI
 
-Every step you take re-reads the whole conversation, so running a suite again costs far more than
-its runtime. Run each check once per commit:
-
-- **While working:** only what you touched: `npx vitest run <test file>`,
-  `npx playwright test e2e/journeys/<file>`, and `npm run typecheck`.
-- **Once, before pushing:** the full gate, then let CI run it again on the PR:
+- **While working:** pick the failing case first. Run `npx vitest run <test file>` for logic.
+  For a browser change, `npm run test:quick -- 'part of the journey title'` rebuilds the web
+  app and runs matching Playwright journeys (a regular expression, also matches files and tags).
+  For example, for early move suggestions and slow saved practice reads:
 
   ```bash
-  npm run typecheck && npm run lint && npm test && npm run build -w @chess-coach/web && npm run test:journeys
+  npm run test:quick -- @review-practice
   ```
 
-- **Not again** after a change to docs or comments only, or on a commit a subagent already ran the
-  gate on.
+  Check that the tests cover the changed behavior. Add a regression if needed. Run the affected
+  files or broader checks locally for shared changes, and `npm run typecheck` for type changes.
+- **Before pushing:** prove the fix and affected paths locally. Let the draft PR run the full
+  gate once on its head, not both locally and in CI. Fix failures, rerun the affected checks,
+  and wait for green CI before marking ready. Cite the CI run separately from local proof.
+  If CI is unavailable, run the full gate locally; that does not replace required PR checks:
+
+  ```bash
+  npm run typecheck && npm run lint && npm run check:paths && npm run build && npm test && npm run test:journeys && node scripts/real-coach-check.ts --fake
+  ```
 - **Lesson data:** `node data-prep/lessons.ts`, then `node data-prep/engine-check.ts <ids you changed>`;
   `npm test` already checks every Lesson at verify mode's depth. CI runs the deep check on the moves
   the PR adds (`node data-prep/engine-check.ts --deep --changed-since=origin/main` runs it locally;

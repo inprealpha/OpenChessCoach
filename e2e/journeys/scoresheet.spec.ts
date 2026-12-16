@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, expect, fenOf, openReviewNotes, play, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, expect, fenOf, openReviewNotes, play, square, reviewTest as test, type AppFixture } from '../fixtures/app.ts';
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';

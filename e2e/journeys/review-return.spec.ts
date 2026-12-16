@@ -1,7 +1,7 @@
 // A visit to a tool belongs to the current Review. It must not require
 // knowing the name of the layout the Player was using.
 import type { Page } from '@playwright/test';
-import { board, expect, fenOf, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, reviewTest as test } from '../fixtures/app.ts';
 
 function button(p: Page, name: string | RegExp) {
   return p.getByRole('button', { name, exact: true });

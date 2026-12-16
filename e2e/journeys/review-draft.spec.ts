@@ -1,4 +1,4 @@
-import { coachIdle, expect, openReviewNotes, play, test } from '../fixtures/app.ts';
+import { coachIdle, expect, openReviewNotes, play, reviewTest as test } from '../fixtures/app.ts';
 
 test('Review notes keep separate drafts for the game and alternative moves at the same depth', async ({ paired: page, app }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });

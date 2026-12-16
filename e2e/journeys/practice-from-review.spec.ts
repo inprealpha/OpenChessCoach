@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { importPgn } from '../../packages/backend/src/games.ts';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { playLine } from '@chess-coach/shared/chess';
-import { board, coachIdle, expect, fenOf, focusPracticeReturnOnOpen, play, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, expect, fenOf, focusPracticeReturnOnOpen, play, square, storedOnDevice, reviewTest as test, type AppFixture } from '../fixtures/app.ts';
 
 const key = 'reasoning-practice';
 const nextGame = '[White "Lee"]\n[Black "River"]\n[Date "2026.11.10"]\n\n1. e4 e5 2. Bc4 Nf6 3. Bxf7+ Kxf7 4. d3 d5 0-1';
@@ -174,6 +174,47 @@ test('a legal block can lose the queen even when the pawn can take the checker',
   await button(page, 'Back to the board').click();
   expect(await storedOnDevice(page, key)).toEqual(saved);
   expect(await app.rows('coach_calls')).toEqual(callsAfterImport);
+});
+
+test('Practice offers no substitute while the saved question is loading', { tag: '@review-practice' }, async ({ paired: page, app }) => {
+  await enter(page, app);
+  await button(page, 'Review options').click();
+  await page.getByRole('menuitem', { name: 'Test my reasoning' }).click();
+  await button(page, 'The king had to move.').click();
+  await button(page, 'Show me').click();
+  await keep(page);
+  await back(page).click();
+  const { game } = importPgn(app.app.db, app.clock, nextGame, 'white');
+  await enter(page, app, game.id);
+
+  // Queue the app's real reads behind a writer, without sleeping or changing any data.
+  const release = await page.evaluateHandle(() => new Promise<() => void>((resolve, reject) => {
+    const open = indexedDB.open('ai-chess-coach', 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('kv', 'readwrite');
+      const store = tx.objectStore('kv');
+      let held = true;
+      const read = () => {
+        if (held) store.get('reasoning-practice').onsuccess = read;
+      };
+      read();
+      resolve(() => { held = false; db.close(); });
+    };
+  }));
+  try {
+    await page.getByRole('link', { name: 'Practice', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Practice', exact: true })).toBeVisible();
+    expect(await button(page, 'Test a reply').isVisible()).toBe(false);
+    expect(await choice(page).isVisible()).toBe(false);
+  } finally {
+    await release.evaluate((resume) => resume());
+  }
+  await expect(choice(page)).toContainText('Could the king stay put?');
+  await button(page, 'Play as Black').click();
+  await button(page, 'No such move').click();
+  await expect(page.getByText('You ruled it out')).toBeVisible();
 });
 
 test('one saved question, opposite answers in two finished games and a separate return on a fresh board', async ({ paired: page, app }) => {

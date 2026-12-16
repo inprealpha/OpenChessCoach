@@ -75,7 +75,7 @@ Skip this section on the build-and-merge track.
    Put each check's command and its output (trimmed to what proves it) in the PR's Evidence section.
    Where a check can be a script or a journey, write it, so anyone can run it again.
 3. A check you couldn't run stays unticked and is reported as "not proven". It is never a pass.
-4. Run the gate from the verify skill once, on the final commit.
+4. Run the affected tests locally. Let draft PR CI run the full gate as described in the verify skill.
 
 ## 5. Review only what a run can show
 

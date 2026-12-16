@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { PROTOCOL_VERSION } from '@chess-coach/shared/protocol';
 import { systemPromptWarning } from '../src/firewall.ts';
 import { checkClaude, installDirs, installFix, isWindowsShim, LOGIN_FIX, shimTarget } from '../src/claude-check.ts';
-import { minNode, nodeTooOld, startOptions } from '../src/runtime.ts';
+import { minNode, nodeTooOld, parseArgs, startOptions } from '../src/runtime.ts';
 import { client, instance } from './helpers.ts';
 
 function fakeClaude(stdout: string): string {
@@ -127,6 +127,21 @@ describe("the start command's options", () => {
       expect(startOptions(['--port', value])).toEqual({ do: 'error', message: notAPort(value) });
     }
     expect(startOptions(['--port=65535'])).toMatchObject({ do: 'start', port: 65535 });
+  });
+});
+
+describe("coachctl's options", () => {
+  const optionName = 'A'.repeat(41);
+  const token = `--${optionName}`;
+
+  it('reads a device token starting with -- both separately and inline', () => {
+    expect(parseArgs(['--token', token, '--state-dir', 'state']).flags).toEqual({ token, 'state-dir': 'state' });
+    expect(parseArgs([`--token=${token}`]).flags).toEqual({ token });
+  });
+
+  it('keeps other options separate when the token is missing or omitted', () => {
+    expect(parseArgs(['--token', '--help'], ['help']).flags).toEqual({ token: true, help: true });
+    expect(parseArgs(['--json', '--file', token], ['json']).flags).toEqual({ json: true, file: true, [optionName]: true });
   });
 });
 

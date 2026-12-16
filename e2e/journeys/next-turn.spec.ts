@@ -67,6 +67,37 @@ test('every comparison response fits above the phone Ask box without scrolling',
   await expect(paired.getByText('Connect to your desktop to compare moves.')).toBeInViewport({ ratio: 1 });
 });
 
+test.describe('returning to Engine lines on a short phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 635 } });
+
+  test('Back restores the board until the pointer actually moves', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    await paired.getByRole('tab', { name: 'Lines' }).click();
+    const best = paired.getByRole('img', { name: /^Engine’s best:/ });
+    const first = paired.getByRole('button', { name: 'Try 1. e4 on the board', exact: true });
+    await expect(best).toHaveCount(1);
+    for (const action of ['tap', 'click'] as const) {
+      await paired.getByRole('button', { name: 'Compare next turns' })[action]();
+      const back = paired.getByRole('button', { name: 'Back to Engine lines' });
+      const [point] = await Promise.all([
+        paired.evaluate(() => new Promise<{ clientX: number; clientY: number }>(resolve => {
+          window.addEventListener('click', ({ clientX, clientY }) => resolve({ clientX, clientY }), { once: true });
+        })),
+        back[action](),
+      ]);
+      // Reproduce WebKit's synthetic mouse move even when the layout doesn't put a move under Back.
+      await first.dispatchEvent('pointermove', { pointerType: 'mouse', ...point });
+      await expect(best).toHaveCount(1);
+      await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
+      await first.hover();
+      await expect(best).toHaveCount(0);
+      await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', playLine(INITIAL_FEN, ['e2e4'])[0]!.fenAfter);
+      await paired.getByRole('tab', { name: 'Lines' }).hover();
+      await expect(best).toHaveCount(1);
+    }
+  });
+});
+
 test('a third visit to the same position explains the draw on the phone', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 390, height: 844 });
   await paired.goto(`${app.url}/#/board`);

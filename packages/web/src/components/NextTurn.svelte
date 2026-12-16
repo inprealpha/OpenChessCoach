@@ -14,6 +14,18 @@
 
   type Feedback = NextTurnComparison | { kind: 'failed' } | { kind: 'checking'; message: string };
   let result = $state<Feedback | null>(null);
+  let backPoint: { x: number; y: number } | null = null;
+
+  function back(e: MouseEvent): void {
+    backPoint = { x: e.clientX, y: e.clientY };
+    result = null;
+  }
+
+  function checkMovement(e: PointerEvent): void {
+    // WebKit replays a mouse move at Back's coordinates when a line replaces it.
+    if (backPoint && e.clientX === backPoint.x && e.clientY === backPoint.y) e.stopPropagation();
+    else backPoint = null;
+  }
 
   export function showingComparison(): boolean {
     return result !== null;
@@ -54,14 +66,16 @@
       {#if result.sample && result.kind === 'unclear'}<p class="muted">Preview with sample moves</p>{/if}
     {/if}
     {#if result.kind !== 'checking'}
-      <button type="button" class="secondary" onclick={() => (result = null)}>Back to Engine lines</button>
+      <button type="button" class="secondary" onclick={back}>Back to Engine lines</button>
     {/if}
   </section>
 {:else}
   {#if api.state !== 'online'}
     <p class="muted" role="status">Connect to your desktop to compare moves.</p>
   {/if}
-  {@render children()}
+  <div role="presentation" onpointermovecapture={checkMovement} onpointerleave={() => (backPoint = null)}>
+    {@render children()}
+  </div>
   {#if api.state === 'online'}
     <button type="button" class="secondary compare" onclick={compare}>Compare next turns</button>
   {/if}

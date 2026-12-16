@@ -20,6 +20,12 @@ test('every comparison response fits above the phone Ask box without scrolling',
   await paired.reload();
   await paired.getByRole('tab', { name: 'Lines' }).click();
   await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(1);
+  const firstMove = paired.getByRole('button', { name: 'Try 1. e4 on the board', exact: true });
+  const before = await firstMove.boundingBox();
+  await firstMove.hover();
+  await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
+  expect((await firstMove.boundingBox())?.y).toBe(before?.y);
+  await paired.getByRole('tab', { name: 'Lines' }).hover();
   const feedback = paired.getByRole('region', { name: 'Next turn' });
   const fits = async (text: string) => {
     await expect(feedback.getByRole('status')).toContainText(text);

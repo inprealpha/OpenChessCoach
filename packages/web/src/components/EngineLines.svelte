@@ -109,8 +109,9 @@
                 class:first={k === 0}
                 class:on={previewing === key}
                 aria-label={`Try ${upTo.map((x) => x.label).join(' ')} on the board`}
-                onpointerenter={(e) => {
-                  if (e.pointerType !== 'mouse') return;
+                onpointermove={(e) => {
+                  // Returning from Compare can put a move under a stationary pointer.
+                  if (e.pointerType !== 'mouse' || hovered?.key === key) return;
                   hovered = { key, moves: upTo };
                   show();
                 }}

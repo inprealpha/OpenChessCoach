@@ -458,6 +458,7 @@
                   ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) }
                   : undefined}
               arrows={shownArrows}
+              reserveLegend={!!preview && lineArrows.length > 0}
               highlights={preview ? [] : coach.highlights}
               gradeMark={preview ? undefined : mark}
               {onmove}

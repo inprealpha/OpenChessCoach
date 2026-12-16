@@ -197,6 +197,9 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   lead with White’s Winning Chances whoever is to move, …"). With Black to move from a `?fen=` link
   (the board turned to Black's side) the bar and line 1 give the same White's percentage ("with
   Black to move, the bar and the Engine lines both give White’s Winning Chances").
+- At 320×568 the Ask box says "Your question" before a move and "Why 1. e4?" after e4.
+  Check light and dark mode. The face of `Test a plan` has space above and below it, with
+  the whole 44 px height still available to tap.
 - At 1280×800, 390×844, 402×714, 440×790 and 390×664 the tablist `Board` reads `Lines, Moves,
   Coach`, every tab wholly on screen; `Moves` shows the move list, `Lines` the top line on the
   first screen with `More lines`, `Coach` the conversation with the Ask box and the board on screen,

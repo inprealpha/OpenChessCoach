@@ -335,5 +335,7 @@
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
   form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   input { flex: 1 1 15rem; min-width: 0; }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  input:placeholder-shown { text-overflow: ellipsis; }
   .chars-left { margin: 0; font-size: 0.8rem; color: var(--muted); }
 </style>

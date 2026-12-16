@@ -103,9 +103,9 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   move it asks about, the one just played on the board ("Ask why about 1. e4"; on a phone, where
   the box is narrower, "Why 1. e4?"), or the Lesson's move after `Continue with the Lesson’s move`,
   and the Why Question asks about that same move. Once the Lesson is complete it names the
-  variation's move, or reads "Ask about this position" on the Lesson's own final position. It never
-  names the Lesson's next move: there is no Ask box while a decision waits, after another move, or
-  after `Continue`.
+  variation's move, or reads "Ask about this position" ("Your question" on a phone) on the Lesson's
+  own final position. It never names the Lesson's next move. The Ask box stays hidden while
+  a decision waits, after another move, or after `Continue`.
 - While the Player's choice is shown, the board carries its Move Grade symbol on the square the
   move landed on (`Mistake on g4`, `Best on e4`; none for Good); `Try another move` and
   `Continue` clear it.

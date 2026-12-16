@@ -9,7 +9,7 @@
   import { tick, untrack } from 'svelte';
   import { keepDraft, readDraft } from '../lib/board-draft.ts';
   import type { Analysis } from '@chess-coach/shared/engine';
-  import { INITIAL_FEN, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
   import TestPlan from './TestPlan.svelte';
@@ -30,6 +30,8 @@
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { bestLineArrow, threatArrows } from '../lib/arrows.ts';
+  import { askAbout } from '../lib/ask.ts';
+  import { narrow } from '../lib/narrow.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { CoachThread } from '../lib/coach.svelte.ts';
@@ -555,7 +557,7 @@
         thread={coach}
         bind:question={questionDraft}
         onwhy={why}
-        placeholder={shownLast ? `Ask why about ${moveLabel(shownLast.fenBefore, shownLast.san)}` : 'Ask about this position'}
+        placeholder={askAbout(shownLast, narrow.on)}
       >
         {#snippet steps(part: 'back' | 'on')}
           <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />

@@ -59,7 +59,8 @@
 
   const compact = new MediaQuery('(max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait)');
   const phone = $derived(compact.current);
-  const short = new MediaQuery('(max-width: 565px) and (max-height: 619px)');
+  // The two player strips and controls need 307px above a board with 44px squares.
+  const short = new MediaQuery('(max-width: 565px) and (max-height: 658px)');
   const info = $derived(gameInfo(game));
   const side = $derived(game.playerSide);
   const player = $derived(SIDE_NAMES[side]);
@@ -1109,7 +1110,11 @@
     .full .replies { margin-inline: 0; }
     .branch-note { margin-block: 8px 0; line-height: 1.3; }
 
-    .full { --head: 44px; --foot: 53px; --board-max: min(var(--usable-width), 500px, max(198px, calc(var(--viewport) * .8 - 231px), calc(var(--viewport) - 363px))); }
+    .full {
+      --head: 44px; --foot: 53px;
+      /* Keep 142px for reading, then grow the board to 44px squares before giving the note more room. */
+      --board-max: min(var(--usable-width), 500px, max(198px, min(352px, var(--viewport) - 283px), var(--viewport) - 363px));
+    }
     .full .mast, .question .mast { padding-left: 14px; display: flex; gap: 9px; }
     .full .mast h1, .question .mast h1 { font-size: 17px; }
     .full .change { margin-left: auto; font-size: 14px; white-space: nowrap; font-weight: 620; }
@@ -1131,6 +1136,16 @@
     .readings { padding-top: 12px; }
     .point + p, .words > p:first-child { padding-bottom: 12px; }
     .words p { font-size: 15px; }
+    @media (max-height: 700px) {
+      .full .detail { padding-top: 0; }
+    }
+    @container reading (max-height: 198px) {
+      .words > p:first-child, .words .point + p { padding-bottom: 0; font-size: 14px; line-height: 1.15; }
+      .detail .test-question:has(+ .notes), .detail .test-question + .notes {
+        display: inline-flex; width: 48%; min-height: 44px; padding: 0 4px; align-items: center; font-size: 14px;
+        justify-content: center; margin-block: 4px; vertical-align: middle;
+      }
+    }
     p { line-height: 1.32; }
     .ready .lead { border-top: 1px solid var(--line); }
     .prompt { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 0 var(--edge); }
@@ -1175,10 +1190,8 @@
     .ask-panel :global(.log) { max-height: none; }
     .ask-panel :global(.log-actions), .ask-panel :global(.read-all) { display: none; }
   }
-  /* One short header replaces both player strips. Keep at least four
-     fifths of the board when the Player opens the explanation. */
+  /* One short header replaces both player strips. */
   .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }
-  .small.full { --board-max: min(var(--usable-width), 500px, max(198px, calc((var(--viewport) - 239px) * .8))); }
   .small .title .compact-turn { max-width: 100%; white-space: nowrap; }
   .small .compact-turn span { flex: 0 1 auto; display: block; overflow: hidden; text-overflow: ellipsis; }
   .small .choice strong { font-size: 19px; margin-bottom: 2px; }

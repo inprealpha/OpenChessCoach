@@ -544,6 +544,7 @@
   }
 
   function notes(t: Tab, source?: string): void {
+    if (narrow.on && !coach.busy) coach.settle();
     visit({ kind: 'notes' }, source);
     pickTab(t);
   }
@@ -1514,7 +1515,6 @@
   }
   .review { --under-board: 9.75rem; }
   .review :global(.coach.unavailable > .actions) { opacity: 1; filter: none; }
-  .review:has(:global(.coach .test-question)) { --panel-room: 16.5rem; }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }
@@ -1585,6 +1585,7 @@
   @media (max-width: 820px) {
     /* Reserve two 44px comparison rows even above a folded conversation. */
     .review { --panel-room: 13.4rem; }
+    .review:has(:global(.coach .test-question)) { --panel-room: 239px; }
     .review .board-col { padding-bottom: 0; }
     .review.board-screen:has(> .board-layout) .frame-head:has(:global(.review-return)) {
       display: flex; padding-left: 0; margin-inline: -0.75rem;
@@ -1639,6 +1640,9 @@
     }
     .branch button[aria-current] { color: var(--accent); border-color: currentColor; font-weight: 600; }
     .saved p { font-size: 0.8rem; }
+    @container (height < 120px) {
+      .saved p:has(+ :global(.lines)) { order: 1; }
+    }
     .saved :global(.lines) { margin-top: 0; }
     .saved :global(.lines h3) { display: none; }
     .saved :global(.lines button) { min-height: var(--tap); gap: 0.4rem; }

@@ -410,7 +410,7 @@ test.describe('reading and playing in a mobile browser', () => {
     const calls = await app.rows('coach_calls');
     await expect(btn(page, 'Ask why')).toHaveText('Ask why');
     await expect(btn(page, 'Try a move')).toHaveText('Try a move');
-    for (const [width, height, fraction] of [[320, 568, .02], [375, 548, .5], [390, 844, .98], [393, 659, .2]] as const) {
+    for (const [width, height, fraction] of [[320, 568, .02], [375, 548, .5], [375, 635, .5], [375, 812, .5], [390, 844, .98], [393, 659, .2]] as const) {
       await page.setViewportSize({ width, height });
       await fits(page);
       await inside(btn(page, 'Ask why'));
@@ -443,6 +443,7 @@ test.describe('reading and playing in a mobile browser', () => {
       await note(page).getByText('Coach’s explanation').click();
       await note(page).evaluate((e) => { e.scrollTop = e.scrollHeight; });
       const smaller = (await board(page).boundingBox())!;
+      if (height >= 635) expect(Math.min(original.width, smaller.width)).toBeGreaterThanOrEqual(352);
       expect(smaller.width).toBeGreaterThanOrEqual(original.width * .78);
       expect(await fenOf(page)).toBe(first);
       await fits(page);
@@ -669,6 +670,12 @@ test.describe('reading and playing in a mobile browser', () => {
     await fits(page);
     await btn(page, 'Close question').tap();
     await expect(note(page)).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 635 });
+    await btn(page, 'Review notes and practice').tap();
+    await expect(page.locator('.moment.expanded .alternative')).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
+    await btn(page, 'Back to Review').tap();
     await btn(page, 'Done').tap();
     await startPlan(page);
     await expect(board(page)).toHaveAccessibleName('Plan board');

@@ -24,7 +24,9 @@ test('every comparison response fits above the phone Ask box without scrolling',
   const before = await firstMove.boundingBox();
   await firstMove.hover();
   await expect(paired.getByRole('img', { name: /^Engine’s best:/ })).toHaveCount(0);
-  expect((await firstMove.boundingBox())?.y).toBe(before?.y);
+  // Allow subpixel rounding across browsers, not the jump of a whole legend row.
+  const after = await firstMove.boundingBox();
+  expect(Math.abs(after!.y - before!.y)).toBeLessThan(0.5);
   await paired.getByRole('tab', { name: 'Lines' }).hover();
   const feedback = paired.getByRole('region', { name: 'Next turn' });
   const fits = async (text: string) => {

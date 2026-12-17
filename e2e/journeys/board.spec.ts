@@ -616,8 +616,9 @@ test('on a short phone the top Engine line sits whole above the Ask box, and eve
         await last.scrollIntoViewIfNeeded();
         const b = (await last.boundingBox())!;
         const row = (await lines.nth(i).locator('.continuation').boundingBox())!;
-        expect(b.x, `line ${i + 1}`).toBeGreaterThanOrEqual(row.x - 0.5);
-        expect(b.x + b.width, `line ${i + 1}`).toBeLessThanOrEqual(row.x + row.width + 0.5);
+        // Scroll offsets round to pixels, while move and row widths can be fractional.
+        expect(b.x, `line ${i + 1}`).toBeGreaterThanOrEqual(row.x - 1);
+        expect(b.x + b.width, `line ${i + 1}`).toBeLessThanOrEqual(row.x + row.width + 1);
       }
       const label = (await lines.nth(4).getByRole('button').last().getAttribute('aria-label')) ?? '';
       await lines.nth(4).getByRole('button').last().tap();

@@ -3,7 +3,7 @@
 //   node scripts/standalone-smoke.ts dist-standalone/openchesscoach-<target>.<ext>
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { checkPackage, checkRetainedReview, probeEnv } from './package-probe.ts';
@@ -16,7 +16,8 @@ const testWinSystem = win && process.env.RUNNER_ENVIRONMENT === 'github-hosted';
 const input = process.argv[2];
 if (!input) throw new Error('Usage: node scripts/standalone-smoke.ts <openchesscoach-target.(zip|tar.gz)>');
 const archive = resolve(input);
-const work = mkdtempSync(join(tmpdir(), 'coach standalone-'));
+// PowerShell expands short Windows temp paths (e.g. RUNNER~1) before writing PATH.
+const work = realpathSync.native(mkdtempSync(join(tmpdir(), 'coach standalone-')));
 const home = join(work, 'home');
 const installDir = join(work, "install O'Brien");
 const binDir = join(work, 'bin dir');
@@ -99,7 +100,8 @@ function installer(uninstall: boolean, expectBusy = false): void {
   if (testWinSystem) {
     const parts = getUserPath().split(';');
     assert(parts.includes(existingBin), 'Unrelated Windows PATH entry lost');
-    assert.equal(parts.filter(d => d === installDir).length, uninstall ? 0 : 1);
+    const matches = parts.filter(d => d.toLowerCase() === installDir.toLowerCase());
+    assert.equal(matches.length, uninstall ? 0 : 1, 'Expected exactly one launcher entry while installed and none after removal');
     const sc = shortcut();
     assert.equal(sc.exists, !uninstall, 'Check Start Menu shortcut');
     if (!uninstall && sc.target && sc.args) {

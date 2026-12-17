@@ -33,7 +33,11 @@ test('a phone visitor can solve both sides before setup and choose a desktop sys
   await page.reload();
   await expect(page.getByRole('tab', { name: 'macOS' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#terminal')).toContainText('On macOS');
+  await expect(page.getByRole('link', { name: /source ZIP/ })).toHaveAttribute('href', /\/archive\/[a-f0-9]{40}\.zip$/);
   await expect(page.locator('#commands')).toContainText('npm start -- --coach off');
+  await expect(page.getByRole('tabpanel')).toContainText('Try a sample Review');
+  await page.getByText('How do I remove it or report a bug?').click();
+  await expect(page.getByText(/Keep terminal screenshots, QR codes, pairing codes, private addresses/)).toBeVisible();
 });
 
 test('sharing a private preview with the clipboard blocked offers only the puzzle', async ({ page }) => {

@@ -2,19 +2,20 @@
 
 White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give White a second chance. What if the knight had moved instead of the g-pawn?
 
-![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/site/og.png)
+![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/a855b552dd154cf4f848a7266c4ad18ff2b5c71c/site/og.png)
 
-**Play both sides in a minute.** Open `site/index.html` in the extracted source folder. This little exercise works offline. You can tap pieces, drag them, or use the arrow keys and Enter. No account, upload or installation.
+**Play both sides in a minute.** [Download the preview source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/a855b552dd154cf4f848a7266c4ad18ff2b5c71c.zip), extract it and open `site/index.html`. This little exercise works offline. You can tap pieces, drag them, or use the arrow keys and Enter. No account, upload or installation.
 
 In the full app you can try this with your own games. Stockfish grades every move on your desktop. Stop at a turning point, play the reply you expected, and see what you missed. Learn openings and tactics, practise Puzzles or play against the Engine. A Coach can explain your moves in words if you choose to connect one.
 
 ## Run the 0.6 preview
 
-**This is a release candidate.** These instructions are for the 0.6 preview source. The public 0.5.2 package requires Claude Code. It does not include the new Coach choices or local-only startup. Use the source steps below until the release downloads have been verified.
+**You can play and review games without an account or AI subscription.** The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
 
-1. Install [Node.js 22.19 or newer](https://nodejs.org/en/download). Use an LTS version.
-2. Open a terminal in the extracted project folder, the one containing `package-lock.json`.
-3. Run these lines one at a time. In Windows PowerShell use `npm.cmd` in place of `npm` if scripts are restricted.
+1. [Download the 0.6.0-rc.1 source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/a855b552dd154cf4f848a7266c4ad18ff2b5c71c.zip) and extract it if you haven’t already.
+2. Install [Node.js 22.19 or newer](https://nodejs.org/en/download) with npm. Choose an LTS version.
+3. Open a terminal in the folder containing `package-lock.json`. On macOS, open Terminal, type `cd` followed by a space, drag the extracted folder from Finder into Terminal and press Return.
+4. Run these lines one at a time. In Windows PowerShell use `npm.cmd` in place of `npm` if scripts are restricted.
 
 ```sh
 npm ci
@@ -28,7 +29,7 @@ The app opens in your browser. Keep the terminal open while you play. Press **Ct
 
 ## Try your first Review
 
-1. On the welcome screen you can skip phone setup, choose your level and select **Skip to the main menu**. No username or goals are required.
+1. If asked about phone setup, choose **I’ll do it later**. Pick your level and select **Skip to the main menu**. No username or goals are required.
 2. Choose **Try a sample Review**. On an empty library it’s under **Import your games**. It stays available after you add your games.
 3. Choose **Start the Review**. The Italian Game opens at **11. Bxf7+**. The sample uses saved Stockfish lines and stays out of your Player Profile.
 4. Open **⋯ → Test my reasoning**. Choose the idea you had in mind. Could only the king take the bishop? Try Black’s reply on the board.
@@ -65,7 +66,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 **The browser didn’t open.** Open the desktop link printed by the app. If port 8737 is busy, stop the other copy or choose another port with `npm start -- --port 8738 --coach off`. For this desktop alone, add `--host 127.0.0.1`.
 
-**Need to report a bug?** Run `npm start -- --support` and review the one-line summary. Include the version, platform, steps and expected result in a [bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose). Keep the startup screen, pairing code, QR code, links, account details and private games out of public reports.
+**Need to report a bug?** Run `npm start -- --support` and review the one-line summary. In your [public bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose), use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words. Leave out terminal screenshots, QR codes, pairing codes, private addresses, links, account details and games.
 
 Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--support`, `--version`, `--help`.
 

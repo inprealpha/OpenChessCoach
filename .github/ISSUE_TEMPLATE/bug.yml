@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This report is public.** Keep the terminal and startup screen private. Leave out screenshots, logs, file paths, private questions, games, names, addresses, pairing codes, links, tokens and keys.
+        **This report is public.** Use text only. Leave out terminal screenshots, logs, QR codes, pairing codes, private addresses, links, file paths, questions, games, names, tokens and keys.
   - type: input
     id: version
     attributes:
       label: What are you using?
-      description: Paste only the summary line from `openchesscoach --support` if available. Otherwise tell us your operating system and app version.
+      description: Paste only the summary line from `npm start -- --support` in the preview folder if available. Otherwise tell us your operating system and app version.
       placeholder: Windows 11, OpenChessCoach 0.6.0-rc.1
     validations:
       required: true

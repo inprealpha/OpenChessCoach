@@ -11,11 +11,13 @@ import { appVersion } from '../packages/backend/src/runtime.ts';
 import { parseShasums, sha256File } from './build-standalone.ts';
 
 const win = process.platform === 'win32';
+const mac = process.platform === 'darwin';
 const testWinSystem = win && process.env.RUNNER_ENVIRONMENT === 'github-hosted';
 const input = process.argv[2];
 if (!input) throw new Error('Usage: node scripts/standalone-smoke.ts <openchesscoach-target.(zip|tar.gz)>');
 const archive = resolve(input);
 const work = mkdtempSync(join(tmpdir(), 'coach standalone-'));
+const home = join(work, 'home');
 const installDir = join(work, "install O'Brien");
 const binDir = join(work, 'bin dir');
 const dataDir = join(work, 'data dir');
@@ -62,6 +64,14 @@ function cleanPath(): string {
   for (const name of ['sh', 'dirname', 'readlink', 'which', 'uname']) {
     symlinkSync(execFileSync('which', [name], { encoding: 'utf8' }).trim(), join(tools, name));
   }
+  if (mac) {
+    // Let a fresh Terminal discover the launcher through the installer's .zshrc entry.
+    const path = execFileSync('/bin/zsh', ['-ic', 'print -r -- "$PATH"'], {
+      env: { HOME: home, PATH: tools }, encoding: 'utf8',
+    }).trim();
+    assert(path.split(delimiter).includes(binDir), 'A fresh zsh did not find the launcher directory');
+    return path;
+  }
   return [binDir, tools].join(delimiter);
 }
 
@@ -72,8 +82,8 @@ function installer(uninstall: boolean, expectBusy = false): void {
       ...(uninstall ? ['-Uninstall'] : ['-Archive', archive]), ...(testWinSystem ? [] : ['-NoPath', '-NoShortcut'])]
     : [script, '--install-dir', installDir, '--bin-dir', binDir, ...(uninstall ? ['--uninstall'] : ['--archive', archive])];
   const start = Date.now();
-  const run = spawnSync(win ? 'powershell.exe' : 'bash', args, {
-    env: win ? process.env : { ...process.env, HOME: join(work, 'home'), SHELL: '/bin/bash', XDG_DATA_HOME: '' },
+  const run = spawnSync(win ? 'powershell.exe' : mac ? '/bin/bash' : 'bash', args, {
+    env: win ? process.env : { ...process.env, HOME: home, ZDOTDIR: home, SHELL: mac ? '/bin/zsh' : '/bin/bash', XDG_DATA_HOME: '' },
     encoding: 'utf8', timeout: 15 * 60_000,
   });
   if (expectBusy) {
@@ -107,7 +117,7 @@ try {
   for (const file of [archive, join(dirname(archive), 'install.sh'), join(dirname(archive), 'install.ps1')]) {
     assert.equal(sha256File(file), sums.get(basename(file)), 'Build checksum mismatch');
   }
-  mkdirSync(join(work, 'home'));
+  mkdirSync(home);
   if (testWinSystem) {
     assert(!shortcut().exists, 'Use a clean Windows CI runner');
     setUserPath(existingBin);

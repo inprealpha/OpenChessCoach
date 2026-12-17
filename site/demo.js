@@ -195,7 +195,10 @@ function setup(key, scroll) {
     tab.tabIndex = active ? 0 : -1;
   }
   get('steps').setAttribute('aria-labelledby', 'tab-' + key);
-  get('terminal').textContent = `On ${name}, open ${terminal} in the extracted folder. Run these commands one at a time.`;
+  const openFolder = key === 'macos'
+    ? 'open Terminal, type cd followed by a space, drag the extracted folder from Finder into Terminal and press Return'
+    : `open ${terminal} in the extracted folder`;
+  get('terminal').textContent = `On ${name}, ${openFolder}. Run these commands one at a time.`;
   get('commands').textContent = `${npm} ci\n${npm} run build\n${npm} start -- --coach off`;
   get('data-dir').textContent = dir;
   get('copied').textContent = '';

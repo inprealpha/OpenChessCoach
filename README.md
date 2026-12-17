@@ -10,7 +10,7 @@ In the full app you can try this with your own games. Stockfish grades every mov
 
 ## Run the 0.6 preview
 
-**You can play and review games without an account or AI subscription.** The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
+**You can play and review games without an account or subscription. Coach explanations are optional.** The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
 
 1. [Download the 0.6.0-rc.1 source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/a855b552dd154cf4f848a7266c4ad18ff2b5c71c.zip) and extract it if you haven’t already.
 2. Install [Node.js 22.19 or newer](https://nodejs.org/en/download) with npm. Choose an LTS version.

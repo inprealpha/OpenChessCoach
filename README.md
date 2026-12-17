@@ -2,9 +2,9 @@
 
 White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give White a second chance. What if the knight had moved instead of the g-pawn?
 
-![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/a855b552dd154cf4f848a7266c4ad18ff2b5c71c/site/og.png)
+![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/2631a33e0883ae54155e4f87b542a1cfa3bd6fb1/site/og.png)
 
-**Play both sides in a minute.** [Download the preview source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/a855b552dd154cf4f848a7266c4ad18ff2b5c71c.zip), extract it and open `site/index.html`. This little exercise works offline. You can tap pieces, drag them, or use the arrow keys and Enter. No account, upload or installation.
+**Play both sides in a minute.** [Download the preview source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/2631a33e0883ae54155e4f87b542a1cfa3bd6fb1.zip), extract it and open `site/index.html`. This little exercise works offline. You can tap pieces, drag them, or use the arrow keys and Enter. No account, upload or installation.
 
 In the full app you can try this with your own games. Stockfish grades every move on your desktop. Stop at a turning point, play the reply you expected, and see what you missed. Learn openings and tactics, practise Puzzles or play against the Engine. A Coach can explain your moves in words if you choose to connect one.
 
@@ -12,7 +12,7 @@ In the full app you can try this with your own games. Stockfish grades every mov
 
 **You can play and review games without an account or subscription. Coach explanations are optional.** The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
 
-1. [Download the 0.6.0-rc.1 source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/a855b552dd154cf4f848a7266c4ad18ff2b5c71c.zip) and extract it if you haven’t already.
+1. [Download the 0.6.0-rc.1 source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/2631a33e0883ae54155e4f87b542a1cfa3bd6fb1.zip) and extract it if you haven’t already.
 2. Install [Node.js 22.19 or newer](https://nodejs.org/en/download) with npm. Choose an LTS version.
 3. Open a terminal in the folder containing `package-lock.json`.
    - **Windows** — Open that folder in File Explorer, type `powershell` in the address bar and press Enter.

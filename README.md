@@ -14,7 +14,9 @@ In the full app you can try this with your own games. Stockfish grades every mov
 
 1. [Download the 0.6.0-rc.1 source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/a855b552dd154cf4f848a7266c4ad18ff2b5c71c.zip) and extract it if you haven’t already.
 2. Install [Node.js 22.19 or newer](https://nodejs.org/en/download) with npm. Choose an LTS version.
-3. Open a terminal in the folder containing `package-lock.json`. On macOS, open Terminal, type `cd` followed by a space, drag the extracted folder from Finder into Terminal and press Return.
+3. Open a terminal in the folder containing `package-lock.json`.
+   - **Windows** — Open that folder in File Explorer, type `powershell` in the address bar and press Enter.
+   - **macOS** — Open Terminal, type `cd` followed by a space, drag the extracted folder from Finder into Terminal and press Return.
 4. Run these lines one at a time. In Windows PowerShell use `npm.cmd` in place of `npm` if scripts are restricted.
 
 ```sh

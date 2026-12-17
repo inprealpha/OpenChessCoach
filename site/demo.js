@@ -172,9 +172,9 @@ start(0);
 const publicUrl = document.querySelector('link[rel="canonical"]').href;
 const published = location.origin + location.pathname.replace(/index\.html$/, '') === publicUrl;
 const platforms = {
-  windows: ['Windows', 'PowerShell', '%APPDATA%\\ai-chess-coach'],
-  macos: ['macOS', 'Terminal', '~/Library/Application Support/ai-chess-coach'],
-  linux: ['Linux', 'a terminal', '~/.local/share/ai-chess-coach'],
+  windows: ['Windows', 'open the extracted folder containing package-lock.json in File Explorer. Type powershell in the address bar and press Enter', '%APPDATA%\\ai-chess-coach'],
+  macos: ['macOS', 'open Terminal, type cd followed by a space, drag the extracted folder from Finder into Terminal and press Return', '~/Library/Application Support/ai-chess-coach'],
+  linux: ['Linux', 'open a terminal in the extracted folder', '~/.local/share/ai-chess-coach'],
 };
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const os = location.hash.slice(1);
@@ -187,7 +187,7 @@ try {
 
 function setup(key, scroll) {
   platform = key;
-  const [name, terminal, dir] = platforms[key];
+  const [name, openFolder, dir] = platforms[key];
   const npm = key === 'windows' ? 'npm.cmd' : 'npm';
   for (const tab of tabs) {
     const active = tab.id === 'tab-' + key;
@@ -195,9 +195,6 @@ function setup(key, scroll) {
     tab.tabIndex = active ? 0 : -1;
   }
   get('steps').setAttribute('aria-labelledby', 'tab-' + key);
-  const openFolder = key === 'macos'
-    ? 'open Terminal, type cd followed by a space, drag the extracted folder from Finder into Terminal and press Return'
-    : `open ${terminal} in the extracted folder`;
   get('terminal').textContent = `On ${name}, ${openFolder}. Run these commands one at a time.`;
   get('commands').textContent = `${npm} ci\n${npm} run build\n${npm} start -- --coach off`;
   get('data-dir').textContent = dir;

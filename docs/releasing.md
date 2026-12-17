@@ -20,13 +20,18 @@ A pull request runs the same package checks without publishing.
    open. Run the other architectures on matching hardware before advertising them.
    Provider discovery uses test credentials in CI. Check a real reply on any provider
    you plan to recommend and disclose costs or limits.
-5. Update the README and welcome page only after the corresponding release works.
+5. Advertise release downloads only after the corresponding release works.
    For prereleases, use the exact npm version and the installer from the tagged
    release, with `--version <tag>` on macOS/Linux or `-Version <tag>` on Windows.
-6. The welcome page is the static `site/` directory. Confirm its actual host matches
-   the canonical URL, Open Graph and X image URLs in `site/index.html` before sharing.
-   Open the public link signed out on a phone. Solve both positions, check the image
-   and follow the desktop instructions from that page on a clean device.
+6. For a source preview, link the README and welcome page to the tested commit’s
+   ZIP. Check it downloads signed out. Keep standalone links off the page until the
+   corresponding public release passes step 3.
+7. Publish only the contents of `site/` at the root of the `gh-pages` branch.
+   In Settings → Pages, select that branch and `/(root)`. A push to a QA branch
+   does not deploy the site. Check [the puzzle](https://inprealpha.github.io/OpenChessCoach/)
+   and [the preview image](https://inprealpha.github.io/OpenChessCoach/og.png)
+   both return HTTP 200 signed out. Solve both positions on a phone and follow
+   the desktop instructions from that page on a clean device.
 
 The workflow uses npm trusted publishing for `inprealpha/OpenChessCoach` and
 `release.yml`. Pushing a matching `v<version>` tag also publishes.

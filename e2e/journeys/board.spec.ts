@@ -270,6 +270,7 @@ test('the Winning Chances bar stands beside the board, and above it on a phone',
 
 /** The sizes the Board's panel is checked at (#52): a desktop, and phones from the iPhone 13 in Safari up. */
 const PANEL_SIZES = [
+  { width: 792, height: 745 },
   { width: 1280, height: 800 },
   { width: 812, height: 320 },
   { width: 390, height: 844 },
@@ -305,7 +306,7 @@ test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone s
     const lines = paired.getByRole('region', { name: 'Engine lines' });
     await expect(lines.getByText('Depth 10')).toBeAttached();
     await expect(lines.getByRole('listitem')).toHaveCount(1);
-    await expect(lines.getByRole('button', { name: /^More lines/ })).toBeAttached();
+    await expect(lines.getByRole('button', { name: /^More lines/ })).toBeInViewport({ ratio: 1 });
     await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(0);
     expect(await onScreen(paired, lines.getByRole('listitem').first()), `top line at ${size.width}×${size.height}`).toBe(true);
 
@@ -614,7 +615,7 @@ test('on a short phone the top Engine line sits whole above the Ask box, and eve
         const last = lines.nth(i).getByRole('button').last();
         await last.scrollIntoViewIfNeeded();
         const b = (await last.boundingBox())!;
-        const row = (await lines.nth(i).locator('.moves').boundingBox())!;
+        const row = (await lines.nth(i).locator('.continuation').boundingBox())!;
         expect(b.x, `line ${i + 1}`).toBeGreaterThanOrEqual(row.x - 0.5);
         expect(b.x + b.width, `line ${i + 1}`).toBeLessThanOrEqual(row.x + row.width + 0.5);
       }

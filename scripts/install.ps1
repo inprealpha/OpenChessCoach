@@ -68,6 +68,16 @@ function Assert-AppClosed {
   }
 }
 
+function Move-ExistingInstall([string]$Destination) {
+  Assert-AppClosed
+  # A terminal can still hold the folder open after the desktop stops.
+  try {
+    [IO.Directory]::Move($InstallDir, $Destination)
+  } catch {
+    throw 'Windows could not move the install folder. Close any terminal or File Explorer windows open in that folder and retry. Previous install unchanged.'
+  }
+}
+
 $Old = $null
 $PathMarker = Join-Path $InstallDir '.occ-added-path'
 $OwnPath = Test-Path -LiteralPath $PathMarker
@@ -81,10 +91,8 @@ if (Test-Path -LiteralPath $InstallDir) {
 
 if ($Uninstall) {
   if ($Old) {
-    # A second check followed by a single directory rename also catches locks taken since startup.
-    Assert-AppClosed
     $removed = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
-    [IO.Directory]::Move($InstallDir, $removed)
+    Move-ExistingInstall $removed
     Remove-Item -LiteralPath $removed -Recurse -Force
     Write-Host "Removed OpenChessCoach $Old."
   } else {
@@ -111,8 +119,9 @@ if ($Uninstall) {
 # Extract and check each file in a short staging folder on the destination drive.
 function Expand-CheckedZip([string]$File, [string]$Destination) {
   Add-Type -AssemblyName System.IO.Compression.FileSystem
-  $zip = [IO.Compression.ZipFile]::OpenRead($File)
+  $zip = $null
   try {
+    $zip = [IO.Compression.ZipFile]::OpenRead($File)
     $root = 'openchesscoach/'
     $count = 0
     foreach ($entry in $zip.Entries) {
@@ -137,9 +146,12 @@ function Expand-CheckedZip([string]$File, [string]$Destination) {
     }
     Write-Host "Checked all $count files."
   } catch {
-    throw "Could not unpack the app. Try a shorter -InstallDir and check free space. Previous install unchanged. $($_.Exception.Message)"
+    if (-not $zip -or $_.Exception.GetBaseException() -is [IO.InvalidDataException]) {
+      throw 'Could not read the ZIP. Download a fresh copy and retry. Previous install unchanged.'
+    }
+    throw 'Could not unpack the app. Try a shorter -InstallDir and check free space. Previous install unchanged.'
   } finally {
-    $zip.Dispose()
+    if ($zip) { $zip.Dispose() }
   }
 }
 
@@ -198,9 +210,8 @@ try {
     throw 'The new launcher failed its startup check. Previous install unchanged.'
   }
 
-  Assert-AppClosed
   try {
-    if ($Old) { [IO.Directory]::Move($InstallDir, $BackupDir) }
+    if ($Old) { Move-ExistingInstall $BackupDir }
     [IO.Directory]::Move($Stage, $InstallDir)
   } finally {
     if ([IO.Directory]::Exists($BackupDir) -and -not [IO.Directory]::Exists($InstallDir)) {

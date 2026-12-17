@@ -3,7 +3,7 @@
 //   node scripts/standalone-smoke.ts dist-standalone/openchesscoach-<target>.<ext>
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { checkPackage, checkRetainedReview, probeEnv } from './package-probe.ts';
@@ -76,20 +76,21 @@ function cleanPath(): string {
   return [binDir, tools].join(delimiter);
 }
 
-function installer(uninstall: boolean, expectBusy = false): void {
+function installer(uninstall: boolean, refusal?: RegExp, cwd = work, zip = archive): void {
   const script = join(dirname(archive), win ? 'install.ps1' : 'install.sh');
   const args = win
     ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-InstallDir', installDir,
-      ...(uninstall ? ['-Uninstall'] : ['-Archive', archive]), ...(testWinSystem ? [] : ['-NoPath', '-NoShortcut'])]
+      ...(uninstall ? ['-Uninstall'] : ['-Archive', zip]), ...(testWinSystem ? [] : ['-NoPath', '-NoShortcut'])]
     : [script, '--install-dir', installDir, '--bin-dir', binDir, ...(uninstall ? ['--uninstall'] : ['--archive', archive])];
   const start = Date.now();
   const run = spawnSync(win ? 'powershell.exe' : mac ? '/bin/bash' : 'bash', args, {
     env: win ? process.env : { ...process.env, HOME: home, ZDOTDIR: home, SHELL: mac ? '/bin/zsh' : '/bin/bash', XDG_DATA_HOME: '' },
-    encoding: 'utf8', timeout: 15 * 60_000,
+    cwd, encoding: 'utf8', timeout: 15 * 60_000,
   });
-  if (expectBusy) {
-    assert(run.status !== 0 && /running|locked/.test(run.stderr), 'Removal while running must refuse before changing files');
-    assert(existsSync(launcher), 'Running app lost its launcher');
+  if (refusal) {
+    assert.notEqual(run.status, 0, 'Installer should have refused');
+    assert.match(run.stderr.replace(/\s+/g, ' '), refusal);
+    assert(existsSync(launcher), 'Refused operation removed the launcher');
     return;
   }
   if (run.status !== 0) throw new Error(`Installer exited ${run.status}. ${run.stderr.slice(-500)}`);
@@ -130,10 +131,26 @@ try {
     port: 19000 + Math.floor(Math.random() * 1000), command: ['openchesscoach'],
   };
   const id = await checkPackage(probe, async url => {
-    installer(true, true);
+    installer(true, /running|locked/);
     assert.equal((await fetch(url)).status, 200, 'Running app became unreachable after refused removal');
     console.log('✓ Removal refused while running. Launcher and web app still work.');
   });
+  if (win) {
+    // A terminal whose current folder is the installation keeps Windows from renaming it.
+    const path = testWinSystem ? getUserPath() : null;
+    installer(true, /close any terminal/i, installDir);
+    installer(false, /close any terminal/i, installDir);
+    const partial = join(work, 'partial.zip');
+    copyFileSync(archive, partial);
+    truncateSync(partial, statSync(partial).size - 4096);
+    installer(false, /download a fresh copy/i, work, partial);
+    if (path !== null) {
+      assert.equal(getUserPath(), path);
+      assert(shortcut().exists, 'Refused operation removed the shortcut');
+    }
+    await checkRetainedReview(probe, id);
+    console.log('✓ Locked folder and incomplete ZIP refused. Existing installation and Review still work.');
+  }
   installer(false);
   await checkRetainedReview(probe, id);
   installer(true);

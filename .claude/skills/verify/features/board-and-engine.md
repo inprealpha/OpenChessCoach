@@ -13,6 +13,8 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   then returns to the last square visited. Arrows follow the screen, stopping at the edges.
   Home and End go to the left and right ends of the row. F keeps the same square in focus
   when the board flips. A phone's board comes back full size when Tab reaches its squares.
+  F on Player Profile or in Ask leaves the board alone. In forced colours check both square
+  colours, the focused square, the selected piece and its legal moves.
 - Enter or Space selects a piece or plays its move. The board names the legal destinations
   in a status and marks each one. Escape drops the selection and returns to the piece.
   Promotion starts on the queen. Tab reaches the other choices and Cancel. Escape returns
@@ -41,6 +43,9 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   The list scrolls itself (never the page) to keep the current move in view, again once a move's
   Move Grade badge arrives and widens it (`board.spec.ts`, "on a phone, the move list keeps the
   move just played in view …").
+- Play a line, step back and draft a Why Question. Visit Player Profile, go Back and reload.
+  The board, cursor, grades, variation and draft should stay in this tab. Confirming `New board`
+  clears the position and the draft.
 - `Set up a position` (on the Board) opens the form `Set up a position`: paste a FEN and the board
   shows that position from the side to move; paste a PGN (headers optional, `[FEN]` set-ups too,
   and a `[FEN]` with no moves is that position) and the list `Moves` fills with its moves from
@@ -113,7 +118,8 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   other tabs, so one best move shows at a time.
   Winning Chances come from the shared formatter `packages/shared/src/winning-chances.ts`: the
   Grader's winning chances as a percentage, so they always agree with the Move Grades.
-- The meter `Winning Chances bar: White’s winning chances: 53%` stands beside the board: White
+- While waiting for a score, the bar is a status. With a score, the meter
+  `Winning Chances bar: White’s winning chances: 53%` stands beside the board. White
   and Black fill it in proportion to the position's Winning Chances, with each side's percentage
   at its end ("47%" at the top, "53%" at the bottom; a mate shows "M1" at the winner's end only).
   On the Board its name is always White's, as on the Engine lines (its `names` prop, #52), while its
@@ -134,8 +140,9 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   now, from the browser's Engine searching the position with the side to move swapped (a null
   move). No arrow when the side to move is in check, when the move is not a
   capture, check or promotion, or when it would cost less than an Inaccuracy's worth of winning
-  chances. With it on and no arrow, the status "No threat" says the Engine found none. The same
-  button and arrow appear in Engine Games and Review notes.
+  chances. The status names the side that could act after a pass, even if no threat was found.
+  On the Board and in Review, a mate available right now takes priority. Engine Games keep the
+  Player’s move back.
 - On the Board, the header names the screen and the side to move. Check `Flip board` (F),
   `Show threat`, `Set up a position` and `New board`. Scroll the panel beside the board on desktop
   or below it on a phone. The page stays still and the Ask box stays between the step buttons.
@@ -190,6 +197,9 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   lead with White’s Winning Chances whoever is to move, …"). With Black to move from a `?fen=` link
   (the board turned to Black's side) the bar and line 1 give the same White's percentage ("with
   Black to move, the bar and the Engine lines both give White’s Winning Chances").
+- At 320×568 the Ask box says "Your question" before a move and "Why 1. e4?" after e4.
+  Check light and dark mode. The face of `Test a plan` has space above and below it, with
+  the whole 44 px height still available to tap.
 - At 1280×800, 390×844, 402×714, 440×790 and 390×664 the tablist `Board` reads `Lines, Moves,
   Coach`, every tab wholly on screen; `Moves` shows the move list, `Lines` the top line on the
   first screen with `More lines`, `Coach` the conversation with the Ask box and the board on screen,

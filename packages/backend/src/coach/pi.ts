@@ -290,6 +290,7 @@ export class PiCoach implements CoachPort {
     });
 
     try {
+      call.signal?.throwIfAborted();
       await session.prompt(userPrompt(call.brief, call.practice));
 
       if (late) throw new CoachDeadlineError(deadlineMs);

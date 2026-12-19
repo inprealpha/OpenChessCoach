@@ -44,6 +44,8 @@
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
+  import { drawExplanation } from '@chess-coach/shared/analysis';
+  import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -233,49 +235,135 @@
     if (phase !== 'loading' || error) contentShown();
   });
 
+  let cached = $state(false);
+  let early = $state<Review | null>(null);
+
+  /** Use the side and result that were current when this exact Review was read.
+   * Never reset the board or the draft when only the explanations changed. */
+  function showReview(saved: Review, initial: boolean, fromCache = false): void {
+    if (!game || saved.gameId !== game.id) return;
+    const sideChanged = game.playerSide !== saved.playerSide;
+    game = {
+      ...game, playerSide: saved.playerSide, result: saved.result, hasReview: true,
+      opponent: saved.playerSide === 'white' ? game.black : game.white,
+    };
+    review = saved;
+    cached = fromCache;
+    phase = 'done';
+    if (!fromCache) void keepReview($state.snapshot(game), saved);
+    if (sideChanged) {
+      flipped = false;
+      open = null;
+      if (tab === 'overview' && !saved.overview) tab = 'moments';
+    }
+    if (!initial || variation.active) return;
+    const target = Number(router.route.query.ply);
+    if (score && Number.isInteger(target) && target > 0 && target <= saved.moves.length) {
+      select(target, true);
+      if (router.route.query.try === '1') trialMove();
+    } else if (practiseFirst && defences.length) blindPractice = true;
+    else if (score || run) {
+      // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
+      const example = game.source === 'sample' && saved.moments.find(m => m.san === 'Bxf7+');
+      const first = example || saved.moments[0];
+      if (first) jump(first);
+    }
+  }
+
+  function prepare(detail: GameDetail): void {
+    game = detail;
+    const id = game.id;
+    renameFold(`review-overview-${id}`, seenKey(id));
+    overviewNew = foldOpen(seenKey(id), true);
+    line.reset(game.startFen, game.moves);
+    line.goTo(0);
+    practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
+  }
+
   async function load(id: number): Promise<void> {
     phase = 'loading';
     error = '';
     game = null;
     kept = null;
     run = null;
-    for (;;) {
+    review = null;
+    cached = false;
+    early = null;
+    while (id === gameId && !disposed) {
       try {
-        if (api.state !== 'online') kept = (await keptGames())?.games.find((g) => g.id === id) ?? null;
+        if (!game && api.state !== 'online') {
+          const offline = (await keptReviews()).find(item => item.game.id === id);
+          if (disposed || id !== gameId) return;
+          if (offline) {
+            prepare(offline.game);
+            showReview(offline.review, true, true);
+          } else kept = (await keptGames())?.games.find((g) => g.id === id) ?? null;
+        }
         await api.whenOnline();
-        // Don't expose the game line until we know whether to resume blind practice.
+        if (disposed || id !== gameId) return;
         const detail = await api.request('games.get', { gameId: id });
         const reply = await api.request('review.get', { gameId: id });
-        game = detail;
-        // A game reviewed before the overview had its own tab was seen under the old fold's name.
-        renameFold(`review-overview-${id}`, seenKey(id));
-        overviewNew = foldOpen(seenKey(id), true);
-        line.reset(game.startFen, game.moves);
-        line.goTo(0);
-        review = reply.review;
-        practiseFirst = choiceOf(`review-first-${id}`, ['practice', 'review'], 'review') === 'practice';
-        if (review) {
-          phase = 'done';
-          blindPractice = practiseFirst && defences.length > 0;
-          if (score && review.moments[0]) jump(review.moments[0]);
-        } else {
-          // Started on this device before the Player left the screen: follow it rather than offer
-          // Start. Started by a request this device no longer holds, before a reload or in a tab
-          // since closed: the desktop is still making it, and asking for it joins it.
-          const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);
-          if (running) void follow(running);
-          else phase = 'ready';
+        if (disposed || id !== gameId) return;
+        const resume = cached && game?.playerSide === detail.playerSide;
+        if (cached && (!resume || !reply.review)) {
+          // showReview replaces a corrected copy in one write. Deleting it first
+          // can race that write and leave no copy for the next offline visit.
+          if (!reply.review) void forgetReview(id);
+          variation.leave();
+          flipped = false;
+          open = null;
+          tab = 'moments';
+          blindPractice = false;
         }
+        if (!resume) prepare(detail);
+        else game = detail;
+        cached = false;
+        if (reply.review) showReview(reply.review, !resume);
+        else {
+          review = null;
+          phase = 'ready';
+        }
+        // An already-saved set of grades can still be waiting on the Coach.
+        const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);
+        if (running) void follow(running);
         return;
       } catch (err) {
-        // The connection dropped while loading: load again once the desktop is back.
         if (droppedConnection(err)) {
           await desktopBack();
           continue;
         }
+        if (err instanceof ApiError && err.code === 'not-found') {
+          void forgetReview(id);
+          game = null;
+          review = null;
+          cached = false;
+        }
         error = err instanceof ApiError ? err.message : 'This game couldn’t be loaded.';
         return;
       }
+    }
+  }
+
+  // Offer the complete, saved Engine result while commentary is still running.
+  // The first validated part starts only after the desktop transaction commits.
+  $effect(() => {
+    const active = run;
+    if (!active || active.phase !== 'explaining' || review || early || !game) return;
+    const detail = $state.snapshot(game);
+    void api.request('review.get', { gameId: detail.id }).then(({ review: saved }) => {
+      if (active !== run || disposed || !saved) return;
+      early = saved;
+      if (detail.playerSide === saved.playerSide && detail.result === saved.result) void keepReview(detail, saved);
+    }).catch(() => { /* The main request handles reconnection. */ });
+  });
+
+  function exploreGrades(): void {
+    if (early) showReview($state.snapshot(early), !review);
+  }
+
+  function finishCommentary(): void {
+    if (game && review?.commentaryPending && !run && api.coachReady) {
+      void follow(startReview(game.id, game.moves.length, true));
     }
   }
 
@@ -321,15 +409,11 @@
   async function follow(r: ReviewRun): Promise<void> {
     run = r;
     error = '';
-    phase = 'running';
+    if (!review) phase = 'running';
     try {
       const made = await r.done;
       if (run !== r) return;
-      review = made;
-      phase = 'done';
-      const first = review.moments[0];
-      if (practiseFirst && defences.length) blindPractice = true;
-      else if (first) jump(first);
+      showReview(made, !review);
     } catch (err) {
       if (run !== r) return;
       error = droppedConnection(err)
@@ -337,9 +421,13 @@
         : err instanceof ApiError
           ? err.message
           : 'The Review couldn’t be finished.';
-      phase = 'ready';
+      if (early && !review) exploreGrades();
+      phase = review ? 'done' : 'ready';
     } finally {
-      if (run === r) run = null;
+      if (run === r) {
+        run = null;
+        early = null;
+      }
     }
   }
 
@@ -450,6 +538,7 @@
   }
 
   function pickTab(to: Tab): void {
+    if (tab !== to && panel) panel.scrollTop = 0;
     tab = to;
     if (to === 'overview') overviewNew = false;
   }
@@ -832,7 +921,7 @@
   );
 
   // The threat in the position on the board, from the desktop's Engine that graded the game (ADR 0007).
-  const threats = new ThreatView(threatOnDesktop);
+  const threats = new ThreatView(threatOnDesktop, 'analysis');
   const momentOpen = $derived(open !== null && line.cursor === open);
   const openMoment = $derived(momentOpen ? review?.moments.find((m) => m.ply === open) : undefined);
   /** The Coach is explaining on the board: an open key moment, or a Why Question's answer. */
@@ -845,7 +934,9 @@
    * An open key moment's arrows: at most two by default, the move played and the best, as the
    * guidelines ask; the rest when the Player asks for them.
    */
-  const momentArrows = $derived(coachArrows(openMoment?.arrows ?? [], line.moves[line.cursor - 1]?.uci));
+  const momentArrows = $derived(openMoment && !openMoment.explanation
+    ? reviewArrows(review?.moves[openMoment.ply - 1])
+    : coachArrows(openMoment?.arrows ?? [], line.moves[line.cursor - 1]?.uci));
   /**
    * The moment's arrows: the move played and the best one, unless the Player asked for all. A moment
    * whose arrows are neither shows them all, so its explanation never points at an empty board.
@@ -914,6 +1005,26 @@
     threats.follow(!paused && (!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
 </script>
+{#snippet pendingNotice()}
+  {#if review && (review.commentaryPending || cached || api.state === 'offline')}
+    <div class="pending-review" role="status">
+      {#if cached || api.state === 'offline'}
+        <span>Offline copy · Grades saved</span>
+      {:else if run}
+        <span>Grades saved · Coach working…</span>
+      {:else if api.coach.provider === 'off'}
+        <span>Grades saved · Engine only</span>
+      {:else if api.coachReady}
+        <span>Grades saved</span>
+        <button class="link" type="button" onclick={finishCommentary}>Finish explanations</button>
+      {:else}
+        <span>Grades saved · Explanations pending</span>
+        <a href="#/settings" onclick={onutility}>Settings</a>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet offerQuestion()}
   {#if questions?.suggested}
     {@const suggested = questions.suggested}
@@ -952,7 +1063,7 @@
     <button type="button" class="secondary" onclick={finishPractice}>Skip practice</button>
   </section>
 {:else if score && game && review}
-  <Scoresheet bind:this={desk} {reviewingOwnSide} {game} {review} {line} {variation} {orientation} {boardFen} {shownIndex}
+  <Scoresheet bind:this={desk} pending={pendingNotice} {reviewingOwnSide} {game} {review} {line} {variation} {orientation} {boardFen} {shownIndex}
     stored={recorded ? currentLine : undefined} oninspect={inspectGame}
     onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
@@ -972,7 +1083,7 @@
       {/key}
     {/snippet}
     {#snippet conversation()}
-      <CoachPanel thread={coach} closedPlaceholder="Choose a move"
+      <CoachPanel thread={coach} closedPlaceholder="Choose a move" onsettings={e => onutility(e, questionStep.shown ? questionStep : undefined)}
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={q => why(q, true)} actions={questions?.suggested ? offerQuestion : undefined}
@@ -1057,7 +1168,6 @@
         <SheetHandle />
         {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
         <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
-          {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card start">
               <label class="practice">
@@ -1065,6 +1175,9 @@
                 Switch sides first
               </label>
               <button type="button" onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
+              <p class="muted small intro">{api.coachReady
+                ? 'Your Coach will explain key moments.'
+                : 'Your desktop grades every move.'}</p>
             </div>
           {:else if phase === 'running' && run?.interrupted}
             <div class="card" role="status">
@@ -1079,12 +1192,15 @@
             <div class="card" role="status" aria-live="polite">
               <!-- The overview comes first when Settings have it on: the desktop says so as it starts on it. -->
               <p>{run.overviewFirst && !run.streaming.length ? 'The Coach is writing an overview of the game…' : 'The Coach is explaining the key moments…'}</p>
+              {#if early}<button type="button" class="secondary" onclick={exploreGrades}>Explore saved grades</button>{/if}
               {#if run.overview}<p class="stream" data-testid="overview-stream">{run.overview}</p>{/if}
               {#each run.streaming as text, i (i)}{#if text}<p class="stream">{text}</p>{/if}{/each}
             </div>
           {/if}
 
+          {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if review}
+            {@render pendingNotice()}
             {@const tabs = (overview ? ['moments', 'moves', 'overview'] : ['moments', 'moves']) as Tab[]}
             {@const names = { moments: 'Moments', moves: 'Moves', overview: 'Overview' }}
             <PanelTabs
@@ -1136,6 +1252,7 @@
                 {/if}
                 <ol class="moments">
                   {#each review.moments as m (m.ply)}
+                    {@const reply = review.moves[m.ply]?.candidates[0]}
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
                     {@const isOpen = openMoment?.ply === m.ply}
@@ -1179,7 +1296,9 @@
                               </details>
                             {/if}
                           {/if}
-                          <p class="explanation">{m.explanation}</p>
+                          <p class="explanation">{m.explanation || drawExplanation(review.moves, m.ply) || (reply
+                            ? `After ${m.san}, ${SIDE_NAMES[otherSide(game.playerSide)]} can play ${reply.san}. Try the other move and compare the replies.`
+                            : 'Try another move here and compare the two positions.')}</p>
                           {#if m.betterOptions.length}
                             {@const [best, ...others] = m.betterOptions}
                             {@const option = (o: (typeof m.betterOptions)[number]) => {
@@ -1261,6 +1380,7 @@
         </div>
         {#if !preparingPractice}
         <CoachPanel
+          onsettings={onutility}
           thread={coach}
           bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
           onrestore={restoreDraft}
@@ -1294,13 +1414,21 @@
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
   .connection { color: var(--accent); font-weight: 600; margin-right: 0.6rem; }
-  .at::before { content: ' · '; }
+  /* The move and the turn explain the position on the board. A long opening
+     or opponent name should be the only part to give way. */
+  @media (min-width: 821px) {
+    .head-line:has(.at) { display: flex; align-items: baseline; gap: 0.8rem; }
+    .game-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .at { flex: none; color: var(--text); font-weight: 600; }
+  }
   @media (max-width: 820px) {
     .connection { margin-right: 0; }
     .connection:not(.visually-hidden) ~ span, .head-line:has(.at) .game-name { display: none; }
-    .at::before { content: none; }
   }
-  .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
+  .review { --under-board: 9.75rem; --phone-reserve: 16rem; }
+  .review:has(.start) { --phone-reserve: 16.75rem; }
+  .review:has(.start):has(:global(.coach .reason)) { --phone-reserve: 24rem; }
+  .review:has(:global(.tabs)) { --phone-reserve: 18rem; }
   /* The optional question is one extra row above Ask. With the sheet up,
      allow a long Coach exchange to scroll without pushing Ask off a short
      phone. Keep room for the handle and tabs above it. */
@@ -1371,7 +1499,22 @@
   .card > p:first-child { margin-top: 0; }
   progress { width: 100%; }
   .panel-body > .card { margin-top: 0.6rem; }
-  .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+  .start .intro { width: 100%; margin: 0; }
+  .pending-review {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    flex-wrap: wrap; font-size: 0.85rem; font-weight: 550; color: var(--muted);
+    padding: 0.35rem 0; border-bottom: 1px solid var(--line);
+  }
+  .pending-review button, .pending-review a {
+    color: var(--accent); font-size: inherit; min-height: var(--tap); display: inline-flex; align-items: center;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+  .panel-body > .card.start { margin-top: 0; }
+  @media (max-width: 375px) {
+    .start { column-gap: 0.5rem; }
+    .start > button { padding-inline: 0.65rem; }
+  }
   .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
   div.practice { margin: 0.5rem 0; flex-wrap: wrap; }
   .practice button { flex-shrink: 0; padding-inline: 0.65rem; }

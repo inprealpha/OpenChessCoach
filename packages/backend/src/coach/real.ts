@@ -9,7 +9,7 @@ import { z } from 'zod';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, isWindowsShim, refusedLogin } from '../claude-check.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachBack, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
 import { practiceChoice, structuredStart } from './parse.ts';
 import { engineToolPrompt, replySchema, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
@@ -46,30 +46,6 @@ function engineServer(engine: CoachEngine): McpServerConfig {
   return createSdkMcpServer({ name: ENGINE_SERVER, version: '1.0.0', tools: [ask], alwaysLoad: true });
 }
 
-/** What a short call to Claude says about the desktop's login (see {@link RealCoach.checkLogin}). */
-export type LoginCheck =
-  /** Claude answered: the Coach can answer too. */
-  | { state: 'ok' }
-  /** Claude turned the login down; `message` says how the owner fixes it. */
-  | { state: 'refused'; message: string }
-  /** The login works, but the owner's Claude usage limit is reached. */
-  | { state: 'limit'; resetsAt?: Date }
-  /** No answer either way: the desktop is offline, Claude is down or too slow. */
-  | { state: 'unknown'; message: string };
-
-/** How long the login check waits for Claude's answer: a real answer takes 2 to 3 seconds. */
-export const LOGIN_CHECK_MS = 15_000;
-/**
- * While Claude turns the login down, the Coach checks again after this long, then twice as long
- * each time up to {@link LOGIN_RECHECK_MAX_MS}, so it comes back once the owner logs in without
- * starting Claude Code every half minute all day. A device asking for the status checks sooner.
- */
-export const LOGIN_RECHECK_MS = 30_000;
-export const LOGIN_RECHECK_MAX_MS = 5 * 60_000;
-/** Said after a turned-down login while the app runs: the owner doesn't need to restart it. */
-export const COMES_BACK = 'The Coach comes back on its own once Claude takes the login again.';
-const CHECK_PROMPT = 'Reply with OK.';
-
 export interface RealCoachOptions {
   /** Path to the `claude` executable the owner logged in with. */
   claudePath?: string;
@@ -77,10 +53,6 @@ export interface RealCoachOptions {
   deadlineMs?: number;
   /** The Agent SDK's `query`; tests pass their own to see the options the Coach sends. */
   query?: typeof query;
-  /** How long the login check waits for Claude. */
-  loginCheckMs?: number;
-  /** How often the login is checked again while Claude turns it down. */
-  loginRecheckMs?: number;
 }
 
 export class RealCoach implements CoachPort {
@@ -90,114 +62,24 @@ export class RealCoach implements CoachPort {
   private readonly claudePath: string | undefined;
   private readonly deadlineMs: number;
   private readonly query: typeof query;
-  private readonly loginCheckMs: number;
-  private readonly loginRecheckMs: number;
-  /** Set while Claude turns the desktop's login down: why, and when that was last checked. */
-  private refused: { message: string; at: number } | undefined;
-  /** Counts the times Claude turned the login down, so a check knows whether one came while it ran. */
-  private refusals = 0;
-  private checking: Promise<LoginCheck> | undefined;
-  private recheck: NodeJS.Timeout | undefined;
-  private listener: ((back: CoachBack) => void) | undefined;
-  /** What a check found before anything watched, such as the usage limit at start-up: told on `watch`. */
-  private untold: CoachBack | undefined;
+  private refused: string | undefined;
 
   constructor(options: RealCoachOptions = {}) {
     this.claudePath = options.claudePath;
     this.deadlineMs = options.deadlineMs ?? THINK_DEEPER_DEADLINE_MS;
     this.query = options.query ?? query;
-    this.loginCheckMs = options.loginCheckMs ?? LOGIN_CHECK_MS;
-    this.loginRecheckMs = options.loginRecheckMs ?? LOGIN_RECHECK_MS;
   }
 
+  // A saved login can still be expired. Once refused, ask the Player to sign in
+  // and recheck locally. Status and retry never spend a model call.
   async status(): Promise<CoachStatus> {
+    if (this.refused) return { state: 'unavailable', reason: this.refused, retryable: true };
     const check = await checkClaude(this.claudePath);
-    if (!check.ok) return { state: 'unavailable', reason: check.message };
-    // `claude auth status` still says "logged in" for a login Claude turned down. When the last
-    // answer is old enough, ask Claude again without waiting for it (it can take the check's whole
-    // timeout offline): a reload after logging in hears the Coach is back as soon as Claude answers.
-    if (this.refused && Date.now() - this.refused.at >= this.loginRecheckMs) void this.checkLogin();
-    if (this.refused) return { state: 'unavailable', reason: `${this.refused.message} ${COMES_BACK}` };
-    return { state: 'ready' };
+    return check.ok ? { state: 'ready' } : { state: 'unavailable', reason: check.message, retryable: true };
   }
 
-  watch(listener: (back: CoachBack) => void): void {
-    this.listener = listener;
-    if (this.untold) this.tell(this.untold);
-  }
-
-  /**
-   * Whether Claude takes the desktop's login, from one short call on the smallest model, set up
-   * like every Coach call. `claude auth status` only reads the login saved on the desktop, so it
-   * can't tell a login that has expired or was signed out elsewhere; this can.
-   */
-  checkLogin(): Promise<LoginCheck> {
-    const before = this.refusals;
-    this.checking ??= this.askClaude().then((check) => {
-      if (check.state === 'refused') this.refuse(check.message);
-      // A Coach call Claude turned down while this check ran is newer news than its answer.
-      else if (check.state !== 'unknown' && this.refusals === before) this.accept(check);
-      else if (this.refused) this.refused.at = Date.now();
-      return check;
-    }).finally(() => (this.checking = undefined));
-    return this.checking;
-  }
-
-  private async askClaude(): Promise<LoginCheck> {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), this.loginCheckMs);
-    try {
-      const stream = this.query({
-        prompt: CHECK_PROMPT,
-        options: { ...this.callOptions(abort), model: 'haiku', systemPrompt: CHECK_PROMPT, maxTurns: 1 },
-      });
-      for await (const message of stream) {
-        const stop = callStopped(message);
-        if (stop) return stop;
-        if (message.type === 'assistant' && message.error) return { state: 'unknown', message: `Claude answered with an error (${message.error}).` };
-        if (message.type === 'result') {
-          return message.subtype === 'success' && !message.is_error ? { state: 'ok' } : { state: 'unknown', message: `Claude stopped early (${message.subtype}).` };
-        }
-      }
-      return { state: 'unknown', message: 'Claude didn’t answer.' };
-    } catch (err) {
-      if (abort.signal.aborted) return { state: 'unknown', message: `Claude didn’t answer within ${Math.round(this.loginCheckMs / 1000)} seconds.` };
-      return { state: 'unknown', message: err instanceof Error ? err.message : String(err) };
-    } finally {
-      clearTimeout(timer);
-      // Ends the Claude Code process when the answer came before the call finished.
-      abort.abort();
-    }
-  }
-
-  /** Claude turned the login down: the Coach says so until a check finds it works again. */
-  private refuse(message: string): void {
-    this.refused = { message, at: Date.now() };
-    this.refusals++;
-    if (!this.recheck) this.scheduleRecheck(this.loginRecheckMs);
-  }
-
-  private scheduleRecheck(delayMs: number): void {
-    this.recheck = setTimeout(() => {
-      void this.checkLogin().then(() => {
-        if (this.refused) this.scheduleRecheck(Math.min(delayMs * 2, Math.max(LOGIN_RECHECK_MAX_MS, this.loginRecheckMs)));
-      });
-    }, delayMs).unref();
-  }
-
-  /** Claude takes the login: the Coach is back, or out of its usage limit, which the service keeps. */
-  private accept(check: Extract<LoginCheck, { state: 'ok' | 'limit' }>): void {
-    const was = this.refused;
+  async retry(): Promise<void> {
     this.refused = undefined;
-    clearTimeout(this.recheck);
-    this.recheck = undefined;
-    if (check.state === 'limit') this.tell({ limited: check.resetsAt ? { resetsAt: check.resetsAt } : {} });
-    else if (was) this.tell({});
-  }
-
-  private tell(back: CoachBack): void {
-    this.untold = this.listener ? undefined : back;
-    this.listener?.(back);
   }
 
   /** What every call to Claude shares: no tools, no settings from disk, the owner's login. */
@@ -299,8 +181,8 @@ export class RealCoach implements CoachPort {
         if (stop?.state === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.', stop.resetsAt);
         if (stop?.state === 'refused') {
           // Remembered, so the Coach stays unavailable rather than looking ready to the next Player.
-          this.refuse(stop.message);
-          throw new CoachUnavailableError(`${stop.message} ${COMES_BACK}`);
+          this.refused = stop.message;
+          throw new CoachUnavailableError(stop.message);
         }
         if (message.type === 'result') {
           if (held) show(held);
@@ -331,7 +213,7 @@ export class RealCoach implements CoachPort {
 }
 
 /** Whether a message from Claude ends the call: the usage limit is reached, or Claude turned the login down. */
-function callStopped(message: SDKMessage): Extract<LoginCheck, { state: 'limit' | 'refused' }> | undefined {
+function callStopped(message: SDKMessage): { state: 'refused'; message: string } | { state: 'limit'; resetsAt?: Date } | undefined {
   if (message.type === 'rate_limit_event' && message.rate_limit_info.status === 'rejected') {
     const resets = message.rate_limit_info.resetsAt;
     return { state: 'limit', ...(resets ? { resetsAt: new Date(resets * 1000) } : {}) };

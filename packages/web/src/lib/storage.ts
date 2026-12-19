@@ -1,16 +1,23 @@
 // The offline store (ADR 0003): IndexedDB holds the pairing token, the cached game list, an
 // Engine Game in progress and the queue of Engine Games finished while the desktop was away.
+import { forgetDrafts } from './board-draft.ts';
 const DB_NAME = 'ai-chess-coach';
 const STORE = 'kv';
 
 let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      req.result.onclose = () => { dbPromise = undefined; };
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error ?? new Error('IndexedDB unavailable'));
+  }).catch((error) => {
+    dbPromise = undefined;
+    throw error;
   });
   return dbPromise;
 }
@@ -23,6 +30,35 @@ async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => I
     tx.oncomplete = () => resolve(req.result);
     // A commit can abort even after every individual request succeeded.
     tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('IndexedDB error'));
+  });
+}
+
+/** Change related entries together, seeing any writes other tabs committed first.
+ * Unlike a replaceable cache, a save must reject on failure, even after put succeeds.
+ * The callback runs synchronously while the transaction is still open. */
+export async function editStore<T>(
+  keys: string[],
+  edit: (get: <V>(key: string) => V | undefined, set: (key: string, value: unknown) => void) => T,
+): Promise<T> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
+    const kv = tx.objectStore(STORE);
+    const reads = new Map(keys.map((key) => [key, kv.get(key)]));
+    let result: T;
+    reads.get(keys.at(-1)!)!.onsuccess = () => {
+      try {
+        result = edit((key) => reads.get(key)!.result, (key, value) => {
+          if (value === undefined) kv.delete(key);
+          else kv.put(value, key);
+        });
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(tx.error ?? new Error('Save failed'));
   });
 }
 
@@ -52,11 +88,14 @@ export const store = {
 
 // These answers are private to this pairing in this browser. Replace them
 // atomically with the pairing, including when this origin is used by a new desktop.
-const PRACTICE_KEYS = { reasoning: 'reasoning-practice', reply: 'reply-practice' };
+const PRACTICE_KEYS = { reasoning: 'reasoning-practice', reply: 'reply-practice', reviews: 'saved-reviews' };
 export type PracticeSlot = keyof typeof PRACTICE_KEYS;
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPractice(s: IDBObjectStore): void {
+  forgetDrafts();
+  s.delete('games');
+  s.delete('profile');
   for (const key of Object.values(PRACTICE_KEYS)) s.delete(key);
 }
 

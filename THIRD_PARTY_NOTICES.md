@@ -56,7 +56,7 @@ The `onnxruntime-web` and `onnxruntime-common` packages carry this notice:
 
 ## Chess pieces
 
-The piece set (`packages/web/public/pieces/`, and the knight in the app icon) is **cburnett** by
+The chess pieces in the app, its knight icon, the welcome page and sample puzzle images use **cburnett** by
 Colin M.L. Burnett, as distributed with Lichess (<https://github.com/lichess-org/lila>),
 licensed GPL-2.0-or-later.
 

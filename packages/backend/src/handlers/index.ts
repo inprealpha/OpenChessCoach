@@ -23,6 +23,8 @@ export interface AppContext {
   /** The desktop's Engine, for Reviews, Lesson turns and every Coach brief (ADR 0007). */
   desktopEngine: EngineService;
   verify: boolean;
+  /** Verify runs may put several simulated providers behind the same router. */
+  fakeCoach?: import('../coach/fake.ts').FakeCoach;
   version: string;
   engine: EngineConfig;
   lanUrl: string;
@@ -34,7 +36,7 @@ export interface AppContext {
   revalidate: () => void;
   /** Aborted when the app closes, for work that outlives its request, such as a Review. */
   stopping: AbortSignal;
-  /** The moves a Player would reach for: Maia-3, Opus until it is downloaded, or the fake (ADR 0011). */
+  /** The moves a Player would reach for, from Maia-3 or the verify-mode fake (ADR 0011). */
   temptingMoves: TemptingMovesService;
   log: (line: string) => void;
 }
@@ -43,6 +45,8 @@ export interface RequestContext {
   app: AppContext;
   device: Device;
   signal: AbortSignal;
+  /** Cancel only a Coach question belonging to this connection. */
+  cancelCoach?: (requestId: string) => boolean;
   /**
    * Whether the connection is still open. False as soon as its close arrives, which can be before
    * `signal` aborts: once closing, the app has told the Player the request failed.

@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Flip board, on every board, and the F key for it anywhere on the page. The key is left alone
-  // while the Player types, while a dialog is open, or with a modifier held, as the step keys are.
+  // A single-letter shortcut belongs to the board. Leave F for typing,
+  // browser navigation and speech commands everywhere else.
   let { onflip, keysOnly = false }: { onflip: () => void; keysOnly?: boolean } = $props();
 
   function onkeydown(e: KeyboardEvent): void {
     if ((e.key !== 'f' && e.key !== 'F') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     const target = e.target instanceof HTMLElement ? e.target : null;
-    if (target && (target.isContentEditable || target.closest('input, textarea, select'))) return;
+    if (!target?.closest('.board, .flip') || target.isContentEditable || target.closest('input, textarea, select')) return;
     if (document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], [role="menu"]')) return;
     e.preventDefault();
     onflip();

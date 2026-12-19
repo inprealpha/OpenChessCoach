@@ -1,5 +1,6 @@
 import { otherSide, outcomeOfLine, playSan, playUci, SIDE_NAMES, type PlayedMove } from '@chess-coach/shared/chess';
 import { readLine, type LinePly } from '@chess-coach/shared/coach/explain';
+import { moveTrace } from './move-trace.ts';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import type { PracticeAnswer, PracticeMove } from '@chess-coach/shared/protocol';
 
@@ -117,6 +118,20 @@ export function compare(answer: PracticeAnswer, history: PlayedMove[]): Comparis
     return { note, lines: [] };
   };
   if (!alt || over(alt)) return fallback();
+  // A short mating line matters more than a change of material on another
+  // square. Use the replay itself, so a drawn or truncated line cannot qualify.
+  if ((first.playedScore.mate ?? 0) < 0) {
+    const line = preview(start, history, replays(answer)[0]!);
+    if (line.length === 4 && line[3]!.san.endsWith('#')) {
+      const check = line[1]!;
+      const repeat = playUci(alt.fenAfter, check.uci);
+      const take = 'Kx' + check.uci.slice(2, 4);
+      const defence = repeat && !playSan(check.fenAfter, take) && playSan(repeat.fenAfter, take);
+      const mate = `After ${first.san}, ${them} can give checkmate with ${line.slice(1).map(m => m.san).join(' ')}.`;
+      const change = defence ? ` After ${alt.san}, ${SIDE_NAMES[first.side]} can answer ${repeat.san} with ${defence.san}.` : '';
+      return { note: mate + change, lines: [] };
+    }
+  }
   // Start with the actual worry. Also test the Engine reply to either
   // decision. A revision can introduce a danger of its own.
   const pairs = [[first, alt, reply?.uci], [first, alt, counter?.uci ?? first.line[1]], [alt, first, revised?.line[1]]] as const;
@@ -144,6 +159,14 @@ export function compare(answer: PracticeAnswer, history: PlayedMove[]): Comparis
       }
     }
     const lines = [line(a, x), line(b, y)];
+    // A recapture needs a target. If the other move never put a piece
+    // there, explain what that move does instead of crediting it with a stop.
+    if (!y && x.captured && x.capturedAt === a.to && b.to !== a.to) {
+      const idea = moveTrace(right);
+      const trade = `After ${a.san}, ${x.san} takes your ${x.captured}${a.captured ? ' back' : ''} on ${a.to}.`;
+      contrast ??= { note: idea ? `${trade} ${idea.text}` : trade, lines };
+      continue;
+    }
     const note = difference(a, b, x, y);
     if (note && (x.san.endsWith('#') || y?.san.endsWith('#'))) return { note, lines };
     if (note) contrast ??= { note, lines };

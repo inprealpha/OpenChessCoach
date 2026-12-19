@@ -21,9 +21,9 @@ describe('build-standalone helpers', () => {
   it('parses standard and BSD-style SHASUMS256 lines', () => {
     const hashA = 'a'.repeat(64);
     const hashB = 'b'.repeat(64);
-    const map = parseShasums(`${hashA}  node-v22.18.0-linux-x64.tar.gz\n${hashB} *node-v22.18.0-win-x64.zip\n`);
-    expect(map.get('node-v22.18.0-linux-x64.tar.gz')).toBe(hashA);
-    expect(map.get('node-v22.18.0-win-x64.zip')).toBe(hashB);
+    const map = parseShasums(`${hashA}  node-v22.19.0-linux-x64.tar.gz\n${hashB} *node-v22.19.0-win-x64.zip\n`);
+    expect(map.get('node-v22.19.0-linux-x64.tar.gz')).toBe(hashA);
+    expect(map.get('node-v22.19.0-win-x64.zip')).toBe(hashB);
   });
 
   it('generates launchers that set OPENCHESSCOACH_STANDALONE=1 and run the bundled Node runtime', () => {
@@ -55,7 +55,9 @@ describe('build-standalone helpers', () => {
       const stage = join(work, 'stage', 'openchesscoach');
       mkdirSync(stage, { recursive: true });
       const bin = join(stage, 'openchesscoach');
-      writeFileSync(bin, '#!/bin/sh\necho ok\n');
+      mkdirSync(join(stage, 'app'));
+      writeFileSync(join(stage, 'app', 'package.json'), '{"name":"openchesscoach","version":"0.6.0"}');
+      writeFileSync(bin, '#!/bin/sh\necho OpenChessCoach 0.6.0\n');
       chmodSync(bin, 0o755);
       const archive = join(work, 'occ.tar.gz');
       execFileSync('tar', ['-czf', archive, '-C', join(work, 'stage'), 'openchesscoach'], { stdio: 'pipe' });
@@ -68,7 +70,16 @@ describe('build-standalone helpers', () => {
 
       const homeFresh = join(work, 'home-fresh');
       mkdirSync(homeFresh, { recursive: true });
+      const profile = join(homeFresh, process.platform === 'darwin' ? '.bash_profile' : '.bashrc');
+      const comment = '# export PATH="$HOME/.local/bin:$PATH"';
+      writeFileSync(profile, comment + '\n');
       runInstall(homeFresh);
+      runInstall(homeFresh);
+      expect(readFileSync(profile, 'utf8').match(/Added by OpenChessCoach/g)).toHaveLength(1);
+      const launch = execFileSync('bash', ['--noprofile', '--rcfile', profile, '-ic', 'openchesscoach --version'], {
+        env: { HOME: homeFresh, PATH: '/usr/bin:/bin' }, stdio: 'pipe', encoding: 'utf8',
+      });
+      expect(launch.trim()).toBe('OpenChessCoach 0.6.0');
 
       if (process.platform === 'darwin') {
         expect(existsSync(join(homeFresh, '.bash_profile'))).toBe(true);
@@ -94,6 +105,10 @@ describe('build-standalone helpers', () => {
         expect(existsSync(join(homeFresh, '.bashrc'))).toBe(true);
         expect(readFileSync(join(homeFresh, '.bashrc'), 'utf8')).toContain('.local/bin');
       }
+      execFileSync('bash', [resolve(REPO, 'scripts', 'install.sh'), '--uninstall'], {
+        env: { HOME: homeFresh, SHELL: '/bin/bash', PATH: '/usr/bin:/bin' }, stdio: 'pipe',
+      });
+      expect(readFileSync(profile, 'utf8').trim()).toBe(comment);
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

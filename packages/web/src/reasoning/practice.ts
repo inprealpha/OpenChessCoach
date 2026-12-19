@@ -9,6 +9,8 @@ export interface Visit {
   day: number;
   /** A move in UCI, "none" or "help". Absent if interrupted. */
   answer?: string;
+  /** A completion after reopening the position, never an unseen first try. */
+  resumed?: string;
 }
 
 export interface Practice {
@@ -69,6 +71,12 @@ export function due(record: Practice, day: number): string[] {
   return next && day >= next.day ? next.ids : [];
 }
 
+/** A return can be interrupted without turning it into a fresh test again. */
+export function unfinished(record: Practice) {
+  const reserve = idsFor(record.question, 'reserve');
+  return record.visits.findLast(v => !v.answer && !v.resumed && reserve.includes(v.id));
+}
+
 export function nextBoard(record: Practice, later = false, random = Math.random): Card | undefined {
   const first = unvisited(record, idsFor(record.question, 'practice'));
   const pool = later ? due(record, today()) : first.length ? first : unvisited(record, idsFor(record.question, 'bank'));
@@ -92,18 +100,22 @@ function validAnswer(c: Card, answer: unknown): answer is string {
 }
 
 /** The first committed answer is final, even if a variation later finds the move. */
-export function answerBoard(record: Practice, board: Card, answer: string): Practice {
-  const visit = record.visits.at(-1);
-  if (!visit || visit.id !== board.id || visit.answer !== undefined || !validAnswer(board, answer)) return record;
-  return { ...record, visits: [...record.visits.slice(0, -1), { ...visit, answer }] };
+export function answerBoard(record: Practice, board: Card, answer: string, resume = false): Practice {
+  const visit = resume ? record.visits.find(v => v.id === board.id) : record.visits.at(-1);
+  if (!visit || visit.id !== board.id || visit.answer || visit.resumed || !validAnswer(board, answer)) return record;
+  const completed = resume ? { ...visit, resumed: answer } : { ...visit, answer };
+  return { ...record, visits: record.visits.map(v => v === visit ? completed : v) };
 }
 
 /** Reconstruct the outcome on the board. A correct rejection never becomes a demonstration. */
 export function describeVisit(visit: Visit): string {
-  const { answer } = visit;
-  if (!answer) return 'Opened without an answer';
+  if (visit.resumed) return 'Resumed · ' + outcome(visit.id, visit.resumed);
+  return visit.answer ? outcome(visit.id, visit.answer) : 'Opened without an answer';
+}
+
+function outcome(id: string, answer: string) {
   if (answer === 'help') return 'Asked for help';
-  const attempt = assess(card(visit.id), answer);
+  const attempt = assess(card(id), answer);
   switch (attempt.result) {
     case 'demonstrated': return 'Found ' + attempt.move!.san;
     case 'none': return 'Correctly ruled it out';
@@ -128,8 +140,9 @@ export function readRecord(data: unknown): Practice | undefined {
   const ids = new Set([...idsFor(p.question, 'practice'), ...idsFor(p.question, 'bank'), ...idsFor(p.question, 'reserve')]);
   if (p.visits.length > ids.size || Object.keys(p.visits).length !== p.visits.length) return;
   for (const visit of p.visits) {
-    if (!fields(visit, ['id', 'day', 'answer']) || !ids.delete(visit.id) || !validDay(visit.day)) return;
+    if (!fields(visit, ['id', 'day', 'answer', 'resumed']) || !ids.delete(visit.id) || !validDay(visit.day)) return;
     if (visit.answer !== undefined && !validAnswer(card(visit.id), visit.answer)) return;
+    if (visit.resumed !== undefined && (visit.answer !== undefined || !validAnswer(card(visit.id), visit.resumed))) return;
   }
   return p;
 }

@@ -104,6 +104,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     ...(options.temptingMoves ? { temptingMoves: options.temptingMoves } : {}),
   };
   const app = await startApp(appOptions);
+  if (!options.coachPort) app.context.fakeCoach = coach;
   const url = `http://127.0.0.1:${app.port}`;
 
   // Ready means usable: a device can pair and talk to the backend over the WebSocket.

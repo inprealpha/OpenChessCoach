@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { moveLabel, otherSide, outcomeOf, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import Board from '../components/Board.svelte';
+  import FlipButton from '../components/FlipButton.svelte';
   import { Line } from '../lib/game.svelte.ts';
   import type { Card, Choice, Prompt } from './positions.ts';
   import { explain, replayText, squares } from './answer.ts';
@@ -11,7 +12,7 @@
     choices?: Choice;
     board?: Card;
     later?: boolean;
-    revisiting?: boolean;
+    revisiting?: 'resume' | 'replay';
     answer?: string;
     busy: boolean;
     canSave: boolean;
@@ -79,21 +80,13 @@
     note?.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
   }
 
-  function onkeydown(e: KeyboardEvent) {
-    if (hidden || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
-    if (e.key.toLowerCase() === 'f') {
-      e.preventDefault();
-      flipped = !flipped;
-    }
-  }
-
   function show(played: PlayedMove) {
     replay = played;
     resetReading();
   }
 </script>
 
-<svelte:window {onkeydown} />
+{#if !hidden}<FlipButton keysOnly onflip={() => flipped = !flipped} />{/if}
 
 {#snippet next()}
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
@@ -165,16 +158,17 @@
           <p>{feedback.steps.length ? 'Pick a move to see it. Then play either side.' : 'Try a move for either side.'}</p>
         {/if}
         {#if unsaved}<p role="status">Practising without saving on this browser.</p>
+        {:else if revisiting === 'resume'}<p>Saved as a resumed try.</p>
         {:else if revisiting}<p>Trying this again won’t change your record.</p>
         {:else if kept}<p>You saved this question. Only practice boards go in your record.</p>{/if}
         {#if !more}<p>You’ve opened all four practice boards for this question.</p>{/if}
       {:else}
         <div class="tr-caption">
-          <strong>{revisiting ? 'Try again' : later ? 'For another day' : board ? 'Practice' : prompt.alternative ? 'Another line' : 'In this game'}</strong>
+          <strong>{revisiting === 'resume' ? 'Resume' : revisiting ? 'Try again' : later ? 'For another day' : board ? 'Practice' : prompt.alternative ? 'Another line' : 'In this game'}</strong>
           <button disabled={busy} onclick={() => onchoose()}>Change question {@render next()}</button>
         </div>
         <h2 data-focus tabindex="-1">{prompt.text}</h2>
-        <p>{revisiting ? 'You’ve opened this board before. Your record won’t change.' : 'Try a move. “Show me” counts as help.'}</p>
+        <p>{revisiting === 'resume' ? 'You’ve opened this board before. This try is saved separately.' : revisiting ? 'You’ve opened this board before. Your record won’t change.' : 'Try a move. “Show me” counts as help.'}</p>
         <p class="tr-help">Choose a piece, then a square. You can try the move even if you’re unsure it’s legal.</p>
         {#if later}<p>You saved this question for another day. The answer can be different here.</p>{/if}
         {#if unsaved}<p role="status">Practising without saving on this browser.</p>{/if}

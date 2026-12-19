@@ -57,9 +57,7 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 0.9rem;
-    /* A full-width strip, not a small target: the phone's 44 px floor for buttons (app.css) doesn't apply. */
-    min-height: 0 !important;
+    height: var(--tap);
     padding: 0;
     margin: 0;
     background: none;

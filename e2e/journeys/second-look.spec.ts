@@ -7,7 +7,7 @@ const choices = (page: Page) => page.getByRole('group', { name: 'Your choices' }
 
 async function enter(page: Page, app: AppFixture) {
   await page.goto(`${app.url}/#/games`);
-  await page.getByRole('link', { name: 'Second look' }).click();
+  await page.getByRole('link', { name: 'Practise Second look' }).click();
   await expect(page.getByRole('heading', { name: /What would you play/ })).toBeVisible();
 }
 

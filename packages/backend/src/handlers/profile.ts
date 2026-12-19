@@ -1,10 +1,10 @@
 import { AppError } from '../errors.ts';
 import { fetchRating } from '../imports/sites.ts';
-import { deleteCoachNote, getProfile, updateProfile, type ProfilePatch } from '../profile.ts';
+import { deleteCoachNote, forDisplay, updateProfile, type ProfilePatch } from '../profile.ts';
 import type { HandlerMap } from './index.ts';
 
 export const profileHandlers: HandlerMap<'profile.get' | 'profile.update' | 'profile.deleteNote'> = {
-  'profile.get': async (_req, { app }) => getProfile(app.db),
+  'profile.get': async (_req, { app }) => forDisplay(app.db),
 
   'profile.update': async (req, { app, signal, connected }) => {
     const patch: ProfilePatch = {};
@@ -29,8 +29,8 @@ export const profileHandlers: HandlerMap<'profile.get' | 'profile.update' | 'pro
     // that followed it together.
     await Promise.resolve();
     if (!connected()) throw new AppError('cancelled', 'Not saved: the connection closed first.');
-    return updateProfile(app.db, patch);
+    return forDisplay(app.db, updateProfile(app.db, patch));
   },
 
-  'profile.deleteNote': async (req, { app }) => deleteCoachNote(app.db, Number(req.noteId)),
+  'profile.deleteNote': async (req, { app }) => forDisplay(app.db, deleteCoachNote(app.db, Number(req.noteId))),
 };

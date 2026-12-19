@@ -1,6 +1,7 @@
 // The desktop's Engine (ADR 0007).
 import { describe, expect, it } from 'vitest';
 import { outcomeOfLine, playLine } from '@chess-coach/shared/chess';
+import { explained } from '@chess-coach/shared/coach/brief';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
@@ -42,6 +43,19 @@ describe('the desktop’s Engine', () => {
   it('stops grading a game for a cancelled Review with a cancelled error', async () => {
     const service = new EngineService(() => createNodeEngine(), VERIFY_ENGINE);
     await expect(service.gradeGame(['e2e4', 'e7e5'], undefined, undefined, AbortSignal.abort())).rejects.toMatchObject({ code: 'cancelled' });
+  });
+
+  it('keeps winning Lesson moves sound on the desktop build and still catches a drawing promotion', async () => {
+    const service = new EngineService(() => createNodeEngine(3), { depth: 14, multiPv: 5 });
+    for (const [fen, uci] of [
+      ['8/8/3k1K2/8/8/4P3/8/8 w - - 5 4', 'e3e4'],
+      ['8/8/8/3k4/8/3K4/8/R7 w - - 4 3', 'a1a4'],
+    ] as const) expect(['Best', 'Good']).toContain((await service.grade(fen, uci)).move.grade);
+    const promotion = '8/2P5/8/8/3r4/8/2K5/k7 w - - 1 6';
+    const queen = await service.grade(promotion, 'c7c8q');
+    expect(queen.move.grade).toBe('Blunder');
+    expect(explained(promotion, queen.move.uci, queen.replies[0]!.pv, queen.move.playedScore).result).toContain('stalemate');
+    expect((await service.grade(promotion, 'c7c8r')).move.grade).toBe('Best');
   });
 
   it('grades a slower mate the Engine sees Good, and keeps the floor when it can’t see the mate', async () => {

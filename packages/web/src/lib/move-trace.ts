@@ -128,7 +128,7 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
     if (opened(hit.from, target) && weight(target) >= 3) {
       return trace('line', `The ${piece(hit.from)} now attacks the ${piece(target)} through ${name(from)}.`, hit.from, from, target);
     }
-    const other = fresh.find(h => h.from === hit.from && h.to !== target && weight(h.to) >= 3);
+    const other = fresh.find(h => h.from === hit.from && h.to !== target && (weight(h.to) >= 3 || role(hit.from) === 'pawn'));
     if (other && weight(target) >= 3) return trace('fork', `The ${piece(hit.from)} attacks both the ${piece(target)} and the ${piece(other.to)}.`, hit.from, target, other.to);
   }
 

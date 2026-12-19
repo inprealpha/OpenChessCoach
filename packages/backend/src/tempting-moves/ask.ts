@@ -1,7 +1,7 @@
-// The tempting moves of a Coach call (ADR 0011): Maia-3 (or Opus until its model is downloaded)
+// The tempting moves of a Coach call (ADR 0011): Maia-3 on the desktop
 // guesses the moves many players at the Player's level would reach for, and the desktop's Engine
 // grades each one as it grades a move the Player asks about, before the brief is built. The guess
-// starts alongside the Engine's other searches, so an Opus guess adds only its own wait.
+// starts alongside the Engine's other searches.
 import { INITIAL_FEN, playSan, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { Candidate } from '@chess-coach/shared/analysis';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
@@ -36,16 +36,12 @@ export interface Guess {
   signal?: AbortSignal;
 }
 
-/**
- * Starts guessing the tempting moves for a Coach job, or undefined when the job gets none. A Hint
- * gets them only from this desktop's model: an Opus guess would add seconds to an answer that must
- * stay quick.
- */
+/** Starts a local guess for a Coach job, or undefined when the job gets none. */
 export function guessTempting(job: CoachJob, guess: Guess): Promise<TemptingMovesResult> | undefined {
   if (!TEMPTING_JOBS.includes(job)) return undefined;
   // The moves "many players at your level would reach for" only fit the Player's own turn.
   if (guess.playerSide && turnOf(guess.fen) !== guess.playerSide) return undefined;
-  if (job === 'hint' && !guess.service.isLocal()) return undefined;
+  if (guess.service.status().source === 'off') return undefined;
   const { startFen, moves } = guess.history;
   const rating = guess.rating ?? DEFAULT_RATING;
   const compare = job !== 'hint' && !guess.practice && guess.rating !== undefined;
@@ -89,6 +85,7 @@ export function historyFromSans(fen: string, sans: readonly unknown[]): Guess['h
 export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesResult> | undefined, engine: EngineService): Promise<CoachAsk> {
   if (!guess) return ask;
   const result = await guess;
+  if (result.source === 'off') return ask;
   const moves = ask.job === 'hint' ? result.moves.filter((uci) => ask.candidates.some((c) => c.uci === uci)) : result.moves;
   const tempting: Candidate[] = await Promise.all(
     moves.map(async (uci) => ask.candidates.find((c) => c.uci === uci) ?? (await engine.gradeAsked(ask.fen, uci)).move),
@@ -97,6 +94,6 @@ export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesRe
     ...ask,
     ...(tempting.length ? { tempting } : {}),
     ...(result.source === 'maia' && result.moreLikely ? { moreLikely: result.moreLikely } : {}),
-    temptingFrom: { source: result.source, moves: result.moves, ms: result.ms, ...(result.usage ? { usage: result.usage } : {}) },
+    temptingFrom: { source: result.source, moves: result.moves, ms: result.ms },
   };
 }

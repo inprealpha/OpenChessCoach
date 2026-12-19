@@ -49,8 +49,8 @@ from the Coach first, naming no move, and only then the solution.
   under the board, with no Ask box while the answer is still to find, and the board takes no move
   while the Coach answers ("One moment: the Coach is giving a Hint."). Then the button reads
   `Show the solution`, with the focus on it, until the Player finds the move; at the Puzzle's next
-  move to find it is `Hint` again. Without the Coach, the Hint says "Hints need the Coach, which is
-  unavailable. Press Show the solution to see the moves." and makes no Coach call.
+  move to find it is `Hint` again. Without a ready Coach, `Local Hint` suggests a kind of move to
+  consider, without naming the piece or target. The solution takes another press.
 - `Next Puzzle`; a Why Question after solving. The Ask box names the move it asks about: "Ask why
   about 19. Bxc6" ("Why 19. Bxc6?" on a phone, so the longest label, "Why 30. fxe8=Q#?", fits at
   390 px in 16 px type), the Puzzle's answer as the board shows it (the solution's move, or another
@@ -100,12 +100,10 @@ the guard at work, script the fake Coach with a Hint that names the solution (`a
   ("a Hint whose words name the solution reaches the Player as a general Hint, and no word of it
   streams first"); so does one in words ("The <piece> belongs on <square>, so look there.") or
   with a figurine ("Try ♗xc6 now.") ("a Hint that says the solution in words, or with a figurine, …").
-- With the Coach unavailable, `Hint` shows "Hints need the Coach, which is unavailable. …", no
-  `coach_calls` row, and `Show the solution` still works ("a Hint without the Coach says why, …").
-  While a slow Hint is on its way the solution's move is refused with "One moment: the Coach is
-  giving a Hint." ("while the Coach gives a Hint › the board takes no move and says why; …"). In a
-  Puzzle of several moves the button reads `Hint` again at the next move to find ("a Puzzle of
-  several moves offers a Hint again for each move to find").
+- With the Coach unavailable, `Hint` shows `Local Hint`. Check the board stays visible,
+  no `coach_calls` row appears and `Show the solution` still works.
+- While waiting for a Coach Hint, try to move. The board waits for the reply and says why.
+  In a multi-move Puzzle the button returns to `Hint` at the next decision.
 - Puzzle zwIo0 solved with 30. fxe8=R# (the solution is fxe8=Q#) reads "Ask why about 30. fxe8=R#"
   and the `why` brief has `move.uci: f7e8r` ("another mate on the last move: …"). On every phone
   size the Puzzle's Ask box, between the step buttons, reads "Why <move>?" in 16 px type, and the

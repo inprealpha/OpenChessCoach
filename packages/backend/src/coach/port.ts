@@ -1,9 +1,9 @@
-// The Coach port: the backend sends a brief and gets back a streamed explanation plus
-// structured data. Two implementations: the real Coach and the fake Coach (ADR 0006).
+// A Coach receives a brief and returns structured data. Only CoachService publishes
+// the completed, checked explanation to clients. Adapter callbacks are internal.
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { EngineQuestion, PracticeOption } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
-import type { CoachJob, CoachProvider, CoachStatus } from '@chess-coach/shared/protocol';
+import type { CoachJob, CoachSelection, CoachStatus } from '@chess-coach/shared/protocol';
 
 export interface CoachCall {
   job: CoachJob;
@@ -29,23 +29,17 @@ export interface CoachEngine {
 }
 
 export interface CoachPort {
-  readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake';
+  readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake' | 'off';
   /** Which Coach backend this port talks to, when it is a real provider. */
-  readonly provider?: CoachProvider;
+  readonly provider?: CoachSelection;
   /** Whether this backend supports Think deeper (`ask_engine` tool). Defaults to true when omitted. */
   readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
   status(): Promise<CoachStatus>;
-  /** Hears the Coach become available again on its own, such as once the owner logs back in. */
-  watch?(listener: (back: CoachBack) => void): void;
-}
-
-/**
- * The Coach came back on its own. `limited` says Claude takes the login but the usage limit is
- * reached, with when it resets if Claude said.
- */
-export interface CoachBack {
-  limited?: { resetsAt?: Date };
+  /** Recheck local login or restart a stopped service without repeating a model call. */
+  retry?(): Promise<void>;
+  /** The local service stopped or its availability changed. */
+  watch?(listener: () => void): void;
 }
 
 /** The active Coach provider's usage limits are used up. */
@@ -60,7 +54,7 @@ export class CoachLimitError extends Error {
 /** The Coach can't be reached at all, for example because Claude Code is logged out. */
 export class CoachUnavailableError extends Error {}
 
-/** A call with the Engine tool reached its deadline and was stopped (ADR 0010). */
+/** A Coach call reached its deadline and was stopped (ADR 0010). */
 export class CoachDeadlineError extends Error {
   constructor(ms: number) {
     super(`thinking deeper took longer than ${Math.round(ms / 1000)} seconds, so it stopped. Ask again, or turn Think deeper off in Settings.`);

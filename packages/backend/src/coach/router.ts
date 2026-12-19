@@ -1,7 +1,7 @@
 // Multi-provider Coach router: delegates CoachPort calls to the active provider and lets Settings
 // switch providers live without disrupting in-flight Coach calls.
-import { COACH_PROVIDERS, type CoachProvider, type CoachProviderInfo, type CoachStatus } from '@chess-coach/shared/protocol';
-import { CoachUnavailableError, type CoachBack, type CoachCall, type CoachPort } from './port.ts';
+import { COACH_PROVIDERS, type CoachProvider, type CoachProviderInfo, type CoachSelection, type CoachStatus } from '@chess-coach/shared/protocol';
+import { CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export const PROVIDER_LABELS: Record<CoachProvider, string> = {
   claude: 'Claude',
@@ -12,7 +12,9 @@ export const PROVIDER_LABELS: Record<CoachProvider, string> = {
 
 export interface CoachRouterOptions {
   providers: Partial<Record<CoachProvider, CoachPort>>;
-  initial: CoachProvider;
+  initial: CoachSelection;
+  /** --coach off is limited to this session and leaves the saved preference untouched. */
+  lockedOff?: boolean;
   /** Optional static availability overrides (e.g. when a provider failed startup check). */
   unavailableReasons?: Partial<Record<CoachProvider, string>>;
 }
@@ -20,31 +22,32 @@ export interface CoachRouterOptions {
 export class CoachRouter implements CoachPort {
   private readonly providers: Partial<Record<CoachProvider, CoachPort>>;
   private readonly unavailableReasons: Partial<Record<CoachProvider, string>>;
-  private active: CoachProvider;
-  private readonly listeners = new Set<(back: CoachBack) => void>();
+  private active: CoachSelection;
+  readonly lockedOff: boolean;
+  private listener?: () => void;
 
   constructor(options: CoachRouterOptions) {
     this.providers = { ...options.providers };
     this.unavailableReasons = { ...options.unavailableReasons };
-    this.active = options.initial;
+    this.lockedOff = options.lockedOff === true;
+    this.active = this.lockedOff ? 'off' : options.initial;
     for (const provider of COACH_PROVIDERS) {
       const port = this.providers[provider];
-      port?.watch?.((back) => {
-        if (this.active !== provider) return;
-        for (const listener of this.listeners) listener(back);
+      port?.watch?.(() => {
+        if (this.active === provider) this.listener?.();
       });
     }
   }
 
   private get current(): CoachPort | undefined {
-    return this.providers[this.active];
+    return this.active === 'off' ? undefined : this.providers[this.active];
   }
 
-  get name(): 'real' | 'codex' | 'pi' | 'opencode' | 'fake' {
+  get name(): CoachPort['name'] {
     return this.current?.name ?? (this.active === 'claude' ? 'real' : this.active);
   }
 
-  get provider(): CoachProvider {
+  get provider(): CoachSelection {
     return this.active;
   }
 
@@ -53,6 +56,7 @@ export class CoachRouter implements CoachPort {
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void) {
+    if (this.active === 'off') throw new CoachUnavailableError(this.offReason());
     const target = this.current;
     if (!target) {
       const reason = this.unavailableReasons[this.active] ?? `${PROVIDER_LABELS[this.active]} is not available on this desktop.`;
@@ -62,50 +66,47 @@ export class CoachRouter implements CoachPort {
   }
 
   async status(): Promise<CoachStatus> {
+    const provider = this.active;
+    if (provider === 'off') return { state: 'unavailable', provider, reason: this.offReason() };
     const target = this.current;
     if (!target) {
-      const reason = this.unavailableReasons[this.active] ?? `${PROVIDER_LABELS[this.active]} is not available on this desktop.`;
-      return { state: 'unavailable', provider: this.active, reason };
+      const reason = this.unavailableReasons[provider] ?? `${PROVIDER_LABELS[provider]} is not available on this desktop.`;
+      return { state: 'unavailable', provider, reason };
     }
     const s = await target.status();
-    return { ...s, provider: s.provider ?? this.active };
+    return { ...s, provider };
   }
 
-  watch(listener: (back: CoachBack) => void): void {
-    this.listeners.add(listener);
+  private offReason(): string {
+    return this.lockedOff ? 'Restart the app without --coach off to choose a Coach.' : 'Choose a Coach in Settings.';
+  }
+
+  async retry(): Promise<void> {
+    await this.current?.retry?.();
+  }
+
+  watch(listener: () => void): void {
+    this.listener = listener;
   }
 
   /** Switches the active provider; in-flight calls finish on whichever provider they started with. */
-  switchProvider(next: CoachProvider): void {
-    if (this.active === next) return;
-    this.active = next;
-    for (const listener of this.listeners) listener({});
+  switchProvider(next: CoachSelection): void {
+    if (!this.lockedOff) this.active = next;
   }
 
-  /** Returns live availability for all known Coach backends so Settings can show what is ready. */
-  async listProviders(): Promise<CoachProviderInfo[]> {
-    return Promise.all(
-      COACH_PROVIDERS.map(async (provider): Promise<CoachProviderInfo> => {
-        const port = this.providers[provider];
-        const supportsEngineTool = port ? port.supportsEngineTool !== false : provider !== 'codex' && provider !== 'opencode';
-        if (!port) {
-          return {
-            provider,
-            label: PROVIDER_LABELS[provider],
-            available: false,
-            reason: this.unavailableReasons[provider] ?? `${PROVIDER_LABELS[provider]} is not available on this desktop.`,
-            supportsEngineTool,
-          };
-        }
-        const st = await port.status();
-        return {
-          provider,
-          label: PROVIDER_LABELS[provider],
-          available: st.state !== 'unavailable',
-          ...(st.reason ? { reason: st.reason } : {}),
-          supportsEngineTool,
-        };
-      }),
-    );
+  /** Startup found these local providers. Check login and liveness only for the
+   * selected provider so an inactive account cannot delay pairing or recovery. */
+  listProviders(): CoachProviderInfo[] {
+    if (this.lockedOff) return [];
+    return COACH_PROVIDERS.map((provider) => {
+      const port = this.providers[provider];
+      return {
+        provider,
+        label: PROVIDER_LABELS[provider],
+        available: !!port,
+        ...(!port ? { reason: this.unavailableReasons[provider] ?? `${PROVIDER_LABELS[provider]} is not available on this desktop.` } : {}),
+        supportsEngineTool: port ? port.supportsEngineTool !== false : provider !== 'codex' && provider !== 'opencode',
+      };
+    });
   }
 }

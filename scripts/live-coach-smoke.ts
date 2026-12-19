@@ -132,7 +132,7 @@ async function runProviderSmoke(provider: CoachProvider, model?: string): Promis
     process.stdout.write(`  [PASS] ${provider} live smoke check succeeded.\n`);
     return true;
   } finally {
-    openCodeCoach?.close();
+    await openCodeCoach?.close();
   }
 }
 

@@ -12,7 +12,8 @@ own there, which `Analyze` grades.
 ## Sub-features
 
 - The form `New Engine Game`: `Level`, side, the checkbox `Live Coaching in this game` (its
-  default comes from Settings), `Start the Engine Game`.
+  default comes from Settings), `Start the Engine Game`. With no ready Coach, check that
+  Live Coaching is unavailable and `Hint` gives a local clue before revealing the move.
 - The status region `Game status` ("Your move", "The Engine is thinking…", the result).
 - `Hint` then `Show the move` ("The Engine’s move: X." with an orange arrow), said once per
   position: another click only brings the arrow back. The first Hint's words name no move: they
@@ -71,8 +72,12 @@ own there, which `Analyze` grades.
   game (the `Game options` menu goes once the game is over).
 - Focus never drops to the page: after `Yes, resign` or an agreed draw it is on `Review this game`
   (`New game` while the game waits on the device); after New game, on the form's checked colour.
-- A game deleted from the game list still shows its card on the device that played it; its
-  `Review this game` then says "That game is not in your game list." with `Back to the menu`.
+- Finishing commits the card and queue together before sending the game or enabling `New game`.
+  Interrupt delivery or its receipt, start over and reopen any screen. Only one game should sync.
+  An interrupted device write shows `Not saved` and `Retry save` and blocks replacing the result.
+- In two tabs on the same game, play different first moves. The later edit starts a separate
+  game in that tab. Each result should link to the Review of its own moves.
+- Deleting a game clears its local card and pending save. A late retry must leave it deleted.
 - The game steps through its moves, during play and once it is over: the step buttons in the thumb
   bar (◀ ▶ on a phone, ⏮ ◀ ▶ ⏭ on a desktop), the keys ← → Home End ↑ ↓ (see
   `board-and-engine.md`) and the move list's buttons, with the Move Grade symbol following the

@@ -8,7 +8,7 @@ import type { MoveGrade } from './grader.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 // ---------- Domain types ----------
 
@@ -59,6 +59,8 @@ export interface PlayerProfile {
   /** Move Grade counts per opening, from Reviews. */
   gradeCounts: Record<string, GradeCounts>;
   notes: CoachNote[];
+  /** A repeated pair of moves from counted Reviews, for the Player Profile screen only. */
+  repeated?: { gameId: number; ply: number; opponent: string; san: string; reply: string }[];
 }
 
 /** Where a game came from; `sample` is the app's sample game, which never counts in the Player Profile. */
@@ -91,6 +93,24 @@ export interface GameDetail extends GameSummary {
   /** Moves in UCI from the starting position. */
   moves: string[];
   startFen: string;
+  /** Only notes written by this game's Review, for the Player to keep or remove. */
+  reviewNotes?: Pick<CoachNote, 'id' | 'text'>[];
+}
+
+/** A choice made on the current record, checked again by the desktop before changing it. */
+export interface GameChange {
+  gameId: number;
+  expectedSide?: Side;
+  dropReview?: boolean;
+  dropPractice?: boolean;
+  notes?: { id: number; keep: boolean }[];
+}
+
+export interface PgnResolution {
+  action: 'separate' | 'correct';
+  gameId: number;
+  previousResult: string;
+  notes?: GameChange['notes'];
 }
 
 /** Only what opening practice needs from one finished game on the Player Profile's linked account. */
@@ -150,6 +170,11 @@ export interface ReviewOverview {
 
 export interface Review {
   gameId: number;
+  /** Snapshot from the same read as the grades, even when a second device corrected the game. */
+  playerSide: Side;
+  result: string;
+  /** All grades are saved. Only an explicit request can restart unfinished Coach work. */
+  commentaryPending?: boolean;
   createdAt: string;
   /** Whether this Review's Move Grades counted towards the Player Profile when saved. */
   counted: boolean;
@@ -248,6 +273,8 @@ export const COACH_QUALITIES: readonly CoachQuality[] = ['thrifty', 'balanced', 
 /** Supported Coach backends that can run on the desktop. */
 export const COACH_PROVIDERS = ['claude', 'codex', 'pi', 'opencode'] as const;
 export type CoachProvider = (typeof COACH_PROVIDERS)[number];
+/** Local chess features need no provider. "off" never denotes a callable Coach. */
+export type CoachSelection = CoachProvider | 'off';
 
 /** Availability of one Coach backend on this desktop. */
 export interface CoachProviderInfo {
@@ -262,7 +289,7 @@ export interface CoachProviderInfo {
 
 export interface Settings {
   /** Which Coach backend is active on this desktop. */
-  coachProvider: CoachProvider;
+  coachProvider: CoachSelection;
   /** Model per Coach job, passed to the active Coach SDK. A Review's overview uses the Review moments' model. */
   models: Record<ModelJob, string>;
   /** The preset the per-job models match, or custom when they match none. Read from `models`, never stored. */
@@ -283,6 +310,8 @@ export interface Settings {
  * preset's model for every Coach job; `models` named in the same change apply on top of it.
  */
 export type SettingsPatch = Partial<Omit<Settings, 'models' | 'quality'>> & {
+  /** Prevent an old tab's model change from applying to a newly selected provider. */
+  forProvider?: CoachSelection;
   models?: Partial<Record<ModelJob, string>>;
   quality?: CoachQuality;
 };
@@ -292,17 +321,18 @@ export type CoachState = 'ready' | 'unavailable' | 'limit-reached';
 export interface CoachStatus {
   state: CoachState;
   /** Which Coach backend produced this status, when known. */
-  provider?: CoachProvider;
+  provider?: CoachSelection;
+  /** A local status check can allow a new request. It never replays the last question. */
+  retryable?: boolean;
   /** Plain-language reason when the Coach can't be used. */
   reason?: string;
 }
 
 /**
- * Where the desktop gets the moves a Player would reach for (ADR 0011): Maia-3 once its model is
- * downloaded, Opus until then, a fixed fake in verify mode. `model` is the model download's state.
+ * Optional move predictions come from Maia-3 on the desktop, or a fixed fake in verify mode.
  */
 export interface TemptingMovesStatus {
-  source: 'maia' | 'opus' | 'fake';
+  source: 'maia' | 'off' | 'fake';
   model: 'off' | 'missing' | 'downloading' | 'ready' | 'failed';
   /** Plain-language detail, such as how far a download has got or why it failed. */
   detail: string;
@@ -388,7 +418,16 @@ export interface RequestMap {
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
 
-  'games.importPgn': { req: { pgn: string; playerSide?: Side }; res: { game: GameSummary; duplicate: boolean } };
+  'games.importPgn': {
+    req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
+    res: {
+      game: GameSummary;
+      duplicate: boolean;
+      /** No write. The same moves appear with different details. */
+      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean; reviewNotes?: GameDetail['reviewNotes'] };
+      corrected?: boolean;
+    };
+  };
   /** Imports the sample game, for a Player with no games yet to try a Review on; once only. */
   'games.importSample': { req: Record<string, never>; res: { game: GameSummary; duplicate: boolean } };
   /**
@@ -404,8 +443,8 @@ export interface RequestMap {
    * A page of the game list, newest first: `limit` games (GAMES_PAGE_SIZE unless asked, at most
    * GAMES_LIST_MAX) after skipping `offset`, with the total number of games.
    */
-  'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number } };
-  'games.get': { req: { gameId: number }; res: GameDetail };
+  'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number; revision: number } };
+  'games.get': { req: { gameId: number; includeNotes?: boolean }; res: GameDetail };
   /** Up to 150 games for the current account among the first 2,000 entries in the game list. */
   'games.openingHistory': { req: Record<string, never>; res: { linked: boolean; games: OpeningGame[]; cutoff?: OpeningCutoff } };
   /**
@@ -414,9 +453,9 @@ export interface RequestMap {
    * A game with a Review is refused with `needs-confirm` unless `dropReview` says the Player
    * agreed that it goes: a list loaded before another device made the Review doesn't know.
    */
-  'games.setSide': { req: { gameId: number; playerSide: Side; dropReview?: boolean; dropPractice?: boolean }; res: GameSummary };
+  'games.setSide': { req: GameChange & { playerSide: Side }; res: GameSummary };
   /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
-  'games.delete': { req: { gameId: number }; res: { total: number } };
+  'games.delete': { req: GameChange; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
   'games.syncOffline': { req: { games: EngineGameRecord[] }; res: { saved: GameSummary[]; duplicates: number } };
 
@@ -425,13 +464,13 @@ export interface RequestMap {
    * streams the Coach's overview of the whole game (part `overview`, unless Settings turn it off)
    * and the Coach's explanation of each key moment (ADR 0007).
    */
-  'review.start': { req: { gameId: number }; res: Review };
+  'review.start': { req: { gameId: number; retryCommentary?: boolean }; res: Review };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
   'review.reply': {
     req: { gameId: number; ply: number; uci: string };
     /** Engine's best first, then a comparison, then the attempt if different from both. */
-    res: { replies: CheckedReply[]; maiaFirst: string | null };
+    res: { replies: CheckedReply[]; maiaFirst: string | null; comparisonSource: 'maia' | 'engine' };
   };
 
   'practice.next': { req: Record<string, never>; res: { turn: PracticeTurn | null; record: PracticeRecord } };
@@ -444,6 +483,8 @@ export interface RequestMap {
 
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
   'coach.ask': { req: CoachRequest; res: CoachReply };
+  'coach.cancel': { req: { requestId: string }; res: { cancelled: boolean } };
+  'coach.retry': { req: { provider: CoachSelection }; res: CoachStatus };
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */
   'engine.analyse': { req: { fen: string }; res: Analysis };
@@ -453,6 +494,8 @@ export interface RequestMap {
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 
   'settings.get': { req: Record<string, never>; res: Settings };
+  'tempting.retry': { req: Record<string, never>; res: TemptingMovesStatus };
+  'tempting.status': { req: Record<string, never>; res: TemptingMovesStatus };
   'settings.update': { req: SettingsPatch; res: Settings };
 }
 
@@ -471,6 +514,7 @@ export type ClientMessage = {
 
 export type ErrorCode =
   | 'bad-request'
+  | 'game-conflict'
   | 'unknown-type'
   | 'version-mismatch'
   | 'not-found'

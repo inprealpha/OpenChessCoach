@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { INITIAL_FEN, legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, playLine, playSan, positionKey } from '@chess-coach/shared/chess';
 import type { PracticeAttempt, PracticeTurn } from '@chess-coach/shared/protocol';
 import { gradeFromAnalyses, type GradedMove } from '@chess-coach/shared/analysis';
 import { searchesDisagree } from '../src/practice-check.ts';
@@ -211,10 +211,10 @@ it('matches the setting in a fresh game after a day, counting only the unaided c
   }
   const solo = await c.request('practice.check', attempt(turn!, 'e2e3', null));
   expect(solo).toMatchObject({ reply: null, revised: null, record: { considered: 1, later: 1, laterSound: 1 } });
-  await c.request('games.delete', { gameId: game.id });
+  await c.request('games.delete', { gameId: game.id, dropPractice: true });
   expect((await c.request('practice.next', {})).record).toMatchObject({ considered: 0, later: 1 });
   expect(rows(app, 'SELECT follows FROM practice_turns')).toEqual([{ follows: null }]);
-  await c.request('games.delete', { gameId: next.game.id });
+  await c.request('games.delete', { gameId: next.game.id, dropPractice: true });
   expect(rows(app, 'SELECT * FROM practice_turns')).toEqual([]);
 });
 
@@ -260,7 +260,17 @@ it.each([
 ])('does not use a continuation beyond an automatic draw (%#)', async (game) => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);
-  await c.request('games.importPgn', { pgn: game, playerSide: 'white' });
+  await expect(c.request('games.importPgn', { pgn: game, playerSide: 'white' })).rejects.toMatchObject({ code: 'invalid-pgn' });
+  // A previous install could already have saved this line. Practice must still stop at the draw.
+  const start = game.match(/\[FEN "([^"]+)"/)?.[1] ?? INITIAL_FEN;
+  let fen = start;
+  const moves = game.split('\n\n')[1]!.split(' ').filter((word) => /^[A-Za-z]/.test(word)).map((san) => {
+    const move = playSan(fen, san)!;
+    fen = move.fenAfter;
+    return move.uci;
+  });
+  const legacy = await c.request('games.importPgn', { pgn: first, playerSide: 'white' });
+  app.app.db.prepare('UPDATE games SET pgn = ?, start_fen = ?, moves = ? WHERE id = ?').run(game, start, moves.join(' '), legacy.game.id);
   expect((await c.request('practice.next', {})).turn).toBeNull();
 });
 

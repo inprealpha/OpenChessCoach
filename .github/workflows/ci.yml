@@ -25,9 +25,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.19.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --engine-strict
       - name: Typecheck (strict TypeScript and Svelte)
         run: npm run typecheck
       - name: Lint and glossary lint
@@ -74,7 +74,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --engine-strict
       - run: npx playwright install --with-deps chromium
       - run: npm run build -w @chess-coach/web
       - name: Player journeys with the fake Coach

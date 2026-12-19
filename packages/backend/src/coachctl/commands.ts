@@ -10,7 +10,7 @@ import type { EngineConfig } from '../server.ts';
 import { CoachClient, pairDevice, ProtocolError } from '../client.ts';
 import { desktopSystem, firewallAdvice, isLoopbackHost } from '../firewall.ts';
 import { defaultDataDir } from '../paths.ts';
-import { appVersion } from '../runtime.ts';
+import { appVersion, startCommand } from '../runtime.ts';
 import { evidenceRoot, isAlive, listRuns, readRun, runFilePath, stateDir, writeRun, type RunFile } from '../verify/runs.ts';
 
 type Flags = Record<string, string | true>;
@@ -166,7 +166,7 @@ async function doctor(flags: Flags): Promise<Result> {
     health = (await res.json()) as typeof health;
     add('backend', Boolean(health?.ok), `${t.url}/api/health answered`, START_FIX);
   } catch {
-    add('backend', false, `${t.url} did not answer`, t.run ? (t.run.status === 'stopped' ? 'This run was cleaned up. Start a fresh one with: npm run verify' : `The backend is down. Run: coachctl cleanup --run ${t.run.runId}, then: npm run verify`) : 'Start the app with: npx openchesscoach@latest (or npm start in a copy of the repository)');
+    add('backend', false, `${t.url} did not answer`, t.run ? (t.run.status === 'stopped' ? 'This run was cleaned up. Start a fresh one with: npm run verify' : `The backend is down. Run: coachctl cleanup --run ${t.run.runId}, then: npm run verify`) : `Start the app with ${startCommand()} --coach off`);
   }
   if (health) {
     if (t.run) add('port-owner', health.pid === t.run.pid, `port ${new URL(t.url).port} is served by pid ${health.pid ?? 'unknown'}`, 'Another process holds this port. Start a fresh run with: npm run verify');
@@ -199,14 +199,13 @@ async function doctor(flags: Flags): Promise<Result> {
         const hello = await client.request('hello', { client: 'coachctl-doctor' });
         await client.close();
         add('pairing', true, `paired device ${hello.deviceId} connected; Coach ${hello.coach.state}`);
-        // Where the moves a Player would reach for come from (ADR 0011). Until the Maia-3 model is
-        // ready Opus answers, so only a failed download is a problem worth fixing.
+        // Predictions are optional. A failed local model can be retried in Settings (ADR 0011).
         const tempting = hello.temptingMoves;
         add(
           'tempting-moves',
           tempting.model !== 'failed',
           `from ${tempting.source}; Maia-3 model ${tempting.model}: ${tempting.detail}`,
-          'Check this desktop can reach github.com, then restart the app to download the model again.',
+          'Check the models folder is writable and the desktop can reach github.com, then select Retry Maia-3 in Settings.',
         );
         if (t.run) {
           const engine = await engineConfig(t);

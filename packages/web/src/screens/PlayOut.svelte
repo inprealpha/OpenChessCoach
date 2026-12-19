@@ -4,9 +4,13 @@
   import { otherSide, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { LessonData, PlayOut } from '@chess-coach/shared/content/lessons';
   import Board from '../components/Board.svelte';
+  import SheetHandle from '../components/SheetHandle.svelte';
+  import SheetStrip from '../components/SheetStrip.svelte';
   import { loadLesson } from '../lib/content.ts';
-  import { analyse, bestMove } from '../lib/engine/engine.svelte.ts';
+  import { loadContent } from '../lib/load-content.svelte.ts';
+  import { analyse, bestMove, engineStatus } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
+  import { sheet } from '../lib/sheet.svelte.ts';
 
   let { lessonId }: { lessonId: string } = $props();
 
@@ -26,9 +30,7 @@
   /** The Player's own moves, as a scoresheet counts them: the Engine's replies don't add to it. */
   const playerMoves = $derived(line.moves.filter((m) => turnOf(m.fenBefore) === playOut?.side).length);
 
-  $effect(() => {
-    void load(lessonId);
-  });
+  const loading = loadContent(() => load(lessonId));
 
   async function load(id: string): Promise<void> {
     const data = await loadLesson(id);
@@ -100,20 +102,23 @@
   }
 </script>
 
-<section class="screen">
-  {#if missing}
+<section class="screen board-screen play-out" class:sheet-full={sheet.shown}>
+  {#if loading.failed}
+    <p role="alert">This Lesson couldn’t load. We’ll try again when your desktop reconnects.</p>
+    <button type="button" onclick={loading.retry}>Retry</button>
+  {:else if missing}
     <h1>Nothing to play out</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
   {:else if !lesson || !playOut}
     <p class="muted">Loading…</p>
   {:else}
-    <!-- As on the Lesson screens: the way back first, then the name, on one line where both fit. -->
-    <div class="title">
-      <a class="back" href="#/lessons"><span aria-hidden="true">←</span> Back to the Lessons</a>
+    <header class="frame-head">
+      <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> <span class="wide">Back to the</span> Lessons</a>
       <h1>{lesson.name}: play it out</h1>
-    </div>
+    </header>
     <div class="board-layout">
-      <div>
+      <div class="board-col board-and-bar">
+        <SheetStrip />
         <Board
           fen={line.fen}
           orientation={playOut.side}
@@ -123,33 +128,40 @@
           {onmove}
           label="Play-out board"
         />
-        <p class="muted center" aria-live="polite">{thinking ? 'The Engine is thinking…' : `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played`}</p>
       </div>
-      <div class="side">
-        <section class="card" aria-label="Play it out">
-          <h2>{playOut.title}</h2>
-          <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
-          <p role="status" class:won={status === 'won'}>{message}</p>
-          <div class="row">
-            {#if status === 'playing'}
-              <!-- The Engine's choice for the Player's own side, not its reply. -->
-              <button type="button" class="secondary" onclick={hint} disabled={!playerToMove}>Show the best move</button>
-            {/if}
-            <button type="button" class={status === 'playing' ? 'secondary' : ''} onclick={restart} disabled={thinking}>Start again</button>
-          </div>
-        </section>
-        <p><a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a></p>
+      <div class="side panel">
+        <SheetHandle />
+        <div class="panel-body" {@attach sheet.gestures}>
+          <section class="card" aria-label="Play it out">
+            <h2>{playOut.title}</h2>
+            <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
+            <p role="status" class:won={status === 'won'}>{message}</p>
+            <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : 'The Engine is thinking…'}</p>
+            <div class="row">
+              {#if status === 'playing'}
+                <!-- The Engine's choice for the Player's own side, not its reply. -->
+                <button type="button" class="secondary" onclick={hint} disabled={!playerToMove}>Show the best move</button>
+              {/if}
+              <button type="button" class={status === 'playing' ? 'secondary' : ''} onclick={restart} disabled={thinking}>Start again</button>
+            </div>
+          </section>
+          <a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a>
+        </div>
       </div>
     </div>
   {/if}
 </section>
 
 <style>
-  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin-bottom: 0.8rem; }
-  .title h1 { margin: 0; }
-  .back { order: 1; font-size: 0.9rem; }
-  h2 { font-size: 1rem; margin: 0 0 0.4rem; }
-  .center { text-align: center; }
+  .play-out { --phone-reserve: 20rem; }
+  .back { order: 1; margin-left: auto; font-size: 0.9rem; }
+  h2 { font-size: 1.1rem; margin: 0; }
+  p { margin: 0.5rem 0; }
+  @media (max-width: 820px) {
+    .wide { display: none; }
+    .play-out .frame-head > h1 { white-space: normal; text-wrap: balance; line-height: 1.15; }
+    .panel-body a { line-height: var(--tap); }
+  }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .won { font-weight: 700; }
 </style>

@@ -77,11 +77,10 @@ change the answer's moves or come from an unrelated position or game.
 4. Advance the browser's local date by a day. **Learn** explains the offer
    because the Player chose to save the question. **Try a fresh board** uses
    one of two held-back positions. Reload before answering. **Record** now
-   shows an opened board without an answer. The other held-back position
-   becomes available the following day. No position repeats in that record.
-   Open the interrupted row and play it through. An answer or request for help
-   on this replay must leave the original row and revision untouched. Reopen
-   an answered row too. Verify that the first answer still stands.
+   shows an opened board without an answer. Check **Resume 1 saved question** on the menu.
+   Complete the interrupted board and check the **Resumed** result. The visit records
+   `resumed` separately and leaves `answer` empty. Replaying an answered board must
+   leave its first result and revision unchanged. Try the next fresh board on a later day.
 5. Check replacement and forgetting separately. Cancel each once, then
    confirm. Forgetting leaves only a new revision. Another tab with an older
    copy cannot restore it. Check disabled storage still allows practice and

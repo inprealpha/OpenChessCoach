@@ -1,451 +1,117 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OpenChessCoach</title>
-<meta name="description" content="Install OpenChessCoach on Windows, macOS or Linux and learn how to use it.">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<!-- Link previews (Twitter, Slack, iMessage). og:image and twitter:image must be absolute URLs:
-     once the page is hosted, replace "og.png" in both with the full address, such as
-     https://<host>/og.png (docs/releasing.md, "Host the welcome page"). -->
-<meta property="og:type" content="website">
-<meta property="og:title" content="OpenChessCoach: a chess coach on your own desktop">
-<meta property="og:description" content="The Engine (Stockfish) judges every move, and the Coach (Claude, Codex, Pi, or OpenCode) explains why in plain words. Review your games, play the Engine, learn openings and Themes.">
-<meta property="og:image" content="og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="OpenChessCoach: a Review board with the Winning Chances bar and arrows for the move played and the Engine's best">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="OpenChessCoach: a chess coach on your own desktop">
-<meta name="twitter:description" content="The Engine (Stockfish) judges every move, and the Coach (Claude, Codex, Pi, or OpenCode) explains why in plain words.">
-<meta name="twitter:image" content="og.png">
-<meta name="twitter:image:alt" content="OpenChessCoach: a Review board with the Winning Chances bar and arrows for the move played and the Engine's best">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
-<style>
-/* Layout: one reading column; the board and the Coach's line open the page, then the install
-   steps for the reader's system (tabs), then using the app, then fixes. Palette from the app. */
-:root {
-  --bg: #f6f4ef;
-  --panel: #ffffff;
-  --text: #1f2421;
-  --muted: #5b625d;
-  --line: #e0ddd5;
-  --accent: #2f6b3a;
-  --accent-soft: #e3eee2;
-  --accent-text: #ffffff;
-  --sq-light: #eeeed2;
-  --sq-dark: #769656;
-  --sq-hl: #f5e663;
-  --code-bg: #1f2421;
-  --code-text: #e8ece9;
-  --warn: #8a5a00;
-  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #161a17; --panel: #212622; --text: #e8ece9; --muted: #a3aba5; --line: #333a35;
-    --accent: #5fae6c; --accent-soft: #233227; --accent-text: #0d130e;
-    --sq-light: #c9cfb4; --sq-dark: #5d7a45; --sq-hl: #c9b93a;
-    --code-bg: #0d100e; --code-text: #e8ece9; --warn: #e2b04a;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #161a17; --panel: #212622; --text: #e8ece9; --muted: #a3aba5; --line: #333a35;
-  --accent: #5fae6c; --accent-soft: #233227; --accent-text: #0d130e;
-  --sq-light: #c9cfb4; --sq-dark: #5d7a45; --sq-hl: #c9b93a;
-  --code-bg: #0d100e; --code-text: #e8ece9; --warn: #e2b04a;
-  color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 17px/1.6 var(--font-body);
-}
-.wrap { max-width: 46rem; margin: 0 auto; padding-inline: 16px; padding-block: 2.5rem 4rem; display: flex; flex-direction: column; gap: 3.5rem; }
-h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
-h1 { font-size: clamp(2.3rem, 7vw, 3.4rem); font-weight: 700; letter-spacing: -0.02em; }
-h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; }
-h3 { font-size: 1.15rem; font-weight: 700; }
-p { margin: 0; }
-a { color: var(--accent); text-underline-offset: 0.15em; }
-section { display: flex; flex-direction: column; gap: 1.1rem; }
-.eyebrow { font: 600 0.78rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.muted { color: var(--muted); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-/* Opening: the thesis, then a position the Engine judged and the Coach explained. */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: 2rem; align-items: center; }
-.hero .lede { font-size: 1.15rem; }
-.hero-text { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-.board-card { display: flex; flex-direction: column; gap: 0.6rem; }
-.board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; max-width: 100%; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 8px 24px -12px rgba(0,0,0,.35); }
-.sq { position: relative; display: grid; place-items: center; }
-.sq.l { background: var(--sq-light); }
-.sq.d { background: var(--sq-dark); }
-.sq.hl::after { content: ''; position: absolute; inset: 0; background: var(--sq-hl); opacity: 0.55; }
-.sq img { position: relative; z-index: 1; width: 92%; height: 92%; }
-.coach-line { font-size: 0.92rem; line-height: 1.45; display: flex; flex-direction: column; gap: 0.35rem; }
-.grade { align-self: flex-start; font: 600 0.75rem/1 var(--font-mono); background: var(--accent); color: var(--accent-text); padding: 0.3rem 0.5rem; border-radius: 4px; }
-.coach-line .who { font-weight: 600; }
-
-/* What you need */
-.needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
-.needs li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; }
-.tick { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
-
-/* System tabs and the steps */
-.tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
-.tab { font: 600 1rem var(--font-body); background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); padding: 0.55rem 0.9rem; margin-bottom: -1px; cursor: pointer; }
-.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-.tab:hover { color: var(--text); }
-.detected { font-size: 0.85rem; }
-ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2rem; counter-reset: step; }
-ol.steps > li { counter-increment: step; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0.8rem; }
-ol.steps > li::before { content: counter(step) '.'; font: 600 1.35rem/1.3 var(--font-mono); color: var(--accent); }
-.step-body { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
-.cmd { display: flex; align-items: stretch; background: var(--code-bg); color: var(--code-text); border-radius: 8px; overflow: hidden; }
-.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: pre; padding: 0.75rem 0.9rem; font: 0.88rem/1.5 var(--font-mono); }
-.cmd button { flex: none; font: 600 0.78rem var(--font-mono); background: transparent; color: var(--code-text); border: 0; border-left: 1px solid rgba(255,255,255,.15); padding: 0 0.9rem; cursor: pointer; }
-.cmd button:hover { background: rgba(255,255,255,.08); }
-code.inline { font: 0.86em var(--font-mono); background: var(--accent-soft); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
-.or { font-size: 0.9rem; }
-.note { border-left: 3px solid var(--warn); padding: 0.1rem 0 0.1rem 0.8rem; font-size: 0.95rem; }
-.note strong { color: var(--warn); }
-kbd { font: 0.85em var(--font-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0.05em 0.35em; background: var(--panel); }
-
-/* Using the app */
-.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; }
-.feature { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.feature h3 { display: flex; gap: 0.5rem; align-items: baseline; }
-.feature .glyph { font-size: 1.2rem; color: var(--accent); }
-.feature.wide { grid-column: 1 / -1; }
-
-/* Fixes */
-.fixes { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-details { border-bottom: 1px solid var(--line); padding: 0.85rem 0; }
-summary { cursor: pointer; font-weight: 600; list-style-position: outside; }
-summary code { font: 0.85em var(--font-mono); }
-details > div { padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.6rem; }
-
-.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
-.facts p > strong:first-child { display: block; }
-
-footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; }
-
-@media (max-width: 640px) {
-  .hero { grid-template-columns: minmax(0, 1fr); }
-  .board-card { max-width: 17rem; }
-  .features { grid-template-columns: minmax(0, 1fr); }
-  ol.steps > li { grid-template-columns: 2rem minmax(0, 1fr); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sq.to img { animation: land 600ms 300ms cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes land { from { transform: translate(-100%, 200%); } to { transform: none; } }
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenChessCoach · Find mate in one</title>
+  <meta name="description" content="White just played g4. Find checkmate, then switch sides and save the king. Play both positions here for free.">
+  <meta name="theme-color" content="#f8f7f0">
+  <link rel="icon" href="icon.svg">
+  <link rel="canonical" href="https://inprealpha.github.io/OpenChessCoach/">
+  <meta property="og:url" content="https://inprealpha.github.io/OpenChessCoach/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="White just played g4. Can you find mate in one?">
+  <meta property="og:description" content="Play Black, then switch sides and find the defense. Two free positions from OpenChessCoach.">
+  <meta property="og:image" content="https://inprealpha.github.io/OpenChessCoach/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Chessboard after 1. f3 e5 2. g4, seen from Black’s side. Black to move.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://inprealpha.github.io/OpenChessCoach/og.png">
+  <meta name="twitter:image:alt" content="Black to move after 1. f3 e5 2. g4. Can you find mate in one?">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="demo.js"></script>
 </head>
 <body>
-<div class="wrap">
+  <header class="wrap">
+    <a class="brand" href="#play"><img alt="" src="icon.svg" width="34" height="34">OpenChessCoach</a>
+    <nav aria-label="Main"><a href="#about">How it works</a><a class="button" href="#install">Desktop setup <span aria-hidden="true">↓</span></a></nav>
+  </header>
 
-<header class="hero">
-  <div class="hero-text">
-    <span class="eyebrow">Welcome</span>
-    <h1>OpenChessCoach</h1>
-    <p class="lede">A chess coach that runs on your own desktop or laptop. The Engine (Stockfish) judges every move, and the Coach (Claude, Codex, Pi, or OpenCode) explains why in plain language.</p>
-    <p class="muted">Set up takes about ten minutes. After that it's one command each time you want to play, on your desktop or on your phone.</p>
-  </div>
-  <figure class="board-card" aria-label="Example: the knight jumps to c7 and forks the king and the rook" style="margin:0">
-    <div class="board" id="board" role="img" aria-label="Chess board: a white knight on c7 attacks the black king on e8 and the black rook on a8"></div>
-    <figcaption class="coach-line">
-      <span class="grade">Nc7+ · Best</span>
-      <span><span class="who">Coach:</span> The knight checks the king and attacks the rook at the same time. The king has to move, then the knight takes the rook.</span>
-    </figcaption>
-  </figure>
-</header>
+  <main>
+    <section class="wrap exercise" id="play" aria-labelledby="question">
+      <div class="intro">
+        <div class="turn"><span class="dot"></span><strong id="turn">Black to move</strong><span class="progress" id="stage">1 of 2</span></div>
+        <h1 id="question" tabindex="-1">Find mate<br>in <em>one.</em></h1>
+        <p id="story">White just pushed the g-pawn two squares. Can you end the game with your next move?</p>
+      </div>
+      <div class="position">
+        <div class="board" id="board" role="group" aria-label="Black to move. Use arrow keys and Enter to move a piece." aria-describedby="moves"></div>
+        <div class="caption"><span id="moves">1. f3 e5 &nbsp; 2. g4</span><button id="share" type="button">Share puzzle</button></div>
+        <noscript>Turn on JavaScript to play the two positions. You can still read the setup instructions below.</noscript>
+      </div>
+      <div class="feedback">
+        <p id="tip" role="status">Choose a black piece, then its destination.</p>
+        <div class="actions">
+          <button class="button primary" id="next" hidden>Switch sides <span aria-hidden="true">→</span></button>
+          <button class="button" id="hint">Get a hint</button>
+          <button class="text" id="reveal">Show me</button>
+          <button class="text" id="restart" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <p id="share-status" class="wrap" role="status"></p>
 
-<section aria-labelledby="need">
-  <span class="eyebrow">Before you start</span>
-  <h2 id="need">What you need</h2>
-  <ul class="needs">
-    <li><span class="tick">✓</span><span><strong>A Windows, Mac or Linux desktop or laptop.</strong> 64-bit Windows 10 or later, macOS 13 or later, or a recent Ubuntu, Debian, Fedora or Arch. No Node.js or developer tools needed. The app runs there; your phone connects to it.</span></li>
-    <li><span class="tick">✓</span><span><strong>A Coach backend.</strong> Recommended: a paid Claude plan (Pro or Max) through Claude Code (<a href="https://claude.ai" rel="noopener">claude.ai</a>; the free Claude plan doesn't include Claude Code). You can also use Codex (ChatGPT subscription or API key), Pi, or OpenCode (which includes free Zen models).</span></li>
-    <li><span class="tick">✓</span><span><strong>A terminal, used three times.</strong> You'll paste a few commands. Each step below says exactly what to paste.</span></li>
-  </ul>
-</section>
+    <section class="band" id="about">
+      <div class="wrap">
+        <div>
+          <p class="label">On your desktop</p>
+          <h2>Which reply did you miss?</h2>
+          <p>Bring a game from Lichess, Chess.com or a PGN file. Stockfish grades each move on your desktop. Stop at a turning point, try your idea and play the other side to see where it leads.</p>
+        </div>
+        <div class="example">
+          <p class="label">Try the Italian Game</p>
+          <h3>Was 11. Bxf7+ worth a bishop?</h3>
+          <p>From the main menu, choose <strong>Try a sample Review</strong> and start it. At 11. Bxf7+, open the move options and choose <strong>Test my reasoning</strong>. You can revisit the question later on this device.</p>
+        </div>
+      </div>
+    </section>
 
-<section aria-labelledby="install">
-  <span class="eyebrow">Install</span>
-  <h2 id="install">Set it up</h2>
-  <div class="tabs" role="tablist" aria-label="Your system">
-    <button class="tab" role="tab" id="tab-windows" aria-controls="panel-windows" data-os="windows">Windows</button>
-    <button class="tab" role="tab" id="tab-macos" aria-controls="panel-macos" data-os="macos">macOS</button>
-    <button class="tab" role="tab" id="tab-linux" aria-controls="panel-linux" data-os="linux">Linux</button>
-  </div>
-  <p class="detected muted" id="detected" hidden></p>
-
-  <!-- Windows -->
-  <div role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" data-os="windows">
-    <ol class="steps">
-      <li><div class="step-body">
-        <h3>Open PowerShell</h3>
-        <p>Press <kbd>Start</kbd>, type <strong>PowerShell</strong> and open <strong>Windows PowerShell</strong>. You don't need to run it as administrator. Paste with <kbd>Ctrl</kbd>+<kbd>V</kbd> or a right-click, then press <kbd>Enter</kbd>.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Install OpenChessCoach</h3>
-        <div class="cmd"><code>irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex</code><button type="button">Copy</button></div>
-        <p class="or muted">No Node.js or administrator rights needed. Already have Node.js 22.18+? You can skip this step and run <code class="inline">npx.cmd openchesscoach@latest</code> in step 4.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Install Claude Code and log in</h3>
-        <div class="cmd"><code>irm https://claude.ai/install.ps1 | iex</code><button type="button">Copy</button></div>
-        <p>Close PowerShell and open a <strong>new</strong> PowerShell window, then run <code class="inline">claude</code>. It opens your browser: sign in with your Claude account. When Claude Code says you're logged in, type <code class="inline">/exit</code>.</p>
-        <p class="or muted">Prefer Codex, Pi, or OpenCode? Sign in with your chosen backend (<code class="inline">codex login</code>, <code class="inline">pi</code> then <code class="inline">/login</code>, or <code class="inline">opencode auth login</code>) and skip Claude Code.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Start OpenChessCoach in a new PowerShell window</h3>
-        <div class="cmd"><code>openchesscoach</code><button type="button">Copy</button></div>
-        <p>Open a <strong>new</strong> PowerShell window first (even if you skipped step 3), or open <strong>OpenChessCoach</strong> from your Start Menu. Your browser opens the app, already paired.</p>
-        <p class="note"><strong>Windows Firewall</strong> may ask whether Node.js can use the network. Tick both boxes (Private and Public) and click <strong>Allow access</strong>, so your phone can connect.</p>
-      </div></li>
-    </ol>
-  </div>
-
-  <!-- macOS -->
-  <div role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" data-os="macos">
-    <ol class="steps">
-      <li><div class="step-body">
-        <h3>Open Terminal</h3>
-        <p>Press <kbd>⌘</kbd>+<kbd>Space</kbd>, type <strong>Terminal</strong> and press <kbd>Enter</kbd>. Paste with <kbd>⌘</kbd>+<kbd>V</kbd>, then press <kbd>Enter</kbd>.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Install OpenChessCoach</h3>
-        <div class="cmd"><code>curl -fsSL https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh | bash</code><button type="button">Copy</button></div>
-        <p class="or muted">No Node.js or Homebrew needed. Already have Node.js 22.18+? You can skip this step and run <code class="inline">npx openchesscoach@latest</code> in step 4.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Install Claude Code and log in</h3>
-        <div class="cmd"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button">Copy</button></div>
-        <p>Open a <strong>new</strong> Terminal window, then run <code class="inline">claude</code>. It opens your browser: sign in with your Claude account. When Claude Code says you're logged in, type <code class="inline">/exit</code>.</p>
-        <p class="or muted">If the new terminal says <code class="inline">claude</code> isn't found, run the PATH command the installer printed at the end, then open another new terminal. Prefer Codex, Pi, or OpenCode? Sign in with that backend instead and skip Claude Code.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Start OpenChessCoach in a new Terminal window</h3>
-        <div class="cmd"><code>openchesscoach</code><button type="button">Copy</button></div>
-        <p>Open a <strong>new</strong> Terminal window first (even if you skipped step 3) so your shell picks up the new command. Your browser opens the app, already paired.</p>
-        <p class="note"><strong>macOS</strong> may ask whether <code class="inline">node</code> can accept incoming network connections. Click <strong>Allow</strong>, so your phone can connect.</p>
-      </div></li>
-    </ol>
-  </div>
-
-  <!-- Linux -->
-  <div role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-os="linux">
-    <ol class="steps">
-      <li><div class="step-body">
-        <h3>Open a terminal</h3>
-        <p>On Ubuntu and most desktops, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, or find <strong>Terminal</strong> in your apps. Paste with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, then press <kbd>Enter</kbd>.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Install OpenChessCoach</h3>
-        <div class="cmd"><code>curl -fsSL https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh | bash</code><button type="button">Copy</button></div>
-        <p class="or muted">No Node.js needed. Already have Node.js 22.18+? You can skip this step and run <code class="inline">npx openchesscoach@latest</code> in step 4.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Install Claude Code and log in</h3>
-        <div class="cmd"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button">Copy</button></div>
-        <p>Open a <strong>new</strong> terminal, then run <code class="inline">claude</code>. It opens your browser, or prints a link to open: sign in with your Claude account. When Claude Code says you're logged in, type <code class="inline">/exit</code>.</p>
-        <p class="or muted">If the new terminal says <code class="inline">claude</code> isn't found, run the PATH command the installer printed at the end, then open another new terminal. Prefer Codex, Pi, or OpenCode? Sign in with that backend instead and skip Claude Code.</p>
-      </div></li>
-      <li><div class="step-body">
-        <h3>Start OpenChessCoach in a new terminal</h3>
-        <div class="cmd"><code>openchesscoach</code><button type="button">Copy</button></div>
-        <p>Your browser opens the app, already paired. If it doesn't, open the address ending in <code class="inline">#pair=…</code> that the terminal prints under the QR code.</p>
-        <p class="note"><strong>A firewall</strong> such as <code class="inline">ufw</code> may block your phone. When one is on, the terminal prints the one command to allow port 8737 on your home network.</p>
-      </div></li>
-    </ol>
-  </div>
-</section>
-
-<section aria-labelledby="every">
-  <span class="eyebrow">Every time after</span>
-  <h2 id="every">Start, stop, update, uninstall</h2>
-  <div class="facts">
-    <p><strong>Start</strong>Open a terminal and run <code class="inline">openchesscoach</code> (or open <strong>OpenChessCoach</strong> from the Start Menu on Windows). Keep that window open while you play: closing it stops the app.</p>
-    <p><strong>Stop</strong>Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in that terminal.</p>
-    <p><strong>Update</strong>Re-run the install command in step 2 — it updates the app and keeps your games and Player Profile. (If you run with <code class="inline">npx openchesscoach@latest</code>, every start already fetches the newest version.)</p>
-    <p><strong>Uninstall</strong>On Windows PowerShell, run <code class="inline">&amp; ([scriptblock]::Create((irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1))) -Uninstall</code>. On macOS or Linux, run <code class="inline">curl -fsSL https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh | bash -s -- --uninstall</code>. Uninstalling removes the app and shortcut while keeping your games and Player Profile.</p>
-    <p><strong>On your phone</strong>The first thing the app shows on your desktop is a QR code, and the terminal prints the same one. Scan it with your phone's camera while it's on the same Wi-Fi, and the app opens already paired. That Wi-Fi address starts with <code class="inline">http://</code>, so the phone needs the desktop running each time it opens the app. To play away from home, open Settings, go to <strong>Away from home</strong>, tick <strong>Make the app reachable away from home</strong>, and scan the new QR code. Its <code class="inline">https://</code> address is the one to add to your home screen: from there the board, the Engine, Lessons and Puzzles keep working with the desktop off. The address changes each time you start the app on the desktop, so scan again then.</p>
-  </div>
-</section>
-
-<section aria-labelledby="use">
-  <span class="eyebrow">Your first session</span>
-  <h2 id="use">How to use it</h2>
-  <p>On the first start the app asks your level and what you want to learn. Then pick anything from the main menu.</p>
-  <div class="features">
-    <div class="feature"><h3><span class="glyph" aria-hidden="true">♘</span>Lessons</h3><p>Learn an opening, a Theme such as forks and pins, or a basic endgame. You choose moves, and the Coach explains the consequences of each choice.</p></div>
-    <div class="feature"><h3><span class="glyph" aria-hidden="true">♖</span>Puzzles</h3><p>Positions from real games where you find the strongest move. Do them after a Lesson to practise what it taught.</p></div>
-    <div class="feature"><h3><span class="glyph" aria-hidden="true">♔</span>Engine Games</h3><p>Play the Engine at your strength. Turn on Live Coaching for comments as you play, and ask for a Hint when you're stuck.</p></div>
-    <div class="feature"><h3><span class="glyph" aria-hidden="true">♕</span>Reviews</h3><p>Bring in your games from Lichess or chess.com by username, or paste a PGN. The Coach walks you through the key moments.</p></div>
-    <div class="feature"><h3><span class="glyph" aria-hidden="true">?</span>Ask why</h3><p>On any move, ask the Coach why it's good or bad. The Engine supplies the facts and the Coach puts them in plain words.</p></div>
-    <div class="feature"><h3><span class="glyph" aria-hidden="true">✓</span>Move Grades</h3><p>Every move gets a grade from Best to Blunder, based on how much it gives away compared with the best move.</p></div>
-    <div class="feature wide"><h3><span class="glyph" aria-hidden="true">♗</span>At a glance</h3><p>A bar beside the board shows each side's Winning Chances, and a graph under a Review shows where the game turned. Move Grade symbols such as <code class="inline">??</code> sit on the board, arrows show the move played and the Engine's best, and <strong>Threat</strong> shows what your opponent wants next.</p></div>
-  </div>
-</section>
-
-<section aria-labelledby="fix">
-  <span class="eyebrow">If something goes wrong</span>
-  <h2 id="fix">Fixes for common messages</h2>
-  <div class="fixes">
-    <details><summary><code>openchesscoach</code> is not recognized, or command not found</summary><div>
-      <p>The terminal was opened before you installed OpenChessCoach. Open a <strong>new</strong> terminal window and run <code class="inline">openchesscoach</code> again. On Windows, you can also launch <strong>OpenChessCoach</strong> from the Start Menu.</p>
-    </div></details>
-    <details><summary>OpenChessCoach needs Node.js 22.18 or later (when using <code>npx</code>)</summary><div>
-      <p>Your installed Node.js is too old for the <code class="inline">npx</code> route. Either use the standalone installer in step 2 (no Node.js needed), or install the LTS version of Node.js from <a href="https://nodejs.org/en/download" rel="noopener">nodejs.org</a>.</p>
-    </div></details>
-    <details><summary>No Coach backend is logged in / Claude Code is not installed</summary><div>
-      <p>Do step 3 to install and log in to Claude Code, then open a new terminal. If <code class="inline">claude --version</code> works in the new terminal, start OpenChessCoach from that same window. You can also sign in to Codex (<code class="inline">codex login</code>), Pi (<code class="inline">pi</code> then <code class="inline">/login</code>), or OpenCode (<code class="inline">opencode auth login</code>).</p>
-    </div></details>
-    <details><summary>Claude Code is installed but not logged in</summary><div>
-      <p>Run <code class="inline">claude</code>, type <code class="inline">/login</code> and sign in. A free Claude plan can't log in to Claude Code; you need Pro or Max.</p>
-    </div></details>
-    <details><summary>Claude turned the login down, so it has probably expired</summary><div>
-      <p>OpenChessCoach asks Claude once when it starts, because Claude Code can still say it is logged in after its login has expired or was signed out elsewhere. Run <code class="inline">claude</code>, type <code class="inline">/login</code> and sign in again, then run the start command again. If it happens while the app runs, the Coach says so and comes back on its own once you have logged in again.</p>
-    </div></details>
-    <details><summary>Port 8737 is already in use</summary><div>
-      <p>OpenChessCoach is probably already running in another terminal window: use that one. Otherwise start it on another port, for example <code class="inline">openchesscoach --port 8738</code>.</p>
-    </div></details>
-    <details><summary>Windows: running scripts is disabled on this system (when using <code>npx</code>)</summary><div>
-      <p>The standalone installer in step 2 does not hit this. If you chose the <code class="inline">npx</code> route, PowerShell blocks <code class="inline">npx.ps1</code> by default: type <code class="inline">npx.cmd openchesscoach@latest</code> instead, or run <code class="inline">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once (type <kbd>Y</kbd> if it asks; needs no administrator).</p>
-    </div></details>
-    <details><summary>My phone can't connect</summary><div>
-      <p>Check the phone is on the same Wi-Fi as the desktop, and that you allowed the firewall prompt (see step 4). On guest or office Wi-Fi, devices often can't see each other: wait a couple of minutes on the QR screen and choose <strong>Connect another way</strong> when <strong>Phone can't open it?</strong> appears, or turn on <strong>Make the app reachable away from home</strong> under <strong>Away from home</strong> in Settings.</p>
-    </div></details>
-    <details><summary>The Coach says your usage limit has been reached</summary><div>
-      <p>The Coach shares your active Coach plan's usage limits. The app shows when they reset. The board, the Engine, Lessons, Puzzles and Engine Games keep working meanwhile.</p>
-    </div></details>
-  </div>
-  <p>Still stuck, or found a bug? Send a screenshot of the terminal to the person who shared this page or <a href="https://github.com/inprealpha/OpenChessCoach/issues" rel="noopener">open an issue on GitHub</a> with it. The terminal line <code class="inline">OpenChessCoach <var>version</var> is running.</code> says which version you have.</p>
-</section>
-
-<section aria-labelledby="know">
-  <span class="eyebrow">Good to know</span>
-  <h2 id="know">Your data and your Coach</h2>
-  <div class="facts">
-    <p><strong>Everything stays on your desktop.</strong>Your games and Player Profile live in one file in your data folder. There are no accounts and no server. On Windows it's <code class="inline">%APPDATA%\ai-chess-coach</code>, on macOS <code class="inline">~/Library/Application Support/ai-chess-coach</code>, on Linux <code class="inline">~/.local/share/ai-chess-coach</code>. Delete that folder to start over.</p>
-    <p><strong>The Coach uses your own backend login.</strong>Each Coach reply counts towards the limits of the backend you chose (Claude, Codex, Pi, or OpenCode). The app never sees your password; it goes through your local backend login.</p>
-    <p><strong>Only your devices get in.</strong>A device needs the pairing code from your desktop's QR code, so nobody else on your Wi-Fi can use the app or your Coach limits. Settings has <strong>Reset pairing</strong> to sign every other device out.</p>
-  </div>
-</section>
-
-<footer>
-  <p>OpenChessCoach is free software under the GPL-3.0-or-later licence (<a href="https://github.com/inprealpha/OpenChessCoach" rel="noopener">source code</a>). The Engine is Stockfish (GPL-3.0). Maia-3 is shared under AGPL-3.0. Chess pieces: cburnett by Colin M.L. Burnett (GPL-2.0-or-later). See <a href="https://github.com/inprealpha/OpenChessCoach/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener">Third-party notices</a>.</p>
-</footer>
-
-</div>
-<script>
-(function () {
-  // The example position: the knight has just jumped from b5 to c7.
-  var PIECES = {
-    wN: '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" width="45" height="45" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path fill="#fff" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#fff" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><path fill="#000" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5"/></g></svg>',
-    wK: '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.63V6M20 8h5"/><path fill="#fff" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#fff" d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>',
-    wP: '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" width="45" height="45" viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/></svg>',
-    bK: '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.6V6"/><path fill="#000" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#000" d="M11.5 37a22.3 22.3 0 0 0 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path stroke-linejoin="miter" d="M20 8h5"/><path stroke="#ececec" d="M32 29.5s8.5-4 6-9.7C34.1 14 25 18 22.5 24.6v2.1-2.1C20 18 9.9 14 7 19.9c-2.5 5.6 4.8 9 4.8 9"/><path stroke="#ececec" d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>',
-    bR: '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" width="45" height="45" viewBox="0 0 45 45"><g fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3.5-7 1.5-2.5h17l1.5 2.5zm-.5 4v-4h21v4z"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M14 29.5v-13h17v13z"/><path stroke-linecap="butt" d="M14 16.5 11 14h23l-3 2.5zM11 14V9h4v2h5V9h5v2h5V9h4v5z"/><path fill="none" stroke="#ececec" stroke-linejoin="miter" stroke-width="1" d="M12 35.5h21m-20-4h19m-18-2h17m-17-13h17M11 14h23"/></g></svg>',
-    bP: '<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme:light only" width="45" height="45" viewBox="0 0 45 45"><path stroke="#000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z"/></svg>'
-  };
-  var placement = { a8: 'bR', e8: 'bK', a7: 'bP', f7: 'bP', g7: 'bP', h7: 'bP', c7: 'wN', f2: 'wP', g2: 'wP', h2: 'wP', g1: 'wK' };
-  var board = document.getElementById('board');
-  var files = 'abcdefgh';
-  for (var r = 8; r >= 1; r--) {
-    for (var f = 0; f < 8; f++) {
-      var name = files[f] + r;
-      var sq = document.createElement('div');
-      sq.className = 'sq ' + ((f + r) % 2 === 1 ? 'd' : 'l') + (name === 'b5' || name === 'c7' ? ' hl' : '') + (name === 'c7' ? ' to' : '');
-      var piece = placement[name];
-      if (piece) {
-        var img = document.createElement('img');
-        img.alt = '';
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PIECES[piece]);
-        sq.appendChild(img);
-      }
-      board.appendChild(sq);
-    }
-  }
-
-  // Tabs: the reader's system first, remembered if they switch.
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
-  var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
-  function detect() {
-    var p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '').toLowerCase();
-    if (p.indexOf('win') >= 0) return 'windows';
-    if (p.indexOf('mac') >= 0 || p.indexOf('iphone') >= 0 || p.indexOf('ipad') >= 0) return 'macos';
-    if (p.indexOf('linux') >= 0 || p.indexOf('x11') >= 0) return 'linux';
-    return null;
-  }
-  // A phone or tablet only reads the steps: they set up a computer, whose system it can't know.
-  // iPadOS Safari calls itself a Mac, but a Mac has no touch screen.
-  function onPhone() {
-    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
-    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) return true;
-    return /mac/i.test(navigator.platform || '') && navigator.maxTouchPoints > 0;
-  }
-  function show(os, focus) {
-    tabs.forEach(function (t) {
-      var on = t.dataset.os === os;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
-      if (on && focus) t.focus();
-    });
-    panels.forEach(function (p) { p.hidden = p.dataset.os !== os; });
-  }
-  var fromHash = (location.hash || '').replace('#', '');
-  var saved = null;
-  try { saved = localStorage.getItem('coach-os'); } catch (e) {}
-  var phone = onPhone();
-  var detected = phone ? null : detect();
-  var start = ['windows', 'macos', 'linux'].indexOf(fromHash) >= 0 ? fromHash : saved || detected || 'windows';
-  show(start, false);
-  var note = document.getElementById('detected');
-  if (phone) {
-    note.textContent = "You're on a phone or tablet. These steps are for the computer that will run OpenChessCoach: pick its system.";
-    note.hidden = false;
-  } else if (detected && start === detected) {
-    note.textContent = 'Showing the steps for ' + { windows: 'Windows', macos: 'macOS', linux: 'Linux' }[detected] + ', the system this page was opened on. Install on your desktop or laptop, not your phone.';
-    note.hidden = false;
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () {
-      show(t.dataset.os, false);
-      try { localStorage.setItem('coach-os', t.dataset.os); } catch (e) {}
-    });
-    t.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      e.preventDefault();
-      var next = tabs[(i + d + tabs.length) % tabs.length];
-      show(next.dataset.os, true);
-    });
-  });
-
-  // Copy buttons.
-  document.querySelectorAll('.cmd button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var code = b.parentNode.querySelector('code');
-      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
-      var mac = b.closest('[data-os]') && b.closest('[data-os]').dataset.os === 'macos';
-      var select = function () { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = mac ? 'Press ⌘C' : 'Press Ctrl+C'; };
-      try { navigator.clipboard.writeText(code.textContent).then(done, select); } catch (e) { select(); }
-    });
-  });
-})();
-</script>
+    <section id="install" class="wrap setup" aria-labelledby="setup">
+      <p class="label">Free &amp; open source</p>
+      <h2 id="setup">Set up on your desktop</h2>
+      <p>Choose the system on your desktop or laptop. You can play and review games without an account or subscription. Coach explanations are optional.</p>
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="Operating system">
+          <button id="tab-windows" role="tab" aria-controls="steps" aria-selected="true">Windows</button>
+          <button id="tab-macos" role="tab" aria-controls="steps" aria-selected="false" tabindex="-1">macOS</button>
+          <button id="tab-linux" role="tab" aria-controls="steps" aria-selected="false" tabindex="-1">Linux</button>
+        </div>
+        <div id="steps" role="tabpanel" aria-labelledby="tab-windows" tabindex="0">
+          <h3>Run the 0.6 preview from source</h3>
+          <p><a href="https://github.com/inprealpha/OpenChessCoach/archive/2631a33e0883ae54155e4f87b542a1cfa3bd6fb1.zip">Download the 0.6.0-rc.1 source ZIP</a> and extract it. Install <a href="https://nodejs.org/en/download">Node.js 22.19 or later</a> with npm. The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.</p>
+          <p id="terminal">Open PowerShell in the extracted folder.</p>
+          <div class="commands"><pre id="commands">npm.cmd ci
+npm.cmd run build
+npm.cmd start -- --coach off</pre><button id="copy" class="button">Copy</button></div>
+          <p>When the browser opens, choose <strong>I’ll do it later</strong> if asked about phone setup. Pick your level, then choose <strong>Skip to the main menu</strong> → <strong>Try a sample Review</strong> → <strong>Start the Review</strong>.</p>
+          <p class="small">Keep the terminal open while playing. To stop, press Ctrl+C. Next time, run just the last line in the same folder.</p>
+          <button class="text" id="link">Copy setup link</button>
+          <p role="status" id="copied"></p>
+        </div>
+      </div>
+      <details>
+        <summary>What stays on my desktop?</summary>
+        <p>This two-position puzzle runs in your browser. In the desktop app, the game library and Player Profile live on your desktop. Paired browsers keep some progress and recent Reviews locally. Clearing browser data removes that device’s copy, including any unsynced work.</p>
+        <p>To play on your phone, scan the desktop’s private QR code on the same Wi-Fi. Keep the desktop running.</p>
+        <p>With <code>--coach off</code>, no questions go to a Coach provider. Username imports contact the chess site you choose. A public tunnel is optional. Treat the pairing code and private links like passwords.</p>
+      </details>
+      <details>
+        <summary>How do I turn on Coach explanations?</summary>
+        <p>Choose a configured Claude Code, Codex, Pi or OpenCode installation when starting the app. For example, replace <code>--coach off</code> with <code>--coach opencode</code>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
+        <p>The chosen service can process your position, moves, Engine lines, questions, goals and profile notes. It can make mistakes. When a Coach is configured, the app can also download the optional Maia model for local predictions.</p>
+      </details>
+      <details>
+        <summary>How do I remove it or report a bug?</summary>
+        <p>Stop the app, then remove the extracted preview folder. The default data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
+        <p>To <a href="https://github.com/inprealpha/OpenChessCoach/issues/new/choose">report an issue</a>, use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words.</p>
+        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, replace <code>--coach off</code> with <code>--support</code> in the last command. Review it before sharing.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/inprealpha/OpenChessCoach">OpenChessCoach on GitHub</a>
+    <span>GPL-3.0-or-later · <a href="https://github.com/inprealpha/OpenChessCoach/blob/main/THIRD_PARTY_NOTICES.md">Pieces by Colin M.L. Burnett &amp; credits</a></span>
+  </footer>
 </body>
 </html>

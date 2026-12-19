@@ -139,7 +139,7 @@ describe('the Engine tool’s answers', () => {
     const fen = 'k7/2rpK3/8/2P5/1b6/8/8/8 b - - 0 1';
     const answer = engineAnswer(placeQuestion(fen, { line: ['d5+'] }), [], undefined, 2);
     expect(answer.legal?.takeLast).toBe(0);
-    expect(answer.lastMove?.does).toBe('gives check');
+    expect(answer.lastMove?.does).toBe("gives check. Moving off d7 opens the line for Black's rook on c7 to give check");
     // Without the rook on c7, cxd6 is legal. The pawn still blocks the bishop on b4.
     expect(placeQuestion(fen.replace('2rpK3', '3pK3'), { line: ['d5'], move: 'cxd6' }).move?.uci).toBe('c5d6');
   });

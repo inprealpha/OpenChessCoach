@@ -68,11 +68,28 @@ function Assert-AppClosed {
   }
 }
 
+function Move-AppFolder([string]$Source, [string]$Destination) {
+  # Windows can hold a handle briefly after the launcher exits. Retry the
+  # rename only, for up to five seconds, including when restoring a backup.
+  for ($attempt = 0; ; $attempt++) {
+    try {
+      [IO.Directory]::Move($Source, $Destination)
+      return
+    } catch {
+      # Win32 access denied, sharing violation, or lock violation.
+      $code = $_.Exception.GetBaseException().HResult -band 0xffff
+      if ($code -notin 5, 32, 33 -or $attempt -ge 20) { throw }
+      if ($attempt -eq 0) { Write-Host 'Waiting for Windows to release the folder...' }
+      Start-Sleep -Milliseconds 250
+    }
+  }
+}
+
 function Move-ExistingInstall([string]$Destination) {
   Assert-AppClosed
   # A terminal can still hold the folder open after the desktop stops.
   try {
-    [IO.Directory]::Move($InstallDir, $Destination)
+    Move-AppFolder $InstallDir $Destination
   } catch {
     throw 'Windows could not move the install folder. Close any terminal or File Explorer windows open in that folder and retry. Previous install unchanged.'
   }
@@ -210,12 +227,24 @@ try {
     throw 'The new launcher failed its startup check. Previous install unchanged.'
   }
 
+  $installed = $false
   try {
     if ($Old) { Move-ExistingInstall $BackupDir }
-    [IO.Directory]::Move($Stage, $InstallDir)
+    try {
+      Move-AppFolder $Stage $InstallDir
+      $installed = $true
+    } catch {
+      throw 'Windows could not put the new app in place. Close any open launcher windows and retry.'
+    }
   } finally {
-    if ([IO.Directory]::Exists($BackupDir) -and -not [IO.Directory]::Exists($InstallDir)) {
-      [IO.Directory]::Move($BackupDir, $InstallDir)
+    # Restore the old app even if the user interrupts the wait.
+    if (-not $installed -and [IO.Directory]::Exists($BackupDir)) {
+      try {
+        Move-AppFolder $BackupDir $InstallDir
+        Write-Host 'Previous install restored.'
+      } catch {
+        throw "Windows could not restore the previous app. It is still in '$BackupDir'. Close any open launcher windows and move it back to '$InstallDir'."
+      }
     }
   }
   if (Test-Path -LiteralPath $BackupDir) { Remove-Item -LiteralPath $BackupDir -Recurse -Force }
@@ -256,6 +285,10 @@ try {
   Write-Host 'For optional explanations, restart without --coach off and choose Claude, Codex, Pi or OpenCode in Settings.'
   Write-Host 'A provider may process your positions and questions remotely and charge for use.'
 } finally {
-  if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
+  # A locked staging folder must not mask the recovery instructions above.
+  if (Test-Path -LiteralPath $Stage) {
+    try { Remove-Item -LiteralPath $Stage -Recurse -Force }
+    catch { Write-Warning "Windows could not remove the temporary files in '$Stage'." }
+  }
   if (Test-Path -LiteralPath $TempDir) { Remove-Item -LiteralPath $TempDir -Recurse -Force }
 }

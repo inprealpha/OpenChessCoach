@@ -2,7 +2,7 @@
 // gets a PATH without system Node.js or npm. All game and pairing data is disposable.
 //   node scripts/standalone-smoke.ts dist-standalone/openchesscoach-<target>.<ext>
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
@@ -94,6 +94,7 @@ function installer(uninstall: boolean, refusal?: RegExp, cwd = work, zip = archi
     return;
   }
   if (run.status !== 0) throw new Error(`Installer exited ${run.status}. ${run.stderr.slice(-500)}`);
+  if (run.stdout.includes('Waiting for Windows')) console.log('✓ Folder rename succeeded after a temporary lock.');
   assert.equal(existsSync(launcher), !uninstall);
   assert.equal(existsSync(installDir), !uninstall);
   assert(run.stdout.includes(appVersion()), 'Missing build on installer receipt');
@@ -153,6 +154,10 @@ try {
   }
   installer(false);
   await checkRetainedReview(probe, id);
+  if (win) {
+    // Unlike the permanent lock above, this process releases the folder during the retry window.
+    spawn(process.execPath, ['-e', 'setTimeout(() => {}, 2000)'], { cwd: installDir, stdio: 'ignore' });
+  }
   installer(true);
   assert(existsSync(join(dataDir, 'coach.sqlite')), 'Removal deleted the database');
   installer(false);

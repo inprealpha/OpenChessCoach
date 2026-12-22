@@ -21,6 +21,7 @@ import {
   UNPROVEN,
   unprovenProblems,
   withoutComments,
+  TOUCHES_COACH,
 } from '../pr-description.ts';
 
 const template = readFileSync(new URL('../../.github/pull_request_template.md', import.meta.url), 'utf8');
@@ -193,7 +194,7 @@ describe('the merge decision', () => {
   };
   const decide = (change: Partial<PrFacts>) => mergeDecision({ ...ready, ...change });
 
-  it('lets an agent merge what the owner approved, the Verdict passed and CI proved', () => {
+  it('lets an agent merge what the owner approved and CI proved', () => {
     const d = mergeDecision(ready);
     expect(d.problems).toEqual([]);
     expect(d.mayMerge).toBe(true);
@@ -201,9 +202,15 @@ describe('the merge decision', () => {
     expect(d.met).toContain('The Verdict on this commit: PASS: every Done means check holds in the running app');
   });
 
-  it('accepts the Verdict a docs, tests or process change gets at once', () => {
-    const verdict = { state: 'success', description: 'Changes only docs, tests or process files: no Verdict needed' };
-    expect(decide({ statuses: { ...ready.statuses, Verdict: verdict } }).mayMerge).toBe(true);
+  it('needs no Verdict and no real Coach: neither has to have run, or been able to', () => {
+    expect(decide({ statuses: {} }).mayMerge).toBe(true);
+    const unavailable = { state: 'error', description: 'No CI judge available (all providers failed or unconfigured)' };
+    const d = decide({ statuses: { Verdict: unavailable, 'real Coach': { state: 'error', description: "Couldn't run here" } } });
+    expect(d.mayMerge).toBe(true);
+    // One that couldn't run is never listed as a pass.
+    expect(d.met.join()).not.toMatch(/Verdict|Coach/);
+    // What the labelling workflow posted before ADR 0015, still on older commits.
+    expect(decide({ statuses: { Verdict: { state: 'pending', description: 'Draft: mark the PR ready for review to start the judge' } } }).mayMerge).toBe(true);
   });
 
   it('never merges without the owner\'s approval on every issue, whatever else holds', () => {
@@ -214,20 +221,19 @@ describe('the merge decision', () => {
     expect(decide({ body: two, issueLabels: { 62: [MERGE_APPROVED], 63: [MERGE_APPROVED] } }).mayMerge).toBe(true);
   });
 
-  it('leaves PASS+NOTES, a failed, pending or missing Verdict to the owner', () => {
-    const verdict = (state: string, description: string) => decide({ statuses: { ...ready.statuses, Verdict: { state, description } } }).problems;
-    expect(verdict('success', 'PASS+NOTES: works; one note')).toEqual(['The Verdict is PASS+NOTES: the owner reads the notes and merges.']);
-    expect(verdict('failure', 'FAIL: the board scrolls away')).toEqual(['There is no passing Verdict on this commit (failure: FAIL: the board scrolls away).']);
-    expect(verdict('pending', 'No Verdict for this commit: comment /verdict to start the judge')).toHaveLength(1);
-    expect(decide({ statuses: { 'real Coach': ready.statuses['real Coach'] } }).problems).toEqual(['There is no passing Verdict on this commit.']);
+  it('leaves what a requested Verdict found, or is still checking, to the owner', () => {
+    const verdict = (state: string, description: string) => decide({ statuses: { Verdict: { state, description } } }).problems;
+    for (const [state, text] of [['success', 'PASS+NOTES: works; one note'], ['failure', 'FAIL: the board scrolls away'], ['error', 'UNPROVEN: no phone to try it on']] as const) {
+      expect(verdict(state, text)).toEqual([`The Verdict on this commit isn't a plain PASS, so the owner reads it and decides: ${text}`]);
+    }
+    expect(verdict('pending', 'Judging this commit: waiting for CI, then the judge drives the app')).toEqual(['Someone asked for a Verdict on this commit and the judge is still running.']);
   });
 
-  it('needs the real Coach status to pass, so a Coach change needs the real-Coach check', () => {
-    const coach = { state: 'pending', description: 'Touches the Coach: the Verdict job runs the real-Coach check, or run it on the desktop' };
-    expect(decide({ labels: ['touches-coach'], statuses: { ...ready.statuses, 'real Coach': coach } }).problems).toEqual([
-      `The real Coach status doesn't pass (pending: ${coach.description}).`,
-    ]);
-    expect(decide({ labels: ['touches-coach'] }).mayMerge).toBe(true);
+  it('leaves a Coach change without a passing real-Coach check to the owner, and any failed one', () => {
+    const labels = [TOUCHES_COACH];
+    expect(decide({ labels, statuses: {} }).problems).toEqual(['The PR touches the Coach and has no passing real-Coach check on this commit: run it, or leave the merge to the owner.']);
+    expect(decide({ labels }).mayMerge).toBe(true);
+    expect(decide({ statuses: { 'real Coach': { state: 'failure', description: '1 of 15 calls failed' } } }).problems).toEqual(['The real-Coach check failed on this commit: 1 of 15 calls failed']);
   });
 
   it('needs every required check\'s newest run to pass on the head commit', () => {

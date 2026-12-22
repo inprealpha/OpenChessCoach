@@ -1,5 +1,5 @@
-# Paths that touch the Coach. A PR touching any of them gets the touches-coach label and a
-# pending "real Coach" status until a desktop session verifies it against the real Coach.
+# Paths that touch the Coach. A PR touching any of them gets the touches-coach label: it is
+# worth a real-Coach check before a release (.claude/skills/real-coach-check/).
 # One path per line: a trailing / means everything under that folder.
 packages/backend/src/coach/
 packages/shared/src/coach/

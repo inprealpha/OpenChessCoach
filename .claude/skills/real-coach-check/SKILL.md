@@ -1,17 +1,18 @@
 ---
 name: real-coach-check
-description: Check a PR that touches the Coach against the real Coach and post the "real Coach" status on its head commit. The Verdict job tries it first in GitHub Actions (optional in branch protection); when GitHub couldn't run it, run and post it locally from any machine with OpenCode, Claude Code, Codex, or Pi available.
+description: Check a PR or a release candidate that touches the Coach against the real Coach, and post the "real Coach" status on the commit. Optional: it never blocks a merge by the owner. Runs on any machine with OpenCode, Claude Code, Codex, or Pi available.
 ---
 
 # Real-Coach check
 
-CI uses the fake Coach, so a PR that touches the Coach (any path in `.github/coach-paths.txt`) gets
-the `touches-coach` label and a `real Coach` status. The Verdict job (`.github/workflows/verdict.yml`,
-ADR 0013) tries the real-Coach check first in GitHub Actions (walking `CI_PROVIDER_ORDER`, including
-free Zero-Data-Retention OpenCode models when no subscription secret is saved). Because GitHub-hosted
-runners share egress IPs, `real Coach` is optional in GitHub branch protection — when GitHub can't
-run it, agents are reminded to run and post it locally from their own machine using whatever provider
-is available (**OpenCode**, **Claude Code**, **Codex**, or **Pi**).
+CI uses the fake Coach, so nothing in it shows what a real model says. A PR that touches the Coach (any
+path in `.github/coach-paths.txt`) gets the `touches-coach` label. The check is optional (ADR 0015):
+
+- **Before a release**, run it on the release candidate when a PR since the last release has that label.
+- **On a PR**, run it when you have a login for it. An agent may merge a Coach PR only with a passing
+  one (ADR 0014); the owner can merge without.
+
+A requested Verdict (`/verdict`, ADR 0013) runs it too, on GitHub, walking `CI_PROVIDER_ORDER`.
 
 Each run makes 15 small Coach calls; on Claude it uses the latest Haiku (`haiku` alias), and on
 unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek-v4.1-flash-free`,
@@ -22,7 +23,7 @@ unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek
 1. Check out the PR's head commit with a clean working tree:
 
    ```bash
-   gh pr checkout <number>
+   gh pr checkout <number>       # for a release, check out the release commit instead
    git status --porcelain        # must print nothing
    npm ci
    ```
@@ -58,12 +59,12 @@ unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek
    success or failure through `gh` and refuses when the working tree has changes, so the verdict
    always matches the commit it is posted on.
 
-3. Comment on the PR with the JSON verdict (trimmed to the calls with problems or warnings), so
+3. For a PR, comment on it with the JSON verdict (trimmed to the calls with problems or warnings), so
    the owner can see what was checked.
 
 ## Notes
 
-- Any new push to the PR makes a new head commit with a pending status, so run the check again.
+- A status holds for one commit. After a push that changes the Coach, run the check again.
 - A failure is about structure, never wording: fix the prompt, the brief or the guard, not the check.
 - To test the script itself without spending limits: `node scripts/real-coach-check.ts --fake`
   (CI runs this). A fake-Coach verdict is never posted.

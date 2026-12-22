@@ -1,16 +1,16 @@
-# The independent Verdict (ADR 0013). A fresh Claude Code session that did not write the PR reads
-# the diff, drives a verify-mode copy of the app the way a Player would, and posts PASS, PASS+NOTES
-# or FAIL as the "Verdict" status on the PR's head commit, which main requires.
+# The independent Verdict (ADR 0013), on request only (ADR 0015). A fresh AI session that did not
+# write the PR reads the diff, drives a verify-mode copy of the app the way a Player would, and posts
+# PASS, PASS+NOTES, UNPROVEN or FAIL as the "Verdict" status on the PR's head commit. It is advice:
+# main doesn't require it, so a PR merges without any AI subscription.
 #
-# It runs once per finished PR, never on every push:
-#   - a PR is marked ready for review (a draft never starts it);
-#   - someone with write access comments "/verdict" on the PR, to judge the commit after a push;
+# It runs only when someone asks:
+#   - someone with write access comments "/verdict" on the PR;
 #   - by hand from the Actions tab on main, with the PR number.
-# A push leaves the new commit with a pending Verdict (pr-labels.yml), so a stale verdict never
-# merges. PRs that change only the files in .github/no-verdict-paths.txt pass without a run.
+# Nothing else starts it, and no status is posted unless it was asked for. A run that can't judge
+# posts an error that says why, never a pass.
 #
-# pull_request_target and issue_comment run this file as it is on main, so a PR can't change its own
-# judge. They run with secrets, so forks are refused: only branches of this repository, which only
+# issue_comment runs this file as it is on main, and a manual run only counts from main, so a PR can't
+# change its own judge. Both run with secrets, so forks are refused: only branches of this repository, which only
 # people with write access can push, get their code run. Three jobs keep the PR's code away from
 # any token that can write to GitHub:
 #   gate   decides whether to judge, enforces the limits, waits for CI   (can post statuses)
@@ -21,8 +21,6 @@
 name: Verdict
 
 on:
-  pull_request_target:
-    types: [ready_for_review]
   issue_comment:
     types: [created]
   workflow_dispatch:
@@ -50,7 +48,7 @@ env:
   # The most one Claude judge run may spend, at API prices; Claude Code stops the run there.
   JUDGE_BUDGET_USD: 5
   CLAUDE_CODE_VERSION: 2.1.310
-  PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+  PR: ${{ github.event.issue.number || inputs.pr }}
   REPO: ${{ github.repository }}
   GH_REPO: ${{ github.repository }}
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -60,7 +58,6 @@ jobs:
     name: Gate
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
-      (github.event_name == 'pull_request_target' && !github.event.pull_request.draft) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/verdict') &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
@@ -80,6 +77,7 @@ jobs:
       sha: ${{ steps.pr.outputs.sha }}
       base: ${{ steps.pr.outputs.base }}
       coach: ${{ steps.pr.outputs.coach }}
+      coach_note: ${{ steps.pr.outputs.coach_note }}
     steps:
       - name: Check out main's scripts
         uses: actions/checkout@v4
@@ -87,7 +85,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      - name: Find the PR and decide whether it needs a judge
+      - name: Find the PR and decide whether it can be judged
         id: pr
         env:
           COMMENT: ${{ github.event.comment.body }}
@@ -104,8 +102,10 @@ jobs:
           sha=$(jq -r .head.sha "$IN/pull.json")
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "base=$(jq -r .base.ref "$IN/pull.json")" >> "$GITHUB_OUTPUT"
-          if [ "$(jq -r .state "$IN/pull.json")" != open ]; then echo "PR #$PR is not open."; exit 0; fi
-          if [ "$(jq -r .draft "$IN/pull.json")" = true ]; then echo "PR #$PR is a draft: mark it ready for review first."; exit 0; fi
+          if [ "$(jq -r .state "$IN/pull.json")" != open ]; then
+            node scripts/verdict.ts --status error --sha "$sha" --description "This PR isn't open, so it wasn't judged"
+            exit 0
+          fi
           if [ "$(jq -r .head.repo.full_name "$IN/pull.json")" != "$REPO" ]; then
             node scripts/verdict.ts --status error --sha "$sha" --description "PRs from forks aren't judged here: the owner checks them by hand"
             exit 0
@@ -116,9 +116,6 @@ jobs:
           rest=${status#*|}
           updated=${rest%%|*}
           description=${rest#*|}
-          if [ "$GITHUB_EVENT_NAME" = pull_request_target ] && { [ "$current" = success ] || [ "$current" = failure ]; }; then
-            echo "Commit $sha already has a verdict ($current); comment /verdict to judge it again."; exit 0
-          fi
           # One run per commit at a time: a run that is judging posted "Judging…". A run takes at
           # most about 2.5 hours (the three jobs' time limits), so an older "Judging…" is stale.
           if [ "$current" = pending ] && [ "${description#Judging}" != "$description" ] \
@@ -131,11 +128,6 @@ jobs:
             exit 0
           fi
           gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > "$IN/changed.txt"
-          node scripts/protected-paths.ts --needs-verdict < "$IN/changed.txt" > "$IN/judged.txt"
-          if [ ! -s "$IN/judged.txt" ]; then
-            node scripts/verdict.ts --status success --sha "$sha" --description "Changes only docs, tests or process files: no Verdict needed"
-            exit 0
-          fi
           runs_on_pr=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- verdict"))) | .id' | wc -l)
           today=$(date -u +%F)
@@ -151,10 +143,14 @@ jobs:
           # The real-Coach check runs the PR's own copy of the script, so a PR that changes the script
           # leaves the real Coach status to the desktop.
           coach_status=$(gh api "repos/$REPO/commits/$sha/status" --jq '[.statuses[] | select(.context == "real Coach")][0].state // ""')
-          if [ -n "$(node scripts/protected-paths.ts --match coach < "$IN/changed.txt")" ] \
-            && ! grep -qx scripts/real-coach-check.ts "$IN/changed.txt" \
-            && [ "$coach_status" != success ] && [ "$coach_status" != failure ]; then
-            echo "coach=yes" >> "$GITHUB_OUTPUT"
+          if [ -n "$(node scripts/protected-paths.ts --match coach < "$IN/changed.txt")" ]; then
+            if [ "$coach_status" = success ] || [ "$coach_status" = failure ]; then
+              echo "coach_note=The real-Coach check already ran on this commit: $coach_status." >> "$GITHUB_OUTPUT"
+            elif grep -qx scripts/real-coach-check.ts "$IN/changed.txt"; then
+              echo "coach_note=Not run here, because this PR changes the check itself. That is not a problem with the PR." >> "$GITHUB_OUTPUT"
+            else
+              echo "coach=yes" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Mark the commit as being judged
@@ -190,6 +186,14 @@ jobs:
           done
           node scripts/verdict.ts --status error --sha "$SHA" --description "CI didn't finish within 40 minutes: comment /verdict to try again"
 
+      - name: Say so when the gate stopped early
+        # Otherwise "Judging this commit" would stay pending with no job behind it.
+        if: (failure() || cancelled()) && steps.pr.outputs.go == 'yes'
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          node scripts/verdict.ts --status error --sha "$SHA" --description "The run stopped before the judge started: comment /verdict to try again"
+
       - name: Tell the owner the judge is starting
         if: steps.ci.outputs.green == 'yes'
         env:
@@ -210,7 +214,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 95
     concurrency:
-      group: verdict-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+      group: verdict-${{ github.event.issue.number || inputs.pr }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -221,6 +225,7 @@ jobs:
       OUT: ${{ github.workspace }}/verdict-out
       SHA: ${{ needs.gate.outputs.sha }}
       BASE: ${{ needs.gate.outputs.base }}
+      COACH_NOTE: ${{ needs.gate.outputs.coach_note }}
     steps:
       - name: Check out main's judge instructions
         uses: actions/checkout@v4
@@ -254,11 +259,10 @@ jobs:
             echo "The PR got a new commit before the judge started: comment /verdict to judge the new one" > "$OUT/skipped"
           elif [ "$(jq -r .state "$IN/pull.json")" != open ]; then
             echo "The PR was closed before the judge started" > "$OUT/skipped"
-          elif [ "$(jq -r .draft "$IN/pull.json")" = true ]; then
-            echo "The PR went back to draft before the judge started: mark it ready again" > "$OUT/skipped"
           fi
           if [ -s "$OUT/skipped" ]; then cat "$OUT/skipped"; exit 0; fi
           echo "fresh=yes" >> "$GITHUB_OUTPUT"
+          [ -z "$COACH_NOTE" ] || echo "$COACH_NOTE" > "$IN/real-coach.txt"
           git -C pr diff --name-only "origin/$BASE...$SHA" > "$IN/changed.txt"
           git -C pr diff "origin/$BASE...$SHA" > "$IN/diff.patch"
           jq --rawfile changed "$IN/changed.txt" \
@@ -440,9 +444,9 @@ jobs:
             else
               reason=$(tail -n 1 verdict-out/real-coach/log.txt 2>/dev/null || true)
               if [ -n "$reason" ]; then
-                reason="CI unavailable (run locally via real-coach-check.ts --provider auto --post): $reason"
+                reason="Couldn't run here (optional; locally: real-coach-check.ts --provider auto --post): $reason"
               else
-                reason="CI unavailable (exit $code): run locally with OpenCode/Claude/Codex/Pi via real-coach-check.ts --provider auto --post"
+                reason="Couldn't run here (exit $code). Optional; locally: real-coach-check.ts --provider auto --post"
               fi
               node scripts/verdict.ts --status error --context "real Coach" --sha "$SHA" --description "$reason"
             fi

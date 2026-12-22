@@ -171,19 +171,19 @@ on GitHub, so a link to a folder or a page doesn't count.
    never moves: `![Board after 1. e4](https://github.com/<owner>/<repo>/raw/<sha>/board-e4-desktop.png)`.
    Put the phone pictures in one `<details>` block after the desktop ones.
 
-If you touched a path in `.github/coach-paths.txt`, the fake Coach is not enough: the PR also needs
-the real-Coach check. The Verdict job runs it when the PR is marked ready for review, and the desktop
-can run it too (`.claude/skills/real-coach-check/SKILL.md`). Say so in the PR.
+If you touched a path in `.github/coach-paths.txt`, the fake Coach doesn't show what a real one says.
+Run the real-Coach check when you have a login for it (`.claude/skills/real-coach-check/SKILL.md`); it
+doesn't block the owner's merge. When you didn't run it, say so under "Not tested".
 
-### Draft first, then the Verdict
+### Draft first
 
 Open the PR as a draft (`gh pr create --draft`) and keep fixing on it until your own review, this
-skill's evidence and CI are all done. Then mark it ready (`gh pr ready`): that starts the Verdict
-(ADR 0013), a judge that didn't write the PR and checks it in its own copy of the app. It costs the
-owner's Claude limits, so mark the PR ready once, on the final commit. A push afterwards leaves the
-new commit without a Verdict; when you've fixed what a `FAIL` found, comment `/verdict` once. A PR
-opened as ready rather than as a draft never starts the judge by itself: comment `/verdict` once,
-on the final commit.
+skill's evidence and CI are all done. Then mark it ready (`gh pr ready`): the owner can merge it.
+
+A Verdict is optional (ADR 0015): a judge that didn't write the PR checks it in its own copy of the
+app. It costs the owner's AI limits, so comment `/verdict` only when the owner wants one, once, on the
+final commit. `FAIL` is a defect it reproduced: fix it and ask once more. `UNPROVEN` is a point it
+couldn't check, and an error means it couldn't run; neither is a pass or a defect.
 
 ## 5. Cleanup
 

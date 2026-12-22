@@ -1,4 +1,4 @@
-// The independent Verdict (ADR 0013). `.github/workflows/verdict.yml` runs a fresh judge session
+// The independent Verdict (ADR 0013), advice that runs on request (ADR 0015). `.github/workflows/verdict.yml` runs a fresh judge session
 // (Codex, Claude, or free OpenCode in configured priority order) that did not write the PR; it
 // writes `verdict.json` (and `verdict.md`, the comment) and this script turns them into the
 // "Verdict" status on the PR's head commit and a PR comment. A missing or malformed verdict posts
@@ -9,7 +9,7 @@
 //       status and comment on the PR; if the judge job wrote <dir>/skipped instead, post that
 //       reason as an error and no comment
 //   node scripts/verdict.ts --status <state> --sha <sha> --description <text> [--context <name>]
-//       post a status the workflow decides on its own (pending, an error, a pass for docs only),
+//       post a status the workflow decides on its own (pending while it judges, or why it couldn't),
 //       on "Verdict" unless --context names another (the workflow posts "real Coach" this way)
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -23,7 +23,9 @@ const MAX_DESCRIPTION = 140;
 /** A Verdict comment from a run that started the judge starts with this, so the workflow can count them. */
 export const COMMENT_MARKER = '<!-- verdict';
 
-export type VerdictWord = 'PASS' | 'PASS+NOTES' | 'FAIL';
+/** FAIL is a defect the judge reproduced; UNPROVEN is a point it couldn't check, with no defect seen. */
+export type VerdictWord = 'PASS' | 'PASS+NOTES' | 'UNPROVEN' | 'FAIL';
+const WORDS: readonly unknown[] = ['PASS', 'PASS+NOTES', 'UNPROVEN', 'FAIL'] satisfies VerdictWord[];
 export type StatusState = 'success' | 'failure' | 'error' | 'pending';
 
 export interface JudgeVerdict {
@@ -36,7 +38,7 @@ export function parseVerdict(text: string | undefined): JudgeVerdict | undefined
   if (!text) return undefined;
   try {
     const v = JSON.parse(text) as Partial<JudgeVerdict>;
-    if ((v.verdict === 'PASS' || v.verdict === 'PASS+NOTES' || v.verdict === 'FAIL') && typeof v.summary === 'string' && v.summary.trim()) {
+    if (v.verdict && WORDS.includes(v.verdict) && typeof v.summary === 'string' && v.summary.trim()) {
       return { verdict: v.verdict, summary: v.summary.trim() };
     }
   } catch {
@@ -86,7 +88,7 @@ function judgeTag(meta: JudgeMeta | undefined): string {
   return '';
 }
 
-/** The status a verdict posts: PASS and PASS+NOTES pass, FAIL fails, no verdict is an error. */
+/** The status a verdict posts: PASS and PASS+NOTES pass, FAIL fails; UNPROVEN and no verdict are errors. */
 export function statusFor(verdict: JudgeVerdict | undefined, started = true, meta?: JudgeMeta): { state: StatusState; description: string } {
   if (!verdict && !started) return { state: 'error', description: "The judge didn't start (setting up the app failed): comment /verdict to try again" };
   if (!verdict && meta?.allProvidersFailed) {
@@ -98,7 +100,8 @@ export function statusFor(verdict: JudgeVerdict | undefined, started = true, met
   if (!verdict) return { state: 'error', description: 'The judge gave no verdict (it crashed, ran out of time or hit its spending limit): comment /verdict to run it again' };
   const tag = judgeTag(meta).trim();
   const body = tag ? `${tag} ${verdict.summary}` : verdict.summary;
-  return { state: verdict.verdict === 'FAIL' ? 'failure' : 'success', description: clip(`${verdict.verdict}: ${body}`) };
+  const state = verdict.verdict === 'FAIL' ? 'failure' : verdict.verdict === 'UNPROVEN' ? 'error' : 'success';
+  return { state, description: clip(`${verdict.verdict}: ${body}`) };
 }
 
 /** A judge job that stopped because the PR changed posts its reason as an error, and no comment. */
@@ -132,13 +135,13 @@ export function commentFor(
   const judgeLine = meta?.provider
     ? `Judge: \`${meta.provider}\`${meta.model ? ` (\`${meta.model}\`)` : ''}${meta.weakerJudge ? ' — weaker free fallback' : ''}. `
     : '';
-  parts.push(`${judgeLine}For commit ${sha}. A new push needs a new Verdict.`);
+  parts.push(`${judgeLine}For commit ${sha}. It says nothing about later commits, and it never blocks a merge.`);
 
   if (!verdict && meta?.allProvidersFailed && meta.attempts.length) {
     const attemptLines = meta.attempts
       .map((a) => `- **${a.provider}**${a.model ? ` (\`${a.model}\`)` : ''}: ${a.outcome}${a.reason ? ` (${a.reason})` : ''}`)
       .join('\n');
-    parts.push(`### CI providers tried\n\n${attemptLines}\n\nTo unblock this PR while CI providers are unavailable, have a **separate agent** (not the one that wrote the PR) run the Verdict locally and post it with \`node scripts/verdict.ts --post <dir> --pr <n> --sha ${sha} --local --judge-agent <name>\` (see \`docs/ci-providers.md\`).`);
+    parts.push(`### CI providers tried\n\n${attemptLines}\n\nThe PR can merge without a Verdict. If you still want one, have a **separate agent** (not the one that wrote the PR) run the Verdict locally and post it with \`node scripts/verdict.ts --post <dir> --pr <n> --sha ${sha} --local --judge-agent <name>\` (see \`docs/ci-providers.md\`).`);
   }
 
   if (verdict && body?.trim()) parts.push(body.trim());

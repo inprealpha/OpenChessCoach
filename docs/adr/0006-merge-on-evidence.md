@@ -1,4 +1,10 @@
+---
+status: partly superseded by ADR-0015
+---
+
 # PRs merge on evidence from the running app
+
+> Partly superseded by ADR 0015: the real-Coach check and the judge are optional and run on request. The evidence each PR needs still applies.
 
 A PR merges only on evidence that the change works in the running app, never on green CI or on the authoring agent saying it's done. The evidence comes from a project verification skill that launches a throwaway copy of the app, drives it the way the Player would, and captures screenshots, command output and database readbacks. The idea comes from Lauren Tan's pstack: an agent that can check its own work against the real thing can be left alone, and one that can't just produces more work for a human to review. Agents prepare and verify PRs, but the owner merges them by hand until the verdicts have proven reliable. After that, auto-merge can be turned on for PRs that touch nothing protected.
 

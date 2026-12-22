@@ -412,23 +412,10 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
   }
 }
 
-/* Keep the board and grade colours independent of the study surfaces. */
-@media (prefers-color-scheme: light) {
-  :root:has(.menu.screen), :root:has(.board-screen) {
-    --bg: #f6f5ef;
-    --text: #192d29;
-    --accent: #17634e;
-    --muted: #50635c;
-    --line: #d6ded8;
-  }
-}
-
 /* Review uses the same notation and rules in the score sheet and the comparison. */
 @media (max-width: 820px) {
   .review {
-    --light-square: #f4ecd6; --dark-square: #a4b38d; --notation: ui-monospace, "Liberation Mono", monospace;
-    --signal: #ff792f; --text: #191916; --panel: #fcfaf4; --bg: #f2f0e8; --line: #ceccc3;
-    --accent: #075331; --muted: #575751; color: var(--text); background: var(--panel);
+    --notation: var(--mono); --signal: var(--accent); --signal-text: var(--accent-text); background: var(--panel);
   }
   .review .panel-body:has(.compare) > .tabs { position: static; }
   .review .coach .thumb-row :is(button, input) { border-radius: 3px; }
@@ -440,8 +427,8 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
   .review .thumb-row:has(.quick-try) input { border-right: 0; border-radius: 3px 0 0 3px; }
   .review .thumb-row:has(.quick-try) form button { border-radius: 0 3px 3px 0; }
   .review .frame-tools .back { background: var(--text); color: var(--panel); border-radius: 3px; }
-  .review:has(.frame-tools .back) .under:has(.position-label) { background: var(--signal); color: #18160f; }
-  .review .panel-body .branch button[aria-current] { color: #18160f; background: var(--signal); }
+  .review:has(.frame-tools .back) .under:has(.position-label) { background: var(--signal); color: var(--signal-text); }
+  .review .panel-body .branch button[aria-current] { color: var(--signal-text); background: var(--signal); }
   .review .frame-head .frame-tools :is(.flip, .threat-button:not([aria-pressed='true'])) { color: var(--text); }
   .review .panel-body > .tabs { padding-inline: 0; border-bottom: 1px solid var(--line); }
   .review .panel-body > .tabs button {
@@ -452,8 +439,4 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
     border-bottom: 3px solid var(--accent);
   }
   .review .tabs .new-dot { margin-left: 0.18rem; width: 0.35rem; height: 0.35rem; }
-}
-
-@media (max-width: 820px) and (prefers-color-scheme: dark) {
-  .review { --text: #f8f6ee; --bg: #202725; --accent: #87e8b6; --panel: #152321; --line: #344542; --muted: #b2c4be; }
 }

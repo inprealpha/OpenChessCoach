@@ -42,7 +42,7 @@
   th + th, td { border-left: 1px solid var(--line); }
   tr:last-child > * { border-bottom: 0; }
   button { background: none; color: inherit; border-radius: 0; width: 100%; padding: 0; font: 500 0.98rem var(--notation); }
-  button[aria-current] { background: var(--signal); color: #15120c; font-weight: 800; }
+  button[aria-current] { background: var(--signal); color: var(--signal-text); font-weight: 800; }
   @media (hover: hover) { button:hover { box-shadow: inset 0 0 0 2px var(--text); } }
   @container (height < 14.5rem) { table { display: none; } }
 </style>

@@ -312,6 +312,9 @@ status bar background opaque and subtract the keyboard overlap only once.
   what was played or how much it cost before the Player has answered.
 - Under it, in the same place each time: the reply that punishes a miss, or why the move is sound.
   Then **Next** and the Ask box. The answer appears only when found or asked for with **Show me**.
+- Before a game's Review, offer its positions first, beside **Start the Review**. Until the last
+  one is done, nothing links to the Review: it would give the others away.
+- Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
 - Say in Learn how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
 
 ### Lesson

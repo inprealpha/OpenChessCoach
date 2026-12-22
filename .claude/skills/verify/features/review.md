@@ -18,14 +18,6 @@ position, orientation, variation and unsent question for that position (`review-
 
 ## Review notes and shared behaviour
 
-- [Would you still play it?](same-move.md) checks whether a move from the Player’s own game
-  would have worked after a different opponent move. Only the button on the Moments tab starts
-  this search. Back to Review restores the open moment, position, orientation and unsent question.
-
-- [Test my reasoning](test-my-reasoning.md) opens on applicable moves in a saved Review.
-  Check the direct choices and a suggestion in a typed Why answer at 11. Bxf7+.
-  Returning by **Review** or browser Back keeps the current moment and any unsent question.
-
 - Key moments can teach [a move within reach](why-question.md) from the game's history and
   the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
   candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
@@ -42,8 +34,6 @@ position, orientation, variation and unsent question for that position (`review-
   with Rxf7's 65% for Black. Play on after either as White, ask why, and go back without changing
   the game. `e2e/journeys/switch-sides.spec.ts` covers desktop and phone. Verify mode has no
   local Maia prediction; the second Engine line stands in, never a remote guess.
-- [Check move order](move-order.md) looks through the Player’s successful moves on request,
-  even when the Review has no key moments. The practice leaves the Review unchanged.
 - A Review being made goes on while the Player is on another screen: coming back (inside the
   app, no reload) shows its progress again, not `Start the Review`, and it finishes there with no
   second `review.start` (the device keeps the request in `packages/web/src/lib/review-runs.svelte.ts`).

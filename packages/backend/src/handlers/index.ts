@@ -11,7 +11,7 @@ import { coachHandlers } from './coach.ts';
 import { engineHandlers } from './engine.ts';
 import { gameHandlers } from './games.ts';
 import { lessonHandlers } from './lessons.ts';
-import { practiceHandlers } from './practice.ts';
+import { chanceHandlers } from './chances.ts';
 import { profileHandlers } from './profile.ts';
 import { systemHandlers } from './system.ts';
 
@@ -63,7 +63,7 @@ export const handlers: HandlerMap = {
   ...systemHandlers,
   ...profileHandlers,
   ...gameHandlers,
-  ...practiceHandlers,
+  ...chanceHandlers,
   ...lessonHandlers,
   ...coachHandlers,
   ...engineHandlers,

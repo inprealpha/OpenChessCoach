@@ -25,9 +25,6 @@ export class CoachThread {
   entries = $state<Entry[]>([]);
   arrows = $state<Arrow[]>([]);
   highlights = $state<string[]>([]);
-  /** Like an arrow, a suggestion is valid only for the position that asked.
-   * Keep the finite key and optional reply out of conversation history. */
-  suggestion = $state.raw<Pick<CoachReply, 'practiceQuestion' | 'practiceReplyUci'>>();
   busy = $state(false);
   calls = $state(0);
   /** Whether the latest call failed, so a Why Question it carried was never answered. */
@@ -68,7 +65,6 @@ export class CoachThread {
   }
 
   clearAnnotations(): void {
-    this.suggestion = undefined;
     this.arrows = [];
     this.highlights = [];
     this.annotating++;
@@ -91,7 +87,6 @@ export class CoachThread {
    * answered, and the error shows in their place.
    */
   async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
-    this.suggestion = undefined;
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
     if (said) this.entries = [...this.entries, said];
     const entry: Entry = { id: nextEntry++, from: 'coach', text: '', streaming: true };
@@ -118,10 +113,6 @@ export class CoachThread {
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;
-        if (ask.typedQuestion && reply.practiceQuestion) {
-          const { practiceQuestion, practiceReplyUci } = reply;
-          this.suggestion = { practiceQuestion, ...(practiceReplyUci ? { practiceReplyUci } : {}) };
-        }
       }
       return reply;
     } catch (err) {

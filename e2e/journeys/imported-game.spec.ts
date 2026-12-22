@@ -1015,9 +1015,6 @@ test('phone Review keeps the position, move list and saved lines in sync', async
   expect((await best.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const board = paired.getByRole('group', { name: 'Review board' });
   expect((await board.boundingBox())!.width).toBeGreaterThanOrEqual(352);
-  const reasoning = paired.getByRole('button', { name: 'Test my reasoning', exact: true });
-  await expect(reasoning).toBeInViewport({ ratio: 1 });
-  await reasoning.click({ trial: true });
   const fen = await board.getAttribute('data-fen');
   await best.click();
   await expect(best).toHaveCount(0);

@@ -23,11 +23,6 @@ async function bothSides(page: Page) {
   await page.getByRole('menuitem', { name: 'Auto reply · On' }).click();
 }
 
-async function startPlan(page: Page) {
-  await btn(page, 'Review options').click();
-  await page.getByRole('menuitem', { name: 'Test a plan' }).click();
-}
-
 async function fits(page: Page) {
   await expect(board(page)).toBeInViewport({ ratio: 1 });
   const [dw, dh] = await page.evaluate(() => [
@@ -632,23 +627,6 @@ test.describe('reading and playing in a mobile browser', () => {
     await fits(page);
   });
 
-  test('opening notes preserves the Coach’s suggestion at the same position', async ({ paired: page, app }) => {
-    await page.setViewportSize({ width: 375, height: 635 });
-    await start(page, app);
-    await app.script({ kind: 'reply', reply: { text: 'The rook can take the bishop.', practiceQuestion: 'other' } });
-    await btn(page, 'Ask why').tap();
-    await page.getByLabel('Your Why Question').fill('Could only the king take?');
-    await btn(page, 'Ask the Coach why').tap();
-    await coachIdle(page);
-    await expect(btn(page, /Try it on the board/)).toBeVisible();
-    await btn(page, 'Close question').tap();
-    await openReviewNotes(page);
-    await expect(btn(page, /Coach’s question/)).toBeVisible({ timeout: 3000 });
-    await btn(page, 'Back to Review').tap();
-    await btn(page, 'Ask why').tap();
-    await expect(btn(page, /Try it on the board/)).toBeVisible();
-  });
-
   for (const height of [635, 812]) {
     test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app }) => {
       await page.setViewportSize({ width: 375, height });
@@ -675,7 +653,6 @@ test.describe('reading and playing in a mobile browser', () => {
         await edges(tab);
         await tab.tap();
         await edges(page.locator('.earlier summary'));
-        await edges(btn(page, 'Test my reasoning'));
         expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
         if (name === 'Moves') await edges(page.locator('.moves .current button'));
       }
@@ -733,20 +710,12 @@ test.describe('reading and playing in a mobile browser', () => {
     expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
     await btn(page, 'Back to Review').tap();
     await btn(page, 'Done').tap();
-    await startPlan(page);
-    await expect(board(page)).toHaveAccessibleName('Plan board');
-    expect(await fenOf(page)).toBe(first);
-    await expect(page.locator('main')).not.toContainText(/axb4|35%|Bxf7/);
-    await play(page, 'a3b4');
-    await btn(page, 'Test the plan').click();
-    await expect(btn(page, 'Show the Engine’s move')).toBeVisible();
-    await btn(page, 'Back to Review').click();
     await expect(caption(page)).toBeVisible();
     expect(await fenOf(page)).toBe(first);
   });
 });
 
-test('no key moments and a setup starting with Black still allow a plan from the first position', async ({ paired: page, app }) => {
+test('no key moments and a setup starting with Black still allow a move from the first position', async ({ paired: page, app }) => {
   const fen = '8/8/8/8/8/4k3/8/R3K3 b - - 0 40';
   const pgn = `[White "Alexanderthegreatest"]\n[Black "NewChessAccount"]\n[SetUp "1"]\n[FEN "${fen}"]\n\n40... Kd3 41. Ra3+ Kc4 42. Kd2 1/2-1/2`;
   const client = await CoachClient.connect(app.url, app.token);
@@ -764,9 +733,8 @@ test('no key moments and a setup starting with Black still allow a plan from the
     await btn(page, 'First position').click();
     await page.setViewportSize({ width: 320, height: 568 });
     await fits(page);
-    await startPlan(page);
-    await expect(board(page)).toHaveAccessibleName('Plan board');
-    expect(await fenOf(page)).toBe(fen);
+    await play(page, 'e3d3');
+    await expect(board(page)).not.toHaveAttribute('data-fen', fen);
   } finally {
     await client.close();
   }

@@ -31,7 +31,6 @@ const profile = {
   level: 'casual' as const,
   rating: 1450,
   goals: ['Learn the Italian Game properly', 'Blunder less in the endgame'],
-  weaknesses: ['Italian Game: 4 Mistakes in 30 moves'],
   notes: [{ id: 1, text: 'Often trades the Italian bishop too early', createdAt: '2026-01-01' }, { id: 2, text: 'Plays the Caro-Kann as Black', createdAt: '2026-01-01' }],
 };
 
@@ -246,7 +245,7 @@ describe('the Coach brief', () => {
   function largestLessonBriefs(lessonFocus: NonNullable<CoachAsk['lessonFocus']>, isLessonMove?: boolean): { where: string; brief: Brief }[] {
     // Every profile item matches the Lesson, each longer than the brief keeps.
     const matching = (kind: string) => [1, 2, 3].map((i) => `Italian Game ${kind} ${i} ${'x'.repeat(150)}`);
-    const fullProfile = { ...profile, goals: matching('goal'), weaknesses: matching('weakness'), notes: matching('note').map((text, id) => ({ id, text, createdAt: '2026-01-01' })) };
+    const fullProfile = { ...profile, goals: matching('goal'), notes: matching('note').map((text, id) => ({ id, text, createdAt: '2026-01-01' })) };
     const lesson = {
       lessonId: 'italian-game',
       opening: 'Italian Game',
@@ -489,7 +488,6 @@ describe('the Coach brief', () => {
   it('includes only the slice of the Player Profile that matches the topic', () => {
     expect(profileSlice(profile, 'Italian Game')).toEqual({
       goals: ['Learn the Italian Game properly'],
-      weaknesses: ['Italian Game: 4 Mistakes in 30 moves'],
       notes: ['Often trades the Italian bishop too early'],
     });
     expect(profileSlice(profile, 'London System')).toBeUndefined();

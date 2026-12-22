@@ -25,9 +25,9 @@ import {
   isOpenCodeLimitError,
   type OpenCodeCheckResult,
 } from '../opencode-check.ts';
-import { extractPartialJsonText, parseTextAndStructuredReply, structuredStart, toRawReply } from './parse.ts';
+import { extractPartialJsonText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
-import { fencedReply, replySchema, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { FENCED_REPLY, REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
 export const OPENCODE_DISABLED_TOOLS: Record<string, boolean> = {
@@ -668,7 +668,7 @@ export class OpenCodeCoach implements CoachPort {
 
       const flushSafeProse = (force: boolean) => {
         if (enteredFence) return;
-        const fenceIdx = call.practice ? structuredStart(rawText) : rawText.indexOf('```');
+        const fenceIdx = rawText.indexOf('```');
         if (fenceIdx >= 0) {
           const before = rawText.slice(streamedLen, fenceIdx);
           if (before) onText(before);
@@ -747,7 +747,7 @@ export class OpenCodeCoach implements CoachPort {
         }
       })();
 
-      const fullPrompt = `${SYSTEM_PROMPT}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.practice)}\n\n${userPrompt(call.brief, call.practice)}`;
+      const fullPrompt = `${SYSTEM_PROMPT}\n\nAnswer directly in plain language without calling any tools.\n${FENCED_REPLY}\n\n${userPrompt(call.brief)}`;
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
       streamAbort.abort();
@@ -856,8 +856,6 @@ export class OpenCodeCoach implements CoachPort {
           }
           return;
         }
-        const end = call.practice ? structuredStart(nextRaw) : -1;
-        if (end >= 0) nextRaw = nextRaw.slice(0, end);
         if (nextRaw.length > emittedText.length && nextRaw.startsWith(emittedText)) {
           const delta = nextRaw.slice(emittedText.length);
           emittedText = nextRaw;
@@ -939,11 +937,11 @@ export class OpenCodeCoach implements CoachPort {
               ...(ctx.modelSpec ? { model: ctx.modelSpec } : {}),
               format: {
                 type: 'json_schema',
-                schema: replySchema(call.practice),
+                schema: REPLY_SCHEMA as unknown as Record<string, unknown>,
                 retryCount: 2,
               },
               system: SYSTEM_PROMPT,
-              parts: [{ type: 'text', text: userPrompt(call.brief, call.practice) }],
+              parts: [{ type: 'text', text: userPrompt(call.brief) }],
             },
             { signal: promptAbort.signal },
           );
@@ -994,12 +992,9 @@ export class OpenCodeCoach implements CoachPort {
           .map((p) => p.text)
           .join('');
 
-        // A v1 provider can put the whole JSON object in a text part. A missing explanation
-        // in structured output should fall back to prose, never the serialized choice.
-        const prose = call.practice ? parseTextAndStructuredReply(textFromParts).text : textFromParts;
         const rawReply: CoachRawReply =
           info.structured && typeof info.structured === 'object'
-            ? toRawReply(info.structured, prose || emittedText)
+            ? toRawReply(info.structured, textFromParts || emittedText)
             : parseTextAndStructuredReply(textFromParts || rawStreamed);
 
         if (!emittedText && rawReply.text) {

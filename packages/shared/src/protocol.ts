@@ -9,7 +9,7 @@ import type { MistakeTrend } from './second-chance.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 // ---------- Domain types ----------
 
@@ -51,10 +51,6 @@ export interface PlayerProfile {
   rating: number | null;
   ratingSource: { site: RatingSite; username: string } | null;
   goals: string[];
-  /** Openings and themes where the Player's moves grade well, derived from the facts. */
-  strengths: string[];
-  /** Openings and themes where the Player's moves grade badly, derived from the facts. */
-  weaknesses: string[];
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
   /** Move Grade counts per opening, from Reviews. */
@@ -78,8 +74,6 @@ export interface GameSummary {
   /** When the game was played; null when its PGN doesn't say. */
   date: string | null;
   hasReview: boolean;
-  /** Set only when the game has a completed Second look. */
-  hasPractice?: boolean;
 }
 
 /** How many games the game list sends at a time, newest first. */
@@ -92,22 +86,6 @@ export interface GameDetail extends GameSummary {
   /** Moves in UCI from the starting position. */
   moves: string[];
   startFen: string;
-}
-
-/** Only what opening practice needs from one finished game on the Player Profile's linked account. */
-export interface OpeningGame {
-  id: number;
-  playerSide: Side;
-  /** Recorded day (YYYY-MM-DD), or null. Two games on the same day have no implied order. */
-  date: string | null;
-  /** At most ten plies in UCI from the normal starting position. */
-  moves: string[];
-}
-
-/** Which limit left games out, and whether dates on either side overlap or are missing. */
-export interface OpeningCutoff {
-  limit: 'games' | 'list';
-  uncertain: boolean;
 }
 
 export interface KeyMoment {
@@ -159,59 +137,6 @@ export interface Review {
   moments: KeyMoment[];
   /** Graded moves for the whole game, so rereading needs no Engine run. */
   moves: GradedMove[];
-}
-
-/** Just the position and how it was reached. No grade, result or move to copy. */
-export interface PracticeTurn {
-  gameId: number;
-  ply: number;
-  startFen: string;
-  /** Up to the decision, in UCI. Includes the history for draws. */
-  moves: string[];
-  sample: boolean;
-  /** A return to an earlier situation, on a different game, without the reply prompt. */
-  followUpOf: number | null;
-}
-
-export interface PracticeAttempt {
-  gameId: number;
-  ply: number;
-  followUpOf: number | null;
-  /** UCI moves. Only a final decision submits the attempt. */
-  first: string;
-  reply: string | null;
-  final: string;
-}
-
-export type Situation = 'check' | 'capture' | 'other';
-
-/** Counts on separate boards. A revision on the same board never counts as a new first try. */
-export interface PracticeRecord {
-  considered: number;
-  changed: number;
-  improved: number;
-  worsened: number;
-  /** Answered turns omitted from comparisons when the searches disagreed. */
-  uncertain: number;
-  later: number;
-  laterSound: number;
-}
-
-export interface PracticeMove extends GradedMove {
-  /** One Engine line starting with this move, even outside the saved candidates. */
-  line: string[];
-}
-
-export interface PracticeAnswer {
-  first: PracticeMove;
-  reply: PracticeMove | null;
-  /** A new move, or null when the first choice stands. */
-  revised: PracticeMove | null;
-  played: string[];
-  situation: Situation;
-  /** The search after the first move materially contradicts its original grade. */
-  disagreement: boolean;
-  record: PracticeRecord;
 }
 
 /** A position from the Player's own game where they went wrong. It never says what they played. */
@@ -465,15 +390,13 @@ export interface RequestMap {
    */
   'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number } };
   'games.get': { req: { gameId: number }; res: GameDetail };
-  /** Up to 150 games for the current account among the first 2,000 entries in the game list. */
-  'games.openingHistory': { req: Record<string, never>; res: { linked: boolean; games: OpeningGame[]; cutoff?: OpeningCutoff } };
   /**
    * Sets which side the Player had in an Imported Game. A Review of the other side's moves no
    * longer applies, so it is dropped, with the Move Grades it counted into the Player Profile.
    * A game with a Review is refused with `needs-confirm` unless `dropReview` says the Player
    * agreed that it goes: a list loaded before another device made the Review doesn't know.
    */
-  'games.setSide': { req: { gameId: number; playerSide: Side; dropReview?: boolean; dropPractice?: boolean }; res: GameSummary };
+  'games.setSide': { req: { gameId: number; playerSide: Side; dropReview?: boolean }; res: GameSummary };
   /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
   'games.delete': { req: { gameId: number }; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
@@ -493,8 +416,6 @@ export interface RequestMap {
     res: { replies: CheckedReply[]; maiaFirst: string | null };
   };
 
-  'practice.next': { req: Record<string, never>; res: { turn: PracticeTurn | null; record: PracticeRecord } };
-  'practice.check': { req: PracticeAttempt; res: PracticeAnswer };
 
   /** The next second chance: one that has come back, else a new one within the day's share (or any, with `more`). */
   'chances.next': { req: { more?: boolean }; res: SecondChances };

@@ -13,7 +13,6 @@ chess.com by username: the whole history the first time, then only games newer t
   On a phone a saved Review's link reads `Open` with the accessible name beginning `Open Review`.
   At widths up to 960 px, the forms follow the list unless the Player came through an import link.
   With more than three games online, `Fetch` and `Paste a PGN` jump to the respective fields.
-- With games on the connected desktop, `Practise` under [Second look](second-look.md) opens a decision even before a Review has been made. Changing sides or deleting a game with completed turns asks before removing those turns. Cancelling leaves them in place.
 
 - The form `Import a PGN`: textarea `PGN`, `Import PGN`. The Player's side comes from the names in
   the PGN: the Player Profile's username or any username their games were fetched for

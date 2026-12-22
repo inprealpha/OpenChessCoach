@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import { afterEach, describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playSan, playUci } from '@chess-coach/shared/chess';
-import { cluePairs } from '@chess-coach/shared/content/change-one-clue';
 import { BRIEF_BUDGET, briefSize, buildBrief, type Brief, type BriefCandidate } from '@chess-coach/shared/coach/brief';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { userPrompt } from '../src/coach/prompts.ts';
@@ -69,59 +68,6 @@ describe("Maia-3's input and output", () => {
 // Python. It runs when the model file is on this desktop: MAIA_MODEL, or the app's downloaded copy.
 const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
 describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model', () => {
-  it('ranks a Second look turn using the warm local model and the selected rating source', async () => {
-    const downloader = new ModelDownloader({ dir: tempDir() });
-    writeFileSync(downloader.path, readFileSync(modelPath));
-    const fallback = side('fake', []);
-    const service = new TemptingMovesService({ local: { downloader }, fallback });
-    const app = await instance({ seed: 'empty', temptingMoves: service });
-    const c = await client(app);
-    // A short prefix of the sample game, with synthetic rapid ratings.
-    const { game } = await c.request('games.importPgn', {
-      playerSide: 'white',
-      pgn: `[Event "Rated Rapid game"]
-[Site "https://lichess.org"]
-[White "Us"]
-[Black "Them"]
-[WhiteElo "900"]
-[BlackElo "1000"]
-[Result "0-1"]
-
-1. e4 e5 2. Bc4 Nc6 3. Nf3 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O O-O 9. Nxe4 d5 10. a3 0-1`,
-    });
-    await c.request('review.start', { gameId: game.id });
-    const calls = fallback.calls;
-    service.start();
-    expect(service.status().model).toBe('ready');
-    async function offer() {
-      app.app.db.exec('DELETE FROM practice_offers');
-      return (await c.request('practice.next', {})).turn?.ply;
-    }
-    expect(await offer()).toBe(15); // Cold, so use the first shortlisted turn.
-    expect((await service.suggestMaia({ startFen: INITIAL_FEN, moves: [] }))?.probabilities).toBeDefined();
-    // At 1500 apiece the listed error mass favours ply 15 (.151 vs .032).
-    // Including half of the unlisted mass favours ply 19 (.270 vs .307).
-    expect(await offer()).toBe(19);
-    await c.request('profile.update', { levelFromGames: true });
-    expect(await offer()).toBe(15);
-    updateProfile(app.app.db, { levelFromGames: false, rating: { site: 'lichess', username: 'Us', rating: 900, pool: 'blitz' } });
-    expect(await offer()).toBe(15);
-    expect(service.status().source).toBe('maia');
-    expect(fallback.calls).toBe(calls);
-  });
-
-  it('suggests the knight move on both sides of each Change one clue pair at 800 blitz', async () => {
-    const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 1);
-    try {
-      for (const { setup, knight } of Object.values(cluePairs).flat()) {
-        const result = await maia.suggest({ startFen: INITIAL_FEN, moves: setup, rating: 800, opponentRating: 800 });
-        expect(result.moves).toContain(knight);
-      }
-    } finally {
-      await maia.close();
-    }
-  });
-
   it('gives the same top three, in the same order, as Python in all 408 positions', async () => {
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/maia3-parity.json', import.meta.url), 'utf8')) as {
       positions: { id: string; moves: string; rating: number; opponentRating: number; top3: string }[];
@@ -606,7 +552,7 @@ describe('the tempting moves in the brief', () => {
       move: { uci: 'g1f3', san: 'Nf3', grade: 'Best' as const, playedScore: { cp: 20 } },
       moreLikely: ['d1h5', 'd2d4', 'g1f3', 'f1c4', 'b1c3'],
     };
-    const profile = { level: 'casual' as const, rating: 800, goals: [], weaknesses: [], notes: [] };
+    const profile = { level: 'casual' as const, rating: 800, goals: [], notes: [] };
     const brief = buildBrief({ ask, profile });
     expect(brief.candidates.filter((x) => x.withinReach)).toEqual([expect.objectContaining({ san: 'Bc4', grade: 'Good' })]);
     expect(userPrompt(brief)).toContain('a sound option, not the best');
@@ -710,7 +656,7 @@ describe('the tempting moves in the brief', () => {
       job: 'why' as const, fen, recentMoves: QH5.recentMoves, candidates: [candidate('f1c4')],
       tempting: [candidate('h5f7'), candidate('h5e5'), candidate('h5h7')], question: 'x'.repeat(390),
     };
-    const profile = { level: 'casual' as const, rating: null, goals: [], weaknesses: [], notes: [] };
+    const profile = { level: 'casual' as const, rating: null, goals: [], notes: [] };
     const brief = buildBrief({ ask, profile });
     expect(brief.tempting?.map((t) => t.uci)).toEqual(['h5f7', 'h5e5', 'h5h7']);
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);

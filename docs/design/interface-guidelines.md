@@ -162,7 +162,6 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
 | Crimson, solid | A move that went wrong | Review, Lesson feedback, Why Questions |
 | Crimson, dashed | Opponent's threat or the reply that punishes a Blunder | Show threat, the Blunder pause |
 | Green | Opponent's reply | Review line, Lesson feedback, Why Questions |
-| Navy, marked as an idea | A capture the Player is considering | Read the reply |
 
 - Keep each arrow's accessible name and the **Arrow colours** list. Show the legend below the
   board in the standard frame. On the Scoresheet, label the moves **Played** and **Best** and
@@ -243,7 +242,6 @@ first. With no moments, start at the game's initial position.
   shows its result. Label the selected move [**Before**](https://doop.design/c/vDAxpNHVfJ?frame=xyioIOoHw1)
   or [**After**](https://doop.design/c/vDAxpNHVfJ?frame=AEzGPaVviv). Name the side for both
   percentages. Keep **Ask why**, the moment controls and **Try a move** at the foot.
-  **Review options** → **Test a plan** asks for an idea and a reply before showing feedback.
 - **Reading.** Make the entire description a single button, including the words and chevron.
   Open **Move details** with the same position and orientation. Keep all 64 squares visible
   and playable while the text scrolls. Place the board beside the text in landscape. Keep
@@ -262,14 +260,8 @@ first. With no moments, start at the game's initial position.
 - **Replaying a check.** In manual play on the exact game line, keep the
   [answer hidden until the Player asks for it](https://doop.design/c/vDAxpNHVfJ?frame=wbxJA1b63D).
   Before prompting a recapture, check what happens next. A forced mate takes priority.
-  For a check the Player gave, keep **Test this check** beside the words. An unrelated variation cannot inherit the question.
   A choice from the Game row never replaces the Player's line.
-- **Practice.** From [this move](https://doop.design/c/vDAxpNHVfJ?frame=WlUS9770dh)
-  offer one way to try a reply. When a [saved question fits the game](https://doop.design/c/vDAxpNHVfJ?frame=_J2vY15yEF),
-  name the position and the reason for asking. Let the Player change or skip it.
-  A [return in Learn](https://doop.design/c/vDAxpNHVfJ?frame=KOVFtH1owy)
-  can instead offer a new, unseen position. Do not record a replay as an unaided answer.
-  Keep **‹ Review** visible through long lists and restore the board, side and draft.
+- **Leaving for Learn.** Keep **‹ Review** visible through long lists and restore the board, side and draft.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
   Show a possible continuation for each choice. Offer a comparison of move orders only when
   the legal moves support it. If the short note explains an exchange, place the question
@@ -314,18 +306,13 @@ status bar background opaque and subtract the keyboard overlap only once.
 - The board accepts variations. **Back to the game** restores the original position.
 - The Ask box is docked at the panel's foot and asks about the move on the board.
 
-### Read the reply
+### Second chances
 
-- A paired browser can practise this question on its own. Keep Learn and Record in the top
-  row. The title opens the app menu with connection, Board, Player Profile and Settings.
-- Before an answer, use one indigo arrow with the capture to consider as its legend.
-  Withhold legal destinations and the checkmate sign. A proposed escape can name an
-  occupied square. Test it against the position and explain it without playing it.
-- Keep both sides of the comparison on one board. Open the question for more detail.
-  In a short window let the diagram shrink a little and scroll the note by itself.
-  After commitment, allow free play and a return to the exact step on each line.
-- The record is optional. Keep the prediction, demonstration and help distinct.
-  Ask again before erasing. Never show the pending result in the record.
+- The board and the prompt: whose move it is, against whom, and "Find a better move". Never say
+  what was played or how much it cost before the Player has answered.
+- Under it, in the same place each time: the reply that punishes a miss, or why the move is sound.
+  Then **Next** and the Ask box. The answer appears only when found or asked for with **Show me**.
+- Say in Learn how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
 
 ### Lesson
 
@@ -335,37 +322,6 @@ status bar background opaque and subtract the keyboard overlap only once.
   `lessonArrows` and `lessonHighlights` in `lib/arrows.ts` (ADR 0012).
 - After a decision's feedback, the board scrolls nowhere: Continue keeps the board where it was.
 - At the end, "What you learned" and the next Lesson, with the final position free to explore.
-
-### Opening switch
-
-- Keep the [phone](https://doop.design/c/uIgeunDWVl?frame=bGWP-LhuPt) and
-  [desktop](https://doop.design/c/uIgeunDWVl?frame=Y8Z_67BT3u) exercise in the Scoresheet.
-  Use the shared Ivory pieces, board, type and dark appearance. A green arrow marks a
-  reply. The orange underline and pressed state mark the selected moves. Size the board
-  from the space inside the phone’s safe edges.
-- From **Review → Practice**, keep **‹ Review** at the upper left through the opening list,
-  game picker and practice board. It returns to the same position, orientation and unsent
-  question. Put the local return beside Reset or Refresh. On a direct visit use the
-  upper-left button for Learn or the previous step.
-- From **Learn**, offer a pair to try immediately. Check the desktop for matches only when
-  the Player chooses **Use my games**. For a single game, ask which side they played.
-  Keep the actual move order and reply in each game row. **Compare** asks about the move
-  from the recommendation after the reply on the board. Wait for the Player to try a
-  move before showing its consequence. **Games** checks the games again. Hide personal
-  moves if the desktop disconnects.
-- Keep one board in view, initially with the Player’s side at the bottom. The title menu
-  shows the current orientation and **Flip board**. Flipping with the button or **F**
-  keeps the position and shows the new bottom side beside the moves. Keep that view
-  until the Player flips back or leaves the pair. Coordinates stay at 11 px on phones.
-- Put the explanation below the board on a phone in portrait and beside it on a wide screen.
-  Let the text scroll independently of the board and the two rows of moves.
-- The upper row changes the opponent’s reply. The lower row tries the Player’s move, which
-  they can also play on the board. Switching replies keeps that move when legal and drops
-  the continuation. If the move becomes illegal, stop before it and explain why.
-- Show one reason the position changed. A reply arrow marks a playable move. A line ending
-  at a blocking piece shows where the path stops. Let the Player expand the reason, follow
-  an example or play either side. **Undo** takes back one move. **Reset** restores the
-  starting position. Practice works offline and needs no Ask box or Move Grades.
 
 ### Engine Game
 

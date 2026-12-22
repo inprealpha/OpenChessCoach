@@ -1,7 +1,7 @@
 // The Coach port: the backend sends a brief and gets back a streamed explanation plus
 // structured data. Two implementations: the real Coach and the fake Coach (ADR 0006).
 import type { Brief } from '@chess-coach/shared/coach/brief';
-import type { EngineQuestion, PracticeOption } from '@chess-coach/shared/coach/engine-tool';
+import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import type { CoachJob, CoachProvider, CoachStatus } from '@chess-coach/shared/protocol';
 
@@ -9,8 +9,6 @@ export interface CoachCall {
   job: CoachJob;
   model: string;
   brief: Brief;
-  /** Only for a typed Review question, calculated from this brief's move and first reply. */
-  practice?: readonly PracticeOption[];
   signal?: AbortSignal;
   /** With Think deeper on, the desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
   engine?: CoachEngine;

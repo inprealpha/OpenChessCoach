@@ -258,7 +258,7 @@
     menuFor = null;
     refused = null;
     // The desktop checks again in case another device practised or made a Review meanwhile.
-    if (action === 'side' && !game.hasReview && !game.hasPractice) return setSide(game);
+    if (action === 'side' && !game.hasReview) return setSide(game);
     await askFirst(game, action);
   }
 
@@ -276,7 +276,7 @@
     if (id !== undefined) moreButton(id)?.focus();
   }
 
-  /** Changes the game's side; asking before removing a Review or Second look turns. */
+  /** Changes the game's side; asking before removing a Review. */
   async function setSide(game: GameSummary, confirmed = false): Promise<void> {
     confirming = null;
     refused = null;
@@ -284,7 +284,7 @@
     message = '';
     const playerSide = otherSide(game.playerSide);
     try {
-      await api.request('games.setSide', { gameId: game.id, playerSide, ...(confirmed && game.hasReview ? { dropReview: true } : {}), ...(confirmed && game.hasPractice ? { dropPractice: true } : {}) });
+      await api.request('games.setSide', { gameId: game.id, playerSide, ...(confirmed && game.hasReview ? { dropReview: true } : {}) });
       await refresh();
       // Another device may already have changed or deleted the game.
       const saved = games.find((g) => g.id === game.id);
@@ -341,12 +341,6 @@
       {#if message}<p role="status">{message}</p>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
-      {#if games.length && listFrom === 'desktop' && api.state === 'online'}
-        <div class="practice">
-          <div><h2>Second look</h2><span>Try one turn before seeing any Move Grades.</span></div>
-          <a class="button" href="#/second-look" onclick={rememberPlace} aria-label="Second look">Practise</a>
-        </div>
-      {/if}
       <div class="heading">
         <h2>Your games</h2>
         {#if games.length > 3 && api.state === 'online'}
@@ -422,7 +416,6 @@
                         <p id="confirm-title"><strong>Delete the game against {g.opponent}?</strong></p>
                         <p id="confirm-detail" class="muted">
                           {g.hasReview ? 'Its Review goes too, and its Move Grades leave your Player Profile.' : 'It leaves your game list.'}
-                          {#if g.hasPractice}Its Second look turns go too.{/if}
                         </p>
                         <div class="row">
                           <button type="button" onclick={cancel} bind:this={keepButton}>Keep the game</button>
@@ -435,7 +428,6 @@
                             Its Review is about {SIDE_NAMES[g.playerSide]}’s moves, so it goes, and its Move Grades leave your Player Profile. You can then
                             start a Review of {SIDE_NAMES[to]}’s moves.
                           {/if}
-                          {#if g.hasPractice}Changing sides removes the Second look turns from this game.{/if}
                         </p>
                         <div class="row">
                           <button type="button" onclick={cancel} bind:this={keepButton}>Cancel</button>
@@ -495,9 +487,6 @@
   .shelf { display: grid; gap: clamp(28px, 4vw, 60px); grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); }
   .history { min-width: 0; scroll-margin-top: var(--app-head); }
   .history:focus { outline: none; }
-  .practice { display: flex; align-items: center; gap: 14px; justify-content: space-between; padding: 15px 0; border-block: 1px solid var(--line); margin-bottom: 15px; }
-  .practice a { white-space: nowrap; font-size: 15px; font-weight: 630; min-height: 44px; padding-inline: 16px; display: inline-flex; align-items: center; }
-  .practice span { font-size: 15px; color: var(--muted); display: block; line-height: 1.24; margin-top: 4px; }
   .imports, form { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
   form { gap: 10px; }
   .heading { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--text); min-height: 46px; }
@@ -553,8 +542,7 @@
   @media (max-width: 660px) {
     .wide-only { display: none; }
     .narrow-only { display: block; font-size: 13px; margin-top: 3px; line-height: 1.24; font-weight: 465; }
-    .practice span { font-size: 14px; }
-    .practice h2, h2 { font-size: 19px; }
+    h2 { font-size: 19px; }
     table { font-size: 14px; }
     .actions a { min-height: 44px; display: inline-flex; align-items: center; }
     .actions .more { min-width: 44px; min-height: 44px; }

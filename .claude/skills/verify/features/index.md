@@ -11,13 +11,6 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Feature | Reached from | Journey | File |
 | --- | --- | --- | --- |
 | Main menu and navigation | the root (`#/`) once first run is done, or Main menu in Review options on a phone | `menu.spec.ts` | [main-menu.md](main-menu.md) |
-| Would you still play it? | Learn, or Review notes → Moments → Would you still play it? | `same-move.spec.ts` | [same-move.md](same-move.md) |
-| Opening switch | Learn → Opening switch | `opening-switch.spec.ts`, `opening-controls.spec.ts`, `opening-games.spec.ts` | [opening-switch.md](opening-switch.md) |
-| Read the reply | Learn → Read the reply | `read-the-reply.spec.ts` | [read-the-reply.md](read-the-reply.md) |
-| Test my reasoning | Review → Test my reasoning, Learn → Test my reasoning | `test-my-reasoning.spec.ts` | [test-my-reasoning.md](test-my-reasoning.md) |
-| Change one clue | Learn → Change one clue | `change-one-clue.spec.ts` | [main-menu.md](main-menu.md) |
-| Test a plan | Learn, the Board, Review notes, or Try a plan on the phone Scoresheet | `test-plan.spec.ts` | [test-plan.md](test-plan.md) |
-| Move order | Learn → Move order, or Review notes → Moments → Check move order | `move-order.spec.ts` | [move-order.md](move-order.md) |
 | Pairing (and away-from-home access) | the QR code on the desktop, `#pair=<code>` | `pairing.spec.ts` | [pairing.md](pairing.md) |
 | Play on your phone (first run's first step, the main menu's reminder) | first visit on a desktop; the menu with no phone paired | `phone.spec.ts` | [phone.md](phone.md) |
 | Board and Engine (keyboard play, Move Grades, Lines, Moves and Coach) | Main menu → the small Board link | `board.spec.ts`, `board-keyboard.spec.ts` | [board-and-engine.md](board-and-engine.md) |
@@ -26,7 +19,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Lesson (the four tracks, the Player's next Lesson) | Main menu → Learn → Lessons, or first run's `Start with the Lessons` | `lesson.spec.ts` | [lesson.md](lesson.md) |
 | Puzzle (Hint, then Show the solution) | Main menu → Learn → Puzzles, or the end of a Lesson | `puzzles.spec.ts` | [puzzles.md](puzzles.md) |
 | Imported Game | Main menu → Review your games, Import your games or Import more | `imported-game.spec.ts` | [imported-game.md](imported-game.md) |
-| Second look | Main menu → Review your games → Practise under Second look | `second-look.spec.ts` | [second-look.md](second-look.md) |
+| Second chances | the main menu's lead card, or Learn → Second chances | `second-chances.spec.ts` | [second-chances.md](second-chances.md) |
 | Scoresheet | Review your games → Review or Open Review, Latest game, a sample Review or the end of an Engine Game | `scoresheet.spec.ts`, `review-draft.spec.ts` | [scoresheet.md](scoresheet.md) |
 | Review (grading, overview and key moments) | Start the Review, then Review options → Review notes | `imported-game.spec.ts`, `first-run.spec.ts` | [review.md](review.md) |
 | Engine Game, with Hints, Live Coaching and looking back | Main menu → Play a game | `engine-game.spec.ts` | [engine-game.md](engine-game.md) |

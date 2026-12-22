@@ -95,7 +95,7 @@
   }
 
   const choices = [
-    { href: '#/learn', title: 'Learn', role: 'knight', text: 'Follow a course or try a puzzle.', offline: true },
+    { href: '#/learn', title: 'Learn', role: 'knight', text: 'Your own mistakes, a course and Puzzles.', offline: true },
     { href: '#/engine-game', title: 'Play a game', role: 'king', text: 'Play the Engine at your level.', offline: true },
     { href: '#/games', title: 'Review your games', role: 'bishop', text: 'Study one move at a time.', offline: false },
   ] as const;

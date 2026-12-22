@@ -1,0 +1,30 @@
+# Learn from your own mistakes, not from decks
+
+Learn had grown to nine activities. Seven of them were small sets of prepared positions (four boards in one, two in another), each with its own screen, rules and record. None used the mistakes a Player had actually made, although the desktop already held their games, and nothing told a Player which one to open. The Player Profile, meanwhile, listed openings as strengths and weaknesses.
+
+We looked at 262,000 mistakes in 118,000 Lichess games (July 2014, analysed, slower than bullet) before choosing what to build. Three results decided it.
+
+- **A few games can't say what a Player is weak at.** Take the kind of mistake a player made most, compared with others, in their first 5, 10 or 20 games: it was still more common than average in their later games 51 to 61% of the time, depending on how mistakes are sorted (50% is a coin toss). The Player Profile's own rule for a weak opening held up in later games 48 or 49% of the time.
+- **How often a Player goes wrong is steady, and noisy over a few games.** The rate in 20 games correlates 0.79 with the rate in later ones. Yet two sets of 20 games by a player who hasn't changed differ by anything from 26% fewer to 35% more.
+- **The size of a mistake says nothing about whether a Player could have avoided it.** Maia-3's chance that a player of that rating finds a sound move is well calibrated on 306 of these positions, and has a correlation of 0.09 with the size of the loss. About a fifth of mistakes are ones that most players 300 points stronger make too.
+
+So we decided:
+
+1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there).
+2. **Found means sound, not best.** Any move graded Best or Good solves it. A position solved at the first try comes back after 1, 3 and 10 days, and is fixed after three different days. A miss starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
+3. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and says "fewer" or "more" only when 20 games against the 20 before differ by more than chance explains. Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
+4. **Learn has three choices:** Second chances, Lessons and Puzzles. The prepared activities are removed, and with them the Coach's suggestion of which one to try.
+
+## Considered options
+
+- **Name the Player's weakness and train it.** What most products promise. The data above says the name would be wrong about half the time.
+- **Let the Coach choose what to practise.** It costs a model call for each choice, and has the same few games to go on.
+- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games.
+- **Only positions the Player has reached twice.** 1.5% of mistakes happened in a position the same player met again.
+- **Keep the prepared activities behind a menu.** They were about 17,000 lines to maintain for some 100 positions. Git has them if one earns its way back.
+
+## Consequences
+
+- That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The mistake rate is how a Player, or we, would notice.
+- The data is from 2014 and one site (median rating 1668). A true weakness may still exist: a planted one that doubled a kind of mistake was found 72% of the time after 20 games. Real ones were weaker than that.
+- The tables of the removed practice stay in the database, unread, so no Player's answers are deleted.

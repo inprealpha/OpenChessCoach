@@ -1,12 +1,11 @@
 // Imported Games and Engine Games, stored side by side in one table.
 import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
 import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, type ParsedGame } from '@chess-coach/shared/pgn';
-import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameDetail, type GameSource, type GameSummary, type OpeningGame, type ResponseBody } from '@chess-coach/shared/protocol';
+import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameDetail, type GameSource, type GameSummary } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { pgnHeaders } from './game-pitch.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 
@@ -26,11 +25,9 @@ interface GameRow {
   played_at: string;
   date_known: number;
   has_review: number;
-  has_practice: number;
 }
 
-const SELECT = `SELECT g.*, (SELECT COUNT(*) FROM reviews r WHERE r.game_id = g.id) AS has_review,
-  EXISTS(SELECT 1 FROM practice_turns p WHERE p.game_id = g.id) AS has_practice FROM games g`;
+const SELECT = `SELECT g.*, (SELECT COUNT(*) FROM reviews r WHERE r.game_id = g.id) AS has_review FROM games g`;
 
 /** Engine Games saved before the levels were named say "Engine (level 2)": they read with the name. */
 const NUMBERED_ENGINE = /^Engine \(level (\d+)\)$/;
@@ -54,7 +51,6 @@ function toSummary(r: GameRow): GameSummary {
     opening: r.opening,
     date: r.date_known ? r.played_at : null,
     hasReview: r.has_review > 0,
-    ...(r.has_practice ? { hasPractice: true } : {}),
   };
 }
 
@@ -65,75 +61,6 @@ export function listGames(db: Db, offset = 0, limit = -1): GameSummary[] {
 
 export function countGames(db: Db): number {
   return one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM games')?.n ?? 0;
-}
-
-const CHESSCOM_GAME = /^https?:\/\/(?:www\.)?chess\.com\/game\/((?:live|daily)\/\d+)(?:[/?#]|$)/i;
-type OpeningRow = Pick<GameRow, 'id' | 'player_side' | 'date_known' | 'moves' | 'source_id'> & { head: string };
-
-const OPENING_LIST_LIMIT = 2000;
-const OPENING_GAME_LIMIT = 150;
-
-/** Import order can't settle which answer came last when a day straddles the limit. */
-function uncertainDates(included: string | null, excluded: string | null): boolean {
-  return !included || !excluded || excluded >= included;
-}
-
-/** Only the linked account on the recorded side can supply the Player's opening choices. */
-export function openingHistory(db: Db): ResponseBody<'games.openingHistory'> {
-  const account = one<{ site: string | null; username: string | null }>(
-    db, 'SELECT rating_site AS site, rating_username AS username FROM profile WHERE id = 1',
-  );
-  if (!account?.username || (account.site !== 'lichess' && account.site !== 'chesscom')) return { linked: false, games: [] };
-
-  // Keep the indexed window first even if a whole archive belongs to somebody else. CROSS JOIN
-  // makes SQLite look up these ids instead of sorting every game from the site. A UCI move with
-  // promotion and its space takes six characters. Read only a bounded prefix for the headers too.
-  const recent = db.prepare(`
-    WITH recent AS (SELECT id, played_at FROM games ORDER BY played_at DESC, id DESC LIMIT ?)
-    SELECT g.id, g.player_side, g.date_known, g.source_id, substr(g.moves, 1, 60) AS moves, substr(g.pgn, 1, 2048) AS head
-    FROM recent r CROSS JOIN games g ON g.id = r.id
-    WHERE g.kind = 'imported' AND g.source = ? AND g.start_fen = ? AND g.result IN ('1-0', '0-1', '1/2-1/2')
-      AND CASE g.player_side WHEN 'white' THEN g.white WHEN 'black' THEN g.black END = ? COLLATE NOCASE
-    ORDER BY r.played_at DESC, r.id DESC`);
-  const games: OpeningGame[] = [];
-  const links = new Set<string>();
-  for (const record of recent.iterate(OPENING_LIST_LIMIT, account.site, INITIAL_FEN, account.username)) {
-    const row = record as OpeningRow;
-    const moves = row.moves.split(' ', 10);
-    if (moves.length < (row.player_side === 'white' ? 3 : 4)) continue;
-    // The list substitutes "White"/"Black" for missing names and the import time for missing
-    // dates (even with date_known set on old site imports). Neither is evidence from the game.
-    const headers = pgnHeaders(row.head);
-    if (sideOf(headers, account.username) !== row.player_side || headers.White?.toLowerCase() === headers.Black?.toLowerCase()) continue;
-    const date = row.date_known ? headerDate(headers)?.slice(0, 10) ?? null : null;
-    // (source, source_id) is unique, but chess.com can supply a UUID on one import and only
-    // a URL on another. Identical moves, even on the same day, can be two different games.
-    if (account.site === 'chesscom') {
-      const link = (CHESSCOM_GAME.exec(row.source_id) ?? CHESSCOM_GAME.exec(headers.Link ?? ''))?.[1]?.toLowerCase();
-      if (link && links.has(link)) continue;
-      if (link) links.add(link);
-    }
-    // Look one eligible game ahead, after deduplication. Exactly 150 games is not a cutoff.
-    if (games.length === OPENING_GAME_LIMIT) {
-      return { linked: true, games, cutoff: { limit: 'games', uncertain: uncertainDates(games.at(-1)!.date, date) } };
-    }
-    games.push({ id: row.id, playerSide: row.player_side, date, moves });
-  }
-
-  // The list itself can run out first, even with just a few games from this account.
-  // Skip by the games_newest index. Read just two bounded prefixes to check those dates.
-  const boundary = all<Pick<GameRow, 'date_known' | 'source' | 'played_at'> & { head: string }>(db,
-    'SELECT date_known, source, played_at, substr(pgn, 1, 2048) AS head FROM games ORDER BY played_at DESC, id DESC LIMIT 2 OFFSET ?',
-    OPENING_LIST_LIMIT - 1);
-  if (boundary.length === 2) {
-    const days = boundary.map(row => {
-      if (!row.date_known) return null;
-      if (row.source === 'lichess' || row.source === 'chesscom') return headerDate(pgnHeaders(row.head))?.slice(0, 10) ?? null;
-      return row.played_at.slice(0, 10);
-    });
-    return { linked: true, games, cutoff: { limit: 'list', uncertain: uncertainDates(days[0]!, days[1]!) } };
-  }
-  return { linked: true, games };
 }
 
 function gameRow(db: Db, id: number): GameRow {
@@ -274,8 +201,6 @@ export function setPlayerSide(db: Db, id: number, side: Side): GameSummary {
   const game = gameRow(db, id);
   if (game.source === 'engine') throw new AppError('bad-request', 'The side you played in an Engine Game can’t be changed.');
   if (game.player_side !== side) {
-    db.prepare('DELETE FROM practice_turns WHERE game_id = ?').run(id);
-    db.prepare('DELETE FROM practice_offers WHERE game_id = ?').run(id);
     // The other side's mistakes aren't the Player's: look through the game again for the new side.
     db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(id);
     db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(id);

@@ -92,8 +92,12 @@ _Avoid_: Tactic, motif
 A position from a real game where the Player must find the strongest continuation, used as practice after a Lesson.
 _Avoid_: Exercise, tactic, problem
 
+**Second chance**:
+A position from the Player's own game where they made a Mistake or a Blunder, to play again until they find a sound move: one graded Best or Good. It comes back on later days and is fixed once solved at the first try on three of them.
+_Avoid_: Flashcard, mistake drill, second look
+
 **Player Profile**:
-A structured, terse record of the Player's current level, strengths, weaknesses, Goals and Lesson progress, which the Coach consults only as far as the task needs.
+A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.
 _Avoid_: Memory, weakness profile, player model
 
 **Goal**:

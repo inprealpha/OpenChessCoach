@@ -68,7 +68,7 @@ describe('the Coach\'s instructions', () => {
         lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }], finalTurn: true },
         opening: 'Scandinavian Defence',
       },
-      profile: { level: 'casual', rating: 1450, goals: ['Learn the Scandinavian Defence'], weaknesses: [], notes: [] },
+      profile: { level: 'casual', rating: 1450, goals: ['Learn the Scandinavian Defence'], notes: [] },
       summary: 'Player asked about d5.',
     });
     const keys = new Set<string>();

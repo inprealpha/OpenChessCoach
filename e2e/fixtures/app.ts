@@ -77,20 +77,6 @@ export async function phoneLater(page: Page): Promise<void> {
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
 }
 
-export async function focusPracticeReturnOnOpen(page: Page) {
-  // Tab can reach the header while the local practice record is still
-  // opening. Take focus on insertion so this also covers fast devices.
-  await page.evaluate(() => {
-    const observer = new MutationObserver(() => {
-      const back = document.querySelector<HTMLButtonElement>('.tr-mast > button');
-      if (!back) return;
-      observer.disconnect();
-      back.focus();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  });
-}
-
 /** The full saved notes, reached from the compact Review. */
 export async function openReviewNotes(page: Page): Promise<void> {
   const options = page.getByRole('button', { name: 'Review options' });

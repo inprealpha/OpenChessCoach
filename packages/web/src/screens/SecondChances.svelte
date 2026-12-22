@@ -243,7 +243,7 @@
               <p class="lead" role="status">
                 {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
               </p>
-              <p class="muted">{solution.fixed ? 'You found it at once on three days in a row. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
+              <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
               {#if !narrow.on}<div class="row"><button type="button" onclick={nextOne}>Next position</button></div>{/if}
               <dl>
                 <dt>You played <GradeBadge grade={solution.game.move.grade} /></dt>

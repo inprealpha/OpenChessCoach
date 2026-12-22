@@ -214,7 +214,8 @@ export const MIGRATIONS: string[] = [
   `,
   // A completed Second look. One first decision per distinct board, across
   // devices and games. Game deletion removes its attempts. A later attempt
-  // still counts as unprompted if the game it followed is deleted.
+  // still counts as unprompted if the game it followed is deleted. Second chances replaced it
+  // (ADR 0016): nothing reads these two tables now, and a Player's answers in them are kept.
   `
   CREATE TABLE practice_turns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

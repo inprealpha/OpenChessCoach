@@ -6,7 +6,6 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
-  import SecondLook from './screens/SecondLook.svelte';
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
@@ -15,17 +14,11 @@
   import FirstRun from './screens/FirstRun.svelte';
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
-  import ReadTheReply from './reply/ReadTheReply.svelte';
-  import TestMyReasoning from './reasoning/TestMyReasoning.svelte';
   import Learn from './screens/Learn.svelte';
-  import SameMove from './screens/SameMove.svelte';
-  import ChangeOneClue from './screens/ChangeOneClue.svelte';
-  import MoveOrder from './screens/MoveOrder.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
   import Games from './screens/Games.svelte';
-  import TestPlan from './screens/TestPlan.svelte';
   import Review from './screens/Review.svelte';
   import ReviewReturn from './components/ReviewReturn.svelte';
   import { Visit } from './lib/visit.svelte.ts';
@@ -93,7 +86,6 @@
   const route = $derived(router.route);
   // A utility opened directly from the game can take the Player back to it.
   // Keep the Review state, never a second live board with keyboard handlers.
-  let activeReview = $state<ReturnType<typeof Review>>();
   const trip = new Visit<string>('away', true);
   const exit = $derived(route.name === '' || route.name === 'games' || route.name === 'review' || api.state === 'unpaired');
   const away = $derived(exit ? undefined : trip.shown);
@@ -123,19 +115,11 @@
     profile: 'Player Profile',
     settings: 'Settings',
     learn: 'Learn',
-    'opening-switch': 'Opening switch',
-    plan: 'Test a plan',
-    'same-move': 'Would you still play it?',
-    'read-the-reply': 'Read the reply',
-    'test-my-reasoning': 'Test my reasoning',
-    'change-one-clue': 'Change one clue',
-    'move-order': 'Move order',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
     puzzles: 'Puzzles',
     games: 'Your games',
-    'second-look': 'Second look',
     'second-chances': 'Second chances',
     review: 'Review',
     'engine-game': 'Engine Game',
@@ -206,7 +190,7 @@
 <main>
   {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
-      <Review bind:this={activeReview} gameId={Number(reviewId)} onutility={utility} paused={!!away} />
+      <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
     {/key}
   {/if}
   {#if api.state === 'unpaired'}
@@ -222,28 +206,7 @@
   {:else if route.name === 'settings'}
     <Settings />
   {:else if route.name === 'learn'}
-    <Learn findInGame={away && activeReview ? activeReview.findInGame : undefined}
-      currentDecision={away && activeReview ? activeReview.currentDecision : undefined} onreview={away ? () => trip.close() : undefined} />
-  {:else if route.name === 'opening-switch'}
-    {#await import('./switch/OpeningSwitch.svelte')}
-      <p class="screen">Opening the positions…</p>
-    {:then page}
-      <page.default onreview={away ? () => trip.close() : undefined} />
-    {:catch}
-      <p class="screen">The positions couldn’t load. <a href="#/learn">Back to Learn</a></p>
-    {/await}
-  {:else if route.name === 'plan'}
-    <TestPlan />
-  {:else if route.name === 'same-move'}
-    <SameMove />
-  {:else if route.name === 'change-one-clue'}
-    <ChangeOneClue />
-  {:else if route.name === 'move-order'}
-    <MoveOrder />
-  {:else if route.name === 'read-the-reply'}
-    <ReadTheReply onreview={away ? () => trip.close() : undefined} />
-  {:else if route.name === 'test-my-reasoning'}
-    <TestMyReasoning onback={away ? () => trip.close() : undefined} />
+    <Learn />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}
@@ -256,8 +219,6 @@
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
   {:else if route.name === 'second-chances'}
     <SecondChances />
-  {:else if route.name === 'second-look'}
-    <SecondLook />
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
@@ -269,7 +230,7 @@
 
 <style>
   /* Hide the app header only once the screen's own navigation is available. */
-  :global(body:has(.folio, .timing, .os, .reasoning, .reply-root, .board-screen .review-return)) .top { display: none; }
+  :global(body:has(.folio, .timing, .board-screen .review-return)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;

@@ -400,18 +400,27 @@ test.describe('a desktop that goes silent', () => {
     await play(page, 'e2e4');
     await expect(page.getByRole('button', { name: 'Ask the Coach why' })).toBeEnabled();
 
+    const question = page.getByRole('textbox', { name: 'Your Why Question' });
+    const conversation = page.getByLabel('Coach conversation');
+    await question.fill('Why e4?');
     silent = true;
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
     // Within 20 seconds the app stops waiting: it says the desktop is offline and the question fails.
     await page.clock.runFor('00:20');
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(coachPanel(page)).toContainText('Your desktop can’t be reached');
+    // The question shows with the error it got, and waits in the Ask box.
+    await expect(conversation).toContainText('Why e4?');
+    await expect(question).toHaveValue('Why e4?');
 
-    // The desktop wakes up: the app reconnects by itself.
+    // The desktop wakes up: the app reconnects by itself, and stops saying it can't be reached.
     silent = false;
     await page.clock.runFor('00:15');
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(page.getByRole('button', { name: 'Ask the Coach why' })).toBeEnabled();
+    await expect(coachPanel(page)).not.toContainText('can’t be reached');
+    await expect(conversation).not.toContainText('Why e4?');
+    await expect(question).toHaveValue('Why e4?');
   });
 
   test('on a phone, a Player Profile save the silent desktop never answers says so beside Save, and the greyed-out buttons say why', async ({ page, app }) => {

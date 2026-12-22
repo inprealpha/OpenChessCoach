@@ -12,6 +12,8 @@ export interface Entry {
   text: string;
   streaming: boolean;
   error?: boolean;
+  /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
+  offline?: boolean;
   note?: string | null;
   /** How many questions the Coach asked the Engine for this reply, with Think deeper on. */
   engineQuestions?: number;
@@ -22,6 +24,8 @@ export interface Entry {
 }
 
 let nextEntry = 1;
+
+const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
 
 export class CoachThread {
   entries = $state<Entry[]>([]);
@@ -90,13 +94,19 @@ export class CoachThread {
   /** Shows why something the Player asked for failed, such as an error from the desktop's Engine. */
   sayError(err: unknown): void {
     const text = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
-    this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false, error: true }];
+    this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false, error: true, offline: isOffline(err) }];
+  }
+
+  /** Once the desktop is back, "can't be reached" is no longer true. The question it was about waits in the Ask box. */
+  clearOffline(): void {
+    if (this.entries.some((e) => e.offline)) this.entries = this.entries.filter((e) => !e.offline);
   }
 
   /**
    * Asks the Coach. The desktop's Engine works out the facts from the position and move (ADR 0007).
    * If the call fails, the Player's words are taken back out of the conversation: they were never
-   * answered, and the error shows in their place.
+   * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
+   * that error until it is back.
    */
   async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
@@ -139,8 +149,9 @@ export class CoachThread {
       return reply;
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
-      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true }));
-      if (said) this.entries = this.entries.filter((e) => e.id !== said.id);
+      const offline = isOffline(err);
+      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true, offline }));
+      if (said) this.entries = this.entries.flatMap((e) => (e.id !== said.id ? [e] : offline ? [{ ...e, offline }] : []));
       if (call === this.calls) this.failed = true;
       return undefined;
     } finally {

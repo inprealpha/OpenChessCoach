@@ -24,8 +24,9 @@ own there, which `Analyze` grades.
   image named like `Mistake on g4`; none for Good), and keeps it through the Engine's reply
   unless the reply lands on that square. The symbol follows the browser's Move Grade.
 - Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back` or `Carry on`
-  in `Game status`, right under the board, so a 390×844 phone shows them without scrolling. The
-  offer is saved with the game: after a reload it is still showing and the Engine waits.
+  in `Game status`, right under the board, so a 390×844 phone shows them without scrolling.
+  Both work while the Coach is still `Answering…`: the late answer is dropped. The offer is saved
+  with the game: after a reload it is still showing and the Engine waits.
 - On desktop the header names the side and Engine strength. On a phone check both beside
   `Your move`. Start as Black against Club, flip the board and check it still says Black and
   Club. At the latest position the `Live Coaching` switch sits between the step buttons

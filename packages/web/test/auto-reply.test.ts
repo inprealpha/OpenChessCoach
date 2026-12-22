@@ -27,7 +27,7 @@ afterEach(() => {
 const analysis = (fen: string, ...pv: string[]): Analysis =>
   ({ fen, depth: 10, lines: [{ depth: 10, score: { cp: 0 }, pv }] });
 const first = gradeFromAnalyses(1, 'e2e4', analysis(INITIAL_FEN, 'e2e4', 'e7e5', 'g1f3', 'b8c6'), undefined);
-const review: Review = { counted: true, gameId: 1, createdAt: '', moves: [first], moments: [], overview: null };
+const review: Review = { playerSide: 'white', result: '1-0', counted: true, gameId: 1, createdAt: '', moves: [first], moments: [], overview: null };
 
 function deferSearch() {
   let finish!: (result: Analysis) => void;

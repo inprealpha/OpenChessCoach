@@ -20,7 +20,7 @@ export default ts.config(
     },
   },
   {
-    files: ['packages/web/**', 'e2e/**'],
+    files: ['packages/web/**', 'e2e/**', 'site/**'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {

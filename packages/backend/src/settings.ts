@@ -3,13 +3,13 @@ import {
   COACH_PROVIDERS,
   COACH_QUALITIES,
   MODEL_JOBS,
-  type CoachProvider,
+  type CoachSelection,
   type CoachQuality,
   type ModelJob,
   type Settings,
   type SettingsPatch,
 } from '@chess-coach/shared/protocol';
-import { all, type Db } from './db.ts';
+import { all, one, transaction, type Db } from './db.ts';
 
 /**
  * The Coach quality presets for Claude: the model each Coach job uses under each choice in Settings.
@@ -28,23 +28,14 @@ export const COACH_QUALITY_MODELS: Record<CoachQuality, Record<ModelJob, string>
 };
 
 /** Per-provider quality presets. `'default'` tells Codex, Pi or OpenCode to use its own configured default model. */
-export const PROVIDER_QUALITY_MODELS: Record<CoachProvider, Record<CoachQuality, Record<ModelJob, string>>> = {
+const DEFAULT_CHOICE = { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' };
+const PROVIDER_DEFAULT = { thrifty: DEFAULT_CHOICE, balanced: DEFAULT_CHOICE, best: DEFAULT_CHOICE };
+export const PROVIDER_QUALITY_MODELS: Record<CoachSelection, Record<CoachQuality, Record<ModelJob, string>>> = {
   claude: COACH_QUALITY_MODELS,
-  codex: {
-    thrifty: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-    balanced: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-    best: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-  },
-  pi: {
-    thrifty: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-    balanced: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-    best: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-  },
-  opencode: {
-    thrifty: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-    balanced: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-    best: { 'review-moment': 'default', why: 'default', 'lesson-turn': 'default', hint: 'default', live: 'default' },
-  },
+  codex: PROVIDER_DEFAULT,
+  pi: PROVIDER_DEFAULT,
+  opencode: PROVIDER_DEFAULT,
+  off: PROVIDER_DEFAULT,
 };
 
 /**
@@ -54,7 +45,7 @@ export const PROVIDER_QUALITY_MODELS: Record<CoachProvider, Record<CoachQuality,
  */
 export const DEFAULT_MODELS: Record<ModelJob, string> = COACH_QUALITY_MODELS.best;
 
-export function defaultModelsFor(provider: CoachProvider): Record<ModelJob, string> {
+export function defaultModelsFor(provider: CoachSelection): Record<ModelJob, string> {
   return PROVIDER_QUALITY_MODELS[provider].best;
 }
 
@@ -72,7 +63,7 @@ const DEFAULT_SETTINGS: StoredSettings = {
 };
 
 /** The preset whose models these are for the active provider, or custom when they match none. */
-export function qualityOf(models: Record<ModelJob, string>, provider: CoachProvider = 'claude'): Settings['quality'] {
+export function qualityOf(models: Record<ModelJob, string>, provider: CoachSelection = 'claude'): Settings['quality'] {
   const presets = PROVIDER_QUALITY_MODELS[provider];
   return [...COACH_QUALITIES].reverse().find((q) => MODEL_JOBS.every((job) => presets[q][job] === models[job])) ?? 'custom';
 }
@@ -81,14 +72,15 @@ function withQuality(s: StoredSettings): Settings {
   return { ...s, quality: qualityOf(s.models, s.coachProvider) };
 }
 
+function isSelection(value: unknown): value is CoachSelection {
+  return typeof value === 'string' && (value === 'off' || (COACH_PROVIDERS as readonly string[]).includes(value));
+}
+
 function readStored(db: Db): StoredSettings {
   const rows = all<{ key: string; value: string }>(db, 'SELECT key, value FROM settings');
   const stored: Partial<StoredSettings> = {};
-  for (const r of rows) (stored as Record<string, unknown>)[r.key] = JSON.parse(r.value);
-  const coachProvider: CoachProvider =
-    typeof stored.coachProvider === 'string' && (COACH_PROVIDERS as readonly string[]).includes(stored.coachProvider)
-      ? stored.coachProvider
-      : DEFAULT_SETTINGS.coachProvider;
+  for (const r of rows) if (Object.hasOwn(DEFAULT_SETTINGS, r.key)) (stored as Record<string, unknown>)[r.key] = JSON.parse(r.value);
+  const coachProvider = stored.coachProvider === undefined ? DEFAULT_SETTINGS.coachProvider : isSelection(stored.coachProvider) ? stored.coachProvider : 'off';
   const fallbackModels = defaultModelsFor(coachProvider);
   return {
     coachProvider,
@@ -104,9 +96,20 @@ export function getSettings(db: Db): Settings {
   return withQuality(readStored(db));
 }
 
+/** On the real desktop, a fresh profile stays local until a Player chooses a Coach.
+ * A saved model map from the original single-provider app belongs to Claude.
+ * --coach off is temporary. No startup fallback silently changes accounts or usage. */
+export function chooseStartupCoach(db: Db, requested?: CoachSelection): CoachSelection {
+  if (requested === 'off') return 'off';
+  if (requested) return updateSettings(db, { coachProvider: requested }).coachProvider;
+  const saved = one(db, "SELECT 1 FROM settings WHERE key IN ('coachProvider', 'models')");
+  if (!saved) db.prepare("INSERT INTO settings (key, value) VALUES ('coachProvider', ?)").run(JSON.stringify('off'));
+  return getSettings(db).coachProvider;
+}
+
 export function updateSettings(db: Db, patch: SettingsPatch): Settings {
-  if (patch.coachProvider !== undefined && (typeof patch.coachProvider !== 'string' || !(COACH_PROVIDERS as readonly string[]).includes(patch.coachProvider))) {
-    throw new AppError('bad-request', 'The Coach backend is Claude, Codex, Pi or OpenCode.');
+  if (patch.coachProvider !== undefined && !isSelection(patch.coachProvider)) {
+    throw new AppError('bad-request', 'Choose Claude, Codex, Pi, OpenCode or turn the Coach off.');
   }
   if (patch.thinkDeeper !== undefined && typeof patch.thinkDeeper !== 'boolean') {
     throw new AppError('bad-request', 'Think deeper is on (true) or off (false).');
@@ -115,9 +118,13 @@ export function updateSettings(db: Db, patch: SettingsPatch): Settings {
     throw new AppError('bad-request', 'The Review overview is on (true) or off (false).');
   }
   const current = readStored(db);
+  if (patch.forProvider !== undefined && patch.forProvider !== current.coachProvider) {
+    throw new AppError('bad-request', 'Your Coach changed on another device. Open Settings again before changing models.');
+  }
   const nextProvider = patch.coachProvider ?? current.coachProvider;
   const providerChanged = patch.coachProvider !== undefined && patch.coachProvider !== current.coachProvider;
-  const baseModels = providerChanged ? defaultModelsFor(nextProvider) : current.models;
+  const saved = providerChanged ? one<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?', `models:${nextProvider}`) : undefined;
+  const baseModels = providerChanged ? { ...defaultModelsFor(nextProvider), ...(saved ? cleanModels(JSON.parse(saved.value)) : {}) } : current.models;
   const preset = patch.quality === undefined ? {} : presetModels(patch.quality, nextProvider);
   const next: StoredSettings = {
     coachProvider: nextProvider,
@@ -132,11 +139,14 @@ export function updateSettings(db: Db, patch: SettingsPatch): Settings {
   // default reaches every install without a migration (#32).
   const touched = new Set<string>(Object.keys(patch).map((k) => (k === 'quality' ? 'models' : k)));
   if (providerChanged) touched.add('models');
-  for (const [k, v] of Object.entries(next)) if (touched.has(k)) put.run(k, JSON.stringify(v));
+  transaction(db, () => {
+    if (providerChanged && current.coachProvider !== 'off') put.run(`models:${current.coachProvider}`, JSON.stringify(current.models));
+    for (const [k, v] of Object.entries(next)) if (touched.has(k)) put.run(k, JSON.stringify(v));
+  });
   return withQuality(next);
 }
 
-function presetModels(quality: unknown, provider: CoachProvider): Record<ModelJob, string> {
+function presetModels(quality: unknown, provider: CoachSelection): Record<ModelJob, string> {
   if (typeof quality !== 'string' || !Object.hasOwn(COACH_QUALITY_MODELS, quality)) {
     throw new AppError('bad-request', 'The Coach quality is Thrifty, Balanced or Best.');
   }

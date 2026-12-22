@@ -16,15 +16,18 @@ export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 
   'lessons.update': async (req, { app }) => {
     if (!/^[a-z0-9-]{2,64}$/.test(String(req.lessonId))) throw new AppError('bad-request', 'Unknown Lesson.');
     const step = Math.max(0, Math.floor(Number(req.step) || 0));
-    const previous = one<{ completed: number }>(app.db, 'SELECT completed FROM lesson_progress WHERE lesson_id = ?', req.lessonId);
-    // A finished Lesson stays finished if the Player goes through it again.
-    const completed = req.completed || previous?.completed === 1 ? 1 : 0;
+    // A delayed sync or a replay on another device must not move the Player back.
+    // Merge step and completion in the same statement, even across connections.
     app.db
       .prepare(
         `INSERT INTO lesson_progress (lesson_id, step, completed, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(lesson_id) DO UPDATE SET step = excluded.step, completed = excluded.completed, updated_at = excluded.updated_at`,
+         ON CONFLICT(lesson_id) DO UPDATE SET
+           step = MAX(lesson_progress.step, excluded.step),
+           completed = MAX(lesson_progress.completed, excluded.completed),
+           updated_at = excluded.updated_at
+         WHERE excluded.step > lesson_progress.step OR excluded.completed > lesson_progress.completed`,
       )
-      .run(req.lessonId, step, completed, iso(app.clock));
+      .run(req.lessonId, step, req.completed ? 1 : 0, iso(app.clock));
     return toProgress(
       one<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
         app.db,

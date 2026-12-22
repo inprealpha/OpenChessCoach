@@ -42,6 +42,17 @@ test('a pasted PGN is imported once, and a broken one shows an error', async ({ 
   const dateless = table.getByRole('row').filter({ hasText: 'Sam (PGN)' });
   await expect(dateless.getByRole('cell').first()).toHaveText('Unknown');
   await expect(dateless.getByRole('link', { name: 'Review: Sam, date unknown' })).toBeVisible();
+
+  // Same line, different players. The paste stays editable while the Player decides.
+  const other = '[White "Chris"]\n[Black "Alex"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 1/2-1/2';
+  await paired.getByLabel('PGN', { exact: true }).fill(other);
+  await paired.getByRole('button', { name: 'Import PGN' }).click();
+  await expect(paired.getByLabel('PGN', { exact: true })).toHaveValue(other);
+  await paired.getByRole('button', { name: 'Import as a separate game' }).click();
+  await paired.getByRole('radio', { name: 'Black' }).check();
+  await paired.getByRole('button', { name: 'Import PGN' }).click();
+  await expect(table.getByRole('row').filter({ hasText: 'Chris (PGN)' })).toContainText('Drew with Black');
+  await expect(dateless).toContainText('Drew with White');
 });
 
 test('moves pasted without a result import when they end in checkmate, and an unfinished game says how to fix it', async ({ paired, app }) => {
@@ -228,8 +239,8 @@ test('a game another device deleted leaves the list when the Player deletes it t
   await deleteOnAnotherDevice(app);
   await table.getByRole('button', { name: /^More: / }).click();
   await table.getByRole('button', { name: 'Delete game' }).click();
-  await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();
   await expect(paired.getByRole('alert').filter({ hasText: 'That game is not in your game list.' })).toBeVisible();
+  await expect(paired.getByRole('alertdialog')).toHaveCount(0);
   // Gone either way: the row goes, and so does the message about the side change.
   await expect(paired.getByText('No games yet.', { exact: false })).toBeVisible();
   await expect(saved).toHaveCount(0);
@@ -421,6 +432,28 @@ for (const height of [635, 812]) test(`opening Review questions reveals a tappab
   await paired.getByRole('button', { name: /^(Put the answer away|Done)$/ }).click();
   await expect(ask).toHaveValue('My draft');
   await expect.poll(fullyTappable).toBe(true);
+});
+
+test('a phone can reopen the grades and finish only the missing explanations after a limit', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await app.script({ kind: 'limit' });
+  await page.goto(`${app.url}/#/review/1?view=score`);
+  const start = page.getByRole('button', { name: 'Start the Review' });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await start.click();
+  const saved = page.getByRole('button', { name: /Grades saved .*Coach options/ });
+  await expect(saved).toBeVisible({ timeout: 90_000 });
+  expect(await app.rows('graded_moves')).toHaveLength(48);
+  const counts = await app.rows('grade_counts');
+  await page.reload();
+  await saved.click();
+  const retry = page.getByRole('button', { name: 'Finish explanations' });
+  await expect(page.getByText(/Explanations pending/)).toBeVisible();
+  app.clock.advance(16 * 60_000);
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await expect.poll(async () => (await app.rows('reviews'))[0]?.overview).toBeTruthy();
+  expect(await app.rows('grade_counts')).toEqual(counts);
 });
 
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
@@ -686,6 +719,40 @@ test('in a Review, the Threat button shows the desktop Engine’s threat for the
   }
 });
 
+test('Show threat distinguishes a mate now from a threat after a pass, independent of board orientation', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  try {
+    const { game } = await desktop.request('games.importPgn', { pgn: '1. f3 e5 2. g4 Qh4# 0-1', playerSide: 'white' });
+    await paired.goto(`${app.url}/#/review/${game.id}`);
+    await paired.getByRole('button', { name: /^Move 2\. g4/ }).click();
+    const button = paired.getByRole('button', { name: 'Show threat' });
+    await button.click();
+    const arrow = paired.getByRole('img', { name: 'Threat: Black can mate now with Qh4# (d8 to h4)' });
+    await expect(arrow).toBeVisible();
+    await expect(button).toHaveText(/Black now\s*Qh4#/);
+    await paired.setViewportSize({ width: 375, height: 635 });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => paired.locator('.frame-head').evaluate((header) => {
+      const stamp = header.querySelector('.head-line')!.getBoundingClientRect();
+      const button = header.querySelector('.threat-button')!.getBoundingClientRect();
+      return stamp.bottom <= button.top || button.bottom <= stamp.top || stamp.right <= button.left;
+    })).toBe(true);
+    await paired.getByRole('button', { name: 'Flip board' }).click();
+    await expect(arrow).toBeVisible();
+    await paired.getByRole('button', { name: 'Previous move' }).click();
+    await expect(button).toHaveText(/Black next/);
+    await expect(arrow).toHaveCount(0);
+    const next = paired.getByRole('button', { name: 'Next move' });
+    await next.click();
+    await expect(arrow).toBeVisible();
+    await next.click();
+    await expect(button).toHaveText('Checkmate');
+    await expect(arrow).toHaveCount(0);
+  } finally {
+    await desktop.close();
+  }
+});
+
 test('a Review of a game the Player had as Black names Black’s Winning Chances on the bar, the key moments and the Coach', async ({ paired, app }) => {
   // In a Review the numbers are the Player's own (guidelines, Numbers and words); only the Board's are White's (#52).
   app.app.db.prepare(`UPDATE games SET player_side = 'black'`).run();
@@ -839,7 +906,9 @@ test('from an open key moment, Next shows its move played and Previous the move 
   // move, with its Move Grade.
   await expect(show).toHaveAttribute('aria-pressed', 'true');
   await expect(current).toHaveAccessibleName(/^Current position: 10… dxe4: /);
+  await expect(paired.getByText('Before 11. Bxf7+ · White to play')).toBeInViewport({ ratio: 1 });
   await paired.getByRole('button', { name: 'Next move' }).click();
+  await expect(paired.getByText('After 11. Bxf7+ · Black to play')).toBeInViewport({ ratio: 1 });
   await expect(current).toHaveAccessibleName('Current position: 11. Bxf7+: White’s winning chances: 35%');
   await expect(board.getByRole('img', { name: 'Mistake on f7' })).toBeVisible();
 

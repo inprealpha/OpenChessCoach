@@ -19,12 +19,15 @@
   import StepButtons from '../components/StepButtons.svelte';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
+  import { localHint } from '../lib/lesson-clue.ts';
   import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
+  import { loadContent } from '../lib/load-content.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
+  import { savePuzzleProgress } from '../lib/puzzle-progress.ts';
   import { askAbout } from '../lib/ask.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
@@ -117,9 +120,7 @@
     markChosen(id);
   }
 
-  $effect(() => {
-    void start();
-  });
+  const loading = loadContent(start);
 
   async function start(): Promise<void> {
     all = (await loadPuzzles()).puzzles;
@@ -197,23 +198,13 @@
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : 'Solved first time!') : 'Here is the solution.';
-    const doneBefore = (await store.get<string[]>('puzzlesDone')) ?? [];
-    const nowDone = doneBefore.includes(puzzle.id) ? doneBefore : [...doneBefore, puzzle.id];
-    if (nowDone !== doneBefore) await store.set('puzzlesDone', nowDone);
-    done = nowDone;
-    const id = puzzle.id;
-    const others = ((await store.get<string[]>('puzzlesMissed')) ?? []).filter((m) => m !== id);
-    // A plain array: the store can't save Svelte's state proxy.
-    const nowMissed = found && mistakes === 0 ? others : [...others, id];
-    await store.set('puzzlesMissed', nowMissed);
-    missed = nowMissed;
-    if (api.state === 'online') {
-      try {
-        const stats = await api.request('puzzles.record', { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0, mistakes });
-        if (profile.profile) profile.set({ ...profile.profile, puzzles: stats });
-      } catch {
-        // not recorded; the Puzzle still counts as done on this device
-      }
+    const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0, mistakes };
+    try {
+      const progress = await savePuzzleProgress(attempt);
+      done = progress.done;
+      missed = progress.missed;
+    } catch {
+      feedback += ' This device couldn’t save this attempt. Check your storage.';
     }
   }
 
@@ -230,7 +221,9 @@
     }
     hintedAt = index;
     if (!api.coachReady) {
-      coach.say('Hints need the Coach, which is unavailable. Press Show the solution to see the moves.');
+      // Use the Puzzle's own line. A local clue belongs to this decision
+      // and disappears with it, leaving the solution's moves in view.
+      feedback = localHint(playUci(line.fen, puzzle.moves[index]!)!.san);
       return;
     }
     await coach.ask(
@@ -383,7 +376,10 @@
       </p>
     </div>
   {/if}
-  {#if status === 'loading'}
+  {#if loading.failed}
+    <p role="alert">Puzzles couldn’t load. We’ll try again when your desktop reconnects.</p>
+    <button type="button" onclick={loading.retry}>Retry</button>
+  {:else if status === 'loading'}
     <p class="muted">Loading Puzzles…</p>
   {:else if status === 'empty'}
     <section class="card" aria-label="No more Puzzles">
@@ -420,7 +416,7 @@
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
         <div class="panel-body">
         <section class="card" aria-label="Puzzle" data-puzzle-id={puzzle.id}>
-          <p>
+          <p class:visually-hidden={finished && nextInBar}>
             <strong>
               {#if status === 'solved'}You found the best move for {SIDE_NAMES[solver]}.{:else if status === 'shown'}The solution for {SIDE_NAMES[solver]} is on the board.{:else}Find the best move for {SIDE_NAMES[solver]}.{/if}
             </strong>
@@ -432,7 +428,7 @@
           {/if}
           {#if finished}
             <p class="solution">
-              Solution:
+              {#if !nextInBar}Solution:{/if}
               {#each line.moves.slice(1) as m, i (i)}
                 {@const label = moveLabel(m.fenBefore, m.san)}
                 {@const here = !variation.active && line.cursor === i + 2}
@@ -482,6 +478,7 @@
 <style>
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
   .puzzles { --panel-room: 11.5rem; }
+  .puzzles:has(.solution):has(:global(.coach .reason)) { --panel-room: 13rem; }
   .puzzles .head-line { font: 500 .85rem/1.18 var(--mono); letter-spacing: 0; }
   .puzzles .frame-tools .hint { background: transparent; color: var(--accent); border: 0; }
   .credit { margin: 0; }
@@ -498,6 +495,7 @@
   /* One row on a phone: the progress line takes what the choice leaves and never a row of its own, so the board
      starts higher. The set's name is the heading's; the count stays whole. Open, the sets push it under them. */
   @media (max-width: 820px) {
+    .card[aria-label='Puzzle']:has(.solution) > :is(p[role='status'], .solution) { margin: 0 0 .4rem; }
     /* The progress line leaves the set's name to the heading, so the heading shows it whole: two lines fit in the
        header line's 44 px, where one would cut a long name short. */
     .puzzles .frame-head > h1 { white-space: normal; line-height: 1.15; text-wrap: balance; }

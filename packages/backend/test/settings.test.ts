@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { MIGRATIONS, openDb } from '../src/db.ts';
-import { getSettings, updateSettings } from '../src/settings.ts';
+import { chooseStartupCoach, getSettings, updateSettings } from '../src/settings.ts';
 import { withoutLaterTables, client, instance } from './helpers.ts';
 
 const THRIFTY = { 'review-moment': 'haiku', why: 'haiku', 'lesson-turn': 'haiku', hint: 'haiku', live: 'haiku' };
@@ -27,7 +27,29 @@ function before(dir: string, marker: string, setup: (db: ReturnType<typeof openD
 }
 
 describe('Coach quality', () => {
-  it('is Best on a fresh install, with Opus for the explaining jobs and Haiku for the quick ones', async () => {
+  it('starts a fresh desktop locally and keeps each provider’s saved models between switches and restarts', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chess-coach-settings-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const db = openDb(dir);
+    expect(chooseStartupCoach(db)).toBe('off');
+    db.prepare("DELETE FROM settings WHERE key = 'coachProvider'").run();
+    updateSettings(db, { quality: 'thrifty' }); // A legacy profile with models only.
+    expect(chooseStartupCoach(db)).toBe('claude');
+    expect(chooseStartupCoach(db, 'opencode')).toBe('opencode');
+    updateSettings(db, { models: { why: 'free-example' } });
+    expect(() => updateSettings(db, { forProvider: 'claude', quality: 'best' })).toThrow('another device');
+    updateSettings(db, { coachProvider: 'off' });
+    expect(updateSettings(db, { coachProvider: 'claude' }).models).toEqual(THRIFTY);
+    expect(chooseStartupCoach(db, 'off')).toBe('off'); // Temporary command-line override.
+    db.close();
+    const again = openDb(dir);
+    onTestFinished(() => again.close());
+    expect(chooseStartupCoach(again)).toBe('claude');
+    expect(getSettings(again).quality).toBe('thrifty');
+    expect(updateSettings(again, { coachProvider: 'opencode' }).models.why).toBe('free-example');
+  });
+
+  it('defaults Claude to Best, with Opus for the explaining jobs and Haiku for the quick ones', async () => {
     const c = await client(await instance({ seed: 'empty' }));
     expect(await c.request('settings.get', {})).toMatchObject({ quality: 'best', models: BEST });
   });

@@ -207,7 +207,7 @@ async function facts(positions: ModelEvalPosition[]): Promise<LevelAsk[]> {
   const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
   const maia = existsSync(modelPath) ? await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), desktopThreads()) : undefined;
   if (!maia) process.stderr.write(`No Maia-3 model at ${modelPath}: Hints get no tempting moves.\n`);
-  const tempting = maia && new TemptingMovesService({ fallback: maia });
+  const tempting = maia && new TemptingMovesService({ model: maia });
 
   const db = openDb(mkdtempSync(join(tmpdir(), 'coach-model-')));
   const engine = new EngineService(() => createNodeEngine(desktopThreads()), ENGINE);

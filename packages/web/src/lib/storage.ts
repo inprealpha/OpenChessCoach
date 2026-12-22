@@ -1,16 +1,23 @@
 // The offline store (ADR 0003): IndexedDB holds the pairing token, the cached game list, an
 // Engine Game in progress and the queue of Engine Games finished while the desktop was away.
+import { forgetDrafts } from './board-draft.ts';
 const DB_NAME = 'ai-chess-coach';
 const STORE = 'kv';
 
 let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      req.result.onclose = () => { dbPromise = undefined; };
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error ?? new Error('IndexedDB unavailable'));
+  }).catch((error) => {
+    dbPromise = undefined;
+    throw error;
   });
   return dbPromise;
 }
@@ -23,6 +30,35 @@ async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => I
     tx.oncomplete = () => resolve(req.result);
     // A commit can abort even after every individual request succeeded.
     tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('IndexedDB error'));
+  });
+}
+
+/** Change related entries together, seeing any writes other tabs committed first.
+ * Unlike a replaceable cache, a save must reject on failure, even after put succeeds.
+ * The callback runs synchronously while the transaction is still open. */
+export async function editStore<T>(
+  keys: string[],
+  edit: (get: <V>(key: string) => V | undefined, set: (key: string, value: unknown) => void) => T,
+): Promise<T> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
+    const kv = tx.objectStore(STORE);
+    const reads = new Map(keys.map((key) => [key, kv.get(key)]));
+    let result: T;
+    reads.get(keys.at(-1)!)!.onsuccess = () => {
+      try {
+        result = edit((key) => reads.get(key)!.result, (key, value) => {
+          if (value === undefined) kv.delete(key);
+          else kv.put(value, key);
+        });
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(tx.error ?? new Error('Save failed'));
   });
 }
 
@@ -50,13 +86,18 @@ export const store = {
   },
 };
 
-// Practice answers older versions kept in this browser, private to one pairing. Nothing reads them
-// now (ADR 0016), but they must still go with the pairing they belong to.
-const PRACTICE_KEYS = ['reasoning-practice', 'reply-practice'];
+// Private to one pairing in this browser, so replaced atomically with it, including when this
+// origin is used by a new desktop: the Reviews kept for reading offline, and the practice answers
+// older versions kept, which nothing reads now (ADR 0016).
+const KEPT_REVIEWS = 'saved-reviews';
+const PRIVATE_KEYS = [KEPT_REVIEWS, 'reasoning-practice', 'reply-practice'];
 const TOKEN_KEY = 'chess-coach.token';
 
-function clearPractice(s: IDBObjectStore): void {
-  for (const key of PRACTICE_KEYS) s.delete(key);
+function clearPrivate(s: IDBObjectStore): void {
+  forgetDrafts();
+  s.delete('games');
+  s.delete('profile');
+  for (const key of PRIVATE_KEYS) s.delete(key);
 }
 
 /** The device token lives in IndexedDB, mirrored in localStorage so it survives either being cleared. */
@@ -71,7 +112,7 @@ export async function loadToken(): Promise<string | null> {
 // transaction. If IndexedDB is unavailable the mirror can be the only copy.
 export async function saveToken(token: string, replacing?: string | null): Promise<boolean> {
   // A launch link can finish pairing after another tab has already replaced
-  // this session. That newer pairing and its practice must win together.
+  // this session. That newer pairing and its private records must win together.
   const newer = (value: unknown) => replacing !== undefined && !!value && value !== replacing;
   const changed = () => newer(safeLocal(() => localStorage.getItem(TOKEN_KEY)));
   let superseded = false;
@@ -87,7 +128,7 @@ export async function saveToken(token: string, replacing?: string | null): Promi
         superseded = newer(device.result) || changed();
         if (superseded) return;
         s.put(token, 'token').onsuccess = mirror;
-        clearPractice(s);
+        clearPrivate(s);
       };
       return device;
     });
@@ -101,7 +142,7 @@ export async function saveToken(token: string, replacing?: string | null): Promi
 }
 
 /** Retire only the rejected pairing. A late refusal must not erase the
- * replacement pairing, its localStorage mirror or its practice answers. */
+ * replacement pairing, its localStorage mirror or its private records. */
 export async function clearToken(rejected: string): Promise<void> {
   let checked = false;
   const remove = () => safeLocal(() => {
@@ -115,7 +156,7 @@ export async function clearToken(rejected: string): Promise<void> {
         if (!device.result || device.result === rejected) remove();
         if (device.result !== rejected) return;
         s.delete('token');
-        clearPractice(s);
+        clearPrivate(s);
       };
       return device;
     });
@@ -130,4 +171,48 @@ function safeLocal<T>(fn: () => T): T | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The Reviews kept for reading offline. A failed write or deletion rejects, so the caller
+ * decides what it means. An old tab can never put a snapshot back after a
+ * correction, a reset or a change of pairing. No additional token is stored. */
+export async function openKeptReviews(paired: string | null) {
+  if (!paired || await loadToken() !== paired) throw new Error('No pairing');
+  const db = await open();
+  interface Snapshot { revision: string; data?: unknown }
+  // Treat malformed snapshots as unreadable, even when IndexedDB returns a
+  // different clone on each read. They can be forgotten without being loaded.
+  const revision = (row: Snapshot | undefined) =>
+    row === undefined ? undefined : typeof row?.revision === 'string' ? row.revision : null;
+  function access(next?: { expected: string | null | undefined; value: Snapshot }): Promise<Snapshot | undefined> {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, next ? 'readwrite' : 'readonly');
+      const kv = tx.objectStore(STORE);
+      const device = kv.get('token');
+      const current = kv.get(KEPT_REVIEWS);
+      current.onsuccess = () => {
+        // A replacement pairing may have reached only localStorage if its
+        // IndexedDB write failed. Already-open tabs must also check the mirror.
+        const mirror = safeLocal(() => localStorage.getItem(TOKEN_KEY));
+        if (device.result !== paired || (mirror && mirror !== paired) || (next && revision(current.result) !== next.expected)) {
+          tx.abort();
+          return;
+        }
+        if (next) kv.put(next.value, KEPT_REVIEWS);
+      };
+      tx.onabort = () => reject(tx.error ?? new Error('The pairing or the kept Reviews changed'));
+      tx.oncomplete = () => resolve(next?.value ?? current.result);
+    });
+  }
+  const snapshot = await access();
+  let expected = revision(snapshot);
+  return {
+    data: expected === null ? null : snapshot?.data,
+    async save(revision: string, data?: unknown) {
+      // Keep only a fresh revision when forgetting everything. Even a tab from
+      // before the first opt-in is stale after the record has been cleared.
+      await access({ expected, value: data === undefined ? { revision } : { revision, data } });
+      expected = revision;
+    },
+  };
 }

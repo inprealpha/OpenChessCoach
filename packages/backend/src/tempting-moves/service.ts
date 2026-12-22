@@ -1,8 +1,5 @@
-// Chooses where the tempting moves come from (ADR 0011): Maia-3 once its model file is downloaded
-// and checked, Opus until then or after Maia-3 fails, and the fake in verify mode. The switch to
-// Maia-3 happens on the first request after the download finishes, with no restart. Tempting moves
-// only add to what the Coach discusses, so a failure gives no moves rather than an error.
-import { readFileSync } from 'node:fs';
+// Predictions never leave the desktop. Maia-3 starts once the model passes its checksum.
+// A download or inference failure leaves the main Coach request usable without predictions.
 import type { TemptingMovesStatus } from '@chess-coach/shared/protocol';
 import type { ModelDownloader } from './download.ts';
 import { FakeTemptingMoves } from './fake.ts';
@@ -10,7 +7,7 @@ import { MaiaTemptingMoves } from './maia.ts';
 import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './port.ts';
 
 export interface TemptingMovesResult extends TemptingMoves {
-  source: TemptingMovesPort['name'];
+  source: TemptingMovesStatus['source'];
   /** Higher-level top moves ordered by their increase in probability, not their strength. */
   moreLikely?: string[];
   /** How long the guess took, for the Coach call log. */
@@ -27,28 +24,27 @@ export interface LocalModel {
 export interface TemptingMovesOptions {
   /** Maia-3 on this desktop, once its model is downloaded. Absent in verify mode and tests. */
   local?: LocalModel;
-  /** Answers until the local model is ready, or after it fails: Opus, or the fake. */
-  fallback: TemptingMovesPort;
+  /** An injected local model for evaluation or the fake for tests. Never a remote provider. */
+  model?: TemptingMovesPort;
   log?: (line: string) => void;
 }
 
 export class TemptingMovesService {
   private readonly local: LocalModel | undefined;
-  private readonly fallback: TemptingMovesPort;
+  private readonly model: TemptingMovesPort | undefined;
   private readonly log: (line: string) => void;
   private maia: Promise<TemptingMovesPort & { close?: () => Promise<void> }> | undefined;
-  /** Why Maia-3 was switched off for this run, after it failed to load or answer. */
-  private broken: string | undefined;
+  private broken = false;
 
   constructor(options: TemptingMovesOptions) {
     this.local = options.local;
-    this.fallback = options.fallback;
+    this.model = options.model;
     this.log = options.log ?? (() => {});
   }
 
   /** Verify mode's and the tests' service: the fixed fake, no model and no network. */
   static fake(fake = new FakeTemptingMoves()): TemptingMovesService {
-    return new TemptingMovesService({ fallback: fake });
+    return new TemptingMovesService({ model: fake });
   }
 
   /** Starts the model download in the background, when this service has a local model. */
@@ -56,29 +52,35 @@ export class TemptingMovesService {
     this.local?.downloader.start();
   }
 
+  async retry(): Promise<TemptingMovesStatus> {
+    if (this.local && this.status().model === 'failed') {
+      await this.local.downloader.attempt();
+      this.broken = false;
+      try {
+        await this.ready();
+      } catch (err) {
+        this.switchOff(err);
+      }
+    }
+    return this.status();
+  }
+
   async suggest(req: TemptingMovesRequest, compare = false): Promise<TemptingMovesResult> {
     const started = Date.now();
-    const maia = this.ready();
-    if (maia) {
-      try {
-        const model = await maia;
+    try {
+      const model = this.model ?? await this.ready();
+      if (model) {
         const { moves, probabilities } = await model.suggest(req);
         const moreLikely = compare && probabilities && req.rating
           ? await this.compare(model, probabilities, { ...req, rating: req.rating + 300, opponentRating: req.opponentRating ?? req.rating })
           : [];
-        return { moves, source: 'maia', ms: Date.now() - started, ...(moreLikely.length ? { moreLikely } : {}) };
-      } catch (err) {
-        if (req.signal?.aborted) throw err;
-        this.switchOff(err);
+        return { moves, source: model.name, ms: Date.now() - started, ...(moreLikely.length ? { moreLikely } : {}) };
       }
-    }
-    try {
-      return { ...(await this.fallback.suggest(req)), source: this.fallback.name, ms: Date.now() - started };
     } catch (err) {
       if (req.signal?.aborted) throw err;
-      this.log(`Tempting moves from ${this.fallback.name} failed: ${err instanceof Error ? err.message : String(err)}`);
-      return { moves: [], source: this.fallback.name, ms: Date.now() - started };
+      this.switchOff(err);
     }
+    return { moves: [], source: 'off', ms: Date.now() - started };
   }
 
   private async compare(model: TemptingMovesPort, baseline: ReadonlyMap<string, number>, higher: TemptingMovesRequest): Promise<string[]> {
@@ -92,22 +94,17 @@ export class TemptingMovesService {
         .map(({ uci }) => uci);
     } catch (err) {
       if (higher.signal?.aborted) throw err;
-      // Never lose the first prediction or ask Opus for a rating comparison.
+      // Keep the first prediction when the rating comparison fails.
       this.log('Maia-3 comparison unavailable; keeping the original tempting moves.');
       return [];
     }
   }
 
-  /** Whether the next answer would come from this desktop's Maia-3 (or the fake), not a Claude call. */
-  isLocal(): boolean {
-    return this.status().source !== 'opus';
-  }
-
   status(): TemptingMovesStatus {
-    if (!this.local) return { source: this.fallback.name, model: 'off', detail: this.fallback.name === 'fake' ? 'verify mode uses fixed moves' : 'no local model' };
+    if (!this.local) return { source: this.model?.name ?? 'off', model: 'off', detail: this.model?.name === 'fake' ? 'verify mode uses fixed moves' : 'no local model' };
     const model = this.local.downloader.state();
-    if (this.broken) return { source: this.fallback.name, model: 'failed', detail: `Maia-3 is switched off until the app restarts: ${this.broken}` };
-    return { source: model.model === 'ready' ? 'maia' : this.fallback.name, ...model };
+    if (this.broken) return { source: 'off', model: 'failed', detail: 'Maia-3 could not load or answer. Check the model file and try again.' };
+    return { source: model.model === 'ready' ? 'maia' : 'off', ...model };
   }
 
   async close(): Promise<void> {
@@ -135,13 +132,17 @@ export class TemptingMovesService {
     if (!this.local || this.broken || this.local.downloader.state().model !== 'ready') return undefined;
     const { downloader, threads = 1 } = this.local;
     const load = this.local.load ?? ((model: Uint8Array) => MaiaTemptingMoves.load(model, threads));
-    this.maia ??= load(new Uint8Array(readFileSync(downloader.path)));
+    this.maia ??= load(downloader.readModel()).then((model) => {
+      if (model.name !== 'maia') throw new Error('Expected a local Maia-3 model');
+      return model;
+    });
     return this.maia;
   }
 
   private switchOff(err: unknown): void {
-    this.broken = err instanceof Error ? err.message : String(err);
+    this.broken = true;
+    void this.maia?.then((model) => model.close?.()).catch(() => {});
     this.maia = undefined;
-    this.log(`Maia-3 failed, so Opus gives the tempting moves until the app restarts: ${this.broken}`);
+    this.log(`Maia-3 failed. Continuing without move predictions. Retry in Settings. ${err instanceof Error ? err.message : String(err)}`);
   }
 }

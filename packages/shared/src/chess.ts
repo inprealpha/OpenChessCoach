@@ -205,7 +205,7 @@ export function isPromotion(fen: string, from: string, to: string): boolean {
 
 export type Outcome = { winner: Side | undefined; reason: 'checkmate' | 'stalemate' | 'insufficient' | 'draw' | 'repetition' } | undefined;
 
-/** How a position ends the game on its own; a repetition needs the moves, see outcomeOfLine. */
+/** Our Engine Games accept a draw as soon as it can be claimed. For recorded games use recordedGameStatus. */
 export function outcomeOf(fen: string): Outcome {
   const pos = positionFromFen(fen);
   if (pos.isCheckmate()) return { winner: otherSide(pos.turn), reason: 'checkmate' };
@@ -225,16 +225,21 @@ export function recordedGameStatus(fen: string, occurrences: number): 'live' | '
   return 'live';
 }
 
+/** Include the start position, dropping unused en passant and castling rights as played FENs do. */
+export function startPositionKey(startFen: string): string {
+  return positionKey(makeFen(positionFromFen(startFen).toSetup()));
+}
+
 /** How a game played from `startFen` ends: the final position's outcome, or a draw once that position has occurred three times. */
 export function outcomeOfLine(startFen: string, moves: readonly { fenAfter: string }[]): Outcome {
   // The start as the positions after it are written: an en passant square no pawn can use, or a
   // castling right with no rook, is left out, so the same position always has the same key.
-  const fens = [makeFen(positionFromFen(startFen).toSetup()), ...moves.map((m) => m.fenAfter)];
-  const last = fens.at(-1) as string;
+  const last = moves.at(-1)?.fenAfter ?? startFen;
   const outcome = outcomeOf(last);
   if (outcome) return outcome;
   const key = positionKey(last);
-  return fens.filter((fen) => positionKey(fen) === key).length >= 3 ? { winner: undefined, reason: 'repetition' } : undefined;
+  const times = Number(startPositionKey(startFen) === key) + moves.filter((m) => positionKey(m.fenAfter) === key).length;
+  return times >= 3 ? { winner: undefined, reason: 'repetition' } : undefined;
 }
 
 export function isCheck(fen: string): boolean {

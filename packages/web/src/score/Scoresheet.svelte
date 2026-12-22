@@ -27,6 +27,7 @@
   import { chances, checkedPair, continuation, gameInfo, material, notation, options, value } from './score.ts';
   import { boardNote, comparePrompt, recaptureMate, shortMate, tradeNote } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
+  import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { mateNote } from '../lib/mate-note.ts';
   import { contrast, type Note } from './caption.ts';
@@ -39,13 +40,13 @@
   import { whyFirst } from './why-first.ts';
 
   let {
-    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation,
+    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onnotes, onflip, onskip, movable, onutility,
     questionStep: questions,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), comparing, oncompare, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
-    shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet;
+    shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet; pending: Snippet;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
     ontry: (path: string[], uci?: string) => void; onmove: (uci?: string, candidate?: boolean) => void;
     oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
@@ -69,6 +70,11 @@
   const current = $derived(line.cursor);
   const focus = $derived(review.moves[current - 1]);
   const before = $derived(current > shownIndex);
+  const win = $derived(!review.moments.length && game.result === (side === 'white' ? '1-0' : '0-1')
+    ? winningDecision(review.moves, side) : undefined);
+  // Keep the solution out of both move lists until the player chooses to
+  // read through the game. An active trial has its own concealed history.
+  const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const index = $derived(review.moments.findIndex((m) => m.ply === current));
   const prev = $derived(review.moments.findLast((m) => m.ply < current));
@@ -101,6 +107,7 @@
   let askButton = $state<HTMLButtonElement>();
 
   let menuButton = $state<ReturnType<typeof MenuButton>>();
+  let sampleCard = $state<HTMLDialogElement>();
   export function restoreFocus(source: string): void {
     const target = source === 'trial' ? trialButton : source === 'why' ? compareButton :
       source ? document.querySelector<HTMLElement>(source) : undefined;
@@ -288,6 +295,7 @@
     if (moment?.explanation) return moment.explanation;
     if (boardChange) return boardChange;
     if (focus) return comparePrompt(focus);
+    if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
   });
 
@@ -420,6 +428,9 @@
     <button type="button" role="menuitem" onclick={() => onnotes('moments')}>Review notes</button>
     <button type="button" role="menuitem" onclick={() => onnotes('moves')}>Full move list</button>
     {#if review.overview}<button type="button" role="menuitem" onclick={() => onnotes('overview')}>Game summary</button>{/if}
+    {#if game.source === 'sample' && !own}
+      <button type="button" role="menuitem" onclick={() => sampleCard?.showModal()}>Save sample puzzle…</button>
+    {/if}
     {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
     {#if !own}
       <button type="button" role="menuitem" onclick={() => opponent.toggle()}>Auto reply · {opponent.enabled ? 'On' : 'Off'}</button>
@@ -471,7 +482,15 @@
         {:else}
           <h1 title={info.opening}>{own && phone ? trialTitle : info.title}</h1>
           {#if phone}
-            <span>{own ? replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : path.lastMove ? `After ${about}` : cameFrom ? `After ${moveLabel(cameFrom.fenBefore, cameFrom.san)}` : 'Start of line' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+            {#if own}
+              <span>{replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : path.lastMove ? `After ${about}` : cameFrom ? `After ${moveLabel(cameFrom.fenBefore, cameFrom.san)}` : 'Start of line'}</span>
+            {:else if api.state === 'offline'}
+              <span>Offline copy · Grades saved</span>
+            {:else if review.commentaryPending && api.coach.provider !== 'off'}
+              <button class="tool saved" type="button" onclick={read}>Grades saved · Coach options</button>
+            {:else}
+              <span>{review.commentaryPending ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+            {/if}
           {:else}
             <span class="code">{info.code}</span>
             {#if info.clock}<span><Icon name="clock" size={16} /> {info.clock}</span>{/if}
@@ -554,8 +573,16 @@
         </button>
       {/if}
     </div>
+  {:else if win}
+    <div class="start">{@render findWin()}</div>
   {:else}
     <h2 class="start">{review.moments.length ? 'Start of the game' : 'No key moments'}</h2>
+  {/if}
+{/snippet}
+
+{#snippet findWin()}
+  {#if win}
+    <button type="button" onclick={() => { pick(win.ply); startTrial(); }}>Find the win as {SIDE_NAMES[side]}</button>
   {/if}
 {/snippet}
 
@@ -578,7 +605,7 @@
     <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
       {#if !phone}
         <div class="point game-move">
-          <button type="button" class="tool played" aria-label="Show the move played" onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
+          <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
           <small>{focus.grade}</small>
           <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
         </div>
@@ -611,9 +638,14 @@
       <details bind:open={bookmark.open}><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
     {/if}
   {:else}
-    <h2>Start of the game</h2>
-    <p>{openNote}</p>
-    {#if review.moves[0]}<button type="button" onclick={() => pick(1)}>First move</button>{/if}
+    <div class="game-intro">
+      <h2>{win ? 'A winning combination' : 'Start of the game'}</h2>
+      <p>{openNote}</p>
+      <div class="opening-actions">
+        {@render findWin()}
+        {#if review.moves[0]}<button type="button" class:secondary={!!win} onclick={() => pick(1)}>First move</button>{/if}
+      </div>
+    </div>
   {/if}
   <button type="button" class="secondary notes" onclick={() => onnotes('moments', '.folio .notes')}>Review notes and practice</button>
 {/snippet}
@@ -630,7 +662,11 @@
 {#snippet actions()}
   <div class="actions">
     {#if phone && !ready}
-      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
+      {#if api.coach.provider === 'off'}
+        <a href="#/settings" onclick={onutility} class="light ask" aria-label="Coach off, open Settings">Coach off</a>
+      {:else}
+        <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
+      {/if}
     {/if}
     {#if stored}
       <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>
@@ -729,7 +765,7 @@
       {#if !history.length}Starting position{/if}
     </div>
     <div class="prompt">
-      <strong>What would you play as {turn}?</strong>
+      <strong>{win && branch === win ? `Can you find the win for ${turn}?` : `What would you play as ${turn}?`}</strong>
       <p role="status">{hintShown && tryOptions[0]?.moves[0] ? hint(tryOptions[0].moves[0]) :
         opponent.enabled ? `Move a piece. ${SIDE_NAMES[otherSide(plays)]} will reply.` : 'Move a piece. You play both sides.'}</p>
     </div>
@@ -781,6 +817,17 @@
 
 <svelte:window onkeydown={escape} />
 
+{#if game.source === 'sample'}
+  <!-- A fixed public position. The download never captures the Player's screen or game data. -->
+  <dialog class="sample-card" bind:this={sampleCard} aria-label="Sample puzzle preview" onclose={() => menuButton?.focus()}>
+    <img src="/sample-question.png" alt="Black to move after 11. Bxf7+. Should you take back with the king or the rook?" />
+    <form method="dialog">
+      <button class="secondary">Close</button>
+      <a download="OpenChessCoach-King-or-rook.png" href="/sample-question.png">Save image</a>
+    </form>
+  </dialog>
+{/if}
+
 {#if comparing && timing}
   <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={ontry} />
 {:else}
@@ -794,7 +841,7 @@
     {@render heading()}
     <div class="desk">
       {#if !phone}
-        <Scores {review} {game} {current} through={ready || hideReply || hideGameMove ? history.length : undefined} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
+        <Scores {review} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => onnotes(review.overview ? 'overview' : 'moments', '.record .summary')} />
       {/if}
 
       <div class="centre">
@@ -832,7 +879,7 @@
             {#if own}
               {@render branchMoves()}
             {:else}
-              <Ribbon {review} {current} {shownIndex} onstep={step} onpick={(ply) => pick(ply, review.moments.some((m) => m.ply === ply))} />
+              <Ribbon {review} {through} {current} {shownIndex} onstep={step} onpick={(ply) => pick(ply, review.moments.some((m) => m.ply === ply))} />
               {@render pair()}
             {/if}
             <div class="summary">
@@ -852,6 +899,7 @@
             </div>
           {:else}
             <div class="detail" id="score-details" role="region" aria-label={own ? 'Your line in detail' : 'Move details'} tabindex="-1" bind:this={details}>
+              {#if !own}{@render pending()}{/if}
               {#if warning}<p class="warning">{warning}</p>{/if}
               {#if own}{@render ownLine()}{:else}{@render explanation()}{/if}
             </div>
@@ -869,6 +917,12 @@
 {/if}
 
 <style>
+  .sample-card { padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  .sample-card::backdrop { background: rgb(0 0 0 / 45%); }
+  .sample-card img { display: block; width: min(420px, 100vw - 64px, 80dvh - 100px); margin: auto; border-radius: 6px; }
+  .sample-card form { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 0; }
+  .sample-card a { display: flex; align-items: center; padding: 0 14px; background: var(--primary); color: var(--primary-text); border-radius: 8px; text-decoration: none; }
+  .sample-card :is(a, button) { min-height: 44px; font-weight: 600; }
   .folio {
     --edge: clamp(12px, 5vw - 42px, 20px); --head: 54px; --bar: 42px; --foot: 50px;
     --viewport: var(--usable-height);
@@ -955,6 +1009,9 @@
   .compare :global(svg:last-child) { margin-left: auto; }
   .readings { color: var(--muted); font-size: 14px; padding-block: 24px 12px; }
   .notes { margin-block: 10px; width: 100%; }
+  .game-intro { display: grid; gap: 10px; padding-top: 16px; }
+  .opening-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .opening-actions button, .start button { min-height: 44px; }
   details { border-top: 1px solid var(--line); }
   details summary { padding-block: 10px; cursor: pointer; font-weight: 620; }
   .actions { min-height: 58px; flex: none; gap: 12px; }
@@ -991,7 +1048,7 @@
   .own .detail p { margin-block: 8px; }
   .ask-panel { display: flex; border-top: 1px solid var(--text); min-height: var(--foot); max-height: 54%; }
   .ask-panel :global(.coach) { min-height: 0; width: 100%; display: flex; border: 0; box-shadow: none; background: none; padding: 8px 0 0; gap: 6px; }
-  .ask-panel :global(.coach header.idle), .ask-panel :global(.coach .long), .ask-panel :global(.log-wrap:has(.log:empty)) { display: none; }
+  .ask-panel :global(.coach header.idle), .ask-panel :global(.coach .long) { display: none; }
   .ask-panel :global(.coach .short) { display: inline; }
   .ask-panel :global(form) { flex-wrap: nowrap; gap: 8px; }
   .ask-panel :global(.thumb-row) { min-width: 0; }
@@ -1049,9 +1106,11 @@
       display: flex; flex-direction: column; min-height: 505px; font-size: 15.5px;
     }
     .mast { height: var(--head); flex: none; padding-inline: 6px; border-bottom: 0; box-shadow: inset 0 -1px var(--line); font-size: 15px; display: grid; grid-template-columns: 79px minmax(0, 1fr) 79px; gap: 0; }
-    .mast .title { flex-direction: column; align-items: center; gap: 1px; border-left: 0; padding: 0; }
+    .mast .title { flex-direction: column; align-items: center; gap: 1px; border-left: 0; padding: 0; position: relative; }
     .mast .title h1 { font-weight: 755; font-size: calc(16.5px + var(--room) * .021); line-height: 1.1; max-width: 100%; }
-    .mast .title span { font-size: calc(12px + var(--room) * .011); line-height: 1.1; }
+    .mast .title :is(span, .saved) { font-size: calc(12px + var(--room) * .011); line-height: 1.1; }
+    .mast .saved { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 510; }
+    .mast .saved::before { content: ''; position: absolute; inset: 50% 0 auto; transform: translateY(-50%); height: 44px; }
     .mast :global(.menu-button) { justify-self: end; }
     .mast a, .mast > button { gap: 3px; justify-content: start; min-height: 44px; font-weight: 555; }
     .mast .tool { padding: 0; }
@@ -1061,7 +1120,8 @@
     .diagram :global(.under) { height: 1px; overflow: hidden; clip-path: inset(50%); }
     .commentary { flex: 1; }
     .actions { min-height: var(--foot); gap: 8px; padding: 0 8px 3px; }
-    .actions button { height: max(44px, calc(var(--foot) - 9px)); max-height: 50px; border-radius: 13px; padding: 0; font-size: 16px; font-weight: 660; }
+    .actions :is(button, a) { height: max(44px, calc(var(--foot) - 9px)); max-height: 50px; border-radius: 13px; padding: 0; font-size: 16px; font-weight: 660; }
+    .actions a { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; }
     .actions:has(.moments) .ask { flex: 1.6; }
     .actions .moments { display: flex; align-items: center; justify-content: space-between; flex: 2.55; background: var(--inset); border-radius: 13px; }
     .moments span { flex: 1; text-align: center; font-size: 11.5px; line-height: 1.1; }
@@ -1162,7 +1222,7 @@
     .own .actions .ask { flex: 1.1; }
     .own .turn-bar b { margin-left: auto; }
     .own .turn-bar { justify-content: start; gap: 2px; padding-left: 4px; }
-    .own .actions button { font-size: clamp(13px, 3.8vw, 16px); }
+    .own .actions :is(button, a) { font-size: clamp(13px, 3.8vw, 16px); }
 
     .question {
       /* Reserve the counter line from the first keystroke. Appearing at 50
@@ -1232,7 +1292,7 @@
     .caption { overflow: auto; font-size: clamp(15px, 2.2vw, 18px); }
     .caption span { -webkit-line-clamp: 3; line-clamp: 3; }
     .actions { padding-inline: 0; }
-    .actions button { flex-basis: 44px; font-size: 15px; }
+    .actions :is(button, a) { flex-basis: 44px; font-size: 15px; }
     .actions .primary { flex-basis: 100px; }
     @media (max-height: 318px) {
       .caption span { line-clamp: 2; -webkit-line-clamp: 2; }
@@ -1250,7 +1310,7 @@
     .caption { font-size: 14px; }
     .mast .title h1 { font-size: 15px; }
     .full .mast .state { display: none; }
-    .actions button { font-size: 14px; }
+    .actions :is(button, a) { font-size: 14px; }
     .actions .moments { flex: 0 0 136px; }
     .moments span { font-size: 10px; }
     .moments b { font-size: 13px; }

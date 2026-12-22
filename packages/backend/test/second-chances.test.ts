@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import { client, instance, rows } from './helpers.ts';
 
@@ -190,4 +191,19 @@ it('refuses an answer without a move', async () => {
   const { c } = await scanned();
   const { position } = (await c.request('chances.next', {})).chance!;
   await expect(c.request('chances.answer', { position } as never)).rejects.toMatchObject({ code: 'bad-request' });
+});
+
+it('works on a desktop that ran the 0.6 test build, which had its own migrations in the same places', async () => {
+  const { app, db } = await scanned();
+  const counted = rows(app, 'SELECT * FROM games');
+  db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries;');
+  // That build had every migration but the one that first makes these tables.
+  db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.length - 1);
+  openDb(app.dataDir).close();
+  expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
+  expect(rows(app, 'SELECT * FROM games')).toEqual(counted);
+  const c = await client(app);
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect((await c.request('chances.next', {})).fresh).toBe(2);
 });

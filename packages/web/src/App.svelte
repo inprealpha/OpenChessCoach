@@ -26,14 +26,19 @@
   import PlayOut from './screens/PlayOut.svelte';
   import { syncOfflineGames } from './lib/offline.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
-  import { engineStatus } from './lib/engine/engine.svelte.ts';
+  import { syncPuzzleProgress } from './lib/puzzle-progress.ts';
+  import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
+
+  let noticeHeight = $state(0);
 
   $effect(() => {
     void api.reconnects;
     if (api.state === 'online') {
+      retryEngine();
       void profile.load();
       void syncOfflineGames();
       void syncLessonProgress();
+      void syncPuzzleProgress();
     } else if (api.state === 'offline' && !profile.loaded) void profile.load();
   });
 
@@ -159,13 +164,13 @@
     </span>
     {#if api.state !== 'unpaired'}
       <!-- The Board, Settings and the Player Profile, on every screen once the device is paired. -->
-      <a href="#/board" class="icon" onclick={closeMenu} aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}>
+      <a href="#/board" class="icon board-link" onclick={closeMenu} aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
           <rect x="3.5" y="3.5" width="17" height="17" rx="1.5" />
           <path d="M3.5 12h17M12 3.5v17" />
           <path d="M3.5 3.5h8.5v8.5H3.5zM12 12h8.5v8.5H12z" fill="currentColor" stroke="none" opacity="0.35" />
         </svg>
-        <span class="destination">Board</span>
+        Board
       </a>
       <a href="#/profile" class="icon" onclick={closeMenu} aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -185,9 +190,19 @@
   </div>
 </header>
 
-{#if engineStatus.error}<p class="engine-error error" role="alert">{engineStatus.error}</p>{/if}
+<div bind:offsetHeight={noticeHeight}>
+  {#if api.updateRequired}
+    <p class="notice" role="alert">Your desktop updated. Reload to sync.
+      <button type="button" onclick={() => location.reload()}>Reload app</button>
+    </p>
+  {:else if engineStatus.error}
+    <p class="notice error" role="alert">{engineStatus.error}
+      <button type="button" class="secondary" onclick={retryEngine}>Retry Engine</button>
+    </p>
+  {/if}
+</div>
 
-<main>
+<main style:--notice-height="{noticeHeight}px">
   {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
       <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
@@ -249,7 +264,8 @@
     background: var(--bg); pointer-events: none;
   }
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
-  .engine-error { margin: 0; padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--line); }
+  .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .notice button { flex: none; min-height: var(--tap); }
   .brand { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 760; letter-spacing: -.055em; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand span { width: 29px; height: 29px; flex: none; }
   .end { display: flex; flex-shrink: 0; align-items: center; gap: 0.35rem; }
@@ -259,8 +275,13 @@
   @media (max-width: 560px) {
     .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
-  .icon { display: inline-flex; padding: 0.45rem; border-radius: 7px; color: var(--text); }
-  @media (max-width: 820px) { .icon { min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; } }
+  .brand, .icon { min-height: var(--tap); }
+  .icon { display: inline-flex; min-width: var(--tap); align-items: center; justify-content: center; padding: 6px; border-radius: 7px; color: var(--text); }
+  .board-link { gap: 5px; font-weight: 600; text-decoration: none; font-size: .9rem; }
+  @media (max-width: 455px) {
+    .board-link { flex-direction: column; font-size: 11px; padding: 0; gap: 0; }
+    .board-link svg { width: 19px; height: 19px; }
+  }
   /* Three 44 px icons still fit a 320 px phone beside the name. */
   @media (max-width: 360px) { .top { padding-inline: 0.5rem; } .end { gap: 0; } .conn { margin-right: 0; } .brand { font-size: 15px; gap: 2px; } .brand span { width: 20px; height: 20px; } }
   @media (min-width: 361px) and (max-width: 455px) {
@@ -301,6 +322,8 @@
     .top.open .conn-text { position: static; clip: auto; }
     .top.open .icon { grid-column: 1 / -1; justify-content: flex-start; gap: 0.8rem; text-decoration: none; color: var(--text); }
     .top.open .destination { display: inline; }
+    .top.open .board-link { flex-direction: row; font-size: inherit; font-weight: inherit; padding: 6px; }
+    .top.open .board-link svg { width: 22px; height: 22px; }
     :global(body:has(.board-screen > .board-layout)) .top:not(.open) { visibility: hidden; }
     :global(body:has(.board-screen > .board-layout)) .top:not(.open):not(.visiting) .conn {
       position: absolute; visibility: visible; pointer-events: none;

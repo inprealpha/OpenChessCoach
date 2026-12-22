@@ -5,6 +5,7 @@ import type { Side } from './chess.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
+import type { MistakeTrend } from './second-chance.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -211,6 +212,64 @@ export interface PracticeAnswer {
   /** The search after the first move materially contradicts its original grade. */
   disagreement: boolean;
   record: PracticeRecord;
+}
+
+/** A position from the Player's own game where they went wrong. It never says what they played. */
+export interface SecondChance {
+  /** The position itself: the same one reached in two games is one second chance. */
+  position: string;
+  gameId: number;
+  /** The Player's move in the game, 1-based. */
+  ply: number;
+  playerSide: Side;
+  startFen: string;
+  /** The game up to the position, in UCI. */
+  moves: string[];
+  opponent: string;
+  opening: string;
+  date: string | null;
+  /** In how many of the Player's games they went wrong in this very position. */
+  games: number;
+  /** Earlier days on which the Player tried it. */
+  tried: number;
+}
+
+export interface SecondChances {
+  chance: SecondChance | null;
+  /** Positions ready to come back now, and new ones not yet tried. */
+  due: number;
+  fresh: number;
+  /** New positions tried today; past the day's share only `more` offers another. */
+  newToday: number;
+  /** Solved at the first try on enough different days. */
+  fixed: number;
+  /** In how many days the next one comes back, by the desktop's clock, if any is waiting. */
+  backIn: number | null;
+  /** The desktop looking through recent games for mistakes, with no Coach call. */
+  scan: { done: number; total: number; running: boolean };
+  /** How often the Player goes wrong; null while too few games were looked through. */
+  rate: MistakeTrend | null;
+}
+
+export interface SecondChanceAnswer {
+  /** The move tried, without the Engine's candidates; null when the Player asked to see the answer. */
+  move: GradedMove | null;
+  sound: boolean;
+  /** The Engine's line after the move tried, in UCI, starting with the reply. */
+  replies: string[];
+  /** The Player played the same move again as in the game. */
+  repeated: boolean;
+  /** Only once the position is over: found, or shown. */
+  solution: {
+    /** The game's own move, with the Engine's line after it. */
+    game: { move: GradedMove; replies: string[] };
+    /** The Engine's best line, in UCI, and the other sound moves. */
+    best: string[];
+    alsoSound: string[];
+    fixed: boolean;
+    /** In how many days it comes back, by the desktop's clock; null once it is fixed. */
+    backIn: number | null;
+  } | null;
 }
 
 /** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
@@ -436,6 +495,11 @@ export interface RequestMap {
 
   'practice.next': { req: Record<string, never>; res: { turn: PracticeTurn | null; record: PracticeRecord } };
   'practice.check': { req: PracticeAttempt; res: PracticeAnswer };
+
+  /** The next second chance: one that has come back, else a new one within the day's share (or any, with `more`). */
+  'chances.next': { req: { more?: boolean }; res: SecondChances };
+  /** Grades a move in a second chance and records the try; a null move shows the answer. */
+  'chances.answer': { req: { position: string; uci: string | null }; res: SecondChanceAnswer };
 
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };

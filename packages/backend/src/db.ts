@@ -244,6 +244,37 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX offers_game ON practice_offers(game_id);
   `,
+  // Second chances (ADR 0016): the games the desktop looked through, the Player's Mistakes and
+  // Blunders in them, and every answer given. When a position comes back is worked out from its
+  // tries, never stored, so the two can't disagree. A deleted game takes its mistakes with it.
+  `
+  CREATE TABLE game_scans (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    scanned_at TEXT NOT NULL,
+    decisions INTEGER NOT NULL,
+    mistakes INTEGER NOT NULL
+  );
+  CREATE TABLE second_chances (
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    ply INTEGER NOT NULL,
+    position TEXT NOT NULL,
+    win_loss REAL NOT NULL,
+    reach REAL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (game_id, ply)
+  );
+  CREATE INDEX chances_position ON second_chances(position);
+  CREATE TABLE chance_tries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    position TEXT NOT NULL,
+    at TEXT NOT NULL,
+    uci TEXT,
+    grade TEXT,
+    first INTEGER NOT NULL,
+    repeated INTEGER NOT NULL
+  );
+  CREATE INDEX tries_position ON chance_tries(position);
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -264,6 +295,9 @@ export const READABLE_TABLES = [
   'puzzle_attempts',
   'practice_turns',
   'practice_offers',
+  'game_scans',
+  'second_chances',
+  'chance_tries',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

@@ -7,6 +7,7 @@
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
   import SecondLook from './screens/SecondLook.svelte';
+  import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
   import Menu from './screens/Menu.svelte';
@@ -135,6 +136,7 @@
     puzzles: 'Puzzles',
     games: 'Your games',
     'second-look': 'Second look',
+    'second-chances': 'Second chances',
     review: 'Review',
     'engine-game': 'Engine Game',
   };
@@ -252,6 +254,8 @@
     {#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
+  {:else if route.name === 'second-chances'}
+    <SecondChances />
   {:else if route.name === 'second-look'}
     <SecondLook />
   {:else if route.name === 'review'}

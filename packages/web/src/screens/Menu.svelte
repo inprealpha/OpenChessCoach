@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, or their
-  // next Lesson), then three equal choices, Learn, Play and Review your games, and a prompt to
+  // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
+  // from their own games worth another try, or their next Lesson), then three equal choices, Learn, Play and Review your games, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
   // Player to pair one (PhoneReminder).
@@ -11,9 +11,10 @@
   import Icon from '../score/Icon.svelte';
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
-  import type { GameSummary } from '@chess-coach/shared/protocol';
+  import type { GameSummary, SecondChance } from '@chess-coach/shared/protocol';
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
+  import { Line } from '../lib/game.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -67,6 +68,15 @@
     void gameInProgress().then((g) => (inProgress = g));
   });
 
+  /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
+  let chance = $state.raw<SecondChance | null>(null);
+  $effect(() => {
+    void api.reconnects;
+    if (api.state !== 'online') chance = null;
+    else void api.request('chances.next', {}).then((r) => (chance = r.chance), () => undefined);
+  });
+  const chanceFen = $derived(chance ? new Line(chance.startFen, chance.moves).fen : undefined);
+
   let trying = $state(false);
   let sampleError = $state('');
 
@@ -118,21 +128,26 @@
     <p class="status" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work. Coach features are greyed out.</p>
   {/if}
   <nav aria-label="Main menu">
-    {#if inProgress || nextLesson}
+    {#if inProgress || chance || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = inProgress?.playerSide ?? decision?.part.side ?? nextLesson!.lesson.side}
+      {@const side = inProgress?.playerSide ?? chance?.playerSide ?? decision?.part.side ?? nextLesson!.lesson.side}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{inProgress || resume ? 'Continue' : 'Your next Lesson'}</h2>
-        {#if !inProgress && lesson}
+        <h2 id="continue-heading">{inProgress || (resume && !chance) ? 'Continue' : chance ? 'Second chance' : 'Your next Lesson'}</h2>
+        {#if !inProgress && chance}
+          <span class="measure">{SIDE_NAMES[side]} to play</span>
+        {:else if !inProgress && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
         {/if}
         <div class="art">
-          <Diagram fen={inProgress?.fen ?? decision?.node.fen} {side} />
+          <Diagram fen={inProgress?.fen ?? chanceFen ?? decision?.node.fen} {side} />
         </div>
         {#if inProgress}
           <p class="name game">Your Engine Game: move {inProgress.moveNumber}, you play {SIDE_NAMES[inProgress.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
+        {:else if chance}
+          <p class="name">Your game against {chance.opponent}</p>
+          <a class="button" href="#/second-chances">Find a better move <Icon name="arrow" /></a>
         {:else if lesson}
           <p class="name">{lesson.name}</p>
           <a class="button" href={`#/lesson/${lesson.id}`}>{resume ? 'Continue the Lesson' : 'Start the Lesson'} <Icon name="arrow" /></a>

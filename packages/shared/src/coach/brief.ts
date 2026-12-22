@@ -118,7 +118,7 @@ export interface Brief {
    * all but name the Lesson's move, and a Hint is the place for a nudge.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
-  profile?: { goals: string[]; weaknesses: string[]; notes: string[] };
+  profile?: { goals: string[]; notes: string[] };
   question?: string;
   summary?: string;
   maxWords: number;
@@ -177,7 +177,7 @@ export function assertBriefWithinBudget(brief: Brief): void {
 
 export interface BriefInput {
   ask: CoachAsk;
-  profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals' | 'weaknesses' | 'notes'>;
+  profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals' | 'notes'>;
   summary?: string;
 }
 
@@ -487,21 +487,20 @@ function formatRecent(moves: readonly string[], fen: string): string {
 
 /** The parts of the Player Profile that match this opening or theme, and nothing else (ADR 0004). */
 export function profileSlice(
-  profile: Pick<PlayerProfile, 'goals' | 'weaknesses' | 'notes'>,
+  profile: Pick<PlayerProfile, 'goals' | 'notes'>,
   topic: string | undefined,
 ): Brief['profile'] | undefined {
   if (!topic) return undefined;
   const words = keywords(topic);
   const matches = (text: string) => keywords(text).some((w) => words.includes(w));
   const goals = profile.goals.filter(matches).slice(0, MAX_PROFILE_ITEMS).map((g) => clip(g, 100));
-  const weaknesses = profile.weaknesses.filter(matches).slice(0, MAX_PROFILE_ITEMS).map((w) => clip(w, 100));
   const notes = profile.notes
     .map((n) => n.text)
     .filter(matches)
     .slice(-MAX_PROFILE_ITEMS)
     .map((n) => clip(n, 140));
-  if (!goals.length && !weaknesses.length && !notes.length) return undefined;
-  return { goals, weaknesses, notes };
+  if (!goals.length && !notes.length) return undefined;
+  return { goals, notes };
 }
 
 const STOP_WORDS = new Set(['the', 'game', 'defence', 'defense', 'opening', 'system', 'variation', 'learn', 'with', 'and', 'for', 'play', 'better', 'get', 'my', 'a', 'an', 'of', 'to', 'in']);

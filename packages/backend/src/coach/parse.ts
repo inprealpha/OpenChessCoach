@@ -1,19 +1,7 @@
 // Shared structured-reply parsing and normalization for Coach backends (Claude, Codex, Pi).
-import { PRACTICE_QUESTIONS, type Brush, type CoachRawReply } from '@chess-coach/shared/coach/types';
+import type { Brush, CoachRawReply } from '@chess-coach/shared/coach/types';
 
 const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
-
-/** Only the four keys cross the provider boundary. The desktop checks the exact board afterwards. */
-export function practiceChoice(value: unknown): Pick<CoachRawReply, 'practiceQuestion'> {
-  const practiceQuestion = PRACTICE_QUESTIONS.find((key) => key === value);
-  return practiceQuestion ? { practiceQuestion } : {};
-}
-
-/** A provider can omit the fence around its JSON. Keep the whole object out of the prose stream. */
-export function structuredStart(raw: string): number {
-  const index = raw.search(/```|\{/);
-  return index > 0 && !raw.slice(0, index).trim() ? 0 : index;
-}
 
 function emptyReply(text: string): CoachRawReply {
   return { text, moves: [], arrows: [], highlights: [], note: null };
@@ -33,7 +21,7 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
   const note = typeof o.note === 'string' && o.note.trim() ? o.note : null;
-  return { text, moves, arrows, highlights, note, ...practiceChoice(o.practiceQuestion) };
+  return { text, moves, arrows, highlights, note };
 }
 
 /**
@@ -69,9 +57,6 @@ export function parseTextAndStructuredReply(raw: string): CoachRawReply {
     }
   }
 
-  // Interrupted or malformed practice metadata must not become the answer or its saved text.
-  const start = structuredStart(trimmed);
-  if (start >= 0 && trimmed.includes('"practiceQuestion"')) return emptyReply(trimmed.slice(0, start).trim());
   return emptyReply(trimmed);
 }
 

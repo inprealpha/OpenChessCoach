@@ -17,9 +17,6 @@
   import FlipButton from '../components/FlipButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
@@ -69,8 +66,8 @@
   // Every Lesson's Puzzles, whatever Lesson the address names.
   titleFrom(() => (opening && all.length && !lesson ? 'Puzzles' : null));
   const finished = $derived(status === 'solved' || status === 'shown');
-  /** Next Puzzle goes in the header line on a phone, where the resting sheet can't hide it, unless the Player is trying a line. */
-  const nextInBar = $derived(sheet.on && !variation.active);
+  /** Next Puzzle goes in the header line on a phone, where the short panel can't hide it, unless the Player is trying a line. */
+  const nextInBar = $derived(narrow.on && !variation.active);
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** The Hint was given for the move to find now: the next press shows the solution. */
@@ -338,10 +335,10 @@
   }
 </script>
 
-<section class="screen board-screen puzzles" class:sheet-full={sheet.shown}>
-  <header class="frame-head" class:named={!!lessonName}>
+<section class="screen board-screen puzzles">
+  <header class="frame-head">
     <h1>{lessonName ? `${lessonName} Puzzles` : 'Puzzles'}</h1>
-    {#if puzzle && status !== 'empty'}<p class="head-line"><span>Rated</span> {puzzle.rating}</p>{/if}
+    {#if !narrow.on && puzzle && status !== 'empty'}<p class="head-line">Rated {puzzle.rating}</p>{/if}
     {#if puzzle && status !== 'empty' && status !== 'loading'}
       <div class="frame-tools">
         {#if status === 'solving'}
@@ -405,7 +402,6 @@
     <div class="board-layout">
       <div class="board-col">
         <div class="board-and-bar">
-        <SheetStrip />
         <Board
           fen={boardFen}
           orientation={flipped ? otherSide(solver) : solver}
@@ -421,9 +417,8 @@
         </div>
       </div>
       <div class="side panel">
-        <SheetHandle />
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
-        <div class="panel-body" {@attach sheet.gestures}>
+        <div class="panel-body">
         <section class="card" aria-label="Puzzle" data-puzzle-id={puzzle.id}>
           <p>
             <strong>
@@ -431,7 +426,7 @@
             </strong>
           </p>
           <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
-          <!-- Before the solution, so a phone's resting sheet shows Next Puzzle without scrolling. -->
+          <!-- Before the solution, so a phone's short panel shows Next Puzzle without scrolling. -->
           {#if finished && !nextInBar}
             <div class="row"><button type="button" onclick={nextPuzzle}>Next Puzzle</button></div>
           {/if}
@@ -466,7 +461,7 @@
             {/if}
           {/if}
         </section>
-        <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
+        <p class="muted small credit">{#if narrow.on && puzzle}Rated {puzzle.rating} · {/if}From a real game in the Lichess puzzle database (CC0).</p>
         </div>
         {#if status === 'solving' && (coach.busy || coach.entries.length)}
           <!-- The Hint, with no Ask box: the answer is still to find. -->
@@ -486,8 +481,7 @@
 
 <style>
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
-  .puzzles { --phone-reserve: 22.5rem; }
-  .puzzles:not(:has(:global(.coach))) { --phone-reserve: 19rem; }
+  .puzzles { --panel-room: 11.5rem; }
   .puzzles .head-line { font: 500 .85rem/1.18 var(--mono); letter-spacing: 0; }
   .puzzles .frame-tools .hint { background: transparent; color: var(--accent); border: 0; }
   .credit { margin: 0; }
@@ -512,18 +506,15 @@
     .puzzles .frame-tools .hint { max-width: 5.6rem; line-height: 1.15; padding: 0 4px; font-size: .9rem; }
     .picker { column-gap: .75rem; align-items: center; box-shadow: inset 0 var(--hair) var(--line); margin-bottom: 0; }
     .picker summary { line-height: var(--tap); }
+    .picker nav { max-height: 55dvh; overflow-y: auto; }
+    .picker .sets a { min-height: var(--tap); align-content: center; }
     /* The count takes what the choice leaves. It breaks only between its phrases, so a wide font or a long count takes
        a second line, which still fits the choice's 44 px row. */
-    #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.25; }
+    #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.4; }
     #puzzle-progress .phrase { white-space: nowrap; }
     .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   @media (max-width: 510px) {
-    /* The longest set names need two lines. Give the rating a narrow column of its own. */
-    .puzzles .named { column-gap: 5px; }
-    .puzzles .named > h1 { font-size: .9375rem; }
-    .named .head-line { text-align: center; }
-    .named .head-line span { display: block; }
     .puzzles .frame-tools .next { max-width: 5rem; line-height: 1.1; }
   }
   /* Open, the sets take the whole width and the progress line goes under them; the summary stays where it was. */

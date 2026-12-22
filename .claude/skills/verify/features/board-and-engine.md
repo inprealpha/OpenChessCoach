@@ -153,7 +153,7 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 - Browser: click `e2, white pawn` then `e4, empty`. Each square is a button named
   `<square>, <colour> <piece>` or `<square>, empty`.
 - Keyboard on a new Board: from `Flip board` press Tab, Enter, ↑, ↑, Space. Tab goes to
-  `Moves` on a desktop and to `Pull the panel up` on a phone.
+  the selected tab on both desktop and phone. Shift+Tab returns to the same square.
 - coachctl: `$C play --moves "e4 Nf3 Bc4" --resign` prints each move's Move Grade.
 
 ## Proof

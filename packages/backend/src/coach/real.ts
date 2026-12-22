@@ -10,8 +10,7 @@ import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, isWindowsShim, refusedLogin } from '../claude-check.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachBack, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
-import { practiceChoice, structuredStart } from './parse.ts';
-import { engineToolPrompt, replySchema, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { engineToolPrompt, REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
 const BASE_TURNS = 3;
@@ -237,7 +236,7 @@ export class RealCoach implements CoachPort {
         }, deadlineMs)
       : undefined;
     const stream = this.query({
-      prompt: userPrompt(call.brief, call.practice),
+      prompt: userPrompt(call.brief),
       options: {
         ...this.callOptions(abort),
         model: call.model,
@@ -249,7 +248,7 @@ export class RealCoach implements CoachPort {
         // A turn for every call the tool takes, refused ones included; the tool refuses any past
         // them, telling the Coach to answer, before this stops the call.
         maxTurns: BASE_TURNS + (engine ? engine.maxCalls : 0),
-        outputFormat: { type: 'json_schema', schema: replySchema(call.practice) },
+        outputFormat: { type: 'json_schema', schema: REPLY_SCHEMA as unknown as Record<string, unknown> },
       },
     });
     let text = '';
@@ -258,16 +257,8 @@ export class RealCoach implements CoachPort {
     // never keeps. Once the turn moves on to its answer, or no question is left to ask, it streams.
     let held = '';
     let live = !engine;
-    let metadata = false;
     const show = (delta: string) => {
-      if (!delta || metadata) return;
-      // Keep a repeated structured answer out of the stream, even if split across deltas.
-      const start = call.practice ? structuredStart(delta) : -1;
-      if (start >= 0) {
-        metadata = true;
-        if (!start) return;
-        delta = delta.slice(0, start);
-      }
+      if (!delta) return;
       text += delta;
       onText(delta);
     };
@@ -374,6 +365,5 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
     note: typeof data.note === 'string' ? data.note : null,
-    ...practiceChoice(data.practiceQuestion),
   };
 }

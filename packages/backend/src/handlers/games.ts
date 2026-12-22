@@ -1,7 +1,7 @@
 import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { transaction, type Db } from '../db.ts';
-import { countGames, deleteGame, getGame, importedThrough, importPgn, importSample, importSiteGame, listGames, openingHistory, playingGames, saveEngineGame, setImportedThrough, setPlayerSide, setPlaying } from '../games.ts';
+import { countGames, deleteGame, getGame, importedThrough, importPgn, importSample, importSiteGame, listGames, playingGames, saveEngineGame, setImportedThrough, setPlayerSide, setPlaying } from '../games.ts';
 import { fetchGamesSince, type SiteGame } from '../imports/sites.ts';
 import { dropReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
@@ -13,7 +13,6 @@ export const gameHandlers: HandlerMap<
   | 'games.importUser'
   | 'games.list'
   | 'games.get'
-  | 'games.openingHistory'
   | 'games.setSide'
   | 'games.delete'
   | 'games.saveEngineGame'
@@ -105,8 +104,6 @@ export const gameHandlers: HandlerMap<
 
   'games.get': async (req, { app }) => getGame(app.db, Number(req.gameId)),
 
-  'games.openingHistory': async (_req, { app }) => openingHistory(app.db),
-
   'games.setSide': async (req, { app }) => {
     const gameId = Number(req.gameId);
     if (req.playerSide !== 'white' && req.playerSide !== 'black') throw new AppError('bad-request', 'Pick White or Black.');
@@ -114,9 +111,6 @@ export const gameHandlers: HandlerMap<
     // The side it already has: its Review still applies.
     if (game.playerSide === req.playerSide) return setPlayerSide(app.db, gameId, req.playerSide);
     notReviewing(app.db, gameId);
-    if (game.hasPractice && req.dropPractice !== true) {
-      throw new AppError('needs-confirm', 'Changing sides removes the Second look turns from this game.');
-    }
     if (game.hasReview && req.dropReview !== true) {
       throw new AppError('needs-confirm', 'This game has a Review, which goes if you change its side, with its Move Grades in your Player Profile.');
     }

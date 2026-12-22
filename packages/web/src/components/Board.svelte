@@ -7,7 +7,6 @@
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, playUci, SIDE_NAMES, turnOf, type BoardPiece, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import GradeSymbol from './GradeSymbol.svelte';
   import Piece from './Piece.svelte';
 
@@ -23,6 +22,8 @@
     /** A Move Grade to draw on the square its move landed on (nothing for Good). */
     gradeMark?: GradeMark | undefined;
     label?: string;
+    /** Short description of the position being reviewed, beside the arrow legend. */
+    positionLabel?: string;
     /** Why a board that takes no moves (`movable="none"`) refuses one, said when the Player picks up a piece. */
     refusal?: string;
     /** A compact screen can give the board's warning room in its caption. */
@@ -45,6 +46,7 @@
     highlights = [],
     gradeMark = undefined,
     label = 'Chess board',
+    positionLabel = '',
     refusal = '',
     onwarning,
     onmove,
@@ -205,9 +207,6 @@
     // Each new focus starts with the keyboard. A completed click or drag can change it.
     byPointer = false;
     cursor = sq;
-    // A phone's strip is one button. Tabbing into the squares should bring back the full board
-    // just as tapping that button does, before the Player tries to move on it.
-    if (sheet.shown) sheet.full = false;
   }
 
   export function focusSquare(sq: string, pointer = false): void {
@@ -553,6 +552,9 @@
         {/each}
       </ul>
     {/if}
+    {#if positionLabel && !message}
+      <span class="position-label">{SIDE_NAMES[toMove]}<span>&nbsp;to move</span> · {positionLabel}</span>
+    {/if}
     <span id={`keys-${boardId}`} class="keys" class:quiet={legend.length > 0 || !!message}>
       {#if onpoint}Arrow keys move. Enter or Space chooses a square.
       {:else if !selected}Arrow keys move. Enter or Space selects. Esc cancels.
@@ -720,6 +722,13 @@
     align-items: baseline;
     gap: 0.1rem 1rem;
   }
+  .under:has(.position-label) { align-items: center; gap: 0.2rem 0.55rem; padding: 0 0.25rem; }
+  .position-label { order: -1; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+  .legend:has(li:nth-child(3)) + .position-label span { display: none; }
+  @media (max-width: 365px) {
+    .legend + .position-label span { display: none; }
+  }
+  .position-label ~ .board-status:empty { display: none; }
   .board-status {
     margin: 0;
     font-size: 0.9rem;

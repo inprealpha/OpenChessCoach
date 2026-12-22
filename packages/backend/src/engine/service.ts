@@ -5,7 +5,7 @@ import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type Grad
 import { INITIAL_FEN, isValidFen, outcomeOf, playLine, playUci, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
-import type { Analysis, Engine } from '@chess-coach/shared/engine';
+import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
@@ -15,6 +15,8 @@ export interface EngineSettings {
 }
 
 const CACHE_SIZE = 2000;
+/** Deep enough to find as many mistakes as depth 14, at a tenth of the time (ADR 0016). */
+const SWEEP_DEPTH = 10;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -110,7 +112,11 @@ export class EngineService {
     if (outcomeOf(fen)) return { fen, depth: 0, lines: [] };
     const key = multiPv === this.settings.multiPv ? fen : `${fen}|${multiPv}`;
     const hit = this.cache.get(key);
-    if (hit) return hit;
+    // The search may be another request's, and stop when that one is cancelled: this one still wants it.
+    if (hit) return hit.catch((err: unknown) => {
+      if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
+      return this.analyse(fen, multiPv, signal);
+    });
     // A cancelled search rejects, and the catch below takes it out of the cache.
     const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, ...(signal ? { signal } : {}) }));
     this.cache.set(key, analysis);
@@ -153,6 +159,22 @@ export class EngineService {
       dispose: () => undefined,
     };
     return gradeGame(cached, moves, this.settings, startFen, onProgress);
+  }
+
+  /**
+   * A quick look over a whole game: one line at depth 10 per position, about a tenth of the work of
+   * a Review's search. It finds where to look, never the grade that counts (ADR 0016).
+   */
+  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal): Promise<GradedMove[]> {
+    const engine = await this.get();
+    const quick: Engine = {
+      analyse: (fen, options) => engine.analyse(fen, { ...options, signal }),
+      bestMove: () => Promise.reject(new Error('not used')),
+      threat: () => Promise.reject(new Error('not used')),
+      stop: () => undefined,
+      dispose: () => undefined,
+    };
+    return gradeGame(quick, moves, { depth: Math.min(SWEEP_DEPTH, this.settings.depth), multiPv: 1 }, startFen);
   }
 
   /**

@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The Player Profile: level, rating, strengths, weaknesses, Goals, Lesson progress and Coach notes.
+  // The Player Profile: level, rating, how often they go wrong, Goals, Lesson progress and Coach notes.
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { MOVE_GRADES } from '@chess-coach/shared/grader';
   import { decisionsMade } from '@chess-coach/shared/content/course';
+  import { RATE_GAMES, type MistakeTrend } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { GRADE_LOOK } from '../lib/grades.ts';
@@ -41,8 +42,22 @@
   // Reviews, Lessons and Puzzles change the Player Profile, so fetch it fresh on every visit.
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online') void profile.load();
+    if (api.state !== 'online') return;
+    void profile.load();
+    void api.request('chances.next', {}).then((r) => (rate = r.rate), () => undefined);
   });
+
+  /** How often the Player goes wrong; null until the desktop has looked through enough games. */
+  let rate = $state.raw<MistakeTrend | null>(null);
+  const RATE_AFTER = `Shows once your desktop has looked through ${RATE_GAMES} of your games.`;
+  const perForty = (n: number): string => (Math.abs(n - 1) < 0.05 ? '1 mistake' : `${n.toFixed(1)} mistakes`);
+  function trend({ before, change }: MistakeTrend): string {
+    if (!before) return 'With 40 games it can say whether that is changing.';
+    const then = `It was ${before.per40.toFixed(1)} over the ${before.games} games before.`;
+    if (change === 'fewer') return `Fewer than before. ${then}`;
+    if (change === 'more') return `More than before. ${then}`;
+    return `${then} That difference is small enough to be chance.`;
+  }
 
   /** Opens the form; from "Link an account" it starts at the Site, the part the Player came for. */
   async function startEdit(atAccount = false): Promise<void> {
@@ -211,11 +226,17 @@
         {/if}
       </section>
 
-      <section class="card" aria-label="Strengths and weaknesses">
-        <h2>Strengths</h2>
-        {#if p.strengths.length}<ul>{#each p.strengths as s (s)}<li>{s}</li>{/each}</ul>{:else}<p class="muted">Play and review a few games to see your strengths.</p>{/if}
-        <h2>Weaknesses</h2>
-        {#if p.weaknesses.length}<ul>{#each p.weaknesses as s (s)}<li>{s}</li>{/each}</ul>{:else}<p class="muted">Play and review a few games to see what to work on.</p>{/if}
+      <!-- One number over many games, and a change only when chance doesn't explain it (ADR 0016). A
+           few games can't show in which opening, or against which kind of move, a Player is weak. -->
+      <section class="card" aria-label="Your mistakes">
+        <h2>Your mistakes</h2>
+        {#if rate}
+          <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.recent.per40)}</strong> in every 40 moves, over your last {rate.recent.games} games.</p>
+          <p class="muted small">{trend(rate)}</p>
+        {:else}
+          <p class="muted">{RATE_AFTER}</p>
+        {/if}
+        <p class="browse"><a href="#/second-chances">Try your mistakes again</a></p>
       </section>
     </div>
 
@@ -316,6 +337,7 @@
     text-transform: uppercase; min-width: 4rem;
   }
   .fact .small { flex-basis: 100%; padding-bottom: 10px; }
+  .rate strong { font-size: 1.15rem; }
   .browse { margin-top: 0; }
   .browse + p { margin-top: 0; }
   a, .link { display: inline-flex; align-items: center; margin-left: auto; min-height: var(--tap); font-size: .9rem; font-weight: 620; color: var(--accent); text-decoration: none; }

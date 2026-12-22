@@ -71,7 +71,7 @@ export function rows<T = Record<string, unknown>>(i: VerifyInstance, sql: string
   return i.app.db.prepare(sql).all(...params) as T[];
 }
 
-/** Older migration fixtures must also undo the tables added for Second look. */
-export function beforePractice(db: VerifyInstance['app']['db']): void {
-  db.exec('DROP TABLE practice_offers; DROP TABLE practice_turns;');
+/** Older migration fixtures must also undo the tables that later migrations add. */
+export function withoutLaterTables(db: VerifyInstance['app']['db']): void {
+  db.exec('DROP TABLE practice_offers; DROP TABLE practice_turns; DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries;');
 }

@@ -22,7 +22,8 @@ Close an open question or description first.
   and result and links directly to the newest game's Review.
 - The menu opens on the card `Continue`: an Engine Game in progress on this device (kept under
   `engineGame` in its store, no result yet) reads "Your Engine Game: move N, you play
-  White|Black." with the link `Continue your game` (to `#/engine-game`); with none, the card names
+  White|Black." with the link `Continue your game` (to `#/engine-game`); with none, a
+  [second chance](second-chances.md) that is ready, as `Find a better move`; with none of those either, the card names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
   Lesson` and `Start the Lesson` otherwise, see `lesson.md`). The preview skips a finished game,
   one whose moves cannot be replayed or one without a valid side. Check this also when the
@@ -44,22 +45,12 @@ Close an open question or description first.
 - On the Scoresheet, `Games` opens `#/games`. On desktop, `Practice` opens Learn, with Board and
   Settings beside it. `Review options` holds Player Profile and the connection status on both
   layouts. On a phone it also holds Flip board, Board, Settings and Main menu.
-- `Learn` (`#/learn`) offers Lessons, Puzzles, [Would you still play it?](same-move.md),
-  Change one clue, [Test a plan](test-plan.md), [Move order](move-order.md),
-  [Opening switch](opening-switch.md), [Read the reply](read-the-reply.md) and
-  [Test my reasoning](test-my-reasoning.md). Without a practice offer the next Lesson
-  link matches the catalogue's `Your next Lesson` (`lesson.md`).
-- Arrive from **Practice** in a Review. Check the game name and the suggested
-  practice position. Try **Skip** and verify all activities are available.
-  On a phone scroll to Move order and go Back, then open Lessons and jump to
-  Openings. The heading must clear the header. Scroll the open set picker in
-  Puzzles. **‹ Review** stays in reach in each case and restores the position,
-  side and unsent Why Question. See `review-return.spec.ts`.
-- Change one clue (`#/change-one-clue`, `change-one-clue.spec.ts`): pick Works or Fails on both
-  boards. No highlights, hints or Coach calls before Compare answers. Reject both: danger spotted
-  but safe move missed. Replay the queen capture: mate with the bishop on c4, king takes the queen
-  with it on b5. Try another move, return, ask why, then switch boards: no stale answer. Two days
-  after the first completed pair, Learn offers the other side if not yet practised on this device.
+- `Learn` (`#/learn`) offers three things: [Second chances](second-chances.md) with how many
+  positions are waiting, Lessons with the same next Lesson as the catalogue (`lesson.md`), and Puzzles.
+- Arrive from **Practice** in a Review. On a phone open Second chances and go Back, then open
+  Lessons and jump to Openings. The heading must clear the header. Scroll the open set picker in
+  Puzzles. **‹ Review** stays in reach in each case and restores the position, side and unsent
+  Why Question. See `review-return.spec.ts`.
 - First run's `Start with the Lessons` opens the Lessons (`#/lessons`).
 
 ## Drive

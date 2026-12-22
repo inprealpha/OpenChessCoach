@@ -1,7 +1,7 @@
 <script lang="ts">
   import ReviewReturn from '../components/ReviewReturn.svelte';
   import { moveLabel, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
-  import { ending } from '../lib/plan.ts';
+  import { ending } from '../lib/ending.ts';
   import FlipButton from '../components/FlipButton.svelte';
   import Board from '../components/Board.svelte';
   import Icon from './Icon.svelte';

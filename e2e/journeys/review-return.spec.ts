@@ -45,7 +45,7 @@ test('browser Back and the visible return lead to the same live decision without
     await expect(draft).toHaveValue('Can I save the knight?');
   }
 
-  for (const name of ['Game summary', 'Review notes', 'Full move list', 'Switch sides', 'Test a plan']) {
+  for (const name of ['Game summary', 'Review notes', 'Full move list', 'Switch sides']) {
     await tool(p, name);
     await expect(p.getByRole('heading', { level: 1, name })).toBeVisible();
     await p.goBack();
@@ -89,6 +89,18 @@ test('browser Back and the visible return lead to the same live decision without
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
+  test('the Board offers both navigation and a way back to Review', async ({ paired: p, app }) => {
+    await enter(p, app.url);
+    await tool(p, 'Board');
+    await exitAtStart(p);
+    const menu = button(p, 'Navigation');
+    await expect(menu).toBeVisible({ timeout: 3000 });
+    await menu.tap();
+    await p.getByRole('link', { name: 'Settings', exact: true }).tap();
+    await (await exitAtStart(p)).tap();
+    await expect(button(p, 'Review options')).toBeVisible();
+  });
+
   test('Practice keeps the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {
     await enter(p, app.url);
     await button(p, 'Next key moment').tap();
@@ -101,16 +113,16 @@ test.describe('on a phone', () => {
     const learn = p.getByRole('navigation', { name: 'Learn' });
 
     await tool(p, 'Practice');
-    const order = learn.getByRole('link', { name: /^Move order/ });
-    await order.scrollIntoViewIfNeeded();
+    const chances = learn.getByRole('link', { name: /^Second chances/ });
+    await chances.scrollIntoViewIfNeeded();
     await exitAtStart(p);
-    await order.tap();
-    await expect(board(p, 'Move order board')).toBeVisible();
+    await chances.tap();
+    await expect(p.getByRole('heading', { level: 1, name: 'Second chances' })).toBeVisible();
     await p.goBack();
-    await expect(order).toBeInViewport();
+    await expect(chances).toBeInViewport();
     await exitAtStart(p);
     await p.goForward();
-    await expect(board(p, 'Move order board')).toBeVisible();
+    await expect(p.getByRole('heading', { level: 1, name: 'Second chances' })).toBeVisible();
     await (await exitAtStart(p)).tap();
 
     await tool(p, 'Practice');
@@ -139,7 +151,7 @@ test.describe('on a phone', () => {
     await enter(p, app.url);
     for (const viewport of [{ width: 393, height: 659 }, { width: 812, height: 375 }, { width: 320, height: 568 }]) {
       await p.setViewportSize(viewport);
-      for (const name of ['Game summary', 'Full move list', 'Review notes', 'Test a plan', 'Switch sides', 'Why axb4 first?']) {
+      for (const name of ['Game summary', 'Full move list', 'Review notes', 'Switch sides', 'Why axb4 first?']) {
         if (name.startsWith('Why')) await button(p, name).tap();
         else await tool(p, name);
         const back = await exitAtStart(p);

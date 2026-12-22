@@ -35,9 +35,14 @@ async function phoneScans(browser: Browser, app: AppFixture, options = device('i
  * the reminder being hidden before that answer would prove nothing.
  */
 async function reloadAndHearBack(page: Page): Promise<void> {
-  const socket = page.waitForEvent('websocket');
+  // Listening from the moment the socket opens: the answer can come before the page has finished loading.
+  const answered = new Promise<void>((resolve) => {
+    page.once('websocket', (socket) => socket.on('framereceived', (f) => {
+      if (String(f.payload).includes('"phone":{"paired"')) resolve();
+    }));
+  });
   await page.reload();
-  await (await socket).waitForEvent('framereceived', { predicate: (f) => String(f.payload).includes('"phone":{"paired"') });
+  await answered;
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
   await expect(menu(page)).toBeVisible();
 }

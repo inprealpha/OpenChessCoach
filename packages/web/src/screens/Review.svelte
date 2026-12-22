@@ -3,42 +3,36 @@
   // key moments, and the Coach writes an overview of the whole game (unless Settings turn it off),
   // then explains each key moment, streamed as it's written. Saved Reviews reopen with no Coach call.
   // The board frame (docs/design/interface-guidelines.md): the header line says whose side the
-  // Player had and how it ended, the board stays in view, and the panel is one card with three tabs,
+  // Player had and how it ended, the board stays in view, and the panel is one card with tabs,
   // Moments (one line per key moment, the open one expanded), Moves and Overview, with the Ask box
-  // docked at its foot. On a phone the panel is a sheet under the board: pulled up, the board
-  // shrinks to a strip beside its bar, and a tap on the strip brings it back.
+  // docked at its foot. On a phone the panel scrolls under the board and includes saved Lines.
   // The board is free: a move on it starts a variation, which Back to the game drops.
   import { onDestroy, tick, untrack } from 'svelte';
-  import { moveLabel, otherSide, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
   import type { MoveGrade } from '@chess-coach/shared/grader';
-  import { checkMoveOrder, moveOrderCandidates, type MoveOrder as Order } from '@chess-coach/shared/move-order';
   import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, KeyMoment, OverviewMove, Review } from '@chess-coach/shared/protocol';
-  import TestPlan from './TestPlan.svelte';
+  import ReviewLines from '../components/ReviewLines.svelte';
   import Scoresheet from '../score/Scoresheet.svelte';
   import ReviewReturn from '../components/ReviewReturn.svelte';
-  import { planAction, type PlanPage } from '../lib/plan-visit.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
-  import { planStart } from '../lib/plan.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import MoveList from '../components/MoveList.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import SwitchSides from '../components/SwitchSides.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
+  import ReviewScore from '../components/ReviewScore.svelte';
   import PanelTabs from '../components/PanelTabs.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import WinningChancesGraph from '../components/WinningChancesGraph.svelte';
-  import MoveOrder from './MoveOrder.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
@@ -48,7 +42,7 @@
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
-  import { reveal } from '../lib/reveal.ts';
+  import { coveredTop, reveal } from '../lib/reveal.ts';
   import { choiceOf, foldFromNextVisit, foldOpen, rememberChoice, renameFold } from '../lib/folds.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { askAbout } from '../lib/ask.ts';
@@ -57,16 +51,8 @@
   import { AutoReply } from '../score/auto-reply.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
-  import type { SameMove as Comparison } from '@chess-coach/shared/same-move';
-  import SameMove from './SameMove.svelte';
-  import FindSameMove from '../components/FindSameMove.svelte';
-  import TestMyReasoning from '../reasoning/TestMyReasoning.svelte';
-  import type { PracticeQuestion } from '@chess-coach/shared/coach/types';
-  import Icon from '../score/Icon.svelte';
-  import { label as questionLabel, matchInGame, questionsFor, type Choice, type Prompt } from '../reasoning/positions.ts';
 
-  type Tab = 'moments' | 'moves' | 'overview';
+  type Tab = 'moments' | 'moves' | 'lines' | 'overview';
 
   let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent, from?: Visit<unknown>) => void; paused: boolean } = $props();
 
@@ -79,24 +65,16 @@
   let run = $state<ReviewRun | null>(null);
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
-  type Page = PlanPage | { kind: 'reason'; choice: Choice; initial?: Prompt } | { kind: 'notes' | 'order' | 'switch' | 'why' } | { kind: 'same'; found: Comparison | 'example' };
+  type Page = { kind: 'notes' | 'switch' | 'why' };
   const visits = new Visit<Page>('visit');
   const questionStep = new Visit<boolean>('question');
   const page = $derived(visits.shown);
-  const reasoning = $derived(page?.kind === 'reason' ? page : undefined);
-  const planning = $derived(page?.kind === 'plan' ? page : undefined);
-  const comparison = $derived(page?.kind === 'same' ? page.found : undefined);
-  const showOrder = $derived(page?.kind === 'order');
   let desk = $state<ReturnType<typeof Scoresheet>>();
   let blindPractice = $state(false);
   const practising = $derived(blindPractice || page?.kind === 'switch');
   const preparingPractice = $derived(practiseFirst && phase === 'ready');
   // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
   const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
-  // Search only on request. Keep the result with this Review, including a search that found nothing.
-  let order = $state.raw<Order | 'checking' | 'none' | 'failed'>();
-  let disposed = false;
-  onDestroy(() => { disposed = true; });
   let error = $state('');
   /** The key moment whose explanation is open on the board: the position before it, with the Coach's arrows. */
   let open = $state<number | null>(null);
@@ -125,7 +103,6 @@
   let panel = $state<HTMLElement>();
   // Keep drafts, orientation, line and the position being read with the game.
   let scrollTop = 0;
-  let pulledUp = false;
   let previous: Page | undefined;
   let opener = '';
   let detailsOpen = $state(false);
@@ -140,7 +117,6 @@
   function visit(next: Page, focus = ''): void {
     if (!page) {
       scrollTop = panel?.scrollTop ?? 0;
-      pulledUp = sheet.full;
       opener = focus;
     }
     // Reloading or sharing a notes link should still open the notes.
@@ -156,20 +132,16 @@
     if (page) visits.close();
     else if (complete) {
       // A bookmarked full move list has no parent history entry.
-      sheet.full = false;
       router.replace(`review/${gameId}?view=score`);
     }
   }
 
   async function restorePlace(): Promise<void> {
     if (score) {
-      sheet.full = false;
       await tick();
       desk?.restoreFocus(opener);
       return;
     }
-    await tick();
-    sheet.full = pulledUp;
     await tick();
     panel?.scrollTo(0, scrollTop);
     // In the move list, questions sit beside the scrolling panel.
@@ -219,7 +191,7 @@
   onDestroy(() => opponent.stop());
 
   const grades = $derived((review?.moves ?? []).map((g) => g.grade as MoveGrade | undefined));
-  titleFrom(() => paused ? null : reasoning ? 'Test my reasoning' : planning ? 'Test a plan' : showOrder ? 'Move order · Review' : comparison ? 'Would you still play it? · Review' : game && `Review: ${game.white} vs ${game.black}`);
+  titleFrom(() => paused ? null : game && `Review: ${game.white} vs ${game.black}`);
 
   // Loads the game once per game id. Only the id: a connection that drops and comes back must not
   // reload the screen, which would send the board to the start and close the open key moment.
@@ -296,27 +268,6 @@
     blindPractice = false;
   }
 
-  async function findOrder(): Promise<void> {
-    if (!game || !review || order === 'checking') return;
-    const source = page;
-    if (typeof order !== 'object') {
-      order = 'checking';
-      try {
-        const options = moveOrderCandidates(review.moves, game.playerSide);
-        order = await checkMoveOrder(options, (fen) => {
-          if (disposed) throw new Error('Left the Review');
-          return api.request('engine.analyse', { fen });
-        }) ?? 'none';
-      } catch {
-        order = 'failed';
-      }
-    }
-    // A result arriving while the Player is elsewhere can wait for their next tap.
-    if (typeof order === 'object' && page === source && !disposed && !practising && !variation.active && tab === 'moments') {
-      visit({ kind: 'order' }, '.check-order');
-    }
-  }
-
   /** Shows a Review being made until it is done, then opens its first key moment. */
   async function follow(r: ReviewRun): Promise<void> {
     run = r;
@@ -372,7 +323,7 @@
   }
 
   /** Opens a key moment's explanation on the board, or closes it when it is already open. */
-  function jump(m: KeyMoment, byPlayer = false): void {
+  function jump(m: KeyMoment): void {
     beforeMove = false;
     leavePosition();
     allArrows = false;
@@ -384,15 +335,22 @@
     }
     open = m.ply;
     line.goTo(m.ply);
-    // Reading a moment needs the height: on a phone the sheet comes up, the board a strip beside it.
-    if (byPlayer) sheet.pullUp();
     void tick().then(() => revealMoment(m.ply));
+  }
+
+  // A moment is a teaching position. The steps beside Ask still move one ply at a time.
+  const momentIndex = $derived(review?.moments.findIndex((m) => m.ply === openMoment?.ply) ?? -1);
+  // Stepping a move closes the comparison, but the arrows still follow the game's position.
+  const previousMoment = $derived(review?.moments.findLast((m) => m.ply < line.cursor));
+  const nextMoment = $derived(review?.moments.find((m) => m.ply > line.cursor));
+  function stepMoment(target: KeyMoment | undefined): void {
+    if (!target) return;
+    pickTab('moments');
+    jump(target);
   }
 
   /** A key moment's better move, played on the board as a variation from the position before it. */
   function tryBetter(m: KeyMoment, uci: string): void {
-    // The move plays on the board, so a phone's board comes back full size to show it.
-    sheet.full = false;
     if (!(momentOpen && open === m.ply) || variation.active) {
       leaveVariation();
       open = m.ply;
@@ -412,12 +370,17 @@
     const row = document.querySelector<HTMLElement>(`.moment[data-ply="${ply}"]`);
     const body = row?.closest<HTMLElement>('.panel-body');
     if (!row || !body) return;
+    if (narrow.on && row.classList.contains('compare')) {
+      // Scroll offsets round to whole pixels. Keep the top border inside the panel.
+      body.scrollTop = Math.floor(body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top);
+      return;
+    }
     reveal(body, row, 'start');
   }
 
   /**
    * The Trying line, once it shows: its moment's row goes to the panel's top, so the line reads
-   * under the tabs in a phone's short sheet, whatever moved the panel while the move was played.
+   * under the tabs in a phone's short panel, whatever moved the panel while the move was played.
    */
   function keepTryingInView(el: HTMLElement): void {
     requestAnimationFrame(() => {
@@ -452,7 +415,38 @@
   function pickTab(to: Tab): void {
     tab = to;
     if (to === 'overview') overviewNew = false;
+    if (narrow.on && to === 'moments' && open !== null) {
+      const ply = open;
+      void tick().then(() => revealMoment(ply));
+    }
   }
+
+  // In a variation, the stored scores belong to the branch point. Only offer
+  // a continuation if every move so far matches the same saved Engine line.
+  const showLines = $derived(narrow.on && !practising);
+  const continuation = $derived.by(() => {
+    const branch = variation.from;
+    const v = variation.line;
+    if (!showLines || (tab !== 'lines' && !(tab === 'moments' && tried)) || branch === null || !v.cursor) return [];
+    const played = v.moves.slice(0, v.cursor);
+    const candidate = review?.moves[branch]?.candidates.find((c) =>
+      played.every((m, i) => m.uci === c.pv[i]));
+    // A suggestion must never overwrite the Player’s own later moves.
+    if (!candidate || (!v.atEnd && v.moves[v.cursor]?.uci !== candidate.pv[v.cursor])) return [];
+    return playLine(v.fen, candidate.pv.slice(v.cursor, v.cursor + 6));
+  });
+  $effect(() => {
+    if (tab !== 'lines') return;
+    if (!showLines) {
+      tab = 'moves';
+      return;
+    }
+    // The tabs share a scroll area. A long explanation must not hide the
+    // first candidate, including on return from a variation.
+    void shownIndex;
+    void variation.line.cursor;
+    document.getElementById('panel-lines')?.closest('.panel-body')?.scrollTo(0, 0);
+  });
 
   /** The overview's text split at the moves it names, and the moves it names that its text doesn't link. */
   const overview = $derived.by(() => {
@@ -509,9 +503,9 @@
   }
 
   function notes(t: Tab, source?: string): void {
+    if (narrow.on && !coach.busy) coach.fold();
     visit({ kind: 'notes' }, source);
     pickTab(t);
-    sheet.full = false;
   }
 
   $effect(() => {
@@ -602,7 +596,7 @@
   }
 
   function askForReply(): void {
-    if (!review || !game || !livePlan || !variation.active) return;
+    if (!review || !game || !canPlayOn || !variation.active) return;
     const answer = opponent.prepare(variation, review, game.startFen);
     if (answer) answerOnce(answer);
   }
@@ -613,7 +607,7 @@
   }
 
   function playHere(uci: string): void {
-    if (!variation.active || !livePlan) return;
+    if (!variation.active || !canPlayOn) return;
     if (variation.play(uci, { cursor: shownIndex, fen: boardFen })) leavePosition();
   }
 
@@ -697,8 +691,6 @@
     const body = list.closest<HTMLElement>('.panel-body');
     const first = list.querySelector('button');
     if (!list.open || !body || !first) return;
-    // Keep a collapsible panel open when leaving the Ask box restores the board.
-    body.parentElement?.querySelector<HTMLButtonElement>('.sheet-handle[aria-expanded="false"]')?.click();
     await tick();
     reveal(body, list, 'nearest');
     // If the panel can't fit both the heading and a choice, start at the first choice.
@@ -714,60 +706,7 @@
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
   });
 
-  // A replay can show exactly the move the Player wanted to understand.
-  // Require the entire recorded prefix, never just the same final square.
-  // After the recorded reply keep the question on the Player's decision.
-  const decision = $derived.by(() => {
-    if (!game || !review || practising) return;
-    let ply = line.cursor;
-    if (variation.active) {
-      const from = variation.from;
-      const path = variation.line;
-      if (from === null || !path.cursor) return;
-      for (let i = 0; i < path.cursor; i++) {
-        const made = path.moves[i], recorded = review.moves[from + i];
-        if (!made || !recorded || made.uci !== recorded.uci || made.fenAfter !== recorded.fenAfter) return;
-      }
-      ply = from + path.cursor;
-      if (review.moves[ply - 1]?.side !== game.playerSide && path.cursor > 1) ply--;
-    }
-    if (review.moves[ply - 1]?.side === game.playerSide) return ply;
-  });
-
-  // Practice can ask about the game already open. It gets one position, never
-  // a copy of the game history. A sample or a known opponent is not a source.
-  export function findInGame(question: PracticeQuestion) {
-    if (!game || !review || !complete || !reviewingOwnSide || practising || (variation.active && !decision)) return;
-    const match = matchInGame(review.moves, game.playerSide, question, decision ?? line.cursor);
-    if (match && (!variation.active || match.ply === decision)) return { ...match, opening: game.opening || 'This game' };
-  }
-
-  const questions = $derived(decision && game && review && (reviewingOwnSide || game.source === 'sample')
-    ? questionsFor(review.moves, decision, variation.active ? undefined : coach.suggestion) : undefined);
-
-  // The Player can explicitly choose a claim without prior history or a
-  // Coach. Never turn a proposed claim into a saved belief by default.
-  export function currentDecision() {
-    const move = decision && review?.moves[decision - 1];
-    if (!move || !complete || !game || !questions?.prompts.length) return;
-    return {
-      opening: game.opening || 'This game', san: move.san, fen: move.fenBefore,
-      choice: questions, side: game.playerSide,
-    };
-  }
-
-  function practise(initial?: Prompt, source = '.test-question'): void {
-    if (!questions?.prompts.length) return;
-    visit({ kind: 'reason', choice: questions, initial }, questionStep.shown ? '.folio .ask' : source);
-  }
-
-  async function skipQuestion() {
-    coach.suggestion = undefined;
-    await tick();
-    document.querySelector<HTMLElement>('.review .test-question, .folio .ask-panel input')?.focus({ preventScroll: true });
-  }
-
-  async function why(question: string, typed = false): Promise<void> {
+  async function why(question: string): Promise<void> {
     if (variation.active && game) {
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
       // Review has no score for a position the game never reached.
@@ -789,7 +728,6 @@
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),
-        ...(typed && question && questions && !REVIEW_REFLECTIONS.includes(question) ? { typedQuestion: true } : {}),
       },
       question || `Why ${move.san}?`,
     );
@@ -879,8 +817,12 @@
       if (!drafts[key]) drafts[key] = text;
     };
   });
-  const livePlan = $derived(planStart(line, variation, shownIndex));
-  const plan = $derived(planAction(livePlan, p => visit(p, score ? '' : '.tabs button:not([role="tab"])')));
+  /** The position in view can still be played on: a repetition counts from the start of the game. */
+  const canPlayOn = $derived.by(() => {
+    const moves = line.moves.slice(0, variation.from ?? shownIndex);
+    if (variation.active) moves.push(...variation.line.moves.slice(0, variation.line.cursor));
+    return !outcomeOfLine(line.startFen, moves);
+  });
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.moves[shownIndex - 1], grades[shownIndex - 1]));
   /**
@@ -913,32 +855,72 @@
   $effect(() => {
     threats.follow(!paused && (!practising || variation.active) && !preparingPractice && threatSetting.on ? boardFen : null);
   });
+  const positionLabel = $derived.by(() => {
+    if (!narrow.on || !review || practising) return '';
+    if (variation.active) {
+      const last = variation.line.lastMove;
+      return last ? 'Your line · ' + moveLabel(last.fenBefore, last.san) : 'Start of your line';
+    }
+    if (momentFen && line.lastMove) return 'Before ' + moveLabel(line.lastMove.fenBefore, line.lastMove.san);
+    return shownLast ? 'After ' + moveLabel(shownLast.fenBefore, shownLast.san) : 'Start';
+  });
+
+  // When the browser bars return, keep the comparison above the controls. Leave a
+  // Player who has scrolled down into the explanation at their reading position.
+  // matchMedia can switch layouts after the resize event. Wait for the score
+  // sheet to mount before measuring a phone returning from landscape.
+  $effect(() => {
+    if (!narrow.on) return;
+    const frame = requestAnimationFrame(fitComparison);
+    return () => cancelAnimationFrame(frame);
+  });
+
+  function fitComparison(): void {
+    if (!narrow.on || !momentOpen || tab !== 'moments' || variation.active) return;
+    const row = document.querySelector<HTMLElement>('.moment.expanded .row');
+    const body = row?.closest<HTMLElement>('.panel-body');
+    if (!row || !body) return;
+    const box = row.getBoundingClientRect();
+    const panel = body.getBoundingClientRect();
+    const alternative = row.closest('.compare')?.querySelector('.alternative');
+    if (open !== null && alternative && box.bottom > panel.top && alternative.getBoundingClientRect().bottom > panel.bottom) {
+      revealMoment(open);
+      return;
+    }
+    if (box.bottom > panel.bottom || (box.bottom > panel.top && box.top < panel.top + coveredTop(body))) {
+      reveal(body, row, 'start');
+    }
+  }
 </script>
-{#snippet offerQuestion()}
-  {#if questions?.suggested}
-    {@const suggested = questions.suggested}
-    <div class="suggested" class:in-score={score} role="group" aria-label="Coach’s question">
-      <button class="test-question" onclick={() => practise(suggested, '.suggested .test-question')}>
-        <span><small>{score ? 'Try it on the board' : 'Coach’s question'}</small>{questionLabel(suggested.question)}</span>
-        {#if score}<Icon name="right" size={17} />{/if}
-      </button>
-      <button class="skip" onclick={skipQuestion}>Skip</button>
+
+<svelte:window onresize={fitComparison} />
+
+{#snippet branchLine(from: number)}
+  {@const next = continuation[0]}
+  {@const original = line.moves[from]}
+  <div class="comparison-line">
+    {#if original}<div class="original">Game <s>{moveLabel(original.fenBefore, original.san)}</s></div>{/if}
+    <div class="branch" role="group" aria-label="Your moves">
+      {#each variation.line.moves as move, i (i)}
+        <button type="button" class="secondary" aria-current={variation.line.cursor === i + 1 ? 'step' : undefined}
+          onclick={() => showVariationMove(i + 1)}>{moveLabel(move.fenBefore, move.san)}</button>
+      {/each}
     </div>
-  {:else}
-    <button class="test-question" onclick={() => practise()}>Test my reasoning</button>
-  {/if}
+    {#if next}
+      <button type="button" class="reply" onclick={() => explore(next.uci)}>
+        <span>Engine line</span><strong>Play {moveLabel(next.fenBefore, next.san)}</strong>
+      </button>
+      {#if continuation.length > 1}
+        <p>Then {continuation.slice(1).map((m) => m.san).join(' ')}</p>
+      {/if}
+    {:else}
+      <p>Play on the board or step through your own moves.</p>
+    {/if}
+  </div>
 {/snippet}
 
 {#if paused}
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
-{:else if reasoning}
-  <TestMyReasoning choice={reasoning.choice} initial={reasoning.initial} onback={backToReview} onutility={e => onutility(e, visits)} />
-{:else if planning}
-  <TestPlan start={planning.start} draft={planning.draft} back="Review" onback={backToReview} />
-{:else if showOrder}
-  <MoveOrder fromReview={typeof order === 'object' ? order : undefined} onback={backToReview} />
-{:else if comparison}
-  <SameMove fromReview={comparison === 'example' ? undefined : comparison} onback={backToReview} />
 {:else if practising && !variation.active && review && game}
   <SwitchSides {gameId} moments={defences} moves={review.moves} onplay={playAgainst} onback={finishPractice} />
 {:else if practiseFirst && phase === 'running' && run}
@@ -956,14 +938,13 @@
     stored={recorded ? currentLine : undefined} oninspect={inspectGame}
     onpick={select} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onnotes={notes} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? () => visit({ kind: 'switch' }) : undefined}
-    onplan={plan?.run} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
+    movable={canPlayOn} comparing={page?.kind === 'why'} oncompare={() => visit({ kind: 'why' }, 'why')} onclose={backToReview}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
-    {coach} {questionStep} onreason={questions?.prompts.length ? (source) => practise(undefined, source) : undefined}
-    replayed={!!(variation.active && decision && decision === (variation.from ?? 0) + variation.line.cursor)}
+    {coach} {questionStep}
   >
     {#snippet diagram(answers, onwarning, onplay)}
       {#key momentFen}
-        <Board bind:this={board} fen={boardFen} {orientation} movable={livePlan && !opponent.waiting ? 'both' : 'none'}
+        <Board bind:this={board} fen={boardFen} {orientation} movable={canPlayOn && !opponent.waiting ? 'both' : 'none'}
           refusal={opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
           lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
           arrows={coach.arrows.length ? shownArrows : momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : answers}
@@ -972,37 +953,97 @@
       {/key}
     {/snippet}
     {#snippet conversation()}
-      <CoachPanel thread={coach} closedPlaceholder="Choose a move"
+      <CoachPanel thread={coach} standalone closedPlaceholder="Choose a move"
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
-        onwhy={q => why(q, true)} actions={questions?.suggested ? offerQuestion : undefined}
+        onwhy={why}
         placeholder={askAbout(askedMove, narrow.on)}
         closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}
   </Scoresheet>
 {:else}
 
-<section class="screen board-screen review" class:sheet-full={sheet.shown}>
+  {@const title = !complete ? 'Review' : practising ? 'Switch sides' : tab === 'overview' ? 'Game summary' : tab === 'moves' ? 'Full move list' : 'Review notes'}
+  {@const connection = api.state === 'online' ? 'Desktop connected' : api.state === 'offline' ? 'Desktop offline' : 'Connecting…'}
+<section class="screen board-screen review">
   <header class="frame-head">
     {#if complete}
       <ReviewReturn onback={practising ? finishPractice : backToReview} />
-      <h1>{practising ? 'Switch sides' : tab === 'overview' ? 'Game summary' : tab === 'moves' ? 'Full move list' : 'Review notes'}</h1>
-    {:else}
-      <h1>Review</h1>
     {/if}
-    {#if game}
-      <p class="head-line" data-testid="review-summary">
-        {#if complete}
-          <!-- This header replaces the app header. Keep its live connection status,
-               with the move stamp taking this line back when the desktop returns. -->
-          <span role="status" aria-label="Connection" class="connection" class:visually-hidden={api.state === 'online'}
-            >{api.state === 'online' ? 'Desktop connected' : api.state === 'offline' ? 'Desktop offline' : 'Connecting…'}</span>
+    {#if narrow.on}
+      {#if complete}
+        <span role="status" aria-label="Connection" class="connection" class:online={api.state === 'online'}>
+          <span class="visually-hidden">{connection}</span>
+        </span>
+      {/if}
+      <h1 aria-label={title}>{#if review && !variation.active}
+        <button class="sections" type="button" aria-label="Review sections" onclick={() => {
+          const tabs = document.querySelector<HTMLElement>('.review [role="tablist"]');
+          tabs?.closest('.panel-body')?.scrollTo(0, 0);
+          tabs?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+        }}>Review ▾</button>
+        <span class="reading-title">Review</span>
+      {:else}Review{/if}</h1>
+      {#if game}
+        <button class="head-line game-info" type="button" popovertarget="game-details" data-testid="review-summary">
+          <span>{SIDE_NAMES[game.playerSide]} · {outcome(game)}</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" /><path d="M8 7v5M8 4v1.5" stroke-width="1.6" />
+          </svg>
+          <span class="visually-hidden">Game details</span>
+        </button>
+        <div id="game-details" popover="auto">
+          <strong>Game details</strong>
+          {#if complete}
+            <p>{connection}</p>
+          {/if}
+          <p>{summaryOf(game)}</p>
+        </div>
+        {#if review && review.moments.length > 1 && !variation.active && tab === 'moments'}
+          <div class="pager" role="group" aria-label="Key moment navigation">
+            <button type="button" aria-label="Previous key moment" disabled={!previousMoment} onclick={() => stepMoment(previousMoment)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button type="button" class="counter" popovertarget="moment-picker" aria-label="Choose a key moment">
+              <span aria-live="polite">{momentIndex < 0 ? 'Jump' : `${momentIndex + 1} / ${review.moments.length}`}</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+            </button>
+            <div id="moment-picker" popover="auto">
+              <strong>Key moments</strong>
+              <p>{SIDE_NAMES[game.playerSide]}’s winning chances before and after each move</p>
+              {#each review.moments as item (item.ply)}
+                {@const odds = chancesOf(item)}
+                <button type="button" popovertarget="moment-picker" popovertargetaction="hide"
+                  aria-current={openMoment?.ply === item.ply ? 'true' : undefined}
+                  onclick={() => openMoment?.ply === item.ply ? revealMoment(item.ply) : jump(item)}>
+                  <b>{moveLabel(item.fenBefore, item.san)}</b>
+                  <GradeBadge grade={item.grade} />
+                  {#if odds}<span>{odds.before.short} → {odds.after.short}</span>{/if}
+                </button>
+              {/each}
+            </div>
+            <button type="button" aria-label="Next key moment" disabled={!nextMoment} onclick={() => stepMoment(nextMoment)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
         {/if}
-        <span class="game-name">{summaryOf(game)}</span>
-        {#if complete && line.lastMove && !variation.active}
-          <span class="at">{line.cursor > shownIndex ? 'Before' : 'After'} {moveLabel(line.lastMove.fenBefore, line.lastMove.san)} · {SIDE_NAMES[turnOf(boardFen)]} to play</span>
-        {:else if beforeMove && line.lastMove && !variation.active} · Before {moveLabel(line.lastMove.fenBefore, line.lastMove.san)}{/if}
-      </p>{:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
+      {:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
+    {:else}
+      <h1>{title}</h1>
+      {#if game}
+        <p class="head-line" data-testid="review-summary">
+          {#if complete}
+            <!-- This header replaces the app header. Keep its live connection status,
+                 with the move stamp taking this line back when the desktop returns. -->
+            <span role="status" aria-label="Connection" class="connection" class:visually-hidden={api.state === 'online'}>{connection}</span>
+          {/if}
+          <span class="game-name">{summaryOf(game)}</span>
+          {#if complete && line.lastMove && !variation.active}
+            <span class="at">{line.cursor > shownIndex ? 'Before' : 'After'} {moveLabel(line.lastMove.fenBefore, line.lastMove.san)} · {SIDE_NAMES[turnOf(boardFen)]} to play</span>
+          {:else if beforeMove && line.lastMove && !variation.active} · Before {moveLabel(line.lastMove.fenBefore, line.lastMove.san)}{/if}
+        </p>
+      {:else if kept}<p class="head-line">{summaryOf(kept)}</p>{/if}
+    {/if}
     {#if game}
       <div class="frame-tools">
         {#if !preparingPractice}
@@ -1021,7 +1062,6 @@
           <Board label="Review board" fen={game.startFen} {orientation} movable="none" refusal="Start the Review to practise your opponent’s reply." />
         {:else}
         <div class="board-and-bar">
-          <SheetStrip />
           <div class="with-bar">
             <WinningChancesBar
               score={position?.score ?? null}
@@ -1034,6 +1074,7 @@
               <Board
                 bind:this={board}
                 fen={boardFen}
+                {positionLabel}
                 {orientation}
                 movable="both"
                 lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
@@ -1054,9 +1095,8 @@
         {/if}
       </div>
       <div class="side panel">
-        <SheetHandle />
         {#if variation.active}<VariationBar place="panel" back="Back to the game" onback={backToGame} />{/if}
-        <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+        <div class="panel-body" bind:this={panel}>
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card start">
@@ -1085,11 +1125,10 @@
           {/if}
 
           {#if review}
-            {@const tabs = (overview ? ['moments', 'moves', 'overview'] : ['moments', 'moves']) as Tab[]}
-            {@const names = { moments: 'Moments', moves: 'Moves', overview: 'Overview' }}
+            {@const tabs = ['moments', 'moves', ...(showLines ? ['lines'] : []), ...(overview ? ['overview'] : [])] as Tab[]}
+            {@const names = { moments: 'Moments', moves: 'Moves', lines: 'Lines', overview: 'Overview' }}
             <PanelTabs
               label="Review"
-              action={practising ? undefined : plan}
               current={tab}
               onpick={pickTab}
               tabs={tabs.map((t) => ({ id: t, name: names[t], ...(t === 'overview' && overviewNew ? { label: 'Overview, not read yet', dot: true } : {}) }))}
@@ -1097,36 +1136,11 @@
             <div id="panel-moments" role="tabpanel" aria-labelledby="tab-moments" hidden={tab !== 'moments'} class="tab-panel rows">
               <section aria-label="Key moments">
                 <h2 class="visually-hidden">Key moments</h2>
-                {#if !variation.active && (defences.length || reviewingOwnSide)}
+                {#if !variation.active && defences.length}
                   <div class="practice">
-                    {#if defences.length}
-                      <button type="button" class="secondary switch" onclick={() => visit({ kind: 'switch' }, '.switch')} title="Find your opponent’s best reply">Switch sides</button>
-                      {#if !reviewingOwnSide}<span class="muted small">Find your opponent’s best reply.</span>{/if}
-                    {/if}
-                    {#if reviewingOwnSide}
-                      {#if order === 'checking'}
-                        <span class="muted small" role="status">The Engine is checking move orders…</span>
-                      {:else if order !== 'none'}
-                        <button type="button" class="secondary check-order" onclick={findOrder}>Check move order</button>
-                      {/if}
-                    {/if}
-                    {#if reviewingOwnSide && order !== 'checking' && tab === 'moments'}
-                      {#key `${boardFen} ${open}`}
-                        <FindSameMove moves={review.moves} side={game.playerSide} onfound={(found) => visit({ kind: 'same', found }, '.find-same-move')} />
-                      {/key}
-                    {/if}
+                    <button type="button" class="secondary switch" onclick={() => visit({ kind: 'switch' }, '.switch')} title="Find your opponent’s best reply">Switch sides</button>
+                    <span class="muted small">Find your opponent’s best reply.</span>
                   </div>
-
-                  {#if reviewingOwnSide && (order === 'none' || order === 'failed')}
-                    <p class="muted small" role="status">
-                      {#if order === 'none'}
-                        No clear example found in your moves. We looked for two orders that reach the same position but let your opponent interrupt one of them.
-                      {:else}
-                        The Engine couldn’t check this game. Try again when your desktop is connected.
-                      {/if}
-                      <button type="button" class="link sample" onclick={() => visit({ kind: 'order' }, '.sample')}>Try an example from Learn</button>
-                    </p>
-                  {/if}
                 {/if}
                 {#if practiseFirst && !defences.length}
                   <p class="muted small">No key moment has two replies to compare.</p>
@@ -1139,8 +1153,17 @@
                     {@const chances = chancesOf(m)}
                     {@const label = moveLabel(m.fenBefore, m.san)}
                     {@const isOpen = openMoment?.ply === m.ply}
-                    <li class="moment" class:active={line.cursor === m.ply} class:expanded={isOpen} data-ply={m.ply}>
-                      <button type="button" class="row" onclick={() => jump(m, true)} aria-pressed={isOpen} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
+                    {@const [best, ...others] = m.betterOptions}
+                    {@const score = (o: KeyMoment['betterOptions'][number]) => {
+                      const c = chances?.options.get(o.uci);
+                      return c ? `${c.short}${evals ? ` (${c.evaluation})` : ''}` : `(${o.score})`;
+                    }}
+                    {@const option = (o: KeyMoment['betterOptions'][number]) => `${o.san} ${score(o)}`}
+                    <li class="moment" class:compare={narrow.on && isOpen && best && !variation.active} class:active={line.cursor === m.ply} class:expanded={isOpen} data-ply={m.ply}>
+                      {#if narrow.on && isOpen && best && !variation.active}
+                        <ReviewScore moves={line.moves} ply={m.ply} onpick={(cursor) => { pickTab('moves'); pickMove(cursor); }} />
+                      {/if}
+                      <button type="button" class="row" style:--played={chances ? `${chances.after.percent}%` : undefined} onclick={() => jump(m)} aria-pressed={isOpen} aria-expanded={isOpen} aria-label={`Show moment: move ${label}, ${m.grade}`}>
                         <strong class="san">{label}</strong>
                         <GradeBadge grade={m.grade} />
                         {#if chances}
@@ -1153,22 +1176,33 @@
                         <p class="visually-hidden" data-testid="chances-after">After {label}: {chances.after.text}</p>
                       {/if}
                       {#if isOpen}
+                        {#if narrow.on && best && !variation.active}
+                          <button class="alternative" type="button" onclick={() => tryBetter(m, best.uci)}
+                            aria-label={`Try ${option(best)}`}>
+                            <span>Best</span>
+                            <strong>{moveLabel(m.fenBefore, best.san)}</strong>
+                            <b>{score(best)}</b>
+                            {#if chances?.options.has(best.uci)}
+                              <i style:--best={`${chances.options.get(best.uci)?.percent}%`} aria-hidden="true"></i>
+                            {/if}
+                          </button>
+                        {/if}
                         <div class="detail">
                           {#if tried?.ply === m.ply}
                             {@const t = variation.line.moves[0]}
                             {@const g = variation.grades[0]}
                             {@const c = chances?.options.get(tried.uci)}
-                            <!-- What the board shows now, first, so it reads in a short sheet. -->
+                            <!-- What the board shows now, first, so it reads in a short panel. -->
                             <p class="trying" role="status" {@attach keepTryingInView}>
                               <strong>Trying {t ? moveLabel(t.fenBefore, t.san) : ''}</strong>
                               {#if g}<GradeBadge grade={g} />{/if}
                               instead of {m.san}{c ? ` · ${c.short}` : ''}. Your own line: Back to the game returns here.
                             </p>
+                            {#if narrow.on && tab === 'moments' && variation.from !== null}
+                              {@render branchLine(variation.from)}
+                            {/if}
                           {/if}
                           {#if openMoment?.ply === m.ply && !variation.active}
-                            {#if questions?.prompts.length && !questions.suggested}
-                              <button class="test-question" onclick={() => practise()}>Test my reasoning</button>
-                            {/if}
                             {#if reviewingOwnSide}
                               <details class="reflection" ontoggle={(e) => revealQuestions(e.currentTarget)}>
                                 <summary>Ask about this move</summary>
@@ -1181,15 +1215,12 @@
                           {/if}
                           <p class="explanation">{m.explanation}</p>
                           {#if m.betterOptions.length}
-                            {@const [best, ...others] = m.betterOptions}
-                            {@const option = (o: (typeof m.betterOptions)[number]) => {
-                              const c = chances?.options.get(o.uci);
-                              return c ? `${o.san} ${c.short}${evals ? ` (${c.evaluation})` : ''}` : `${o.san} (${o.score})`;
-                            }}
                             <div class="better small">
-                              <span class="muted">Better</span>
-                              <!-- The fix, on the board: a variation from the position before the move. -->
-                              <button type="button" class="secondary try" onclick={() => tryBetter(m, best!.uci)} >Try {option(best!)}</button>
+                              {#if !narrow.on || variation.active}
+                                <span class="muted">Better</span>
+                                <!-- The fix, on the board: a variation from the position before the move. -->
+                                <button type="button" class="secondary try" onclick={() => tryBetter(m, best!.uci)} >Try {option(best!)}</button>
+                              {/if}
                               {#if others.length}
                                 <details class="more" ontoggle={(e) => revealQuestions(e.currentTarget)}>
                                   <summary>More moves</summary>
@@ -1213,6 +1244,21 @@
                 <p class="muted small explore-hint">Move a piece on the board to try your own idea. Back to the game returns here.</p>
               </section>
             </div>
+            {#if showLines}
+              <div id="panel-lines" role="tabpanel" aria-labelledby="tab-lines" hidden={tab !== 'lines'} class="tab-panel saved">
+                {#if tab === 'lines'}
+                  {@const positionMove = review.moves[shownIndex]}
+                  {#if variation.from !== null}
+                    {@render branchLine(variation.from)}
+                  {:else if positionMove?.candidates.length}
+                    <p><strong>{SIDE_NAMES[game.playerSide]}’s chances</strong> · Tap to play the first move</p>
+                    <ReviewLines move={positionMove} side={game.playerSide} {evals} onplay={(uci) => explore(uci, { keepTab: true })} />
+                  {:else}
+                    <p>{shownIndex >= line.moves.length ? 'End of the game.' : 'No saved Engine lines for this position.'}</p>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
             <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden={tab !== 'moves'} class="tab-panel">
               {#if narrow.on && !practising}
                 <WinningChancesGraph moves={review.moves} cursor={variation.from ?? shownIndex} ongoto={goto} />
@@ -1220,7 +1266,7 @@
               <!-- Drawn when shown, so it opens scrolled to the current move. -->
               {#if tab === 'moves'}
                 {@const moves = practising && variation.from !== null ? line.moves.slice(0, variation.from) : line.moves}
-                <MoveList {moves} {grades} cursor={variation.from ?? line.cursor} ongoto={pickMove} variation={shownVariation} />
+                <MoveList {moves} {grades} cursor={variation.from ?? (narrow.on ? shownIndex : line.cursor)} ongoto={pickMove} variation={shownVariation} />
               {/if}
             </div>
             {#if overview}
@@ -1265,13 +1311,19 @@
           bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
           onrestore={restoreDraft}
           closedPlaceholder="Select a move"
-          onwhy={q => why(q, true)}
-          actions={questions?.prompts.length && (questions.suggested || tab !== 'moments' || !openMoment) ? offerQuestion : undefined}
-          placeholder={askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
+          onwhy={why}
+          placeholder={narrow.on && openMoment?.betterOptions.length && !variation.active && tab === 'moments' ? 'Why?' : askedMove ? askAbout(askedMove, narrow.on) : 'Ask why about this move'}
           closed={askedMove ? undefined : narrow.on ? 'Choose a move' : 'Step to a move to ask why about it'}
         >
           {#snippet steps(part: 'back' | 'on')}
             <!-- Steps from the position on the board: an open key moment shows the one before its move. -->
+            {#if part === 'on' && narrow.on && tab === 'moments' && openMoment && !variation.active && !drafts[draftKey]}
+              {@const moment = openMoment}
+              {@const option = moment.betterOptions[0]}
+              {#if option}
+                <button class="quick-try" type="button" onclick={() => tryBetter(moment, option.uci)}>Try {option.san} →</button>
+              {/if}
+            {/if}
             <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
           {/snippet}
         </CoachPanel>
@@ -1290,25 +1342,35 @@
 {/if}
 
 <style>
+  .game-info {
+    display: flex; align-items: center; gap: 0.35rem; min-height: var(--tap);
+    background: none; color: var(--muted); padding: 0 0.25rem;
+  }
+  .game-info span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .game-info svg { flex: none; }
+  #game-details {
+    inset: calc(env(safe-area-inset-top) + var(--tap)) 0 auto; margin: 0 auto;
+    width: min(24rem, 94vw); padding: 1rem; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 15%); overflow-wrap: anywhere;
+  }
+  #game-details p { margin: 0.4rem 0 0; line-height: 1.5; }
+
   /* Under the board on desktop: the legend line and the graph's strip. On a phone, what the frame
      keeps around the board: the header line, the legend, the panel's tabs and its first row, and
      the thumb bar. */
   .connection { color: var(--accent); font-weight: 600; margin-right: 0.6rem; }
   .at::before { content: ' · '; }
   @media (max-width: 820px) {
-    .connection { margin-right: 0; }
-    .connection:not(.visually-hidden) ~ span, .head-line:has(.at) .game-name { display: none; }
-    .at::before { content: none; }
+    .frame-head { position: relative; }
+    .connection {
+      position: absolute; top: 7px; left: 31px; width: 8px; height: 8px;
+      background: #c27c00; border-radius: 50%; pointer-events: none;
+    }
+    .connection.online { background: #2e9b47; }
   }
-  .review { --under-board: 9.75rem; --phone-reserve: 18rem; }
-  /* The optional question is one extra row above Ask. With the sheet up,
-     allow a long Coach exchange to scroll without pushing Ask off a short
-     phone. Keep room for the handle and tabs above it. */
-  .review:has(:global(.coach .test-question)) { --phone-reserve: 21.5rem; }
+  .review { --under-board: 9.75rem; }
   .review :global(.coach.unavailable > .actions) { opacity: 1; filter: none; }
-  @media (max-width: 820px) and (min-height: 560px) {
-    .review.sheet-full :global(.coach:has(.actions)) { max-height: calc(100% - 4.5rem); }
-  }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.rows { gap: 0; }
@@ -1329,22 +1391,6 @@
   .eval { font-size: 0.8rem; font-weight: 400; font-variant-numeric: tabular-nums; }
   .explanation { margin: 0 0 0.45rem; }
   .reflection { margin-bottom: 0.45rem; }
-  .test-question, .skip {
-    font: 620 15px/1.23 Inter, system-ui, sans-serif; background: none; color: #af3318;
-    padding: 0; min-height: var(--tap); min-width: var(--tap); text-align: left; letter-spacing: -.02em;
-  }
-  .suggested { display: flex; width: 100%; justify-content: space-between; border-top: var(--hair) solid var(--line); }
-  .suggested small { display: block; color: var(--muted); font: 500 12px/1.4 'IBM Plex Mono', monospace; }
-  .suggested.in-score { border-bottom: var(--hair) solid var(--line); gap: 8px; }
-  .in-score .test-question {
-    display: flex; align-items: center; justify-content: space-between; gap: 4px; flex: 1;
-    padding: 7px 0; color: var(--text); font-size: 16px;
-  }
-  .in-score small { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .07em; }
-  .in-score .skip { font-weight: 480; }
-  .skip { color: var(--muted); text-align: center; }
-  @media (prefers-color-scheme: dark) { .test-question { color: #ff9375; } }
-  .test-question:hover, .skip:hover { text-decoration: underline; }
   .reflection summary { cursor: pointer; color: var(--accent); font-weight: 600; line-height: var(--tap); }
   .reflection button { display: block; width: 100%; text-align: left; margin: 0.35rem 0; }
   /* Better: the best move as a button that tries it on the board, the others one tap away. */
@@ -1375,8 +1421,123 @@
   .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
   div.practice { margin: 0.5rem 0; flex-wrap: wrap; }
   .practice button { flex-shrink: 0; padding-inline: 0.65rem; }
-  .link.sample { display: block; color: var(--accent); min-height: var(--tap); text-decoration: underline; }
   @media (max-width: 820px) {
-    .better .try { min-height: var(--tap); }
+    /* Reserve two 44px comparison rows even above a folded conversation. */
+    .review { --panel-room: 13.4rem; }
+    /* Allow two full rows in the scrolling panel above a two-row Coach dock. */
+    .review:has(:global(.coach .earlier)) { --panel-room: 239px; }
+    .review .board-col { padding-bottom: 0; }
+    .review.board-screen:has(> .board-layout) .frame-head:has(:global(.review-return)) {
+      display: flex; padding-left: 0; margin-inline: -0.75rem;
+    }
+    .review .frame-head :global(.review-return) {
+      width: var(--tap); justify-content: center; padding: 0; font-size: 0;
+    }
+    .review:has(:global(.coach.reading)) .sections,
+    .review:not(:has(:global(.coach.reading))) .reading-title { display: none; }
+    .review.board-screen:has(> .board-layout) .frame-head { background: var(--panel); color: var(--text); box-shadow: inset 0 -1px var(--text); }
+    .review .frame-head .game-info { color: inherit; }
+    .sections { min-height: var(--tap); background: none; color: inherit; font: inherit; padding: 0; }
+    .review .pager .counter { order: -1; padding-inline: 0; border-inline: 1px solid var(--line); border-radius: 0; }
+    .frame-head:has(.pager) .game-info { flex: 0 0 var(--tap); justify-content: center; }
+    .frame-head:has(.pager) .game-info span:first-child { display: none; }
+    .pager { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
+    .pager .counter { width: auto; padding-inline: 0; display: flex; align-items: center; justify-content: center; min-width: var(--tap); }
+    .pager .counter svg { width: 0.7rem; }
+    @media (max-width: 399px) { .pager .counter svg { display: none; } }
+    @media (max-width: 389px) {
+      .review.board-screen:has(> .board-layout) .frame-head:has(.pager) { gap: 0; }
+    }
+    .counter span { color: inherit; white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .pager > button { background: none; padding: 0; width: var(--tap); height: var(--tap); flex: none; color: inherit; }
+    .pager svg { width: 1.15rem; height: 1.15rem; stroke: currentColor; fill: none; stroke-width: 2; vertical-align: middle; }
+    #moment-picker {
+      inset: calc(env(safe-area-inset-top) + var(--tap)) 0 auto; margin: 0 auto;
+      width: min(25rem, 97vw); max-height: 75dvh; padding: 0.9rem;
+      color: var(--text); background: var(--panel); border: 1px solid var(--line);
+      border-radius: 10px; box-shadow: 0 8px 20px #0003;
+    }
+    #moment-picker p, .saved p { font-size: 0.875rem; color: var(--muted); margin: 0.35rem 0; }
+    #moment-picker button {
+      display: grid; grid-template-columns: 1fr auto 1fr; width: 100%; align-items: center;
+      min-height: var(--tap); color: inherit; background: transparent; padding: 0.35rem;
+      border-top: 1px solid var(--line); text-align: left; font-size: 0.88rem;
+    }
+    #moment-picker button[aria-current] { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+    #moment-picker button span { justify-self: end; font-variant-numeric: tabular-nums; }
+    .saved { gap: 0; }
+    .reply { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); margin-top: 0.4rem; }
+    .comparison-line { display: flex; flex-direction: column; margin-block: 0.35rem; }
+    .original { color: var(--muted); font-size: 0.9rem; border-block: 1px solid var(--line); padding-block: 0.5rem; }
+    .original s { margin-left: 1.2rem; font: 1rem var(--notation); }
+    .branch { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0.4rem; }
+    .branch::before { content: ''; width: 2.7rem; height: 1.85rem; margin: -1.85rem 0 0 1rem; border: solid var(--signal); border-width: 0 0 2px 2px; }
+    .branch button { font: 1rem var(--notation); border-radius: 0; border: none; }
+    .comparison-line .reply { border-radius: 3px; }
+    @container (height < 11.5rem) {
+      .comparison-line { margin: 0; }
+      .comparison-line .reply { order: -1; margin: 0; }
+    }
+    .branch button[aria-current] { color: var(--accent); border-color: currentColor; font-weight: 600; }
+    .saved p { font-size: 0.8rem; }
+    @container (height < 120px) {
+      .saved p:has(+ :global(.lines)) { order: 1; }
+    }
+    .saved :global(.lines) { margin-top: 0; }
+    .saved :global(.lines h3) { display: none; }
+    .saved :global(.lines button) { min-height: var(--tap); gap: 0.4rem; }
+    .saved :global(.lines button:active) { background: var(--bg); }
+    .quick-try { flex: none; max-width: 34vw; overflow-wrap: anywhere; font-size: 0.9rem; padding-inline: 0.55rem; min-height: var(--tap); }
+    .moment.expanded { background: var(--panel); }
+    .moment.compare { padding: 0 var(--panel-pad); }
+    .moment.compare .row, .alternative {
+      display: grid; width: 100%; grid-template-columns: 24% 29% 25% 22%; align-items: center;
+      min-height: var(--tap); text-align: left; border-radius: 0; border-bottom: 1px solid var(--line);
+      background: none; color: var(--text); gap: 0; padding: 0; font: 600 0.88rem var(--notation);
+      overflow-wrap: anywhere;
+    }
+    .moment.compare .row { border-top: 1px solid var(--text); }
+    .compare .row :global(.grade span) { display: none; }
+    .compare .row :global(.grade) {
+      grid-column: 1; grid-row: 1; font: 700 0.8rem system-ui; padding: 0; border-radius: 0;
+      color: inherit !important; background: none !important; white-space: normal;
+    }
+    .compare .row .change { margin: 0; font-size: 0.75rem; }
+    .compare .row .eval { display: block; }
+    .alternative { border-color: var(--text); }
+    .alternative span { font: 700 0.88rem system-ui; }
+    .alternative strong { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .alternative i, .compare .row::after { height: 0.6rem; }
+    .compare .row:has(.change)::after {
+      content: ''; background: linear-gradient(to right, var(--signal) var(--played), var(--line) var(--played));
+    }
+    .alternative i { background: linear-gradient(to right, var(--accent) var(--best), var(--line) var(--best)); }
+    .compare .detail { padding-inline: 0; display: flex; flex-direction: column; }
+    .compare .detail .explanation { order: -1; }
+    .compare .detail .reflection { margin-bottom: 0; }
+    .reflection summary + button { margin-top: 0; }
+    .moment.compare .row:hover, .alternative:hover { background: var(--bg); }
+    .moment.compare .more { margin: 0; color: var(--accent); }
+    .moment.compare .more summary { color: inherit; font-weight: 600; }
+
+    .moment.active { box-shadow: none; }
+    .moment.active:not(.compare) .row { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+    .row { font-size: 1rem; }
+    .row .change { font-size: 0.875rem; }
+    .detail { padding-top: 0.35rem; }
+    .better .try { min-height: var(--tap); color: var(--accent); }
+    .more-arrows { min-height: var(--tap); margin-top: 0; }
+    .more summary { line-height: var(--tap); }
+    .explanation { font-size: 1rem; line-height: 1.5; }
+  }
+  @media (max-width: 365px) {
+    .review .frame-head:has(.pager) { gap: 0; }
+    .frame-head:has(.pager) h1 { position: absolute; width: 1px; clip-path: inset(50%); }
+    .frame-head:has(.pager) .sections { display: none; }
+    .quick-try { display: none; }
+    .moment.compare { padding-inline: 0.4rem; }
+    .moment.compare .row, .alternative { font-size: 0.8rem; }
+    .compare .row .san, .alternative strong { font-size: 0.9rem; }
+    .compare .row .change { font-size: 0.7rem; }
   }
 </style>

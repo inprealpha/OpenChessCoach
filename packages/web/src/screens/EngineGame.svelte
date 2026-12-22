@@ -21,9 +21,6 @@
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import ThreatButton from '../components/ThreatButton.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import ThumbBar from '../components/ThumbBar.svelte';
@@ -674,9 +671,9 @@
   {/if}
 {/snippet}
 
-<section class="screen engine-game" class:board-screen={!!game} class:preparing={!game} class:sheet-full={sheet.shown} bind:this={screen}>
+<section class="screen engine-game" class:board-screen={!!game} class:preparing={!game} bind:this={screen}>
   <header class="frame-head">
-    <h1>Engine Game</h1>
+    <h1 aria-label="Engine Game">{narrow.on && game ? 'Game' : 'Engine Game'}</h1>
     {#if game}
       {#if !narrow.on}
         <p class="head-line">You play {SIDE_NAMES[game.playerSide]} · <span>Engine strength: {strengthName}</span></p>
@@ -699,7 +696,7 @@
         <FlipButton onflip={() => (flipped = !flipped)} />
         {#if !finished}
           <!-- What ends or abandons the game sits behind a menu, away from Hint; each still asks first. -->
-          <MenuButton text="⋯ Game" label="Game options" bind:this={gameMenu}>
+          <MenuButton text={narrow.on ? '⋯' : '⋯ Game'} label="Game options" bind:this={gameMenu}>
             <button type="button" role="menuitem" onclick={offerDraw} disabled={thinking || awaitingChoice}>Offer a draw</button>
             <button type="button" role="menuitem" class="danger" onclick={askResign}>Resign</button>
             <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
@@ -740,7 +737,6 @@
     <div class="board-layout">
       <div class="board-col">
         <div class="board-and-bar">
-          <SheetStrip />
           <div class="with-bar">
             <WinningChancesBar score={unanalyzed ? null : (position?.score ?? null)} pov={position?.pov ?? 'white'} {orientation} waiting={unanalyzed ? 'press Analyze to see them' : undefined} />
             <Board
@@ -759,7 +755,6 @@
         </div>
       </div>
       <div class="side panel" class:opening={switchInBar && !line.moves.length} class:playing={switchInBar}>
-        <SheetHandle />
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the game" onback={leaveLine} />{/if}
         {#if away}
           <!-- At the panel's top while the board is away from the game's latest position, at every
@@ -779,7 +774,7 @@
             </div>
           </div>
         {/if}
-        <div class="panel-body" {@attach sheet.gestures}>
+        <div class="panel-body">
           {#if confirmingResign && !finished}
             <ConfirmDialog
               id="resign"
@@ -970,8 +965,7 @@
   .away-bar p { margin: 0; }
   .away-actions { display: flex; gap: 0.4rem; }
   @media (max-width: 820px) {
-    .engine-game { --phone-reserve: 18.5rem; }
-    .engine-game .frame-head { padding-left: 0.125rem; }
+    .engine-game { --panel-room: 11.75rem; }
     .engine-game .frame-head h1 { flex: none; font-size: 1.1rem; }
     .engine-game .frame-head .frame-tools { margin-left: auto; }
     .frame-tools .hint, .engine-game :global(.menu-button > button) {
@@ -984,19 +978,19 @@
     .engine-game .playing > :global(.coach) { padding-block: 0; border: 0; background: transparent; }
     .engine-game .side.opening > .panel-body { flex: none; }
     .engine-game .side.opening > :global(.coach) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    /* The collapsed sheet can show four whole lines before the first
+    /* The folded conversation can show four whole lines before the first
        move, or two beside a move list. Read all opens the full thread. */
-    .engine-game:not(.sheet-full) .side :global(.log) { max-height: 2.5rem; gap: 0; }
-    .engine-game:not(.sheet-full) .side :global(.entry) { line-height: 1.25rem; }
-    .engine-game:not(.sheet-full) .opening :global(.log) { max-height: 5rem; }
+    .engine-game .side :global(.coach:not(.reading) .log) { max-height: 2.5rem; gap: 0; }
+    .engine-game .side :global(.coach:not(.reading) .entry) { line-height: 1.25rem; }
+    .engine-game .opening :global(.coach:not(.reading) .log) { max-height: 5rem; }
     .opening :global(.empty) { font-size: 1rem; line-height: 1.3; color: var(--text); }
     .playing .toggle { font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
     .playing .toggle input { width: 1.1rem; height: 1.1rem; }
     .engine-game :global(.wc-bar) { height: 0.94rem; }
-    .engine-game:has(.opening :global(.log > *)) { --phone-reserve: 20.5rem; }
-    .engine-game:has(.playing:not(.opening) :global(.log > *)) { --phone-reserve: 22rem; }
-    .engine-game:has(.playing :global(.coach.unavailable)) { --phone-reserve: 23rem; }
-    .engine-game:has(.away-bar) { --phone-reserve: 22.5rem; }
+    .engine-game:has(.opening :global(.log > *)) { --panel-room: 13.75rem; }
+    .engine-game:has(.playing:not(.opening) :global(.log > *)) { --panel-room: 15.25rem; }
+    .engine-game:has(.playing :global(.coach.unavailable)) { --panel-room: 16.25rem; }
+    .engine-game:has(.away-bar) { --panel-room: 15.75rem; }
     .engine-game .panel > :global(.thumb-bar) { flex: none; }
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */
     .away-bar { flex-wrap: nowrap; padding: 0.3rem 0.5rem; }
@@ -1006,7 +1000,7 @@
     /* The end-of-game card whole in the first screen, down to a 390×664 iPhone in Safari, with room
        to spare when a wider font wraps the result and the summary onto two lines each: its lines
        closer together, and on a short phone the board smaller. Tap targets keep their size. */
-    .engine-game:has(.game-status.ended) { --phone-reserve: 22rem; }
+    .engine-game:has(.game-status.ended) { --panel-room: 15rem; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
   }
@@ -1022,7 +1016,6 @@
     .engine-game :global(.threat-button .t-icon) { margin: auto; }
   }
   @media (max-width: 379px) {
-    .engine-game .frame-head { padding-left: 0; }
     .engine-game .frame-head:not(:has(.head-line)) { gap: 0.2rem; }
     .engine-game .frame-head h1 { font-size: 0.97rem; }
     .engine-game .frame-head .frame-tools { gap: 0; }

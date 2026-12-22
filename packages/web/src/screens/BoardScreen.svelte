@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { askAbout } from '../lib/ask.ts';
+  import { narrow } from '../lib/narrow.svelte.ts';
   // A free board: play moves for both sides, see each Move Grade and the Engine's candidates, and
   // ask the Coach a Why Question about any move or position. The Player can set up any position
   // from a FEN, or a game from its PGN, and #/board?fen=… opens on a position. A move played after
@@ -9,13 +11,9 @@
   import { tick, untrack } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import type { Analysis } from '@chess-coach/shared/engine';
-  import { INITIAL_FEN, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
-  import TestPlan from './TestPlan.svelte';
-  import { PlanVisit } from '../lib/plan-visit.svelte.ts';
-  import { titleFrom } from '../lib/page-title.svelte.ts';
-  import { planStart } from '../lib/plan.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -24,8 +22,6 @@
   import { BOARD_SIDE, type LinePreview } from '@chess-coach/shared/engine-lines';
   import PanelTabs from '../components/PanelTabs.svelte';
   import MoveList from '../components/MoveList.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -40,7 +36,6 @@
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { choiceOf, foldOpen, rememberChoice } from '../lib/folds.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
 
   /** A FEN to open on, from #/board?fen=…. */
   let { fen: openAt }: { fen?: string } = $props();
@@ -48,14 +43,10 @@
   let opened = untrack(() => openAt);
 
   let questionDraft = $state('');
-  const plans = new PlanVisit();
-  const planning = $derived(plans.shown);
-  titleFrom(() => planning ? 'Test a plan' : null);
   const line = new Line();
   const coach = new CoachThread();
   /** Moves played from an earlier position of the line, which keeps its own moves. */
   const variation = new Variation();
-  const from = $derived(planStart(line, variation, line.cursor));
   /** The position on the board: the line's, or the variation's. */
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
@@ -409,11 +400,8 @@
   });
 </script>
 
-{#if planning}
-  <TestPlan start={planning.start} draft={planning.draft} back="Board" onback={() => plans.close()} />
-{:else}
-<section class="screen board-screen board-free" class:sheet-full={sheet.shown}>
-  <header class="frame-head">
+<section class="screen board-screen board-free">
+  <header class="frame-head stacked">
     <h1>Board</h1>
     <p class="head-line" class:previewing={preview}>
       {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
@@ -434,7 +422,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <div class="with-bar">
           <WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} names={BOARD_SIDE} />
           {#key boards}
@@ -462,10 +449,9 @@
       <p class="result" role="status" aria-label="Result">{result}</p>
     </div>
     <div class="side panel">
-      <SheetHandle />
       {#if variation.active}<VariationBar place="panel" back="Back to the main line" onback={backToLine} />{/if}
-      <div class="panel-body" {@attach sheet.gestures} bind:this={panelBody}>
-        <PanelTabs label="Board" current={tab} onpick={pickTab} tabs={TABS} action={settingUp || confirmingNew ? undefined : plans.action(from)} />
+      <div class="panel-body" bind:this={panelBody}>
+        <PanelTabs label="Board" current={tab} onpick={pickTab} tabs={TABS} />
         {#if confirmingNew}
           <ConfirmDialog
             id="new-board"
@@ -494,9 +480,6 @@
         <div id="panel-moves" role="tabpanel" aria-labelledby="tab-moves" hidden={tab !== 'moves'} class="tab-panel">
           <!-- Drawn when shown, so it opens scrolled to the current move. -->
           {#if tab === 'moves'}
-            {#if !from && !outcomeOf(boardFen)}
-              <p class="muted none">This position has come up three times. Step back to test a plan before the draw.</p>
-            {/if}
             <MoveList
               moves={line.moves}
               {grades}
@@ -518,7 +501,7 @@
         thread={coach}
         bind:question={questionDraft}
         onwhy={why}
-        placeholder={shownLast ? `Ask why about ${moveLabel(shownLast.fenBefore, shownLast.san)}` : 'Ask about this position'}
+        placeholder={askAbout(shownLast, narrow.on)}
       >
         {#snippet steps(part: 'back' | 'on')}
           <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
@@ -527,15 +510,11 @@
     </div>
   </div>
 </section>
-{/if}
 
 <style>
   @media (max-width: 820px) { .wide { display: none; } }
-  /* On a short phone the board gives up a little more, so the sheet at rest keeps the tabs and the
-     top Engine line whole (44 px moves) above the Ask box. */
-  .board-free { --phone-reserve: 19.25rem; }
   /* A phone's header line with Back to the main line in it: Set up and New wait until the Player is back. */
-  @media (max-width: 820px) and (min-height: 560px) { .frame-tools:has(> :global(.back)) > .board-action { display: none; } }
+  @media (max-width: 820px) { .frame-tools:has(> :global(.back)) > .board-action { display: none; } }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .none { margin: 0; font-size: 0.9rem; }

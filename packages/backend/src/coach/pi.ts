@@ -14,7 +14,7 @@ import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { PI_LOGIN_FIX, checkPi, isPiAuthError, isPiLimitError, type PiCheckResult } from '../pi-check.ts';
-import { parseTextAndStructuredReply, structuredStart } from './parse.ts';
+import { parseTextAndStructuredReply } from './parse.ts';
 import {
   CoachDeadlineError,
   CoachLimitError,
@@ -23,7 +23,7 @@ import {
   type CoachEngine,
   type CoachPort,
 } from './port.ts';
-import { engineToolPrompt, fencedReply, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { engineToolPrompt, FENCED_REPLY, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -201,7 +201,7 @@ export class PiCoach implements CoachPort {
     const engine = call.engine;
     const systemPrompt =
       (engine ? SYSTEM_PROMPT + engineToolPrompt(engine.maxQuestions, call.brief.summary !== undefined, call.brief.job) : SYSTEM_PROMPT) +
-      `\n\n${fencedReply(call.practice)}`;
+      `\n\n${FENCED_REPLY}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
     const session = await this.createSession({
@@ -233,7 +233,7 @@ export class PiCoach implements CoachPort {
 
     const flushSafeProse = (force: boolean) => {
       if (enteredFence) return;
-      const fenceIdx = call.practice ? structuredStart(currentTurnText) : currentTurnText.indexOf('```');
+      const fenceIdx = currentTurnText.indexOf('```');
       if (fenceIdx >= 0) {
         const before = currentTurnText.slice(streamedLen, fenceIdx);
         if (before) onText(before);
@@ -290,7 +290,7 @@ export class PiCoach implements CoachPort {
     });
 
     try {
-      await session.prompt(userPrompt(call.brief, call.practice));
+      await session.prompt(userPrompt(call.brief));
 
       if (late) throw new CoachDeadlineError(deadlineMs);
       if (streamError) this.throwMappedError(streamError);

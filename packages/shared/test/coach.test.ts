@@ -513,6 +513,59 @@ describe('the Coach brief', () => {
     expect(briefSize(big)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
+  it('never gives Live Coaching the better move, on every Mistake and Blunder of the golden games', () => {
+    let checked = 0;
+    let shortened = 0;
+    for (const g of golden.games) {
+      for (const [i, m] of g.moves.entries()) {
+        if (m.grade !== 'Mistake' && m.grade !== 'Blunder') continue;
+        const replies = g.moves[i + 1]?.candidates ?? [];
+        const ask: CoachAsk = {
+          job: 'live',
+          fen: m.fenBefore,
+          recentMoves: g.moves.slice(0, i).map((x) => x.san),
+          playerSide: m.side,
+          move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore },
+          candidates: m.candidates,
+          replies,
+        };
+        const brief = buildBrief({ ask, profile });
+        const where = `${g.site} ply ${m.ply}`;
+        expect(brief.candidates, where).toEqual([]);
+        // The Player's moves in each reply's line stop before one they should have played instead.
+        const better = buildBrief({ ask: { ...ask, job: 'why' }, profile }).candidates.filter((c) => c.grade === 'Best' || c.grade === 'Good');
+        expect(better.length, where).toBeGreaterThan(0);
+        for (const [k, r] of (brief.replies ?? []).entries()) {
+          const line = r.line.split(' ').filter(Boolean);
+          const own = line.filter((_, n) => n % 2 === 0).map((san) => san.replace(/[+#]$/, ''));
+          for (const b of better) expect(own, `${where} ${r.san}`).not.toContain(b.san.replace(/[+#]$/, ''));
+          if (line.length < Math.min(5, replies[k]?.pv.length ?? 0) - 1) shortened++;
+        }
+        // Its facts name no move of the line either.
+        expect(brief.move?.result ?? '', where).not.toContain('(');
+        expect(guardReply(brief, { text: '', moves: [m.candidates[0]!.uci], arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [], note: null }), where).toMatchObject({ moves: [], arrows: [] });
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+    expect(shortened).toBeGreaterThan(0);
+  });
+
+  it('tells Live Coaching what kind of chance a move passes up, only when it loses nothing itself', () => {
+    // Puzzle Hzxlt: Bxf7+ mates in 2, and a3 is a quiet move instead.
+    const fen = 'r2qkb1r/ppp2pp1/2np1n1p/4p3/2B1P3/1QP2b1P/PP1P1PP1/RNB1R1K1 w kq - 0 9';
+    const candidates: CoachAsk['candidates'] = [{ uci: 'c4f7', san: 'Bxf7+', score: { mate: 2 }, pv: ['c4f7', 'e8e7', 'b3e6'] }];
+    const ask: CoachAsk = { job: 'live', fen, recentMoves: [], playerSide: 'white', move: { uci: 'a2a3', san: 'a3', grade: 'Blunder', playedScore: { cp: 0 } }, candidates, replies: [] };
+    const brief = buildBrief({ ask, profile });
+    expect(brief.move?.missed).toBe('a forced mate');
+    expect(JSON.stringify(brief)).not.toMatch(/Bxf7|c4f7|Qe6/);
+    expect(buildBrief({ ask: { ...ask, job: 'why' }, profile }).move).not.toHaveProperty('missed');
+    // Qb6 gives the queen away: that is the reason, not the mate it missed.
+    const lost = buildBrief({ ask: { ...ask, move: { uci: 'b3b6', san: 'Qb6', grade: 'Blunder', playedScore: { cp: -900 } }, replies: [{ uci: 'a7b6', san: 'axb6', score: { cp: 900 }, pv: ['a7b6'] }] }, profile });
+    expect(lost.move?.result).toBe('White loses a queen');
+    expect(lost.move).not.toHaveProperty('missed');
+  });
+
   it('keeps Live Coaching and Hint briefs short: facts only on the move, the best move and the best reply', () => {
     const g = game('i425hmuv');
     const m = g.moves[20] as (typeof g.moves)[number]; // 11. Bxf7+

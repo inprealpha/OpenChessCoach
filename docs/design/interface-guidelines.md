@@ -331,6 +331,8 @@ status bar background opaque and subtract the keyboard overlap only once.
   game), which opens downwards. The step buttons in the thumb bar, during play and after.
 - The Blunder pause appears in the panel's first screen on a phone, with the punishing move drawn on
   the board; it takes the step buttons' row until the Player chooses.
+- The pause says what the move allows, never what was better: **Take the move back** is a second try,
+  not a copy. **Show me** names and draws the better move; **Carry on** names it as the game goes on.
 - During play the step buttons and arrow keys show earlier positions while the game waits at its
   latest. A bar at the top of the panel says "Looking at 8. Bb3", where there is room what the
   Engine played meanwhile, and offers Back to the game; the board stays put when the Engine moves.

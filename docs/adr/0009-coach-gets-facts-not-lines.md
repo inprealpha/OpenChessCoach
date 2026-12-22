@@ -10,7 +10,7 @@ A wrong fact is worse than none, because the Coach repeats it with confidence. E
 
 ## Consequences
 
-- The layer adds no Engine searches: it reads the lines the brief already has, in a few milliseconds. Live Coaching and Hints, which must stay short, get facts only on the move, the Engine's best move and its best reply.
+- The layer adds no Engine searches: it reads the lines the brief already has, in a few milliseconds. Live Coaching and Hints, which must stay short, get facts only on the move, the Engine's best move and its best reply (Live Coaching no longer gets the best move: see the last amendment).
 - A Why Question that names a move the Engine didn't list ("Why not Nxe5?") is the one place the desktop searches for the layer: it grades that move, at most two of them, so the brief has its line and facts beside the candidates, marked `asked`.
 - Each fact is typed and names its pieces and squares, so it can later be drawn on the board as well as said.
 - Facts are tested on real positions: the Lichess puzzles' own solutions and the golden games (`packages/shared/test/explain.test.ts`), including a check that quiet, sound moves in real games get no tactical claim at all, and every failure the adversarial reviews found.
@@ -27,3 +27,11 @@ So the facts still decide what is true, and the Coach now decides what matters:
 - **One coach.** To the Player, the Coach and the Engine are one system, so the Coach says "the best move was Qe7", not "the Engine prefers Qe7". It names the Engine only when that is the honest reason: a disputed Move Grade, a best move a person would hardly find, a best move with no simple reason, or a move the brief doesn't cover.
 - **A beginner gets one idea**: the main reason and the better move, without the other candidates' Move Grades or a tempting move that isn't the trap the moment is about.
 - **Winning Chances in the brief are numbers only** ("68%", with the side they belong to). Given the screen's whole label, the Coach copied it into its sentence: "your winning chances went from Black's winning chances: 68% to …". The evaluations beside Winning Chances on every screen are now from White's point of view, as most chess sites show them, whichever side the Winning Chances are for.
+
+## Amendment: Live Coaching keeps the better move back (#190)
+
+In an Engine Game the Player may take a Mistake back. The Coach used to name the better move beside that button, and the board drew it, so taking the move back only meant copying it. Live Coaching now says what the move allows and leaves the better move for the Player to find, as Second chances do (ADR 0016) and as a Lesson does after a move that isn't its own (ADR 0012).
+
+- **The brief leaves it out**, rather than asking the Coach not to say it: no candidates, no moves in the move's `result`, and each reply's line stops before the Player would play a move graded Best or Good where they went wrong. The rest of the line stays, because without it the Coach called a trade a lost piece.
+- **A move can fail for what it misses.** When it loses nothing itself but the best move would have mated or won material, the brief says only that (`missed`), without the piece or the move.
+- **`Show me` and `Carry on` name the better move** from the browser Engine's search that graded the Player's move (ADR 0007), with a reason only when the board and the line confirm one. Neither calls the Coach.

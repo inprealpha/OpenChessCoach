@@ -173,9 +173,12 @@ export function templateReply(brief: Brief): CoachRawReply {
         : 'Look at which of your pieces is doing the least, and find the move that brings it into the game while keeping your king safe.';
       return { text, moves: [], arrows: [], highlights: [], note: null };
     case 'live': {
-      text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)} The Engine preferred ${best?.san ?? 'another move'}. You can take it back and try again.`;
+      // What the move allows, and never the better move, which the brief keeps back.
+      text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)}`;
+      if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can answer ${reply.san}${reviewReason(reply)}.`;
+      if (brief.move?.missed) text += ` It passes up ${brief.move.missed}.`;
       if (brief.move) add(brief.move, 'red');
-      add(best, 'green');
+      add(reply, 'yellow');
       break;
     }
     case 'lesson-turn': {

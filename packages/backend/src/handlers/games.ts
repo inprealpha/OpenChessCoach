@@ -1,8 +1,9 @@
 import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { transaction, type Db } from '../db.ts';
-import { countGames, deleteGame, getGame, importedThrough, importPgn, importSample, importSiteGame, listGames, playingGames, saveEngineGame, setImportedThrough, setPlayerSide, setPlaying } from '../games.ts';
-import { fetchGamesSince, type SiteGame } from '../imports/sites.ts';
+import { countGames, deleteGame, getGame, importedThrough, importPgn, importSample, listGames, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
+import { importGames, type ImportCounts } from '../imports/import-games.ts';
+import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { dropReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
 import type { HandlerMap } from './index.ts';
@@ -11,6 +12,7 @@ export const gameHandlers: HandlerMap<
   | 'games.importPgn'
   | 'games.importSample'
   | 'games.importUser'
+  | 'games.new'
   | 'games.list'
   | 'games.get'
   | 'games.setSide'
@@ -31,67 +33,30 @@ export const gameHandlers: HandlerMap<
 
   'games.importUser': async (req, { app, progress, signal }) => {
     if (req.site !== 'lichess' && req.site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
-    const site = req.site;
+    // What the Player asks for goes before the automatic look for new games.
+    await stopLooking(app);
+    const { site, username } = req;
     // The first import brings the whole history; later ones carry on from where the last stopped.
-    const since = importedThrough(app.db, site, req.username);
-    let imported = 0;
-    let duplicates = 0;
-    let skippedUnfinished = 0;
-    let unreadable = 0;
-    let fetched = 0;
-    // Games arrive oldest first, so the import has reached the newest game so far, unless a
-    // chess.com game still being played came before it: that one must be fetched again next time.
-    let newest = since;
-    let firstUnfinished = Infinity;
+    const since = importedThrough(app.db, site, username);
+    const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
     try {
-      const onBatch = (batch: SiteGame[], unread: number, rechecked: string[]) => {
-        // Counted once the batch is saved, so a batch that fails counts nothing.
-        const counts = { imported: 0, duplicates: 0, skippedUnfinished: 0 };
-        let batchNewest = newest;
-        let batchFirstUnfinished = firstUnfinished;
-        transaction(app.db, () => {
-          for (const id of rechecked) setPlaying(app.db, site, req.username, id, false);
-          for (const g of batch) {
-            if (!g.finished) {
-              // Never import a game that is still going (no help in live games).
-              counts.skippedUnfinished++;
-              // Lichess can be asked for it again by id, so the import moves past it; chess.com
-              // can't, so the import stops just before it.
-              if (g.site === 'lichess') {
-                setPlaying(app.db, site, req.username, g.sourceId, true);
-                if (!rechecked.length) batchNewest = Math.max(batchNewest, g.time);
-              } else batchFirstUnfinished = Math.min(batchFirstUnfinished, g.time);
-              continue;
-            }
-            // A game asked for again by id is older than the import point already reached.
-            if (!rechecked.length) batchNewest = Math.max(batchNewest, g.time);
-            setPlaying(app.db, site, req.username, g.sourceId, false);
-            const result = importSiteGame(app.db, app.clock, g.site, g.sourceId, g.game, req.username, rebuildPgn(g.game.headers, g.game.sans, g.game.result));
-            // A game the Player deleted counts as neither.
-            if (result === 'duplicate') counts.duplicates++;
-            else if (result === 'imported') counts.imported++;
-          }
-          const through = Math.min(batchNewest, batchFirstUnfinished - 1);
-          if (through > since) setImportedThrough(app.db, site, req.username, through);
-        });
-        newest = batchNewest;
-        firstUnfinished = batchFirstUnfinished;
-        imported += counts.imported;
-        duplicates += counts.duplicates;
-        skippedUnfinished += counts.skippedUnfinished;
-        unreadable += unread;
-        fetched += batch.length + unread;
-        progress(fetched, 0);
-      };
-      await fetchGamesSince({ fetch: app.fetch, signal }, site, req.username, since, onBatch, playingGames(app.db, site, req.username));
+      await importGames(app, { site, username, since, signal, counts, progress, saved: (through) => {
+        if (through > since) setImportedThrough(app.db, site, username, through);
+      } });
     } catch (err) {
+      const { imported } = counts;
       // What was fetched before the failure is saved, and the next import carries on from there.
       if (err instanceof AppError && imported) {
         throw new AppError(err.code, `${err.message} The ${imported} ${imported === 1 ? 'game' : 'games'} fetched before that ${imported === 1 ? 'is' : 'are'} in your list, and fetching again carries on from there.`);
       }
       throw err;
     }
-    return { imported, duplicates, skippedUnfinished, unreadable };
+    return counts;
+  },
+
+  'games.new': async (req, { app }) => {
+    const arrived = req.look === true ? await lookForNewGames(app) : 0;
+    return { ...newGames(app), arrived };
   },
 
   'games.list': async (req, { app }) => {
@@ -163,20 +128,4 @@ export const gameHandlers: HandlerMap<
 /** A game whose Review is being made can't change under it: that Review would count the wrong moves. */
 function notReviewing(db: Db, gameId: number): void {
   if (reviewInProgress(db, gameId)) throw new AppError('bad-request', 'This game’s Review is being made right now. Try again once it’s done.');
-}
-
-function escapePgnTag(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-}
-
-function rebuildPgn(headers: Record<string, string>, sans: string[], result: string): string {
-  const head = Object.entries(headers)
-    .map(([k, v]) => `[${k} "${escapePgnTag(v)}"]`)
-    .join('\n');
-  const body: string[] = [];
-  sans.forEach((s, i) => {
-    if (i % 2 === 0) body.push(`${i / 2 + 1}.`);
-    body.push(s);
-  });
-  return `${head}\n\n${body.join(' ')} ${result}\n`;
 }

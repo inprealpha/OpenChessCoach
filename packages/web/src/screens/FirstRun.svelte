@@ -257,7 +257,7 @@
 
     <fieldset class="card account" bind:this={account} aria-label="Your online account (optional)">
       <legend>Your online account <span class="meta">Optional</span></legend>
-      <p class="muted">The Coach uses your rating to compare your moves with other players at your level.</p>
+      <p class="muted">With your public username, the app looks up your rating and brings in the games you finish there, starting with the last 30 days.</p>
       <div class="login">
         <label>
           Site

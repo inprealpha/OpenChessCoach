@@ -24,6 +24,7 @@
   import { Visit } from './lib/visit.svelte.ts';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
+  import { newGames } from './lib/new-games.svelte.ts';
   import { syncOfflineGames } from './lib/offline.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
   import { engineStatus } from './lib/engine/engine.svelte.ts';
@@ -35,6 +36,14 @@
       void syncOfflineGames();
       void syncLessonProgress();
     } else if (api.state === 'offline' && !profile.loaded) void profile.load();
+  });
+
+  // Opening the app, or linking an account in it, brings in the games played on the site since.
+  const account = $derived(profile.profile?.ratingSource);
+  const linked = $derived(account ? `${account.site}:${account.username}` : '');
+  $effect(() => {
+    void api.reconnects;
+    if (api.state === 'online' && linked) void newGames.look();
   });
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new
@@ -140,7 +149,9 @@
   });
 </script>
 
-<svelte:window onpointerdown={outside} onfocusin={outside} onkeydown={escape} />
+<svelte:window onpointerdown={outside} onfocusin={outside} onkeydown={escape} onfocus={() => newGames.look()} />
+<!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
+<svelte:document onvisibilitychange={() => newGames.look()} />
 <button class="navigation" type="button" aria-label="Navigation" aria-expanded={menuOpen} aria-controls="navigation"
   bind:this={menuButton} onclick={() => (menuOpen = !menuOpen)}>
   <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">

@@ -43,6 +43,10 @@ anything first: see [Install with npm](#already-have-nodejs-npx).
 
 ## From a game to practice
 
+Link your Lichess or chess.com account in the first steps or in your Player Profile, and the games
+you finish there arrive when you open the app, starting with the last 30 days. For your whole
+history, or for a single game, choose **Import your games** or **Import more** on the main menu.
+
 Open a finished game and start its Review. Select a move in the scoresheet to
 see what changed. On a phone, tap the explanation to read more with the board
 still in view. **Try a move**, or just play a piece. Your opponent replies

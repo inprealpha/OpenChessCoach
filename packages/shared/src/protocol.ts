@@ -76,6 +76,13 @@ export interface GameSummary {
   hasReview: boolean;
 }
 
+/** Games that arrived from the Player's linked account in the last day and have no Review yet. */
+export interface NewGames {
+  count: number;
+  /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
+  games: (GameSummary & { moments: number | null })[];
+}
+
 /** How many games the game list sends at a time, newest first. */
 export const GAMES_PAGE_SIZE = 50;
 /** The most games one game list request may ask for, so a refresh of what is shown stays one request. */
@@ -393,6 +400,12 @@ export interface RequestMap {
     /** Counts: a whole history can be tens of thousands of games, and the list is reread anyway. */
     res: { imported: number; duplicates: number; skippedUnfinished: number; unreadable: number };
   };
+  /**
+   * The games that arrived by themselves from the Player's linked account. With `look`, the desktop
+   * first asks the site for games finished since it last did, unless it asked a moment ago or the
+   * site has been failing. That is never an error: without an answer there is just nothing new.
+   */
+  'games.new': { req: { look?: boolean }; res: NewGames & { arrived: number } };
   /**
    * A page of the game list, newest first: `limit` games (GAMES_PAGE_SIZE unless asked, at most
    * GAMES_LIST_MAX) after skipping `offset`, with the total number of games.

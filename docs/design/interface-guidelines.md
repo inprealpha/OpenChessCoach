@@ -206,6 +206,9 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
   position where play resumes. Keep **Learn**, **Play a game** and **Review your games** together.
   Follow them with **Import your games** and a sample for a new Player. Once the Player has
   their own games, show **Latest game** and keep **Import more** beside **Review your games**.
+- Games that arrive from the linked account take Latest game's place as "3 new games": the newest
+  three, each with the result and how many moments are worth another try. Never mention the fetching,
+  or a site that didn't answer: only what the Player asked for can fail in front of them.
 - On desktop put the import forms beside the game list. On phones put them below the list,
   or first when opening **Import more**. Show the date and opening under the opponent's name.
 - The standard header links to Board, Player Profile and Settings. On the Scoresheet, **Games**

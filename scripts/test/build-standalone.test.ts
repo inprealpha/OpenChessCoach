@@ -49,6 +49,43 @@ describe('build-standalone helpers', () => {
     expect(sh).toContain('musl');
   });
 
+  it.skipIf(process.platform === 'win32')('install.sh puts the launcher on fish’s PATH in config.fish, once, and leaves ~/.profile alone', () => {
+    const work = mkdtempSync(join(tmpdir(), 'occ-install-fish-'));
+    try {
+      const stage = join(work, 'stage', 'openchesscoach');
+      mkdirSync(stage, { recursive: true });
+      mkdirSync(join(stage, 'app'));
+      writeFileSync(join(stage, 'app', 'package.json'), '{"name":"openchesscoach","version":"0.6.0"}');
+      writeFileSync(join(stage, 'openchesscoach'), '#!/bin/sh\necho OpenChessCoach 0.6.0\n');
+      chmodSync(join(stage, 'openchesscoach'), 0o755);
+      const archive = join(work, 'occ.tar.gz');
+      execFileSync('tar', ['-czf', archive, '-C', join(work, 'stage'), 'openchesscoach'], { stdio: 'pipe' });
+      const install = (args: string[], env: Record<string, string>) =>
+        execFileSync('bash', [resolve(REPO, 'scripts', 'install.sh'), '--archive', archive, ...args], {
+          env: { SHELL: '/usr/bin/fish', PATH: '/usr/bin:/bin:/usr/sbin:/sbin', ...env } as unknown as NodeJS.ProcessEnv,
+          stdio: 'pipe',
+        });
+
+      const home = join(work, 'home');
+      mkdirSync(home);
+      install([], { HOME: home });
+      install([], { HOME: home });
+      const config = readFileSync(join(home, '.config', 'fish', 'config.fish'), 'utf8');
+      expect(config.split('fish_add_path -p "$HOME/.local/bin"')).toHaveLength(2);
+      expect(config).not.toContain('export');
+      expect(existsSync(join(home, '.profile'))).toBe(false);
+
+      const elsewhere = ['--install-dir', join(work, 'app'), '--bin-dir', join(work, 'a player’s "$bin"')];
+      install(elsewhere, { HOME: home, XDG_CONFIG_HOME: join(work, 'config') });
+      const custom = join(work, 'config', 'fish', 'config.fish');
+      expect(readFileSync(custom, 'utf8')).toContain(`fish_add_path -p '${join(work, 'a player’s "$bin"')}'`);
+      install(['--uninstall', ...elsewhere], { HOME: home, XDG_CONFIG_HOME: join(work, 'config') });
+      expect(readFileSync(custom, 'utf8')).not.toContain('fish_add_path');
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it.skipIf(process.platform === 'win32')('install.sh updates the login profile for bash on macOS and .bashrc on Linux', () => {
     const work = mkdtempSync(join(tmpdir(), 'occ-install-rc-'));
     try {

@@ -1145,7 +1145,7 @@
   @media (pointer: coarse) {
     .transport .tool, .stepper :global(.step) { min-width: 44px; height: 44px; padding-inline: 2px; }
     .point .tool, .subject button { min-height: 44px; min-width: 44px; }
-    .actions button, .compare { min-height: 44px; }
+    .actions button, .detail > .light, .compare { min-height: 44px; }
   }
   @media (max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait) {
     .folio {

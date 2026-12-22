@@ -360,7 +360,7 @@ test.describe('a tab left open across an update', () => {
     await paired.evaluate(() => (location.hash = '#/lesson/italian-game'));
     // A failed fetch is retryable. Only a real 404 checks for an update.
     await expect.poll(() => asked.some((p) => lessonChunk.test(p))).toBe(true);
-    await expect(paired.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(paired.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
     await paired.waitForTimeout(2000);
     // No reload into the browser's error page: the Board still works on the browser's Engine.
     expect(paired.url()).toContain(app.url);

@@ -1,7 +1,8 @@
 // One conversation with the Coach on a board screen: checked replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
 import type { Arrow, CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
-import { SvelteSet } from 'svelte/reactivity';
+import { untrack } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
 import { randomId } from './random-id.ts';
 
@@ -26,8 +27,8 @@ export class CoachThread {
   entries = $state<Entry[]>([]);
   arrows = $state<Arrow[]>([]);
   highlights = $state<string[]>([]);
-  /** A request can outlive a change of position. Cancel stops all calls on this thread. */
-  private readonly pending = new SvelteSet<AbortController>();
+  /** The calls still on their way, each with its entries. A request can outlive a change of position. */
+  private readonly pending = new SvelteMap<AbortController, number[]>();
   busy = $derived(this.pending.size > 0);
   calls = $state(0);
   /** Whether the latest call failed, so a Why Question it carried was never answered. */
@@ -66,9 +67,21 @@ export class CoachThread {
     this.threadId = randomId();
   }
 
-  /** Drop waiting questions immediately. A late answer cannot annotate a new position. */
+  /** Stops the calls still on their way. A late answer cannot annotate a new position. */
   cancel(): void {
-    for (const controller of this.pending) controller.abort();
+    // Untracked: an effect that resets the thread must not run again with every call.
+    untrack(() => { for (const controller of [...this.pending.keys()]) controller.abort(); });
+  }
+
+  /**
+   * Cancels, and takes the unanswered questions out of the conversation with the board's arrows: for
+   * when the Player moves on without waiting, so there is nothing to tell them about.
+   */
+  drop(): void {
+    const dropped = untrack(() => [...this.pending.values()].flat());
+    this.cancel();
+    this.entries = this.entries.filter((e) => !dropped.includes(e.id));
+    this.clearAnnotations();
   }
 
   /** Recheck local availability. The Player still chooses whether to send a question. */
@@ -119,7 +132,7 @@ export class CoachThread {
     const call = ++this.calls;
     const annotating = ++this.annotating;
     const controller = new AbortController();
-    this.pending.add(controller);
+    this.pending.set(controller, said ? [said.id, entry.id] : [entry.id]);
     this.failed = false;
     const delay = setTimeout(() => update((current) => ({
       ...current,

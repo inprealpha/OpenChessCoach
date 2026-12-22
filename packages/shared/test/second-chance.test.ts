@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mistakeTrend, practiceDay, schedule, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { habit, mistakeTrend, practiceDay, schedule, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -17,6 +17,14 @@ describe('when a second chance comes back', () => {
     expect(schedule([t(0, true)]).due).toBe(four(3));
     expect(schedule([t(0, true), t(3, true)]).due).toBe(four(13));
     expect(schedule([t(0, true), t(3, true), t(13, true)])).toEqual({ streak: 3, fixed: true, due: null });
+  });
+  it('waits until tomorrow with an answer the Player has just read, and keeps the count', () => {
+    const seen = (day: number): Try => ({ at: noon(day), sound: false, first: false, shown: true });
+    expect(schedule([seen(0)])).toEqual({ streak: 0, fixed: false, due: four(1) });
+    expect(schedule([seen(0), t(1, true)])).toEqual({ streak: 1, fixed: false, due: four(4) });
+    // Read on the day it came back: not today. Read while it was away anyway: no change.
+    expect(schedule([t(0, true), seen(3)])).toEqual({ streak: 1, fixed: false, due: four(4) });
+    expect(schedule([t(0, true), seen(1)])).toEqual({ streak: 1, fixed: false, due: four(3) });
   });
   it('counts a late evening as the same day', () => {
     const late = new Date(2026, 0, 2, 1, 30).getTime();
@@ -54,4 +62,10 @@ describe('the mistake rate', () => {
     expect(mistakeTrend([...twenty(2), ...twenty(2)])?.change).toBe('unclear');
     expect(mistakeTrend(Array.from({ length: 10 }, () => ({ decisions: 0, mistakes: 0 })))).toBeNull();
   });
+});
+
+it('says what to look for only from enough mistakes, when they show it', () => {
+  expect(habit({ mistakes: 9, forcing: 9 })).toBeNull();
+  expect(habit({ mistakes: 12, forcing: 3 })).toBeNull();
+  expect(habit({ mistakes: 12, forcing: 6 })).toContain('In 6 of your last 12 mistakes');
 });

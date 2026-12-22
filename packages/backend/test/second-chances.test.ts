@@ -207,3 +207,114 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
   await scanIdle(app.app.context);
   expect((await c.request('chances.next', {})).fresh).toBe(2);
 });
+
+it('goes through one game in its own order, with nothing new from the others', async () => {
+  const { c } = await scanned();
+  const first = await c.request('chances.next', { gameId: 1 });
+  expect(first).toMatchObject({ fresh: 2, scan: { done: 1, total: 1, running: false }, chance: { ply: 21 } });
+  await c.request('chances.answer', { position: first.chance!.position, uci: null });
+  const second = await c.request('chances.next', { gameId: 1 });
+  expect(second).toMatchObject({ fresh: 1, chance: { ply: 23 }, today: { tried: 1, found: 0 } });
+  await c.request('chances.answer', { position: second.chance!.position, uci: null });
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 2, found: 0 } });
+});
+
+it('has nothing to try in the sample game or a friend\'s', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, scan: { total: 0, running: false } });
+  expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
+});
+
+it('looks through the game the Player is waiting for before the others', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const order: number[] = [];
+  const { desktopEngine } = app.app.context;
+  vi.spyOn(desktopEngine, 'sweep').mockImplementation(async (moves) => {
+    order.push(moves.length);
+    await new Promise((r) => setTimeout(r, 50));
+    return [];
+  });
+  const { moves } = await c.request('games.get', { gameId: 1 });
+  const sans = playLine(INITIAL_FEN, moves).map((m) => m.san);
+  const ids: number[] = [];
+  for (const n of [10, 12, 14]) {
+    const { game } = await c.request('games.importPgn', { pgn: `[White "Us"]\n[Black "Them ${n}"]\n[Result "1-0"]\n\n${sans.slice(0, n).join(' ')} 1-0`, playerSide: 'white' });
+    ids.push(game.id);
+  }
+  await c.request('chances.next', {});
+  expect((await c.request('chances.next', { gameId: ids[0]! })).scan).toMatchObject({ done: 0, total: 1, running: true });
+  await scanIdle(app.app.context);
+  expect(order).toHaveLength(4);
+  expect(new Set(order).size).toBe(4);
+  expect(order.indexOf(10)).toBeLessThanOrEqual(1);
+});
+
+it('waits a day with a mistake whose answer the Player has read in the Review', async () => {
+  const { app, c } = await scanned();
+  const position = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!.position;
+  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
+  await c.request('review.start', { gameId: 1 });
+  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  // The opponent's move and a sound one of the Player's are no mistakes to try again.
+  await c.request('chances.seen', { gameId: 1, ply: 22 });
+  await c.request('chances.seen', { gameId: 1, ply: 1 });
+  expect(rows(app, 'SELECT position, grade, first FROM chance_tries')).toEqual([{ position, grade: null, first: 0 }]);
+  expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, newToday: 0, backIn: 1, today: { tried: 0 }, chance: { ply: 23 } });
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, chance: { ply: 23 } });
+  // Read again on the day it is due, it waits once more; found at once on a later day, it counts.
+  app.clock.advance(DAY);
+  expect(await c.request('chances.next', {})).toMatchObject({ due: 1, chance: { position, tried: 0 } });
+  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  expect(await c.request('chances.next', {})).toMatchObject({ due: 0 });
+  app.clock.advance(DAY);
+  const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data).candidates[0].uci;
+  expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ backIn: 3 });
+});
+
+it('counts the mistakes answered by a check or a capture that isn\'t only taking back', async () => {
+  const { app, c, db } = await scanned();
+  const { answered } = await c.request('chances.next', {});
+  expect(answered.mistakes).toBe(2);
+  const { ply, data } = rows<{ ply: number; data: string }>(app, 'SELECT ply, data FROM second_chances WHERE ply = 21')[0]!;
+  const count = async (move: object) => {
+    db.prepare('UPDATE second_chances SET data = ? WHERE ply = ?').run(JSON.stringify({ ...JSON.parse(data), ...move }), ply);
+    db.prepare('DELETE FROM second_chances WHERE ply <> ?').run(ply);
+    return (await c.request('chances.next', {})).answered;
+  };
+  const after = '4k3/8/8/3p4/4B3/8/8/4K3 b - - 0 1';
+  // The pawn takes a bishop that had just taken something, then one that hadn't; then a check.
+  expect(await count({ san: 'Bxe4', uci: 'd3e4', fenAfter: after, replies: ['d5e4'] })).toEqual({ mistakes: 1, forcing: 0 });
+  expect(await count({ san: 'Be4', uci: 'd3e4', fenAfter: after, replies: ['d5e4'] })).toEqual({ mistakes: 1, forcing: 1 });
+  expect(await count({ san: 'Kd1', uci: 'c1d1', fenAfter: '4k2r/8/8/8/8/8/8/3K4 b - - 0 1', replies: ['h8h1'] })).toEqual({ mistakes: 1, forcing: 1 });
+  expect(await count({ san: 'Kd1', uci: 'c1d1', fenAfter: '4k2r/8/8/8/8/8/8/3K4 b - - 0 1', replies: ['h8h2'] })).toEqual({ mistakes: 1, forcing: 0 });
+});
+
+it('says what the Coach wrote about the move once the game has its Review, with no new Coach call', async () => {
+  const { app, c } = await scanned();
+  const { chance } = await c.request('chances.next', { gameId: 1 });
+  const { position } = chance!;
+  expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('explained');
+  const review = await c.request('review.start', { gameId: 1 });
+  const calls = rows(app, 'SELECT * FROM coach_calls').length;
+  const { explanation } = review.moments.find((m) => m.ply === chance!.ply)!;
+  const tried = await c.request('chances.answer', { position, uci: (await c.request('games.get', { gameId: 1 })).moves[chance!.ply - 1]! });
+  // Not while the position is still open: the Coach names the better move.
+  expect(tried.solution).toBeNull();
+  expect((await c.request('chances.answer', { position, uci: null })).solution).toMatchObject({ explained: explanation });
+  expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(calls);
+});
+
+it('opens the position the menu showed, unless it was tried since', async () => {
+  const { app, c } = await scanned();
+  const top = (await c.request('chances.next', {})).chance!.position;
+  const other = rows<{ position: string }>(app, 'SELECT position FROM second_chances').map((r) => r.position).find((p) => p !== top)!;
+  expect((await c.request('chances.next', { position: other })).chance!.position).toBe(other);
+  await c.request('chances.answer', { position: other, uci: null });
+  expect((await c.request('chances.next', { position: other })).chance!.position).toBe(top);
+});

@@ -18,9 +18,12 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
     await page.goto(`${app.url}/#/settings`);
     await page.goto(`${app.url}/#/`);
+    const shown = (await page.getByRole('link', { name: 'Find a better move' }).getAttribute('href'))!;
     await page.getByRole('link', { name: 'Find a better move' }).click();
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const start = await fenOf(page);
+    // The position the menu showed, not another the desktop has found since.
+    expect(start.startsWith(decodeURIComponent(shown.split('position=')[1]!))).toBe(true);
     const mistake = await answerTo(app, start);
 
     // Nothing gives the answer, or the game's move, away.
@@ -72,6 +75,46 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
   });
 }
+
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, the Player looks for better moves before the Review tells them`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
+    await page.goto(`${app.url}/#/review/1?view=score`);
+    await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('link', { name: 'Try them first' }).click();
+
+    // In the order of the game, with nothing given away and no way to the Review that would.
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const first = await answerTo(app, await fenOf(page));
+    expect(first.ply).toBe(21);
+    await expect(page.getByText('2 moves to try in this game.')).toBeInViewport();
+    await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
+    await play(page, first.candidates[0]!.uci);
+    await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+    await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+    await expect(page.getByText(/^You found 1 of 2 at the first try\. The next one comes back tomorrow\./)).toBeVisible();
+
+    // The Review was made while the Player was trying.
+    await page.getByRole('link', { name: 'Open the Review' }).click();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
+    await expect(page.getByText('worth another try')).toHaveCount(0);
+    await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
+  });
+}
+
+test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/review/1?view=score`);
+  await page.getByRole('button', { name: 'Start the Review' }).click();
+  // It opens at the first key moment, which is the first mistake.
+  await expect.poll(async () => await app.rows('chance_tries')).toMatchObject([{ grade: null, first: 0 }]);
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
+});
 
 test('a game that changes while its position is on the board makes way for the next one', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances`);

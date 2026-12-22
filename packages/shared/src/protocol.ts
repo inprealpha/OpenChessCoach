@@ -5,7 +5,7 @@ import type { Side } from './chess.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
-import type { MistakeTrend } from './second-chance.ts';
+import type { Answered, MistakeTrend } from './second-chance.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -198,6 +198,8 @@ export interface SecondChances {
   scan: { done: number; total: number; running: boolean; failed: number };
   /** How often the Player goes wrong; null while too few games were looked through. */
   rate: MistakeTrend | null;
+  /** How the Engine answers the Player's mistakes, over the games looked through. */
+  answered: Answered;
 }
 
 export interface SecondChanceAnswer {
@@ -214,6 +216,8 @@ export interface SecondChanceAnswer {
   solution: {
     /** The game's own move, with the Engine's line after it. */
     game: { move: GradedMove; replies: string[] };
+    /** What the Coach wrote about this move in the game's Review, when there is one. */
+    explained?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
     best: string[];
     bestScore: Score;
@@ -458,8 +462,16 @@ export interface RequestMap {
   };
 
 
-  /** The next second chance: one that has come back, else a new one within the day's share (or any, with `more`). */
-  'chances.next': { req: { more?: boolean }; res: SecondChances };
+  /**
+   * The next second chance: one that has come back, else a new one within the day's share (or any,
+   * with `more`). With `gameId`, the next one in that game the Player has neither tried nor read the
+   * answer to, in the order of the game: everything counted is then about that game alone, and
+   * `scan.total` is 0 for a game that isn't theirs to learn from. With `position`, that one first
+   * while it is still to be tried: what the menu showed is what opens, whatever was found since.
+   */
+  'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
+  /** The Player read, in a game's Review, what they should have played at `ply`. */
+  'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
   /** Grades a move in a second chance and records the try; a null move shows the answer. */
   'chances.answer': { req: { position: string; uci: string | null }; res: SecondChanceAnswer };
 

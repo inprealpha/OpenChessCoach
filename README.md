@@ -40,6 +40,9 @@ To show a friend the same position, choose **⋯ → Save sample puzzle**. Previ
 
 To work with your own games, use **Import your games** or **Import more**. Select Lichess or Chess.com and enter a public username, or paste a PGN. Check the side and result before starting. A Review saves the grades first. If a Coach stops halfway through, you can read the grades and choose **Finish explanations** when it’s available again.
 
+Before a Review, you can look for better moves yourself: choose **Try them first**, and the
+Review is made while you try.
+
 Your mistakes come back in **Second chances**, on the main menu and under **Learn**. While it is
 idle, the desktop looks through your 40 newest games with its own Engine. It puts first the big
 mistakes that players at your level usually avoid. Any sound move solves a position, not only

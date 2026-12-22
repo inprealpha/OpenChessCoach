@@ -44,7 +44,12 @@ export async function opponentMove(
   return (guess?.probabilities && drawMove(guess.probabilities, temperature(rating), random())) ?? null;
 }
 
-/** For the start form: whether opponents play like people here, and the Player's own rating on their scale. */
+/**
+ * For the start form: whether opponents play like people here, and the Player's own rating on their
+ * scale. It also has the model loaded, which takes a second or more, so the first move doesn't wait for it.
+ */
 export function opponentInfo(temptingMoves: TemptingMovesService, db: Db): { human: boolean; rating: number | null } {
-  return { human: temptingMoves.status().source === 'maia', rating: knownPlayerMaiaRating(db) ?? null };
+  const human = temptingMoves.status().source === 'maia';
+  if (human) void temptingMoves.suggestMaia({ startFen: INITIAL_FEN, moves: [] }).catch(() => undefined);
+  return { human, rating: knownPlayerMaiaRating(db) ?? null };
 }

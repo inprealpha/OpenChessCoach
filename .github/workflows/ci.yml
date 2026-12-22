@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Typecheck (strict TypeScript and Svelte)
         run: npm run typecheck
       - name: Lint and glossary lint
@@ -60,34 +60,87 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE"
           node data-prep/engine-check.ts --deep --changed-since="$BASE"
 
-  journeys:
-    name: Player journeys
+  plan:
+    name: Plan the journeys
     if: ${{ github.event_name != 'push' || github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+    steps:
+      # On a PR this is GitHub's test merge, whose first parent is the base branch.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Whether this change can reach the app (scripts/journeys-needed.ts)
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          needed=yes
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+            needed=$(node scripts/journeys-needed.ts < "$RUNNER_TEMP/changed.txt")
+          fi
+          echo "needed=$needed" | tee -a "$GITHUB_OUTPUT"
+
+  shards:
+    name: Journeys ${{ matrix.shard }}
+    needs: plan
+    if: ${{ needs.plan.outputs.needed == 'yes' }}
+    # Standard machines are free for a public repository; more of them buys time only.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     # Not ubuntu-latest: it is Ubuntu 26.04 now, and Playwright 1.56 can't install Chromium there
     # ("Playwright does not support chromium on ubuntu26.04-x64"). Back to ubuntu-latest once
     # @playwright/test is on a release that supports it.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      # The journeys run headless, and the machine's own Chrome already brought the system libraries.
+      - run: npx playwright install --only-shell chromium
       - run: npm run build -w @chess-coach/web
       - name: Player journeys with the fake Coach
-        run: npm run test:journeys
+        run: npm run test:journeys -- --forbid-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           CI: 'true'
       - name: Keep the report and failure traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # The check main requires. It always runs: GitHub counts a skipped check as green, so a failed or
+  # cancelled part must never leave this one skipped.
+  journeys:
+    name: Player journeys
+    needs: [plan, shards]
+    if: ${{ always() && (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAN: ${{ needs.plan.result }}
+      NEEDED: ${{ needs.plan.outputs.needed }}
+      SHARDS: ${{ needs.shards.result }}
+    steps:
+      - name: Every part passed, or this PR can't change a journey
+        run: |
+          echo "plan: $PLAN, journeys needed: $NEEDED, parts: $SHARDS"
+          [ "$PLAN" = success ]
+          if [ "$NEEDED" = no ]; then [ "$SHARDS" = skipped ]; else [ "$SHARDS" = success ]; fi

@@ -14,7 +14,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 20_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
+  workers: 3,
   retries: 0,
   // Locally, a dot per passing test and the full detail of any failure, so a run stays short.
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'dot',

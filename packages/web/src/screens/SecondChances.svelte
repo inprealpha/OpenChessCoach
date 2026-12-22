@@ -280,7 +280,7 @@
                   {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 </dd>
               </dl>
-              <a href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>
+              <a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>
             {:else}
               {#if status !== 'wrong'}
                 <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong></p>
@@ -359,5 +359,9 @@
   .line { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
   .line button { border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 6px; padding: 0.15rem 0.4rem; font-size: 0.85rem; font-weight: 600; }
   .line button.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  @media (pointer: coarse) {
+    .line button { min-width: 44px; }
+    .whole { display: inline-flex; align-items: center; min-height: 44px; }
+  }
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
 </style>

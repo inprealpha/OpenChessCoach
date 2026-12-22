@@ -438,7 +438,7 @@
     game.grades = game.grades.slice(0, line.moves.length);
     delete game.offer;
     awaitingChoice = false;
-    coach.clearAnnotations();
+    coach.cancel();
     coach.say('Move taken back. Have another look.');
     await persist();
   }
@@ -447,7 +447,7 @@
     if (!game || !awaitingChoice) return;
     delete game.offer;
     awaitingChoice = false;
-    coach.clearAnnotations();
+    coach.cancel();
     await persist();
     await engineMove();
   }
@@ -803,13 +803,12 @@
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} />
               {:else if awaitingChoice}
                 <p>Take the move back, or carry on?</p>
-                <!-- First in the panel, so on a phone the choice and its reason show right under the board. -->
-                {#if !coach.busy}
-                  <div class="row">
-                    <button type="button" onclick={takeBack}>Take the move back</button>
-                    <button type="button" class="secondary" onclick={carryOn}>Carry on</button>
-                  </div>
-                {/if}
+                <!-- First in the panel, so on a phone the choice and its reason show right under the board.
+                     Offered while the Coach still answers, so a slow Coach never holds up the game. -->
+                <div class="row">
+                  <button type="button" onclick={takeBack}>Take the move back</button>
+                  <button type="button" class="secondary" onclick={carryOn}>Carry on</button>
+                </div>
               {:else}
                 <p class="turn">
                   <strong>{thinking ? 'The Engine is thinking…' : 'Your move'}</strong>

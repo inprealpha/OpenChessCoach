@@ -146,8 +146,19 @@ previews a fork. To preview any branch by hand:
 
 Layer 1 only: the environment's setup setting runs `prepare.sh`, and the runtime sets
 `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`. The environment needs the hosts `cdn.playwright.dev`,
-`playwright.download.prss.microsoft.com` and `tablebase.lichess.ovh` allowed. A cloud session can't
-give the owner a link itself: it asks for a preview through the PR, as above.
+`playwright.download.prss.microsoft.com` and `tablebase.lichess.ovh` allowed (and
+`database.lichess.org` for the `data-prep/` scripts that download from it). A cloud session can't
+give the owner a link itself: it asks for a preview through the PR, as above. What differs there:
+
+- **The setup's result is a snapshot, reused for about two days.** `node_modules` and the web build
+  can be older than the branch. The tests and journeys rebuild the web app by themselves; run `npm ci`
+  when `package-lock.json` differs from `main`'s, and the web build before `npm run verify`.
+- **Only `gh api` with REST paths works.** `gh pr` and `gh issue` are refused, so where a skill names
+  one, make the same call with `gh api repos/{owner}/{repo}/...`; for a PR's ready and draft state,
+  `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review` (or `convert_to_draft`).
+  `wait:ci`, `--may-merge` and the Verdict and real-Coach scripts work as they are.
+- **The session is root,** so `preview.sh --sandbox` refuses to run; `npm run verify` is the way to
+  run the app.
 
 ### Adding a provider
 

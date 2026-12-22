@@ -60,15 +60,39 @@ describe('where CI stands', () => {
 describe('waitForCi', () => {
   const A = 'a'.repeat(40);
   const B = 'b'.repeat(40);
-  // A fake gh: `pr view` gives the next head (and mergeable), `pr checks` the next of the given answers.
+  // GitHub's REST answers for a list of checks: each workflow and event is one check suite.
+  function rest(path: string, checks: Check[]) {
+    const suites = [...new Set(checks.filter((c) => c.workflow).map((c) => `${c.workflow}|${c.event}`))];
+    const conclusion: Record<string, string> = { pass: 'success', fail: 'failure', cancel: 'cancelled', skipping: 'skipped' };
+    if (path.includes('/actions/runs?')) return { workflow_runs: suites.map((s, i) => ({ check_suite_id: i, name: s.split('|')[0], event: s.split('|')[1] })) };
+    if (path.includes('/check-runs?')) {
+      return {
+        check_runs: checks
+          .filter((c) => c.workflow)
+          .map((c) => ({
+            name: c.name,
+            status: c.bucket === 'pending' ? 'in_progress' : 'completed',
+            conclusion: conclusion[c.bucket] ?? null,
+            started_at: '2026-12-01T00:00:00Z',
+            check_suite: { id: suites.indexOf(`${c.workflow}|${c.event}`) },
+          })),
+      };
+    }
+    return { statuses: checks.filter((c) => !c.workflow).map((c) => ({ context: c.name, state: c.bucket === 'pass' ? 'success' : c.bucket, description: c.description })) };
+  }
+  // A fake gh: the PR gives the next head (and mergeable), each look at its checks the next of the given answers.
   function fakeGh(answers: Check[][], heads: string[] = [A], mergeable = 'MERGEABLE', failures = 0) {
     let checks = 0;
     let views = 0;
     let failed = 0;
     return (args: string[]) => {
       if (failed++ < failures) throw Object.assign(new Error('HTTP 502'), { stderr: 'HTTP 502' });
-      if (args[1] === 'view') return JSON.stringify({ headRefOid: heads[Math.min(views++, heads.length - 1)], headRefName: 'claude/x', mergeable });
-      return JSON.stringify(answers[Math.min(checks++, answers.length - 1)]);
+      // Claude Code cloud sessions refuse everything but `gh api` on REST paths.
+      expect(args[0]).toBe('api');
+      const path = args[1] ?? '';
+      if (/\/pulls\/\d+$/.test(path)) return JSON.stringify({ head: { sha: heads[Math.min(views++, heads.length - 1)], ref: 'claude/x' }, mergeable: { MERGEABLE: true, CONFLICTING: false }[mergeable] ?? null });
+      if (path.includes('/actions/runs?')) checks++;
+      return JSON.stringify(rest(path, answers[Math.min(checks, answers.length) - 1] ?? []));
     };
   }
   const clock = () => {
@@ -96,6 +120,20 @@ describe('waitForCi', () => {
     const r = await waitForCi('69', { ...opts, ...clock(), run: fakeGh([[job('Checks', 'fail'), ...judgesWaiting]]) });
     expect(r.code).toBe(1);
     expect(r.text).toContain('failed: CI / Checks');
+  });
+
+  it('counts only the newest run of a workflow that ran twice on the commit', async () => {
+    const run = (started_at: string, conclusion: string) => ({ name: 'Label for review', status: 'completed', conclusion, started_at, check_suite: { id: started_at === '2' ? 0 : 1 } });
+    const base = fakeGh([ciPassed.filter((c) => c !== label)]);
+    const gh = (args: string[]) => {
+      const answer = JSON.parse(base(args));
+      if (answer.workflow_runs) answer.workflow_runs = [{ check_suite_id: 0, name: 'PR labels', event: 'pull_request_target' }, { check_suite_id: 1, name: 'PR labels', event: 'pull_request_target' }, ...answer.workflow_runs.map((w: { check_suite_id: number }) => ({ ...w, check_suite_id: w.check_suite_id + 10 }))];
+      if (answer.check_runs) answer.check_runs = [run('1', 'cancelled'), run('2', 'success'), ...answer.check_runs.map((c: { check_suite: { id: number } }) => ({ ...c, check_suite: { id: c.check_suite.id + 10 } }))];
+      return JSON.stringify(answer);
+    };
+    const r = await waitForCi('69', { ...opts, ...clock(), run: gh });
+    expect(r.text).not.toContain('cancelled');
+    expect(r.code).toBe(0);
   });
 
   it('returns 1 at once when a merge conflict keeps CI from running', async () => {

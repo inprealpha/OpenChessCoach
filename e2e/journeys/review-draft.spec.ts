@@ -1,20 +1,31 @@
-import { coachIdle, expect, openReviewNotes, play, test } from '../fixtures/app.ts';
+import type { Page } from '@playwright/test';
+import { coachIdle, expect, openSummary, play, reviewMade, test } from '../fixtures/app.ts';
 
-test('Review notes keep separate drafts for the game and alternative moves at the same depth', async ({ paired: page, app }) => {
+/** With the replies off, the Player moves for both sides. */
+async function autoReplyOff(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Review options' }).click();
+  await page.getByRole('menuitem', { name: 'Auto reply · On' }).click();
+}
+
+test('a Review keeps separate drafts for the game and alternative moves at the same depth', async ({ paired: page, app }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const draft = page.getByRole('textbox', { name: 'Your Why Question' });
   const log = page.getByLabel('Coach conversation');
   await page.goto(`${app.url}/#/review/1`);
   await button('Start the Review').click();
-  await expect(button('Try axb4 48%')).toBeVisible({ timeout: 90_000 });
+  const choices = page.getByRole('region', { name: 'Compare moves' });
+  const axb4 = choices.getByRole('button', { name: /^Try 11\. axb4/ });
+  await expect(axb4).toBeVisible({ timeout: 90_000 });
+  await autoReplyOff(page);
   await draft.fill('Why offer the bishop?');
-  await button('Try axb4 48%').click();
+  await axb4.click();
   await expect(draft).toHaveValue('');
   await draft.fill('Why take on b4?');
-  await page.getByText('More moves', { exact: true }).click();
-  await button('Try Ng5 44%').click();
+  await button('Back to Review').click();
+  await choices.getByRole('button', { name: /^Try 11\. Ng5/ }).click();
   await expect(draft).toHaveValue('');
-  await button('Try axb4 48%').click();
+  await button('Back to Review').click();
+  await axb4.click();
   await expect(draft).toHaveValue('Why take on b4?');
   await button('Ask the Coach why').click();
   await coachIdle(page);
@@ -25,11 +36,10 @@ test('Review notes keep separate drafts for the game and alternative moves at th
   await play(page, 'e4f3');
   await expect(log.locator(':scope > .entry')).toHaveCount(0);
   await expect(log.locator('details .from-coach')).toContainText('axb4');
-  await button('Back to the game').click();
+  await button('Back to Review').click();
   await expect(draft).toHaveValue('Why offer the bishop?');
   await button('Next move').click();
   await expect(draft).toHaveValue('');
-  await expect(button('Try axb4 48%')).toHaveCount(0);
 });
 
 test('a late failure in a Review restores the question at its original position', async ({ paired: page, app }) => {
@@ -38,7 +48,9 @@ test('a late failure in a Review restores the question at its original position'
   const log = page.getByLabel('Coach conversation');
   await page.goto(`${app.url}/#/review/1`);
   await button('Start the Review').click();
-  await button('Try axb4 48%').click({ timeout: 90_000 });
+  await expect(page.getByRole('region', { name: 'Compare moves' })).toBeVisible({ timeout: 90_000 });
+  await autoReplyOff(page);
+  await page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try 11\. axb4/ }).click();
   await draft.fill('Why take the bishop?');
   const answer = app.coach.ask.bind(app.coach);
   let release!: () => void;
@@ -63,19 +75,19 @@ test('a late failure in a Review restores the question at its original position'
   await expect(draft).toHaveValue('Why take the bishop?');
 });
 
-test('the scoresheet and notes share a question only for the same position', async ({ paired: page, app }) => {
+test('a question stays with its position, through the summary and on each side of a move', async ({ paired: page, app }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const draft = page.getByRole('textbox', { name: 'Your Why Question' });
   await page.goto(`${app.url}/#/review/1?view=score`);
   await button('Start the Review').click();
-  await expect(button('Review options')).toBeVisible({ timeout: 90_000 });
+  await reviewMade(page);
   // The two sides of an ordinary move also have separate boards.
   await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /11… Rxf7,/ }).click();
   await draft.fill('Can the king take?');
-  await openReviewNotes(page);
+  await openSummary(page);
   await expect(draft).toHaveValue('Can the king take?');
-  await expect(button('Try axb4 48%')).toHaveCount(0);
-  await button('Back to Review').click();
+  await button('Back to 11… Rxf7').click();
+  await expect(draft).toHaveValue('Can the king take?');
   await button('After').click();
   await expect(draft).toHaveValue('');
   await button('Before').click();

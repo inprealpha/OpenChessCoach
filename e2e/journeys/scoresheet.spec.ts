@@ -1,9 +1,9 @@
-// The two presentations use the same Review and live line. Start from the app,
+// The Review as a Player reads it, on a desktop and a phone. Start from the app,
 // never stand up a separate game to render the example.
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, expect, fenOf, openReviewNotes, play, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, expect, fenOf, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
@@ -14,7 +14,7 @@ async function start(page: Page, app: AppFixture) {
   await page.goto(`${app.url}/#/games`);
   await page.getByRole('link', { name: /^Review: ikatsca/ }).click();
   await btn(page, 'Start the Review').click();
-  await expect(btn(page, 'Review options')).toBeVisible({ timeout: 90_000 });
+  await reviewMade(page);
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
 
@@ -79,22 +79,21 @@ async function compare(page: Page) {
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
 
-test('keyboard returns reveal the launcher inside the scrollable notes and restore a move’s source square', async ({ paired: page, app }) => {
+test('keyboard returns restore the launcher and a move’s source square', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);
   const draft = page.getByLabel('Your Why Question');
   await draft.fill('Does the rook have to take?');
   const back = btn(page, 'Back to Review');
-  const notes = btn(page, 'Review notes and practice');
   for (const phone of [false, true]) {
     if (phone) {
       await page.setViewportSize({ width: 393, height: 659 });
       await caption(page).press('Enter');
     }
-    await notes.press('Enter');
+    await btn(page, 'Why axb4 first?').press('Enter');
     await back.press('Enter');
-    await expect(notes).toBeFocused();
-    await expect(notes).toBeInViewport({ ratio: 1 });
+    await expect(btn(page, 'Why axb4 first?')).toBeFocused();
+    await expect(btn(page, 'Why axb4 first?')).toBeInViewport({ ratio: 1 });
     await expect(board(page)).toBeInViewport({ ratio: 1 });
     if (phone) {
       // The explanation and the action bar can both offer the same move.
@@ -194,12 +193,12 @@ test('return from a comparison, change moments and explore another move without 
   await expect(board(page)).not.toHaveAttribute('data-fen', after);
   await btn(page, 'Back to Review').click();
   await expect(board(page)).toHaveAttribute('data-fen', after);
-  // The two presentations share a question and the place on the board.
+  // The summary keeps the question and the place on the board.
   const ask = page.getByLabel('Your Why Question');
   await ask.fill('Could I still take the knight?');
-  await openReviewNotes(page);
+  await openSummary(page);
   await expect(ask).toHaveValue('Could I still take the knight?');
-  await btn(page, 'Back to Review').click();
+  await btn(page, /^Back to 18\. d5/).click();
   await expect(ask).toHaveValue('Could I still take the knight?');
   expect(await fenOf(page)).toBe(after);
   expect(await app.rows('coach_calls')).toEqual(calls);
@@ -253,22 +252,24 @@ test('a short window still shows choices and never cuts a move into different no
   await fits(page);
 });
 
-test('switch views before an ordinary move, at the start, and while composing a question', async ({ paired: page, app }) => {
+test('open the summary from an ordinary move, step to the start, and stop playback to act or ask', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);
   const moves = page.getByRole('region', { name: 'Game moves' });
   await moves.getByRole('button', { name: /11… Rxf7,/ }).click();
   await expect(square(page, 'f7')).toHaveAccessibleName(/white bishop/);
-  for (const start of [false, true]) {
-    if (start) await btn(page, 'First position').click();
-    const here = await fenOf(page);
-    await btn(page, 'All moves and Review notes').click();
-    await expect(btn(page, 'Back to Review')).toBeVisible();
-    expect(await fenOf(page)).toBe(here);
-    await btn(page, 'Back to Review').click();
-    await expect(btn(page, 'Review options')).toBeVisible();
-    expect(await fenOf(page)).toBe(here);
-  }
+  const here = await fenOf(page);
+  const summary = await openSummary(page);
+  expect(await fenOf(page)).toBe(here);
+  await page.keyboard.press('Escape');
+  await expect(summary).toHaveCount(0);
+  expect(await fenOf(page)).toBe(here);
+  // The start of the game has no move to explain: it shows the summary by itself.
+  await btn(page, 'First position').click();
+  await expect(summary).toBeVisible();
+  await btn(page, 'First key moment').click();
+  await expect(summary).toHaveCount(0);
+  await expect(board(page)).toHaveAttribute('data-fen', first);
   await moves.getByRole('button', { name: /^11\. Bxf7/ }).click();
   await btn(page, 'Play through moves').click();
   // Selecting a piece must stop the playback timer before the first step.
@@ -358,7 +359,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(caption(page).getByText('Take the bishop first.')).toBeInViewport({ ratio: 1 });
   });
 
-  test('return to the open paragraph after a move, a question and Review notes', async ({ paired: page, app }) => {
+  test('return to the open paragraph after a move, a question and the timing board', async ({ paired: page, app }) => {
     await page.setViewportSize({ width: 393, height: 659 });
     await start(page, app);
     await caption(page).tap();
@@ -387,7 +388,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await page.getByLabel('Your Why Question').fill('What happens if I take on f7 first?');
     await btn(page, 'Close question').tap();
     await samePlace();
-    await btn(page, 'Review notes and practice').tap();
+    await btn(page, 'Why axb4 first?').tap();
     await page.goBack();
     await samePlace();
 
@@ -637,7 +638,6 @@ test.describe('reading and playing in a mobile browser', () => {
       await btn(page, 'Ask the Coach why').tap();
       await coachIdle(page);
       await btn(page, 'Close question').tap();
-      await btn(page, 'Review notes and practice').tap();
 
       async function edges(target: Locator) {
         await inside(target);
@@ -646,21 +646,19 @@ test.describe('reading and playing in a mobile browser', () => {
           return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
         }), { message: target.toString() }).toBe(true);
       }
-      await edges(btn(page, 'Try axb4 48%'));
-      for (const name of ['Overview', 'Moves', 'Lines']) {
-        await btn(page, 'Review sections').tap();
-        const tab = page.getByRole('tab', { name });
-        await edges(tab);
-        await tab.tap();
-        await edges(page.locator('.earlier summary'));
-        expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
-        if (name === 'Moves') await edges(page.locator('.moves .current button'));
+      for (const name of ['Done', 'Ask why', 'Try axb4']) await edges(btn(page, name));
+      await btn(page, 'Done').tap();
+      for (const name of ['Review options', 'Ask why', 'Previous key moment', 'Next key moment', 'Try a move']) await edges(btn(page, name));
+      const summary = await openSummary(page);
+      for (const move of [summary.getByRole('listitem').getByRole('button').last(), summary.getByRole('button', { name: /^16… Nc6,/ })]) {
+        await move.scrollIntoViewIfNeeded();
+        await edges(move);
       }
-      const move = btn(page, 'Play axb4 from Engine lines, 48%');
-      await edges(move);
-      const box = await inside(move);
+      expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(340);
+      await btn(page, 'Done').tap();
+      const box = await inside(btn(page, 'Try a move'));
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
-      await expect(page.locator('.position-label')).toContainText('Your line · 11. axb4');
+      await expect(btn(page, 'Back to Review')).toBeVisible();
     });
   }
 
@@ -704,11 +702,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Close question').tap();
     await expect(note(page)).toBeVisible();
     await page.setViewportSize({ width: 375, height: 635 });
-    await btn(page, 'Review notes and practice').tap();
-    await expect(page.locator('.moment.expanded .alternative')).toBeInViewport({ ratio: 1 });
-    await expect(board(page)).toBeInViewport({ ratio: 1 });
-    expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
-    await btn(page, 'Back to Review').tap();
+    await fits(page);
     await btn(page, 'Done').tap();
     await expect(caption(page)).toBeVisible();
     expect(await fenOf(page)).toBe(first);

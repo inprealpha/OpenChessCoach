@@ -176,8 +176,7 @@ Playwright by accessible name at 1280 by 800 and at 390 by 844 with touch. No re
 The club player imported a game played as Black and reviewed it. The measurements above (page
 heights, y positions) were read from the page in Playwright. The playtests' screenshots, about 230,
 are not in the repository: they are in the project's shared files, under `evidence/ui-ux-playtest/`
-(`beginner/`, `casual/`, `club/`). Two of them appear, beside the guideline sketches, in
-`docs/design/images/review-desktop.png` and `review-phone.png`.
+(`beginner/`, `casual/`, `club/`).
 
 Not covered: a real phone paired by QR code, offline mode, the real Coach's waiting times (the
 earlier study measured them: 7 to 63 seconds), and Lessons beyond the first of each track.

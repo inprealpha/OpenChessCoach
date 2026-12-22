@@ -1,11 +1,10 @@
-// One number per Review position: the Winning Chances bar, the graph and a key moment's card all
+// One number per Review position: the move list, a key moment and the Coach's brief all
 // read the score of a position from the same graded move, the one its Move Grade was computed from
 // (ADR 0002), so they never disagree.
 import { describe, expect, it } from 'vitest';
 import { gradeFromAnalyses } from '../src/analysis.ts';
 import { playLine } from '../src/chess.ts';
 import { scoreAfterCandidate, scoreAfterPly } from '../src/position-score.ts';
-import { winningChancesGraph } from '../src/winning-chances-graph.ts';
 import { winningChancesFor } from '../src/winning-chances.ts';
 import { game } from './golden.ts';
 
@@ -23,16 +22,12 @@ describe('the score of a Review position', () => {
     const chances = whiteChances('i425hmuv', 19);
     expect(chances?.evaluation).toBe('-0.20');
     expect(chances?.text).toBe('White’s winning chances: 48%');
-    const point = winningChancesGraph(game('i425hmuv').moves)[19];
-    expect(point?.label).toBe('10. a3: White’s winning chances: 48%');
-    expect(point?.percent).toBe(chances?.percent);
   });
 
-  it('after 12. Bg5, the Player’s Mistake, is White 19% (-3.88), on the graph too', () => {
+  it('after 12. Bg5, the Player’s Mistake, is White 19% (-3.88)', () => {
     const chances = whiteChances('i425hmuv', 23);
     expect(chances?.evaluation).toBe('-3.88');
     expect(chances?.short).toBe('19%');
-    expect(winningChancesGraph(game('i425hmuv').moves)[23]?.label).toBe('12. Bg5: White’s winning chances: 19%');
   });
 
   it('at the start, is the Engine’s best line there', () => {
@@ -49,12 +44,11 @@ describe('the score of a Review position', () => {
       return gradeFromAnalyses(i + 1, uci, { fen: fenBefore, depth: 10, lines: [candidate] }, undefined);
     });
     const saved = JSON.parse(JSON.stringify(moves)) as typeof moves;
-    expect(winningChancesGraph(saved).map((p) => p.label)).toEqual([
-      'Start: White mates in 2',
-      `${check}: White mates in 1`,
-      `${reply}: White mates in 1`,
-      `${mate}: White has checkmated`,
-    ]);
+    const after = [0, 1, 2, 3].map((ply) => {
+      const s = scoreAfterPly(saved, ply);
+      return s && winningChancesFor(s.score, s.pov, 'white').text;
+    });
+    expect(after).toEqual(['White mates in 2', 'White mates in 1', 'White mates in 1', 'White has checkmated']);
     expect(saved).toEqual(moves);
   });
 
@@ -62,7 +56,8 @@ describe('the score of a Review position', () => {
     const fen = 'r7/8/8/8/8/6k1/8/7K b - - 0 1';
     const lines = [line(1, 'a8a1'), line(2, 'a8b8', 'h1g1', 'b8b1')];
     const move = gradeFromAnalyses(1, 'a8b8', { fen, depth: 10, lines }, undefined);
-    expect(winningChancesGraph([move])[1]?.label).toBe('1… Rb8: Black mates in 1');
+    const s = scoreAfterPly([move], 1);
+    expect(s && winningChancesFor(s.score, s.pov, 'white').text).toBe('Black mates in 1');
     // A stale mate-in-one score cannot turn Rb8 into checkmate.
     expect(scoreAfterCandidate('black', move.fenAfter, { mate: 1 })).toEqual({ score: { mate: 1 }, pov: 'black' });
   });
@@ -80,7 +75,6 @@ describe('the score of a Review position', () => {
     // c1n2u39k ends 23. Qd8#.
     const moves = game('c1n2u39k').moves;
     expect(whiteChances('c1n2u39k', moves.length)?.text).toBe('White has checkmated');
-    expect(winningChancesGraph(moves).at(-1)?.label).toBe('23. Qd8#: White has checkmated');
   });
 
   it('is unknown outside the game', () => {

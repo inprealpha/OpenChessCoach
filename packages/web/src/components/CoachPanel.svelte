@@ -20,7 +20,6 @@
     onsettings?: (event: MouseEvent) => void;
     whyLabel?: string;
     placeholder?: string;
-    actions?: Snippet;
     /** What the Coach is for, shown until it has said something, so the panel never looks broken. */
     empty?: string;
     /** Why the Ask box takes no question right now. */
@@ -39,7 +38,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, standalone = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -197,7 +196,6 @@
       <button type="button" class="read-all" onclick={() => (reading = lastId)}><span>Read all</span></button>
     {/if}
   </div>
-  {#if actions}<div class="actions">{@render actions()}</div>{/if}
   {#if onwhy || steps}
     <div class="thumb-row">
       {@render steps?.('back')}
@@ -285,13 +283,6 @@
     .log { max-height: 3rem; }
     /* A folded conversation takes one tap row, leaving room for the control above it. */
     .coach:has(.earlier:only-child:not([open])) { gap: 0; padding-top: 0; }
-    /* Folded history shares a row with practice instead of taking a third row from the tabs. */
-    .coach:has(.earlier:only-child:not([open])):has(.actions) {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      column-gap: 0.75rem;
-    }
-    .coach > :not(.log-wrap, .actions) { grid-column: 1 / -1; }
     .earlier:only-child:not([open]) summary { line-height: var(--tap); }
     .log:has(> .earlier:only-child:not([open])) { max-height: var(--tap); }
     :global(.side.panel) > .coach.reading { flex: 1 1 auto; min-height: 0; }
@@ -331,7 +322,6 @@
   .note { margin: 0; font-size: 0.8rem; color: var(--muted); font-style: italic; }
   .cursor { animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
-  .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
   form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   input { flex: 1 1 15rem; min-width: 0; }

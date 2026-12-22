@@ -4,7 +4,7 @@
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
-import { connection, expect, phoneLater, play, resign, square, openReviewNotes, test } from '../fixtures/app.ts';
+import { connection, expect, phoneLater, play, resign, square, openSummary, test } from '../fixtures/app.ts';
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 const choice = (page: Page, name: string) => menu(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
@@ -49,9 +49,10 @@ test.describe('a Player with no games', () => {
     await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca', { exact: false })).toBeVisible();
     await expect(page.getByRole('note')).toHaveText('A sample game: it doesn’t count towards your Player Profile.');
     await page.getByRole('button', { name: 'Start the Review' }).click();
-    await openReviewNotes(page);
-    await expect(page.getByRole('region', { name: 'Key moments' }).getByRole('listitem')).toHaveCount(4);
-    await expect(page.getByText('Ask about this move', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+    // The questions for the Player's own moves aren't asked of a game that isn't theirs.
+    await expect(page.getByText('Questions to ask about this move', { exact: true })).toHaveCount(0);
+    await expect((await openSummary(page)).getByRole('listitem')).toHaveCount(4);
     const games = await app.rows<{ id: number; player_side: string; source: string }>('games');
     expect(games).toEqual([expect.objectContaining({ player_side: 'white', source: 'sample' })]);
     // Not the Player's game: its Move Grades stay out of the Player Profile.
@@ -63,7 +64,6 @@ test.describe('a Player with no games', () => {
     await other.close();
 
     // The sample stays easy to find alongside the invitation to import a game.
-    await page.getByRole('button', { name: 'Back to Review' }).click();
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
     await expect(menu(page)).toBeVisible();
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });

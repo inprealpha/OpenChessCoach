@@ -23,33 +23,6 @@ export function rememberFold(name: string, open: boolean): void {
   }
 }
 
-/**
- * Folds the section `name` from the next visit on, unless the Player already opened or closed it:
- * for a section read once, such as a Review's overview, then in the way.
- */
-export function foldFromNextVisit(name: string): void {
-  try {
-    if (localStorage.getItem(PREFIX + name) === null) localStorage.setItem(PREFIX + name, '0');
-  } catch {
-    // Storage is blocked: the section opens on every visit instead.
-  }
-}
-
-/**
- * Carries a section's memory over from an older name: a section the Player has met under `old`
- * (opened, closed, or folded after a first visit) counts as met under `name`, closed, and the old
- * name is dropped.
- */
-export function renameFold(old: string, name: string): void {
-  try {
-    if (localStorage.getItem(PREFIX + old) === null) return;
-    if (localStorage.getItem(PREFIX + name) === null) localStorage.setItem(PREFIX + name, '0');
-    localStorage.removeItem(PREFIX + old);
-  } catch {
-    // Storage is blocked: nothing was remembered under either name.
-  }
-}
-
 /** Which of `options` the Player last picked for `name` (a panel's tab) on this device, or `fallback`. */
 export function choiceOf<T extends string>(name: string, options: readonly T[], fallback: T): T {
   try {

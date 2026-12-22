@@ -31,6 +31,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('You played this in the game too.')).toBeInViewport();
     await expect(page.getByText(mistake.candidates[0]!.san)).toHaveCount(0);
     await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Try again' }).click();
     expect(await fenOf(page)).toBe(start);
     // Leaving after a wrong move doesn't lose the position.

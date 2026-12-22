@@ -282,9 +282,9 @@
               </dl>
               <a href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>
             {:else}
-              <p class="lead">
-                <strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong>
-              </p>
+              {#if status !== 'wrong'}
+                <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong></p>
+              {/if}
               {#if status === 'wrong' && answer?.move}
                 <p role="status">
                   <b>{answer.move.san}</b> <GradeBadge grade={answer.move.grade} />

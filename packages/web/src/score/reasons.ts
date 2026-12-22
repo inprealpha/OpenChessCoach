@@ -32,8 +32,8 @@ const named = (p: PieceAt) => `${SIDE_NAMES[p.side]}'s ${p.role} on ${p.square}`
 /** A fact as the rest of a sentence that starts with the move to `to`. */
 function say(f: MoveFact, to: string): string {
   if (f.kind === 'skewer') return `checks the king with ${named(f.behind)} behind it`;
-  // A pawn is no piece to a chess player.
-  if (f.kind === 'double-attack' && f.targets.some((t) => t.role === 'pawn')) return describeFact(f).replace(' pieces at once', ' targets at once');
+  // "Two pieces at once" isn't how a chess player counts a pawn: just name them.
+  if (f.kind === 'double-attack' && f.targets.some((t) => t.role === 'pawn')) return describeFact(f).replace(/ \w+ pieces at once:/, '');
   if (f.kind !== 'attacks') return describeFact(f);
   return f.targets.map(({ piece, attacker, defended, guard }) => {
     const target = `${SIDE_NAMES[piece.side]}'s ${defended || guard ? '' : 'undefended '}${piece.role} on ${piece.square}`;

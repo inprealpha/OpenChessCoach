@@ -26,6 +26,11 @@ it('gives no reason when the line shows none, and still says what the move cost'
   expect(whyWrong(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), [])).toMatchObject({ why: [], now: 'White went from better to level.' });
 });
 
+it('does not call a pawn a piece', () => {
+  const m = played('r1b1k1nr/ppp3pp/2np4/2q5/4P3/2N1BN2/PP3PPP/R4RK1 b - - 1 11', 'c6d4', { cp: 150 }, { cp: 500 });
+  expect(whyWrong(m, ['e3d4', 'c5h5', 'd4g7']).why[0]).toBe('White plays Bxd4, which takes Black’s knight on d4 and attacks Black’s queen on c5 and Black’s pawn on g7.');
+});
+
 it('names a draw by stalemate', () => {
   const m = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 1 });
   expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw.'], now: 'White went from winning to level.' });

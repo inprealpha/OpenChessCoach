@@ -68,6 +68,8 @@
   const own = $derived(variation.active);
   const path = $derived(variation.line);
   const current = $derived(line.cursor);
+  /** The grades are saved, and the Coach can still add its explanations. */
+  const unexplained = $derived(review.commentaryPending && api.state !== 'offline' && api.coach.provider !== 'off');
   const focus = $derived(review.moves[current - 1]);
   const before = $derived(current > shownIndex);
   const win = $derived(!review.moments.length && game.result === (side === 'white' ? '1-0' : '0-1')
@@ -477,7 +479,11 @@
         {#if short.current}
           <h1 title={info.opening}>{own ? trialTitle : `${game.white} · ${game.black}`}</h1>
           <span class="compact-turn" role="status">
-            <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
+            {#if !own && unexplained}
+              <button class="tool saved" type="button" aria-label="Grades saved · Coach options" onclick={read}>Coach options</button> · {stamp}
+            {:else}
+              <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
+            {/if}
           </span>
         {:else}
           <h1 title={info.opening}>{own && phone ? trialTitle : info.title}</h1>
@@ -486,7 +492,7 @@
               <span>{replaced ? `Instead of ${moveLabel(replaced.fenBefore, replaced.san)}` : path.lastMove ? `After ${about}` : cameFrom ? `After ${moveLabel(cameFrom.fenBefore, cameFrom.san)}` : 'Start of line'}</span>
             {:else if api.state === 'offline'}
               <span>Offline copy · Grades saved</span>
-            {:else if review.commentaryPending && api.coach.provider !== 'off'}
+            {:else if unexplained}
               <button class="tool saved" type="button" onclick={read}>Grades saved · Coach options</button>
             {:else}
               <span>{review.commentaryPending ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>

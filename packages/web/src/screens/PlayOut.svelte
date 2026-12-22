@@ -100,7 +100,7 @@
   }
 </script>
 
-<section class="screen" class:board-screen={narrow.on}>
+<section class="screen board-screen">
   {#if loading.failed}
     <p role="alert">This Lesson couldn’t load. We’ll try again when your desktop reconnects.</p>
     <button type="button" onclick={loading.retry}>Retry</button>
@@ -111,12 +111,12 @@
     <p class="muted">Loading…</p>
   {:else}
     <!-- As on the Lesson screens: the way back first, then the name, on one line where both fit. -->
-    <div class="title" class:frame-head={narrow.on}>
+    <div class="title frame-head">
       <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> {narrow.on ? 'Lessons' : 'Back to the Lessons'}</a>
       <h1>{narrow.on ? 'Play it out' : `${lesson.name}: play it out`}</h1>
     </div>
     <div class="board-layout">
-      <div class:board-col={narrow.on}>
+      <div class="board-col">
         <Board
           fen={line.fen}
           orientation={playOut.side}
@@ -127,7 +127,7 @@
           label="Play-out board"
         />
       </div>
-      <div class="side" class:panel-body={narrow.on}>
+      <div class="side panel-body">
         <section class="card" aria-label="Play it out">
           <h2>{playOut.title}</h2>
           <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
@@ -148,7 +148,7 @@
 </section>
 
 <style>
-  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin-bottom: 0.8rem; }
+  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; }
   .title h1 { margin: 0; }
   .back { order: 1; font-size: 0.9rem; }
   h2 { font-size: 1rem; margin: 0 0 0.4rem; }

@@ -1,6 +1,8 @@
 // One conversation with the Coach on a board screen: streamed replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
 import type { Arrow, CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
+import { untrack } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
 import { randomId } from './random-id.ts';
 
@@ -25,13 +27,13 @@ export class CoachThread {
   entries = $state<Entry[]>([]);
   arrows = $state<Arrow[]>([]);
   highlights = $state<string[]>([]);
-  busy = $state(false);
   calls = $state(0);
   /** Whether the latest call failed, so a Why Question it carried was never answered. */
   failed = $state(false);
   threadId = randomId();
-  /** The calls still on their way: the thread is busy until the last of them ends. */
-  private pending = 0;
+  /** The calls still on their way, each with how to drop it: the thread is busy until the last of them ends. */
+  private readonly pending = new SvelteSet<() => void>();
+  busy = $derived(this.pending.size > 0);
   /**
    * Counts what the board was annotated for. A new call or a cleared board moves it on, so a reply
    * still on its way, about an earlier move or position, never draws on the board as it is now.
@@ -59,9 +61,19 @@ export class CoachThread {
   }
 
   reset(): void {
+    this.cancel();
     this.entries = [];
-    this.clearAnnotations();
     this.threadId = randomId();
+  }
+
+  /**
+   * Drops the replies still on their way, with the questions they would have answered, and the board's
+   * arrows: for when the Player moves on without waiting. Each `ask` dropped returns undefined at once.
+   */
+  cancel(): void {
+    // Untracked: an effect that resets the thread must not run again with every call.
+    untrack(() => { for (const drop of [...this.pending]) drop(); });
+    this.clearAnnotations();
   }
 
   clearAnnotations(): void {
@@ -100,15 +112,25 @@ export class CoachThread {
     };
     const call = ++this.calls;
     const annotating = ++this.annotating;
-    this.pending++;
-    this.busy = true;
+    let drop = (): void => {};
+    const dropped = new Promise<undefined>((resolve) => {
+      drop = () => {
+        this.entries = this.entries.filter((e) => e.id !== entry.id && e.id !== said?.id);
+        this.pending.delete(drop);
+        resolve(undefined);
+      };
+    });
+    this.pending.add(drop);
     this.failed = false;
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, _part, status) => {
+      const request = api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, _part, status) => {
         // The answer's text replaces any status; a status shows only while no text has come.
         if (status !== undefined) update((current) => ({ ...current, status }));
         if (text) update((current) => ({ ...current, text: current.text + text, status: '' }));
       });
+      // A reply that comes after its call was dropped goes nowhere.
+      const reply = await Promise.race([request, dropped]);
+      if (!reply) return undefined;
       update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, note: reply.note, engineQuestions: reply.engineQuestions }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
@@ -122,8 +144,7 @@ export class CoachThread {
       if (call === this.calls) this.failed = true;
       return undefined;
     } finally {
-      this.pending--;
-      this.busy = this.pending > 0;
+      this.pending.delete(drop);
     }
   }
 }

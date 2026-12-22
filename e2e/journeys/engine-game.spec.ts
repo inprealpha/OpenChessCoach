@@ -1071,6 +1071,56 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toHaveCount(0);
   });
 
+  test('the Player can take a Mistake back or carry on while the Coach is still answering, and the late answer never shows', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    const desktop = engineGate(app);
+    const status = paired.getByRole('status', { name: 'Game status' });
+    const answering = paired.getByRole('region', { name: 'Coach' }).getByRole('status');
+    const conversation = paired.getByLabel('Coach conversation');
+
+    desktop.hold();
+    await play(paired, 'g2g4', BOARD);
+    await expect(status).toContainText('Take the move back, or carry on?');
+    await expect(answering).toHaveText('Answering…');
+    await status.getByRole('button', { name: 'Take the move back' }).click();
+    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', INITIAL_FEN);
+    await expect(status).toContainText('Your move');
+    await expect(answering).toHaveText('Coach ready');
+    await expect(paired.getByRole('button', { name: 'Hint' })).toBeEnabled();
+    desktop.release();
+    await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(1);
+    await expect(conversation).toContainText('Move taken back. Have another look.');
+
+    desktop.hold();
+    await play(paired, 'g2g4', BOARD);
+    await expect(answering).toHaveText('Answering…');
+    await status.getByRole('button', { name: 'Carry on' }).click();
+    // The Engine replies while the Coach's answer is still held up.
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+    await expect(status).toContainText('Your move');
+    desktop.release();
+    await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(2);
+    // Long enough for a late answer to have shown if it were going to.
+    await paired.waitForTimeout(1500);
+    await expect(conversation).not.toContainText('g4 is graded Mistake');
+  });
+
+  test('Show me works while the Coach is still answering, and the late answer doesn’t hide it', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    const desktop = engineGate(app);
+    desktop.hold();
+    await play(paired, 'f1a6', BOARD);
+    await paired.getByRole('button', { name: 'Show me' }).click();
+    const better = paired.getByLabel('Coach conversation').getByText('The better move was exd5, which takes Black’s pawn on d5.');
+    await expect(better).toBeVisible();
+    desktop.release();
+    await coachIdle(paired);
+    await expect(better).toBeVisible();
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: exd5' })).toHaveCount(1);
+    expect(await app.rows('coach_calls')).toHaveLength(1);
+  });
+
   test('switched off for this game, a Mistake is still graded but the Coach says nothing', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
@@ -1106,6 +1156,7 @@ test.describe('Live Coaching', () => {
     await startGame(paired, app.url);
     await play(paired, 'g2g4', BOARD);
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+    await coachIdle(paired);
     const calls = await app.rows<{ job: string; model: string }>('coach_calls');
     expect(calls.map((c) => [c.job, c.model])).toEqual([['live', 'opus']]);
   });

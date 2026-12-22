@@ -487,7 +487,7 @@
     game.grades = game.grades.slice(0, line.moves.length);
     delete game.offer;
     awaitingChoice = false;
-    coach.clearAnnotations();
+    coach.cancel();
     coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
     await persist();
   }
@@ -495,10 +495,11 @@
   async function carryOn(): Promise<void> {
     if (!game || !awaitingChoice) return;
     // The move is behind them, so what they missed no longer spoils a second try.
-    if (!game.offer?.shown) sayBetter(game.offer?.better);
+    const missed = game.offer?.shown ? undefined : game.offer?.better;
     delete game.offer;
     awaitingChoice = false;
-    coach.clearAnnotations();
+    coach.cancel();
+    sayBetter(missed);
     await persist();
     await engineMove();
   }
@@ -854,14 +855,13 @@
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} />
               {:else if awaitingChoice}
                 <p>Take the move back, or carry on?</p>
-                <!-- First in the panel, so on a phone the choice and its reason show right under the board. -->
-                {#if !coach.busy}
-                  <div class="row">
-                    <button type="button" onclick={takeBack}>Take the move back</button>
-                    <button type="button" class="secondary" onclick={carryOn}>Carry on</button>
-                    {#if game.offer?.better && !game.offer.shown}<button type="button" class="secondary plain" onclick={showBetter}>Show me</button>{/if}
-                  </div>
-                {/if}
+                <!-- First in the panel, so on a phone the choice and its reason show right under the board.
+                     Offered while the Coach still answers, so a slow Coach never holds up the game. -->
+                <div class="row">
+                  <button type="button" onclick={takeBack}>Take the move back</button>
+                  <button type="button" class="secondary" onclick={carryOn}>Carry on</button>
+                  {#if game.offer?.better && !game.offer.shown}<button type="button" class="secondary plain" onclick={showBetter}>Show me</button>{/if}
+                </div>
               {:else}
                 <p class="turn">
                   <strong>{thinking ? 'The Engine is thinking…' : 'Your move'}</strong>

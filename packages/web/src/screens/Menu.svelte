@@ -147,7 +147,7 @@
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
         {:else if chance}
           <p class="name">Your game against {chance.opponent}</p>
-          <a class="button" href="#/second-chances">Find a better move <Icon name="arrow" /></a>
+          <a class="button" href={`#/second-chances?position=${encodeURIComponent(chance.position)}`}>Find a better move <Icon name="arrow" /></a>
         {:else if lesson}
           <p class="name">{lesson.name}</p>
           <a class="button" href={`#/lesson/${lesson.id}`}>{resume ? 'Continue the Lesson' : 'Start the Lesson'} <Icon name="arrow" /></a>

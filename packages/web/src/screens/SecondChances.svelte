@@ -6,6 +6,7 @@
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+  import { habit } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import FlipButton from '../components/FlipButton.svelte';
@@ -22,6 +23,13 @@
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { whyRight, whyWrong } from '../score/reasons.ts';
 
+  /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
+  let { gameId, first }: {
+    gameId?: number;
+    /** The position the menu showed: it opens, whatever the desktop has found since. */
+    first?: string;
+  } = $props();
+
   let found = $state.raw<SecondChances>();
   let chance = $state.raw<SecondChance | null>(null);
   let answer = $state.raw<SecondChanceAnswer>();
@@ -37,6 +45,7 @@
   let explained = $state<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
+  let started = false;
 
   /** The game up to the position, then whatever is shown from there. */
   const line = new Line();
@@ -81,7 +90,7 @@
     clearTimeout(timer);
     error = '';
     try {
-      const next = await api.request('chances.next', { more });
+      const next = await api.request('chances.next', gameId ? { gameId } : { more, ...(first && !started ? { position: first } : {}) });
       if (gone || chance) return;
       if (!next.chance) notice = '';
       found = next;
@@ -105,11 +114,22 @@
     return `You found ${right || 'none'} of today’s ${tried} positions at the first try.`;
   });
 
+  const look = $derived(found ? habit(found.answered) : null);
+
+  /** The same for one game: what is left goes into the Player's second chances. */
+  const ofGame = $derived.by(() => {
+    const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
+    if (!tried) return 'No move of yours in this game is waiting for another try.';
+    const score = tried === 1 ? (right ? 'You found it at the first try.' : 'You will get another go at that one.') : `You found ${right || 'none'} of ${tried} at the first try.`;
+    return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')} Now see what the Review says about the game.`;
+  });
+
   function whenBack(days: number | null, what: string): string {
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
   }
 
   function begin(next: SecondChance): void {
+    started = true;
     chance = next;
     answer = undefined;
     flipped = false;
@@ -272,15 +292,17 @@
               <dl>
                 <dt>You played <GradeBadge grade={solution.game.move.grade} /></dt>
                 <dd>{@render moves(gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}
-                  {#if inGame}<p>{[...inGame.why, inGame.now].join(' ')}</p>{/if}
+                  {#if solution.explained}<p>{solution.explained}</p>
+                  {:else if inGame}<p>{[...inGame.why, inGame.now].join(' ')}</p>{/if}
                 </dd>
                 <dt>Best</dt>
                 <dd>{@render moves(bestLine, solution.best, 'The best line')}
-                  {#if best}<p>{[...best.why, best.now].join(' ')}</p>{/if}
+                  {#if best && !solution.explained}<p>{[...best.why, best.now].join(' ')}</p>{/if}
                   {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 </dd>
               </dl>
-              <a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>
+              <!-- The Review would give away the moves still to try. -->
+              {#if !gameId}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
             {:else}
               {#if status !== 'wrong'}
                 <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong></p>
@@ -298,7 +320,7 @@
               {:else}
                 {#if notice}<p role="status">{notice}</p>{/if}
                 <p class="muted">
-                  {#if chance.games > 1}You went wrong in this position in {chance.games} games.{:else if chance.tried}You have tried this one before.{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                  {#if chance.games > 1}You went wrong in this position in {chance.games} games.{:else if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                   More than one move may work.
                 </p>
               {/if}
@@ -327,6 +349,11 @@
       <button type="button" onclick={load}>Try again</button>
     {:else if status === 'loading' || !found}
       <p role="status">Finding a position…</p>
+    {:else if gameId && found.scan.running}
+      <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
+    {:else if gameId}
+      <p>{ofGame}</p>
+      <a class="button" href={`#/review/${gameId}?view=score`}>Open the Review</a>
     {:else if !found.scan.total}
       <p>Positions where you went wrong in your own games come back here until you get them right. Import a game or play one first.</p>
       <div class="row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
@@ -340,6 +367,7 @@
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
       <div class="row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/learn">Back to Learn</a></div>
     {:else}
+      {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <a class="button" href="#/engine-game">Play a game</a>
     {/if}

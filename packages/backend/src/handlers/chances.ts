@@ -1,7 +1,11 @@
-import { answerChance, nextChance } from '../second-chances.ts';
+import { answerChance, chanceSeen, nextChance } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
 
-export const chanceHandlers: HandlerMap<'chances.next' | 'chances.answer'> = {
-  'chances.next': async (req, { app }) => nextChance(app, req.more === true),
+export const chanceHandlers: HandlerMap<'chances.next' | 'chances.seen' | 'chances.answer'> = {
+  'chances.next': async (req, { app }) => nextChance(app, req),
+  'chances.seen': async (req, { app }) => {
+    chanceSeen(app, req.gameId, req.ply);
+    return {};
+  },
   'chances.answer': async (req, { app, signal }) => answerChance(app, req, signal),
 };

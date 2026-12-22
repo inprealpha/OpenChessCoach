@@ -60,11 +60,13 @@ export function daysUntil(due: number, now: number): number {
 export function schedule(tries: readonly Try[]): Schedule {
   const firsts = tries.filter((t) => t.first);
   const last = firsts.at(-1);
-  if (!last) return { streak: 0, fixed: false, due: null };
   let streak = 0;
   for (let i = firsts.length - 1; i >= 0 && firsts[i]!.sound; i--) streak++;
   if (streak >= FIXED_AFTER) return { streak, fixed: true, due: null };
-  return { streak, fixed: false, due: practiceDay(last.at, RETURN_DAYS[streak]) };
+  // A Player who has just read the answer, here or in the game's Review, can't show they know it today.
+  const seen = tries.findLast((t) => t.shown || !t.first);
+  const due = Math.max(last ? practiceDay(last.at, RETURN_DAYS[streak]) : 0, seen ? practiceDay(seen.at, 1) : 0);
+  return { streak, fixed: false, due: due || null };
 }
 
 /**
@@ -79,6 +81,25 @@ export function worth(winLoss: number, reach: number | null): number {
 /** The Player's own moves a proper search should look at, from a quick pass over the game. */
 export function suspects(moves: readonly GradedMove[], side: Side): GradedMove[] {
   return moves.filter((m) => m.side === side && (m.winLoss >= SWEEP_LOSS || isBadGrade(m.grade)) && !isDecided(m));
+}
+
+/** Mistakes looked at before a habit is worth a sentence. */
+const HABIT_MISTAKES = 10;
+
+/** Of the Player's mistakes, how many the Engine answers with a check or a capture. */
+export interface Answered {
+  mistakes: number;
+  forcing: number;
+}
+
+/**
+ * What to look for before the next move, in the Player's own numbers. Not a diagnosis: about half
+ * of everyone's mistakes are answered by a check or a capture, against one in six of their sound
+ * moves (ADR 0017). Null while there are too few mistakes, or when theirs mostly aren't.
+ */
+export function habit({ mistakes, forcing }: Answered): string | null {
+  if (mistakes < HABIT_MISTAKES || forcing * 3 < mistakes) return null;
+  return `In ${forcing} of your last ${mistakes} mistakes, your opponent’s best answer was a check or a capture. Look for those before you move.`;
 }
 
 /** One game's count: decisions made while it was still open, and how many were Mistakes or Blunders. */

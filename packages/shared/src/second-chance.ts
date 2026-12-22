@@ -56,6 +56,28 @@ export function daysUntil(due: number, now: number): number {
   return Math.max(0, Math.round((practiceDay(due) - practiceDay(now)) / 86_400_000));
 }
 
+/** Tried when it was due, or never before: earlier than that, the Player has just seen how it goes. */
+export function isFirst(before: readonly Try[], at: number): boolean {
+  const { due } = schedule(before);
+  return !before.length || (due !== null && due <= at);
+}
+
+/** The same move within this time is one try, sent or counted again because an answer got lost on the way. */
+const SAME_TRY = 60_000;
+export function isSameTry(a: { uci: string | null; at: number }, b: { uci: string | null; at: number }): boolean {
+  return a.uci === b.uci && Math.abs(a.at - b.at) < SAME_TRY;
+}
+
+/**
+ * Tries from more than one device in the order they were made. One that arrives late can come before
+ * another that was the first of its day until then.
+ */
+export function settle<T extends Try>(tries: readonly T[]): T[] {
+  const out: T[] = [];
+  for (const t of [...tries].sort((a, b) => a.at - b.at)) out.push(t.first && !isFirst(out, t.at) ? { ...t, first: false } : t);
+  return out;
+}
+
 /** Works out when a position comes back from its tries, oldest first. */
 export function schedule(tries: readonly Try[]): Schedule {
   const firsts = tries.filter((t) => t.first);
@@ -76,6 +98,60 @@ export function schedule(tries: readonly Try[]): Schedule {
  */
 export function worth(winLoss: number, reach: number | null): number {
   return winLoss * (reach ?? 0.5);
+}
+
+/** A position as the day's choice sees it. */
+export interface Waiting {
+  position: string;
+  /** Oldest first. */
+  tries: readonly Try[];
+  /** In how many of the Player's games they went wrong here. */
+  times: number;
+  /** See `worth`. */
+  worth: number;
+  /** Not too hard for nearly every player of the Player's strength (MIN_REACH). */
+  inReach: boolean;
+}
+
+/** What waits today, and which position is next: the same on the desktop and on a device away from it. */
+export interface Today<T> {
+  next: T | undefined;
+  due: number;
+  fresh: T[];
+  newToday: number;
+  today: { tried: number; found: number };
+  fixed: number;
+  backIn: number | null;
+}
+
+/**
+ * The next position: the one left after a wrong move, then one that has come back, then a new one
+ * within the day's share (or any, with `more`). `asked` comes first while it is still to be tried.
+ * With `inOrder`, new ones keep the order they are in and have no daily share.
+ */
+export function chooseToday<T extends Waiting>(known: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string; inOrder?: boolean } = {}): Today<T> {
+  const plans = new Map(known.map((e) => [e, schedule(e.tries)]));
+  const dueAt = (e: T) => plans.get(e)!.due;
+  const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || b.worth - a.worth);
+  // Going wrong twice in one position is rare and certain, so it comes first (ADR 0016).
+  const fresh = known.filter((e) => !e.tries.length && e.inReach).sort((a, b) => (inOrder ? 0 : b.times - a.times || b.worth - a.worth));
+  const start = practiceDay(now);
+  const newToday = known.filter((e) => e.tries[0]?.first && e.tries[0].at >= start).length;
+  // Left after a wrong move: still the Player's to put right, today.
+  const open = known.find((e) => isOpen(e.tries, now));
+  const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked))
+    ?? open ?? (inOrder ? fresh[0] : due[0] ?? (more || newToday < NEW_PER_DAY ? fresh[0] : undefined));
+  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
+  const waiting = known.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
+  return {
+    next,
+    due: due.length + (open ? 1 : 0),
+    fresh,
+    newToday,
+    today: { tried: today.length, found: today.filter((t) => t.sound).length },
+    fixed: known.filter((e) => plans.get(e)!.fixed).length,
+    backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
+  };
 }
 
 /** The Player's own moves a proper search should look at, from a quick pass over the game. */

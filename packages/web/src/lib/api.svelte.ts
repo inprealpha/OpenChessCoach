@@ -63,6 +63,9 @@ class Api {
   /** Hears whether a phone is paired each time a device pairs, so a screen showing the QR code says when the phone has paired. */
   onDevicePaired: ((phone: PhoneStatus) => void) | null = null;
 
+  /** Hears that the Player's second chances changed on the desktop (kept-chances.svelte.ts). */
+  onChances: (() => void) | null = null;
+
   private token: string | null = null;
   private ws: WebSocket | null = null;
   private pending = new Map<string, Pending>();
@@ -286,6 +289,7 @@ class Api {
       if (e.kind === 'tunnel') this.tunnel = e.tunnel;
       if (e.kind === 'device-paired') this.onDevicePaired?.(e.phone);
       if (e.kind === 'pairing-reset') this.pairingResets++;
+      if (e.kind === 'chances') this.onChances?.();
       return;
     }
     const p = this.pending.get(msg.id);

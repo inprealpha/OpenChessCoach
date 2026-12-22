@@ -205,8 +205,9 @@ Until a phone is paired, the main menu on the desktop asks again every few days,
 
 Browsers keep an offline copy of the app only on an `https://` address or on the desktop itself.
 There you can add the app to your home screen (or install it, on the desktop) to use it like an
-app. The board, the Engine, Lessons and Puzzles keep working
-when the desktop can't be reached. Engine Games played offline are saved when it comes back.
+app. The board, the Engine, Lessons, Puzzles and your second chances keep working when the desktop
+can't be reached: the device keeps the next week of positions from your own games. Engine Games and
+tries made offline are saved when it comes back.
 The QR code's Wi-Fi address is plain
 `http://`, so a phone on it needs the desktop running each time it opens the app. For an
 `https://` address on your phone, see [Away from home](#away-from-home).
@@ -284,8 +285,8 @@ Two ways to reach your desktop from outside your Wi-Fi:
   account (the app downloads `cloudflared` the first time) and shows a new QR code. Pairing still
   applies. The address is `https://`, so the app works offline there too, but it changes each time
   the tunnel starts, including every time you start the app: scan again after a restart.
-  The phone treats each address as a separate app, so Engine Games played offline under an old
-  address are never sent to the desktop.
+  The phone treats each address as a separate app, so Engine Games and second chances played offline
+  under an old address are never sent to the desktop.
 - **Tailscale**, if you already use it or want a fixed address:
   1. Install Tailscale on the desktop and the phone and sign in to the same tailnet
      (<https://tailscale.com/download>).

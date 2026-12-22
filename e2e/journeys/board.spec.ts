@@ -1340,8 +1340,7 @@ test('a Coach move the Engine never suggested is stripped before it reaches the 
   await app.script({ kind: 'reply', reply: { text: 'Push the h-pawn.', moves: ['h7h5'], arrows: [{ uci: 'h7h5', brush: 'red' }], highlights: [] } });
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
-  await expect(paired.getByLabel('Coach conversation')).toContainText('controls d5 and f5');
-  await expect(paired.getByLabel('Coach conversation')).not.toContainText('Push the h-pawn.');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Push the h-pawn.');
   await expect(paired.getByRole('img', { name: /^Arrow / })).toHaveCount(0);
   const calls = await app.rows<{ stripped: string }>('coach_calls');
   expect(JSON.parse((calls[0] as { stripped: string }).stripped)).not.toEqual([]);

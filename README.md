@@ -49,6 +49,9 @@ still in view. **Try a move**, or just play a piece. Your opponent replies
 automatically. Turn **Auto reply** off to work through both sides yourself.
 The game and your line stay separate. **‹ Review** takes you back.
 
+Before a Review, you can look for better moves yourself: choose **Try them first**, and the
+Review is made while you try.
+
 Your mistakes come back in **Second chances**, on the main menu and under **Learn**. While it is
 idle, the desktop looks through your 40 newest games with its own Engine. It puts first the big
 mistakes that players at your level usually avoid. Any sound move solves a position, not only

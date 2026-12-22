@@ -1,0 +1,57 @@
+<script lang="ts">
+  // Before a Review explains a game's mistakes, the Player can look for better moves themselves
+  // (ADR 0017). Shows once the desktop has found some, and nothing when there are none to try.
+  import { onDestroy } from 'svelte';
+  import type { SecondChances } from '@chess-coach/shared/protocol';
+  import { api } from '../lib/api.svelte.ts';
+
+  let { gameId, making, onfound, ontry }: {
+    gameId: number;
+    /** The Review is being made already. */
+    making: boolean;
+    onfound: (moves: number) => void;
+    ontry: () => void;
+  } = $props();
+
+  let found = $state.raw<SecondChances>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let gone = false;
+  onDestroy(() => {
+    gone = true;
+    clearTimeout(timer);
+  });
+
+  const moves = $derived(found?.chance ? Math.max(found.fresh, 1) : 0);
+  const looking = $derived(!!found?.scan.running && !moves);
+
+  $effect(() => {
+    void api.reconnects;
+    if (api.state === 'online') void look();
+  });
+
+  async function look(): Promise<void> {
+    clearTimeout(timer);
+    try {
+      const got = await api.request('chances.next', { gameId });
+      if (gone) return;
+      found = got;
+      onfound(moves);
+      if (looking) timer = setTimeout(look, 700);
+    } catch {
+      // The Review doesn't depend on this: without an answer there is only nothing to offer.
+    }
+  }
+</script>
+
+{#if moves}
+  <p><strong>{moves === 1 ? 'One of your moves is' : `${moves} of your moves are`} worth another try.</strong>
+    {making ? 'Look for something better meanwhile.' : 'The Review is made while you look for something better.'}</p>
+  <a class="button" href={`#/second-chances?game=${gameId}`} onclick={ontry}>{moves === 1 ? 'Try it first' : 'Try them first'}</a>
+{:else if looking && !making}
+  <p class="muted small looking" role="status">Looking for moves of yours worth another try…</p>
+{/if}
+
+<style>
+  p { flex: 1 1 100%; margin: 0; }
+  .button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: var(--tap); }
+</style>

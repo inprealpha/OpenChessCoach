@@ -10,7 +10,7 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import { moveLabel, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
-  import type { MoveGrade } from '@chess-coach/shared/grader';
+  import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
   import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
   import { overviewSegments } from '@chess-coach/shared/overview';
@@ -27,6 +27,7 @@
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import SwitchSides from '../components/SwitchSides.svelte';
+  import TryFirst from '../components/TryFirst.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import ReviewScore from '../components/ReviewScore.svelte';
@@ -65,6 +66,8 @@
   let run = $state<ReviewRun | null>(null);
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   let practiseFirst = $state(false);
+  /** The Player's moves in this game they could try again before the Review explains them. */
+  let toTry = $state(0);
   type Page = { kind: 'notes' | 'switch' | 'why' };
   const visits = new Visit<Page>('visit');
   const questionStep = new Visit<boolean>('question');
@@ -211,6 +214,7 @@
     game = null;
     kept = null;
     run = null;
+    toTry = 0;
     for (;;) {
       try {
         if (api.state !== 'online') kept = (await keptGames())?.games.find((g) => g.id === id) ?? null;
@@ -256,6 +260,17 @@
     rememberChoice(`review-first-${game.id}`, practiseFirst ? 'practice' : 'review');
     void follow(startReview(game.id, line.moves.length));
   }
+
+  // Having read what they should have played, the Player can't be asked for it today as if it were
+  // new (ADR 0017). A move stepped over on the way to another isn't read.
+  const READING = 1000;
+  $effect(() => {
+    const ply = line.cursor;
+    const read = phase === 'done' && !paused && !practising && !variation.active ? review?.moves[ply - 1] : undefined;
+    if (!read || read.side !== game?.playerSide || !isBadGrade(read.grade) || api.state !== 'online') return;
+    const timer = setTimeout(() => void api.request('chances.seen', { gameId, ply }).catch(() => undefined), READING);
+    return () => clearTimeout(timer);
+  });
 
   function finishPractice(): void {
     if (page?.kind === 'switch') visits.close();
@@ -893,6 +908,10 @@
   }
 </script>
 
+{#snippet tryFirst(making: boolean)}
+  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} ontry={() => { if (!making) start(); }} />
+{/snippet}
+
 <svelte:window onresize={fitComparison} />
 
 {#snippet branchLine(from: number)}
@@ -1100,11 +1119,12 @@
           {#if game.source === 'sample'}<p class="muted small" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
           {#if phase === 'ready'}
             <div class="card start">
+              {@render tryFirst(false)}
+              <button type="button" class:secondary={toTry > 0} onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
               <label class="practice">
                 <input type="checkbox" bind:checked={practiseFirst} onchange={(e) => { if (e.currentTarget.checked && variation.active) backToGame(); }} />
                 Switch sides first
               </label>
-              <button type="button" onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
             </div>
           {:else if phase === 'running' && run?.interrupted}
             <div class="card" role="status">
@@ -1114,6 +1134,7 @@
             <div class="card" role="status">
               <label for="grading">Grading move {run.progress.done} of {run.progress.total}…</label>
               <progress id="grading" max={run.progress.total} value={run.progress.done}></progress>
+              {@render tryFirst(true)}
             </div>
           {:else if phase === 'running' && run?.phase === 'explaining'}
             <div class="card" role="status" aria-live="polite">
@@ -1121,6 +1142,7 @@
               <p>{run.overviewFirst && !run.streaming.length ? 'The Coach is writing an overview of the game…' : 'The Coach is explaining the key moments…'}</p>
               {#if run.overview}<p class="stream" data-testid="overview-stream">{run.overview}</p>{/if}
               {#each run.streaming as text, i (i)}{#if text}<p class="stream">{text}</p>{/if}{/each}
+              {#if !run.overview && !run.streaming.length}{@render tryFirst(true)}{/if}
             </div>
           {/if}
 
@@ -1417,6 +1439,7 @@
   .card > p:first-child { margin-top: 0; }
   progress { width: 100%; }
   .panel-body > .card { margin-top: 0.6rem; }
+  .start button { flex: 1 1 auto; }
   .start { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
   .practice { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); }
   div.practice { margin: 0.5rem 0; flex-wrap: wrap; }

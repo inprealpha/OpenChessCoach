@@ -1,7 +1,7 @@
 // Serving the built web app: client-side routes fall back to index.html, but a missing file never
 // does. A tab left open across an update asks for the previous build's chunks; a 200 with the
 // HTML, cached as immutable, would break that tab and stay in caches for a year.
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,7 @@ beforeAll(async () => {
   writeFileSync(join(root, 'index.html'), '<!doctype html><title>OpenChessCoach</title>');
   writeFileSync(join(root, 'assets', 'index-NEWHASH.js'), 'export {};');
   writeFileSync(join(root, 'sw.js'), '// the service worker');
+  if (process.platform === 'linux') symlinkSync('/proc/self/mem', join(root, 'assets', 'unreadable.js'));
   server = createServer((req, res) => serveStatic(root, req, res));
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -71,6 +72,12 @@ describe('the web app’s files', () => {
     const res = await fetch(`${url}/%E0%A4%A`);
     expect(res.status).toBe(400);
     expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  // /proc/self/mem looks like a file and fails on the first read, as a file on a failing disk would.
+  it.skipIf(process.platform !== 'linux')('drops the connection when a file can’t be read, and keeps serving', async () => {
+    await expect(fetch(`${url}/assets/unreadable.js`).then((res) => res.text())).rejects.toThrow();
+    expect((await fetch(`${url}/assets/index-NEWHASH.js`)).status).toBe(200);
   });
 
   it('answers HEAD requests with headers only', async () => {

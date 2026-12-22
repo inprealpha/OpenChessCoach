@@ -24,6 +24,8 @@ export interface Try {
   at: number;
   first: boolean;
   sound: boolean;
+  /** The Player asked to see the answer. */
+  shown?: boolean;
 }
 
 export interface Schedule {
@@ -41,6 +43,12 @@ export function practiceDay(at: number, days = 0): number {
   d.setHours(DAY_STARTS, 0, 0, 0);
   d.setDate(d.getDate() + days);
   return d.getTime();
+}
+
+/** A wrong move today that the Player neither put right nor gave up on: the position is still open. */
+export function isOpen(tries: readonly Try[], now: number): boolean {
+  const last = tries.at(-1);
+  return !!last && !last.sound && !last.shown && last.at >= practiceDay(now);
 }
 
 /** Whole days from now until `due`: 0 today, 1 tomorrow. */

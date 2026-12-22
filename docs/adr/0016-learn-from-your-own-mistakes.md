@@ -11,9 +11,10 @@ We looked at 262,000 mistakes in 118,000 Lichess games (July 2014, analysed, slo
 So we decided:
 
 1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there).
-2. **Found means sound, not best.** Any move graded Best or Good solves it. A position solved at the first try comes back after 1, 3 and 10 days, and is fixed after three different days. A miss starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
-3. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and says "fewer" or "more" only when 20 games against the 20 before differ by more than chance explains. Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
-4. **Learn has three choices:** Second chances, Lessons and Puzzles. The prepared activities are removed, and with them the Coach's suggestion of which one to try.
+2. **Found means sound, not best.** Any move graded Best or Good solves it. Solved at the first try, a position comes back after 3 days, then after 10, and is fixed the third time. After a miss it comes back the next day, and the count starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
+3. **The reason comes from the facts, not from the Coach.** A move that fails is explained with the facts ADR 0009 gives the Coach, read from the board and the Engine's line. A claim they don't confirm is left out: the plain line is better than a wrong reason.
+4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and says "fewer" or "more" only when 20 games against the 20 before differ by more than chance explains. Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
+5. **Learn has three choices:** Second chances, Lessons and Puzzles. The prepared activities are removed, and with them the Coach's suggestion of which one to try.
 
 ## Considered options
 

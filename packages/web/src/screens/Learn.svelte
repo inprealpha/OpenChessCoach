@@ -27,6 +27,7 @@
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} from your own games to try today.`;
     if (!chances.scan.total) return 'Import or play a game, and your mistakes come back here to try again.';
     if (chances.scan.running) return 'Your desktop is looking through your games.';
+    if (chances.fresh) return 'Done for today. There are more if you want to keep going.';
     return 'Nothing left for today. Your next mistakes come back here.';
   });
 </script>

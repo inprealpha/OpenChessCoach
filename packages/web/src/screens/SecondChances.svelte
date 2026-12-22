@@ -20,13 +20,15 @@
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
-  import { consequence } from '../score/consequence.ts';
+  import { whyRight, whyWrong } from '../score/reasons.ts';
 
   let found = $state.raw<SecondChances>();
   let chance = $state.raw<SecondChance | null>(null);
   let answer = $state.raw<SecondChanceAnswer>();
   let status = $state<'loading' | 'solving' | 'checking' | 'wrong' | 'over' | 'none'>('loading');
   let error = $state('');
+  /** Why another position is on the board than the one the Player was solving. */
+  let notice = $state('');
   let flipped = $state(false);
   /** The day's share is done and the Player asked for more. */
   let more = $state(false);
@@ -50,17 +52,20 @@
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
-  const punished = $derived(answer?.move ? consequence(answer.move, reply) : undefined);
-  const inGame = $derived(solution ? consequence(solution.game.move, solution.game.replies[0]) : undefined);
+  const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance) : undefined);
+  const inGame = $derived(solution ? whyWrong(solution.game.move, solution.game.replies, answer?.chance) : undefined);
+  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore) : undefined);
+  /** The Player's own way of solving it, when it isn't the best move. */
+  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore) : undefined);
   const arrows = $derived.by((): BoardArrow[] => {
     if (status !== 'wrong' || !reply) return [];
     return [{ from: reply.slice(0, 2), to: reply.slice(2, 4), kind: 'reply', label: `Arrow ${reply.slice(0, 2)} to ${reply.slice(2, 4)} (reply)` }];
   });
   const where = $derived(chance ? moveNumberOf(rootFen) : '');
-  /** A line fits one row of a phone. */
-  const plies = $derived(narrow.on ? 3 : 5);
-  const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies)) : []);
-  const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies)) : []);
+  /** One row of moves on a phone, or as many as it takes to see what the words say. */
+  const plies = (needed = 0) => Math.min(10, Math.max(narrow.on ? 3 : 5, needed));
+  const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
+  const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
@@ -78,6 +83,7 @@
     try {
       const next = await api.request('chances.next', { more });
       if (gone || chance) return;
+      if (!next.chance) notice = '';
       found = next;
       if (next.chance) begin(next.chance);
       else {
@@ -90,6 +96,14 @@
       error = err instanceof ApiError ? err.message : 'Your second chances could not be loaded.';
     }
   }
+
+  /** What today came to: a count of first tries, and no judgement. */
+  const today = $derived.by(() => {
+    const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
+    if (!tried) return '';
+    if (tried === 1) return right ? 'You found today’s position at the first try.' : 'You tried one position today, and it will be back.';
+    return `You found ${right || 'none'} of today’s ${tried} positions at the first try.`;
+  });
 
   function whenBack(days: number | null, what: string): string {
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
@@ -129,6 +143,7 @@
     if (!asked || (status !== 'solving' && status !== 'wrong')) return;
     const before = status;
     error = '';
+    notice = '';
     if (uci) line.play(uci);
     status = 'checking';
     try {
@@ -140,9 +155,17 @@
         return;
       }
       status = 'over';
-      if (!uci) show(got.solution.best, 1);
+      // The Engine's line is there to step through, whichever move solved it.
+      const { best } = got.solution;
+      show(uci && uci !== best[0] ? [uci, ...got.replies] : best, 1);
     } catch (err) {
       if (gone || chance !== asked) return;
+      if (err instanceof ApiError && err.code === 'not-found') {
+        // The game was deleted, or its side changed, while this was on the board.
+        notice = 'That game has changed, so here is another position.';
+        await nextOne();
+        return;
+      }
       status = before === 'wrong' ? 'wrong' : 'solving';
       if (uci) line.takeBack();
       error = err instanceof ApiError ? err.message : 'That move could not be checked. Try it again.';
@@ -243,15 +266,17 @@
               <p class="lead" role="status">
                 {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
               </p>
+              {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
               <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
               {#if !narrow.on}<div class="row"><button type="button" onclick={nextOne}>Next position</button></div>{/if}
               <dl>
                 <dt>You played <GradeBadge grade={solution.game.move.grade} /></dt>
                 <dd>{@render moves(gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}
-                  {#if inGame}<p>{inGame}</p>{/if}
+                  {#if inGame}<p>{[...inGame.why, inGame.now].join(' ')}</p>{/if}
                 </dd>
                 <dt>Best</dt>
                 <dd>{@render moves(bestLine, solution.best, 'The best line')}
+                  {#if best}<p>{[...best.why, best.now].join(' ')}</p>{/if}
                   {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 </dd>
               </dl>
@@ -264,12 +289,14 @@
                 <p role="status">
                   <b>{answer.move.san}</b> <GradeBadge grade={answer.move.grade} />
                   {#if answer.repeated}You played this in the game too.{/if}
-                  {punished ?? (reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 3)).map((m) => m.label).join(' ')}.` : '')}
+                  {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, Math.max(1, punished.plies - 1))).map((m) => m.label).join(' ')}.` : '')}
+                  {punished?.now}
                 </p>
                 <div class="row"><button type="button" onclick={again}>Try again</button></div>
               {:else if status === 'checking'}
                 <p role="status">Checking your move…</p>
               {:else}
+                {#if notice}<p role="status">{notice}</p>{/if}
                 <p class="muted">
                   {#if chance.games > 1}You went wrong in this position in {chance.games} games.{:else if chance.tried}You have tried this one before.{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                   More than one move may work.
@@ -303,14 +330,17 @@
     {:else if !found.scan.total}
       <p>Positions where you went wrong in your own games come back here until you get them right. Import a game or play one first.</p>
       <div class="row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
+    {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
+      <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>
+      <button type="button" onclick={load}>Try again</button>
     {:else if found.scan.running && !found.fresh}
       <p role="status">Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.</p>
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
-      <p>That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
+      <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
       <div class="row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/learn">Back to Learn</a></div>
     {:else}
-      <p>{found.backIn !== null ? `Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
+      <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <a class="button" href="#/engine-game">Play a game</a>
     {/if}
   </section>

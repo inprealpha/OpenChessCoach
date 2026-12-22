@@ -1,6 +1,7 @@
 // The desktop's Engine (ADR 0007).
 import { describe, expect, it } from 'vitest';
-import { outcomeOfLine, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
+import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
@@ -55,6 +56,28 @@ describe('the desktop’s Engine', () => {
   it('stops grading a game for a cancelled Review with a cancelled error', async () => {
     const service = new EngineService(() => createNodeEngine(), VERIFY_ENGINE);
     await expect(service.gradeGame(['e2e4', 'e7e5'], undefined, undefined, AbortSignal.abort())).rejects.toMatchObject({ code: 'cancelled' });
+  });
+
+  it('answers one request when another that shared its search is cancelled', async () => {
+    let searches = 0;
+    const engine = {
+      analyse: (fen: string, { signal }: { signal?: AbortSignal }) => {
+        searches++;
+        return new Promise<Analysis>((resolve, reject) => {
+          if (signal) signal.addEventListener('abort', () => reject(new EngineCancelled()));
+          else resolve({ fen, depth: 1, lines: [] });
+        });
+      },
+    } as unknown as Engine;
+    const service = new EngineService(() => Promise.resolve(engine), VERIFY_ENGINE);
+    const leaving = new AbortController();
+    const first = service.analyse(INITIAL_FEN, undefined, leaving.signal);
+    const second = service.analyse(INITIAL_FEN);
+    await new Promise((r) => setTimeout(r));
+    leaving.abort();
+    await expect(first).rejects.toBeInstanceOf(EngineCancelled);
+    await expect(second).resolves.toMatchObject({ fen: INITIAL_FEN });
+    expect(searches).toBe(2);
   });
 
   it('grades a slower mate the Engine sees Good, and keeps the floor when it can’t see the mate', async () => {

@@ -7,15 +7,18 @@ mistakes again`, or `#/second-chances`.
 ## Sub-features
 
 - **Finding them.** The desktop looks through the 40 newest games when it is idle: no Coach call
-  (`coach_calls` stays as it was), one Engine search at a time, and it waits while a Player uses the
-  Engine. The sample game and games the Player didn't play are left out. The screen shows how far it has got.
+  (`coach_calls` stays as it was), one Engine search at a time, taking turns with what the Player asks.
+  A game the Engine can't get through is skipped and tried again after ten minutes; when none works, the screen says so. The sample game and games the Player didn't play are left out. The screen shows how far it has got.
 - **The question.** The position before the mistake, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
-- **Any sound move solves it.** A move graded Best or Good does. Another move shows the reply that
-  punishes it and lets the Player try again. `Show me` gives the answer.
+- **Any sound move solves it.** A move graded Best or Good does. Another move shows the reply, says why
+  it fails and what it cost, and lets the Player try again. The reason comes from the board and the
+  Engine's line with no Coach call (`packages/web/src/score/reasons.ts`): what the move lost or stopped guarding,
+  a mate, a draw, or that it missed a chance. When none of these shows, only the Engine's line is given. `Show me` gives the answer.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
-- **Coming back.** Solved at the first try: after 1, 3 and 10 days, then it is fixed. Missed or shown: tomorrow.
+- **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
+  and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. It says `Fewer` or `More than before` only when 20 games against the 20 before

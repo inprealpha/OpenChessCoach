@@ -5,7 +5,7 @@ import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type Grad
 import { INITIAL_FEN, isValidFen, outcomeOf, playLine, playUci, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
-import type { Analysis, Engine } from '@chess-coach/shared/engine';
+import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
@@ -112,7 +112,11 @@ export class EngineService {
     if (outcomeOf(fen)) return { fen, depth: 0, lines: [] };
     const key = multiPv === this.settings.multiPv ? fen : `${fen}|${multiPv}`;
     const hit = this.cache.get(key);
-    if (hit) return hit;
+    // The search may be another request's, and stop when that one is cancelled: this one still wants it.
+    if (hit) return hit.catch((err: unknown) => {
+      if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
+      return this.analyse(fen, multiPv, signal);
+    });
     // A cancelled search rejects, and the catch below takes it out of the cache.
     const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, ...(signal ? { signal } : {}) }));
     this.cache.set(key, analysis);

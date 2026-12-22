@@ -30,14 +30,25 @@ for (const width of [1280, 390, 320]) {
     await play(page, mistake.uci);
     await expect(page.getByText('You played this in the game too.')).toBeInViewport();
     await expect(page.getByText(mistake.candidates[0]!.san)).toHaveCount(0);
+    await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
     await page.getByRole('button', { name: 'Try again' }).click();
     expect(await fenOf(page)).toBe(start);
+    // Leaving after a wrong move doesn't lose the position.
+    await page.reload();
+    await expect.poll(() => fenOf(page)).toBe(start);
 
     await play(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
     // Found only at the second try: tomorrow, not in three days.
     await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
+
+    // The line goes on from the move that solved it, one step at a time.
+    const solved = await fenOf(page);
+    await page.getByRole('button', { name: 'Next move' }).click();
+    await expect.poll(() => fenOf(page)).not.toBe(solved);
+    await page.getByRole('button', { name: 'Previous move' }).click();
+    await expect.poll(() => fenOf(page)).toBe(solved);
 
     // The board is free now, and the Coach answers for the move on it.
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -49,7 +60,7 @@ for (const width of [1280, 390, 320]) {
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.getByText(/was the move\./)).toBeVisible();
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
-    await expect(page.getByText('Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
+    await expect(page.getByText('You found none of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
 
     app.clock.advance(DAY);
     await page.reload();
@@ -60,6 +71,18 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
   });
 }
+
+test('a game that changes while its position is on the board makes way for the next one', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(board(page)).toBeVisible();
+  const start = await fenOf(page);
+  const { position } = (await app.rows<Row>('second_chances')).find((r) => start.startsWith(r.position))!;
+  app.app.db.prepare('DELETE FROM second_chances WHERE position = ?').run(position);
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText('That game has changed, so here is another position.')).toBeVisible();
+  await expect.poll(() => fenOf(page)).not.toBe(start);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
 
 test('the desktop going away mid-position keeps the position, and offline the screen says why', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances`);

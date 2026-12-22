@@ -166,12 +166,14 @@ export interface SecondChances {
   fresh: number;
   /** New positions tried today; past the day's share only `more` offers another. */
   newToday: number;
+  /** Today's first tries, and how many of them were sound. */
+  today: { tried: number; found: number };
   /** Solved at the first try on enough different days. */
   fixed: number;
   /** In how many days the next one comes back, by the desktop's clock, if any is waiting. */
   backIn: number | null;
   /** The desktop looking through recent games for mistakes, with no Coach call. */
-  scan: { done: number; total: number; running: boolean };
+  scan: { done: number; total: number; running: boolean; failed: number };
   /** How often the Player goes wrong; null while too few games were looked through. */
   rate: MistakeTrend | null;
 }
@@ -184,12 +186,15 @@ export interface SecondChanceAnswer {
   replies: string[];
   /** The Player played the same move again as in the game. */
   repeated: boolean;
+  /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
+  chance: 'mate' | 'material' | null;
   /** Only once the position is over: found, or shown. */
   solution: {
     /** The game's own move, with the Engine's line after it. */
     game: { move: GradedMove; replies: string[] };
     /** The Engine's best line, in UCI, and the other sound moves. */
     best: string[];
+    bestScore: Score;
     alsoSound: string[];
     fixed: boolean;
     /** In how many days it comes back, by the desktop's clock; null once it is fixed. */

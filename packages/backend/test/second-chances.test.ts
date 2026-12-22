@@ -37,7 +37,7 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
   const { chance } = await c.request('chances.next', {});
   const game = await c.request('games.get', { gameId: 1 });
   const again = await c.request('chances.answer', { position: chance!.position, uci: game.moves[chance!.ply - 1]! });
-  expect(again).toMatchObject({ sound: false, repeated: true, solution: null });
+  expect(again).toMatchObject({ sound: false, repeated: true, chance: null, solution: null });
   expect(again.move!.candidates).toEqual([]);
   expect(playLine(again.move!.fenAfter, again.replies)).toHaveLength(again.replies.length);
   const shown = await c.request('chances.answer', { position: chance!.position, uci: null });
@@ -131,4 +131,63 @@ it('uses Maia-3 on this desktop only, never the web, to judge what is within rea
   await scanIdle(app.app.context);
   expect(remote).not.toHaveBeenCalled();
   expect(rows<{ reach: number }>(app, 'SELECT reach FROM second_chances').every((r) => r.reach === 0)).toBe(true);
+});
+
+it('keeps a position open after a wrong move, until it is solved or shown', async () => {
+  const { app, c } = await scanned();
+  const { position } = (await c.request('chances.next', {})).chance!;
+  const wrong = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).uci;
+  await c.request('chances.answer', { position, uci: wrong });
+  // The screen was left or reloaded before the Player put it right.
+  expect(await c.request('chances.next', {})).toMatchObject({ due: 1, chance: { position }, today: { tried: 1, found: 0 } });
+  await c.request('chances.answer', { position, uci: null });
+  const next = await c.request('chances.next', {});
+  expect(next).toMatchObject({ due: 0, today: { tried: 1, found: 0 } });
+  expect(next.chance!.position).not.toBe(position);
+  const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', next.chance!.position)[0]!.data).candidates[0].uci;
+  await c.request('chances.answer', { position: next.chance!.position, uci: best });
+  expect((await c.request('chances.next', {})).today).toEqual({ tried: 2, found: 1 });
+});
+
+it('counts a game imported from two places once', async () => {
+  const { app, c, db } = await scanned();
+  const columns = 'kind, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at, date_known';
+  db.prepare(`UPDATE games SET date_known = 1 WHERE id = 1`).run();
+  db.prepare(`INSERT INTO games (source, source_id, ${columns}) SELECT 'lichess', 'abc', ${columns} FROM games WHERE id = 1`).run();
+  const next = await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect(next).toMatchObject({ chance: { games: 1 }, scan: { done: 1, total: 1, running: false } });
+  expect(rows(app, 'SELECT * FROM game_scans')).toHaveLength(1);
+});
+
+it('knows a mistake from any of the games that reached the position', async () => {
+  const { app, c, db } = await scanned();
+  const { position, ply } = (await c.request('chances.next', {})).chance!;
+  const { data } = rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!;
+  const older = { ...JSON.parse(data), uci: 'a2a3', replies: ['a7a6'] };
+  db.prepare("INSERT INTO games SELECT 99, kind, source, 'older', pgn, start_fen, moves, white, black, player_side, result, opening, '2001-01-01T00:00:00.000Z', imported_at, date_known FROM games WHERE id = 1").run();
+  db.prepare('INSERT INTO second_chances SELECT 99, ply, position, win_loss, reach, ? FROM second_chances WHERE ply = ?').run(JSON.stringify(older), ply);
+  expect(await c.request('chances.answer', { position, uci: 'a2a3' })).toMatchObject({ repeated: true, replies: ['a7a6'] });
+});
+
+it('skips a game the Engine can\'t get through, says so, and tries it again later', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const sweep = vi.spyOn(app.app.context.desktopEngine, 'sweep').mockRejectedValue(new Error('no Engine'));
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, scan: { done: 0, total: 1, running: false, failed: 1 } });
+  expect(sweep).toHaveBeenCalledTimes(1);
+  sweep.mockRestore();
+  app.clock.advance(11 * 60_000);
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect(await c.request('chances.next', {})).toMatchObject({ scan: { done: 1, failed: 0 } });
+});
+
+it('refuses an answer without a move', async () => {
+  const { c } = await scanned();
+  const { position } = (await c.request('chances.next', {})).chance!;
+  await expect(c.request('chances.answer', { position } as never)).rejects.toMatchObject({ code: 'bad-request' });
 });

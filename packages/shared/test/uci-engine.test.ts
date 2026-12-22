@@ -103,6 +103,33 @@ describe('playing a move', () => {
   });
 });
 
+describe('a weakened Engine', () => {
+  it('forgets the deep searches before it, and full strength keeps them', async () => {
+    const sent: string[] = [];
+    let onLine: (line: string) => void = () => undefined;
+    const engine = new UciEngine(
+      {
+        send: (cmd) => {
+          sent.push(cmd);
+          if (cmd === 'uci') queueMicrotask(() => onLine('uciok'));
+          if (cmd === 'isready') queueMicrotask(() => onLine('readyok'));
+          if (cmd.startsWith('go')) queueMicrotask(() => onLine('bestmove e2e4'));
+        },
+        listen: (handler) => (onLine = handler),
+        close: () => undefined,
+      },
+      { threads: 1, deterministic: false },
+    );
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const clears = () => sent.filter((cmd) => cmd === 'setoption name Clear Hash').length;
+    await engine.bestMove(START, { skill: 20, depth: 12 });
+    expect(clears()).toBe(0);
+    await engine.bestMove(START, { skill: 0, depth: 1 });
+    expect(clears()).toBe(1);
+    expect(sent.indexOf('setoption name Clear Hash')).toBeLessThan(sent.lastIndexOf('go depth 1'));
+  });
+});
+
 describe('cancelling a search', () => {
   /** An Engine that answers a search only when told to, and records every command it is sent. */
   function manual(): { engine: UciEngine; sent: string[]; finish: () => void } {

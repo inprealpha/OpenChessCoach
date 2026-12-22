@@ -60,6 +60,7 @@ test('an Engine Game played offline is saved when the desktop comes back', async
     await expect(page.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
 
     await page.goto(`${app.url}/#/engine-game`);
+    await expect(page.getByText('With your desktop connected, the opponent plays like a person.')).toBeVisible();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);

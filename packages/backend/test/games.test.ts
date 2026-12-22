@@ -9,6 +9,7 @@ import { gradeGame } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, type Brief } from '@chess-coach/shared/coach/brief';
 import { GAMES_PAGE_SIZE, PROTOCOL_VERSION, type EngineGameRecord, type ReviewPart } from '@chess-coach/shared/protocol';
+import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { FakeClock } from '../src/clock.ts';
 import { recordingKey } from '../src/coach/fake.ts';
 import { MIGRATIONS, openDb } from '../src/db.ts';
@@ -66,6 +67,20 @@ describe('importing by username', () => {
     });
     await expect(c.request('games.importUser', { site: 'lichess', username: 'Unrecorded' })).rejects.toMatchObject({ code: 'site-unreachable' });
     await expect(c.request('games.importUser', { site: 'lichess', username: 'bad name!' })).rejects.toMatchObject({ code: 'bad-request' });
+  });
+
+  it('saves a header with quotes and backslashes so the PGN still reads back the same', async () => {
+    const opening = String.raw`Giuoco "Quiet" \ Piano`;
+    const quoted: typeof fetch = async (input, init) => {
+      const res = await recordedFetch()(input, init);
+      const body = (await res.text()).replace(String.raw`[Opening \"Giuoco Piano\"]`, () => JSON.stringify(`[Opening ${JSON.stringify(opening)}]`).slice(1, -1));
+      return new Response(body, { status: res.status, headers: res.headers });
+    };
+    const app = await instance({ seed: 'empty', fetch: quoted });
+    const c = await client(app);
+    await c.request('games.importUser', { site: 'lichess', username: 'CoachVerify' });
+    const [game] = rows<{ pgn: string }>(app, "SELECT pgn FROM games WHERE source_id = 'iinnkv77'");
+    expect(parseSinglePgn(game!.pgn).headers.Opening).toBe(opening);
   });
 
   it('asks Lichess one request at a time', async () => {

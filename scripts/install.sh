@@ -91,10 +91,21 @@ case "${SHELL:-}" in
       done
     fi
     ;;
+  */fish) SHELL_RC="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish" ;;
   *) SHELL_RC="$HOME/.profile" ;;
 esac
 printf -v EXPORT_LINE 'export PATH=%q:"$PATH"' "$BIN_DIR"
 if [ "$BIN_DIR" = "$HOME/.local/bin" ]; then EXPORT_LINE='export PATH="$HOME/.local/bin:$PATH"'; fi
+# fish reads neither ~/.profile nor a POSIX export.
+case "${SHELL:-}" in
+  */fish)
+    EXPORT_LINE='fish_add_path -p "$HOME/.local/bin"'
+    if [ "$BIN_DIR" != "$HOME/.local/bin" ]; then
+      quoted="${BIN_DIR//\\/\\\\}"
+      EXPORT_LINE="fish_add_path -p '${quoted//\'/\\\'}'"
+    fi
+    ;;
+esac
 OWNED_LINE="$EXPORT_LINE # Added by OpenChessCoach"
 
 if [ "$UNINSTALL" -eq 1 ]; then
@@ -231,7 +242,7 @@ if [ "$(command -v openchesscoach || true)" = "$LINK" ]; then
   echo "The launcher is already on PATH."
 elif [ "$NO_PATH" -eq 0 ]; then
   if ! grep -Fxq -e "$OWNED_LINE" -e "$EXPORT_LINE" "$SHELL_RC" 2>/dev/null; then
-    if printf '\n%s\n' "$OWNED_LINE" >> "$SHELL_RC"; then
+    if mkdir -p "$(dirname "$SHELL_RC")" && printf '\n%s\n' "$OWNED_LINE" >> "$SHELL_RC"; then
       echo "Added $BIN_DIR to $SHELL_RC. Open a new terminal to use openchesscoach."
     else
       echo "Could not update $SHELL_RC. Use the full launcher path below." >&2

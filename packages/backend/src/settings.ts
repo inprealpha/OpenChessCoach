@@ -76,15 +76,26 @@ function isSelection(value: unknown): value is CoachSelection {
   return typeof value === 'string' && (value === 'off' || (COACH_PROVIDERS as readonly string[]).includes(value));
 }
 
+/** A saved value, or undefined for a damaged one, so its setting falls back instead of stopping the app from starting. */
+function parseStored(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+}
+
 function readStored(db: Db): StoredSettings {
   const rows = all<{ key: string; value: string }>(db, 'SELECT key, value FROM settings');
   const stored: Partial<StoredSettings> = {};
-  for (const r of rows) if (Object.hasOwn(DEFAULT_SETTINGS, r.key)) (stored as Record<string, unknown>)[r.key] = JSON.parse(r.value);
+  for (const r of rows) if (Object.hasOwn(DEFAULT_SETTINGS, r.key)) (stored as Record<string, unknown>)[r.key] = parseStored(r.value);
   const coachProvider = stored.coachProvider === undefined ? DEFAULT_SETTINGS.coachProvider : isSelection(stored.coachProvider) ? stored.coachProvider : 'off';
   const fallbackModels = defaultModelsFor(coachProvider);
+  const storedModels =
+    stored.models && typeof stored.models === 'object' && !Array.isArray(stored.models) ? stored.models : {};
   return {
     coachProvider,
-    models: { ...fallbackModels, ...(stored.models ?? {}) },
+    models: { ...fallbackModels, ...storedModels },
     liveCoachingDefault: stored.liveCoachingDefault ?? DEFAULT_SETTINGS.liveCoachingDefault,
     tunnelEnabled: stored.tunnelEnabled ?? DEFAULT_SETTINGS.tunnelEnabled,
     thinkDeeper: stored.thinkDeeper ?? DEFAULT_SETTINGS.thinkDeeper,
@@ -124,7 +135,7 @@ export function updateSettings(db: Db, patch: SettingsPatch): Settings {
   const nextProvider = patch.coachProvider ?? current.coachProvider;
   const providerChanged = patch.coachProvider !== undefined && patch.coachProvider !== current.coachProvider;
   const saved = providerChanged ? one<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?', `models:${nextProvider}`) : undefined;
-  const baseModels = providerChanged ? { ...defaultModelsFor(nextProvider), ...(saved ? cleanModels(JSON.parse(saved.value)) : {}) } : current.models;
+  const baseModels = providerChanged ? { ...defaultModelsFor(nextProvider), ...(saved ? cleanModels(parseStored(saved.value) as Partial<Record<ModelJob, string>> | undefined) : {}) } : current.models;
   const preset = patch.quality === undefined ? {} : presetModels(patch.quality, nextProvider);
   const next: StoredSettings = {
     coachProvider: nextProvider,

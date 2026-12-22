@@ -17,6 +17,16 @@ mistakes again`, or `#/second-chances`.
   a mate, a draw, or that it missed a chance. When none of these shows, only the Engine's line is given. `Show me` gives the answer.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
+- **One game before its Review** (ADR 0017). `#/review/<gameId>` of a game with no Review says how many
+  moves are worth another try. `Try them first` starts the Review and opens
+  `#/second-chances?game=<gameId>`: that game's untried positions in its own order, five at most, then
+  `Open the Review`. The sample game and other people's games get no offer. While a Review is being
+  graded the same offer shows under its progress.
+- **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
+  with `first` 0 and no grade: the position waits until tomorrow. A second chance from a reviewed
+  game ends with the Coach's text for that move, with no new row in `coach_calls`.
+- **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
+  how many of them the best answer was a check or a capture, when that is at least a third.
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.

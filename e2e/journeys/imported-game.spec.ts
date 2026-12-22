@@ -102,17 +102,24 @@ test('a side picked for one pasted game is asked again for another', async ({ pa
   expect(await app.rows('games')).toHaveLength(1);
 });
 
+/** How a result looks in the game list, where a win, a loss and a draw differ at a glance. */
+const styleOf = (cell: Locator) => cell.evaluate((el) => ({ color: getComputedStyle(el).color, weight: Number(getComputedStyle(el).fontWeight) }));
+
 test('a game imported with the wrong side gets the right one, and a game can be deleted', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   const table = paired.getByRole('table', { name: 'Game list' });
   // The seeded game: the Player as White, and Black won.
   const row = table.getByRole('row').filter({ hasText: 'ikatsca (PGN)' });
   await expect(row).toContainText('Lost with White');
+  const lost = await styleOf(row.getByText('Lost with White'));
 
   await row.getByRole('button', { name: /^More: / }).click();
   await row.getByRole('button', { name: 'I played Black' }).click();
   // The game had no Review, so nothing is lost and nothing is asked.
   await expect(table.getByRole('row').filter({ hasText: 'bijean (PGN)' })).toContainText('Won with Black');
+  const won = await styleOf(table.getByText('Won with Black'));
+  expect(won.color).not.toBe(lost.color);
+  expect(won.weight).toBeGreaterThan(lost.weight);
   expect((await app.rows<{ player_side: string }>('games')).map((g) => g.player_side)).toEqual(['black']);
 
   const moved = table.getByRole('row').filter({ hasText: 'bijean (PGN)' });

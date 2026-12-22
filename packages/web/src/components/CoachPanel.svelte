@@ -2,7 +2,7 @@
   // The Coach panel on every board screen, docked at the foot of the panel: the latest answer right
   // above the Ask box, earlier messages folded behind "Earlier", Why Questions and follow-ups, and a
   // greyed-out state when the desktop or Claude can't be reached.
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
@@ -42,6 +42,10 @@
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
+  $effect(() => {
+    const shown = thread;
+    if (api.state === 'online') untrack(() => shown.clearOffline());
+  });
   /** The count shows only near the limit, so a short question isn't cluttered with it. */
   const charsLeft = $derived(MAX_QUESTION_LENGTH - question.length);
   const COUNT_FROM = 50;

@@ -14,7 +14,11 @@ mistakes again`, or `#/second-chances`.
 - **Any sound move solves it.** A move graded Best or Good does. Another move shows the reply, says why
   it fails and what it cost, and lets the Player try again. The reason comes from the board and the
   Engine's line with no Coach call (`packages/web/src/score/reasons.ts`): what the move lost or stopped guarding,
-  a mate, a draw, or that it missed a chance. When none of these shows, only the Engine's line is given. `Show me` gives the answer.
+  a mate, a draw, or that it missed a chance. When nothing goes at once, the desktop looks further
+  (`packages/shared/src/second-chance-why.ts`): what the reply threatens, what the Engine's line wins a few
+  moves on, and which threat the best move stops or makes. A threat the best move allows as well is left out.
+  When none of these shows, only the Engine's reply is given. The moves after the try are buttons to step
+  through. `Show me` gives the answer.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,

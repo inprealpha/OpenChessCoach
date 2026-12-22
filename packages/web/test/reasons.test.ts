@@ -66,6 +66,9 @@ it('leaves an even trade alone, and says a chance was missed when one was', () =
 it('says what the mistake stopped guarding, and lets a mate speak for itself', () => {
   const loose = played('6k1/5ppp/8/8/8/3n4/1B1Q1PPP/6K1 w - - 0 1', 'd2e3', { cp: -100 }, { cp: 800 });
   expect(whyWrong(loose, ['d3b2']).why[0]).toBe('Qe3 stops guarding the bishop on b2, so Black’s knight can take it.');
+  // The king takes it in the line, although the rook could too.
+  const pawn = played('8/RP6/2k5/6p1/prp5/7P/5PPK/8 w - - 1 45', 'a7a5', { cp: -400 }, { cp: 500 });
+  expect(whyWrong(pawn, ['c6b7']).why[0]).toBe('Ra5 stops guarding the pawn on b7, so Black’s king can take it.');
   const mated = played('6k1/8/8/8/8/6q1/8/R6K w - - 0 1', 'a1a2', { mate: -1 }, { cp: -500 });
   expect(whyWrong(mated, ['g3e1'])).toMatchObject({ why: [expect.stringMatching(/checkmate|mates/)], now: '' });
 });

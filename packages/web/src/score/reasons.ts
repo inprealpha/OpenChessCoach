@@ -52,10 +52,12 @@ function cause(m: GradedMove, replies: readonly string[]): string | undefined {
   if (f?.kind === 'stops-guarding') return `${m.san} stops guarding ${f.square}, where ${SIDE_NAMES[f.next.side]}'s ${f.next.role} goes next`;
   if (f?.kind !== 'leaves') return undefined;
   const { piece, attacker, defended, guard } = f.loose;
-  const taker = `${SIDE_NAMES[attacker.side]}'s ${attacker.role} can take it`;
+  // The piece that takes it in the line, which needn't be the cheapest one that could.
+  const role = readLine(m.fenAfter, replies).find((p) => p.capturedAt === piece.square)?.role ?? attacker.role;
+  const taker = `${SIDE_NAMES[attacker.side]}'s ${role} can take it`;
   if (f.unguarded) return `${m.san} stops guarding the ${piece.role} on ${piece.square}, so ${taker}`;
   if (f.moved) return `${m.san} puts the ${piece.role} where ${taker}`;
-  return f.wasLoose ? `The ${piece.role} on ${piece.square} was already under attack, and ${taker}` : `${m.san} leaves the ${piece.role} on ${piece.square} to ${SIDE_NAMES[attacker.side]}'s ${attacker.role}${defended || guard ? '' : ', and nothing defends it'}`;
+  return f.wasLoose ? `The ${piece.role} on ${piece.square} was already under attack, and ${taker}` : `${m.san} leaves the ${piece.role} on ${piece.square} to ${SIDE_NAMES[attacker.side]}'s ${role}${defended || guard ? '' : ', and nothing defends it'}`;
 }
 
 /** What the Engine's line wins or loses for the side that moves, when that is worth saying. */

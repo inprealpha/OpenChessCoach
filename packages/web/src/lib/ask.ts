@@ -8,7 +8,7 @@ import { moveLabel } from '@chess-coach/shared/chess';
  * 30. fxe8=Q#" is wider than the box at 390 px: "Why 30. fxe8=Q#?" says the same and fits.
  */
 export function askAbout(move: { fenBefore: string; san: string } | undefined, short = false): string {
-  if (!move) return 'Ask about this position';
+  if (!move) return short ? 'Ask the Coach' : 'Ask about this position';
   const label = moveLabel(move.fenBefore, move.san);
   return short ? `Why ${label}?` : `Ask why about ${label}`;
 }

@@ -88,18 +88,17 @@ position, orientation, variation and unsent question for that position (`review-
   Choosing an attack, missed reply or rushed move sends one Why Question. In `coach_calls`, check
   its `question` and `move` against the choice and the open moment. Stepping away or trying a
   variation hides the choices; Back to the game restores them (`imported-game.spec.ts`).
-- Opening a key moment's row on a phone pulls the sheet up to read it. Its better move's button,
-  "Try axb4 48%" (its name is what it shows), lets the sheet down, plays the move as a variation and keeps the moment open with
+- Opening a key moment's row on a phone reveals the comparison. Its better move's button,
+  "Try axb4 48%" (its name is what it shows), plays the move as a variation and keeps the moment open with
   "Trying 11. axb4 … instead of Bxf7+ · 48%"; `Back to the game` returns to the moment and puts the
   Coach's answer about the variation behind `Earlier`. An open moment draws the move played and the
   best (all its arrows when it has neither); `Show all N arrows` adds the others, and steps aside
   while the Coach's own arrows are on the board. What was said before the variation stays.
-- On a phone held upright the panel is a sheet under the board: the grab handle `Pull the panel up`
-  / `Let the panel down` (`aria-expanded`), a swipe up in the panel or a wheel turned down pulls it up, the board
-  shrinks to a strip beside its bar, and the strip, the button `Show the board full size`, brings it
-  back. In Review notes, asking a Why Question pulls the sheet up for the answer. Trying a
-  better move lets it down so the move shows on the full board. At Safari's sizes (402×714 to
-  440×790) the page is exactly the screen: nothing pans sideways or scrolls behind the panel.
+- On a phone held upright, scroll the explanation beneath the board. Ask a Why Question and
+  check the answer takes the panel, not the board. At 375×812 and 375×635 the board stays
+  playable and at least 352 px wide. Try a move, go back and check the position. Read all →
+  Done should restore the same place and draft. At 375×635 check both edges of the first
+  question are tappable. Rotate and return to portrait: Best must remain above the Ask box.
 - The move list numbers moves from the game's start position, so a game set up from a position
   (`[SetUp "1"]`, `[FEN …]`) reads `40… Kd3`, `41. Ra3+`, as the key moments and the graph do.
 - The overview, the region `Overview` on its tab: how the Player played, where it went

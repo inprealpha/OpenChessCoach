@@ -9,8 +9,6 @@
   import CoachPanel from '../components/CoachPanel.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import MoveList from '../components/MoveList.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import ThumbBar from '../components/ThumbBar.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -21,7 +19,6 @@
   import { Line } from '../lib/game.svelte.ts';
   import { difference, feedback, firstMove, interruption, replayMoves, replyLater, type Plan } from '../lib/move-order-practice.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   let { fromReview, onback }: { fromReview?: MoveOrder; onback?: () => void } = $props();
@@ -64,7 +61,6 @@
 
   function setLine(moves: PlayedMove[]): void {
     line.reset(start, moves.map(m => m.uci));
-    sheet.full = false;
     void tick().then(() => panel?.scrollTo(0, 0));
   }
 
@@ -188,7 +184,7 @@
   <StepButtons only={part} onfirst={() => go('first')} onprevious={() => go('previous')} onnext={() => go('next')} onlast={() => go('last')} />
 {/snippet}
 
-<section class="screen board-screen order" class:sheet-full={sheet.shown}>
+<section class="screen board-screen order">
   <header class="frame-head">
     {#if onback}<ReviewReturn {onback} />{/if}
     <h1>Move order</h1>
@@ -205,7 +201,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <Board
           label="Move order board"
           {fen}
@@ -221,9 +216,8 @@
       </div>
     </div>
     <div class="side panel">
-      <SheetHandle />
       {#if variation.active}<VariationBar place="panel" back="Back to replay" onback={() => go(line.cursor)} />{/if}
-      <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+      <div class="panel-body" bind:this={panel}>
         {#if phase === 'pick'}
           <div>
             <p class="context source">{fromReview ? 'Your game' : 'Learn example'} · {theirs}’s move {moveNumberOf(start)}</p>
@@ -347,7 +341,7 @@
 </section>
 
 <style>
-  .order { --phone-reserve: 21rem; }
+  .order { --panel-room: 14.25rem; }
   p, h2 { margin: 0; }
   h2 { font-size: 1.15rem; }
   h2 + p, .notation p { margin-top: 0.35rem; }

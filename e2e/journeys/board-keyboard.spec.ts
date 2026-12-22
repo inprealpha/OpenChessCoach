@@ -240,7 +240,7 @@ test.describe('with a touch screen and keyboard', () => {
     await key('ArrowLeft');
     await expect(board(paired)).toHaveAttribute('data-fen', first);
     await key('Tab');
-    await expect(paired.getByRole('button', { name: 'Pull the panel up' })).toBeFocused();
+    await expect(paired.getByRole('tab', { selected: true })).toBeFocused();
     await key('Shift+Tab');
     await expect(square(paired, 'd2')).toBeFocused();
     await key('ArrowUp');
@@ -270,16 +270,12 @@ test.describe('with a touch screen and keyboard', () => {
     await paired.keyboard.press('ArrowUp');
     await expect(square(paired, 'e5')).toBeFocused();
     await expect(board(paired)).toHaveAttribute('data-fen', after);
-    // With the panel up, entering the squares by keyboard brings the full-size board back.
+    // Tabbing between the board and its panel keeps the full board in place.
     const boardSize = await board(paired).boundingBox();
     await paired.keyboard.press('Tab');
-    await expect(paired.getByRole('button', { name: 'Pull the panel up' })).toBeFocused();
-    await paired.keyboard.press('Enter');
-    const strip = paired.getByRole('button', { name: 'Show the board full size' });
-    await expect(strip).toBeVisible();
+    await expect(paired.getByRole('tab', { selected: true })).toBeFocused();
     await paired.keyboard.press('Shift+Tab');
     await expect(square(paired, 'e5')).toBeFocused();
-    await expect(strip).toHaveCount(0);
     expect(await board(paired).boundingBox()).toEqual(boardSize);
     await expect(board(paired)).toBeInViewport({ ratio: 1 });
     const ask = paired.getByRole('textbox', { name: 'Your Why Question' });

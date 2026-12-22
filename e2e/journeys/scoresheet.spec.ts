@@ -410,7 +410,7 @@ test.describe('reading and playing in a mobile browser', () => {
     const calls = await app.rows('coach_calls');
     await expect(btn(page, 'Ask why')).toHaveText('Ask why');
     await expect(btn(page, 'Try a move')).toHaveText('Try a move');
-    for (const [width, height, fraction] of [[320, 568, .02], [375, 548, .5], [390, 844, .98], [393, 659, .2]] as const) {
+    for (const [width, height, fraction] of [[320, 568, .02], [375, 548, .5], [375, 635, .5], [375, 812, .5], [390, 844, .98], [393, 659, .2]] as const) {
       await page.setViewportSize({ width, height });
       await fits(page);
       await inside(btn(page, 'Ask why'));
@@ -443,6 +443,7 @@ test.describe('reading and playing in a mobile browser', () => {
       await note(page).getByText('Coach’s explanation').click();
       await note(page).evaluate((e) => { e.scrollTop = e.scrollHeight; });
       const smaller = (await board(page).boundingBox())!;
+      if (height >= 635) expect(Math.min(original.width, smaller.width)).toBeGreaterThanOrEqual(352);
       expect(smaller.width).toBeGreaterThanOrEqual(original.width * .78);
       expect(await fenOf(page)).toBe(first);
       await fits(page);
@@ -631,6 +632,61 @@ test.describe('reading and playing in a mobile browser', () => {
     await fits(page);
   });
 
+  test('opening notes preserves the Coach’s suggestion at the same position', async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 375, height: 635 });
+    await start(page, app);
+    await app.script({ kind: 'reply', reply: { text: 'The rook can take the bishop.', practiceQuestion: 'other' } });
+    await btn(page, 'Ask why').tap();
+    await page.getByLabel('Your Why Question').fill('Could only the king take?');
+    await btn(page, 'Ask the Coach why').tap();
+    await coachIdle(page);
+    await expect(btn(page, /Try it on the board/)).toBeVisible();
+    await btn(page, 'Close question').tap();
+    await openReviewNotes(page);
+    await expect(btn(page, /Coach’s question/)).toBeVisible({ timeout: 3000 });
+    await btn(page, 'Back to Review').tap();
+    await btn(page, 'Ask why').tap();
+    await expect(btn(page, /Try it on the board/)).toBeVisible();
+  });
+
+  for (const height of [635, 812]) {
+    test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width: 375, height });
+      await start(page, app);
+      await caption(page).tap();
+      await btn(page, 'Ask why').tap();
+      await page.getByLabel('Your Why Question').fill('Why not Ng5?');
+      await btn(page, 'Ask the Coach why').tap();
+      await coachIdle(page);
+      await btn(page, 'Close question').tap();
+      await btn(page, 'Review notes and practice').tap();
+
+      async function edges(target: Locator) {
+        await inside(target);
+        await expect.poll(() => target.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+        }), { message: target.toString() }).toBe(true);
+      }
+      await edges(btn(page, 'Try axb4 48%'));
+      for (const name of ['Overview', 'Moves', 'Lines']) {
+        await btn(page, 'Review sections').tap();
+        const tab = page.getByRole('tab', { name });
+        await edges(tab);
+        await tab.tap();
+        await edges(page.locator('.earlier summary'));
+        await edges(btn(page, 'Test my reasoning'));
+        expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
+        if (name === 'Moves') await edges(page.locator('.moves .current button'));
+      }
+      const move = btn(page, 'Play axb4 from Engine lines, 48%');
+      await edges(move);
+      const box = await inside(move);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
+      await expect(page.locator('.position-label')).toContainText('Your line · 11. axb4');
+    });
+  }
+
   test('typing, a reply and a blind retry at the position being read', async ({ paired: page, app }) => {
     await start(page, app);
     await caption(page).tap();
@@ -666,9 +722,16 @@ test.describe('reading and playing in a mobile browser', () => {
     await page.setViewportSize({ width: 393, height: 659 });
     await expect(page.getByLabel('Coach conversation')).toContainText('Why not Ng5?');
     await coachIdle(page);
+    await expect(page.getByRole('region', { name: 'Coach', exact: true }).getByRole('button', { name: 'Done' })).toHaveCount(0);
     await fits(page);
     await btn(page, 'Close question').tap();
     await expect(note(page)).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 635 });
+    await btn(page, 'Review notes and practice').tap();
+    await expect(page.locator('.moment.expanded .alternative')).toBeInViewport({ ratio: 1 });
+    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(352);
+    await btn(page, 'Back to Review').tap();
     await btn(page, 'Done').tap();
     await startPlan(page);
     await expect(board(page)).toHaveAccessibleName('Plan board');

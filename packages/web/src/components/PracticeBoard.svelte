@@ -9,8 +9,6 @@
   import FlipButton from './FlipButton.svelte';
   import GradeBadge from './GradeBadge.svelte';
   import PracticeRecord from './PracticeRecord.svelte';
-  import SheetHandle from './SheetHandle.svelte';
-  import SheetStrip from './SheetStrip.svelte';
   import StepButtons from './StepButtons.svelte';
   import ThumbBar from './ThumbBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
@@ -20,7 +18,6 @@
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { compare, decision, preview, replays, type Replay } from '../lib/second-look.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   let { turn, onnext }: { turn: PracticeTurn; onnext: () => void } = $props();
@@ -69,7 +66,6 @@
   });
 
   function focus(): void {
-    sheet.full = false;
     panel?.scrollTo(0, 0);
     coach.settle(0, { includeStreaming: true });
   }
@@ -151,7 +147,7 @@
   <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/snippet}
 
-<section class="screen board-screen second" class:sheet-full={sheet.shown} class:playing={!answer}>
+<section class="screen board-screen second" class:playing={!answer}>
   <header class="frame-head">
     <h1>Second look</h1>
     {#if first}
@@ -169,7 +165,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <Board label="Second look board" fen={shown.fen} orientation={flipped ? otherSide(side) : side}
           movable={blocked ? 'none' : 'both'} refusal={blocked}
           lastMove={reached ? { from: reached.uci.slice(0, 2), to: reached.uci.slice(2, 4) } : undefined}
@@ -177,8 +172,7 @@
       </div>
     </div>
     <div class="side panel">
-      <SheetHandle />
-      <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+      <div class="panel-body" bind:this={panel}>
         {#if error}
           <p role="alert" class="error">{error}</p>
           {#if !stale && pending}
@@ -330,9 +324,8 @@
   .insight { line-height: 1.4; }
   .small { font-size: 0.9rem; }
   @media (max-width: 820px) {
-    .second { --phone-reserve: 23.2rem; }
-    .second.playing { --phone-reserve: 19.2rem; }
-    .second .frame-head { padding-left: 0.25rem; }
+    .second { --panel-room: 16.45rem; }
+    .second.playing { --panel-room: 12.45rem; }
     .second .frame-head h1 { flex: none; font-size: 1.1rem; }
     .second .frame-tools { margin-left: auto; }
     .second .board-layout > .side.panel {

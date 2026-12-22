@@ -7,6 +7,7 @@
   import { loadLesson } from '../lib/content.ts';
   import { analyse, bestMove } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
+  import { narrow } from '../lib/narrow.svelte.ts';
 
   let { lessonId }: { lessonId: string } = $props();
 
@@ -100,7 +101,7 @@
   }
 </script>
 
-<section class="screen">
+<section class="screen" class:board-screen={narrow.on}>
   {#if missing}
     <h1>Nothing to play out</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
@@ -108,12 +109,12 @@
     <p class="muted">Loading…</p>
   {:else}
     <!-- As on the Lesson screens: the way back first, then the name, on one line where both fit. -->
-    <div class="title">
-      <a class="back" href="#/lessons"><span aria-hidden="true">←</span> Back to the Lessons</a>
-      <h1>{lesson.name}: play it out</h1>
+    <div class="title" class:frame-head={narrow.on}>
+      <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> {narrow.on ? 'Lessons' : 'Back to the Lessons'}</a>
+      <h1>{narrow.on ? 'Play it out' : `${lesson.name}: play it out`}</h1>
     </div>
     <div class="board-layout">
-      <div>
+      <div class:board-col={narrow.on}>
         <Board
           fen={line.fen}
           orientation={playOut.side}
@@ -125,7 +126,7 @@
         />
         <p class="muted center" aria-live="polite">{thinking ? 'The Engine is thinking…' : `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played`}</p>
       </div>
-      <div class="side">
+      <div class="side" class:panel-body={narrow.on}>
         <section class="card" aria-label="Play it out">
           <h2>{playOut.title}</h2>
           <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
@@ -152,4 +153,11 @@
   .center { text-align: center; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .won { font-weight: 700; }
+  @media (max-width: 820px) {
+    .title { flex-wrap: nowrap; align-items: center; }
+    .center { margin: 0; }
+    .side .card { padding: 0; border: none; background: transparent; }
+    .side p { margin: 0.4rem 0; }
+    .side a { display: inline-flex; align-items: center; min-height: var(--tap); }
+  }
 </style>

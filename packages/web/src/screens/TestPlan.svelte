@@ -10,8 +10,6 @@
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import FlipButton from '../components/FlipButton.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
-  import SheetHandle from '../components/SheetHandle.svelte';
-  import SheetStrip from '../components/SheetStrip.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import ThumbBar from '../components/ThumbBar.svelte';
   import { askAbout } from '../lib/ask.ts';
@@ -21,7 +19,6 @@
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { boardNote, delayedCapture, demonstration, ending, example, missedMate, queenRaid, rematch, sameIdea } from '../lib/plan.ts';
-  import { sheet } from '../lib/sheet.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   interface Props {
@@ -124,7 +121,6 @@
   onDestroy(() => { attempt++; });
 
   function focusBoard(): void {
-    sheet.full = false;
     panel?.scrollTo(0, 0);
     coach.settle(0, { includeStreaming: true });
     error = '';
@@ -302,7 +298,7 @@
   </div>
 {/snippet}
 
-<section class="screen board-screen plan" class:sheet-full={sheet.shown} class:guided={showingExample}>
+<section class="screen board-screen plan" class:guided={showingExample}>
   <header class="frame-head">
     {#if back === 'Review'}<ReviewReturn {onback} />{/if}
     <h1>Test a plan</h1>
@@ -319,7 +315,6 @@
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
-        <SheetStrip />
         <Board
           fen={shown.fen} orientation={flipped ? otherSide(side) : side}
           label="Plan board" movable={blocked ? 'none' : 'both'} refusal={blocked}
@@ -330,8 +325,7 @@
       </div>
     </div>
     <div class="side panel">
-      <SheetHandle />
-      <div class="panel-body" bind:this={panel} {@attach sheet.gestures}>
+      <div class="panel-body" bind:this={panel}>
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         {#if changing === 'variation'}
           <ConfirmDialog id="use-line" title="Test these moves as a new plan?" detail="The line up to this position replaces the plan. Your game stays as it was."
@@ -522,7 +516,6 @@
   .summary { display: grid; justify-items: start; gap: 0.5rem; border-top: var(--hair) solid var(--line); padding-top: 0.75rem; }
   .summary p { font-size: 0.92em; }
   @media (max-width: 820px) {
-    .plan .frame-head { padding-left: 0.25rem; }
     .plan .frame-head h1 { flex: none; font-size: 1.1rem; }
     .plan .frame-head > .head-line { font-size: 0.875rem; }
     .plan .frame-tools .return {
@@ -541,8 +534,8 @@
     .run button { padding-inline: 0.3rem; }
     .panel-body { gap: 0.55rem; }
     .actions button { flex: 1 1 0; line-height: 1.2; }
-    .plan { --phone-reserve: 22.75rem; }
-    .plan.guided { --phone-reserve: 19.75rem; }
+    .plan { --panel-room: 16rem; }
+    .plan.guided { --panel-room: 13rem; }
   }
   @media (min-height: 740px) and (max-width: 820px) and (max-aspect-ratio: 1/2) {
     .plan.guided .side.panel > .panel-body { padding: 1rem 1.25rem; gap: 1.25rem; }

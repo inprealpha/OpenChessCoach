@@ -97,9 +97,12 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
       expect(await fenOf(p)).toEqual(fork);
       await click('After 10. Nbd2');
       await expect(p.getByRole('img', { name: 'Possible reply: Nxe4' })).toBeVisible();
-      if (width < 800) await click('Pull the panel up');
-      await expect(p.getByRole('group', { name: 'Compare positions' }).locator('.diagram:visible')).toHaveCount(2);
-      if (width < 800) await click('Show the board full size');
+      const size = await board(p).boundingBox();
+      const diagrams = p.getByRole('group', { name: 'Compare positions' }).locator('.diagram:visible');
+      await expect(diagrams).toHaveCount(2);
+      await diagrams.first().scrollIntoViewIfNeeded();
+      await expect(diagrams.first()).toBeInViewport();
+      expect(await board(p).boundingBox()).toEqual(size);
       const before = await fenOf(p);
       await play(p, 'f2g1');
       await click('Back to replay');
@@ -185,7 +188,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
       await click('Back to Review');
       await expect(draft).toHaveValue('Where can the bishop go?');
       await expect(moment).toHaveAttribute('aria-pressed', 'true');
-      if (width < 800) await expect(button(p, 'Let the panel down')).toBeVisible();
+      if (width < 800) await expect(board(p)).toBeInViewport({ ratio: 1 });
       await expect(board(p)).toHaveAttribute('data-orientation', 'black');
       expect(await fenOf(p)).toBe(position);
       await click('Next move');

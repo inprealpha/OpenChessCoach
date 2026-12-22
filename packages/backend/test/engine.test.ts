@@ -1,9 +1,11 @@
 // The desktop's Engine (ADR 0007).
 import { describe, expect, it } from 'vitest';
 import { outcomeOfLine, playLine } from '@chess-coach/shared/chess';
+import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
+import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 
 describe('the desktop’s Engine', () => {
   it('loads each Stockfish build once per process, whatever the thread count', async () => {
@@ -13,6 +15,17 @@ describe('the desktop’s Engine', () => {
     expect(createNodeEngine(4)).toBe(multi);
     expect(multi).not.toBe(single);
     await Promise.all([single, multi]);
+  });
+
+  it('gives a repeated search the same answer, whatever it searched before', async () => {
+    // The test instances rely on this: they repeat a finished search's answer (helpers.ts).
+    const { startFen, moves } = parseSinglePgn(SEED_GAME_PGN);
+    const fens = playLine(startFen, moves).map((m) => m.fenAfter);
+    expect(fens.length).toBeGreaterThan(20);
+    const engine = await createNodeEngine(1);
+    const first = new Map<string, unknown>();
+    for (const fen of fens) first.set(fen, await engine.analyse(fen, VERIFY_ENGINE));
+    for (const fen of fens.toReversed()) expect(await engine.analyse(fen, VERIFY_ENGINE)).toEqual(first.get(fen));
   });
 
   it('with the game’s moves, does not walk into a threefold repetition when it is better', async () => {

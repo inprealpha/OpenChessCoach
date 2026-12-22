@@ -5,7 +5,7 @@
 // and the Player's next Lesson (ADR 0012), which finishing a Lesson moves on; the intro's goal, the
 // Lessons it builds on and How moves are written; the Lesson's learning goal and the current part's
 // key idea sent with every Coach call. Every other Lesson's data is checked without a browser:
-// content.test.ts (legal, credited, goals and key ideas) and lesson-engine.test.ts (every move Best
+// content.test.ts (legal, credited, goals and key ideas) and lesson-engine-*.test.ts (every move Best
 // or Good). Goals and key ideas are read from the data, never written here.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';

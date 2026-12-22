@@ -31,6 +31,8 @@ export interface VerifyOptions {
   fetch?: typeof fetch;
   tunnelStarter?: TunnelStarter;
   chunkDelayMs?: number;
+  /** Starts the desktop's Engine; by default the single-threaded Node build. */
+  engineStarter?: AppOptions['engineStarter'];
   log?: (line: string) => void;
   /** Use this Coach instead of the fake one: only the desktop real-Coach check does. */
   coachPort?: CoachPort;
@@ -97,6 +99,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     clock,
     version: appVersion(),
     engine: VERIFY_ENGINE,
+    engineStarter: options.engineStarter,
     tunnelStarter: options.tunnelStarter ?? fakeTunnelStarter,
     log: options.log ?? (() => {}),
     // Imports by username answer from recordings (see recordings/sites.json), never the network.

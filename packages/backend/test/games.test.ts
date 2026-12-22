@@ -19,7 +19,7 @@ import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';
-import { beforePractice, client, instance, rows } from './helpers.ts';
+import { REAL_ENGINE, beforePractice, client, instance, rows } from './helpers.ts';
 
 /** A finished client frame (1 text, 8 close), masked as clients must, with a zero key so the payload reads as sent. */
 function clientFrame(opcode: number, payload: Buffer): Buffer {
@@ -892,7 +892,7 @@ describe('Reviews', () => {
   });
 
   it('grades on the desktop’s Engine exactly as the shared grader does at the same depth (ADR 0007)', async () => {
-    const app = await instance();
+    const app = await instance(REAL_ENGINE);
     const c = await client(app);
     const game = await c.request('games.get', { gameId: 1 });
     const expected = await gradeGame(await createNodeEngine(), game.moves, VERIFY_ENGINE);
@@ -901,7 +901,7 @@ describe('Reviews', () => {
   });
 
   it('starts one Review when asked twice at once, and answers both requests with it', async () => {
-    const app = await instance();
+    const app = await instance(REAL_ENGINE);
     const c = await client(app);
     const [first, second] = await Promise.all([c.request('review.start', { gameId: 1 }), c.request('review.start', { gameId: 1 })]);
     expect(second).toEqual(first);
@@ -931,7 +931,7 @@ describe('Reviews', () => {
   }
 
   it('asked again on a new connection after a drop, joins the Review still being made and hears its progress', async () => {
-    const app = await instance();
+    const app = await instance(REAL_ENGINE);
     await dropMidReview(app);
     // Right away, as the app's retry after a blip does: the Review is still being made.
     const again = await client(app);
@@ -948,7 +948,7 @@ describe('Reviews', () => {
   });
 
   it('finishes and saves a Review nobody is waiting for any more, and says it is being made meanwhile', async () => {
-    const app = await instance();
+    const app = await instance(REAL_ENGINE);
     // A tab closed or reloaded mid-Review: nobody asks again.
     await dropMidReview(app);
     const c = await client(app);
@@ -959,7 +959,7 @@ describe('Reviews', () => {
   });
 
   it('stops a Review when the desktop app closes', async () => {
-    const app = await instance();
+    const app = await instance(REAL_ENGINE);
     const engine = app.app.context.desktopEngine;
     const analyse = engine.analyse.bind(engine);
     let analysed = 0;
@@ -1071,7 +1071,7 @@ describe('fixing the side of a game and deleting a game', () => {
   });
 
   it('keeps an Engine Game’s side, and changes nothing while the game’s Review is being made', async () => {
-    const app = await instance();
+    const app = await instance(REAL_ENGINE);
     const c = await client(app);
     const engine = await c.request('games.saveEngineGame', {
       game: {

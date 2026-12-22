@@ -1,7 +1,9 @@
 // Protocol test helpers: a verify-mode instance per test and a client that speaks the same
 // WebSocket protocol as the web app. Database readback goes straight to the instance's database.
 import { afterEach } from 'vitest';
+import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
 import { CoachClient } from '../src/client.ts';
+import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { quietSqliteWarning } from '../src/runtime.ts';
 import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '../src/verify/instance.ts';
 
@@ -15,8 +17,46 @@ afterEach(async () => {
   for (const i of running.splice(0)) await i.stop();
 });
 
+/** Finished searches of this test file's process, by position, depth and number of lines. */
+const searched = new Map<string, Analysis>();
+
+/**
+ * The Engine the test instances share. Most tests Review the same seeded game, and an instance's own
+ * cache goes with the instance, so each one searched the same 50 positions again. Verify mode's
+ * Engine forgets everything before every search and searches to a fixed depth, so the same search has
+ * the same result; this one runs each search once per test file and repeats its answer.
+ */
+async function rememberingEngine(): Promise<Engine> {
+  const engine = await createNodeEngine(1);
+  return {
+    async analyse(fen, options, onProgress) {
+      const { depth, multiPv, nodes, movetime, signal } = options;
+      if (!depth || nodes || movetime || onProgress) return engine.analyse(fen, options, onProgress);
+      const key = JSON.stringify([fen, depth, multiPv]);
+      let found = searched.get(key);
+      if (!found) {
+        // Only finished searches are kept: a cancelled one rejects here, a stopped one falls short.
+        found = await engine.analyse(fen, options);
+        if (found.depth === depth) searched.set(key, found);
+      } else {
+        // As with a real search, the backend gets to read its messages in between.
+        await new Promise((resolve) => setImmediate(resolve));
+        if (signal?.aborted) throw new EngineCancelled();
+      }
+      return structuredClone(found);
+    },
+    bestMove: (fen, options) => engine.bestMove(fen, options),
+    threat: (fen, options) => engine.threat(fen, options),
+    stop: () => engine.stop(),
+    dispose: () => engine.dispose(),
+  };
+}
+
+/** For a test that acts while the Engine is working, or that is about the Engine itself: every search runs. */
+export const REAL_ENGINE = { engineStarter: () => createNodeEngine(1) } satisfies VerifyOptions;
+
 export async function instance(options: VerifyOptions = {}): Promise<VerifyInstance> {
-  const i = await startVerifyInstance({ chunkDelayMs: 0, ...options });
+  const i = await startVerifyInstance({ chunkDelayMs: 0, engineStarter: rememberingEngine, ...options });
   running.push(i);
   return i;
 }

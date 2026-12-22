@@ -1,5 +1,6 @@
 // The Verdict's status and comment (ADR 0013): only a well-formed PASS passes, and a judge that
 // gave no verdict posts an error, never a pass.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clip, COMMENT_MARKER, commentFor, parseVerdict, skippedStatus, statusFor } from '../verdict.ts';
 
@@ -11,6 +12,12 @@ describe('the Verdict status', () => {
     expect(statusFor(parseVerdict('{"verdict":"PASS","summary":"The overview streams first."}'))).toEqual({ state: 'success', description: 'PASS: The overview streams first.' });
     expect(statusFor(parseVerdict('{"verdict":"PASS+NOTES","summary":"Works; one note."}')).state).toBe('success');
     expect(statusFor(parseVerdict('{"verdict":"FAIL","summary":"The toggle does nothing."}'))).toEqual({ state: 'failure', description: 'FAIL: The toggle does nothing.' });
+  });
+
+  it('is an error, neither a pass nor a FAIL, when the judge saw no defect but couldn\'t check a point', () => {
+    expect(statusFor(parseVerdict('{"verdict":"UNPROVEN","summary":"No Windows machine to try the installer on."}'))).toEqual({
+      state: 'error', description: 'UNPROVEN: No Windows machine to try the installer on.',
+    });
   });
 
   it('posts an error when there is no verdict, or a malformed one', () => {
@@ -111,5 +118,31 @@ describe('multi-provider and local-fallback metadata', () => {
     expect(failedComment).toContain('opencode/deepseek-v4.1-flash-free');
     expect(failedComment).toContain('No answer from opencode/deepseek-v4.1-flash-free within 2 minutes');
     expect(failedComment).toContain('--local --judge-agent');
+  });
+});
+
+// Nothing a PR needs to merge may depend on an AI subscription (ADR 0015).
+describe('the AI checks run only when someone asks', () => {
+  const workflow = (name: string) => readFileSync(new URL(`../../.github/workflows/${name}.yml`, import.meta.url), 'utf8').replace(/^\s*#.*$/gm, '');
+  /** The events under a workflow's top-level "on:". */
+  const events = (text: string) => [...(/^on:\n((?: .*\n|\n)+)/m.exec(text)?.[1] ?? '').matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]);
+
+  it('the judge starts from a /verdict comment or by hand, never from a PR event', () => {
+    expect(events(workflow('verdict'))).toEqual(['issue_comment', 'workflow_dispatch']);
+    expect(workflow('verdict')).toContain("startsWith(github.event.comment.body, '/verdict')");
+  });
+
+  it('no run that skipped the judge posts a pass', () => {
+    const gate = workflow('verdict').split(/^ {2}judge:/m)[0] ?? '';
+    const states = [...gate.matchAll(/--status (\w+)/g)].map((m) => m[1]);
+    expect(states.length).toBeGreaterThan(3);
+    expect(states.filter((s) => s !== 'error' && s !== 'pending')).toEqual([]);
+  });
+
+  it('the workflows every PR runs post no status and get no AI login', () => {
+    expect(events(workflow('pr-labels'))).toEqual(['pull_request_target']);
+    for (const name of ['pr-labels', 'ci']) {
+      expect(workflow(name)).not.toMatch(/statuses|secrets\./);
+    }
   });
 });

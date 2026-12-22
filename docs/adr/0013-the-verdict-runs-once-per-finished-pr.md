@@ -1,4 +1,10 @@
+---
+status: partly superseded by ADR-0015
+---
+
 # The Verdict runs once per finished PR, in a GitHub Action
+
+> Partly superseded by ADR 0015: `main` no longer requires the Verdict, and it starts only from a `/verdict` comment or by hand, for any change. The three jobs, the limits, the providers and the rules on forks and secrets below still apply.
 
 ADR 0006 says the agent that judges a PR is never the one that wrote it, and left open where that judge runs. It runs as Claude Code in a GitHub Actions job, `.github/workflows/verdict.yml`: a fresh session reads the diff and the issue it closes, drives a verify-mode copy of the app with `coachctl` as the verify skill says, and posts `PASS`, `PASS+NOTES` or `FAIL` as the `Verdict` status on the PR's head commit, with its evidence in a PR comment and the run's artifacts. `main` requires that status.
 

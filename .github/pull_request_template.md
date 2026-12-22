@@ -1,5 +1,6 @@
 <!-- A PR merges on evidence from the running app, not on a claim that it is done (ADR 0006).
-Open it as a draft; mark it ready for review on the final commit, which starts the Verdict (ADR 0013). -->
+Open it as a draft; mark it ready for review when CI is green and the evidence is complete.
+No AI review has to run; for one, comment /verdict (ADR 0015). -->
 
 ## What changed
 
@@ -27,7 +28,7 @@ Made with
 Tested with:
 - [ ] Automated tests: `npm test` and the Player journeys
 - [ ] Verify mode with the fake Coach, driven by the agent (`coachctl`, Playwright)
-- [ ] The real Coach (via GitHub Actions, or run locally with OpenCode, Claude Code, Codex, or Pi via `node scripts/real-coach-check.ts --provider auto --post`)
+- [ ] The real Coach (optional; run locally with OpenCode, Claude Code, Codex, or Pi via `node scripts/real-coach-check.ts --provider auto --post`)
 - [ ] Used by hand in the running app (where: desktop browser, phone, InstaBox preview)
 
 Not tested:
@@ -47,9 +48,8 @@ A PR with nothing here gets the no-evidence label.
 
 ## Review notes
 
-<!-- Anything the owner should look at: protected paths touched, Coach changes (GitHub tries the
-optional real-Coach check first; if it couldn't run, run and post it locally with OpenCode, Claude Code,
-Codex, or Pi via `node scripts/real-coach-check.ts --provider auto --post`), deviations from the ticket,
+<!-- Anything the owner should look at: protected paths touched, Coach changes (and
+whether the optional real-Coach check ran), deviations from the ticket,
 follow-ups. When the owner corrected you, list each lesson and where you encoded it: the code's structure,
 a lint or test, or prose. -->
 

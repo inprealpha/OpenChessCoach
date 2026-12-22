@@ -7,8 +7,9 @@
 // HTML comments never count, so the template's own hints are not an answer.
 //
 // And whether an agent may merge a PR (ADR 0014): only what the owner approved (the merge-approved
-// label on every issue it closes), with a PASS from the Verdict and green CI on its head commit, no
-// protected path and no missing record. Anything else waits for the owner.
+// label on every issue it closes), with green CI on its head commit, no protected path and no missing
+// record. A Verdict or real-Coach check is optional (ADR 0015), but one that ran and found something
+// goes to the owner, and so does a Coach change without a passing one. Anything else waits for the owner.
 //
 //   node scripts/pr-description.ts < body.md     print the labels the PR needs, one per line,
 //                                                 and what is missing to stderr
@@ -25,12 +26,11 @@ export const NO_TESTING_RECORD = 'no-testing-record';
 export const NO_SPEC = 'no-spec';
 export const UNPROVEN = 'unproven';
 export const PROTECTED_PATH = 'protected-path';
+export const TOUCHES_COACH = 'touches-coach';
 export const MERGE_APPROVED = 'merge-approved';
 
 /** The CI jobs and checks that must pass on the head commit before an agent merges. */
 export const REQUIRED_CHECKS = ['Checks', 'Player journeys', 'Label for review'] as const;
-/** The Verdict status a PR that changes only docs, tests or process files gets at once (ADR 0013). */
-const NO_VERDICT_NEEDED = 'Changes only docs, tests or process files';
 
 /** The text with every HTML comment removed, including comments over several lines and one left open. */
 export function withoutComments(text: string): string {
@@ -156,15 +156,19 @@ export function mergeDecision(f: PrFacts): MergeDecision {
     rule(approved, `The owner approved merging issue #${n} (${MERGE_APPROVED}).`, `Issue #${n} has no ${MERGE_APPROVED} label: the owner hasn't approved merging it.`);
   }
 
+  // Nobody has to ask for a Verdict (ADR 0015). One that couldn't run says nothing either way, but one
+  // that ran and isn't a plain PASS, or is still running, is for the owner to read.
   const verdict = f.statuses.Verdict;
-  const verdictText = verdict?.description ?? '';
-  const passed = verdict?.state === 'success' && (verdictText.startsWith('PASS:') || verdictText.startsWith(NO_VERDICT_NEEDED));
-  if (passed) met.push(`The Verdict on this commit: ${verdictText}`);
-  else if (verdict?.state === 'success' && verdictText.startsWith('PASS+NOTES')) problems.push('The Verdict is PASS+NOTES: the owner reads the notes and merges.');
-  else problems.push(`There is no passing Verdict on this commit${verdict ? ` (${verdict.state}: ${verdictText})` : ''}.`);
+  const text = verdict?.description ?? '';
+  if (verdict?.state === 'success' && text.startsWith('PASS:')) met.push(`The Verdict on this commit: ${text}`);
+  else if (verdict?.state === 'success' || verdict?.state === 'failure' || text.startsWith('UNPROVEN:')) problems.push(`The Verdict on this commit isn't a plain PASS, so the owner reads it and decides: ${text}`);
+  else if (verdict?.state === 'pending' && text.startsWith('Judging')) problems.push('Someone asked for a Verdict on this commit and the judge is still running.');
 
   const coach = f.statuses['real Coach'];
-  rule(coach?.state === 'success', 'The real Coach status passes.', `The real Coach status doesn't pass${coach ? ` (${coach.state}: ${coach.description})` : ''}.`);
+  if (coach?.state === 'failure') problems.push(`The real-Coach check failed on this commit: ${coach.description}`);
+  else if (f.labels.includes(TOUCHES_COACH)) {
+    rule(coach?.state === 'success', 'The real-Coach check passed on this commit.', 'The PR touches the Coach and has no passing real-Coach check on this commit: run it, or leave the merge to the owner.');
+  }
 
   for (const name of REQUIRED_CHECKS) rule(checkPassed(f.checks[name]), `${name} passed on this commit.`, `${name} hasn't passed on this commit.`);
 

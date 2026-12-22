@@ -1,5 +1,5 @@
-// Waiting for CI never waits for the judges: the Verdict and real Coach statuses stay pending until a
-// judge runs, so a wait that counts them never ends. It never passes before CI has run on the commit
+// Waiting for CI never waits for the judges: a Verdict or real-Coach check someone asked for is advice
+// and can take hours. It never passes before CI has run on the commit
 // that was pushed. And the Claude Code hook stops a session from running `gh pr checks --watch`.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';

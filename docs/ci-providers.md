@@ -1,11 +1,11 @@
 # CI AI Providers & Fallback Guide (Plain-English Owner's Guide)
 
-OpenChessCoach uses AI in two automated GitHub checks on pull requests:
+OpenChessCoach has two AI checks for pull requests. **Both are optional and run only when you ask** (ADR 0015): no pull request waits for an AI subscription.
 
-- **Verdict** — an independent AI judge that boots the app, clicks through the changes, and decides `PASS`, `PASS+NOTES`, or `FAIL`.
-- **real Coach** — an automated check that runs every Coach job (Lesson, Hint, Why Question, Review, Think deeper) and verifies the Coach never invents illegal moves or breaks its rules.
+- **Verdict** — an independent AI judge that boots the app, clicks through the changes, and decides `PASS`, `PASS+NOTES`, `UNPROVEN` (no defect seen, but something couldn't be checked) or `FAIL` (a defect it reproduced). To ask for one, comment `/verdict` on the pull request, or use **Actions → Verdict → Run workflow**.
+- **real Coach** — an automated check that runs every Coach job (Lesson, Hint, Why Question, Review, Think deeper) and verifies the Coach never invents illegal moves or breaks its rules. It runs as part of a Verdict you ask for, or on any machine with `node scripts/real-coach-check.ts --provider auto --post`. Worth doing before a release that changes the Coach.
 
-So that your software factory keeps running even when you switch or pause AI subscriptions, CI automatically tries your configured providers in priority order, checks your saved logins once a week, and supports running the exact same checks on an independent agent's machine if every CI provider is down.
+When you ask for one, CI tries your configured providers in priority order, checks your saved logins once a week, and supports running the exact same checks on an independent agent's machine if every CI provider is down.
 
 ---
 
@@ -22,7 +22,7 @@ By default, CI tries providers in this order:
 
    Non-ZDR free models (such as `opencode/big-pickle`) are never used. If none of the ZDR free models is available, CI moves on instead of falling back to a model that retains data. When free OpenCode runs **Verdict**, both the GitHub status check and the PR comment are clearly labeled **`[weaker judge: opencode]`** so you know it was judged by a weaker free model.
 
-**Smart fallback rule:** CI only falls back to the next provider when a secret is missing or a provider rejects the login / hits a billing or rate limit (`401`, `403`, `429`). If a provider runs and finds a real bug (`FAIL` or a Coach structural failure), CI **stops immediately and fails the PR** — it never retries a real bug on another model.
+**Smart fallback rule:** CI only falls back to the next provider when a secret is missing or a provider rejects the login / hits a billing or rate limit (`401`, `403`, `429`). If a provider runs and finds a real bug (`FAIL` or a Coach structural failure), CI **stops immediately and reports it** — it never retries a real bug on another model. The report doesn't block merging.
 
 ---
 
@@ -66,8 +66,8 @@ Optional advanced variables (you do not need to set these unless you want differ
 
 GitHub's **Branch protection** (or **Rulesets**) controls which checks must be green before GitHub lets a pull request merge into `main`:
 
-- **`Verdict` stays required** (and its source is set to **`Any source`** so a separate agent running locally can unblock a merge when no CI provider is available).
-- **`real Coach` becomes optional** (removed from the required list). GitHub Actions still tries `real Coach` first using your provider order (including free ZDR OpenCode when the runner's shared IP still has quota), and if GitHub can't run it, the PR status and agent instructions remind the agent to run `node scripts/real-coach-check.ts --provider auto --post` on its own machine (using OpenCode, Claude Code, Codex, or Pi — whatever is available) and post the result to the PR.
+- **Required: `Checks`, `Player journeys` and `Label for review`.** None of them uses AI.
+- **Not required: `Verdict` and `real Coach`.** They appear only when someone asks for them, so requiring one would block every merge until someone does.
 
 **Exact steps in GitHub:**
 
@@ -77,13 +77,16 @@ GitHub's **Branch protection** (or **Rulesets**) controls which checks must be g
    - *(If your rule is under Rulesets instead of Branches, click **Rules → Rulesets** in the left sidebar and click the ruleset for `main`.)*
 4. Next to `main`, click **Edit**.
 5. Scroll to **Require status checks to pass before merging**.
-6. **Make `real Coach` optional:** find **`real Coach`** in the list of required status checks and click the **`×`** (or trash/remove button) next to it to remove it from the required list. *(Do not delete the workflow — removing it here only stops GitHub from blocking merges when a shared GitHub runner IP hits OpenCode's daily free cap.)*
-7. **Keep `Verdict` required and allow local agent fallback:** find **`Verdict`** in the required status checks list, open its **source** dropdown (next to the check name), and select **`Any source`** *(if it already says `Any source`, leave it as is)*.
-8. Scroll to the bottom of the page and click **Save changes**.
+6. If **`Verdict`** or **`real Coach`** is in the list of required status checks, click the **`×`** next to it.
+7. Scroll to the bottom of the page and click **Save changes**.
 
-- **Security tradeoff to know:** Setting `Verdict`'s source to **`Any source`** is what lets a separate agent post a passing Verdict from its own machine when CI providers are unavailable, **but** it also means any user or token with `statuses: write` permission on this repository (not just GitHub Actions) can post a passing `Verdict` status. Because only people/agents you grant write access to can do that — and you still review and merge protected PRs by hand — this is the same trust model as ADR 0013.
+Or, in a terminal where `gh` is signed in as you:
 
-> **How CI protects your API keys on a public repo:** `verdict.yml` runs under `pull_request_target` so a PR cannot modify its own judge workflow, and the gate **rejects all fork PRs** before any secret is ever loaded (only branches pushed by collaborators with write access to `inprealpha/OpenChessCoach` can run). Provider secrets are scoped strictly to the judge/Coach steps — never job-level and never exposed during `npm ci` or build steps — and every configured secret is scrubbed before public artifacts are uploaded. Still, because the judge runs PR code pushed by repo collaborators, set a low monthly spend cap on `OPENAI_API_KEY` (e.g. $10–$15) as recommended by OpenAI's non-interactive Codex docs.
+```bash
+gh api -X DELETE repos/inprealpha/OpenChessCoach/branches/main/protection/required_status_checks/contexts -f 'contexts[]=Verdict'
+```
+
+> **How CI protects your API keys on a public repo:** `verdict.yml` always runs as it is on `main`, so a PR cannot modify its own judge workflow, and the gate **rejects all fork PRs** before any secret is ever loaded (only branches pushed by collaborators with write access to `inprealpha/OpenChessCoach` can run). Provider secrets are scoped strictly to the judge/Coach steps — never job-level and never exposed during `npm ci` or build steps — and every configured secret is scrubbed before public artifacts are uploaded. Still, because the judge runs PR code pushed by repo collaborators, set a low monthly spend cap on `OPENAI_API_KEY` (e.g. $10–$15) as recommended by OpenAI's non-interactive Codex docs.
 
 ---
 
@@ -112,9 +115,9 @@ Every Monday at 09:17 UTC (and anytime you click **Run workflow** in **Actions �
 
 ## 5. Independent agent local fallback (when no CI provider works)
 
-If all CI providers are unavailable (for example, every paid login expired and free OpenCode is rate-limited), CI will post a clear `Verdict` error listing the failed providers.
+If all CI providers are unavailable (for example, every paid login expired and free OpenCode is rate-limited), a Verdict you asked for ends in a clear `Verdict` error listing the failed providers. You can merge without one.
 
-Then a **separate agent** — never the agent that wrote the PR — checks out the PR's exact head commit and runs the same checks locally:
+If you still want a Verdict, a **separate agent** — never the agent that wrote the PR — checks out the PR's exact head commit and runs the same checks locally:
 
 ```bash
 # 1. Verify the PR's head commit and run the real-Coach check (if touches-coach):

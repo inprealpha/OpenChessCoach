@@ -1,8 +1,8 @@
 // Waits for a PR's CI on its head commit, and only CI: never for the judges' statuses.
 //
-// The "Verdict" status (ADR 0013) and the "real Coach" status stay pending whenever they aren't
-// running: on a draft, and after a push until someone comments /verdict. A command that waits for
-// every check, such as `gh pr checks --watch`, then waits forever. This script waits until the
+// The "Verdict" and "real Coach" statuses are advice someone asked for (ADR 0015): a judge can take two
+// hours, and nothing has to wait for it. A command that waits for every check, such as
+// `gh pr checks --watch`, waits for the judge and for previews too. This script waits until the
 // required CI checks have run and every other CI check has finished, skipping the judges and
 // previews, and gives up after a time limit. A Claude Code hook (.claude/hooks/no-watch-all-checks.ts)
 // stops sessions from running the wait-for-everything command.
@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { type Gh, REQUIRED_CHECKS, restRows } from './pr-description.ts';
 
-/** Statuses posted by the judges, not by CI: they stay pending until a judge runs. */
+/** Statuses posted by the judges, not by CI: they are optional and can take hours. */
 export const JUDGE_STATUSES = ['Verdict', 'real Coach'] as const;
 /**
  * Workflows whose jobs aren't CI: the Verdict's jobs wait for CI and then for the judge, and a

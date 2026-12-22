@@ -1,15 +1,14 @@
 // A Claude Code hook (PreToolUse, Bash; wired in .claude/settings.json): stops a session from
-// waiting for every check on a PR. The "Verdict" and "real Coach" statuses stay pending whenever no
-// judge is running (on a draft, and after a push until /verdict), so `gh pr checks --watch` would
-// wait forever and the session would never wake. scripts/wait-ci.ts waits for CI only.
+// waiting for every check on a PR. A requested judge (up to two hours) and a queued preview aren't CI,
+// but `gh pr checks --watch` waits for them too, and has no time limit. scripts/wait-ci.ts waits for CI only.
 // Exit 2 blocks the command and shows the session the message on stderr; anything else lets it run.
 // settings.json starts it only for commands that mention both "checks" and "--watch".
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const MESSAGE =
-  'Blocked: `gh pr checks --watch` waits for every check, and the Verdict and real Coach statuses stay ' +
-  'pending until a judge runs, so it can wait forever. Wait for CI only, with a time limit: ' +
+  'Blocked: `gh pr checks --watch` waits for every check, also for a judge or a preview that isn\'t CI, ' +
+  'with no time limit. Wait for CI only: ' +
   '`npm run -s wait:ci -- <pr>` (scripts/wait-ci.ts). To see the state once, `gh pr checks <pr>` without --watch is fine.';
 
 /** The command as the shell runs it: line continuations joined, heredoc bodies and quoted text dropped. */

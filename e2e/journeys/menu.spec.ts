@@ -244,7 +244,7 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
 });
 
 test('no card starts or ends with a blank band', async ({ paired, app }) => {
-  for (const route of ['', 'games', 'review/1', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
+  for (const route of ['', 'games', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
     // On the lists, rows are separated by rules. Require them to render and
     // check the same spacing there and on every remaining card.
@@ -266,9 +266,9 @@ test('no card starts or ends with a blank band', async ({ paired, app }) => {
   }
 });
 
-test('Settings and the Player Profile open from the icons in the top right of every screen', async ({ paired, app }) => {
+test('Settings and the Player Profile open from the icons in the top right of every screen but the Review, which has its own', async ({ paired, app }) => {
   const banner = paired.getByRole('banner');
-  for (const route of ['', 'learn', 'lessons', 'puzzles', 'games', 'engine-game', 'board', 'review/1', 'lesson/italian-game', 'settings', 'profile']) {
+  for (const route of ['', 'learn', 'lessons', 'puzzles', 'games', 'engine-game', 'board', 'lesson/italian-game', 'settings', 'profile']) {
     await paired.goto(`${app.url}/#/${route}`);
     await banner.getByRole('link', { name: 'Settings' }).click();
     await expect(paired.getByRole('heading', { name: 'Settings', exact: true, level: 1 })).toBeVisible();

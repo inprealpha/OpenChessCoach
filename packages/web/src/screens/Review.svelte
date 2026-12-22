@@ -6,7 +6,7 @@
   // before the Review is made too, with the card that starts it where the explanation will be.
   // The board is free: a move on it starts a variation, which Back to the Review drops.
   import { onDestroy, tick, untrack } from 'svelte';
-  import { otherSide, outcomeOfLine, playUci, type Side } from '@chess-coach/shared/chess';
+  import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review } from '@chess-coach/shared/protocol';
@@ -550,8 +550,11 @@
   });
 
   /** How the game went, for a Player waiting for their desktop. */
-  function summaryOf(g: GameSummary): string {
-    return [`${g.white} vs ${g.black}`, g.result, g.opening, g.date?.slice(0, 10)].filter(Boolean).join(' · ');
+  /** The Player's side, how it ended for them and the opponent: "You had White · Lost 0-1 · vs ikatsca". */
+  function summaryOf(g: Pick<GameSummary, 'white' | 'black' | 'result' | 'playerSide'>): string {
+    const won = (g.result === '1-0') === (g.playerSide === 'white');
+    const outcome = g.result === '1/2-1/2' ? 'Drew ½-½' : /^(1-0|0-1)$/.test(g.result) ? `${won ? 'Won' : 'Lost'} ${g.result}` : g.result;
+    return [`You had ${SIDE_NAMES[g.playerSide]}`, outcome, `vs ${g.playerSide === 'white' ? g.black : g.white}`].join(' · ');
   }
 </script>
 
@@ -583,10 +586,12 @@
   <div class="starting">
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if phase === 'ready'}
+      {#if game}<p data-testid="review-summary">{summaryOf(game)}</p>{/if}
       <div class="choices">
         {@render tryFirst(false)}
         <button type="button" class:secondary={toTry > 0} onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
       </div>
+      {#if game?.source === 'sample'}<p class="muted" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
       <p class="muted">{api.coachReady ? 'Your Coach will explain key moments.' : 'Your desktop grades every move.'}</p>
     {:else if run?.interrupted}
       <p role="status">The connection to your desktop dropped. The Review goes on once it is back.</p>
@@ -645,7 +650,7 @@
 {:else}
   <section class="screen">
     <h1>Review</h1>
-    {#if kept}<p>{summaryOf(kept)}</p>{/if}
+    {#if kept}<p>{[summaryOf(kept), kept.opening, kept.date?.slice(0, 10)].filter(Boolean).join(' · ')}</p>{/if}
     {#if error}
       <!-- The game couldn't be loaded, for example after it was deleted from the game list. -->
       <p class="error" role="alert">{error}</p>

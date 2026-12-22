@@ -174,13 +174,13 @@ test('a connection that drops and comes back leaves a Review where the Player wa
     const fen = await fenOf(page, 'Review board');
 
     await app.stop({ keepData: true });
-    await expect(connection(page)).toHaveText(/Desktop offline/);
-    await expect(connection(page)).toBeInViewport({ ratio: 1 });
+    const offline = page.getByText('Offline copy · Grades saved');
+    await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 320, height: 568 });
-    await expect(connection(page)).toBeInViewport({ ratio: 1 });
+    await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 1200, height: 900 });
     app = await startVerifyInstance({ dataDir, port });
-    await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
+    await expect(offline).toHaveCount(0, { timeout: 30_000 });
 
     // Still the same moment, open on the same position.
     await expect(move).toHaveAttribute('aria-current', 'step');

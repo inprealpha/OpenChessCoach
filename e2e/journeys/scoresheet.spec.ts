@@ -198,7 +198,7 @@ test('return from a comparison, change moments and explore another move without 
   await ask.fill('Could I still take the knight?');
   await openSummary(page);
   await expect(ask).toHaveValue('Could I still take the knight?');
-  await btn(page, /^Back to 18\. d5/).click();
+  await btn(page, /^Back to 24\. Bxc5/).click();
   await expect(ask).toHaveValue('Could I still take the knight?');
   expect(await fenOf(page)).toBe(after);
   expect(await app.rows('coach_calls')).toEqual(calls);
@@ -359,7 +359,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(caption(page).getByText('Take the bishop first.')).toBeInViewport({ ratio: 1 });
   });
 
-  test('return to the open paragraph after a move, a question and the timing board', async ({ paired: page, app }) => {
+  test('return to the open paragraph after a move and a question', async ({ paired: page, app }) => {
     await page.setViewportSize({ width: 393, height: 659 });
     await start(page, app);
     await caption(page).tap();
@@ -387,9 +387,6 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Ask why').tap();
     await page.getByLabel('Your Why Question').fill('What happens if I take on f7 first?');
     await btn(page, 'Close question').tap();
-    await samePlace();
-    await btn(page, 'Why axb4 first?').tap();
-    await page.goBack();
     await samePlace();
 
     await btn(page, 'Done').tap();

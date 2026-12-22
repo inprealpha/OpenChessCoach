@@ -68,6 +68,9 @@ fi
 
 # What runs the branch's code: directly on a desktop, inside a bubble on a sandbox.
 if [ "$sandbox" = 1 ]; then
+  # The branch's code runs as this user, which must not be root (a Claude Code cloud session is), and
+  # Linux refuses root without capabilities the user namespace that bwrap needs.
+  [ "$(id -u)" != 0 ] || failure "the bubble needs a user other than root"
   [ "$check_only" = 1 ] || bash "$here/clean.sh" --sandbox --repo "$repo" || failure "the disk is too full for a preview: see the lines above"
   if ! command -v bwrap >/dev/null; then
     echo "preview: installing bubblewrap" >&2

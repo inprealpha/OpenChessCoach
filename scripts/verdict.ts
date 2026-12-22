@@ -214,7 +214,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       const { state, description } = statusFor(verdict, started, meta);
       postStatus(sha, state, description);
       process.stdout.write(`${state}: ${description}\n`);
-      gh(['pr', 'comment', arg('--pr'), '--body-file', '-'], comment);
+      gh(['api', `repos/{owner}/{repo}/issues/${arg('--pr')}/comments`, '-F', 'body=@-'], comment);
     } else if (process.argv.includes('--status')) {
       const state = arg('--status') as StatusState;
       if (!['success', 'failure', 'error', 'pending'].includes(state)) throw new Error(`Unknown state ${state}.`);

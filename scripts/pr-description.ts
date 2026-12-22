@@ -183,44 +183,61 @@ export function mergeDecision(f: PrFacts): MergeDecision {
   return { mayMerge: problems.length === 0, met, problems };
 }
 
-function gh(args: string[]): string {
-  return execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+export type Gh = (args: string[]) => string;
+const gh: Gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+
+/**
+ * Every row of a GitHub REST list. Only `gh api` calls are used here and in wait-ci.ts: Claude Code
+ * cloud sessions refuse GraphQL, which `gh pr` and `gh issue` use, and there `--paginate` can stop
+ * after the first page without an error, so the pages are counted here.
+ */
+export function restRows<T>(run: Gh, path: string, rowsOf: (page: unknown) => T[] = (page) => page as T[]): T[] {
+  const all: T[] = [];
+  for (let page = 1; ; page++) {
+    const rows = rowsOf(JSON.parse(run(['api', `repos/{owner}/{repo}/${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`])));
+    all.push(...rows);
+    if (rows.length < 100) return all;
+  }
 }
 
 /** Reads a PR's facts from GitHub. The protected-path list comes from the PR's base branch, so a PR can't exempt itself. */
-export function readFacts(pr: number): PrFacts & { sha: string } {
-  const view = JSON.parse(gh(['pr', 'view', String(pr), '--json', 'state,isDraft,body,labels,headRefOid,baseRefName,files'])) as {
-    state: string; isDraft: boolean; body: string; labels: { name: string }[]; headRefOid: string; baseRefName: string; files: { path: string }[];
+export function readFacts(pr: number, run: Gh = gh): PrFacts & { sha: string } {
+  const view = JSON.parse(run(['api', `repos/{owner}/{repo}/pulls/${pr}`])) as {
+    state: string; draft: boolean; body: string | null; labels: { name: string }[]; head: { sha: string }; base: { ref: string }; changed_files: number;
   };
-  const sha = view.headRefOid;
+  const sha = view.head.sha;
+  const body = view.body ?? '';
+  const files = restRows<{ filename: string; previous_filename?: string }>(run, `pulls/${pr}/files`);
+  // GitHub lists at most 3,000 files: a protected path must never be missed because the list was cut short.
+  if (files.length !== view.changed_files) throw new Error(`GitHub listed ${files.length} of the ${view.changed_files} files PR #${pr} changes, so its protected paths can't be checked.`);
   const issueLabels: Record<number, string[]> = {};
-  for (const n of closedIssues(view.body)) {
+  for (const n of closedIssues(body)) {
     try {
-      issueLabels[n] = (JSON.parse(gh(['issue', 'view', String(n), '--json', 'labels'])) as { labels: { name: string }[] }).labels.map((l) => l.name);
+      issueLabels[n] = (JSON.parse(run(['api', `repos/{owner}/{repo}/issues/${n}`])) as { labels: { name: string }[] }).labels.map((l) => l.name);
     } catch {
       issueLabels[n] = [];
     }
   }
   const statuses: Record<string, { state: string; description: string }> = {};
-  const combined = JSON.parse(gh(['api', `repos/{owner}/{repo}/commits/${sha}/status`])) as { statuses: { context: string; state: string; description: string | null }[] };
-  for (const s of combined.statuses) statuses[s.context] ??= { state: s.state, description: s.description ?? '' };
+  for (const s of restRows(run, `commits/${sha}/status`, (p) => (p as { statuses: { context: string; state: string; description: string | null }[] }).statuses)) {
+    statuses[s.context] ??= { state: s.state, description: s.description ?? '' };
+  }
   const checks: Record<string, (string | null)[]> = {};
-  const runs = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/{owner}/{repo}/commits/${sha}/check-runs?per_page=100`])) as {
-    check_runs: { name: string; conclusion: string | null; started_at: string | null }[];
-  }[];
-  const newestFirst = runs.flatMap((p) => p.check_runs).sort((a, b) => (b.started_at ?? '9').localeCompare(a.started_at ?? '9'));
+  const runs = restRows(run, `commits/${sha}/check-runs`, (p) => (p as { check_runs: { name: string; conclusion: string | null; started_at: string | null }[] }).check_runs);
+  const newestFirst = runs.sort((a, b) => (b.started_at ?? '9').localeCompare(a.started_at ?? '9'));
   for (const r of newestFirst) (checks[r.name] ??= []).push(r.conclusion);
-  const list = readList(gh(['api', '-H', 'Accept: application/vnd.github.raw', `repos/{owner}/{repo}/contents/.github/protected-paths.txt?ref=${view.baseRefName}`]));
+  const list = readList(run(['api', '-H', 'Accept: application/vnd.github.raw', `repos/{owner}/{repo}/contents/.github/protected-paths.txt?ref=${view.base.ref}`]));
   return {
     sha,
-    open: view.state === 'OPEN',
-    draft: view.isDraft,
-    body: view.body,
+    open: view.state === 'open',
+    draft: view.draft,
+    body,
     labels: view.labels.map((l) => l.name),
     issueLabels,
     statuses,
     checks,
-    protectedFiles: matching(view.files.map((f) => f.path), list),
+    // A renamed file counts under its old name too: moving a protected file away changes it.
+    protectedFiles: matching(files.flatMap((f) => (f.previous_filename ? [f.filename, f.previous_filename] : [f.filename])), list),
   };
 }
 

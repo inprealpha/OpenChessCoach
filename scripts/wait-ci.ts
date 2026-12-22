@@ -18,7 +18,7 @@
 //   3  the time limit ran out, the PR got another commit, or the commit never reached the PR
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { REQUIRED_CHECKS } from './pr-description.ts';
+import { type Gh, REQUIRED_CHECKS, restRows } from './pr-description.ts';
 
 /** Statuses posted by the judges, not by CI: they stay pending until a judge runs. */
 export const JUDGE_STATUSES = ['Verdict', 'real Coach'] as const;
@@ -34,11 +34,11 @@ export const CONFIRM_MS = 10_000;
 /** gh errors in a row before the wait gives up: one network blip doesn't end a long wait. */
 export const MAX_ERRORS = 3;
 
-/** One row of `gh pr checks --json name,state,bucket,workflow,event,description`. */
+/** One check run or commit status on the PR's head commit, in the shape `gh pr checks --json` gives. */
 export interface Check {
   name: string;
   state: string;
-  /** gh's grouping of the state: pass, fail, pending, skipping or cancel. */
+  /** The state, grouped as `gh pr checks` does: pass, fail, pending, skipping or cancel. */
   bucket: string;
   /** The workflow's name for a job; empty for a commit status. */
   workflow: string;
@@ -96,7 +96,6 @@ const minutesText = (ms: number) => {
   return `${n} minute${n === 1 ? '' : 's'}`;
 };
 
-type Gh = (args: string[]) => string;
 const gh: Gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 interface Pr {
@@ -107,18 +106,50 @@ interface Pr {
 }
 
 function prOf(pr: string, run: Gh): Pr {
-  const r = JSON.parse(run(['pr', 'view', pr, '--json', 'headRefOid,headRefName,mergeable']));
-  return { head: r.headRefOid, branch: r.headRefName, mergeable: r.mergeable };
+  const r = JSON.parse(run(['api', `repos/{owner}/{repo}/pulls/${pr}`])) as { head: { sha: string; ref: string }; mergeable: boolean | null };
+  return { head: r.head.sha, branch: r.head.ref, mergeable: r.mergeable === null ? 'UNKNOWN' : r.mergeable ? 'MERGEABLE' : 'CONFLICTING' };
 }
 
-function checksOf(pr: string, run: Gh): Check[] {
-  try {
-    return JSON.parse(run(['pr', 'checks', pr, '--json', 'name,state,bucket,workflow,event,description']) || '[]') as Check[];
-  } catch (err) {
-    // With --json, gh exits 0 whatever the checks say; it exits 1 when the commit has no checks yet.
-    if (/no checks reported/i.test(String((err as { stderr?: string }).stderr ?? ''))) return [];
-    throw err;
+/** gh's bucket for a check run's conclusion or a status's state. Anything not finished is pending. */
+function bucketOf(state: string): string {
+  if (state === 'success') return 'pass';
+  if (state === 'skipped' || state === 'neutral') return 'skipping';
+  if (state === 'cancelled') return 'cancel';
+  return ['error', 'failure', 'timed_out', 'action_required', 'startup_failure'].includes(state) ? 'fail' : 'pending';
+}
+
+interface CheckRun {
+  name: string;
+  status: string;
+  conclusion: string | null;
+  started_at: string | null;
+  check_suite: { id: number } | null;
+}
+
+/** The checks on a commit, from GitHub's REST API (see restRows for why not `gh pr checks`). */
+function checksOf(sha: string, run: Gh): Check[] {
+  // A check run doesn't name its workflow or event; the workflow run with the same check suite does.
+  const workflows = new Map(
+    restRows(run, `actions/runs?head_sha=${sha}`, (p) => (p as { workflow_runs: { check_suite_id: number; name: string; event: string }[] }).workflow_runs).map((w) => [w.check_suite_id, w]),
+  );
+  // A workflow that ran twice on this commit (PR labels, on every edit) leaves a run each time: the newest counts.
+  const newest = new Map<string, CheckRun & { workflow: string; event: string }>();
+  for (const r of restRows(run, `commits/${sha}/check-runs`, (p) => (p as { check_runs: CheckRun[] }).check_runs)) {
+    const w = workflows.get(r.check_suite?.id ?? -1);
+    const row = { ...r, workflow: w?.name ?? '', event: w?.event ?? '' };
+    const key = JSON.stringify([row.name, row.workflow, row.event]);
+    const other = newest.get(key);
+    // One that hasn't started yet is the newest of all.
+    if (!other || (row.started_at ?? '9') > (other.started_at ?? '9')) newest.set(key, row);
   }
+  const statuses = restRows(run, `commits/${sha}/status`, (p) => (p as { statuses: { context: string; state: string; description: string | null }[] }).statuses);
+  return [
+    ...[...newest.values()].map((r) => {
+      const state = r.status === 'completed' ? (r.conclusion ?? 'pending') : r.status;
+      return { name: r.name, state, bucket: bucketOf(state), workflow: r.workflow, event: r.event };
+    }),
+    ...statuses.map((s) => ({ name: s.context, state: s.state, bucket: bucketOf(s.state), workflow: '', description: s.description ?? '' })),
+  ];
 }
 
 /** The commit this checkout is at, when it is on the PR's branch; else undefined. */
@@ -176,7 +207,10 @@ export async function waitForCi(pr: string, o: WaitOptions): Promise<{ code: num
   let passedOnce = false;
   let last = '';
   for (;;) {
-    const state = read(() => ({ pr: prOf(pr, run), checks: checksOf(pr, run) }));
+    const state = read(() => {
+      const now = prOf(pr, run);
+      return { pr: now, checks: checksOf(now.head, run) };
+    });
     if (state) {
       const at = `PR #${pr} at ${short}`;
       if (state.pr.head.startsWith(want)) seen = true;

@@ -7,9 +7,10 @@ process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --disable-warning=
 
 // The Player journeys (ADR 0006). Each test starts its own verify-mode instance in-process
 // (fake Coach, fake clock, Engine at a fixed depth), so tests never share state.
-// The web app must be built first: npm run build -w @chess-coach/web
+// The web app is built first when it has no build or a source changed since (globalSetup).
 export default defineConfig({
   testDir: 'e2e/journeys',
+  globalSetup: './scripts/test/build-web.ts',
   timeout: 120_000,
   expect: { timeout: 20_000 },
   fullyParallel: true,

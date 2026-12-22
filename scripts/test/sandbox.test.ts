@@ -119,7 +119,15 @@ describe('preview.sh and instabox.sh', () => {
   // The bubble needs sudo without a password, as on InstaBox and GitHub's runners, whose user is in
   // the docker group: the case where a bubble that kept the user's groups could start a container
   // and read everything it hides. On a desktop that asks for a password, this skips.
-  const canSudo = process.platform === 'linux' && spawnSync('sudo', ['-n', 'true']).status === 0;
+  const isRoot = process.getuid?.() === 0;
+  it.runIf(isRoot)('refuse to build the bubble as root, before installing anything', () => {
+    const repo = folder();
+    writeFileSync(join(repo, 'package.json'), '{}');
+    const r = run(preview, '--check-bubble', '--repo', repo);
+    expect(r.status).toBe(1);
+    expect(r.stdout.trim()).toBe('{"ok":false,"error":"the bubble needs a user other than root"}');
+  });
+  const canSudo = process.platform === 'linux' && !isRoot && spawnSync('sudo', ['-n', 'true']).status === 0;
   it.skipIf(!canSudo)('seal the bubble: no extra groups, no Docker socket, no home folder, no way to root', () => {
     const repo = folder();
     writeFileSync(join(repo, 'package.json'), '{}');

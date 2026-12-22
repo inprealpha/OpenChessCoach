@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  readFacts,
   closedIssues,
   hasEvidence,
   labelsFor,
@@ -265,5 +266,37 @@ describe('the merge decision', () => {
   it('refuses a draft or a closed PR', () => {
     expect(decide({ draft: true }).problems).toEqual(['The PR is a draft.']);
     expect(decide({ open: false }).problems).toEqual(['The PR is not open.']);
+  });
+});
+
+describe('reading a PR from GitHub', () => {
+  // Only REST paths: Claude Code cloud sessions refuse GraphQL.
+  const fake = (files: { filename: string; previous_filename?: string }[], changed = files.length) => (args: string[]) => {
+    expect(args[0]).toBe('api');
+    const path = args.find((a) => a.startsWith('repos/')) ?? '';
+    const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
+    if (path.includes('/contents/')) return '# Owner only\ndocs/adr/\n';
+    if (path.includes('/files?')) return JSON.stringify(files.slice((page - 1) * 100, page * 100));
+    if (path.includes('/check-runs?')) return JSON.stringify({ check_runs: [{ name: 'Checks', conclusion: 'success', started_at: '1' }, { name: 'Checks', conclusion: 'failure', started_at: '2' }] });
+    if (path.includes('/status?')) return JSON.stringify({ statuses: [{ context: 'Verdict', state: 'success', description: 'PASS: fine' }] });
+    if (path.includes('/issues/12')) return JSON.stringify({ labels: [{ name: 'merge-approved' }] });
+    return JSON.stringify({ state: 'open', draft: false, body: 'Closes #12', labels: [], head: { sha: 'abc' }, base: { ref: 'main' }, changed_files: changed });
+  };
+  const many = Array.from({ length: 150 }, (_, i) => ({ filename: `src/${i}.ts` }));
+
+  it('gives the facts the merge rules need', () => {
+    expect(readFacts(7, fake([{ filename: 'src/a.ts' }]))).toMatchObject({
+      sha: 'abc', open: true, draft: false, issueLabels: { 12: ['merge-approved'] }, protectedFiles: [],
+      statuses: { Verdict: { state: 'success', description: 'PASS: fine' } }, checks: { Checks: ['failure', 'success'] },
+    });
+  });
+
+  it('finds a protected path on a later page, and under the old name of a renamed file', () => {
+    expect(readFacts(7, fake([...many, { filename: 'docs/adr/0001.md' }])).protectedFiles).toEqual(['docs/adr/0001.md']);
+    expect(readFacts(7, fake([{ filename: 'old.md', previous_filename: 'docs/adr/0002.md' }])).protectedFiles).toEqual(['docs/adr/0002.md']);
+  });
+
+  it('fails rather than decide on a file list GitHub cut short', () => {
+    expect(() => readFacts(7, fake(many, 4000))).toThrow("protected paths can't be checked");
   });
 });

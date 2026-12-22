@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   classifyProviderFailure,
   decodeAuthJson,
@@ -756,9 +756,8 @@ describe('judge hang and fatal-error watchdogs', () => {
     expect(res.timedOut).toBe('first-activity');
     const gcPid = Number(readFileSync(pidFile, 'utf8').trim());
     expect(Number.isInteger(gcPid) && gcPid > 0).toBe(true);
-    // Give the OS a brief moment to reap the SIGKILLed grandchild.
-    await new Promise((r) => setTimeout(r, 100));
-    expect(() => process.kill(gcPid, 0)).toThrow();
+    // The killed grandchild stays a zombie until PID 1 reaps it, which takes seconds in some sandboxes.
+    await vi.waitFor(() => expect(() => process.kill(gcPid, 0)).toThrow(), { timeout: 15_000, interval: 50 });
   });
 
   it('advances to the next ZDR free model when the first hangs on Free usage limit reached or times out', async () => {

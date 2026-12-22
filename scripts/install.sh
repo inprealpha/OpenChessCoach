@@ -174,6 +174,7 @@ case ":${PATH}:" in
   *)
     SHELL_RC=""
     case "${SHELL:-}" in
+      */fish) SHELL_RC="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish" ;;
       */zsh)  SHELL_RC="$HOME/.zshrc" ;;
       */bash)
         # macOS Terminal opens login bash shells, which read the first of ~/.bash_profile, ~/.bash_login, or ~/.profile (and ignore ~/.bashrc).
@@ -197,6 +198,13 @@ case ":${PATH}:" in
     if [ "$BIN_DIR" != "$HOME/.local/bin" ]; then
       EXPORT_LINE="export PATH=\"${BIN_DIR}:\$PATH\""
     fi
+    # fish reads neither ~/.profile nor POSIX exports.
+    case "${SHELL:-}" in */fish)
+      EXPORT_LINE="fish_add_path -p \"\$HOME/.local/bin\""
+      if [ "$BIN_DIR" != "$HOME/.local/bin" ]; then EXPORT_LINE="fish_add_path -p \"${BIN_DIR}\""; fi
+      mkdir -p "$(dirname "$SHELL_RC")"
+      ;;
+    esac
     ALREADY_IN_RC=0
     if [ -n "$SHELL_RC" ]; then
       if grep -Fq "$BIN_DIR" "$SHELL_RC" 2>/dev/null; then

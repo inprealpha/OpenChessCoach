@@ -616,8 +616,8 @@ ${TARGET_HELP}`,
   db: {
     help: `Usage: coachctl db get <table> [--where column=value]
 
-Reads a table back (verify mode only). Tables: meta, devices, settings, profile, coach_notes,
-grade_counts, games, graded_moves, reviews, lesson_progress, puzzle_attempts, coach_calls,
+Reads a table back (verify mode only). Tables: meta, devices, settings, profile,
+games, graded_moves, reviews, lesson_progress, puzzle_attempts, coach_calls,
 coach_questions.
 ${TARGET_HELP}`,
     run: db,

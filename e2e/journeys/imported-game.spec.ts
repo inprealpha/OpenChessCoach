@@ -200,7 +200,6 @@ test('switching the side of a reviewed game asks first, as its Review goes', asy
   await confirm.getByRole('button', { name: 'Yes, I played Black' }).click();
   await expect(paired.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'bijean (PGN)' }).getByRole('link', { name: /^Review: bijean/ })).toBeVisible();
   expect(await app.rows('reviews')).toHaveLength(0);
-  expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
 test('a side change asks first when another device made the game’s Review after the list loaded', async ({ paired, app }) => {
@@ -225,7 +224,6 @@ test('a side change asks first when another device made the game’s Review afte
   await confirm.getByRole('button', { name: 'Yes, I played Black' }).click();
   await expect(table.getByRole('row').filter({ hasText: 'bijean (PGN)' })).toContainText('Won with Black');
   expect(await app.rows('reviews')).toHaveLength(0);
-  expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
 async function deleteOnAnotherDevice(app: AppFixture): Promise<void> {
@@ -490,7 +488,6 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const [review] = await app.rows<{ moments: string }>('reviews');
   expect(JSON.parse(review?.moments ?? '[]')).toHaveLength(count);
   expect((await app.rows('graded_moves')).length).toBe(48);
-  expect((await app.rows('grade_counts')).length).toBeGreaterThan(0);
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
   // took White from 48% to 35%.
@@ -591,6 +588,10 @@ test('before its Review, the arrow keys step through the game as on Lichess', as
   const board = paired.getByRole('group', { name: 'Review board' });
   const list = paired.getByRole('region', { name: 'Game moves' });
   const current = list.locator('button[aria-current="step"]');
+  // The first page shows how the game ended.
+  await expect(current).toHaveAttribute('data-ply', '48');
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await paired.keyboard.press('Home');
   await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
   await expect(current).toHaveCount(0);
   for (let i = 0; i < 3; i++) await paired.keyboard.press('ArrowRight');
@@ -793,8 +794,11 @@ for (const [width, height] of [[320, 568], [393, 659], [430, 739]] as const) {
       expect(b.width).toBeGreaterThanOrEqual(43.9);
       expect(b.height).toBeGreaterThanOrEqual(43.9);
     }
-    await paired.getByRole('button', { name: 'Next move', exact: true }).click();
-    await expect(board).not.toHaveAttribute('data-fen', INITIAL_FEN);
+    // The game's last position, with the way back through its moves.
+    const last = (await board.getAttribute('data-fen'))!;
+    expect(last).not.toBe(INITIAL_FEN);
+    await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+    await expect(board).not.toHaveAttribute('data-fen', last);
     await expect(start).toBeInViewport({ ratio: 1 });
   });
 }

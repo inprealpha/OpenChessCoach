@@ -1,7 +1,7 @@
 import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { transaction, type Db } from '../db.ts';
-import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide, settleReviewNotes } from '../games.ts';
+import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
 import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
@@ -36,7 +36,6 @@ export const gameHandlers: HandlerMap<
     const { result } = match.conflict;
     notReviewing(app.db, id);
     return transaction(app.db, () => {
-      settleReviewNotes(app.db, id, req.resolution?.notes);
       const game = correctResult(app.db, id, result);
       invalidateCommentary(app.db, id);
       return { game, duplicate: true, corrected: true };
@@ -88,7 +87,7 @@ export const gameHandlers: HandlerMap<
     return { games: listGames(app.db, offset, limit), total: countGames(app.db), revision: listRevision(app.db) };
   },
 
-  'games.get': async (req, { app }) => getGame(app.db, Number(req.gameId), req.includeNotes === true),
+  'games.get': async (req, { app }) => getGame(app.db, Number(req.gameId)),
 
   'games.setSide': async (req, { app }) => {
     const gameId = Number(req.gameId);
@@ -99,7 +98,6 @@ export const gameHandlers: HandlerMap<
     notReviewing(app.db, gameId);
     checkChange(game, req);
     return transaction(app.db, () => {
-      settleReviewNotes(app.db, gameId, req.notes);
       dropReview(app.db, gameId);
       return setPlayerSide(app.db, gameId, req.playerSide);
     });
@@ -111,7 +109,6 @@ export const gameHandlers: HandlerMap<
     notReviewing(app.db, gameId);
     checkChange(game, req);
     transaction(app.db, () => {
-      settleReviewNotes(app.db, gameId, req.notes);
       dropReview(app.db, gameId);
       deleteGame(app.db, gameId);
     });

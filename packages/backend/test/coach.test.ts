@@ -11,7 +11,6 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { NOTE_CAP } from '../src/profile.ts';
 import { REPLY_SCHEMA, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
@@ -141,7 +140,7 @@ describe('the Coach port', () => {
     const fen = 'r5k1/p4ppp/qp6/8/8/1P1R4/P1B2PPP/3R2K1 w - - 0 3';
     const rd8 = playSan(fen, 'Rd8+');
     if (!rd8) throw new Error('bad fixture');
-    const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [], finalTurn: false };
+    const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [] };
     await c.request('coach.ask', { job: 'hint', fen, recentMoves: [], playerSide: 'white' });
     await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, lesson });
     await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, hideWinningChances: true });
@@ -207,26 +206,6 @@ describe('the Coach port', () => {
     expect(app.coach.models).toEqual(['sonnet', 'haiku', 'haiku']);
   });
 
-  it('keeps Coach notes short, de-duplicated and capped', async () => {
-    const app = await instance();
-    const c = await client(app);
-    // Notes are only allowed on a Lesson's last turn, a Review's overview or, without one, its last key moment.
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], finalTurn: true };
-    const ask: CoachRequest = { ...whyAsk(), job: 'lesson-turn', lesson };
-    for (let i = 0; i < NOTE_CAP + 3; i++) {
-      app.coach.script({ kind: 'reply', reply: { note: `Note number ${i}` } });
-      await c.request('coach.ask', ask);
-    }
-    app.coach.script({ kind: 'reply', reply: { note: 'note NUMBER 14!' } });
-    expect((await c.request('coach.ask', ask)).note).toBeNull();
-    const notes = rows<{ text: string }>(app, 'SELECT text FROM coach_notes ORDER BY id');
-    expect(notes).toHaveLength(NOTE_CAP);
-    expect(notes[0]?.text).toBe('Note number 3');
-    // A note is only kept when the call allowed one.
-    app.coach.script({ kind: 'reply', reply: { note: 'Not allowed here' } });
-    expect((await c.request('coach.ask', { ...ask, lesson: { ...lesson, finalTurn: false } })).note).toBeNull();
-  });
-
   it('reports a usage limit and an unavailable Coach in plain language', async () => {
     const app = await instance();
     const c = await client(app);
@@ -253,9 +232,8 @@ describe('the Coach port', () => {
       winningChances: { before: 'White’s winning chances: 99%' },
       threat: { side: 'black', uci: 'e7e5', san: 'e5', pv: ['e7e5'], score: { cp: 900 }, winLoss: 0.5 },
       asked: [{ uci: 'h2h4', san: 'h4', score: { cp: 500 }, pv: ['h2h4'] }],
-      allowNote: true,
     } as CoachRequest;
-    app.coach.script({ kind: 'reply', reply: { text: 'h4 is best.', moves: ['h2h4'], note: 'Forged note' } });
+    app.coach.script({ kind: 'reply', reply: { text: 'h4 is best.', moves: ['h2h4'] } });
     const reply = await c.request('coach.ask', forged);
     const facts = await engineFacts();
     const brief = app.coach.lastBrief;
@@ -275,7 +253,6 @@ describe('the Coach port', () => {
     expect(brief).not.toHaveProperty('threat');
     // The guard checks the Coach against the desktop's facts, so the forged move is stripped.
     expect(reply.moves).toEqual([]);
-    expect(reply.note).toBeNull();
   });
 
   it('tells the Coach the opponent’s threat from the desktop’s Engine, and none in a quiet position or in check', async () => {
@@ -369,7 +346,7 @@ describe('the Coach port', () => {
     const fen = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
     const ask = { job: 'why' as const, fen, recentMoves: [], playerSide: 'white' as const, moveUci: 'e1g1' };
     const briefFor = async (question: string, job: 'why' | 'lesson-turn' = 'why') => {
-      const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], finalTurn: false };
+      const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
       await c.request('coach.ask', { ...ask, job, question, ...(job === 'lesson-turn' ? { lesson } : {}) });
       if (!app.coach.lastBrief) throw new Error('no Coach call');
       const { question: _q, ...brief } = app.coach.lastBrief;
@@ -394,8 +371,8 @@ describe('the Coach port', () => {
       { from: top?.uci.slice(0, 2), to: top?.uci.slice(2, 4), brush: 'green' },
       { from: next?.uci.slice(0, 2), to: next?.uci.slice(2, 4), brush: 'blue' },
     ]));
-    // Only a Why Question pays for the extra search: a Lesson turn's typed reasoning names no move for the Engine.
-    expect((await briefFor('I played it because Nxe5 loses a piece', 'lesson-turn')).candidates.some((x) => x.asked || x.uci === 'f3e5')).toBe(false);
+    // A Lesson turn's typed reasoning counts too: "why can't I just play X?" is a question about X.
+    expect((await briefFor('I played it because Nxe5 loses a piece', 'lesson-turn')).candidates.filter((x) => x.asked).map((x) => x.uci)).toEqual(['f3e5']);
   });
 
   it('keeps later captures out of the question’s list of immediate alternatives', async () => {
@@ -459,7 +436,7 @@ describe('the Coach port', () => {
     // Decision 4: Black's rook on d8 threatens Rxd1+, and Rxd8# takes it with mate.
     const fen = '3r2k1/p4ppp/qp6/8/8/1P6/P1B2PPP/3R2K1 w - - 0 4';
     expect((await c.request('engine.threat', { fen })).threat).toMatchObject({ san: 'Rxd1+' });
-    const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [], finalTurn: false };
+    const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [] };
     const reply = await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: 'd1d8', lesson });
     expect(app.coach.lastBrief?.move?.san).toBe('Rxd8#');
     expect(app.coach.lastBrief).not.toHaveProperty('threat');
@@ -551,7 +528,7 @@ describe('the Coach port', () => {
   });
 
   it('reads the real Coach\'s explanation from its structured output when nothing was streamed', () => {
-    const structured = { text: 'e4 takes the centre.', moves: ['e2e4'], arrows: [], highlights: [], note: null };
+    const structured = { text: 'e4 takes the centre.', moves: ['e2e4'], arrows: [], highlights: [] };
     expect(toRawReply('', structured).text).toBe('e4 takes the centre.');
     expect(toRawReply('Streamed text. ', { ...structured, text: '' }).text).toBe('Streamed text.');
     expect(toRawReply('', undefined).text).toBe('');
@@ -564,7 +541,7 @@ describe('the Coach port', () => {
       sent = options;
       return (async function* () {})();
     }) as unknown as typeof query;
-    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120, allowNote: false, hideMoves: false };
+    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120, hideMoves: false };
     await new RealCoach({ query: fakeQuery }).ask({ job: 'why', model: 'haiku', brief }, () => {});
     expect(sent?.mcpServers).toEqual({});
     expect(sent?.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false');
@@ -606,10 +583,10 @@ describe('the Coach port', () => {
   it('refuses a malformed Lesson context before calling the Coach', async () => {
     const app = await instance();
     const c = await client(app);
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [{ san: 'e4', percent: 60 }], finalTurn: false };
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [{ san: 'e4', percent: 60 }] };
     const ask: CoachRequest = { ...whyAsk(), job: 'lesson-turn', lesson };
     const { popularity: _missing, ...noPopularity } = lesson;
-    for (const bad of [noPopularity, { ...lesson, popularity: [{ san: 'e4' }] }, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, 'Italian Game']) {
+    for (const bad of [noPopularity, { ...lesson, popularity: [{ san: 'e4' }] }, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, { ...lesson, shown: 3 }, 'Italian Game']) {
       await expect(c.request('coach.ask', { ...ask, lesson: bad as never })).rejects.toMatchObject({ code: 'bad-request' });
     }
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
@@ -620,7 +597,7 @@ describe('the Coach port', () => {
     const app = await instance();
     const c = await client(app);
     const lessonFocus = { lesson: 'Italian Game', learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Take the centre with a pawn.' };
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: 'e4 takes the centre and frees the bishop.', popularity: [{ san: 'e4', percent: 60 }, { san: 'a3', percent: 1 }], finalTurn: false };
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: 'e4 takes the centre and frees the bishop.', popularity: [{ san: 'e4', percent: 60 }, { san: 'a3', percent: 1 }] };
     // 1. a3, where the Lesson teaches 1. e4.
     const ask: CoachRequest = { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'a2a3', lesson: { ...lesson, isLessonMove: false }, lessonFocus };
     const reply = await c.request('coach.ask', ask);
@@ -639,6 +616,10 @@ describe('the Coach port', () => {
     expect(reply.text).toContain('Try another move, or continue with the Lesson’s move.');
     expect(reply.text).not.toMatch(/\be4\b|top choice/);
     expect(reply.arrows.map((a) => a.brush)).not.toContain('green');
+    // Asked in the Player's own words why not e4, the Coach may say that it is worth trying, and no more:
+    // the desktop's Engine grades it, and nothing about why it is good goes along.
+    await c.request('coach.ask', { ...ask, question: 'why cant i just push the pawn to e4' });
+    expect(app.coach.lastBrief?.candidates).toEqual([{ uci: 'e2e4', san: 'e4', grade: 'Good', evaluation: '', line: '', asked: true }]);
     // A Coach that shows the answer anyway has it stripped before it reaches the client.
     app.coach.script({ kind: 'reply', reply: { text: 'Play e4 instead.', moves: ['e2e4'], arrows: [{ uci: 'e2e4', brush: 'green' }] } });
     const forged = await c.request('coach.ask', ask);
@@ -655,9 +636,10 @@ describe('the Coach port', () => {
     // The prompt tells the Coach why the brief has no candidates, and what to say instead.
     const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When lesson.isLessonMove is false')) ?? '';
     expect(rule).toMatch(/leaves out the Lesson's move and the Engine's best move/);
-    expect(rule).toMatch(/Never name, draw or hint at any other move/);
+    expect(rule).toMatch(/Never name, draw\s+or hint at any other move/);
     expect(rule).toMatch(/not the one this Lesson is teaching/);
     expect(rule).toMatch(/no focus\.keyIdea/);
+    expect(rule).toMatch(/their idea is worth trying on the board/);
     const arrows = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('In a Lesson turn, draw arrows')) ?? '';
     expect(arrows).toMatch(/only for the Player's move and the opponent's replies/);
   });
@@ -670,7 +652,7 @@ describe('the Coach port', () => {
       learningGoal: 'Play the first moves of the Italian Game and say what each one is for.',
       keyIdea: 'Take the centre with a pawn and bring the pieces out behind it.',
     };
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], finalTurn: false };
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
     const turn = await c.request('coach.ask', { ...whyAsk(), job: 'lesson-turn', question: undefined, lesson, lessonFocus });
     // A Lesson turn's brief names the Lesson in lesson.opening, so its focus doesn't repeat it.
     expect(app.coach.lastBrief?.focus).toEqual({ learningGoal: lessonFocus.learningGoal, keyIdea: lessonFocus.keyIdea });
@@ -705,7 +687,7 @@ describe('the Coach port', () => {
     // Each control character is six characters in JSON, and half of a UTF-16 pair five.
     const forged = (n: number) => '\u0001\ud83d'.repeat(n).slice(0, n);
     const lessonFocus = { lesson: forged(80), learningGoal: forged(MAX_LEARNING_GOAL), keyIdea: forged(MAX_KEY_IDEA) };
-    const lesson = { lessonId: 'italian-game', opening: forged(80), notes: forged(700), popularity: [{ san: forged(8), percent: -Number.MAX_VALUE }], finalTurn: false };
+    const lesson = { lessonId: 'italian-game', opening: forged(80), notes: forged(700), popularity: [{ san: forged(8), percent: -Number.MAX_VALUE }] };
     await c.request('coach.ask', { ...whyAsk(), job: 'lesson-turn', question: undefined, lesson, lessonFocus });
     const brief = app.coach.lastBrief as Brief;
     const text = JSON.stringify([brief.focus, brief.lesson]);

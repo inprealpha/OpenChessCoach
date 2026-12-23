@@ -4,7 +4,7 @@ A one-off measurement, 22 December 2026, before building the rated opponents (#1
 
 ## Short answer
 
-- **Maia-3, picking its move by the chances it gives each one, makes real players' mistakes**: as often, as big and in the same positions, from 800 to 2000. No Engine check for hopeless blunders is needed.
+- **Maia-3, picking its move by the chances it gives each one, makes real players' mistakes**: as often, as big and in the same positions, from 800 to 2000. No Engine check for hopeless blunders is needed. Measured later from 400 to 800, with the opponents of 400 and 600: `low-ratings.md`.
 - **The old levels were far too strong.** Simulated players from 1000 to 1900 scored 0 to 19% against Casual, the level most Players got.
 - **Stockfish can be set to about the right strength, but not to the right mistakes**: at equal strength it plays the move a person played half as often as Maia-3 does.
 
@@ -58,6 +58,26 @@ The settings the app uses, and what a simulated player of that rating scores aga
 | 2000 | 4 | 6 | 1.5% | 49% (40 to 58) | 105 |
 
 The settings were picked from earlier rounds of 50 to 88 games each; the table is a fresh round. One setting was changed after it: 1200 had a 1% slip and scored 66%, so it was played again without.
+
+## Which strength to offer next
+
+Simulated on 23 December 2026: players of a fixed strength against opponents 200 points apart, who win as often as the rating formula says. No draws, and nobody improves.
+
+Without an account the first opponent comes from a rough level (300 points off on average). How often the opponent is within 150 points of the player, by rule:
+
+| Moves by 200 after | Games 6 to 10 | Games 11 to 20 |
+| --- | --- | --- |
+| nothing (stays) | 44% | 44% |
+| two wins or losses in a row | 65% | 66% |
+| three in a row | 69% | 75% |
+| **three more wins than losses, or losses than wins** | **71%** | **79%** |
+| four more | 67% | 80% |
+
+With an account the first opponent is right as far as the rating is. The rule and the rating are level when the player's strength in the app is 100 points off the rating (77% and 80% in games 11 to 20). At 150 off the rule is ahead (76% and 65%), and at 50 off it is behind (77% and 96%).
+
+**Every finished game counts, helped or not.** Live Coaching is on by default and take-backs are part of it. Leaving those games out would leave most Players where they started. With help worth 100 to 300 points in some or all of the games, counting everything gave an even game (30 to 70% expected) more often than counting only games without help, in all nine cases tried: 71% against 62% when half the games had help worth 100 points, 70% against 33% when nine in ten had help worth 200. What help is really worth wasn't measured.
+
+The rule only finds an opponent. It can't show progress: that takes about 200 games.
 
 ## Limits
 

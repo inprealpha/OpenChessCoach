@@ -1,7 +1,7 @@
 # Play on your phone
 
 Most people play chess on their phone, so a desktop browser asks the Player to pair one: as the
-first step of first run, and with a reminder on the main menu for a Player who never did. A phone
+second step of first run, and with a reminder on the main menu for a Player who never did. A phone
 or tablet never asks.
 
 **Reached from:** the first visit after pairing on a fresh install (`npm run verify -- --seed
@@ -20,17 +20,16 @@ no-phone`).
   browser later calls itself a desktop stays a phone.
 - The desktop asks while no phone is paired and not revoked, and the Player hasn't put it off:
   `pairing.info` returns `phone: { paired, remind }`.
-- First run on a desktop: the region `Play on your phone` ("Step 1 of 2") with three steps, the
+- First run on a desktop: the region `Play on your phone` ("Step 2 of 2", after "Where do
+  you play?" or the level) with three steps, the
   figure `Pairing QR code`, a note to keep the app running, and `No link appears?` (a disclosure
-  with the Wi-Fi address and the pairing code, `data-testid="phone-pairing-code"`). The level and
-  Goals come second ("Step 2 of 2"). On a phone, or with a phone paired, first run starts at the
-  level and Goals with no step numbers.
+  with the Wi-Fi address and the pairing code, `data-testid="phone-pairing-code"`). A linked
+  Player also sees their rating and how many games are in. On a phone, or with a phone paired, first
+  run has the one step, with no step numbers.
 - When a phone pairs, every desktop showing the QR code says "Your phone is paired." in its
   `status`, without a reload (the `device-paired` event carries `phone`), and the QR code goes.
-  First run then offers `Continue here`: to the main menu if the Player finished setting up on the
-  phone, else to
-  the level and Goals, whose heading `About you` takes the focus. Either device's form saves only if
-  the other hasn't finished first run meanwhile.
+  First run then offers `Continue here`, to the main menu or the Lesson picked. The phone opens the
+  main menu: the Player has answered already.
 - `I’ll do it later` in first run puts it off for 3 days (`ASK_AGAIN_MS`). The reminder then asks
   once: `Not now`, or Escape, puts it off for good, and it says that Settings pairs a phone at any time.
 - The main menu's reminder: the dialog `Play on your phone`, modal, focus on its heading, shown
@@ -66,9 +65,9 @@ $C db get meta                                                      # phone_remi
 $C clock --advance 259200000                                       # 3 days on: due again
 ```
 
-In the browser: on `--seed empty`, open `pairUrl` (the phone step), then open the same `pairUrl` in
-a second browser with an iPhone's user agent: the desktop says "Your phone is paired.", the phone
-starts at the level and Goals.
+In the browser: on `--seed empty`, open `pairUrl`, answer the first question, then on the phone
+step open the same `pairUrl` in a second browser with an iPhone's user agent: the desktop says "Your
+phone is paired.", the phone opens the main menu.
 
 ## Proof
 

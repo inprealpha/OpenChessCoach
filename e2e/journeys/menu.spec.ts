@@ -1,5 +1,5 @@
 // Feature map: Main menu and navigation. A Continue card that follows the Player (an Engine Game
-// in progress, or their next Lesson), three equal choices (Learn, Play a game, Review your games),
+// in progress, or their next Lesson), everything there is to do in five rows (Second chances, Lessons, Puzzles, Play a game, Your games),
 // an import prompt while the Player has no games, and the Board, Settings and the Player Profile
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
@@ -9,10 +9,13 @@ import { connection, expect, setUp, play, resign, square, openSummary, test } fr
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 const choice = (page: Page, name: string) => menu(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
 
+/** Everything there is to do, in the menu's order: nothing is a second list behind a first one. */
+const THINGS_TO_DO = ['Second chances', 'Lessons', 'Puzzles', 'Play a game', 'Your games'];
+
 test.describe('a Player with no games', () => {
   test.use({ seed: 'empty' });
 
-  test('sees the import prompt and the three big choices, and nothing else competes with them', async ({ page, app }) => {
+  test('sees the import prompt and everything there is to do, and nothing else competes with them', async ({ page, app }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await setUp(page);
     await expect(menu(page)).toBeVisible();
@@ -20,17 +23,17 @@ test.describe('a Player with no games', () => {
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });
     await expect(prompt).toBeVisible();
     await expect(prompt.getByRole('link', { name: 'Import your games' })).toHaveAttribute('href', '#/games/import');
-    for (const name of ['Review your games', 'Play a game', 'Learn']) await expect(choice(page, name)).toBeVisible();
+    for (const name of THINGS_TO_DO) await expect(choice(page, name)).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
-    // The next Lesson first, then the three choices, Learn first, and the import prompt: nothing else.
+    // The next Lesson first, then the things to do, and the import prompt: nothing else.
     const choices = menu(page).getByRole('link');
-    const order = [/^Start the Lesson$/, /^Learn/, /^Play a game/, /^Review your games/, /^Import your games$/];
+    const order = [/^Start the Lesson$/, /^Second chances/, /^Lessons/, /^Puzzles/, /^Play a game/, /^Your games/, /^Import your games$/];
     for (const [i, name] of order.entries()) await expect(choices.nth(i)).toHaveAccessibleName(name);
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(5);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(7);
     await expect(menu(page).getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
 
     await prompt.getByRole('link', { name: 'Import your games' }).click();
-    await expect(page.getByRole('heading', { name: 'Imported Games and Reviews' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeFocused();
   });
 
@@ -53,8 +56,8 @@ test.describe('a Player with no games', () => {
     await expect((await openSummary(page)).getByRole('listitem')).toHaveCount(4);
     const games = await app.rows<{ id: number; player_side: string; source: string }>('games');
     expect(games).toEqual([expect.objectContaining({ player_side: 'white', source: 'sample' })]);
-    // Not the Player's game: its Move Grades stay out of the Player Profile.
-    expect(await app.rows('grade_counts')).toEqual([]);
+    // Not the Player's game, and its Review says so.
+    expect(await app.rows('reviews')).toEqual([expect.objectContaining({ counted: 0 })]);
 
     await menu(other).getByRole('button', { name: 'Try a sample Review' }).click();
     await expect(other).toHaveURL(new RegExp(`#/review/${games[0]?.id}\\?view=score$`));
@@ -69,7 +72,7 @@ test.describe('a Player with no games', () => {
     await expect(menu(page).getByRole('button', { name: 'Try a sample Review' })).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
     // Nor did the Player win or lose it.
-    await choice(page, 'Review your games').getByRole('link', { name: /^Review your games/ }).click();
+    await choice(page, 'Your games').getByRole('link', { name: /^Your games/ }).click();
     const row = page.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'ikatsca (sample)' });
     await expect(row).toContainText('Black won');
     await expect(row).not.toContainText(/You (won|lost)/);
@@ -97,13 +100,14 @@ test.describe('a Player with no games', () => {
   });
 });
 
-test('with games, the import prompt is gone and Review your games has Import more', async ({ paired }) => {
-  await expect(choice(paired, 'Review your games')).toBeVisible();
+test('with games, the import prompt and the sample are gone, and Your games has Import more', async ({ paired }) => {
+  await expect(choice(paired, 'Your games')).toBeVisible();
   await expect(menu(paired).getByRole('region', { name: 'Import your games' })).toHaveCount(0);
-  const importMore = choice(paired, 'Review your games').getByRole('link', { name: 'Import more' });
+  await expect(menu(paired).getByRole('button', { name: 'Try a sample Review' })).toHaveCount(0);
+  const importMore = choice(paired, 'Your games').getByRole('link', { name: 'Import more' });
   await expect(importMore).toBeVisible();
 
-  await choice(paired, 'Review your games').getByRole('link', { name: /^Review your games/ }).click();
+  await choice(paired, 'Your games').getByRole('link', { name: /^Your games/ }).click();
   await expect(paired.getByRole('table', { name: 'Game list' }).getByRole('row')).toHaveCount(2);
 
   await paired.goBack();
@@ -127,11 +131,11 @@ test('an Engine Game in progress shows on the menu as Continue your game, until 
   }
 
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-  // The Continue card leads the menu, above the three choices.
+  // The Continue card leads the menu, above the things to do.
   const card = menu(paired).getByRole('region', { name: 'Continue' });
   await expect(card.getByRole('link', { name: 'Continue your game' })).toBeVisible();
   await expect(card).toContainText('move 3, you play White');
-  expect((await card.boundingBox())!.y).toBeLessThan((await choice(paired, 'Learn').boundingBox())!.y);
+  expect((await card.boundingBox())!.y).toBeLessThan((await choice(paired, 'Second chances').boundingBox())!.y);
   await card.getByRole('link', { name: 'Continue your game' }).click();
   await expect(moves).toHaveCount(4);
 
@@ -203,7 +207,7 @@ test('a saved Engine Game that is over on the board, or can’t be replayed, is 
   ]) {
     await keep(saved);
     await paired.reload();
-    await expect(choice(paired, 'Review your games').getByRole('link', { name: 'Import more' })).toBeVisible();
+    await expect(choice(paired, 'Your games').getByRole('link', { name: 'Import more' })).toBeVisible();
     // The menu reads the saved game once it opens; give it the time it took above.
     await paired.waitForTimeout(500);
     await expect(paired.getByRole('link', { name: 'Continue your game' })).toHaveCount(0);
@@ -211,23 +215,46 @@ test('a saved Engine Game that is over on the board, or can’t be replayed, is 
   expect(errors).toEqual([]);
 });
 
-test('Play a game opens an Engine Game; Learn offers Lessons and Puzzles; the Board opens from the header', async ({ paired }) => {
+test('each thing to do opens in one step; the Board opens from the header', async ({ paired }) => {
   await choice(paired, 'Play a game').getByRole('link').click();
   await expect(paired.getByRole('heading', { name: 'Engine Game', exact: true })).toBeVisible();
 
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-  await choice(paired, 'Learn').getByRole('link').click();
-  await expect(paired.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
-  const learn = paired.getByRole('navigation', { name: 'Learn' });
-  await learn.getByRole('link', { name: /^Lessons/ }).click();
-  await expect(paired.getByRole('heading', { name: 'Lessons', exact: true })).toBeVisible();
+  // A position that is due stands on the card with the day's count, so its row is left out: one place, once.
+  const card = menu(paired).getByRole('region', { name: 'Second chance' });
+  await expect(card).toContainText('1 of 2 today', { timeout: 30_000 });
+  await expect(choice(paired, 'Second chances')).toHaveCount(0);
+  await card.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(paired.getByRole('heading', { name: 'Second chances', exact: true, level: 1 })).toBeVisible();
   await paired.goBack();
-  await learn.getByRole('link', { name: /^Puzzles/ }).click();
-  await expect(paired.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
+  for (const name of ['Lessons', 'Puzzles', 'Your games']) {
+    await choice(paired, name).getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await expect(paired.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
+    await paired.goBack();
+  }
 
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
   await paired.getByRole('banner').getByRole('link', { name: 'Board', exact: true }).click();
   await expect(paired.getByRole('heading', { name: 'Board', exact: true })).toBeVisible();
+});
+
+test('an old link to the Learn screen opens the main menu', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/learn`);
+  await expect(choice(paired, 'Lessons')).toBeVisible();
+});
+
+test('on a desktop the header holds the same places, from the width where they begin', async ({ paired, app }) => {
+  for (const width of [821, 844, 1001, 1280]) {
+    await paired.setViewportSize({ width, height: 700 });
+    await paired.goto(`${app.url}/#/lessons`);
+    const places = paired.getByRole('navigation', { name: 'Places' });
+    await expect(places.getByRole('link')).toHaveText(['Second chances', 'Lessons', 'Puzzles', 'Play', 'Games']);
+    await expect(places.getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');
+    // Nothing in the header runs over its neighbour.
+    const boxes = await paired.getByRole('banner').locator('a').evaluateAll((links) => links.map((a) => a.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    for (const [i, box] of boxes.entries()) if (i) expect(box.left, `${width}px, link ${i}`).toBeGreaterThanOrEqual(boxes[i - 1]!.right);
+    expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });
 
 test('each screen names itself in the page title', async ({ paired, app }) => {
@@ -238,7 +265,6 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
     // A Review, a Lesson and a set of Puzzles say which, so two open in tabs can be told apart.
     ['review/1', 'Review: bijean vs ikatsca · OpenChessCoach'],
     ['engine-game', 'Engine Game · OpenChessCoach'],
-    ['learn', 'Learn · OpenChessCoach'],
     ['lessons', 'Lessons · OpenChessCoach'],
     ['lesson/italian-game', 'Lesson: Italian Game · OpenChessCoach'],
     ['lesson/pins', 'Lesson: Pins · OpenChessCoach'],
@@ -260,11 +286,11 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
 });
 
 test('no card starts or ends with a blank band', async ({ paired, app }) => {
-  for (const route of ['', 'games', 'engine-game', 'learn', 'settings', 'profile', 'first-run']) {
+  for (const route of ['', 'games', 'engine-game', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
     // On the lists, rows are separated by rules. Require them to render and
     // check the same spacing there and on every remaining card.
-    const rows = paired.getByRole('main').locator('.menu a.main, .learn a.entry, .games form, .engine-game form.setup:visible, .card:visible');
+    const rows = paired.getByRole('main').locator('.menu a.main, .games form, .engine-game form.setup:visible, .card:visible');
     await expect(rows.first()).toBeVisible();
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
     const extra = await rows.evaluateAll((cards) =>
@@ -284,7 +310,7 @@ test('no card starts or ends with a blank band', async ({ paired, app }) => {
 
 test('Settings and the Player Profile open from the icons in the top right of every screen but the Review, which has its own', async ({ paired, app }) => {
   const banner = paired.getByRole('banner');
-  for (const route of ['', 'learn', 'lessons', 'puzzles', 'games', 'engine-game', 'board', 'lesson/italian-game', 'settings', 'profile']) {
+  for (const route of ['', 'second-chances', 'lessons', 'puzzles', 'games', 'engine-game', 'board', 'lesson/italian-game', 'settings', 'profile']) {
     await paired.goto(`${app.url}/#/${route}`);
     await banner.getByRole('link', { name: 'Settings' }).click();
     await expect(paired.getByRole('heading', { name: 'Settings', exact: true, level: 1 })).toBeVisible();
@@ -309,10 +335,11 @@ test.describe('on a phone', () => {
 
   test('from the smallest menu I can play, turn sideways and navigate back', async ({ paired }) => {
     await paired.setViewportSize({ width: 320, height: 568 });
-    for (const name of ['Learn', 'Play a game', 'Review your games']) {
+    await expect(menu(paired).getByRole('link', { name: 'Choose your move' })).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    for (const name of THINGS_TO_DO.slice(1)) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Your own games, a course and Puzzles.', 'Play the Engine at your level.', 'Study one move at a time.']) {
+    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game to go over.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });
@@ -340,11 +367,11 @@ test.describe('on a phone', () => {
     await expect(menu(paired)).toBeVisible();
   });
 
-  test('the icons and the three choices fit without scrolling sideways', async ({ paired }) => {
+  test('the icons and the things to do fit without scrolling sideways', async ({ paired }) => {
     const banner = paired.getByRole('banner');
     await expect(banner.getByRole('link', { name: 'Settings' })).toBeInViewport();
     await expect(banner.getByRole('link', { name: 'Player Profile' })).toBeInViewport();
-    await expect(choice(paired, 'Learn')).toBeVisible();
+    await expect(choice(paired, 'Your games')).toBeInViewport({ ratio: 1 });
     expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
@@ -393,7 +420,7 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await qualityCard.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
 
-  // The others run on their own default model, and only Pi can ask the Engine while it answers.
+  // The others run on their own default model, and only Pi can ask the Engine more while it answers.
   for (const [name, model, asks] of [['Codex', 'Uses your Codex default model.', false], ['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
     const choice = backendCard.getByRole('radio', { name: new RegExp(`^${name}`) });
     await choice.check();
@@ -401,8 +428,8 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
     await expect(qualityCard).toHaveCount(0);
     const option = backendCard.locator('label').filter({ hasText: model });
     await expect(option.getByRole('radio')).toBeChecked();
-    if (asks) await expect(option).not.toContainText('check its answers');
-    else await expect(option).toContainText('It can’t check its answers with the Engine.');
+    if (asks) await expect(option).not.toContainText('checked with the Engine');
+    else await expect(option).toContainText('Only the moves your question names are checked with the Engine.');
   }
 
   // Persisted in the desktop database and survives a reload.

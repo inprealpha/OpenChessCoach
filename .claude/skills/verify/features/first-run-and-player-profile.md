@@ -1,8 +1,9 @@
 # First run and Player Profile
 
-A fresh install asks the Player's level, optionally reads their rating from Lichess or chess.com,
-and saves Goals. The Player Profile collects Move Grade counts by opening, Puzzle results and the
-Coach's notes, and the Player can edit or delete any of it.
+A fresh install asks where the Player plays online. The rating there gives their level. A Player who
+doesn't play online picks a level and can add Goals. The Player Profile shows how often they go wrong,
+answers questions about their play and keeps their Lesson and Puzzle results. Nothing the Coach
+concludes about them is kept.
 
 **Reached from:** the first visit after pairing on an empty install (`npm run verify -- --seed
 empty`). Later use the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`).
@@ -10,24 +11,26 @@ On the phone Scoresheet both are under `Review options`.
 
 ## Sub-features
 
-- Welcome screen ("Welcome to your chess Coach"): on a desktop with no phone paired, first the
-  phone (`phone.md`), then ("Step 2 of 2") level, optional site username, Goals. Each level names
-  the online band it stands for ("Online: rated under 1400.", "1400 to 1799", "1800 and above").
-  "Start here" names the first Lesson for the level picked ("At your level, the first Lesson
-  is Attack and defence." for a beginner, "Candidate moves and thinking ahead" for casual or club),
-  from `suggestNext` in `packages/shared/src/content/course.ts`, which goes by the Player's band: a
-  linked rating's band wins over the level picked.
+- Welcome screen ("Welcome to OpenChessCoach"), first "Where do you play?": Lichess or chess.com and `Your
+  username there`. `Find my games` links the account, takes the level from its rating and starts
+  bringing in the games. `I don’t play online` leads to the levels and Goals, and `I play on Lichess
+  or chess.com` back. Each level names the online band it stands for ("Under 1400", "1400 to 1799",
+  "1800 and above"). On a desktop with no phone paired, the phone comes second ("Step 2 of 2",
+  `phone.md`), under the rating found and how many games are in.
+- "Start here" names the first Lesson for the level picked (Attack and defence for a beginner,
+  Candidate moves and thinking ahead for casual or club), from `suggestNext` in
+  `packages/shared/src/content/course.ts`, which goes by the Player's band.
 - On a 320 px phone, enter a Goal, open `+ More ideas` and choose `+ Learn the Caro-Kann Defence`.
   `Add a Goal` focuses Goal 3. Removing it should keep the two previous Goals.
 - At 320 × 568, 393 × 659 and 1280 × 800 both buttons fit below the levels, ahead of the optional fields.
-  Without entering an account or Goal, choose `Start with the Lessons` to open `#/lessons` at
-  the top. Repeat on another empty run, fill the optional fields and use the same buttons
-  to save them and open Lessons or `Skip to the main menu`.
-- An unknown username (or a site that is limiting requests) shows its error inside the group `Your
-  online account (optional)`, under the `Username` box, which takes the focus with
-  `aria-invalid="true"`; the error says the Player can set Site to None instead. Onboarding waits.
+  Without entering an account or Goal, choose `Start with this Lesson` to open the Lesson
+  named, at the top. Repeat on another empty run, fill in the Goals and use the same buttons
+  to save them and open the Lesson or `Skip to the main menu`.
+- An unknown username shows its error under `Your username there`, which takes the focus with
+  `aria-invalid="true"`, and nothing is saved. When the site is limiting requests or down, `Carry on`
+  leads to the levels, and the rating and games come later by themselves (`new-games.spec.ts`).
 - Profile: the region `Level, account and Goals` with `Edit level, account and Goals`; while no
-  account is linked, "Rating: not linked" and `Link an account`, which opens the form at `Site`.
+  account is linked, "Account: not linked" and `Link an account`, which opens the form at `Site`.
   The form's group `Your online account` links, changes or removes (Site `None`) a Lichess or
   chess.com account in the same one update as the level and Goals: an unknown username, or one in a
   format no site allows ("Magnus Carlsen", an email address), shows its error under `Username`,
@@ -45,10 +48,7 @@ On the phone Scoresheet both are under `Review options`.
   Maia-3 given the game's ratings (see `review.md`).
 - Profile: the region `Lesson progress` (only the Lessons started, then "N
   more Lessons to try" or "No Lessons started yet." with `Browse the Lessons`; "No Puzzles tried
-  yet." until one is), the region `Move Grades by opening` (below 32rem wide its column headers
-  show the Move Grade symbols ★ ✓ ?! ? ?? with a legend under the table, and keep the Move Grades'
-  names as their accessible names, so every column fits a 320px phone), Coach notes with
-  `Delete note: <text>`.
+  yet." until one is).
 - Profile: the region `Questions about your play` (`play-questions.md`).
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
 - On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
@@ -64,19 +64,19 @@ On the phone Scoresheet both are under `Review options`.
 
 ## Drive
 
-Browser on an `empty` run: open `pairUrl`, `I’ll do it later` on the phone step, pick a level, type `CoachVerify` (Lichess), add a Goal,
-`Start with the Lessons`. Then `$C db get profile`.
+Browser on an `empty` run: open `pairUrl`, pick Lichess, type `CoachVerify`, `Find my games`, `I’ll do it
+later` on the phone step. Then `$C db get profile`. On another, `I don’t play online`, pick a level, add a
+Goal, `Start with this Lesson`, `I’ll do it later`.
 
 Coach quality, on a `default` run: `#/settings`, pick `Balanced`, then `$C db get settings`.
 
 ## Proof
 
-- `profile` row: `onboarded: 1`, the chosen `level`, `rating: 1612` for Lichess `CoachVerify`
-  (1488 for chess.com `coachverify`), and the Goals.
-- After a Review, `grade_counts` has rows for the opening and `coach_notes` may have one note (the
-  overview's); at
-  390px the Profile has no horizontal scroll.
-- After `NoSuchPlayer`, the `profile` row still has `onboarded: 0`; with Site set to None, Skip
+- `profile` row: `onboarded: 1`; `rating: 1612` for Lichess `CoachVerify` (1488 for chess.com
+  `coachverify`) with `level: casual`, or the chosen level and the Goals.
+- After a Review, the Profile's headings are Goals, Your mistakes, Questions about your play and
+  Lesson progress, and at 390px it has no horizontal scroll.
+- After `NoSuchPlayer`, the `profile` row still has `onboarded: 0`; after `I don’t play online`, Skip
   reaches the main menu.
 - From the Player Profile (`default` seed): linking Lichess `CoachVerify` writes `rating: 1612,
   rating_site: lichess, rating_username: CoachVerify`; changing it to chess.com `coachverify` writes

@@ -45,10 +45,10 @@ The Engine's quick look (depth 10) isn't Lichess's analysis: over the same 313 g
 | While clearly worse | −0.425 ± 0.041 | 0.044 |
 | Right after a mistake of one's own | 0.871 ± 0.029 | 0.028 |
 | Right after the opponent's mistake, against quiet moves | 1.506 ± 0.022 | 0.060 |
-| Leaving something to be taken, share of moves | −3.280 | −0.155 |
+| Leaving something to be taken, share of moves (measured again, below) | −3.290 | −0.094 above 1000, −0.173 below |
 | Points from won games | 0.803 | 0.020 |
 
-Leaving something to be taken falls faster with strength than anything else: 2.9 in 40 moves at 1000 to 1200, 0.8 at 1800 to 2000.
+Leaving something to be taken was measured again the same day, on 1,630 games of November 2026 from 400 to 2200 (`low-ratings.md`). The first numbers, −3.280 and −0.155, came from games of 2014 and were off by more than a fifth both above 1800 and around 1000. The other rows held.
 
 ## Do the answers hold?
 

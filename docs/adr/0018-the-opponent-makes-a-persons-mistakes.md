@@ -10,7 +10,7 @@ So we decided (points 2 and 3 amended by ADR 0020: a device that keeps the model
 
 1. **A Player picks an opponent by rating**, 800 to 2000 on the Lichess blitz scale, or the Engine at full strength. The first choice follows their linked rating, or their level without one.
 2. **With the desktop in reach, Maia-3 plays the rated opponents**, on the desktop, drawing from its chances. The draw is as they come up to 1300, and leans to the likelier moves above that (temperature falling to 0.8 at 1900), where Maia-3 is slightly too loose.
-3. **Without it, Stockfish plays** at strengths set so that a simulated player of that rating scores about half. This is the case away from the desktop, before the model is downloaded, and when a move takes over 5 seconds. The form says which of the two plays.
+3. **Without it, Stockfish plays** at strengths set so that a simulated player of that rating scores about half. This is the case away from the desktop, before the model is downloaded, and when a move takes over 5 seconds (20 on this device, ADR 0020). The form says which of the two plays.
 4. **The Engine still judges.** Move Grades, Winning Chances, Hints, draws and Live Coaching are the Engine's, as before (ADR 0002, ADR 0007). Maia-3 never grades a move, and a language model never picks one.
 5. **A second chance solved while winning can be played on from**, against this opponent. Players fail to win about 4 of 40 games they were clearly winning. From such positions a simulated player beats the Engine at full strength 8% of the time, and an opponent of their own level 60%.
 

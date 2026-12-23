@@ -238,7 +238,7 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 
 - The Move Grades shown during the game come from the browser's Engine, and so do the opponent's
   moves without Maia-3, so an Engine Game works with the desktop away. When a move of Maia-3's takes
-  over 5 seconds, the browser's Engine makes that one. `Show the move` asks the desktop's Engine first,
+  over 5 seconds on the desktop, or 20 on this device, the browser's Engine makes that one. `Show the move` asks the desktop's Engine first,
   like the facts behind the first Hint, and the browser's only when the desktop can't be reached. Live Coaching is
   triggered by the browser's Move Grade, but the facts in every Coach brief (Live Coaching, Hint)
   come from the desktop's Engine (ADR 0007).

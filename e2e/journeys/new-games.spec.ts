@@ -119,7 +119,7 @@ test.describe('a fresh install', () => {
         await expect(status).toContainText('2 games are in.');
         await phoneLater(page);
       } else {
-        const coming = page.getByRole('region', { name: 'Your games', exact: true });
+        const coming = page.getByRole('region', { name: 'New games', exact: true });
         await expect(coming).toContainText('Bringing them in from Lichess…');
         await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
       }
@@ -217,7 +217,7 @@ test('a desktop that is slow to wake still brings the games in: the copy of the 
   await paired.reload();
   await expect(paired.getByRole('region', { name: '2 new games' })).toBeVisible();
   await paired.waitForTimeout(2000);
-  await paired.getByRole('link', { name: /^Review your games/ }).click();
+  await paired.getByRole('link', { name: /^Your games/ }).click();
   await expect(paired.getByRole('form', { name: 'Import by username' })).toContainText('New games by Owner on Lichess');
 });
 

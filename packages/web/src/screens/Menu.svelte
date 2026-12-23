@@ -36,10 +36,12 @@
   let games = $state<'none' | 'sample' | 'own' | null>(null);
 
   let latest = $state<GameSummary>();
+  let total = $state(0);
   let readable = $state(0);
 
   function whichGames(list: { games: GameSummary[]; total: number }): 'none' | 'sample' | 'own' {
     latest = list.games[0];
+    total = list.total;
     if (list.total === 0) return 'none';
     // There is only ever one sample game, so a second game is the Player's own.
     return list.total === 1 && list.games[0]?.source === 'sample' ? 'sample' : 'own';
@@ -131,10 +133,10 @@
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
-  /** What Second chances holds today: the positions that came back, and what is left of the day's new ones. */
+  /** The positions to try today: those that came back, and what is left of the day's new ones. */
+  const today = $derived(chances?.scan.total ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
   const waiting = $derived.by(() => {
     if (!chances?.scan.total) return 'Your mistakes come back here.';
-    const today = chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday));
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
     return `${chances.fresh ? 'Done for today.' : 'Nothing left for today.'}${chances.fixed ? ` ${chances.fixed} fixed so far.` : ''}`;
@@ -159,16 +161,17 @@
 
   const progress = lessonProgress();
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
-  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again. */
-  const choices = $derived([
+  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there leaves its row out. */
+  const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
       text: nextLesson && (playing || chance) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
-    { href: '#/games', title: 'Your games', role: 'bishop', text: 'One move at a time.', works: false },
-  ] as const);
+    { href: '#/games', title: 'Your games', role: 'bishop', works: false,
+      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} to go over.` : 'From Lichess, chess.com or a PGN.' },
+  ] as const).filter((c) => c.href !== '#/second-chances' || playing || !chance));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -218,7 +221,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !chance) ? 'Continue' : chance ? 'Second chance' : 'Your next Lesson'}</h2>
         {#if !playing && chance}
-          <span class="measure">{SIDE_NAMES[side]} to play</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 ? ` · 1 of ${today} today` : ''}</span>
         {:else if !playing && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
         {/if}

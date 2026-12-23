@@ -220,7 +220,14 @@ test('each thing to do opens in one step; the Board opens from the header', asyn
   await expect(paired.getByRole('heading', { name: 'Engine Game', exact: true })).toBeVisible();
 
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-  for (const name of ['Second chances', 'Lessons', 'Puzzles', 'Your games']) {
+  // A position that is due stands on the card with the day's count, so its row is left out: one place, once.
+  const card = menu(paired).getByRole('region', { name: 'Second chance' });
+  await expect(card).toContainText('1 of 2 today', { timeout: 30_000 });
+  await expect(choice(paired, 'Second chances')).toHaveCount(0);
+  await card.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(paired.getByRole('heading', { name: 'Second chances', exact: true, level: 1 })).toBeVisible();
+  await paired.goBack();
+  for (const name of ['Lessons', 'Puzzles', 'Your games']) {
     await choice(paired, name).getByRole('link', { name: new RegExp(`^${name}`) }).click();
     await expect(paired.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
     await paired.goBack();
@@ -328,10 +335,11 @@ test.describe('on a phone', () => {
 
   test('from the smallest menu I can play, turn sideways and navigate back', async ({ paired }) => {
     await paired.setViewportSize({ width: 320, height: 568 });
-    for (const name of THINGS_TO_DO) {
+    await expect(menu(paired).getByRole('link', { name: 'Choose your move' })).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    for (const name of THINGS_TO_DO.slice(1)) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', 'One move at a time.']) {
+    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game to go over.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });

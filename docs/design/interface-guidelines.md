@@ -223,8 +223,9 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
   next Lesson. The diagram links to where play resumes.
 - Under it, one ruled row for each thing to do: **Second chances**, **Lessons**, **Puzzles**, **Play a
   game** and **Your games**. Never a row that only opens another list. Each says in one line what is
-  waiting there (how many positions today, the next Lesson's name), and doesn't repeat the card above.
-  The card and all five rows fit the first screen of a phone in Safari, down to 320 × 568.
+  waiting there (how many positions today, the next Lesson's name), and doesn't repeat the card above: while
+  the card shows a second chance it carries the day's count ("1 of 2 today"), and that row is left out.
+  The card and the rows fit the first screen of a phone in Safari, down to 320 × 568.
 - Follow them with **Import your games** and a sample for a new Player. Once the Player has their own
   games, **Latest game** takes that place and the sample goes. **Import more** stands beside **Your
   games** until an account is linked: then games arrive by themselves.

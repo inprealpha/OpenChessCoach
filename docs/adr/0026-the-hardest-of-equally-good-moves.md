@@ -8,7 +8,7 @@ A Review talks about mistakes. Of the Player's sound moves it could only say tha
 
 So we decided:
 
-1. **A Review asks one question, at most, about a move the Player got right**: "Which would you least like to face?", with two to four sound moves. The Player picks first and then sees how many players at this level go wrong after each, the usual mistake, and why it fails.
+1. **A Review asks one question, at most, about a move the Player got right**: "Which would you least like to face?", with two to four sound moves. Until the Player picks, the page shows no arrow, best move, grade or comparison for that move. Then the Player sees how many players at this level go wrong after each, the usual mistake, and why it fails.
 2. **Only a clear case is asked about.** At least three in ten go wrong after it, clearly more than after any of the others. The best case in the game is the one shown. In 40 games, 24 had one; in the others there is no question.
 3. **Sound means sound for the Player too.** A move after which they would go wrong as easily as their opponent is left out.
 4. **The numbers are what happened, not what a model expects.** "6 in 10" is how often opponents went wrong in real games where Maia-3 and the Engine expected that share.

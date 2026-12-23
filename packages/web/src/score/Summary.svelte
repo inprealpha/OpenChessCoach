@@ -20,7 +20,7 @@
     onskip?: () => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
-    /** The Player's own move the Review has a question about (ADR 0024), and opens it. */
+    /** The Player's own move the Review has a question about (ADR 0026), and opens it. */
     testing?: GradedMove; ontesting: () => void;
     /** Whether the Coach is writing the overview, and asks for it again. */
     writing?: 'writing' | 'failed'; onwrite: () => void;

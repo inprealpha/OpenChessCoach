@@ -254,6 +254,12 @@ function bestReply(m: GradedMove, replies: readonly string[]): string | undefine
   return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
 }
 
+/** Why the wrong answer most players give fails. Where nothing shows it, the reply that proves it and what it changes. */
+export function whyAnswerFails(m: GradedMove, replies: readonly string[], further: LinePoint): string {
+  const { why, now } = whyWrong(m, replies, null, further);
+  return (why.length ? why : [bestReply(m, replies), now]).filter(Boolean).join(' ');
+}
+
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */
 const SOON = 2;
 

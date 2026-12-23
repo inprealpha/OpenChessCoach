@@ -133,10 +133,15 @@
   $effect(() => {
     if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
   });
-  /** Asked once a game, on one of the Player's own sound moves (ADR 0024). */
+  /** Asked once a game, on one of the Player's own sound moves (ADR 0026). */
   const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
   $effect(() => {
     if (reviewingOwnSide && !starting && review.createdAt && api.state === 'online') void testingMovesStore.ask(review);
+  });
+  /** The Player opened the question and hasn't picked: the best move, the grades and the comparison wait. */
+  const choosing = $derived(!own && testingMovesStore.waiting(review, current));
+  $effect(() => {
+    if (testing && current !== testing.ply) testingMovesStore.leave();
   });
   let compareButton = $state<HTMLButtonElement>();
   let trialButton = $state<HTMLButtonElement>();
@@ -351,6 +356,7 @@
   function openTesting(): void {
     if (!testing) return;
     pick(testing.ply);
+    testingMovesStore.open(review);
     expanded = true;
     toTesting = true;
   }
@@ -429,6 +435,7 @@
     if (own) lineExpanded = false;
     else if (page === 'summary') { onclose(); return; }
     else {
+      testingMovesStore.leave();
       expanded = false;
       bookmark.top = 0;
     }
@@ -544,9 +551,9 @@
         <span class="state">{reply ? stamp : tried?.grade ?? trialTitle}</span>
         {#if !reply}<span class="change">{mark ? value(mark) : ''}</span>{/if}
       {:else}
-        <h1>{label}{notation(focus?.grade)}</h1>
-        {#if focus}<span class="state">{focus.grade}</span>{/if}
-        {#if previous && played}<span class="change">{value(previous)} → {value(played)}</span>{/if}
+        <h1>{label}{choosing ? '' : notation(focus?.grade)}</h1>
+        {#if focus && !choosing}<span class="state">{focus.grade}</span>{/if}
+        {#if previous && played && !choosing}<span class="change">{value(previous)} → {value(played)}</span>{/if}
       {/if}
       <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
     {:else}
@@ -699,47 +706,51 @@
     <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
-    <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
-      {#if !phone}
-        <div class="point game-move">
-          <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
-          <small>{focus.grade}</small>
-          <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
-        </div>
-      {/if}
-      <p>{@render marked(reason ?? openNote)}</p>
-      {#if moment}
-        <div class="coach-words" aria-live="polite">
-          {#if later}<p>{@render marked(later)}</p>
-          {:else}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
-        </div>
-      {/if}
+    {#if !choosing}
+      <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
+        {#if !phone}
+          <div class="point game-move">
+            <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
+            <small>{focus.grade}</small>
+            <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
+          </div>
+        {/if}
+        <p>{@render marked(reason ?? openNote)}</p>
+        {#if moment}
+          <div class="coach-words" aria-live="polite">
+            {#if later}<p>{@render marked(later)}</p>
+            {:else}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
+          </div>
+        {/if}
 
-      {#if best && first && !best.played}
-        <div class="point best">
-          <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
-            aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
-          <small>{comparable ? 'Also good' : 'Best'}</small>
-          <b>{value(best.chances)}</b>
-        </div>
-        {#if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
-        {:else if explained?.works}<p>{@render marked(explained.works)}</p>
-        {:else if !explained && best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
-      {/if}
-      {#if !phone}{@render whyFirstButton()}{/if}
-    </section>
-    {#if testing?.ply === current}
+        {#if best && first && !best.played}
+          <div class="point best">
+            <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
+              aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
+            <small>{comparable ? 'Also good' : 'Best'}</small>
+            <b>{value(best.chances)}</b>
+          </div>
+          {#if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
+          {:else if explained?.works}<p>{@render marked(explained.works)}</p>
+          {:else if !explained && best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
+        {/if}
+        {#if !phone}{@render whyFirstButton()}{/if}
+      </section>
+    {/if}
+    {#if testing && (choosing || (testing.ply === current && testingMovesStore.answered(review)))}
       <TestingMove {testing} {side} picked={testingMovesStore.answered(review)} onpick={(uci) => testingMovesStore.answer(review, uci)} onshow={ontry}
         arrived={cameForTesting} />
     {/if}
-    <Lines bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
-    <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
-    {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
-      <details class="reflection"><summary>Questions to ask about this move</summary>
-        {#each REVIEW_REFLECTIONS as question (question)}
-          <button type="button" class="secondary" disabled={!api.coachReady || coach.busy} onclick={() => askTheCoach(question)}>{question}</button>
-        {/each}
-      </details>
+    {#if !choosing}
+      <Lines bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
+      <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
+      {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
+        <details class="reflection"><summary>Questions to ask about this move</summary>
+          {#each REVIEW_REFLECTIONS as question (question)}
+            <button type="button" class="secondary" disabled={!api.coachReady || coach.busy} onclick={() => askTheCoach(question)}>{question}</button>
+          {/each}
+        </details>
+      {/if}
     {/if}
   {:else}
     <p class="branch-note">{openNote}</p>
@@ -790,7 +801,7 @@
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
         <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>First key moment <Icon name="arrow" /></button>
-      {:else if first && !best?.played}
+      {:else if first && !best?.played && !choosing}
         <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
         <button type="button" class="primary" onclick={closeNote}>Back to the board</button>

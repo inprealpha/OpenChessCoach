@@ -1,10 +1,10 @@
 <script lang="ts">
   // Of a few equally sound moves, which is hardest to answer? The Player picks one first, then sees
-  // how many go wrong after each, and how (ADR 0024).
+  // how many go wrong after each, and how (ADR 0026).
   import { onMount, tick } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { inTen, type TestingMove } from '@chess-coach/shared/testing-move';
-  import { whyWrong } from './reasons.ts';
+  import { whyAnswerFails } from './reasons.ts';
 
   let { testing, side, picked, onpick, onshow, arrived }: {
     testing: TestingMove;
@@ -21,7 +21,7 @@
   const count = $derived(['', '', 'Both', 'All three', 'All four'][testing.moves.length]);
   const hardest = $derived(testing.moves.find((m) => m.uci === testing.uci)!);
   const trap = $derived(testing.trap);
-  const why = $derived(whyWrong(trap.move, trap.replies).why.join(' '));
+  const why = $derived(whyAnswerFails(trap.move, trap.replies, testing.point));
 
   let section = $state<HTMLElement>();
   let list = $state<HTMLElement>();
@@ -71,6 +71,8 @@
 
 <style>
   .testing { margin: 18px 0; padding-top: 14px; border-top: 1px solid var(--line); }
+  /* Until the Player picks, the question stands alone. */
+  .testing:first-child { margin-top: 0; border-top: 0; }
   h3 { scroll-margin-top: 6px; margin: 0 0 4px; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }
   p { margin: 0 0 10px; line-height: 1.45; text-wrap: pretty; }
   ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; scroll-margin-top: 8px; }

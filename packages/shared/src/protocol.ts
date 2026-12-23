@@ -560,7 +560,7 @@ export interface RequestMap {
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints };
   /**
    * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
-   * to answer (ADR 0024). Worked out once, after the Review has opened; null when the game has none,
+   * to answer (ADR 0026). Worked out once, after the Review has opened; null when the game has none,
    * or without Maia-3 on this desktop.
    */
   'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };

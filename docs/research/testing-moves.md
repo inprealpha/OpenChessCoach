@@ -1,6 +1,6 @@
 # Which of several good moves works best against people
 
-Measured in December 2026, for ADR 0024. All games are public Lichess games of the first week of October 2026 with the site's own Stockfish evaluations, 5 minutes or longer, both players rated 800 to 1900, one position from each game and nothing from the first seven moves.
+Measured in December 2026, for ADR 0026. All games are public Lichess games of the first week of October 2026 with the site's own Stockfish evaluations, 5 minutes or longer, both players rated 800 to 1900, one position from each game and nothing from the first seven moves.
 
 ## The measure
 

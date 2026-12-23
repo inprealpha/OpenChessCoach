@@ -39,9 +39,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   `packages/web/test/coach-parts.test.ts`). After **Try them first** the Coach writes every part
   meanwhile (`second-chances.spec.ts`). `coachctl review <gameId>` reads every part.
 - **Which would you least like to face?** Once a game at most, the summary has "A choice between good
-  moves" under the key moments (ADR 0024). It opens one of the Player's own sound moves with the
+  moves" under the key moments (ADR 0026). It opens one of the Player's own sound moves with the
   board before it and two to four sound moves to pick from. Before the pick nothing says which is
-  hardest; after it, every move shows how many go wrong, then the usual mistake, why it fails, and
+  hardest, and the page leaves out the board's arrows, the best move, the grades and the comparison; after it, every move shows how many go wrong, then the usual mistake, why it fails, and
   `Show it on the board`. The desktop works it out after the Review has opened, in 10 to 20 seconds
   (`testing_moves`: one row, `data` null when the game has none). Verify mode has no Maia-3, so a
   disposable copy never shows it: `testing-move.spec.ts` stands in for the model.

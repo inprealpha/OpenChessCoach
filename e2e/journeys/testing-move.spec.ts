@@ -1,4 +1,4 @@
-// The one question a Review asks about a choice the Player got right (ADR 0024).
+// The one question a Review asks about a choice the Player got right (ADR 0026).
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import { legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { soundMoves } from '../../packages/shared/src/testing-move.ts';
@@ -49,6 +49,10 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     await expect(question.getByRole('button').first()).toBeInViewport({ ratio: 0.9 });
     // Nothing gives the answer away before the Player has chosen.
     await expect(question).not.toContainText(/go wrong|in 10|Few/);
+    // Nor does the page around it: no arrow, no best move and no comparison.
+    await expect(board(page).locator('.arrows').getByRole('img')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Try [A-Za-z]/ }).filter({ hasNotText: 'position' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: /^(Compare moves|Move comparison)$/ })).toHaveCount(0);
     await question.getByRole('button', { name: move.san, exact: true }).click();
 
     const answer = playUci(move.fenBefore, hard)!;
@@ -56,6 +60,8 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     const under = (san: string) => question.getByRole('listitem').filter({ has: page.getByRole('button', { name: `Show ${san} on the board`, exact: true }) });
     await expect(under(answer.san)).toContainText('6 in 10');
     await expect(under(move.san)).toContainText(/Few\s*Your pick/);
+    // Now the Review says the rest again.
+    await expect(page.getByRole('region', { name: 'Compare moves' })).toBeAttached();
     // The usual wrong answer, and why it fails, from the Engine's line.
     const why = question.getByText(/The usual mistake is Q\S+\. .*queen/);
     await expect(why).toBeInViewport();

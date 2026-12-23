@@ -381,7 +381,7 @@ export const MIGRATIONS: string[] = [
   ) HAVING count(*) > 0;
   DELETE FROM settings WHERE key IN ('models', 'thinkDeeper', 'reviewOverview') OR key LIKE 'models:%';
   `,
-  // What a Review asks about a choice the Player got right (ADR 0024). Null: the game has no such
+  // What a Review asks about a choice the Player got right (ADR 0026). Null: the game has no such
   // choice. It goes with the Review it was found in.
   `
   CREATE TABLE IF NOT EXISTS testing_moves (

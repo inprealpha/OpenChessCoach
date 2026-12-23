@@ -29,6 +29,7 @@
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
@@ -570,7 +571,7 @@
   // Engine's best on a decision, with the threat when the Player asked for it.
   const arrows = $derived(
     coach.arrows.length ? coachArrows(coach.arrows, askedMove?.uci)
-      : [...threatArrows(threats.threat), ...momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : []],
+      : [...threatArrows(threats.threat), ...momentFen && !variation.active && !(review && testingMovesStore.waiting(review, line.cursor)) ? reviewArrows(review?.moves[line.cursor - 1]) : []],
   );
 
   $effect(() => {

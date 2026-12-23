@@ -1,4 +1,4 @@
-// The one question a Review asks about a choice the Player got right (ADR 0024): of these equally
+// The one question a Review asks about a choice the Player got right (ADR 0026): of these equally
 // sound moves, which is hardest to answer? Maia-3 on this desktop and the Engine's quick look find it
 // after the Review has opened, one short search at a time, so whatever the Player asks for comes first.
 // No Coach call.
@@ -7,6 +7,7 @@ import { playUci } from '@chess-coach/shared/chess';
 import type { Analysis } from '@chess-coach/shared/engine';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+import { movePoints } from '@chess-coach/shared/second-chance-why';
 import { answersOf, hardest, MIN_WRONG, RARE, soundMoves, type Answers, type SoundMove, type TestedMove, type TestingMove } from '@chess-coach/shared/testing-move';
 import { one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -82,11 +83,14 @@ export async function findTestingMove(app: Desktop, game: GameDetail, moves: rea
     // The quick look says where to look. What the Player is told gets the search a Review gives a move.
     const trap = await app.desktopEngine.grade(fen, top.trap!.uci, move.ply + 1, app.stopping);
     if (!isBadGrade(trap.move.grade)) continue;
+    const replies = trap.replies[0]?.pv ?? [];
+    const { game: point } = await movePoints((at, lines) => app.desktopEngine.analyse(at, lines, app.stopping), trap.move, replies);
     return {
       ply: move.ply,
       moves: tested.map(({ uci, san, wrong }) => ({ uci, san, wrong })).sort((a, b) => (a.san < b.san ? -1 : 1)),
       uci: top.uci,
-      trap: { move: { ...trap.move, candidates: [] }, replies: trap.replies[0]?.pv ?? [] },
+      trap: { move: { ...trap.move, candidates: [] }, replies },
+      point,
     };
   }
   return null;

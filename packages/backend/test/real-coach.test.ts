@@ -25,7 +25,7 @@ const brief: Brief = {
   allowNote: false,
   hideMoves: false,
 };
-const engine: CoachEngine = { maxQuestions: 3, maxCalls: 5, exhausted: false, ask: async () => ({ text: '{}', refused: false }) };
+const engine: CoachEngine = { maxQuestions: 3, questionsLeft: 3, maxCalls: 5, exhausted: false, ask: async () => ({ text: '{}', refused: false }) };
 const result = {
   type: 'result',
   subtype: 'success',

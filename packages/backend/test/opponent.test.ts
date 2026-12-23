@@ -59,8 +59,28 @@ describe('the opponent on the desktop', () => {
     const app = await instance({ temptingMoves: withModel(CHANCES) });
     const c = await client(app);
     expect(['e7e5', 'c7c5', 'g7g5']).toContain((await c.request('opponent.move', { moves: ['e2e4'], rating: 800 })).move);
-    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: null });
+    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: null, asksReply: true, next: null });
     updateProfile(app.app.db, { rating: { site: 'chesscom', username: 'Owner', rating: 1500, pool: 'chess_rapid' } });
-    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: 1620 });
+    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: 1620, asksReply: true, next: null });
+  });
+
+  it('offers the opponent the finished Engine Games lead to, and leaves playing on out', async () => {
+    const app = await instance({ temptingMoves: withModel(CHANCES) });
+    const c = await client(app);
+    let n = 0;
+    const lose = async (playerSide: 'white' | 'black', startFen?: string) => {
+      const at = new Date(Date.UTC(2026, 0, 1, ++n)).toISOString();
+      const game = { clientId: `lost-game-${n}`, playerSide, strength: 1000, moves: [], result: playerSide === 'white' ? '0-1' : '1-0', termination: 'resignation', startedAt: at, finishedAt: at, ...(startFen ? { startFen } : {}) } as const;
+      return (await c.request('games.saveEngineGame', { game: { ...game, moves: [...game.moves] } })).game.id;
+    };
+    const next = async () => (await c.request('opponent.info', {})).next;
+    await lose('white');
+    await lose('black');
+    await lose('white', '4k3/4p3/8/8/8/8/4P3/4K2R w K - 0 40');
+    expect(await next()).toEqual({ strength: 1000, ahead: -2 });
+    const last = await lose('black');
+    expect(await next()).toEqual({ strength: 800, ahead: 0, from: 1000 });
+    await c.request('games.delete', { gameId: last });
+    expect(await next()).toEqual({ strength: 1000, ahead: -2 });
   });
 });

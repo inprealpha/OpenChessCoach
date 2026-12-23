@@ -34,13 +34,13 @@ describe('Move Grade thresholds', () => {
     [{ cp: -200 }, false, 'Blunder'],
     [{ mate: -2 }, false, 'Blunder'],
   ] as const)('%o graded against an equal position is %s', (played, isTopMove, grade) => {
-    expect(gradeMove({ best, played, isTopMove, givesMate: false }).grade).toBe(grade);
+    expect(gradeMove({ best, played, isTopMove, givesMate: false, queenOrRookEnding: false }).grade).toBe(grade);
   });
 });
 
 describe('a move that gives checkmate', () => {
   it('is Best, though the Engine lists another mate first', () => {
-    expect(gradeMove({ best: { mate: 1 }, played: { mate: 1 }, isTopMove: false, givesMate: true })).toEqual({ grade: 'Best', winLoss: 0 });
+    expect(gradeMove({ best: { mate: 1 }, played: { mate: 1 }, isTopMove: false, givesMate: true, queenOrRookEnding: false })).toEqual({ grade: 'Best', winLoss: 0 });
   });
 
   it('is Best when the Engine’s line mates in more moves, or it never listed the move', () => {
@@ -49,7 +49,7 @@ describe('a move that gives checkmate', () => {
     const before: Analysis = { fen, depth: 10, lines: [{ depth: 10, score: { mate: 1 }, pv: ['f6g7'] }] };
     expect(gradeFromAnalyses(1, 'f6g7', before, undefined).grade).toBe('Best');
     expect(gradeFromAnalyses(1, 'f6d8', before, undefined).grade).toBe('Best');
-    expect(gradeMove({ best: { mate: 2 }, played: { mate: 1 }, isTopMove: false, givesMate: true }).grade).toBe('Best');
+    expect(gradeMove({ best: { mate: 2 }, played: { mate: 1 }, isTopMove: false, givesMate: true, queenOrRookEnding: false }).grade).toBe('Best');
   });
 
   it('is decided from the board, not from a mate in one the Engine reports after a quiet move', () => {
@@ -59,28 +59,28 @@ describe('a move that gives checkmate', () => {
     const before: Analysis = { fen, depth: 10, lines: [{ depth: 10, score: { mate: 1 }, pv: ['f6g7'] }] };
     const after: Analysis = { fen: '6k1/4Q3/6K1/8/8/8/8/8 b - - 1 1', depth: 10, lines: [{ depth: 10, score: { mate: -1 }, pv: ['g8h8', 'e7h7'] }] };
     expect(gradeFromAnalyses(1, 'f6e7', before, after).grade).toBe('Good');
-    expect(gradeMove({ best: { mate: 1 }, played: { mate: 1 }, isTopMove: false, givesMate: false }).grade).toBe('Good');
+    expect(gradeMove({ best: { mate: 1 }, played: { mate: 1 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Good');
   });
 });
 
 describe('the material floor', () => {
   it('grades hanging a piece a queen down at least Mistake, though the winning chance barely moves', () => {
     // Ba6 a queen down: the best move keeps it at -9, Ba6 drops a bishop on top.
-    const input = { best: { cp: -900 }, played: { cp: -1230 }, isTopMove: false, givesMate: false };
+    const input = { best: { cp: -900 }, played: { cp: -1230 }, isTopMove: false, givesMate: false, queenOrRookEnding: false };
     expect(gradeMove(input).winLoss).toBeLessThan(0.1);
     expect(gradeMove(input).grade).toBe('Mistake');
   });
 
   it('flags giving up three pawns of evaluation in a won position too', () => {
-    expect(gradeMove({ best: { cp: 1500 }, played: { cp: 1150 }, isTopMove: false, givesMate: false }).grade).toBe('Mistake');
+    expect(gradeMove({ best: { cp: 1500 }, played: { cp: 1150 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Mistake');
   });
 
   it('leaves smaller losses in a decided position to the winning-chance formula', () => {
-    expect(gradeMove({ best: { cp: -900 }, played: { cp: -1150 }, isTopMove: false, givesMate: false }).grade).toBe('Good');
+    expect(gradeMove({ best: { cp: -900 }, played: { cp: -1150 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Good');
   });
 
   it('never softens a worse grade', () => {
-    expect(gradeMove({ best: { cp: 0 }, played: { cp: -400 }, isTopMove: false, givesMate: false }).grade).toBe('Blunder');
+    expect(gradeMove({ best: { cp: 0 }, played: { cp: -400 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Blunder');
   });
 });
 
@@ -96,7 +96,7 @@ describe('a slower mate', () => {
     const kf6 = gradeFromAnalyses(1, 'g6f6', rook, analysis('7k/8/5K2/8/8/8/8/R7 b - - 1 1', [['h8g8', { mate: -4 }]]));
     const kg5 = gradeFromAnalyses(1, 'g6g5', rook, analysis('7k/8/8/6K1/8/8/8/R7 b - - 1 1', [['h8g7', { mate: -6 }]]));
     expect([kf6.grade, kf6.winLoss, kg5.grade, kg5.winLoss]).toEqual(['Good', 0, 'Good', 0]);
-    expect(gradeMove({ best: { mate: 2 }, played: { mate: 5 }, isTopMove: false, givesMate: false }).grade).toBe('Good');
+    expect(gradeMove({ best: { mate: 2 }, played: { mate: 5 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Good');
   });
 
   it('keeps the material floor for a move that lets the mate go', () => {
@@ -104,7 +104,26 @@ describe('a slower mate', () => {
     const queen = analysis('7k/8/6K1/8/8/8/8/1Q6 w - - 0 1', [['b1b8', { mate: 1 }], ['b1a1', { mate: 2 }], ['b1c1', { mate: 2 }], ['b1h1', { mate: 2 }], ['b1d1', { mate: 2 }]]);
     const kg5 = gradeFromAnalyses(1, 'g6g5', queen, analysis('7k/8/8/6K1/8/8/8/1Q6 b - - 1 1', [['h8g7', { cp: -1012 }]]));
     expect([kg5.grade, kg5.winLoss]).toEqual(['Mistake', 0]);
-    expect(gradeMove({ best: { mate: 3 }, played: { cp: 900 }, isTopMove: false, givesMate: false }).grade).toBe('Mistake');
+    expect(gradeMove({ best: { mate: 3 }, played: { cp: 900 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Mistake');
+  });
+});
+
+describe('a queen or a rook against a lone king', () => {
+  // The rook mate Lesson's 1. Ra4, at the desktop's depth: the Engine starts to see the end after
+  // other moves (+5.72), not yet after this one (+4.03). Every one of them wins.
+  const fen = '8/8/8/3k4/8/3K4/8/R7 w - - 4 3';
+  const lines = (cp: number, uci: string) => [{ depth: 16, score: { cp }, pv: [uci] }];
+  const grade = (uci: string, fenAfter: string, best: Score, cp: number) =>
+    gradeFromAnalyses(1, uci, { fen, depth: 16, lines: [{ depth: 16, score: best, pv: ['a1d1'] }] }, { fen: fenAfter, depth: 16, lines: lines(-cp, 'd5e5') });
+
+  it('is still won, so a slower way there is Good', () => {
+    expect(grade('a1a4', '8/8/8/3k4/R7/3K4/8/8 b - - 5 3', { cp: 572 }, 403)).toMatchObject({ grade: 'Good', winLoss: 0 });
+    expect(grade('a1a4', '8/8/8/3k4/R7/3K4/8/8 b - - 5 3', { cp: 1100 }, 403)).toMatchObject({ grade: 'Good', winLoss: 0 });
+  });
+
+  it('is graded as ever when the piece is lost, or a mate was in sight', () => {
+    expect(grade('a1a5', '8/8/8/R2k4/8/3K4/8/8 b - - 5 3', { cp: 572 }, 0).grade).toBe('Blunder');
+    expect(grade('a1a4', '8/8/8/3k4/R7/3K4/8/8 b - - 5 3', { mate: 3 }, 403).grade).not.toBe('Good');
   });
 });
 

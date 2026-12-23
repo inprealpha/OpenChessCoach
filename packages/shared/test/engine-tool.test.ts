@@ -8,6 +8,7 @@ import { buildBrief, type Brief } from '../src/coach/brief.ts';
 import {
   answerMoves,
   engineAnswer,
+  firstLook,
   MAX_QUESTION_PLIES,
   placeQuestion,
   QuestionError,
@@ -117,7 +118,7 @@ describe('the Engine tool’s answers', () => {
     const after = g.moves[14];
     if (!next || !after) throw new Error('fixture too short');
     const placed = placeQuestion(m.fenBefore, { line: [m.san, next.san] });
-    expect(placed).toEqual({ line: [m.san, next.san], fen: after.fenBefore, last: { fen: next.fenBefore, uci: next.uci, san: next.san } });
+    expect(placed).toMatchObject({ line: [m.san, next.san], fen: after.fenBefore, last: { fen: next.fenBefore, uci: next.uci, san: next.san } });
     const answer = engineAnswer(placed, after.candidates, undefined, 1);
     expect(answer).toMatchObject({ after: `${m.san} ${next.san}`, sideToMove: after.side });
     expect(answer.candidates[0]?.uci).toBe(after.candidates[0]?.uci);
@@ -206,5 +207,34 @@ describe('the move guard with the Engine tool’s answers', () => {
   it('shows no move at all in a Hint, whatever an answer holds', () => {
     const hint = { ...brief, hideMoves: true };
     expect(guardReply(hint, reply({ moves: [asked.uci] }), answerMoves(rootAnswer)).moves).toEqual([]);
+  });
+});
+
+describe('the first look', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  it.each([
+    ['What if I play e4, they answer e5 and then I go Nf3?', { line: ['e4', 'e5'], move: 'Nf3' }],
+    ['If I play Nf3, what is my opponent most likely to play?', { line: ['Nf3'] }],
+    // Two moves side by side are not a line, and a square is not a move.
+    ['Is Nf3 or Nf6 better here?', { line: ['Nf3'] }],
+    ['Can my knight reach e5?', undefined],
+    ['Should I play the French?', undefined],
+    // The line stops where it stops being legal.
+    ['What if Nf3 Nc6 Qh5?', { line: ['Nf3'], move: 'Nc6' }],
+  ])('reads "%s"', (question, look) => {
+    expect(firstLook(start, question, undefined, 'white')).toEqual(look);
+  });
+
+  it('starts from the move the question is about when the moves only fit after it', () => {
+    expect(firstLook(start, 'What if they go Nf6 and I play Nc3?', 'e2e4', 'white')).toEqual({ line: ['e4', 'Nf6'], move: 'Nc3' });
+    expect(firstLook(start, 'Why is e4 good?', 'e2e4', 'white')).toBeUndefined();
+    expect(firstLook(start, 'Why not d4?', 'e2e4', 'white')).toEqual({ line: ['d4'] });
+  });
+
+  it('leaves a move either side could play to the Coach', () => {
+    // Both knights can go to d4: White's in place of the move asked about, Black's in answer to it.
+    const fen = '4k3/8/2n5/8/8/5N2/4P3/4K3 w - - 0 1';
+    expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'black')).toBeUndefined();
+    expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'white')).toEqual({ line: ['Nd4'] });
   });
 });

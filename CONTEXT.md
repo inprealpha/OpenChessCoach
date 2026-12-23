@@ -49,7 +49,7 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. The Coach says it, or without a Coach the app does, from checked facts. Optional.
+A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. After a Blunder they first play the opponent's best answer themselves. The Coach says it, or without a Coach the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:
@@ -102,6 +102,10 @@ _Avoid_: Flashcard, mistake drill, second look
 **Held**:
 The Player played a sound move in a position where players of their rating often go wrong.
 _Avoid_: Survived, near miss
+
+**Testing move**:
+Among moves that are equally sound, the one players of the opponent's level most often answer with a Mistake or a Blunder. A Review asks about one at most, on the Player's own move, and the Player picks before being told.
+_Avoid_: Trappy move, practical chance
 
 **Player Profile**:
 A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.

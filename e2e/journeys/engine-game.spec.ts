@@ -1228,6 +1228,9 @@ test.describe('Live Coaching', () => {
     await play(paired, 'e2e3', BOARD);
     await expect(paired.getByLabel('Coach conversation')).toContainText('e3 misses a chance to win a knight.');
     await expect(paired.getByText(/Nxe4/)).toHaveCount(0);
+    // The three answers fit their buttons, on a desktop too.
+    await paired.setViewportSize({ width: 1280, height: 800 });
+    for (const name of ['Show me', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 

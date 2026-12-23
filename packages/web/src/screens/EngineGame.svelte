@@ -1269,8 +1269,8 @@
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
-  /* The three answers stay on one row on the narrowest phones. */
-  @media (max-width: 820px) { .choices button { flex: 1 1 auto; } }
+  /* The three answers stay on one row, each as wide as its words need. */
+  .choices button { flex: 1 1 auto; }
   @media (max-width: 380px) {
     .choices { gap: 5px; }
     .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }

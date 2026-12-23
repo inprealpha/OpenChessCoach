@@ -26,6 +26,12 @@ export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
  */
 export const COACH_OUTPUT_TOKENS = 8000;
 export const THINK_DEEPER_DEADLINE_MS = 90_000;
+/**
+ * How much Claude thinks before a reply, the level the Coach's explanations were measured at. At the
+ * highest level, which the owner may export for their own coding, four of four explanations on Haiku
+ * were still unfinished at the deadline.
+ */
+export const COACH_EFFORT = 'medium';
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {
@@ -98,6 +104,8 @@ export class RealCoach implements CoachPort {
         ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
         // A ceiling on each response, so an answer that runs away can't spend the owner's limits.
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
+        // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
+        CLAUDE_CODE_EFFORT_LEVEL: COACH_EFFORT,
       },
       abortController: abort,
       // A claude.cmd that names no claude.exe can't be launched, so the SDK's own build runs on the same login.

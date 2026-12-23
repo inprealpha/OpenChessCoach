@@ -80,6 +80,19 @@ describe('the real Coach', () => {
     expect(options?.systemPrompt).toContain('ask_engine');
   });
 
+  it('thinks as much as the app says, whatever level the owner exports for their own Claude Code', async () => {
+    vi.stubEnv('CLAUDE_CODE_EFFORT_LEVEL', 'max');
+    try {
+      const seen: Options[] = [];
+      const coach = new RealCoach({ query: fakeQuery(seen) });
+      await coach.ask({ job: 'hint', model: 'haiku', brief }, () => {});
+      await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
+      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('stops a call with the Engine tool at its deadline and says why', async () => {
     const coach = new RealCoach({ query: fakeQuery([], 'never'), deadlineMs: 20 });
     await expect(coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {})).rejects.toThrow(

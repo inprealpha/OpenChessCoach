@@ -21,7 +21,7 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { CoachRequest } from '@chess-coach/shared/coach/types';
-  import { decisionsMade, knownLevels, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
+  import { canSkip, decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import {
     bandFor,
     BANDS,
@@ -202,7 +202,7 @@
       const l = lessonCatalogue.find((x) => x.id === id);
       if (!l) return [];
       const status = lessonStatus(progress.list, l.id, l.decisions);
-      return [{ ...l, status: status === 'Not started' && knownLevels(band).includes(l.level) ? 'Optional at your level' : status }];
+      return [{ ...l, status: status === 'Not started' && canSkip(l, band) ? 'Optional at your level' : status }];
     }),
   );
   /** Whether the decision on screen is the last of its part, so the part's key idea can show once it is played well. */

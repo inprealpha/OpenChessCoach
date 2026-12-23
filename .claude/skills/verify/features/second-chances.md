@@ -14,7 +14,7 @@ mistakes again`, or `#/second-chances`.
   rating often don't, by Maia-3 and the Engine. `game_scans.held` counts them (null without Maia-3, so in
   verify mode), and their row in `second_chances` has `held` in its `data`. The question is the same. Afterwards
   the screen says how many go wrong there and shows the usual mistake. Held again, it doesn't return.
-- **The order.** Costly mistakes within the Player's reach come first; those punished by a plain capture, check or mate count double. A day's new positions come from different games while there are enough of them. Where one game
+- **The order.** Costly mistakes within the Player's reach come first; those punished by a plain capture, check or mate count double, and so do missed chances to win something. A day's new positions come from different games while there are enough of them. Where one game
   gives two in a day's five, its earlier move comes first, because the later position shows it.
 - **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.

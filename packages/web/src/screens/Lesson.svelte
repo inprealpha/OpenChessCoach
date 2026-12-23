@@ -304,7 +304,7 @@
   }
 
   /** Start (or Resume) once: a double click must not show the first decision's prompt twice. */
-  function start(s: number): void {
+  async function start(s: number): Promise<void> {
     if (phase !== 'intro') return;
     // Back to the Lesson reopens it on its intro, at the top: no place in the decisions is kept.
     router.opensAtTop();
@@ -312,6 +312,9 @@
     shownFirst = {};
     skipped = {};
     showDecision(s);
+    // Start went with the intro: the keyboard goes on from the board.
+    await tick();
+    board?.focus();
   }
 
   function showDecision(s: number): void {

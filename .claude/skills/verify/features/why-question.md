@@ -72,9 +72,10 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
 
 ## Think deeper
 
-On every Coach quality but Thrifty, and with Pi, the Coach can ask the desktop's Engine about a
-line from the brief's position and optionally one move there. The limit is three questions per
-Why Question and two per Review moment (ADR 0010). Hints, Live Coaching and Lesson turns never
+The Coach can ask the desktop's Engine about a line from the brief's position and optionally one
+move there: in a Why Question on every Coach quality and with Pi (ADR 0025), in a Review moment on
+every quality but Thrifty (ADR 0010). The limit is three questions per Why Question and two per
+Review moment. Hints, Live Coaching and Lesson turns never
 get this tool. A saved check can supply the second reply in [Scoresheet](scoresheet.md).
 
 ```bash
@@ -92,7 +93,7 @@ $C db get coach_questions                      # each question, the Engine's ans
 - A move the Coach made up, or one it only played in its own question's line, is still stripped. A
   client can neither turn the tool on for one request nor send Engine answers (`think-deeper.test.ts`).
 
-- **The first look (ADR 0024).** When the question names moves, the app plays them out on the
+- **The first look (ADR 0025).** When the question names moves, the app plays them out on the
   desktop's Engine before it asks the Coach, and the answer counts as the first of the three. Ask
   `$C ask-why --fen "<same fen>" --question "What if I play exd5, they take Qxd5 and I go Nc3?"`:
   `checked` has "2. exd5 Qxd5 3. Nc3 …", and `coach_questions` has `{"line":["exd5","Qxd5"],"move":"Nc3"}`

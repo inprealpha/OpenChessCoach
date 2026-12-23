@@ -29,7 +29,7 @@ export interface AskOptions {
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
-  /** What people play after a line, for the Engine's answers to a Why Question (ADR 0024). */
+  /** What people play after a line, for the Engine's answers to a Why Question (ADR 0025). */
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
@@ -219,7 +219,7 @@ export class CoachService {
     const why = ask.job === 'why';
     const canAsk = this.coach.supportsEngineTool !== false;
     // A Why Question on every model and every Coach: one that takes no tool still gets the first look
-    // at the question's own line (ADR 0024). A Review moment not on Haiku, where asking added false claims (ADR 0010).
+    // at the question's own line (ADR 0025). A Review moment not on Haiku, where asking added false claims (ADR 0010).
     const tool =
       engine && !ask.move?.draw && (why || (canAsk && !model.includes('haiku'))) && ENGINE_TOOL_JOBS.includes(ask.job)
         ? new EngineTool(engine, brief.fen, {

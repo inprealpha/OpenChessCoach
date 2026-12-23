@@ -224,6 +224,6 @@ export interface CoachReply {
   model: string;
   /** How many questions the Coach asked the Engine while it answered, with Think deeper on (ADR 0010). */
   engineQuestions: number;
-  /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0024). */
+  /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0025). */
   checked?: CheckedLine[];
 }

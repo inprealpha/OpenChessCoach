@@ -12,7 +12,7 @@ export interface CoachCall {
   signal?: AbortSignal;
   /** With Think deeper on, the desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
   engine?: CoachEngine;
-  /** What the app already asked the Engine about the line the Player's question names, as JSON for the Coach to read (ADR 0024). */
+  /** What the app already asked the Engine about the line the Player's question names, as JSON for the Coach to read (ADR 0025). */
   looked?: string;
   /** Whether the Engine's answers say what people at the Player's level mostly play. */
   people?: boolean;

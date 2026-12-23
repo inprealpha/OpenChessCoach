@@ -153,7 +153,7 @@ const likelyRule = (people: boolean) => (people
   play" or "a natural move", never a percentage, and never how it was found.`
   : '');
 
-/** How to read what the app looked at before it asked the Coach (ADR 0024). */
+/** How to read what the app looked at before it asked the Coach (ADR 0025). */
 function lookedPrompt(people: boolean): string {
   return `
 
@@ -216,8 +216,8 @@ line's last move does, and "taken", what each side has taken over the line${like
   better move, to see why it doesn't work there. The difference between the two is the reason;
   for a plan: the position after the Engine's best move and its line, to see what it leads to.
   Let each answer decide the next question, and stop as soon as you can answer the Player.
-- When the question isn't about a position on this board, such as which opening to learn, don't ask:
-  say in a sentence what you can tell them here.${likelyRule(people)}
+- When the question isn't about a position on this board, such as how to practise endgames, don't ask:
+  answer it in a sentence or two, as any coach would, then name one thing worth doing here.${likelyRule(people)}
 - An answer with "questionsLeft": 0 is your last. A refused question says why; fix it or move on.
 - The Engine's answers count as part of the brief: you may use their moves and facts, and never a
   fact you work out yourself. A line you send is your question, not the Engine's line: never say

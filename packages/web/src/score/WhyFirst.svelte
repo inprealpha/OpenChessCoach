@@ -183,4 +183,17 @@
     .question { font-size: 15px; }
     .actions button { font-size: 14px; }
   }
+  /* With large text the page scrolls, as the Review does. */
+  :global(html.page-scrolls) .timing {
+    height: auto; min-height: var(--usable-height); --board-max: min(var(--usable-width), 500px, calc(var(--usable-height) - 1rem));
+    header { height: auto; min-height: 44px; flex-wrap: wrap; gap: 0 8px; }
+    .turn { height: auto; min-height: 37px; padding-block: 4px; gap: 8px; }
+    .choice { flex-wrap: wrap; gap: 0 12px; padding: 8px; }
+    .choice > span:first-child { width: auto; }
+    .choice b { width: auto; gap: 12px; margin-left: auto; }
+    .choice i { display: none; }
+    .question { overflow: visible; }
+    .actions { flex-wrap: wrap; }
+    .actions button { min-width: min-content; padding-inline: 10px; white-space: nowrap; }
+  }
 </style>

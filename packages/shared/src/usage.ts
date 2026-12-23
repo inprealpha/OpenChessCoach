@@ -26,7 +26,6 @@ export const COUNT_NAMES = Object.keys(COUNTS) as CountName[];
 export const SCREENS = {
   menu: 'Main menu',
   'first-run': 'Welcome',
-  learn: 'Learn',
   lessons: 'Lessons',
   lesson: 'Lesson',
   'play-out': 'Play it out',

@@ -3,9 +3,11 @@ import './app.css';
 import App from './App.svelte';
 import { api } from './lib/api.svelte.ts';
 import { keepEngineHere } from './lib/engine/engine.svelte.ts';
+import { watchTextSize } from './lib/large-text.ts';
 import { maiaOnDevice } from './lib/maia/on-device.svelte.ts';
 
 const started = api.init();
+watchTextSize();
 mount(App, { target: document.getElementById('app') as HTMLElement });
 
 // The Engine first, then the rest of the app: a service worker in control means that everything it

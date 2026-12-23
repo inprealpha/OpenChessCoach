@@ -7,6 +7,7 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
+  import { focusScreen, keepPlace } from './lib/screen-focus.ts';
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
@@ -17,7 +18,6 @@
   import FirstRun from './screens/FirstRun.svelte';
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
-  import Learn from './screens/Learn.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
@@ -100,7 +100,7 @@
   function utility(e: MouseEvent, from?: Visit<unknown>): void {
     if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
     const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
-    if (!reviewId || !href || !/^#\/(board|settings|profile|learn)$/.test(href)) return;
+    if (!reviewId || !href || !/^#\/(board|settings|profile|second-chances|lessons|puzzles)$/.test(href)) return;
     e.preventDefault();
     if (from) {
       // A question already owns the step above the Review. Use that
@@ -109,6 +109,17 @@
       router.replace(href.slice(2));
     } else trip.open(reviewId, href);
   }
+  let main = $state<HTMLElement>();
+  const address = $derived([route.name, ...route.params].join('/'));
+  let opened: string | undefined;
+  // The page's first screen keeps the browser's own start, and so does the same screen with another query.
+  $effect(() => {
+    const from = opened;
+    opened = address;
+    if (main && from !== undefined && from !== address) return focusScreen(main);
+  });
+  // The other board screens put the focus on their own next step.
+  $effect(() => (main && reviewId && !away ? keepPlace(main) : undefined));
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
   /** The screen showing, once it is known which: the address alone doesn't tell first run from the menu. */
@@ -122,19 +133,12 @@
     usage.opened(screen);
   });
 
-  const PLACES: { name: 'Learn' | 'Play' | 'Games'; routes: string[] }[] = [
-    { name: 'Learn', routes: ['learn', 'lessons', 'lesson', 'puzzles', 'second-chances', 'play-out'] },
-    { name: 'Play', routes: ['engine-game'] },
-    { name: 'Games', routes: ['games', 'review'] },
-  ];
-
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
   const TITLES: Record<string, string> = {
     'first-run': 'Welcome',
     board: 'Board',
     profile: 'Player Profile',
     settings: 'Settings',
-    learn: 'Learn',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
@@ -171,7 +175,7 @@
   {/if}
   {#if api.state !== 'unpaired'}
     <!-- On a desktop the app's places are always in sight. On a phone the main menu holds them. -->
-    <Places current={PLACES.find((p) => p.routes.includes(route.name))?.name} />
+    <Places route={route.name} />
   {/if}
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
@@ -197,7 +201,7 @@
   {/if}
 </div>
 
-<main style:--notice-height="{noticeHeight}px">
+<main bind:this={main} style:--notice-height="{noticeHeight}px">
   {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
       <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
@@ -215,8 +219,6 @@
     <Profile />
   {:else if route.name === 'settings'}
     <Settings />
-  {:else if route.name === 'learn'}
-    <Learn />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}
@@ -259,8 +261,9 @@
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
   .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
   .notice button { flex: none; min-height: var(--tap); }
-  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
   .brand span { width: 30px; height: 30px; flex: none; }
+  .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
   .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: 8px; color: var(--text); }
   .icon:hover { background: var(--inset); }
@@ -268,13 +271,13 @@
   .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
   .conn.online::before { background: #2e9b47; }
-  .conn.offline::before { background: #c27c00; }
-  .conn.unpaired::before { background: #a12020; }
+  /* A ring, not only another colour: on a phone the mark stands alone. */
+  .conn.offline::before, .conn.unpaired::before { background: none; box-shadow: inset 0 0 0 2px #a86a00; }
+  .conn.unpaired::before { box-shadow: inset 0 0 0 2px #a12020; }
   /* On a phone the dot alone says it; the words stay for screen readers. */
   @media (max-width: 820px) {
     .top { padding-inline: 12px 4px; }
     .conn { margin-right: 0; }
-    .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* A board screen has its own top line. The connection stays announced, and shows when it is lost. */
     :global(body:has(.mast.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
     :global(body:has(.mast.frame-head)) .top > :global(:not(.end)), :global(body:has(.mast.frame-head)) .icon { display: none; }
@@ -282,5 +285,7 @@
     :global(body:has(.mast.frame-head)) .conn::before { margin: 0; }
     :global(body:has(.mast.frame-head)) .conn.online::before { opacity: 0; }
   }
+  /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
+  @media (max-width: 1000px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
   @media (max-width: 360px) { .brand { font-size: 16px; gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

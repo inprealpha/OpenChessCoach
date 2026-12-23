@@ -322,6 +322,12 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
   await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  // A beginner's rating gets one of the opponents below 800.
+  app.app.db.prepare('UPDATE profile SET rating = 250').run();
+  await paired.reload();
+  await expect(paired.getByRole('radio', { name: 'About 600' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 400' })).toBeVisible();
+  await expect(paired.getByText('You are about 525 there.')).toBeVisible();
   // The longest note still leaves the whole form within the screen's width.
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
     await paired.setViewportSize({ width, height });
@@ -1174,6 +1180,21 @@ test.describe('Live Coaching', () => {
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(said).toContainText('Move taken back. The better move was exd5.');
     // The board and the Engine's line showed why both times: the Coach was never asked.
+    expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
+  test('a better move that wins nothing is explained by what it does about the reply', async ({ paired, app }) => {
+    // Black's knight takes on e4 after 5. Bc4; each of the good moves guards the pawn.
+    await paired.goto(`${app.url}/#/engine-game?side=white&moves=e2e4+d7d6+g1f3+g7g6+d2d4+f8g7+c1g5+g8f6`);
+    await paired.getByRole('button', { name: 'Play on' }).click();
+    await play(paired, 'f1c4', BOARD);
+    const showMe = paired.getByRole('button', { name: 'Show me' });
+    const said = paired.getByLabel('Coach conversation');
+    // After a Blunder the first press gives the reply, the next one the better move.
+    await showMe.click();
+    await expect(said).toContainText('Black’s knight can take it');
+    await showMe.click();
+    await expect(said).toContainText(/The better move was \S+, which guards the pawn on e4\./);
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 

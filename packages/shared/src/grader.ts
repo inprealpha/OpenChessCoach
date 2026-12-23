@@ -4,6 +4,8 @@ import type { Score } from './engine.ts';
 
 export const MOVE_GRADES = ['Best', 'Good', 'Inaccuracy', 'Mistake', 'Blunder'] as const;
 export type MoveGrade = (typeof MOVE_GRADES)[number];
+/** How a sentence says a Move Grade: "g4 was a mistake", never "g4 is graded Mistake". */
+export const GRADE_WORDS: Record<MoveGrade, string> = { Best: 'the best move', Good: 'a good move', Inaccuracy: 'an inaccuracy', Mistake: 'a mistake', Blunder: 'a blunder' };
 
 /** Lichess's thresholds on winning chance lost (winning chances run from -1 to 1). */
 export const GRADE_THRESHOLDS = { Inaccuracy: 0.1, Mistake: 0.2, Blunder: 0.3 } as const;
@@ -98,4 +100,13 @@ export function isSoundGrade(grade: MoveGrade): boolean {
 
 export function gradeRank(grade: MoveGrade): number {
   return MOVE_GRADES.indexOf(grade);
+}
+
+export type Standing = 'winning' | 'better' | 'level' | 'worse' | 'losing';
+
+/** Winning chances from -1 to 1: about a pawn up is better, about three is winning. */
+export function standing(chances: number): Standing {
+  const size = Math.abs(chances);
+  if (size < 0.18) return 'level';
+  return chances > 0 ? (size < 0.5 ? 'better' : 'winning') : size < 0.5 ? 'worse' : 'losing';
 }

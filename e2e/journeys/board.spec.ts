@@ -949,6 +949,8 @@ test('the Engine’s reply in an Engine Game slides its piece', async ({ paired,
 
 test('in a Review, a step slides its piece; a jump through the moves or to a key moment shows at once', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
+  await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+  await paired.keyboard.press('Home');
   await expect(square(paired, 'e2', 'Review board')).toHaveAccessibleName('e2, white pawn');
   await recordSlides(paired);
   // From the start to 2. Bc4 is three moves: a jump.
@@ -1023,7 +1025,7 @@ test('an illegal move is refused on the board', async ({ paired, app }) => {
 
 test('an illegal move says why when the reason is the Player’s own king: in check, moving into check, or pinned', async ({ paired, app }) => {
   const at = async (fen: string) => {
-    await paired.goto(`${app.url}/#/learn`);
+    await paired.goto(`${app.url}/#/puzzles`);
     await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
   };
@@ -1059,7 +1061,7 @@ test('the king castles when the Player clicks it and then its own rook, as on Li
   await expect(moves.nth(1)).toHaveAccessibleName(/ O-O-O(, \w+)?$/);
   // A king off its starting square doesn't castle: a click on its rook picks the rook up instead.
   const offHome = '4k3/8/8/8/8/8/8/5K1R w - - 0 1';
-  await paired.goto(`${app.url}/#/learn`);
+  await paired.goto(`${app.url}/#/puzzles`);
   await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(offHome)}`);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', offHome);
   await square(paired, 'f1').click();

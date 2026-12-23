@@ -44,14 +44,17 @@
    * game was still open".
    */
   const none = $derived.by(() => {
-    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: none of your moves was graded Inaccuracy or worse while the game was still open.';
+    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no inaccuracy, mistake or blunder from you while the game was still open.';
     if (review.moves.filter((m) => m.side === game.playerSide).length < SHORT_GAME) return 'A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.';
-    return 'None of your moves was graded Inaccuracy or worse while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
+    return 'You made no inaccuracy, mistake or blunder while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
   });
 </script>
 
 {#snippet link(ply: number, name: string, text: string)}<button type="button" class="link" aria-current={current === ply ? 'step' : undefined}
   aria-label={`Go to move ${name}`} onclick={() => onpick(ply)}>{text}</button>{/snippet}
+
+<!-- On a phone the summary is right under the screen's name, and beside the board under a heading of its own. -->
+{#snippet part(name: string)}<svelte:element this={withMoves ? 'h2' : 'h3'} class="part">{name}</svelte:element>{/snippet}
 
 <section aria-label="Game summary">
   {#if overview}
@@ -67,7 +70,7 @@
     <button type="button" onclick={onwin}>Find the win as {SIDE_NAMES[game.playerSide]}</button>
   {/if}
   {#if review.moments.length}
-    <h3>Key moments</h3>
+    {@render part('Key moments')}
     <ol>
       {#each review.moments as m (m.ply)}
         {@const before = chances(review, m.ply - 1, game.playerSide)}
@@ -84,7 +87,7 @@
     <p>{none}</p>
   {/if}
   {#if testing}
-    <h3>A choice between good moves</h3>
+    {@render part('A choice between good moves')}
     <ol>
       <li>
         <button type="button" class="moment" aria-current={current === testing.ply ? 'step' : undefined} onclick={ontesting}>
@@ -98,7 +101,7 @@
     <span class="muted">Find your opponent’s best reply.</span>
   {/if}
   {#if withMoves}
-    <h3>All moves</h3>
+    {@render part('All moves')}
     <Scores {review} {moves} {game} {current} {through} result="" {onpick} />
   {/if}
 </section>
@@ -106,8 +109,8 @@
 <style>
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
-  h3 { margin: 18px 0 0; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }
-  h3:first-child, div:empty + h3 { margin-top: 0; }
+  .part { margin: 18px 0 0; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }
+  .part:first-child, div:empty + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
   .moment { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; border-radius: 0; background: none; color: var(--text); text-align: left; }
@@ -120,4 +123,5 @@
   .link[aria-current] { font-weight: 650; }
   .switch { margin-right: 8px; }
   @media (pointer: coarse) { .switch { min-height: 44px; } }
+  :global(html.page-scrolls) .moment { flex-wrap: wrap; padding-block: 8px; }
 </style>

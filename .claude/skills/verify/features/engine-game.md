@@ -1,6 +1,6 @@
 # Engine Game, with Hints and Live Coaching
 
-A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
+A game against an opponent of a chosen rating (400 to 2000, on the Lichess blitz scale) or the
 Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 draws its
 moves, on this device once it keeps the model, or else on the desktop; without it the browser's
 Stockfish plays at the matching strength (ADR 0018, ADR 0023). Every move the
@@ -14,7 +14,7 @@ own there, which `Analyze` grades.
 
 ## Sub-features
 
-- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 800` to
+- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 400` to
   `About 2000`, and `Strong`), `Start the Engine Game`. The first choice is the strength nearest the
   Player's linked rating ("You are about 1620 there."), or 800, 1200 or 1600 by their level; after a finished game, see the next point. The note
   says who plays: "Plays like a person rated about 1200 on Lichess…" with Maia-3, else "The Engine,
@@ -64,7 +64,8 @@ own there, which `Analyze` grades.
 - The better move is kept back. The comment and the board show the opponent's reply only, and
   the Coach's brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
   "The better move was exd5, which takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade." and draws it in orange, from the search
-  that graded the move, with no Coach call; `Carry on` says the same once, with no arrow. After
+  that graded the move, with no Coach call; a move that wins nothing is explained by what it does about the
+  opponent's reply, if anything (`packages/web/src/score/prevents.ts`): after 1. g4 it is only "The better move was e4." `Carry on` says the same once, with no arrow. After
   `Take the move back` it stays hidden unless the Player pressed `Show me` ("Live Coaching › after a
   Mistake the better move shows only when the Player asks …").
 - On desktop the header names the side and Engine strength. On a phone check both beside

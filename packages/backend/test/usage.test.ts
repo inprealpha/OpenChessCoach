@@ -85,7 +85,7 @@ it('leaves out days before the yes and days without use, and catches up after be
   await c.request('usage.opened', { screen: 'menu' });
   app.clock.advance(DAY);
   await c.request('usage.share', { share: true });
-  await c.request('usage.opened', { screen: 'learn' });
+  await c.request('usage.opened', { screen: 'lessons' });
   await usage.send();
   state.down = true;
   app.clock.advance(DAY);
@@ -94,7 +94,7 @@ it('leaves out days before the yes and days without use, and catches up after be
   app.clock.advance(2 * DAY);
   state.down = false;
   await usage.send();
-  expect(days().map((d) => [d.day, d.last])).toEqual([['2026-01-02', 'learn'], ['2026-01-03', 'games']]);
+  expect(days().map((d) => [d.day, d.last])).toEqual([['2026-01-02', 'lessons'], ['2026-01-03', 'games']]);
 });
 
 it('has everything deleted when the Player stops, also when the service is away at first', async () => {

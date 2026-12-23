@@ -283,6 +283,7 @@
     return `${(g.result === '1-0') === (g.playerSide === 'white') ? 'Won' : 'Lost'} ${as}`;
   }
 
+
   const dateOf = (g: GameSummary): string => (g.date ? g.date.slice(0, 10) : 'Unknown');
   const sourceOf = (g: GameSummary): string =>
     g.source === 'engine' ? '' : ` (${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
@@ -466,7 +467,7 @@
                   {g.opponent}{sourceOf(g)}
                   <span class="narrow-only muted">{dateOf(g)} · {g.opening}</span>
                 </td>
-                <td>{outcome(g)}</td>
+                <td class={outcome(g).split(' ')[0]?.toLowerCase()}>{outcome(g)}</td>
                 <td class="wide-only">{g.opening}</td>
                 <td class="actions" data-menu-of={g.id}>
                   <a href={`#/review/${g.id}?view=score`} onclick={rememberPlace} aria-label={`${saved ? 'Open saved copy' : g.hasReview ? 'Open Review' : 'Review'}: ${nameOf(g)}`}>{#if saved}Saved copy{:else if g.hasReview}Open<span class="wide-only">&nbsp;Review</span>{:else}Review{/if}</a>
@@ -643,6 +644,9 @@
   .date { white-space: nowrap; }
   td { overflow-wrap: anywhere; }
   .opponent { font-weight: 685; }
+  .won { font-weight: 685; }
+  .lost { color: var(--danger); font-weight: 465; }
+  .drew { color: var(--muted); }
   .actions { position: relative; white-space: nowrap; text-align: right; overflow-wrap: normal; }
   .actions a { font-weight: 635; text-decoration: none; }
   .actions a:hover { text-decoration: underline; }

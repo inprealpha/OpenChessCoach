@@ -203,16 +203,19 @@
     }
   }
 
-  async function copyLink(): Promise<void> {
-    if (!pairing) return;
+  async function copyLink(card: 'pairing' | 'tunnel', link: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(pairing.pairUrl);
-      outcome = { card: 'pairing', text: 'Pairing link copied.', failed: false };
+      await navigator.clipboard.writeText(link);
+      outcome = { card, text: 'Pairing link copied.', failed: false };
     } catch {
-      outcome = { card: 'pairing', text: 'Could not copy the link. Select it and copy it instead.', failed: true };
+      outcome = { card, text: 'Could not copy the link. Select it and copy it instead.', failed: true };
     }
   }
 </script>
+
+{#snippet copyButton(card: 'pairing' | 'tunnel', link: string)}
+  {#if canCopy}<button type="button" class="secondary copy" onclick={() => copyLink(card, link)}>Copy link</button>{/if}
+{/snippet}
 
 {#snippet said(card: Card)}
   {#if outcome?.card === card}
@@ -434,7 +437,7 @@
         <p class="muted small">
           Or open the pairing link there.
           <span class="address link" data-testid="pairing-link">{pairing.pairUrl}</span>
-          {#if canCopy}<button type="button" class="secondary copy" onclick={copyLink}>Copy link</button>{/if}
+          {@render copyButton('pairing', pairing.pairUrl)}
         </p>
         {#if confirmReset}
           <p>Every other device will have to scan a new QR code. Resetting clears saved practice in this browser. Continue?</p>
@@ -466,6 +469,13 @@
           <!-- eslint-disable-next-line svelte/no-at-html-tags -- the desktop draws this SVG from its own tunnel URL -->
           <figure class="qr" aria-label="Away-from-home QR code">{@html pairing.tunnelQrSvg}</figure>
           <p class="small">Away-from-home address: <span data-testid="tunnel-url">{pairing.tunnel.url}</span></p>
+          {#if pairing.tunnelPairUrl}
+            <p class="muted small">
+              Or open the pairing link there.
+              <span class="address link" data-testid="tunnel-pairing-link">{pairing.tunnelPairUrl}</span>
+              {@render copyButton('tunnel', pairing.tunnelPairUrl)}
+            </p>
+          {/if}
         {/if}
         {@render said('tunnel')}
       </section>

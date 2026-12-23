@@ -178,7 +178,7 @@ test('promotion focuses the queen, Escape returns to the pawn and underpromotion
 test('from an Engine Game the keyboard can reach the move list, try a variation and return to the game', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'White' }).check();
-  await paired.getByRole('radio', { name: 'Beginner' }).check();
+  await paired.getByRole('radio', { name: 'About 1200' }).check();
   await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
   const key = (k: string) => paired.keyboard.press(k);
   const game = board(paired, 'Engine Game board');

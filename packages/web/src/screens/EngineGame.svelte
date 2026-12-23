@@ -1,5 +1,6 @@
 <script lang="ts">
-  // An Engine Game: the Player picks a colour and the Engine's strength, and plays. Live Coaching
+  // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
+  // person when the desktop is in reach, and is the browser's Engine otherwise. Live Coaching
   // speaks up only on a Mistake or Blunder, and the Player may then take the move back. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
@@ -11,6 +12,7 @@
   import { INITIAL_FEN, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -29,28 +31,25 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, bestMove, engineStatus, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
   import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { saveFinishedEngineGame } from '../lib/offline.ts';
+  import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type Saved } from '../lib/game-slot.ts';
+  import { store } from '../lib/storage.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
-  /** Strength levels, mapped to Stockfish's Skill Level and a short search. */
-  const LEVELS = [
-    { value: 1, name: 'Beginner', skill: 0, depth: 4 },
-    { value: 2, name: 'Casual', skill: 5, depth: 6 },
-    { value: 3, name: 'Club', skill: 12, depth: 9 },
-    { value: 4, name: 'Strong', skill: 20, depth: 12 },
-  ] as const;
+  /** The opponent for a Player with no rating the app knows, by the level they gave. */
+  const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
   const slot = currentSlot();
   let closed = false;
@@ -71,12 +70,38 @@
   let game = $state<Saved | null>(null);
   let loaded = $state(false);
   let side = $state<Side>('white');
-  let strength = $state(2);
-  /** Whether the Player picked a strength; until then it follows their level, "at your strength". */
+  /** What the desktop said about its opponents; null until it answers, and away from it. */
+  let opponents = $state<{ human: boolean; rating: number | null } | null>(null);
+  /** The Player's rating on the opponents' scale, kept on the device for when the desktop is away. */
+  let ownRating = $state<number | null>(null);
+  $effect(() => {
+    if (api.state !== 'online') {
+      opponents = null;
+      void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
+      return;
+    }
+    api.request('opponent.info', {}).then(
+      (info) => {
+        opponents = info;
+        ownRating = info.rating;
+        void store.set('opponentScaleRating', info.rating);
+      },
+      () => (opponents = null),
+    );
+  });
+  let strength = $state<number>(OPPONENT_FOR_LEVEL.casual);
+  /** Whether the Player picked an opponent; until then it follows their rating, or their level without one. */
   let strengthPicked = false;
   $effect(() => {
-    const level = profile.player.level;
-    if (!strengthPicked) strength = level === 'beginner' ? 1 : level === 'club' ? 3 : 2;
+    const own = ownRating === null ? OPPONENT_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
+    if (!strengthPicked) strength = own;
+  });
+  /** How the opponent picked in the form plays. */
+  const opponentNote = $derived.by(() => {
+    if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
+    if (opponents?.human) return `Plays like a person rated about ${strength} on Lichess: the same kinds of mistakes, about as often.`;
+    const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
+    return `The Engine, set to about ${strength} on Lichess. ${why}`;
   });
   let thinking = $state(false);
   let awaitingChoice = $state(false);
@@ -100,7 +125,7 @@
   let screen = $state<HTMLElement>();
 
   const finished = $derived(Boolean(game?.result));
-  const strengthName = $derived((LEVELS.find((level) => level.value === game?.strength) ?? LEVELS[1]).name);
+  const strengthName = $derived(opponentName(game?.strength ?? strength) ?? '');
   /** The Player turned the board; the Winning Chances bar turns with it. */
   let flipped = $state(false);
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
@@ -463,13 +488,9 @@
   async function engineMove(): Promise<void> {
     if (!game || game.result) return;
     const playing = game;
-    const level = LEVELS.find((l) => l.value === game?.strength) ?? LEVELS[1];
     thinking = true;
     try {
-      // Skill Level picks moves at random, so verify mode plays full strength at the level's depth.
-      // The game's moves let the Engine see repetitions, so it never draws by one when it is better.
-      const history = { startFen: line.startFen, moves: line.moves.map((m) => m.uci) };
-      const uci = await bestMove(line.fen, { skill: api.engine.singleThread ? 20 : level.skill, depth: level.depth, history });
+      const uci = await opponentMove(playing.strength, line.fen, line.moves.map((m) => m.uci));
       if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
@@ -745,14 +766,18 @@
         </div>
       </fieldset>
       <fieldset class="strength">
-        <legend>The Engine’s strength</legend>
+        <legend>Your opponent’s strength</legend>
         <div class="options">
-          {#each LEVELS as l (l.value)}
-            <label><input type="radio" name="strength" bind:group={strength} value={l.value} onchange={() => (strengthPicked = true)} /> {l.name}</label>
+          {#each [...OPPONENT_RATINGS, FULL_STRENGTH] as value (value)}
+            <label>
+              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (strengthPicked = true)} />
+              {#if isRatedOpponent(value)}<i class="visually-hidden">About</i> {value}{:else}{opponentName(value)}{/if}
+            </label>
           {/each}
         </div>
+        <p class="opponent muted" role="status">{opponentNote}{ownRating === null ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{side === 'white' ? 'You move first.' : 'The Engine moves first.'} Use Hint for help.</p>
+      <p class="muted">{side === 'white' ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
       <button type="submit">Start the Engine Game</button>
     </form>
   {:else}
@@ -921,6 +946,8 @@
   .strength { border-top: 1px solid var(--line); padding-top: var(--space); }
   legend { float: left; width: 100%; padding: 0 0 12px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
   .options { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .strength .options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .opponent { padding-top: 12px; }
   .setup label:has(input) {
     display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; cursor: pointer;
     border: 1px solid var(--line); border-radius: 6px; font-weight: 530; letter-spacing: -.025em;
@@ -942,13 +969,19 @@
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
     .setup label:has(input) { min-height: 52px; }
     .setup p { font-size: .875rem; }
+    /* Four across a phone leave no room for the radio's dot: the box itself shows the choice and the focus. */
+    .strength label:has(input) { position: relative; justify-content: center; padding-inline: 4px; }
+    .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .strength label:has(:checked) { box-shadow: inset 0 0 0 1px var(--accent); }
+    .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
   }
   @media (max-width: 820px) and (max-height: 620px) {
-    .engine-game.preparing { --space: 14px; }
+    .engine-game.preparing { --space: 11px; }
     .engine-game.preparing .frame-head { padding-bottom: 10px; }
     .setup label:has(input) { min-height: var(--tap); }
     .preview { width: min(100%, 145px); justify-self: center; }
-    legend { padding-bottom: 8px; }
+    legend { padding-bottom: 6px; }
+    .opponent { padding-top: 8px; }
   }
   @media (max-width: 370px) {
     .setup label:has(input) { padding-inline: 8px; gap: 6px; font-size: .9rem; }

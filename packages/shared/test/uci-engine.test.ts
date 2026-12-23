@@ -79,7 +79,7 @@ describe('playing a move', () => {
     t.line('bestmove a1d1');
     expect(t.sent.filter((s) => s === 'ucinewgame')).toHaveLength(2);
     t.line('bestmove a1d1');
-    expect(t.sent.slice(-5)[0]).toBe('setoption name Threads value 3');
+    expect(t.sent.slice(-6)[0]).toBe('setoption name Threads value 3');
     t.line('bestmove a1d1');
     await Promise.all([first, second, play]);
   });
@@ -117,6 +117,33 @@ describe('playing a move', () => {
     await engine.bestMove(AFTER_E4, { skill: 20, depth: 4 });
     await engine.bestMove(START, { skill: 20, depth: 4, history: { startFen: START, moves: [] } });
     expect(positions).toEqual([`position fen ${AFTER_E4}`, `position fen ${START}`]);
+  });
+});
+
+describe('a weakened Engine', () => {
+  it('forgets the deep searches before it, and full strength keeps them', async () => {
+    const sent: string[] = [];
+    let onLine: (line: string) => void = () => undefined;
+    const engine = new UciEngine(
+      {
+        send: (cmd) => {
+          sent.push(cmd);
+          if (cmd === 'uci') queueMicrotask(() => onLine('uciok'));
+          if (cmd === 'isready') queueMicrotask(() => onLine('readyok'));
+          if (cmd.startsWith('go')) queueMicrotask(() => onLine('bestmove e2e4'));
+        },
+        listen: (handler) => (onLine = handler),
+        close: () => undefined,
+      },
+      { threads: 1, deterministic: false },
+    );
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const clears = () => sent.filter((cmd) => cmd === 'setoption name Clear Hash').length;
+    await engine.bestMove(START, { skill: 20, depth: 12 });
+    expect(clears()).toBe(0);
+    await engine.bestMove(START, { skill: 0, depth: 1 });
+    expect(clears()).toBe(1);
+    expect(sent.indexOf('setoption name Clear Hash')).toBeLessThan(sent.lastIndexOf('go depth 1'));
   });
 });
 

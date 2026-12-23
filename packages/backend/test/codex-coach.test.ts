@@ -1,8 +1,11 @@
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { CodexCoach, CODEX_ISOLATED_CONFIG, type CodexClientLike, type CodexThreadLike } from '../src/coach/codex.ts';
 import { CoachLimitError, CoachUnavailableError } from '../src/coach/port.ts';
-import { checkCodex, CODEX_LOGIN_FIX } from '../src/codex-check.ts';
+import { checkCodex, CODEX_LOGIN_FIX, findCodex } from '../src/codex-check.ts';
 
 const BRIEF: Brief = {
   job: 'why',
@@ -167,24 +170,52 @@ describe('CodexCoach', () => {
   });
 });
 
+describe('findCodex', () => {
+  const dirs = [mkdtempSync(join(tmpdir(), 'codex a-')), mkdtempSync(join(tmpdir(), 'codex b-'))] as const;
+  const file = (path: string, text = '') => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+    return path;
+  };
+
+  it('takes the first codex in the folders it is given', () => {
+    expect(findCodex(dirs, 'linux')).toBeUndefined();
+    const second = file(join(dirs[1], 'codex'));
+    expect(findCodex(dirs, 'linux')).toBe(second);
+    const first = file(join(dirs[0], 'codex'));
+    expect(findCodex(dirs, 'linux')).toBe(first);
+  });
+
+  it("follows npm's codex on Windows to the program behind it, which Node can start", () => {
+    file(join(dirs[0], 'codex.cmd'));
+    expect(findCodex(dirs, 'win32')).toBeUndefined();
+    const pkg = join(dirs[0], 'node_modules', '@openai', 'codex');
+    const [name, triple] = process.arch === 'arm64' ? ['codex-win32-arm64', 'aarch64-pc-windows-msvc'] : ['codex-win32-x64', 'x86_64-pc-windows-msvc'];
+    file(join(pkg, 'package.json'), '{}');
+    file(join(pkg, 'node_modules', '@openai', name, 'package.json'), '{}');
+    const exe = file(join(pkg, 'node_modules', '@openai', name, 'vendor', triple, 'bin', 'codex.exe'));
+    expect(realpathSync(findCodex(dirs, 'win32') ?? '')).toBe(realpathSync(exe));
+  });
+});
+
 describe('checkCodex', () => {
-  it('reports not-logged-in with install instructions when codex binary and auth are missing', async () => {
-    const res = await checkCodex({ findCli: async () => undefined, env: {}, fileExists: () => false });
+  it('says how to install Codex when it is missing, even with a key', async () => {
+    const res = await checkCodex({ findCli: () => undefined, env: { OPENAI_API_KEY: 'sk-test' } });
     expect(res.ok).toBe(false);
     if (!res.ok) {
-      expect(res.code).toBe('not-logged-in');
+      expect(res.code).toBe('missing-cli');
       expect(res.message).toContain('codex login');
     }
   });
 
   it('reports ok with env authSource when OPENAI_API_KEY is set', async () => {
-    const res = await checkCodex({ findCli: async () => '/usr/bin/codex', env: { OPENAI_API_KEY: 'sk-test' } });
+    const res = await checkCodex({ findCli: () => '/usr/bin/codex', env: { OPENAI_API_KEY: 'sk-test' } });
     expect(res).toEqual({ ok: true, path: '/usr/bin/codex', authSource: 'env' });
   });
 
   it('reports ok with codex-auth when auth.json has a valid access token', async () => {
     const res = await checkCodex({
-      findCli: async () => '/usr/bin/codex',
+      findCli: () => '/usr/bin/codex',
       env: {},
       fileExists: () => true,
       readFile: () => JSON.stringify({ tokens: { access_token: 'tok-123' } }),
@@ -194,7 +225,7 @@ describe('checkCodex', () => {
 
   it('reports not-logged-in when no env key and no auth.json exists', async () => {
     const res = await checkCodex({
-      findCli: async () => '/usr/bin/codex',
+      findCli: () => '/usr/bin/codex',
       env: {},
       fileExists: () => false,
     });

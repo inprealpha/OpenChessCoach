@@ -194,7 +194,7 @@ trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 
 ARCHIVE_NAME="openchesscoach-$TARGET.tar.gz"
-echo "OpenChessCoach for $TARGET. Allow about 500 MB for the download and 1.3 GB for the new app, plus your saves."
+echo "OpenChessCoach for $TARGET. Allow about 100 MB for the download and 400 MB for the new app, plus your saves."
 if [ -n "$ARCHIVE" ]; then
   TAR_PATH="$ARCHIVE"
 else

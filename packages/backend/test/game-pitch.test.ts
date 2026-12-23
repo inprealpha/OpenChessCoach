@@ -9,7 +9,7 @@ import { updateProfile } from '../src/profile.ts';
 import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
 import type { TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 /** A Lichess game between two named players, with their ratings and a time control. */
 function lichessPgn(white: string, black: string, whiteElo: string, blackElo: string, timeControl = '600+0'): string {
@@ -73,7 +73,7 @@ describe('a Review pitched at the game’s rating', () => {
     const c = await client(app);
     // The seed's game 1 is the sample game: White 1456, Black 1645, the Player as White.
     expect((await c.request('profile.update', { level: 'club' })).levelFromGames).toBe(false);
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) {
       expect(b.level).toBe('club');
       expect(b).not.toHaveProperty('rating');
@@ -88,7 +88,7 @@ describe('a Review pitched at the game’s rating', () => {
     await c.request('games.setSide', { gameId: 1, playerSide: 'black', dropReview: true });
     app.app.db.prepare('DELETE FROM coach_calls').run();
     requests.length = 0;
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     const pitched = [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')];
     expect(pitched.length).toBeGreaterThan(1);
     // Black's 1645 in this game: casual (1400 to 1799).
@@ -104,7 +104,7 @@ describe('a Review pitched at the game’s rating', () => {
     await c.request('profile.update', { levelFromGames: true });
     // A Lichess blitz game, as it is on Maia-3's scale.
     const { game } = await c.request('games.importPgn', { pgn: lichessPgn('me', 'them', '1320', '1410', '180+2'), playerSide: 'white' });
-    await c.request('review.start', { gameId: game.id });
+    await reviewed(c, game.id);
     for (const b of briefs(app, 'review-moment')) expect(b).toMatchObject({ level: 'beginner', rating: 1320 });
     expect(requests.length).toBeGreaterThan(0);
     for (const r of requests) expect(r).toMatchObject({ rating: 1320, opponentRating: 1410 });
@@ -116,7 +116,7 @@ describe('a Review pitched at the game’s rating', () => {
     await c.request('profile.update', { levelFromGames: true });
     const pgn = lichessPgn('them', 'me', '1500', String(rating));
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     const move = review.moves[5]!;
     const question = 'How could I spot their reply?';
     await c.request('coach.ask', {
@@ -154,7 +154,7 @@ describe("a game the owner didn't play", () => {
     await c.request('games.importUser', { site: 'lichess', username: 'CoachVerify' });
     const friends = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'wvkkfh56'")[0]?.id as number;
     app.coach.script({ kind: 'reply', reply: { note: 'Leaves pieces loose.' } });
-    const review = await c.request('review.start', { gameId: friends });
+    const review = await reviewed(c, friends);
     // CoachVerify had Black in this game: the Review follows Black, named by colour.
     expect(review.overview?.text).toMatch(/^Black's Move Grades: .*\. White's: /);
     for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) expect(b).toMatchObject({ ownGame: false, playerSide: 'black', allowNote: false });
@@ -169,7 +169,7 @@ describe("a game the owner didn't play", () => {
     expect(rows(app, 'SELECT counted FROM reviews WHERE game_id = ?', friends)).toEqual([{ counted: 0 }]);
     const own = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'iinnkv77'")[0]?.id as number;
     updateProfile(app.app.db, { rating: { site: 'lichess', username: 'CoachVerify', rating: 1500, pool: 'rapid' } });
-    await c.request('review.start', { gameId: own });
+    await reviewed(c, own);
     const counted = rows(app, 'SELECT * FROM grade_counts');
     expect(counted.length).toBeGreaterThan(0);
     await c.request('games.delete', { gameId: friends, dropReview: true });
@@ -182,7 +182,7 @@ describe("a game the owner didn't play", () => {
     updateProfile(app.app.db, { rating: { site: 'lichess', username: 'coachverify', rating: 1500, pool: 'rapid' } });
     await c.request('games.importUser', { site: 'lichess', username: 'CoachVerify' });
     const own = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'wvkkfh56'")[0]?.id as number;
-    const review = await c.request('review.start', { gameId: own });
+    const review = await reviewed(c, own);
     expect(review.overview?.text).toMatch(/^Your Move Grades: /);
     for (const b of briefs(app, 'review-moment')) expect(b).not.toHaveProperty('ownGame');
   });

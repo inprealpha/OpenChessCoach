@@ -17,7 +17,7 @@ import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
 import { RealCoach, toRawReply } from '../src/coach/real.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -161,7 +161,7 @@ describe('the Coach port', () => {
     const app = await instance();
     const c = await client(app);
     const game = await c.request('games.get', { gameId: 1 });
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     // What the key-moment card and the bar show either side of the move (Review.svelte).
     const card = (ply: number) => {
       const [before, after] = [scoreAfterPly(review.moves, ply - 1), scoreAfterPly(review.moves, ply)];
@@ -521,7 +521,7 @@ describe('the Coach port', () => {
   it('tells the Coach the threat in a key moment of a Review only when the move left it on, as the desktop’s Engine finds it', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     const briefs = app.coach.briefs.filter((b) => b.job === 'review-moment');
     expect(briefs.length).toBeGreaterThan(0);
     for (const b of briefs) {

@@ -11,7 +11,7 @@ import { CoachService } from '../src/coach/service.ts';
 import { MIGRATIONS } from '../src/db.ts';
 import { EngineService } from '../src/engine/service.ts';
 import { importPgn } from '../src/games.ts';
-import { checkedRepliesFor, getReview, startReview } from '../src/reviews.ts';
+import { checkedRepliesFor, explainReview, getReview, startReview } from '../src/reviews.ts';
 import { updateSettings } from '../src/settings.ts';
 
 // The sample game's 18. d5. The original search gives Qe2 Nxd4, but searching after Qe2 gives Qd6.
@@ -92,7 +92,11 @@ function setup() {
   const engine = new EngineService(async () => ({
     analyse, bestMove: vi.fn(), threat: vi.fn(), stop: vi.fn(), dispose: vi.fn(),
   }), { depth: 10, multiPv: 2 });
-  const review = () => startReview({ db, clock, engine, coach }, game.id, () => {}, () => {});
+  const review = async () => {
+    const { moments } = await startReview({ db, clock, engine }, game.id, () => {});
+    await explainReview({ db, clock, engine, coach }, game.id, moments[0]!.ply);
+    return getReview(db, game.id)!;
+  };
   return { db, fake, coach, engine, analyse, review, read: () => getReview(db, game.id) };
 }
 
@@ -143,13 +147,14 @@ it('records no checks for a Review made with Think deeper off, even when reopene
 });
 
 it('discards a timed-out check and keeps the grades without a second Coach call', async () => {
-  const { fake, review } = setup();
+  const { fake, review, read } = setup();
   const ask = vi.spyOn(fake, 'ask').mockImplementationOnce(async ({ engine }) => {
     expect((await engine!.ask({ line: ['Qe2'] })).refused).toBe(false);
     throw new CoachDeadlineError(1);
   });
-  expect((await review()).moments[0]).not.toHaveProperty('checkedReplies');
-  expect((await review()).commentaryPending).toBe(true);
+  await expect(review()).rejects.toThrow();
+  expect(read()?.moments[0]).not.toHaveProperty('checkedReplies');
+  expect(read()?.commentaryPending).toBe(true);
   expect(ask).toHaveBeenCalledOnce();
 });
 

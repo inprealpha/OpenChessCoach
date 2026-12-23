@@ -1,0 +1,36 @@
+# The Review never waits for the Coach
+
+A Review took about 110 seconds. The desktop graded the game in about 35 of them. For the rest the Player watched text stream past while the Coach wrote the overview and then four or five key moments, one after another. The Move Grades, the better moves and, since ADR 0016's reasons came to the Review, a checked reason for most mistakes were all there already.
+
+So we decided:
+
+1. **A Review is its grades.** `review.start` grades the game, picks the key moments, saves them and is done. The Review opens then, on its first key moment. No Coach call can delay it or lose it.
+2. **The Coach writes about what the Player opens.** `review.explain` asks for one part: a key moment, or the overview of the whole game. The app asks for the open one and reads one ahead: the next key moment, and after the last one the overview. A part takes 8 to 16 seconds and is usually there before the Player gets to it. A part nobody comes near is never paid for. When the Player tries the game's mistakes first (ADR 0017), nothing is open to follow, so the Coach writes all of it meanwhile, two parts at a time.
+3. **Every part stands alone.** Each is saved as soon as it is written, whatever happens to the others. A part being written is joined, never asked for twice, so a second device or a dropped connection costs nothing. A part that fails is asked for again only when the Player says so, or once the Coach is back from a limit.
+4. **Nothing being read is swapped.** The checked reason shows at once. Coach's words that arrive while the Player reads it go below it. Opened again, the move leads with the Coach's words.
+5. **The prompts, the models and the facts are unchanged**, so an explanation is as good as before.
+
+The overview writes the Review's one Player Profile note, saved with it. With the overview off in Settings, the last key moment written may.
+
+## Considered options
+
+Two games of 66 and 70 plies, five key moments each, with Haiku on one machine; one run each, so read them as sizes, not decimals:
+
+| | Review opens | The Coach on the first moment | All written | Calls |
+| --- | --- | --- | --- | --- |
+| One after another (before) | 112 and 97 s | 63 and 46 s | 112 and 97 s | 6, always |
+| What is opened, next read ahead | 34 and 24 s | 46 and 38 s | 86 and 94 s | up to 6 |
+| Every part at once | 37 s | about 50 s | 62 s | 6, always |
+
+Before, a button could open the grades without the Coach's words once grading was done. A Player who gave each moment only 5 or 10 seconds waited for the Coach once, for 6 and 4 seconds.
+
+- **Every part at once, after grading.** Done sooner, but not where the Player is looking, every Review pays for every part, and a subscription gets six calls together.
+- **Stream the text.** On six recorded calls, about 70% of the time was thinking and under a second was writing. Streaming saves almost nothing, and text that the guard then changes would be shown first.
+- **One call for the whole Review.** The Player would wait for all of it before the first word, and one failure would lose every part.
+- **Skip the Coach where the reasons are checked.** Tested blind on 36 real mistakes with Opus's explanations. Where the app could name both reasons, the Coach was no clearly better (+0.13 of 3, 95% range −0.43 to 0.70). Elsewhere it was (+0.98, 0.60 to 1.31). That is too little to take its words away, and those 15 mistakes are where a rule could start (`packages/web/src/lib/coach-parts.ts`).
+
+## Consequences
+
+- A Player who leaves early leaves a Review with fewer of the Coach's words, offline and in Second chances too, and no Player Profile note. Opening the rest writes them.
+- Moments are written side by side, so each may think with the Engine for its own 90 seconds. The three minutes a Review's moments shared (ADR 0010) are gone.
+- Clients ask for the words themselves, which is a new protocol version.

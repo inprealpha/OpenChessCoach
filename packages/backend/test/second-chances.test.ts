@@ -5,7 +5,7 @@ import type { SecondChance } from '@chess-coach/shared/protocol';
 import { chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 const DAY = 86_400_000;
 const fenOf = (c: SecondChance) => playLine(c.startFen, c.moves).at(-1)?.fenAfter ?? c.startFen;
@@ -308,7 +308,7 @@ it('waits a day with a mistake whose answer the Player has read in the Review', 
   const position = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!.position;
   await c.request('chances.seen', { gameId: 1, ply: 21 });
   expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
-  await c.request('review.start', { gameId: 1 });
+  await reviewed(c, 1);
   await c.request('chances.seen', { gameId: 1, ply: 21 });
   await c.request('chances.seen', { gameId: 1, ply: 21 });
   // The opponent's move and a sound one of the Player's are no mistakes to try again.
@@ -350,7 +350,7 @@ it('says what the Coach wrote about the move once the game has its Review, with 
   const { chance } = await c.request('chances.next', { gameId: 1 });
   const { position } = chance!;
   expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('explained');
-  const review = await c.request('review.start', { gameId: 1 });
+  const review = await reviewed(c, 1);
   const calls = rows(app, 'SELECT * FROM coach_calls').length;
   const { explanation } = review.moments.find((m) => m.ply === chance!.ply)!;
   const tried = await c.request('chances.answer', { position, uci: (await c.request('games.get', { gameId: 1 })).moves[chance!.ply - 1]! });
@@ -374,7 +374,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
   expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered });
-  const waiting = positions.map((k) => ({ ...k, position: k.chance.position, times: k.chance.games, inReach: true }));
+  const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
   let searched = 0;
@@ -509,7 +509,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, backIn: null, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
-  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: 2 }]);
+  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: 3 }]);
 });
 
 it('finds none where players do as well as the Engine, and looks again once Maia-3 is here', async () => {

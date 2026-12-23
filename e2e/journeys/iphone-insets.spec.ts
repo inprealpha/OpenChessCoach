@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { board, expect, reviewMade, test } from '../fixtures/app.ts';
+import { board, expect, finishedReview, reviewMade, test } from '../fixtures/app.ts';
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 
@@ -49,10 +49,10 @@ test('the Ask dock clears the keyboard below a camera cutout', { tag: '@browsers
 
 test('the Scoresheet clears the camera, home indicator and keyboard through rotation', async ({ paired: page, app, browserName }) => {
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+  await finishedReview(app);
   await page.goto(`${app.url}/#/games`);
   await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit\s*=\s*cover/);
-  await page.getByRole('link', { name: /^Review: ikatsca/ }).tap();
-  await button('Start the Review').tap();
+  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).tap();
   await reviewMade(page);
 
   // Chromium can exercise the real env() declarations. Playwright WebKit has no cutout emulator.

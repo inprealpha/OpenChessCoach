@@ -17,8 +17,8 @@ own there, which `Analyze` grades.
   `About 2000`, and `Strong`), `Start the Engine Game`. The first choice is the strength nearest the
   Player's linked rating ("You are about 1620 there."), or 800, 1200 or 1600 by their level. The note
   says who plays: "Plays like a person rated about 1200 on Lichess…" with Maia-3, else "The Engine,
-  set to about 1200 on Lichess." and why. With no ready Coach, check that Live Coaching is unavailable and `Hint` gives a
-  local clue before revealing the move.
+  set to about 1200 on Lichess." and why. With no ready Coach, `Hint` gives the
+  app's own clue before revealing the move.
 - Playing on from a second chance (`#/engine-game?side=…&moves=…`, see `second-chances.md`): the form
   shows that position and asks only for the opponent, says when the game takes the place of one in
   progress, and `Play on` starts it. The game is saved with the position it started from.
@@ -33,15 +33,21 @@ own there, which `Analyze` grades.
   image named like `Mistake on g4`; none for Good), and keeps it through the Engine's reply
   unless the reply lands on that square. The symbol follows the browser's Move Grade.
 - The opponent answers as soon as it is known that the move won't be offered back: at once with
-  Live Coaching off or no Coach, and for a move the Engine's lines before it already hold; after a
+  Live Coaching off, and for a move the Engine's lines before it already hold; after a
   quick look otherwise. The Move Grade may then come after the answer. While the browser's Engine
   is still downloading, the desktop grades the move.
-- Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back`, `Carry on` or
+- Live Coaching on a Mistake or Blunder: one comment, and `Take the move back`, `Carry on` or
   `Show me` in `Game status`, right under the board, so a phone down to 320×568 shows them in one
   row without scrolling. The offer is saved with the game: after a reload it is still showing and the
   Engine waits.
-- The better move is kept back. The Coach's comment and the board show the opponent's reply only, and
-  the brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
+- What the board and the Engine's line confirm is said at once, with no Coach call: after 1. e4 d5
+  2. Ba6, "Ba6 puts the bishop where Black’s knight can take it. White loses a bishop." and no row in
+  `coach_calls`. Where they show no reason, as after 1. g4, the Coach is asked.
+- Without a ready Coach the game stops all the same. Where nothing shows a reason, the comment names the
+  chance the move missed, or else "Black’s best reply is …". The same words follow the error when a
+  Coach can't answer ("Live Coaching › without a Coach …", "› when the Coach is asked and can’t answer …").
+- The better move is kept back. The comment and the board show the opponent's reply only, and
+  the Coach's brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
   "The better move was exd5, which takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade." and draws it in orange, from the search
   that graded the move, with no Coach call; `Carry on` says the same once, with no arrow. After
   `Take the move back` it stays hidden unless the Player pressed `Show me` ("Live Coaching › after a
@@ -242,5 +248,6 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 - Verify mode never loads Maia-3: the browser's Engine plays at full skill at the strength's depth,
   so its replies are repeatable. `engine-game.spec.ts` stands in for the model ("a rated opponent
   plays the desktop’s person-like moves…").
-- Live Coaching makes one Coach call per Mistake or Blunder, never per move. A reload while the
+- Live Coaching makes at most one Coach call per Mistake or Blunder, never per move, and none where
+  the board and the Engine's line show why the move fails. A reload while the
   takeback offer shows makes no new call: the saved comment is shown again.

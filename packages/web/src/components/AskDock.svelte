@@ -1,9 +1,11 @@
 <script lang="ts">
   // The foot of a board screen once its position is answered: ask why, step through the line, go on.
   // On a phone the three share one bar, and Ask why opens the Coach over the words while the board
-  // stays. On a desktop the Coach is docked under the button that goes on.
+  // stays; with the Coach off there is nobody to ask, so it isn't there. On a desktop the Coach is
+  // docked under the button that goes on.
   import { tick } from 'svelte';
   import type { CoachThread } from '../lib/coach.svelte.ts';
+  import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import type { Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
@@ -73,7 +75,7 @@
     <div class="action-bar">
       {#if ask}
         <button type="button" class="ask" disabled={ask.disabled} onclick={ask.go}>{ask.text}</button>
-      {:else}
+      {:else if api.coach.provider !== 'off'}
         <button type="button" class="ask" bind:this={askButton} onclick={open}>Ask why</button>
       {/if}
       {#if onstep}{@render steps('back')}{@render steps('on')}{/if}

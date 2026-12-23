@@ -44,6 +44,16 @@ In an Engine Game the Player may take a Mistake back. The Coach used to name the
 - **The brief leaves it out**, rather than asking the Coach not to say it: no candidates, no moves in the move's `result`, and each reply's line stops before the Player would play a move graded Best or Good where they went wrong. The rest of the line stays, and so does what takes the reply back when that is not such a move, because without them the Coach called a trade a lost piece.
 - **A move can fail for what it misses.** When it loses nothing itself but the best move would have mated or won material, the brief says only that (`missed`), without the piece or the move.
 - **`Show me` and `Carry on` name the better move** from the browser Engine's search that graded the Player's move (ADR 0007), with a reason only when the board and the line confirm one. Neither calls the Coach.
+- **Without a Coach it works the same way.** The game stops, says what the move allows, and keeps the better move back. Where nothing shows why, it names the reply. It does the same when a Coach can't answer. Before, a Player without a Coach heard nothing about a lost queen until the game was over.
+
+## Amendment: Live Coaching says what is confirmed itself, and asks the Coach for the rest (#246)
+
+Live Coaching made a Coach call on every Mistake and Blunder and took about 7 to 8 seconds to say one or two sentences, mostly the same facts in other words. The app now says those facts itself (`whatItAllows` in `packages/web/src/score/reasons.ts`), from the browser Engine's search that graded the move and a few searches of one line each. It asks the Coach only when they show no reason.
+
+- **What counts as a reason:** a piece left to be taken, what the reply attacks or threatens, and what the line wins by the reply's next move. Material that goes later than that is left out, because the Player can't see it coming, and a missed chance is left to the Coach's brief (`missed`), which says it better.
+- **The better move stays back.** A sentence that would name a move graded Best or Good where the Player went wrong is left out, its line in brackets first.
+- **Measured** on 60 fresh mistakes from Lichess games, blind, on Haiku: as useful as asking the Coach every time (1.45 against 1.43 of 3; the difference is between -0.12 and +0.15), with 34 of the 60 calls gone. False claims were flagged in 11% of the answers against 15%, but reading them by hand found no clear difference.
+- **Silence was tried and dropped.** Where no fact explains a move, naming only the reply was less useful than the Coach (0.7 against 1.1 of 3 here, 1.1 against 1.4 in a Review), so the Coach still answers those.
 
 ## Amendment: the Coach answers the Player's own thought
 

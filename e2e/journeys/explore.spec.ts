@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
-import { coachIdle, coachPanel, expect, fenOf, play, resign, square, test } from '../fixtures/app.ts';
+import { coachIdle, coachPanel, expect, fenOf, finishedReview, play, resign, square, test } from '../fixtures/app.ts';
 
 const REVIEW = 'Review board';
 
@@ -27,8 +27,8 @@ test.describe('the Review board', () => {
     const bxf7 = moves[20]!;
     expect(bxf7.san).toBe('Bxf7+');
 
+    await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1`);
-    await paired.getByRole('button', { name: 'Start the Review' }).click();
     const moment = paired.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ });
     await expect(moment).toHaveAttribute('aria-current', 'step', { timeout: 90_000 });
     const board = paired.getByRole('group', { name: REVIEW });

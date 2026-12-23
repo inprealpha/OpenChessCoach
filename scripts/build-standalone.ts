@@ -6,7 +6,7 @@
 //   node scripts/build-standalone.ts --target all --out-dir dist-standalone
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -207,7 +207,7 @@ function extractPackage(workDir: string, tarballPath?: string): string {
 
 function installTargetDeps(appDir: string, target: Target): void {
   // Pass --os and --cpu so optional platform-specific packages (such as
-  // @anthropic-ai/claude-agent-sdk-<os>-<arch>) match the target, not the build host.
+  // Pi's) match the target, not the build host.
   runCmd(
     npmBin(),
     [
@@ -222,6 +222,10 @@ function installTargetDeps(appDir: string, target: Target): void {
     ],
     appDir,
   );
+  // The Coach runs the owner's own Claude Code, so the Agent SDK's 300 MB copy of it would never start.
+  const sdk = 'claude-agent-sdk-';
+  const vendor = join(appDir, 'node_modules', '@anthropic-ai');
+  for (const name of readdirSync(vendor)) if (name.startsWith(sdk)) rmSync(join(vendor, name), { recursive: true, force: true });
 }
 
 function createArchive(bundleParent: string, target: Target, outFile: string): void {
@@ -338,7 +342,7 @@ async function main(): Promise<void> {
       const name = archiveName(target);
       const outFile = join(opts.outDir, name);
       createArchive(bundleParent, target, outFile);
-      // A full tree is over a gigabyte. Keep only one unpacked target at a time.
+      // A full tree is about 400 MB. Keep only one unpacked target at a time.
       rmSync(bundleParent, { recursive: true, force: true });
       const hash = sha256File(outFile);
       sums.push(`${hash}  ${name}`);

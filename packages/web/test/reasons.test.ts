@@ -1,9 +1,11 @@
-import { expect, it } from 'vitest';
-import { gradeMove } from '@chess-coach/shared/grader';
+import { describe, expect, it } from 'vitest';
+import { gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
-import { explainMove, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { savedPoints } from '@chess-coach/shared/second-chance-why';
+import { golden } from '../../shared/test/golden.ts';
+import { explainMove, whatItAllows, whatToLookAt, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -166,4 +168,66 @@ it('does not call an offered trade a threat', () => {
   const m = played('1r1q1rk1/p1p2ppp/bp2pn2/n7/3PN3/1PP1B1P1/P4PBP/R2Q1RK1 w - - 1 14', 'f1e1', { cp: -20 }, { cp: 90 });
   const threat = { at: 2, pv: ['b7e4', 'd1c2', 'd8d5'], score: { cp: 300 } };
   expect(whyWrong(m, ['f6e4', 'g2e4', 'a6b7', 'd1c2'], null, { threat }).why).toEqual([]);
+});
+
+describe('what a Mistake allows, for Live Coaching', () => {
+  // Mistakes from Lichess games: the Engine's moves in the position, the best one with its line.
+  const mistake = (fen: string, uci: string, playedScore: Score, candidates: [san: string, uci: string, cp: number, pv?: string[]][]): GradedMove => ({
+    ...played(fen, uci, playedScore, { cp: candidates[0]![2] }),
+    candidates: candidates.map(([san, move, cp, pv = [move]]) => ({ san, uci: move, score: { cp }, pv })),
+  });
+
+  it('says what the reply threatens', () => {
+    const m = mistake('r2qk2r/ppp2ppp/5n2/4p3/1PBP4/4PQ2/1P3PPP/3R1RK1 b kq - 0 14', 'e5d4', { cp: -195 }, [['e4', 'e5e4', -53, ['e5e4', 'f3f5']]]);
+    const threat = { at: 0, pv: ['d4d8', 'a8d8', 'c4b5', 'c7c6', 'b5c6', 'b7c6', 'f3c6', 'd8d7'], score: { cp: 497 } };
+    expect(whatItAllows(m, ['d1d4', 'd8c8', 'd4e4', 'e8f8'], { threat })).toBe('White plays Rxd4, threatening Rxd8+, which wins a queen for a rook.');
+  });
+
+  it('says nothing of a chance the move missed, or of a piece that goes only much later', () => {
+    const missed = mistake('r3k2r/ppp1qpbp/6p1/8/5Nn1/2n1PRP1/1B1N3P/R2Q2K1 w kq - 0 18', 'd1c1', { cp: -290 }, [['Bxc3', 'b2c3', 87, ['b2c3', 'g7c3', 'f4d5', 'e7d7', 'd5c3']]]);
+    const quiet = ['e7b4', 'g1h1', 'c3e2', 'c1c7'];
+    expect(whyWrong(missed, quiet, 'material').why).toEqual(['Qc1 misses a chance to win something.']);
+    expect(whatItAllows(missed, quiet, {})).toBeUndefined();
+
+    const later = mistake('r2qk2r/ppp3pp/4p3/3pPb2/1b1Bn3/1P6/P1P2PPP/RN1QKB1R w KQkq - 4 11', 'b1c3', { cp: -456 }, [['c3', 'c2c3', -90, ['c2c3', 'b4a5']]]);
+    const line = ['e8g8', 'f2f3', 'e4c3', 'd1d2', 'c3b5', 'd2b4', 'd8h4', 'g2g3', 'b5d4', 'e1c1', 'h4g5', 'c1b1'];
+    expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['In the Engine’s line, White loses a bishop after 15… Nxd4.']);
+    expect(whatItAllows(later, line, { wins: { from: 8, to: 9 } })).toBeUndefined();
+    expect(whatToLookAt(later, line)).toBe('Black’s best reply is 11… O-O.');
+    expect(whatToLookAt(later, [])).toBe(`Nc3 is graded ${later.grade}.`);
+  });
+
+  it('names the missed chance without the move that takes it, or else the reply, when no Coach answers', () => {
+    const rook = reviewed('6k1/5ppp/8/8/3r4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 0, ['h7h6', 'd1d4'], { pv: ['d1d4', 'h7h6'], cp: 900 })[0]!;
+    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win something.');
+  });
+
+  it('leaves the line out where it plays a sound move the Player could still choose', () => {
+    // 4. Bc4 loses the bishop, and Nxd4, played a move later in the line, was sound at once.
+    const fen = 'rnbqkbnr/ppp2ppp/8/3p4/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4';
+    const line = ['d5c4', 'f3d4', 'b8c6', 'd4c6', 'd8d1', 'e1d1', 'b7c6'];
+    const words = 'Bc4 puts the bishop where Black’s pawn can take it. White loses a bishop for a pawn';
+    const best: [string, string, number, string[]] = ['exd5', 'e4d5', 33, ['e4d5', 'd8d5']];
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words} (4… dxc4 5. Nxd4).`);
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {})).toBe(`${words}.`);
+  });
+
+  it('names no sound move, on every Mistake and Blunder of the golden games', () => {
+    let said = 0;
+    for (const g of golden.games) {
+      for (const [i, m] of g.moves.entries()) {
+        const line = g.moves[i + 1]?.candidates[0]?.pv;
+        if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
+        const text = whatItAllows(m, line, savedPoints(m, line).game);
+        if (!text) continue;
+        said++;
+        const best = m.candidates[0]!;
+        for (const c of m.candidates) {
+          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false }).grade))) continue;
+          expect(text.replace(/ on [a-h][1-8]/g, '').split(/[^\w-]+/), `${g.site} ply ${m.ply}`).not.toContain(c.san.replace(/[+#]$/, ''));
+        }
+      }
+    }
+    expect(said).toBeGreaterThan(5);
+  });
 });

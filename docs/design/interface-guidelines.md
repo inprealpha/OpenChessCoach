@@ -36,7 +36,7 @@ desktop. On a phone it keeps the board playable above the expanded description.
 | **Header line** (`Mast.svelte`) | The way back, the screen's name and, with it, where the Player is ("Decision 2 of 8"). At its end, on a desktop, the board's tools: Flip board and the screen's one or two others (Show threat, the "⋯ Game" menu). On a phone, one **⋯** menu | Yes |
 | **Board** | The board, with the Winning Chances bar beside it on desktop and above it on a phone | Yes |
 | **Panel** | The screen's content: the Coach, the moves, the Lesson text; **Back to the …** at its top while the Player tries their own line | Its top and its thumb bar |
-| **Foot** | What to do now. While the Player is to answer: one bar with Hint or Show me, and Try again after a miss. Once answered: Ask why, ◀, ▶ and Next. Where there are two ways on, both: Lesson’s move and Try another move, Carry on and Take the move back; the one to try first is filled. On the Board: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
+| **Foot** | What to do now. While the Player is to answer: one bar with Hint or Show me, and Try again after a miss. Once answered: Ask why (not with the Coach off), ◀, ▶ and Next. Where there are two ways on, both: Lesson’s move and Try another move, Carry on and Take the move back; the one to try first is filled. On the Board: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
 
 Nothing stands between the board and the panel: the tools sit on the header line, out of the way
 of the squares, and the buttons at the foot of the screen, where a thumb rests.
@@ -336,6 +336,9 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ### Engine Game
 
+- Before a game, the colours are ruled rows and the strengths one ruled scale with the chosen one
+  inked in. Everything, **Start the Engine Game** included, fits a 390 by 664 phone without
+  scrolling. Where it can't, the button stays at the bottom edge.
 - On a phone, the header line says which side the Player has and the Engine's strength. At the
   current position put Hint and Live Coaching between the step buttons until a take-back choice is needed.
 - The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New

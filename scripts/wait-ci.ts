@@ -1,10 +1,8 @@
-// Waits for a PR's CI on its head commit, and only CI: never for the judges' statuses.
+// Waits for a PR's CI on its head commit, and only CI: never for the real-Coach check or a preview.
 //
-// The "Verdict" and "real Coach" statuses are advice someone asked for (ADR 0015): a judge can take two
-// hours, and nothing has to wait for it. A command that waits for every check, such as
-// `gh pr checks --watch`, waits for the judge and for previews too. This script waits until the
-// required CI checks have run and every other CI check has finished, skipping the judges and
-// previews, and gives up after a time limit. A Claude Code hook (.claude/hooks/no-watch-all-checks.ts)
+// Those run only when someone asks (ADR 0015) and can take long, and a command that waits for every
+// check, such as `gh pr checks --watch`, waits for them too. This script waits until the required CI
+// checks have run and every other CI check has finished, skipping those two, and gives up after a time limit. A Claude Code hook (.claude/hooks/no-watch-all-checks.ts)
 // stops sessions from running the wait-for-everything command.
 //
 //   npm run -s wait:ci -- <pr> [--sha SHA] [--timeout-minutes 30] [--interval 30]
@@ -20,13 +18,10 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { type Gh, REQUIRED_CHECKS, restRows } from './pr-description.ts';
 
-/** Statuses posted by the judges, not by CI: they are optional and can take hours. */
-export const JUDGE_STATUSES = ['Verdict', 'real Coach'] as const;
-/**
- * Workflows whose jobs aren't CI: the Verdict's jobs wait for CI and then for the judge, and a
- * preview waits in the box's queue, where a newer one replaces it (it then shows as cancelled).
- */
-export const NOT_CI_WORKFLOWS = ['Verdict', 'Preview'] as const;
+/** The status of the real-Coach check: optional, and posted by whoever ran it, not by CI. */
+const REAL_COACH_STATUS = 'real Coach';
+/** Not CI: a preview waits in the box's queue, where a newer one replaces it (it then shows as cancelled). */
+const PREVIEW_WORKFLOW = 'Preview';
 /** How long a commit may take to show as the PR's head after a push, before the wait gives up. */
 export const PUSH_GRACE_MS = 120_000;
 /** A pass is read twice, this far apart, so jobs that register a little later still count. */
@@ -52,16 +47,15 @@ export interface Progress {
   passed: boolean;
   /** The CI checks waited for, finished or not. */
   ci: Check[];
-  /** Rows shown but never waited for: the judges' statuses and previews. */
+  /** Rows shown but never waited for: the real-Coach check's status and previews. */
   other: Check[];
   /** Required checks that haven't run on the head commit yet. */
   missing: string[];
 }
 
-/** Whether a row is CI: not a judge's status, not a job of the Verdict or Preview workflows. */
+/** Whether a row is CI: not the real-Coach check's status, and not a preview. */
 export function isCi(c: Check): boolean {
-  if (!c.workflow) return !(JUDGE_STATUSES as readonly string[]).includes(c.name);
-  return !(NOT_CI_WORKFLOWS as readonly string[]).includes(c.workflow);
+  return c.workflow ? c.workflow !== PREVIEW_WORKFLOW : c.name !== REAL_COACH_STATUS;
 }
 
 /** Where CI stands, from the head commit's checks. */
@@ -82,9 +76,8 @@ export function report(p: Progress): string {
   const word: Record<string, string> = { pass: 'passed', fail: 'failed', cancel: 'cancelled', skipping: 'skipped', pending: 'still running' };
   const lines = p.ci.map((c) => `  ${word[c.bucket] ?? c.state}: ${c.workflow ? `${c.workflow} / ` : ''}${c.name}`);
   for (const name of p.missing) lines.push(`  hasn't run yet: ${name}`);
-  // The Verdict workflow's own jobs (Gate, Judge, Post the Verdict) only repeat what its status says.
-  for (const c of p.other.filter((c) => c.workflow !== 'Verdict')) {
-    // A status that is pending isn't running: it waits for someone to start the judge.
+  for (const c of p.other) {
+    // A status that is pending isn't running: it waits for someone to start the check.
     const how = !c.workflow && c.bucket === 'pending' ? 'pending' : (word[c.bucket] ?? c.state).toLowerCase();
     lines.push(`  (not waited for) ${c.name}: ${how}${c.description ? `, ${c.description}` : ''}`);
   }

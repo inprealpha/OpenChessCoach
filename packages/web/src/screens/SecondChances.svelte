@@ -1,7 +1,8 @@
 <script lang="ts">
   // Second chances (ADR 0016): positions where the Player went wrong in their own games, one at a time.
   // The board never says what was played there until the Player asks or finds something better. A move
-  // that fails shows the reply that refutes it, and the desktop brings the position back another day.
+  // that fails shows the reply that refutes it, and the position comes back another day. Away from the
+  // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts).
   import { onDestroy, tick } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
@@ -17,6 +18,7 @@
   import type { BoardArrow } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
+  import { answerChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
@@ -41,6 +43,8 @@
   let flipped = $state(false);
   /** The day's share is done and the Player asked for more. */
   let more = $state(false);
+  /** Tries on this device that the desktop doesn't have yet. */
+  let waiting = $state(0);
   let screen = $state<HTMLElement>();
   /** The position the Coach's arrows belong to. */
   let explained = $state<string | null>(null);
@@ -89,7 +93,8 @@
 
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online' && !chance) void load();
+    void sync.count;
+    if ((api.state === 'online' || api.state === 'offline') && !chance) void load();
   });
   onDestroy(() => {
     gone = true;
@@ -100,7 +105,8 @@
     clearTimeout(timer);
     error = '';
     try {
-      const next = await api.request('chances.next', gameId ? { gameId } : { more, ...(first && !started ? { position: first } : {}) });
+      const next = await nextChance(gameId ? { gameId } : { more, ...(first && !started ? { position: first } : {}) });
+      waiting = await waitingTries();
       if (gone || chance) return;
       if (!next.chance) notice = '';
       found = next;
@@ -177,7 +183,8 @@
     if (uci) line.play(uci);
     status = 'checking';
     try {
-      const got = await api.request('chances.answer', { position: asked.position, uci });
+      const got = await answerChance(asked.position, uci);
+      waiting = await waitingTries();
       if (gone || chance !== asked) return;
       answer = got;
       if (!got.solution) {
@@ -301,7 +308,8 @@
                 {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
               </p>
               {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
-              <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
+              <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}
+                {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
               {#if !narrow.on}
                 <div class="row">
                   <button type="button" onclick={nextOne}>Next position</button>
@@ -323,7 +331,7 @@
               <!-- On a phone the reasons come first: they are what the small panel has room for. -->
               {#if narrow.on && playOn}<div class="row">{@render playOnButton()}</div>{/if}
               <!-- The Review would give away the moves still to try. -->
-              {#if !gameId}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
+              {#if !gameId && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
             {:else}
               {#if status !== 'wrong'}
                 <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong></p>
@@ -363,9 +371,14 @@
 {:else}
   <section class="screen">
     <h1>Second chances</h1>
-    {#if api.state === 'offline'}
-      <p role="status">Your games are on the desktop. Reconnect to practise your own positions.</p>
-      <a class="button" href="#/puzzles">Try Puzzles instead</a>
+    {#if error && api.state === 'offline'}
+      {#if gameId}
+        <p role="status">This game is on your desktop, which can’t be reached right now.</p>
+        <a class="button" href="#/second-chances">Try your other positions</a>
+      {:else}
+        <p role="status">Your games are on the desktop. Open the app once while it’s on, and your next positions stay on this device for when it isn’t.</p>
+        <a class="button" href="#/puzzles">Try Puzzles instead</a>
+      {/if}
     {:else if error}
       <p class="error" role="alert">{error}</p>
       <button type="button" onclick={load}>Try again</button>
@@ -393,6 +406,7 @@
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <a class="button" href="#/engine-game">Play a game</a>
     {/if}
+    {#if waiting && !error}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
   </section>
 {/if}
 

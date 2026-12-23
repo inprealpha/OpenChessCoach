@@ -1,6 +1,10 @@
 // Feature map: Second chances, the Player's own mistakes again on later days (ADR 0016).
-import { board, coachIdle, coachPanel, expect, fenOf, phoneLater, play, resign, test, type AppFixture } from '../fixtures/app.ts';
-import { INITIAL_FEN } from '../../packages/shared/src/chess.ts';
+import { createServer } from 'node:http';
+import type { Page } from '@playwright/test';
+import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
+import type { KeptChances } from '../../packages/shared/src/protocol.ts';
+import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
 interface Row { ply: number; position: string; data: string }
@@ -222,15 +226,158 @@ test('a game that changes while its position is on the board makes way for the n
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('the desktop going away mid-position keeps the position, and offline the screen says why', async ({ paired: page, app }) => {
+/** Waits until this device keeps the Player's two positions, and the app itself, for when the desktop is away. */
+async function readyToLeave(page: Page): Promise<void> {
+  await expect.poll(async () => ((await storedOnDevice(page, 'chances')) as KeptChances | null)?.positions.length, { timeout: 40_000 }).toBe(2);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+}
+
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, the Player goes on without the desktop, and it hears about it later`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
+    await readyToLeave(page);
+    const known = await app.rows<Row>('second_chances');
+    const answerAt = (fen: string) => JSON.parse(known.find((r) => fen.startsWith(r.position))!.data) as GradedMove;
+    const { port } = app.app;
+    await app.stop({ keepData: true });
+    await page.reload();
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+
+    await page.getByRole('link', { name: 'Find a better move' }).click();
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const start = await fenOf(page);
+    const mistake = answerAt(start);
+    await expect(page.getByText(mistake.san, { exact: false })).toHaveCount(0);
+    await expect(page.getByText(mistake.candidates[0]!.san, { exact: false })).toHaveCount(0);
+
+    // The game's own move, with the reason; then one the desktop's Engine never listed; then the best.
+    await play(page, mistake.uci);
+    await expect(page.getByText('You played this in the game too.')).toBeInViewport();
+    await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    const listed = [mistake.uci, ...mistake.candidates.map((c) => c.uci)];
+    const other = legalMoves(start).find((m) => !listed.includes(m) && m.length === 4)!;
+    await play(page, other);
+    await expect(page.getByRole('status').filter({ hasText: playUci(start, other)!.san })).toBeInViewport();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await play(page, mistake.candidates[0]!.uci);
+    await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
+    await expect(page.getByText('This one comes back tomorrow. Saved on this device until your desktop is back.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
+
+    // Closing the app doesn't bring back what was solved.
+    await page.goto('about:blank');
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toBeVisible();
+    const second = await fenOf(page);
+    expect(second).not.toBe(start);
+    await play(page, answerAt(second).candidates[0]!.uci);
+    await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+    await expect(page.getByText('You found 1 of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
+    await expect(page.getByText('Saved on this device: 4 tries, for your desktop when it’s back.')).toBeVisible();
+
+    const back = await startVerifyInstance({ dataDir: app.dataDir, port });
+    try {
+      await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
+      await expect(page.getByText('Saved on this device')).toHaveCount(0);
+      const tries = () => back.app.db.prepare('SELECT uci, grade, first, repeated FROM chance_tries ORDER BY at, id').all();
+      expect(tries()).toMatchObject([
+        { uci: mistake.uci, first: 1, repeated: 1 },
+        { uci: other, first: 0 },
+        { uci: mistake.candidates[0]!.uci, first: 0, grade: 'Best' },
+        { uci: answerAt(second).candidates[0]!.uci, first: 1, grade: 'Best' },
+      ]);
+      // The desktop, asked now, says the same as the device did.
+      await page.reload();
+      await expect(page.getByText('You found 1 of today’s 2 positions at the first try.')).toBeVisible();
+      expect(tries()).toHaveLength(4);
+    } finally {
+      await back.stop({ keepData: true });
+    }
+  });
+}
+
+test('away for days, a position still comes back when it is due', async ({ paired: page, app }) => {
+  await readyToLeave(page);
+  const { port } = app.app;
+  await app.stop({ keepData: true });
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();
   const start = await fenOf(page);
-  const { uci } = await answerTo(app, start);
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  }
+  await expect(page.getByText('Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
+  const tomorrow = Date.now() + DAY;
+  await page.clock.setFixedTime(tomorrow);
+  await page.reload();
+  await expect(page.getByText('You have tried this one before.')).toBeVisible();
+  expect(await fenOf(page)).toBe(start);
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
+
+  const back = await startVerifyInstance({ dataDir: app.dataDir, port });
+  back.clock.advance(DAY + 3_600_000);
+  try {
+    await expect.poll(() => back.app.db.prepare('SELECT substr(at, 1, 10) AS day, first FROM chance_tries ORDER BY id').all(), { timeout: 30_000 })
+      .toEqual([{ day: '2026-01-01', first: 1 }, { day: '2026-01-01', first: 1 }, { day: '2026-01-02', first: 1 }]);
+  } finally {
+    await back.stop({ keepData: true });
+  }
+});
+
+test('a tunnel’s own error page doesn’t stand in for the app while the desktop is off', async ({ paired: page, app }) => {
+  await readyToLeave(page);
+  const { port } = app.app;
+  await app.stop({ keepData: true });
+  // What Cloudflare answers for a tunnel whose desktop is off.
+  const tunnel = createServer((_req, res) => res.writeHead(530, { 'content-type': 'text/html' }).end('error code: 1033'));
+  await new Promise<void>((resolve) => tunnel.listen(port, '127.0.0.1', resolve));
+  try {
+    await page.goto('about:blank');
+    await page.goto(`${app.url}/`);
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    await expect(page.getByRole('link', { name: 'Find a better move' })).toBeVisible();
+  } finally {
+    tunnel.closeAllConnections();
+    await new Promise((resolve) => tunnel.close(resolve));
+  }
+});
+
+test('the desktop going away mid-position doesn’t stop the Player', async ({ paired: page, app }) => {
+  await readyToLeave(page);
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(board(page)).toBeVisible();
+  const first = await answerTo(app, await fenOf(page));
+  await play(page, first.candidates[0]!.uci);
+  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  await expect.poll(() => fenOf(page)).not.toBe(first.fenAfter);
+  await expect(page.getByRole('button', { name: 'Show me' })).toBeVisible();
+  const { uci } = await answerTo(app, await fenOf(page));
   await app.stop();
   await play(page, uci);
-  await expect(page.getByRole('alert')).toBeVisible();
-  expect(await fenOf(page)).toBe(start);
+  await expect(page.getByText('You played this in the game too.')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  // What was solved a moment before the desktop went away stays solved.
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  await expect(page.getByText('You found 1 of today’s 2 positions at the first try. Nothing left for today.')).toBeVisible();
+});
+
+test('a device that keeps nothing says how to change that, and a new pairing takes what it kept', async ({ paired: page, app }) => {
+  await readyToLeave(page);
+  await page.goto(`${app.url}/#/settings`);
+  await page.getByRole('button', { name: 'Reset pairing' }).click();
+  await page.getByRole('button', { name: /^Yes, reset/ }).click();
+  await expect.poll(() => storedOnDevice(page, 'chances')).toBeNull();
+  await app.stop();
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(page.getByText('Open the app once while it’s on, and your next positions stay on this device')).toBeVisible();
 });
 
 test.describe('with no games', () => {

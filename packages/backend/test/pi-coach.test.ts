@@ -139,10 +139,10 @@ describe('PiCoach', () => {
           // Turn 1: thinking aloud + tool call
           emit({ type: 'message_start' });
           emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'Let me check Bc4 first...' } });
+          emit({ type: 'message_end', message: { role: 'assistant', stopReason: 'toolUse' } });
           emit({ type: 'tool_execution_start' });
           const res = await tool.execute('call-1', { line: ['Bc4', 'Bc5'] }, undefined, undefined, {} as never);
           expect((res.content[0] as { text: string }).text).toContain('After Bc4 Bc5');
-          emit({ type: 'message_end' });
 
           // Turn 2: final answer
           emit({ type: 'message_start' });

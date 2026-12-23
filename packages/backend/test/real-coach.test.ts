@@ -80,6 +80,19 @@ describe('the real Coach', () => {
     expect(options?.systemPrompt).toContain('ask_engine');
   });
 
+  it('thinks as much as the app says, whatever level the owner exports for their own Claude Code', async () => {
+    vi.stubEnv('CLAUDE_CODE_EFFORT_LEVEL', 'max');
+    try {
+      const seen: Options[] = [];
+      const coach = new RealCoach({ query: fakeQuery(seen) });
+      await coach.ask({ job: 'hint', model: 'haiku', brief }, () => {});
+      await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
+      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('stops a call with the Engine tool at its deadline and says why', async () => {
     const coach = new RealCoach({ query: fakeQuery([], 'never'), deadlineMs: 20 });
     await expect(coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {})).rejects.toThrow(
@@ -87,20 +100,14 @@ describe('the real Coach', () => {
     );
   });
 
-  it('says how to install Claude Code when the standalone app, which brings no copy of its own, finds only a claude.cmd it can’t start', async () => {
-    const seen: Options[] = [];
-    const coach = new RealCoach({ claudePath: 'C:\\npm\\claude.cmd', query: fakeQuery(seen) });
-    const ask = () => coach.ask({ job: 'why', model: 'haiku', brief }, () => {});
-    await ask();
-    expect(seen[0]).not.toHaveProperty('pathToClaudeCodeExecutable');
-    vi.stubEnv('OPENCHESSCOACH_STANDALONE', '1');
-    try {
-      await expect(ask()).rejects.toThrow(/can’t start this copy of Claude Code.*install\.ps1/);
-      expect(await coach.status()).toMatchObject({ state: 'unavailable', retryable: true });
-    } finally {
-      vi.unstubAllEnvs();
-    }
-    expect(seen).toHaveLength(1);
+  it('says how to install Claude Code when the only copy is a claude.cmd that names no claude.exe', async () => {
+    const shim = join(mkdtempSync(join(tmpdir(), 'npm-')), 'claude.cmd');
+    writeFileSync(shim, '@ECHO off\r\nnode "%~dp0\\cli.js" %*\r\n', { mode: 0o755 });
+    expect(await new RealCoach({ claudePath: shim }).status()).toEqual({
+      state: 'unavailable',
+      retryable: true,
+      reason: expect.stringMatching(/can’t start this copy of Claude Code.*install\.ps1/),
+    });
   });
 
   it('puts no deadline on a call without the Engine tool', async () => {

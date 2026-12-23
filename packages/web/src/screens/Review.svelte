@@ -233,6 +233,8 @@
         else {
           review = null;
           phase = 'ready';
+          // Before there is a Review, the game's last position says which game this is.
+          if (!resume) line.goTo(line.moves.length);
         }
         // An already-saved set of grades can still be waiting on the Coach.
         const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);

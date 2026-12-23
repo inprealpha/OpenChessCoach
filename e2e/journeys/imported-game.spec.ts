@@ -588,6 +588,10 @@ test('before its Review, the arrow keys step through the game as on Lichess', as
   const board = paired.getByRole('group', { name: 'Review board' });
   const list = paired.getByRole('region', { name: 'Game moves' });
   const current = list.locator('button[aria-current="step"]');
+  // The first page shows how the game ended.
+  await expect(current).toHaveAttribute('data-ply', '48');
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await paired.keyboard.press('Home');
   await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
   await expect(current).toHaveCount(0);
   for (let i = 0; i < 3; i++) await paired.keyboard.press('ArrowRight');
@@ -790,8 +794,11 @@ for (const [width, height] of [[320, 568], [393, 659], [430, 739]] as const) {
       expect(b.width).toBeGreaterThanOrEqual(43.9);
       expect(b.height).toBeGreaterThanOrEqual(43.9);
     }
-    await paired.getByRole('button', { name: 'Next move', exact: true }).click();
-    await expect(board).not.toHaveAttribute('data-fen', INITIAL_FEN);
+    // The game's last position, with the way back through its moves.
+    const last = (await board.getAttribute('data-fen'))!;
+    expect(last).not.toBe(INITIAL_FEN);
+    await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+    await expect(board).not.toHaveAttribute('data-fen', last);
     await expect(start).toBeInViewport({ ratio: 1 });
   });
 }

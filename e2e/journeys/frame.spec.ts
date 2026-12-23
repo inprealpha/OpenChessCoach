@@ -154,3 +154,25 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
     });
   });
 }
+
+for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }, { width: 1024, height: 768, least: 570 }]) {
+  test(`on a ${width}×${height} desktop the board fills the height, with nothing to scroll for`, { tag: '@browsers' }, async ({ paired: p, app }) => {
+    await p.setViewportSize({ width, height });
+    const fills = async () => {
+      await expect(board(p)).toBeInViewport({ ratio: 1 });
+      await expect.poll(async () => (await board(p).boundingBox())!.width).toBeGreaterThanOrEqual(least);
+      expect(await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+    };
+    for (const screen of ['board', 'puzzles', 'second-chances']) {
+      await p.goto(`${app.url}/#/${screen}`);
+      await fills();
+    }
+    await p.goto(`${app.url}/#/lessons`);
+    await p.locator('a[href*="#/lesson/"]').first().click();
+    await p.getByRole('button', { name: 'Start the Lesson' }).click();
+    await fills();
+    await p.goto(`${app.url}/#/engine-game`);
+    await p.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await fills();
+  });
+}

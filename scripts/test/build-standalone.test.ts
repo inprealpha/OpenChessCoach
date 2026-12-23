@@ -26,6 +26,12 @@ describe('build-standalone helpers', () => {
     expect(map.get('node-v22.19.0-win-x64.zip')).toBe(hashB);
   });
 
+  it('installs from source without the copies of Claude Code and Codex the app never starts', () => {
+    const { packages } = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8')) as { packages: Record<string, unknown> };
+    // A new system in either SDK needs its line under "overrides" in package.json.
+    expect(Object.keys(packages).filter((p) => /\/(claude-agent-sdk-|codex(-(darwin|linux|win32)|$))/.test(p))).toEqual([]);
+  });
+
   it('generates launchers that set OPENCHESSCOACH_STANDALONE=1 and run the bundled Node runtime', () => {
     const sh = posixLauncher();
     expect(sh).toContain('OPENCHESSCOACH_STANDALONE=1');

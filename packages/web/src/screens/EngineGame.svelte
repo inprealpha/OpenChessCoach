@@ -19,7 +19,7 @@
   import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
-  import { whyFails } from '@chess-coach/shared/second-chance-why';
+  import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -540,11 +540,15 @@
     awaitingChoice = true;
     if (wasAway) void statusInView();
     askedAt = performance.now();
-    if (question) return;
+    const offer = game.offer;
+    if (question) return void whyBetter(offer, g).catch(() => undefined);
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
     // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
-    const offer = game.offer;
-    const find = async () => lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
+    const find = async () => {
+      const said = lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined));
+      void whyBetter(offer, g).catch(() => undefined);
+      return said ?? (api.coachReady ? undefined : toLookAt(g));
+    };
     let comment = await coach.sayOrAsk(find, {
       job: 'live',
       fen: m.fenBefore,
@@ -560,6 +564,21 @@
       coach.say(comment);
     }
     offer.comment = comment;
+    await persist();
+  }
+
+  /** Why the better move is better, with a few searches more, while the Player reads what theirs allows. */
+  async function whyBetter(offer: NonNullable<Saved['offer']>, g: GradedMove): Promise<void> {
+    const best = g.candidates[0];
+    const open = () => game?.offer === offer && !offer.shown;
+    if (!best || !offer.better || !engineStatus.ready) return;
+    const { pv } = await lineAfter(g);
+    if (!pv.length) return;
+    // The choice made, the Engine is the opponent's again.
+    const search = (fen: string, multiPv?: number) => (open() ? analyse(fen, undefined, multiPv) : Promise.reject(new Error('The choice is made.')));
+    const points = await movePoints(search, g, pv);
+    if (!open()) return;
+    offer.better.why = whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, points.best, { uci: g.uci, replies: pv }).why.join(' ');
     await persist();
   }
 
@@ -635,7 +654,8 @@
   function betterThan(g: GradedMove): BetterMove | undefined {
     const best = g.candidates[0];
     if (!best || best.uci === g.uci) return undefined;
-    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score).why.join(' ') };
+    const replies = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1) ?? [];
+    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' ') };
   }
 
   function sayBetter(better: BetterMove | undefined): void {

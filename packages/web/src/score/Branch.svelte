@@ -135,4 +135,15 @@
     .played span { padding-inline: 2px; }
     .own, .game { gap: 0; }
   }
+  /* With large text the Player's line takes as many rows as it needs, and the game's still scrolls sideways. */
+  :global(html.page-scrolls) .fork {
+    height: auto;
+    .trunk, svg { display: none; }
+    b { flex: none; margin-right: 8px; }
+    .line, .own { height: auto; min-height: 44px; }
+    .own { flex-wrap: wrap; overflow: visible; }
+    .own button { height: 44px; }
+    .own button:global([data-cut]) { opacity: 1; pointer-events: auto; }
+    .own:global([data-skipped]) .difference::after { content: none; }
+  }
 </style>

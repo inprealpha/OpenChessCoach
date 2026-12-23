@@ -7,7 +7,7 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
-  import { focusScreen } from './lib/screen-focus.ts';
+  import { focusScreen, keepPlace } from './lib/screen-focus.ts';
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
@@ -116,6 +116,7 @@
     opened = address;
     if (main && from !== undefined && from !== address) return focusScreen(main);
   });
+  $effect(() => main && keepPlace(main));
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
   const PLACES: { name: 'Learn' | 'Play' | 'Games'; routes: string[] }[] = [

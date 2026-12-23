@@ -353,8 +353,6 @@
     notice = '';
     awaitingChoice = false;
     clearHint();
-    await tick();
-    boardAfterButton();
     await persist();
     if (side === 'black') await engineMove();
   }
@@ -428,13 +426,8 @@
   async function backFromBar(): Promise<void> {
     backToGame();
     await statusInView();
-    boardAfterButton();
   }
 
-  /** The button just pressed went away: the keyboard goes to the board, not to the top of the page. */
-  function boardAfterButton(): void {
-    if (!document.activeElement || document.activeElement === document.body) screen?.querySelector<HTMLElement>('.board')?.focus({ preventScroll: true });
-  }
 
   /**
    * Analyze on the Player's own line during play: the browser Engine grades its moves and draws its
@@ -660,8 +653,6 @@
     awaitingChoice = false;
     coach.drop();
     coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
-    await tick();
-    boardAfterButton();
     await persist();
   }
 
@@ -673,8 +664,6 @@
     awaitingChoice = false;
     coach.drop();
     sayBetter(missed);
-    await tick();
-    boardAfterButton();
     await persist();
     await engineMove();
   }

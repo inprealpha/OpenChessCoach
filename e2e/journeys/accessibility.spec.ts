@@ -36,7 +36,7 @@ for (const look of [
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         // A move's button says "Try axb4, best" where the screen shows "11. axb4!": the same, in words.
-        .disableRules('label-content-name-mismatch')
+        .options({ rules: { 'label-content-name-mismatch': { enabled: false }, 'heading-order': { enabled: true } } })
         .analyze();
       expect.soft(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), screen).toEqual([]);
     }
@@ -193,9 +193,44 @@ test('off the desktop, the mark for the connection changes its shape and not onl
   expect(await mark()).toEqual({ filled: false, ring: true });
 });
 
+test('in a Review, the keyboard keeps its place and the grade and the reason are said', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const heard = await listen(page);
+  await finishedReview(app);
+  await page.goto(`${app.url}/#/review/1`);
+  await page.reload();
+  await reviewMade(page);
+  // Everything said since the last question.
+  let said = '';
+  const saying = async (): Promise<string> => (said += ` ${(await heard()).join(' ')}`);
+  await saying();
+  await page.getByRole('button', { name: 'Next key moment' }).press('Enter');
+  await expect.poll(saying).toMatch(/Before 18 .*18\. d5, Inaccuracy\. The pawn push d5 chases the knight/);
+  await expect(page.getByRole('button', { name: 'Next key moment' })).toBeFocused();
+
+  // Each of these goes away once pressed.
+  await page.getByRole('button', { name: 'Try a move' }).press('Enter');
+  await expect(board(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await type(page, 'd1e2');
+  await expect.poll(saying, { timeout: 60_000 }).toMatch(/White queen to e2\..*18\. Qe2, Best\./);
+  await page.getByRole('button', { name: 'Retry' }).press('Enter');
+  await expect(board(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Back to Review' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Try a move' })).toBeFocused();
+  await page.getByRole('button', { name: 'Ask why' }).press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Ask why' })).toBeFocused();
+  // The first key moment has none before it, so the button is switched off under the keyboard.
+  await page.getByRole('button', { name: 'Previous key moment' }).press('Enter');
+  await page.getByRole('button', { name: 'Previous key moment' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Previous key moment' })).toBeDisabled();
+  await expect(board(page)).toBeFocused();
+});
+
 /** The buttons in sight at the foot of a board screen, each with its words inside it and clear of the others. */
-async function apart(page: Page): Promise<void> {
-  const boxes = await page.locator('.action-bar').getByRole('button').evaluateAll((buttons) =>
+async function apart(page: Page, foot = '.action-bar'): Promise<void> {
+  const boxes = await page.locator(foot).getByRole('button').evaluateAll((buttons) =>
     buttons.filter((b) => b.getClientRects().length).map((b) => {
       const { left, right, top, bottom } = b.getBoundingClientRect();
       return { name: b.textContent!.trim(), left, right, top, bottom, spills: b.scrollWidth > b.clientWidth + 1 };
@@ -208,17 +243,63 @@ async function apart(page: Page): Promise<void> {
   }
 }
 
+/** The words that don't fit their own box, or are drawn over other words, on the whole page. */
+async function squeezed(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const words: { text: string; box: DOMRect }[] = [];
+    const walk = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const [text, holder] = [node.textContent!.trim(), node.parentElement!];
+      // The board draws its letters over its squares, a strip of moves scrolls sideways, and the foot stays over the page.
+      if (!text || !holder.checkVisibility() || holder.closest('.board, .under, .visually-hidden, .ribbon, .played, .actions, [aria-hidden]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const box of range.getClientRects()) words.push({ text, box });
+    }
+    const over = (a: DOMRect, b: DOMRect): boolean =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 3;
+    return words.flatMap((a, i) => [
+      ...a.box.right > innerWidth + 1 || a.box.left < -1 ? [`${a.text}: off the screen`] : [],
+      ...words.slice(i + 1).filter((b) => b.text !== a.text && over(a.box, b.box)).map((b) => `${a.text} | ${b.text}`),
+    ]);
+  });
+}
+
 test.describe('with text at twice its size on a phone', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+  // What Chrome on Android does for a Player whose phone shows text at 200%. No other browser does it.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'only Chrome on Android makes the text larger and nothing else');
+  test.beforeEach(({ paired: page }) => page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style');
+    style.textContent = 'html { text-size-adjust: 200%; }';
+    document.head.append(style);
+  })));
 
-  test('the page scrolls, no button runs into the next, and the words are whole', async ({ paired: page, app, browserName }) => {
-    // What Chrome on Android does for a Player whose phone shows text at 200%. No other browser does it.
-    test.skip(browserName !== 'chromium', 'only Chrome on Android makes the text larger and nothing else');
-    await page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
-      const style = document.createElement('style');
-      style.textContent = 'html { text-size-adjust: 200%; }';
-      document.head.append(style);
-    }));
+  test('a Review shows every word whole, and nothing over anything else', async ({ paired: page, app }) => {
+    await finishedReview(app);
+    await page.goto(`${app.url}/#/review/1`);
+    await page.reload();
+    await reviewMade(page);
+    async function check(what: string): Promise<void> {
+      await apart(page, '.folio .actions');
+      expect(await squeezed(page), what).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), what).toBeLessThanOrEqual(0);
+    }
+    await check('a key moment');
+    await page.getByRole('button', { name: /^Bg5 was a mistake/ }).click();
+    await expect(page.getByRole('heading', { name: 'Compare moves' })).toBeVisible();
+    await check('its details');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await openSummary(page);
+    await check('the summary');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Try a move' }).click();
+    await play(page, 'f3g5');
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await check("the Player's own line");
+  });
+
+  test('the page scrolls, no button runs into the next, and the words are whole', async ({ paired: page, app }) => {
     await page.goto(`${app.url}/#/engine-game`);
     await page.reload();
     const name = (await page.getByRole('link', { name: 'OpenChessCoach' }).boundingBox())!;

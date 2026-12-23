@@ -25,6 +25,7 @@ import type { Engine } from '@chess-coach/shared/engine';
 import type { CoachPort } from './coach/port.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
 import { TunnelManager, type TunnelStarter } from './tunnel.ts';
+import { countToday, Usage } from './usage.ts';
 import { verifyRoutes } from './verify/routes.ts';
 
 export interface EngineConfig {
@@ -56,6 +57,8 @@ export interface AppOptions {
   onEvent?: (event: ServerEvent) => void;
   /** Where the moves a Player would reach for come from (ADR 0011); the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
+  /** Where a day of use goes for a Player who agreed (usage.ts); nowhere by default. */
+  usageAddress?: string;
 }
 
 export interface RunningApp {
@@ -108,6 +111,15 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     ...(options.tunnelStarter ? { starter: options.tunnelStarter } : {}),
   });
 
+  const usage = new Usage({
+    db,
+    clock: options.clock,
+    fetch: options.fetch ?? fetch,
+    address: options.usageAddress ?? '',
+    version: options.version,
+    // As it runs now: --coach off isn't saved.
+    coach: () => coach.settings().coachProvider,
+  });
   const stopping = new AbortController();
   const context: AppContext = {
     db,
@@ -121,6 +133,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     lanUrl,
     localUrl,
     tunnel,
+    usage,
     fetch: options.fetch ?? fetch,
     broadcast,
     log,
@@ -163,6 +176,8 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const settings = (await import('./settings.ts')).getSettings(db);
   if (settings.tunnelEnabled) tunnel.start().catch((err: unknown) => log(`Tunnel failed to start: ${String(err)}`));
 
+  usage.start();
+
   let closed = false;
   return {
     port,
@@ -175,6 +190,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     close: async () => {
       if (closed) return;
       closed = true;
+      await usage.close();
       await tunnel.stop();
       await context.temptingMoves.close();
       for (const s of sockets) s.terminate();
@@ -260,6 +276,7 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       .catch((err: unknown) => {
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message });
         else {
+          countToday(context.db, context.clock, `failed:${type}`);
           context.log(`Request ${type} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
           send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: 'Something went wrong on the desktop.' });
         }

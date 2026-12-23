@@ -10,7 +10,8 @@ function button(p: Page, name: string | RegExp) {
 async function enter(p: Page, app: AppFixture) {
   await finishedReview(app);
   await p.goto(app.url + '/#/games');
-  await p.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
+  // Its first key moment, not the costliest it would open on.
+  await p.goto(app.url + '/#/review/1?ply=21');
   await reviewMade(p);
 }
 

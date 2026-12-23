@@ -14,7 +14,7 @@ test.describe('Switch sides on a short phone', () => {
 
   test('the replies scroll without moving the board, and playing on opens the line', async ({ paired, app }) => {
     await finishedReview(app);
-    await paired.goto(`${app.url}/#/review/1`);
+    await paired.goto(`${app.url}/#/review/1?ply=21`);
     await switchSides(paired);
     const practice = board(paired, 'Switch sides board');
     await expect(practice).toBeInViewport({ ratio: 1 });
@@ -40,7 +40,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
   test(`switch sides without spoilers, then play on and ask why at ${width}px`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
     await finishedReview(app);
-    await paired.goto(`${app.url}/#/review/1`);
+    await paired.goto(`${app.url}/#/review/1?ply=21`);
     await switchSides(paired);
     const practice = board(paired, 'Switch sides board');
     await expect(practice).toHaveAttribute('data-orientation', 'black');
@@ -110,7 +110,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
 
 test('switch sides keeps a Review draft and folds a late answer behind Earlier when playing on', async ({ paired, app }) => {
   await finishedReview(app);
-  await paired.goto(`${app.url}/#/review/1`);
+  await paired.goto(`${app.url}/#/review/1?ply=21`);
   await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
   const draft = paired.getByRole('textbox', { name: 'Your Why Question' });
   const log = paired.getByLabel('Coach conversation');

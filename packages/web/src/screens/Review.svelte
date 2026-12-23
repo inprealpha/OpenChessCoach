@@ -6,6 +6,7 @@
   // before the Review is made too, with the card that starts it where the explanation will be.
   // The board is free: a move on it starts a variation, which Back to the Review drops.
   import { onDestroy, tick, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { sideOf } from '@chess-coach/shared/pgn';
@@ -20,7 +21,7 @@
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { partsToAsk } from '../lib/coach-parts.ts';
+  import { costliestMoment, partsToAsk } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -145,6 +146,12 @@
   });
 
   let cached = $state(false);
+  /** The key moments open so far, by ply: Next leads to the others. */
+  const opened = new SvelteSet<number>();
+  $effect(() => {
+    const ply = line.cursor;
+    if (phase === 'done' && review?.moments.some((m) => m.ply === ply)) untrack(() => opened.add(ply));
+  });
   let words = $state.raw(new CoachWords());
 
   /** Use the side and result that were current when this exact Review was read.
@@ -173,7 +180,7 @@
     }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
-    const first = example || saved.moments[0];
+    const first = example || costliestMoment(saved);
     goto(first ? first.ply : 0, true);
   }
 
@@ -192,6 +199,7 @@
     toTry = 0;
     review = null;
     cached = false;
+    opened.clear();
     words = new CoachWords();
     while (id === gameId && !disposed) {
       try {
@@ -250,7 +258,7 @@
   const SETTLED = 400;
   $effect(() => {
     if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
-    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary');
+    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary', opened);
     const asking = words;
     const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
     if (!parts.length) return;
@@ -645,7 +653,7 @@
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? switchSides : undefined}
-    movable={canPlayOn} {page} onpage={visit} onclose={() => visits.close()}
+    movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >

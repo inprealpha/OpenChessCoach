@@ -25,7 +25,8 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     Lesson." The choice is `suggestNext` in `packages/shared/src/content/course.ts`: the Lesson
     most recently started and not finished; else the first in the course order whose prior
     knowledge is complete; a Player whose band is casual or club skips the beginner Lessons and
-    counts them as known (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
+    counts them as known, except the three `HABITS` (Spot the threat, Blunder check, Checks, captures and
+    threats), which come first for them: "This habit is what most separates stronger players." (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
     popularity tables: a linked rating's band wins over the Player Profile level, so a casual Player
     rated under 1400 starts with the beginner Lessons (`lesson.spec.ts`, "a casual Player whose
     linked rating is under 1400 …"), and the card says why: "Your rating on Lichess is under
@@ -45,7 +46,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
 - The intro (region `About this Lesson`): "<Track> · <Level>", `What you will learn` with the goal,
   the list `It builds on these Lessons` with a link per prior-knowledge Lesson and its status (a
   beginner Lesson the Player hasn't started reads "Optional at your level" for a casual or club
-  band, which counts it as known; `Start the Lesson` is never disabled), the intro text, and "Text adapted from <credit>" only when the text is kept from Wikibooks or
+  band, which counts it as known, unless it is one of the `HABITS`; `Start the Lesson` is never disabled), the intro text, and "Text adapted from <credit>" only when the text is kept from Wikibooks or
   Wikipedia. An opening shows its part's text here too (it has no `Position` region while played),
   and one whose moves come from elsewhere than its intro text says "Moves from …".
 - `How moves are written`, a `<details>` closed until opened, in the intro and beside the board
@@ -230,7 +231,7 @@ decision (`data/lessons/<id>.json` lists them as `parts[].mainLine`) → `Contin
   whole catalogue.
 - Journeys read goals, key ideas and prior knowledge from `data/lessons/`, never from the journey;
   the data check makes sure none is empty.
-- The seed's Player is casual with no rating linked: `suggestNext` skips the beginner Lessons for them while intermediate
+- The seed's Player is casual with no rating linked: `suggestNext` gives them the three habits, then skips the other beginner Lessons while intermediate
   ones exist. Change the level in the Player Profile to see a beginner's next Lesson.
 - Popularity comes from about 5 million Lichess games (2013 to 2015). Deep in a line, where fewer than
   20 games at the Player's level reached the position, it is missing and the table is hidden.

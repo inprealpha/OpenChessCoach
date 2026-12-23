@@ -116,7 +116,7 @@ export async function checkClaude(explicit?: string): Promise<ClaudeCheck> {
     return { ok: true, path, message: 'Claude Code is installed and configured with ANTHROPIC_API_KEY.' };
   }
   const output = await new Promise<{ stdout: string; failed: boolean }>((resolve) => {
-    execFile(path, ['auth', 'status', '--json'], { timeout: 20_000 }, (err, stdout) => resolve({ stdout, failed: Boolean(err) && !stdout }));
+    execFile(path, ['auth', 'status', '--json'], { timeout: 20_000, windowsHide: true }, (err, stdout) => resolve({ stdout, failed: Boolean(err) && !stdout }));
   });
   if (output.failed) {
     return { ok: false, path, message: `Could not ask Claude Code whether it is logged in (\`${path} auth status\` failed). ${LOGIN_FIX}` };

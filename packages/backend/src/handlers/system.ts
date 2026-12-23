@@ -8,7 +8,7 @@ import { getSettings, updateSettings } from '../settings.ts';
 import type { HandlerMap } from './index.ts';
 
 export const systemHandlers: HandlerMap<
-  'hello' | 'pairing.info' | 'pairing.reset' | 'pairing.remindLater' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
+  'hello' | 'app.stop' | 'pairing.info' | 'pairing.reset' | 'pairing.remindLater' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
 > = {
   hello: async (req, { app, device }) => {
     // Only towards a phone or tablet: an iPad that paired as a Mac before the app told them apart
@@ -25,7 +25,15 @@ export const systemHandlers: HandlerMap<
       coach: await app.coach.status(),
       ...(coachProviders ? { coachProviders } : {}),
       temptingMoves: app.temptingMoves.status(),
+      ...(app.stop ? { canStop: true } : {}),
     };
+  },
+
+  'app.stop': async (_req, { app }) => {
+    if (!app.stop) throw new AppError('bad-request', 'Press Ctrl+C in the terminal the app was started in.');
+    // After the answer has gone out.
+    setTimeout(app.stop, 200);
+    return { stopping: true };
   },
 
   'pairing.info': async (_req, { app }) => {

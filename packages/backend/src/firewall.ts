@@ -52,7 +52,7 @@ const systemProbe: FirewallProbe = {
   readFile: (path) => readFile(path, 'utf8'),
   run: (command, args) =>
     new Promise((resolve, reject) => {
-      execFile(command, args, { timeout: 2000 }, (err, stdout) => (err && !stdout ? reject(err) : resolve(String(stdout))));
+      execFile(command, args, { timeout: 2000, windowsHide: true }, (err, stdout) => (err && !stdout ? reject(err) : resolve(String(stdout))));
     }),
 };
 

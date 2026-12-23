@@ -7,6 +7,8 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | Rule | Enforced by |
 | --- | --- |
 | Nobody without the pairing code reaches the backend, on the LAN or through the tunnel, the model a phone keeps included (ADR 0001) | `packages/backend/test/pairing.test.ts`, `e2e/journeys/pairing.spec.ts`, `coachctl doctor` (pairing-guard) |
+| A copy of the app without a terminal never writes the pairing code to its log or to a program that reads its output, and only its data folder's owner can stop it from outside | `packages/backend/test/running.test.ts` |
+| The lines in `INSTALL.md`, which an agent runs on somebody's computer, install, update and leave a running app with an icon, on Windows, macOS and Linux | `scripts/standalone-smoke.ts` (`release.yml`) |
 | The Engine judges, the Coach explains: Coach moves not in the Engine's output are stripped (ADR 0002) | `packages/shared/test/coach.test.ts`, `packages/backend/test/coach.test.ts`, `scripts/real-coach-check.ts` |
 | Move Grades follow the Lichess formula on real positions (ADR 0002) | `packages/shared/test/grader.test.ts` (golden tests) |
 | A Review's overview names only moves its brief lists from the Engine's grades: the key moments with their better moves, and the standout moves (both sides' Mistakes and Blunders, and Best moves where every other move was much worse); there is no Move Grade above Best (ADR 0002) | `packages/shared/test/key-moments.test.ts` (golden tests), `packages/shared/test/coach.test.ts` (the guard), `packages/backend/test/games.test.ts` |

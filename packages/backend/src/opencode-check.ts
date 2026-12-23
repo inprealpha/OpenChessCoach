@@ -41,7 +41,7 @@ const OPENCODE_ENV_KEYS = [
 export async function findOpenCode(homeDir: string = homedir()): Promise<string | undefined> {
   const cmd = process.platform === 'win32' ? 'where' : 'which';
   try {
-    const { stdout } = await execFileAsync(cmd, ['opencode'], { timeout: 5_000 });
+    const { stdout } = await execFileAsync(cmd, ['opencode'], { timeout: 5_000, windowsHide: true });
     const first = stdout.split(/\r?\n/).find((line) => line.trim().length > 0)?.trim();
     if (first && existsSync(first)) return first;
   } catch {

@@ -15,6 +15,32 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.
 
+<!-- Release step 1 (docs/releasing.md): show this section with the first release that has the standalone archives.
+## Install
+
+You need no account and no subscription. The app brings its own Node.js, adds an icon, and opens in your browser. Allow 100 MB for the download.
+
+**With Claude Code or Codex**, paste this and approve its two steps, reading the page and running the installer:
+
+```text
+Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
+```
+
+**Or run one line yourself.** In Terminal on macOS or Linux:
+
+```sh
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh
+```
+
+In PowerShell on Windows:
+
+```sh
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"
+```
+
+Open it from its icon next time. **Settings → Stop the app** ends it. The same line updates it.
+-->
+
 ## Run the 0.6 preview
 
 You need no account and no subscription. The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
@@ -32,7 +58,7 @@ npm run build
 npm start
 ```
 
-The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps.
+The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps. To close the terminal and keep playing, start with `npm start -- --background` and stop in Settings.
 
 **Upgrading from 0.5.2?** Finish syncing offline games first. Stop the old desktop and start the preview with the same data folder. Reload any tabs you left open, even if they say **Desktop connected**. Your games, pairing and Coach stay in place.
 
@@ -61,7 +87,7 @@ past year, beside how far luck alone moves a rating. It also shows how often you
 
 ## Add a Coach you can talk to
 
-A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. Set up one of these on your desktop, restart the app and choose it in **Settings**.
+A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. The first steps offer the Coaches you are signed in to. Or set up one of these on your desktop, then choose **Check again** in **Settings**.
 
 | Coach | What to set up on your desktop |
 | --- | --- |
@@ -71,6 +97,8 @@ A new install starts with the Coach off, and no moves go to a Coach provider unt
 | OpenCode | [OpenCode](https://opencode.ai/docs/) with a chosen model. Some Zen models are free and rate-limited. |
 
 Your choice applies to paired devices. The app remembers the selected provider. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before you choose it. To keep the Coach off for one session, start with `npm start -- --coach off`.
+
+**What Claude costs.** A month with the Coach (12 games, 4 Lessons and 10 questions) comes to about $4 to $6 at Anthropic’s list prices on the **Best** quality, or about 20 cents on **Thrifty**. That is what you pay with an API key, by our own measurement from December 2026. If your own Claude Code is signed in with a Claude plan, the Coach’s calls [draw on that plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) instead, and on usage credits beyond them if you turned those on. If `ANTHROPIC_API_KEY` is set on your computer, Claude Code uses that key and not your plan. We haven’t measured the other Coaches.
 
 Stockfish judges the moves. Coach explanations may contain mistakes. Try the line on the board to check the advice.
 
@@ -85,13 +113,13 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 ## Help
 
-**The browser didn’t open.** Open the desktop link printed by the app. If port 8737 is busy, stop the other copy or choose another port with `npm start -- --port 8738`. For this desktop alone, add `--host 127.0.0.1`.
+**The browser didn’t open.** Start the app again: it opens the copy that is running. If port 8737 is busy, the app takes the next free one. Phones then have to scan again, so you can choose a fixed one with `npm start -- --port 8750`. For this desktop alone, add `--host 127.0.0.1`.
 
 **Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and this command sends it nowhere.
 
 **Need to report a bug?** Run `npm start -- --support` and review the one-line summary. In your [public bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose), use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words. Leave out terminal screenshots, QR codes, pairing codes, private addresses, links, account details and games.
 
-Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--counts`, `--support`, `--version`, `--help`.
+Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts`, `--support`, `--version`, `--help`.
 
 ## For contributors
 

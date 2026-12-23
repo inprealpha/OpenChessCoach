@@ -310,7 +310,7 @@
     <section class="card coach-step" aria-labelledby="coach-step-title">
       <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
       <p>Ask why about any move, and have your games explained in words.</p>
-      <p class="muted">It uses your own plan and its limits. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
+      <p class="muted">Its answers count towards your plan’s limits or your API key. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
       <div class="next">
         {#each coaches as c, i (c.provider)}
           <button type="button" class:secondary={i > 0} onclick={() => chooseCoach(c.provider)} disabled={busy}>Use {c.label}</button>

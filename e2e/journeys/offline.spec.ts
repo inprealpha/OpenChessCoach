@@ -83,7 +83,7 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
   }
 });
 
-test('away from the desktop, a rated opponent plays like a person by the model this device keeps', async ({ page }) => {
+test('away from the desktop, a rated opponent plays like a person by the model this device keeps', { tag: '@browsers' }, async ({ page }) => {
   const app: VerifyInstance = await startVerifyInstance();
   // Stands in for Maia-3, which verify mode never downloads: every legal move is equally likely, so
   // verify mode plays the first one, a move no Engine setting would pick.

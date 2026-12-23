@@ -685,9 +685,11 @@ function awayBar(page: Page) {
 
 /**
  * Holds the browser's Engine: while held, the commands to its Worker wait, and `release` sends them
- * in order. A journey can then look back or try a line while the Engine is still to reply.
+ * in order. A journey can then look back or try a line while the Engine is still to reply. The Engine
+ * has started by then: held any earlier, it would never get to say so and count as failed.
  */
 async function holdBrowserEngine(page: Page): Promise<{ release: () => Promise<void> }> {
+  await expect(page.getByRole('meter', { name: /winning chances: \d/ })).toBeVisible();
   await page.evaluate(() => {
     const w = window as unknown as { engineHeld: [Worker, unknown[]][] | null };
     w.engineHeld = [];

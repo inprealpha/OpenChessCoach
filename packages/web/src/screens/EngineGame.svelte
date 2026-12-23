@@ -856,7 +856,7 @@
                 </div>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : 'The Engine is thinking…'}</strong>
+                  <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}

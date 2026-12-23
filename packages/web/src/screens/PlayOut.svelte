@@ -131,7 +131,7 @@
           <h2>{playOut.title}</h2>
           <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
           <p role="status" class:won={status === 'won'}>{message}</p>
-          <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : 'The Engine is thinking…'}</p>
+          <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</p>
           <div class="row">
             {#if status === 'playing'}
               <!-- The Engine's choice for the Player's own side, not its reply. -->

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeSimplePgn, movesHash, parsePgnGames, parseSinglePgn, PgnImportError, sideOf, withPgnResult } from '../src/pgn.ts';
+import { makeSimplePgn, movesHash, parsePgnGames, parseSinglePgn, splitPgn, PgnImportError, sideOf, withPgnResult } from '../src/pgn.ts';
 import { PGN_FIXTURES } from './golden.ts';
 
 describe('PGN import', () => {
@@ -144,5 +144,35 @@ describe('PGN import', () => {
     const g = parseSinglePgn(pgn);
     expect(g.sans).toHaveLength(7);
     expect(g.headers.White).toBe('You');
+  });
+});
+
+describe('splitPgn', () => {
+  it('splits a site’s export into its games, each reading as it did alone', () => {
+    const games = splitPgn(PGN_FIXTURES);
+    expect(games).toHaveLength(parsePgnGames(PGN_FIXTURES).length);
+    expect(games.map((g) => parseSinglePgn(g).moves)).toEqual(parsePgnGames(PGN_FIXTURES).map((g) => g.moves));
+    expect(splitPgn(PGN_FIXTURES.replaceAll('\n', '\r\n'))).toHaveLength(games.length);
+  });
+
+  it.each([
+    ['one game', '1. e4 e5 2. Nf3 1-0', 1],
+    ['nothing', '', 1],
+    ['games without headers', '1. e4 e5 1-0\n1. d4 d5 0-1\n\n1.c4 e5 ½-½ 1. e4 c5 *', 4],
+    ['games without results, told apart by their headers', '[White "A"]\n\n1. e4 e5\n[White "B"]\n\n1. d4 d5', 2],
+    ['headers with a blank line between them', '[Event "A"]\n\n[White "B"]\n\n1. e4 1-0', 1],
+    ['headers with no moves', '[Event "A"]\n[Event "B"]\n\n1. e4 1-0', 2],
+    ['a comment before and after the moves', '{A note}\n[Event "A"]\n\n1. e4 1-0 {White wins}\n\n[Event "B"]\n\n1. d4 0-1', 2],
+    ['a comment and a variation that look like another game', '[Event "A"]\n\n1. e4 {1-0\n[Event "B"]\n1. d4} (1. d4 d5 1-0 1. c4) e5 1-0', 1],
+    ['move ten after a result', '1. e4 e5 1-0 10. d4', 1],
+    ['a % line', '1. e4 e5 1-0\n% 1. d4\n', 1],
+    ['a ; comment', '1. e4 e5 1-0 ; 1. d4\n', 1],
+  ])('counts %s', (_name, text, count) => {
+    expect(splitPgn(text)).toHaveLength(count);
+  });
+
+  it('keeps a game with an unfinished comment or variation from swallowing the next', () => {
+    const games = splitPgn('[Event "A"]\n\n1. e4 {open\n\n[Event "B"]\n\n1. d4 (1. c4\n\n[Event "C"]\n\n1. e4 1-0');
+    expect(games.map((g) => /Event "(.)"/.exec(g)?.[1])).toEqual(['A', 'B', 'C']);
   });
 });

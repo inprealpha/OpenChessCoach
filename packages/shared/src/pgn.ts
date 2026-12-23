@@ -37,6 +37,55 @@ export function parseSinglePgn(pasted: string): ParsedGame {
   return parsed;
 }
 
+/**
+ * Splits a paste into its games' own texts, in order, without checking them. A game starts at the
+ * headers after another's moves, or at move 1 after another's result. A comment or variation left
+ * open ends at a blank line and an Event header, so one broken game doesn't swallow the rest.
+ */
+export function splitPgn(text: string): string[] {
+  const starts = [0];
+  let comment = false;
+  let depth = 0;
+  let moves = false;
+  let ended = false;
+  let event = false;
+  let afterBlank = false;
+  const startGame = (at: number): void => {
+    starts.push(at);
+    comment = moves = ended = event = false;
+    depth = 0;
+  };
+  for (const { 0: line, index } of text.matchAll(/[^\n]+|\n(?=\r?\n)/g)) {
+    const blank = !line.trim();
+    if (!blank && (comment || !line.startsWith('%'))) {
+      let read = 0;
+      for (let tag = TAG.exec(line); tag; tag = TAG.exec(line.slice(read))) {
+        const open = comment || depth > 0;
+        const newEvent = tag[1] === 'Event';
+        if (open ? newEvent && afterBlank : moves || (newEvent && event)) startGame(index + read);
+        else if (open) break;
+        event ||= newEvent;
+        read += tag[0].length;
+      }
+      for (const { 0: part, index: at } of line.slice(read).matchAll(/[{}();]|[^\s{}();]+/g)) {
+        if (comment) {
+          if (part === '}') comment = false;
+        } else if (part === ';') break;
+        else if (part === '{') comment = true;
+        else if (part === '(') depth++;
+        else if (part === ')') depth = Math.max(0, depth - 1);
+        else if (!depth && part !== '}') {
+          if (ended && /^1\.(?!\d)/.test(part)) startGame(index + read + at);
+          moves = true;
+          if (/^(?:\*|1[-–—]0|0[-–—]1|1\/2[-–—]1\/2|½[-–—]½)$/.test(part)) ended = true;
+        }
+      }
+    }
+    afterBlank = blank;
+  }
+  return starts.map((start, i) => text.slice(start, starts[i + 1]).trim());
+}
+
 /** Rewrite only the result of an old score, preserving tags, variations and move comments. */
 export function withPgnResult(pgn: string, result: string): string {
   const game = parseGames(asStandardPgn(pgn))[0];

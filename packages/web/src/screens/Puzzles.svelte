@@ -12,11 +12,12 @@
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import Board from '../components/Board.svelte';
+  import AskDock from '../components/AskDock.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
-  import GradeBadge from '../components/GradeBadge.svelte';
-  import FlipButton from '../components/FlipButton.svelte';
+  import MoveRow from '../components/MoveRow.svelte';
+  import Icon from '../score/Icon.svelte';
+  import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
-  import StepButtons from '../components/StepButtons.svelte';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { localHint } from '../lib/lesson-clue.ts';
@@ -69,8 +70,6 @@
   // Every Lesson's Puzzles, whatever Lesson the address names.
   titleFrom(() => (opening && all.length && !lesson ? 'Puzzles' : null));
   const finished = $derived(status === 'solved' || status === 'shown');
-  /** Next Puzzle goes in the header line on a phone, where the short panel can't hide it, unless the Player is trying a line. */
-  const nextInBar = $derived(narrow.on && !variation.active);
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** The Hint was given for the move to find now: the next press shows the solution. */
@@ -79,7 +78,10 @@
    * The Ask box names the move a Why Question asks about: the Puzzle's answer as played on the board (the solution's
    * move, or another mate the Player found), or the variation's move shown. Shorter on a phone, so it fits.
    */
-  const askPlaceholder = $derived(askAbout(variation.active ? variation.line.lastMove : line.moves[1], narrow.on));
+  const asked = $derived(variation.active ? variation.line.lastMove : line.moves[1]);
+  const askPlaceholder = $derived(askAbout(asked, narrow.on));
+  /** On a phone the Ask box opens over the words, and the board stays. */
+  let asking = $state(false);
 
   /** What the Player can practise: every Lesson mixed, then each Lesson that has Puzzles, with this device's progress on them. */
   const mixed = $derived({ id: '', name: 'Mixed: every Lesson', ...progressOn(all.map((p) => p.id)) });
@@ -329,21 +331,11 @@
 </script>
 
 <section class="screen board-screen puzzles">
-  <header class="frame-head">
-    <h1>{lessonName ? `${lessonName} Puzzles` : 'Puzzles'}</h1>
-    {#if !narrow.on && puzzle && status !== 'empty'}<p class="head-line">Rated {puzzle.rating}</p>{/if}
-    {#if puzzle && status !== 'empty' && status !== 'loading'}
-      <div class="frame-tools">
-        {#if status === 'solving'}
-          <!-- In the header line, as in a Lesson: a Hint first, then Show the solution. -->
-          <button type="button" class="secondary hint" bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}>{hinted ? 'Show the solution' : 'Hint'}</button>
-        {/if}
-        {#if finished && variation.active}<VariationBar place="header" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
-        {#if finished && nextInBar}<button type="button" class="next" onclick={nextPuzzle}>Next Puzzle</button>{/if}
-        <FlipButton onflip={() => (flipped = !flipped)} />
-      </div>
-    {/if}
-  </header>
+  <Mast title={lessonName ? (narrow.on ? lessonName : `${lessonName} Puzzles`) : 'Puzzles'} name={lessonName ? `${lessonName} Puzzles` : undefined} back={lesson ? { href: `#/lesson/${lesson.id}`, text: 'Lesson' } : { href: '#/learn', text: 'Learn' }}
+    onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
+    {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && lessonName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
+    {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{/snippet}
+  </Mast>
   {#if all.length}
     {#if opening && !lesson}
       <p role="note">There are no Puzzles for {lessonCatalogue.find((l) => l.id === opening)?.name ?? 'that link'}, so these are from every Lesson.</p>
@@ -414,61 +406,34 @@
       </div>
       <div class="side panel">
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
-        <div class="panel-body">
-        <section class="card" aria-label="Puzzle" data-puzzle-id={puzzle.id}>
-          <p class:visually-hidden={finished && nextInBar}>
-            <strong>
-              {#if status === 'solved'}You found the best move for {SIDE_NAMES[solver]}.{:else if status === 'shown'}The solution for {SIDE_NAMES[solver]} is on the board.{:else}Find the best move for {SIDE_NAMES[solver]}.{/if}
-            </strong>
-          </p>
-          <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
-          <!-- Before the solution, so a phone's short panel shows Next Puzzle without scrolling. -->
-          {#if finished && !nextInBar}
-            <div class="row"><button type="button" onclick={nextPuzzle}>Next Puzzle</button></div>
-          {/if}
-          {#if finished}
-            <p class="solution">
-              {#if !nextInBar}Solution:{/if}
-              {#each line.moves.slice(1) as m, i (i)}
-                {@const label = moveLabel(m.fenBefore, m.san)}
-                {@const here = !variation.active && line.cursor === i + 2}
-                <button type="button" class:current={here} aria-current={here ? 'step' : undefined} aria-label={`Move ${label}`} onclick={() => showSolutionMove(i + 2)}>
-                  {i === 0 || turnOf(m.fenBefore) === 'white' ? label : m.san}
-                </button>
-              {/each}
-            </p>
-            {#if variation.active}
-              <p class="solution" aria-label="Your variation">
-                Your variation:
-                {#each variation.line.moves as m, i (i)}
-                  {@const label = moveLabel(m.fenBefore, m.san)}
-                  {@const grade = variation.grades[i]}
-                  <button
-                    type="button"
-                    class:current={variation.line.cursor === i + 1}
-                    aria-current={variation.line.cursor === i + 1 ? 'step' : undefined}
-                    aria-label={`Variation move ${label}${grade ? `, ${grade}` : ''}`}
-                    onclick={() => variation.line.goTo(i + 1)}
-                  >
-                    {i === 0 || turnOf(m.fenBefore) === 'white' ? label : m.san}{#if grade}&nbsp;<GradeBadge {grade} />{/if}
-                  </button>
-                {/each}
-              </p>
+        <div class="panel-body" hidden={narrow.on && asking && finished}>
+          <section aria-label="Puzzle" data-puzzle-id={puzzle.id}>
+            {#if finished}
+              <div class="rows">
+                <MoveRow name="Best" label="Solution" best moves={line.moves.slice(1)} current={variation.active ? undefined : line.cursor - 2} onpick={(i) => showSolutionMove(i + 2)} />
+                {#if variation.active}
+                  <MoveRow name="Yours" label="Your variation" kind="Variation move" moves={variation.line.moves} grades={variation.grades} current={variation.line.cursor - 1} onpick={(i) => variation.line.goTo(i + 1)} />
+                {/if}
+              </div>
             {/if}
-          {/if}
-        </section>
-        <p class="muted small credit">{#if narrow.on && puzzle}Rated {puzzle.rating} · {/if}From a real game in the Lichess puzzle database (CC0).</p>
+            <p class="lead">
+              <strong>
+                {#if status === 'solved'}You found the best move for {SIDE_NAMES[solver]}.{:else if status === 'shown'}The solution for {SIDE_NAMES[solver]} is on the board.{:else}Find the best move for {SIDE_NAMES[solver]}.{/if}
+              </strong>
+            </p>
+            <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
+          </section>
+          <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
-        {#if status === 'solving' && (coach.busy || coach.entries.length)}
+        {#if finished}
+          <AskDock thread={coach} onwhy={why} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'} placeholder={askPlaceholder}
+            onstep={step} next={{ text: 'Next Puzzle', short: 'Next', go: nextPuzzle }} bind:asking />
+        {:else}
           <!-- The Hint, with no Ask box: the answer is still to find. -->
-          <CoachPanel thread={coach} />
-        {:else if status !== 'solving'}
-          <CoachPanel thread={coach} onwhy={why} placeholder={askPlaceholder}>
-            {#snippet steps(part: 'back' | 'on')}
-              <!-- Stepping stays inside the Puzzle: its first position is the one the Player was set. -->
-              <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-            {/snippet}
-          </CoachPanel>
+          {#if coach.busy || coach.entries.length}<CoachPanel thread={coach} />{/if}
+          <div class="action-bar">
+            <button type="button" class="hint" bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}><Icon name="bulb" /> {hinted ? 'Show the solution' : 'Hint'}</button>
+          </div>
         {/if}
       </div>
     </div>
@@ -478,12 +443,19 @@
 <style>
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
   .puzzles { --panel-room: 11.5rem; }
-  .puzzles:has(.solution):has(:global(.coach .reason)) { --panel-room: 13rem; }
-  .puzzles .head-line { font: 500 .85rem/1.18 var(--mono); letter-spacing: 0; }
-  .puzzles .frame-tools .hint { background: transparent; color: var(--accent); border: 0; }
+  .rows { margin-inline: calc(-1 * var(--panel-pad)); padding-inline: var(--panel-pad); border-bottom: 1px solid var(--text); margin-bottom: 0.7rem; }
+  .lead { margin: 0 0 0.4rem; font-size: clamp(1.2rem, 5.2vw, 1.6rem); line-height: 1.12; letter-spacing: -.05em; }
+  .lead strong { font-weight: 780; }
+  .panel-body section p { margin: 0 0 0.4rem; }
+  .action-bar { border-top: 1px solid var(--line); }
   .credit { margin: 0; }
-  .card[aria-label='Puzzle'] > p:first-child { font-size: 1rem; letter-spacing: -.025em; }
-  .card[aria-label='Puzzle'] > p[role='status']:empty { margin: 0; }
+  /* On a phone the Hint takes the place of the credit line, with room for four lines of it. */
+  @media (max-width: 820px) {
+    .side:has(.action-bar) > :global(.coach:not(.reading) .log) { max-height: 5.8em; }
+    .side:has(.action-bar):has(> :global(.coach .entry)) .credit { display: none; }
+    .side:has(.hint) .panel-body { flex: 0 1 auto; }
+    .action-bar { margin-top: auto; }
+  }
   /* The picker's line sits between the header line and the frame. */
   @media (min-width: 821px) {
     .puzzles { --frame-h: calc(var(--usable-height) - var(--app-head) - 6rem); }
@@ -495,13 +467,6 @@
   /* One row on a phone: the progress line takes what the choice leaves and never a row of its own, so the board
      starts higher. The set's name is the heading's; the count stays whole. Open, the sets push it under them. */
   @media (max-width: 820px) {
-    .card[aria-label='Puzzle']:has(.solution) > :is(p[role='status'], .solution) { margin: 0 0 .4rem; }
-    /* The progress line leaves the set's name to the heading, so the heading shows it whole: two lines fit in the
-       header line's 44 px, where one would cut a long name short. */
-    .puzzles .frame-head > h1 { white-space: normal; line-height: 1.15; text-wrap: balance; }
-    .puzzles .frame-head > .head-line { flex: none; }
-    .puzzles .frame-head > .frame-tools { margin-left: auto; }
-    .puzzles .frame-tools .hint { max-width: 5.6rem; line-height: 1.15; padding: 0 4px; font-size: .9rem; }
     .picker { column-gap: .75rem; align-items: center; box-shadow: inset 0 var(--hair) var(--line); margin-bottom: 0; }
     .picker summary { line-height: var(--tap); }
     .picker nav { max-height: 55dvh; overflow-y: auto; }
@@ -512,12 +477,9 @@
     #puzzle-progress .phrase { white-space: nowrap; }
     .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
-  @media (max-width: 510px) {
-    .puzzles .frame-tools .next { max-width: 5rem; line-height: 1.1; }
-  }
   /* Open, the sets take the whole width and the progress line goes under them; the summary stays where it was. */
   .picker details[open] { flex: 1 1 100%; }
-  .picker summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  .picker summary { cursor: pointer; font-weight: 600; }
   .picker h2 { font-size: 0.95rem; margin: 0.75rem 0 0.35rem; }
   /* As on the Lessons screen: a grid of sets that wraps their names, one column on a phone. */
   .sets { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
@@ -525,15 +487,4 @@
   .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: flex-start; gap: 0 0.6rem; height: 100%; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; }
   .sets a:hover { border-color: var(--accent); }
   .sets a[aria-current='page'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
-  .solution { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-  .solution button {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: inherit;
-    border-radius: 6px;
-    padding: 0.15rem 0.4rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-  .solution button.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 </style>

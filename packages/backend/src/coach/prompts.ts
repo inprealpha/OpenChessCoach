@@ -53,6 +53,11 @@ Rules you must follow:
   mistake, the reason is usually in the facts on the Engine's best reply: say what that reply does.
   Build the explanation on these facts, in your own words. Never work out captures, attacks or
   material from a line yourself, and never claim one they don't state.
+- Taking a piece isn't winning it. When "does" says a piece takes back, tell both captures, and call
+  it a trade when "does" says the trade is even. Say a piece is lost, hanging or undefended only when
+  a fact says so. When "does" says a move does nothing about a piece that "could already take"
+  another, that danger was there before: say the move didn't deal with it, never that the move
+  caused it or took a guard away. Call a move or a piece safe only when a fact says so.
 - A candidate with asked: true is a move the Player's question names, which the Engine graded and
   explained like the others; when the Engine didn't list it, it comes after its candidates. Answer
   about it first. Explain the consequence from its line, "does" and "result". If the Player asks

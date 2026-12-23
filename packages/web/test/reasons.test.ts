@@ -68,6 +68,14 @@ it('leaves an even trade alone, and says a chance was missed when one was', () =
   expect(whyWrong(m, line, 'mate').why).toEqual(['Bg5 misses a forced mate.']);
 });
 
+it('says who takes back after a capture, so a trade never reads as a piece won', () => {
+  const rooks = whyRight('r3r1k1/bp3ppp/p5n1/3n1N2/PP6/5N1P/3B1PP1/R3R1K1 b - - 0 23', 'e8e1', ['a1e1', 'a8d8', 'h3h4', 'f7f6'], { cp: 0 });
+  expect(rooks.why).toEqual(['Rxe1+ takes White’s rook on e1, and White’s rook on a1 takes back the rook: an even trade.']);
+  // What else the capture does comes first, so it isn't read as what the other side's capture does.
+  const m = played('2kr2r1/p3q2p/1p1pb2b/1Pp1p3/2P1Pp2/B1NP1Q2/P3K2P/R5R1 w - - 4 22', 'g1g2', { cp: -508 }, { cp: -265 });
+  expect(whyWrong(m, ['g8g2', 'f3g2', 'd8g8', 'g2f1', 'e7h4', 'c3d5', 'h4h2']).why[0]).toBe('Black plays Rxg2+, which attacks White’s undefended pawn on h2 and takes White’s rook on g2, and White’s queen on f3 takes back the rook: an even trade.');
+});
+
 it('says what the mistake stopped guarding, and lets a mate speak for itself', () => {
   const loose = played('6k1/5ppp/8/8/8/3n4/1B1Q1PPP/6K1 w - - 0 1', 'd2e3', { cp: -100 }, { cp: 800 });
   expect(whyWrong(loose, ['d3b2']).why[0]).toBe('Qe3 stops guarding the bishop on b2, so Black’s knight can take it.');

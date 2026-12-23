@@ -1,8 +1,8 @@
 # Scoresheet
 
 From **Review your games**, pick **Review** beside ikatsca and **Start the Review**.
-For a saved Review use **Open Review**. Both lead to `#/review/1?view=score` on the default seed.
-Leave **Switch sides first** unchecked. Compare the saved `reviews` and `coach_calls`
+For a saved Review use **Open Review**. Both lead to `#/review/1` on the default seed, the one
+Review screen ([what it does and how it is made](review.md)). Compare the saved `reviews` and `coach_calls`
 rows before and after exploring. Only sending a Why Question should add a Coach call.
 
 - From the public sample, choose **Review options → Save sample puzzle…**. Check
@@ -119,25 +119,25 @@ Import this game as Black and start its Review.
   Check the plus sign and all four legal replies, Kd6, Kd7, Kxf7 and Qxd5. **‹ Review**
   should leave the recorded finish intact.
 
-## Switch views
+## Go away and come back
 
-From **Review options**, **Review notes** opens [Moments](review.md). **Full move list** opens
-Moves and **Game summary** opens Overview when available. Use the upper-left **‹ Review** to return to the same
-position. When you select a different game move, that is the one you return to. On desktop, type a draft before 11… Rxf7 and switch views twice. **After** should
+From **Review options**, **Game summary** (**Summary and all moves** on a phone) shows the overview, the
+key moments and every move beside the same board. Leave it to return to the same position. When you
+select a different game move, that is the one you return to. On desktop, type a draft before 11… Rxf7
+and open the summary twice. **After** should
 give a blank box and **Before** should restore the draft. On a phone draft a question after
 …Qd6 Qc4. **Try after Nxd4** should give a blank box. **Try after Qd6** restores the question.
 An answer about a position the Player left belongs under **Earlier**.
 
 Use browser Back and Forward from a phone question, the timing comparison and a summary.
 Open Practice, then Lessons. **‹ Review** should return in one step with the same orientation
-and draft. Direct links and reloads have no live parent. From a link to the notes the same
-button opens the Scoresheet for that game. Check `review-return.spec.ts` and
+and draft. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
 
 On a short phone open the description at 11. Bxf7+, switch the table to Pawns
 and read the bottom of **Coach’s explanation**. Try a3 to b4. After ...exf3
 use **Back to Review**. The open paragraph, scroll position and unit should
-return. Check **Ask why** and the trip to Review notes too. Done closes the
+return. Check **Ask why** and the timing board too. Done closes the
 note. A different move starts at the top. While asking a first question, try
 typing character 250 with just 364 pixels above the keyboard. The count should
 appear below the input with no jump and all eight ranks still in view.

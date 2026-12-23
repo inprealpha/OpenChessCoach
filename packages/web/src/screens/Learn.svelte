@@ -82,6 +82,6 @@
   .piece { width: 42px; flex: none; aspect-ratio: 1; }
   div { flex: 1; }
   div span { display: block; color: var(--muted); font-size: 15px; line-height: 1.3; }
-  .next { min-height: var(--tap); gap: 5px; margin-left: 56px; padding: 0 0 10px; font-size: 15px; }
+  .next { display: block; min-height: var(--tap); margin-left: 56px; padding: 0 0 12px; font-size: 15px; line-height: 1.35; }
   .next b { color: var(--accent); }
 </style>

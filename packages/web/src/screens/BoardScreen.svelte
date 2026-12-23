@@ -15,7 +15,7 @@
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
-  import FlipButton from '../components/FlipButton.svelte';
+  import Mast from '../components/Mast.svelte';
   import EngineLines from '../components/EngineLines.svelte';
   import { BOARD_SIDE, type LinePreview } from '@chess-coach/shared/engine-lines';
   import PanelTabs from '../components/PanelTabs.svelte';
@@ -72,6 +72,7 @@
   const previewLast = $derived(preview?.moves.at(-1));
   let confirmingNew = $state(false);
   let newButton = $state<HTMLButtonElement>();
+  let mast = $state<ReturnType<typeof Mast>>();
   let analysis = $state<Analysis | null>(null);
   let grades = $state<(MoveGrade | undefined)[]>([]);
   let tabOnly = $state(false);
@@ -304,7 +305,7 @@
   async function keepBoard(): Promise<void> {
     confirmingNew = false;
     await tick();
-    newButton?.focus();
+    (newButton ?? mast)?.focus();
   }
 
   let panelBody = $state<HTMLDivElement>();
@@ -372,7 +373,7 @@
   async function closeSetUp(): Promise<void> {
     settingUp = false;
     await tick();
-    setupButton?.focus();
+    (setupButton ?? mast)?.focus();
   }
 
   async function submitSetUp(): Promise<void> {
@@ -436,25 +437,27 @@
   });
 </script>
 
+{#snippet items()}
+  <button type="button" role="menuitem" onclick={openSetUp}>Set up a position</button>
+  <button type="button" role="menuitem" onclick={askNewBoard}>New board</button>
+{/snippet}
+
 <section class="screen board-screen board-free">
-  <header class="frame-head stacked">
-    <h1>Board</h1>
-    <p class="head-line" class:previewing={preview}>
-      {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
-    </p>
-    <div class="frame-tools">
-      {#if variation.active}<VariationBar place="header" back="Back to the main line" onback={backToLine} />{/if}
-      <!-- "Set up" and "New" on a phone, where the header line is short of room; the names stay whole. -->
-      <button type="button" class="secondary board-action" aria-label="Set up a position" aria-expanded={settingUp} onclick={openSetUp} bind:this={setupButton}
-        >Set up <span class="wide">a position</span></button
-      >
-      <button type="button" class="secondary board-action" aria-label="New board" onclick={askNewBoard} aria-expanded={confirmingNew} bind:this={newButton}
-        >New <span class="wide">board</span></button
-      >
+  <Mast bind:this={mast} title="Board" back={{ href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'Board options', text: '⋯' }} items={narrow.on ? items : undefined} onflip={flip}>
+    {#snippet line()}
+      <p class="head-line" class:previewing={preview}>
+        {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
+      </p>
+    {/snippet}
+    {#snippet tools()}
+      {#if variation.active}<VariationBar place="header" back="Undo" label="Back to the main line" onback={backToLine} />{/if}
+      {#if !narrow.on}
+        <button type="button" class="secondary" aria-expanded={settingUp} onclick={openSetUp} bind:this={setupButton}>Set up a position</button>
+        <button type="button" class="secondary" onclick={askNewBoard} aria-expanded={confirmingNew} bind:this={newButton}>New board</button>
+      {/if}
       <ThreatButton view={threats} />
-      <FlipButton onflip={flip} />
-    </div>
-  </header>
+    {/snippet}
+  </Mast>
   <div class="board-layout">
     <div class="board-col">
       <div class="board-and-bar">
@@ -549,9 +552,6 @@
 </section>
 
 <style>
-  @media (max-width: 820px) { .wide { display: none; } }
-  /* A phone's header line with Back to the main line in it: Set up and New wait until the Player is back. */
-  @media (max-width: 820px) { .frame-tools:has(> :global(.back)) > .board-action { display: none; } }
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
   .none { margin: 0; font-size: 0.9rem; }

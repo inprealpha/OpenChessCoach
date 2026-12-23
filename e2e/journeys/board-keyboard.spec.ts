@@ -236,11 +236,11 @@ test.describe('with a touch screen and keyboard', () => {
     const key = (k: string) => paired.keyboard.press(k);
     const first = playUci(INITIAL_FEN, 'e2e4')!.fenAfter;
     const second = playUci(first, 'e7e5')!.fenAfter;
-    const flip = paired.getByRole('button', { name: 'Flip board' });
-    await flip.focus();
+    const menu = paired.getByRole('button', { name: 'Board options' });
+    await menu.focus();
     await drag('e2', 'e4');
     await expect(board(paired)).toHaveAttribute('data-fen', first);
-    await expect(flip).toBeFocused();
+    await expect(menu).toBeFocused();
     await key('ArrowLeft');
     await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
     await key('ArrowRight');

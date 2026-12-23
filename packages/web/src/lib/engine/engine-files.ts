@@ -74,10 +74,16 @@ export async function keepEngine(build: EngineBuild): Promise<boolean> {
   for (const name of [`${build}.js`, `${build}.wasm`]) {
     if (await cache.match(`/engine/${name}`)) continue;
     const file = await engineFile(name);
-    if ((await sha256(file)) !== ENGINE_FILES[name]) return false;
-    // An isolated page only runs a Worker whose script says it is isolated too, as the desktop's answer does.
-    const headers = { 'content-type': file.type, 'cross-origin-embedder-policy': 'require-corp' };
-    await cache.put(`/engine/${name}`, new Response(file, { headers }));
+    // Until it is written down, a first move takes this one instead of downloading it again.
+    underWay.set(name, Promise.resolve(file));
+    try {
+      if ((await sha256(file)) !== ENGINE_FILES[name]) return false;
+      // An isolated page only runs a Worker whose script says it is isolated too, as the desktop's answer does.
+      const headers = { 'content-type': file.type, 'cross-origin-embedder-policy': 'require-corp' };
+      await cache.put(`/engine/${name}`, new Response(file, { headers }));
+    } finally {
+      underWay.delete(name);
+    }
   }
   return true;
 }

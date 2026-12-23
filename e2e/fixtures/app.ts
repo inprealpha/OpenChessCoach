@@ -150,6 +150,12 @@ export function coachPanel(page: Page): Locator {
   return page.getByRole('region', { name: 'Coach' }).or(page.getByRole('tabpanel', { name: 'Coach' }));
 }
 
+/** On a phone, an answered Puzzle or second chance keeps the Ask box behind Ask why. On a desktop it is always there. */
+export async function openQuestion(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Ask why', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Your Why Question' })).toBeFocused();
+}
+
 /** Waits until the Coach has finished its reply (no entry still streaming). */
 export async function coachIdle(page: Page): Promise<void> {
   await expect(coachPanel(page).locator('[aria-busy="true"]')).toHaveCount(0);

@@ -368,34 +368,26 @@ test('Back returns to the place the Player left a screen at, even when they left
   await expect.poll(() => paired.evaluate(() => scrollY)).toBe(y);
 });
 
-test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coach backends and updates presets and Think deeper notice', async ({ paired, app }) => {
+test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, and offers a Coach quality for Claude only', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/settings`);
   const backendCard = paired.getByRole('group', { name: 'Coach backend' });
+  const qualityCard = paired.getByRole('group', { name: 'Coach quality' });
   await expect(backendCard).toBeVisible();
   await expect(backendCard.getByRole('radio', { name: /^Claude/ })).toBeChecked();
-  await paired.getByRole('radio', { name: /^Thrifty/ }).check();
-  await expect(paired.getByTestId('think-deeper-haiku')).toBeVisible();
+  await qualityCard.getByRole('radio', { name: /^Thrifty/ }).check();
+  await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
 
-  // Switch to Codex: model presets update to a single Default option (no misleading Thrifty/Balanced) and Think deeper shows the unsupported notice.
-  await backendCard.getByRole('radio', { name: /^Codex/ }).check();
-  await expect(backendCard.getByText('Saved.')).toBeVisible();
-  const qualityCard = paired.getByRole('group', { name: 'Coach quality' });
-  await expect(qualityCard).toContainText('Codex default');
-  await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
-  await expect(qualityCard.getByRole('radio', { name: /^Thrifty/ })).toHaveCount(0);
-  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('Codex does not support Think deeper Engine questions yet');
-
-  // Switch to OpenCode: presets update to OpenCode default/free Zen copy and Think deeper shows unsupported notice.
-  await backendCard.getByRole('radio', { name: /^OpenCode/ }).check();
-  await expect(qualityCard).toContainText('OpenCode default');
-  await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
-  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('OpenCode does not support Think deeper Engine questions yet');
-
-  // Switch to Pi: Pi supports Think deeper, so the unsupported notice disappears and Pi default shows.
-  await backendCard.getByRole('radio', { name: /^Pi/ }).check();
-  await expect(qualityCard).toContainText('Pi default');
-  await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
-  await expect(paired.getByTestId('think-deeper-unsupported')).toHaveCount(0);
+  // The others run on their own default model, and only Pi can ask the Engine while it answers.
+  for (const [name, model, asks] of [['Codex', 'Uses your Codex default model.', false], ['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
+    const choice = backendCard.getByRole('radio', { name: new RegExp(`^${name}`) });
+    await choice.check();
+    await expect(backendCard.getByText('Saved.')).toBeVisible();
+    await expect(qualityCard).toHaveCount(0);
+    const option = backendCard.locator('label').filter({ hasText: model });
+    await expect(option.getByRole('radio')).toBeChecked();
+    if (asks) await expect(option).not.toContainText('check its answers');
+    else await expect(option).toContainText('It can’t check its answers with the Engine.');
+  }
 
   // Persisted in the desktop database and survives a reload.
   const rows = await app.rows<{ key: string; value: string }>('settings');

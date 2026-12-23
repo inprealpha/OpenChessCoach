@@ -149,8 +149,6 @@ own there, which `Analyze` grades.
 - The game list, the Review and the PGN name the opponent by its strength: `Engine (about 1400)`,
   `Engine (Strong)`. Games saved with the four earlier levels keep their names (`Engine (Beginner)`),
   those saved as `Engine (level 1)` included.
-- Settings → Coach quality → Advanced chooses the Coach model per job; the chosen model is what the
-  Coach receives. Two model changes made at once are both saved (`engine-game.spec.ts`).
 
 ## Drive
 

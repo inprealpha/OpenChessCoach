@@ -1,6 +1,7 @@
 # Second chances
 
-The Player's own Mistakes and Blunders, to play again until they find a sound move (ADR 0016).
+The Player's own Mistakes and Blunders, and positions they held where many go wrong (ADR 0018), to play
+again until they find a sound move (ADR 0016).
 Reached from the main menu's lead card, `Learn` → `Second chances`, `Player Profile` → `Try your
 mistakes again`, or `#/second-chances`.
 
@@ -9,7 +10,11 @@ mistakes again`, or `#/second-chances`.
 - **Finding them.** The desktop looks through the 40 newest games when it is idle: no Coach call
   (`coach_calls` stays as it was), one Engine search at a time, taking turns with what the Player asks.
   A game the Engine can't get through is skipped and tried again after ten minutes; when none works, the screen says so. The sample game and games the Player didn't play are left out. The screen shows how far it has got.
-- **The question.** The position before the mistake, facing the Player's side, with the opponent and
+- **Held positions** (ADR 0018). One new position in three is one the Player played well where players of their
+  rating often don't, by Maia-3 and the Engine. `game_scans.held` counts them (null without Maia-3, so in
+  verify mode), and their row in `second_chances` has `held` in its `data`. The question is the same. Afterwards
+  the screen says how many go wrong there and shows the usual mistake. Held again, it doesn't return.
+- **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
 - **Any sound move solves it.** A move graded Best or Good does. Another move shows the reply, says why
   it fails and what it cost, and lets the Player try again. The reason comes from the board and the
@@ -18,7 +23,7 @@ mistakes again`, or `#/second-chances`.
   (`packages/shared/src/second-chance-why.ts`): what the reply threatens, what the Engine's line wins a few
   moves on, and which threat the best move stops or makes. A threat the best move allows as well is left out.
   When none of these shows, only the Engine's reply is given. The moves after the try are buttons to step
-  through. `Show me` gives the answer.
+  through. `Show me` gives the answer, once a move was tried.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
 - **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within

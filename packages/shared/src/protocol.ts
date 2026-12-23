@@ -227,6 +227,8 @@ export interface SecondChanceAnswer {
   solution: {
     /** The game's own move, with the Engine's line after it. */
     game: { move: GradedMove; replies: string[]; further: LinePoint };
+    /** The game's move was sound, where players at the Player's rating go wrong this often (0 to 1), and how. */
+    held?: { danger: number; trap: { move: GradedMove; replies: string[]; further: LinePoint } };
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */

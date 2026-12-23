@@ -51,7 +51,8 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
 
     test('a second chance keeps the board the same size from the question to the Coach’s answer', async ({ paired: p, app }) => {
       await p.goto(`${app.url}/#/second-chances?game=1`);
-      await framed(p, [button(p, 'Show me')]);
+      await framed(p, []);
+      await expect(p.getByText('Play your move first.')).toBeInViewport({ ratio: 1 });
       const size = (await board(p).boundingBox())!;
       const same = async () => expect((await board(p).boundingBox())!).toEqual(size);
       await play(p, 'c4f7');

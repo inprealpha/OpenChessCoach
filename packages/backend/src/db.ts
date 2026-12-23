@@ -339,6 +339,9 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS tries_position ON chance_tries(position);
   `,
+  // How many positions the Player held in a game where many go wrong. Null: not looked for yet, as
+  // without Maia-3 on this desktop.
+  `ALTER TABLE game_scans ADD COLUMN held INTEGER;`,
 ];
 
 /** Tables `coachctl db get` may read. */

@@ -402,6 +402,21 @@ export const MIGRATIONS: string[] = [
     taken_back INTEGER NOT NULL
   );
   `,
+  // What a Review asks about a choice the Player got right (ADR 0026). Null: the game has no such
+  // choice. It goes with the Review it was found in.
+  `
+  CREATE TABLE IF NOT EXISTS testing_moves (
+    game_id INTEGER PRIMARY KEY REFERENCES reviews(game_id) ON DELETE CASCADE,
+    data TEXT
+  );
+  `,
+  // The Coach's notes about the Player and the Move Grades counted by opening are gone from the Player
+  // Profile: what the app says about a Player is counted again from their games (ADR 0020).
+  `
+  DROP TABLE IF EXISTS review_notes;
+  DROP TABLE IF EXISTS coach_notes;
+  DROP TABLE IF EXISTS grade_counts;
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -410,9 +425,6 @@ export const READABLE_TABLES = [
   'devices',
   'settings',
   'profile',
-  'coach_notes',
-  'review_notes',
-  'grade_counts',
   'games',
   'site_imports',
   'site_import_playing',
@@ -420,6 +432,7 @@ export const READABLE_TABLES = [
   'graded_moves',
   'reviews',
   'review_pending',
+  'testing_moves',
   'lesson_progress',
   'puzzle_attempts',
   'practice_turns',
@@ -486,7 +499,7 @@ export function one<T>(db: Db, sql: string, ...params: SQLInputValue[]): T | und
 }
 
 export function transaction<T>(db: Db, fn: () => T): T {
-  // Savepoints nest, so a helper such as addGradeCounts can still run
+  // Savepoints nest, so a helper such as dropReview can still run
   // independently or commit atomically with its parent Review.
   db.exec('SAVEPOINT app_write');
   try {

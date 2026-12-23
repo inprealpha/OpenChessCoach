@@ -14,13 +14,14 @@ function sparse(fen: string): boolean {
 interface Job {
   run: () => void;
   cancel: () => void;
+  fail: (error: Error) => void;
 }
 
 export interface UciTransport {
   send(cmd: string): void;
   /** Registers the handler for every line the Engine prints. */
   listen(handler: (line: string) => void): void;
-  /** Registers the handler for a transport that fails, for example a Worker that can't load. */
+  /** Registers the handler for a transport that fails: a Worker that can't load, or an Engine that crashes in a search. */
   onError?(handler: (error: Error) => void): void;
   close(): void;
 }
@@ -38,12 +39,16 @@ export interface UciEngineOptions {
 /** The Engine could not be started, for example because the browser refused its memory. */
 export class EngineStartError extends Error {}
 
+/** The Engine crashed after it had started, so this one never answers again. The same search can work in a new one. */
+export class EngineCrashed extends Error {}
+
 export class UciEngine implements Engine {
   private readonly transport: UciTransport;
   private readonly ready: Promise<void>;
   private listener: ((line: string) => void) | undefined;
   private queue: Job[] = [];
-  private busy = false;
+  private running: Job | undefined;
+  private crashed: EngineCrashed | undefined;
   private activeThreads: number;
   protected readonly options: UciEngineOptions;
 
@@ -58,6 +63,7 @@ export class UciEngine implements Engine {
       transport.onError?.((error) => {
         clearTimeout(timer);
         reject(new EngineStartError(error.message));
+        this.crash(error);
       });
       this.listener = (line) => {
         if (line === 'uciok') {
@@ -94,21 +100,32 @@ export class UciEngine implements Engine {
   }
 
   private enqueue(job: Job): void {
+    if (this.crashed) {
+      job.fail(this.crashed);
+      return;
+    }
     this.queue.push(job);
     this.pump();
   }
 
   private pump(): void {
-    if (this.busy) return;
-    const job = this.queue.shift();
-    if (!job) return;
-    this.busy = true;
-    job.run();
+    if (this.running) return;
+    this.running = this.queue.shift();
+    this.running?.run();
   }
 
   private done(): void {
-    this.busy = false;
+    this.running = undefined;
     this.pump();
+  }
+
+  /** Nobody waits for an answer that can't come: every search fails, and so does each one asked for later. */
+  private crash({ message }: Error): void {
+    this.crashed ??= new EngineCrashed(message);
+    this.listener = undefined;
+    const jobs = [...(this.running ? [this.running] : []), ...this.queue.splice(0)];
+    this.running = undefined;
+    for (const job of jobs) job.fail(this.crashed);
   }
 
   /** Called only inside a queued job. Normal play keeps the configured threads. */
@@ -147,6 +164,10 @@ export class UciEngine implements Engine {
           this.send(goCommand(options));
         },
         cancel: () => resolve(collector.snapshot()),
+        fail: (error) => {
+          signal?.removeEventListener('abort', onAbort);
+          reject(error);
+        },
       };
       // Not started: leave the queue. Running: stop it, and its bestmove rejects it.
       const onAbort = () => {
@@ -188,6 +209,7 @@ export class UciEngine implements Engine {
           this.send(options.depth ? `go depth ${options.depth}` : `go movetime ${options.movetime ?? 300}`);
         },
         cancel: () => reject(new Error('cancelled')),
+        fail: reject,
       });
     });
   }
@@ -200,7 +222,7 @@ export class UciEngine implements Engine {
   /** Stops the current search; its result resolves with what was found so far. Queued work is dropped. */
   stop(): void {
     for (const job of this.queue.splice(0)) job.cancel();
-    if (this.busy) this.send('stop');
+    if (this.running) this.send('stop');
   }
 
   dispose(): void {

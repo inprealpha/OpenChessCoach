@@ -1,8 +1,8 @@
 # First run and Player Profile
 
 A fresh install asks the Player's level, optionally reads their rating from Lichess or chess.com,
-and saves Goals. The Player Profile collects Move Grade counts by opening, Puzzle results and the
-Coach's notes, and the Player can edit or delete any of it.
+and saves Goals. The Player Profile shows how often they go wrong, answers questions about their
+play and keeps their Lesson and Puzzle results. Nothing the Coach concludes about them is kept.
 
 **Reached from:** the first visit after pairing on an empty install (`npm run verify -- --seed
 empty`). Later use the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`).
@@ -27,7 +27,7 @@ On the phone Scoresheet both are under `Review options`.
   online account (optional)`, under the `Username` box, which takes the focus with
   `aria-invalid="true"`; the error says the Player can set Site to None instead. Onboarding waits.
 - Profile: the region `Level, account and Goals` with `Edit level, account and Goals`; while no
-  account is linked, "Rating: not linked" and `Link an account`, which opens the form at `Site`.
+  account is linked, "Account: not linked" and `Link an account`, which opens the form at `Site`.
   The form's group `Your online account` links, changes or removes (Site `None`) a Lichess or
   chess.com account in the same one update as the level and Goals: an unknown username, or one in a
   format no site allows ("Magnus Carlsen", an email address), shows its error under `Username`,
@@ -45,10 +45,7 @@ On the phone Scoresheet both are under `Review options`.
   Maia-3 given the game's ratings (see `review.md`).
 - Profile: the region `Lesson progress` (only the Lessons started, then "N
   more Lessons to try" or "No Lessons started yet." with `Browse the Lessons`; "No Puzzles tried
-  yet." until one is), the region `Move Grades by opening` (below 32rem wide its column headers
-  show the Move Grade symbols ★ ✓ ?! ? ?? with a legend under the table, and keep the Move Grades'
-  names as their accessible names, so every column fits a 320px phone), Coach notes with
-  `Delete note: <text>`.
+  yet." until one is).
 - Profile: the region `Questions about your play` (`play-questions.md`).
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
 - On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
@@ -73,9 +70,8 @@ Coach quality, on a `default` run: `#/settings`, pick `Balanced`, then `$C db ge
 
 - `profile` row: `onboarded: 1`, the chosen `level`, `rating: 1612` for Lichess `CoachVerify`
   (1488 for chess.com `coachverify`), and the Goals.
-- After a Review, `grade_counts` has rows for the opening and `coach_notes` may have one note (the
-  overview's); at
-  390px the Profile has no horizontal scroll.
+- After a Review, the Profile's headings are Goals, Your mistakes, Questions about your play and
+  Lesson progress, and at 390px it has no horizontal scroll.
 - After `NoSuchPlayer`, the `profile` row still has `onboarded: 0`; with Site set to None, Skip
   reaches the main menu.
 - From the Player Profile (`default` seed): linking Lichess `CoachVerify` writes `rating: 1612,

@@ -35,6 +35,8 @@ const entries = [
   ['cli', 'src/cli.ts'],
   ['start', 'src/start.ts'],
   ['coachctl', 'src/coachctl/main.ts'],
+  // Each of the desktop's Engines runs this in a process of its own (src/engine/pool.ts).
+  ['pool-worker', 'src/engine/pool-worker.ts'],
 ] as const;
 for (const [name, entry] of entries) {
   await build({
@@ -53,7 +55,7 @@ for (const [name, entry] of entries) {
     output: {
       file: fileURLToPath(new URL(`${name}.js`, dist)),
       format: 'esm',
-      ...(name === 'start' ? {} : { banner: '#!/usr/bin/env node' }),
+      ...(name === 'start' || name === 'pool-worker' ? {} : { banner: '#!/usr/bin/env node' }),
       codeSplitting: false,
     },
   });

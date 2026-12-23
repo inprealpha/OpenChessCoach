@@ -498,7 +498,7 @@ describe('the tempting moves in the brief', () => {
       move: { uci: 'g1f3', san: 'Nf3', grade: 'Best' as const, playedScore: { cp: 20 } },
       moreLikely: ['d1h5', 'a2a3', 'g1f3', 'f1c4', 'b1c3'],
     };
-    const profile = { level: 'casual' as const, rating: 800, goals: [], notes: [] };
+    const profile = { level: 'casual' as const, rating: 800, goals: [] };
     const brief = buildBrief({ ask, profile });
     expect(brief.candidates.filter((x) => x.withinReach)).toEqual([expect.objectContaining({ san: 'Bc4', grade: 'Good' })]);
     expect(userPrompt(brief)).toContain('a sound option, not the best');
@@ -604,7 +604,7 @@ describe('the tempting moves in the brief', () => {
       job: 'why' as const, fen, recentMoves: QH5.recentMoves, candidates: [candidate('f1c4')],
       tempting: [candidate('h5f7'), candidate('h5e5'), candidate('h5h7')], question: 'x'.repeat(390),
     };
-    const profile = { level: 'casual' as const, rating: null, goals: [], notes: [] };
+    const profile = { level: 'casual' as const, rating: null, goals: [] };
     const brief = buildBrief({ ask, profile });
     expect(brief.tempting?.map((t) => t.uci)).toEqual(['h5f7', 'h5e5', 'h5h7']);
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
@@ -630,7 +630,7 @@ function buildBriefReply(brief: Brief, trap: BriefCandidate) {
   const afterTrap = playUci(brief.fen, trap.uci)!.fenAfter;
   const lineMove = playSan(afterTrap, trap.line.split(' ')[0]!)!.uci;
   const guarded = guardReply(brief, {
-    text: 'x', moves: [trap.uci, lineMove, 'a2a3'], arrows: [{ uci: trap.uci, brush: 'red' }, { uci: lineMove, brush: 'yellow' }], highlights: [], note: null,
+    text: 'x', moves: [trap.uci, lineMove, 'a2a3'], arrows: [{ uci: trap.uci, brush: 'red' }, { uci: lineMove, brush: 'yellow' }], highlights: [],
   });
   return { ...guarded, lineMove };
 }

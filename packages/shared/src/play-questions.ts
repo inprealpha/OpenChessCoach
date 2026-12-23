@@ -72,7 +72,6 @@ export const QUESTIONS = {
   'opening-moves': 'Do I go wrong early in the game?',
   black: 'Am I worse with Black?',
   'long-games': 'Do I do worse in long games?',
-  improving: 'Am I getting better?',
   when: 'When do my mistakes happen?',
   openings: 'Which openings suit me?',
   endgames: 'Am I bad at endgames?',
@@ -188,6 +187,8 @@ const few = (what: string): PlayAnswer => ({ verdict: 'few', answer: 'Not enough
 /** What each verdict comes to for a question, when it isn't the usual sentence. */
 type Words = Record<'more' | 'less' | 'no', [answer: string, soWhat: string]>;
 const UNSURE = 'Too early to say.';
+/** The numbers beside a "no" show a gap worth asking about, so the answer names it before they do. */
+const ONLY_LUCK = 'Probably not: it looks like luck.';
 
 /** How often luck alone gives a gap at least this big. */
 function luck(gap: number, noise: number): string {
@@ -221,7 +222,8 @@ function fromResults({ games, is, there, words, mean: usual, spread, few: tooFew
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, luck(gap, noise)] };
   // More than luck, and far more than players really differ: say what it looks like, and what to expect.
   if (verdict === 'no' && -gap > 2 * noise) return { verdict, answer: 'It looks that way so far, but it probably isn’t so.', because: [numbers, `${luck(gap, noise)} ${real} Expect most of this gap to go with more games.`] };
-  const [answer, soWhat] = words[verdict];
+  const [usually, soWhat] = words[verdict];
+  const answer = verdict === 'no' && -gap >= MATTERS.points ? ONLY_LUCK : usually;
   const meaning = verdict === 'no' ? `${Math.abs(gap) >= 0.03 ? `${luck(gap, noise)} ` : ''}${real}` : luck(gap, noise);
   return { verdict, answer, because: [numbers, `${meaning} ${soWhat}`.trim()] };
 }
@@ -283,7 +285,8 @@ function fromMoves({ record, is, than = () => true, there, words, ...prior }: Mo
   if (!c) return few(waitingFor(record));
   const numbers = `You went wrong on ${c.wrong} of ${count(c.inside, 'move')} ${there} (${percent(c.wrong / c.inside)}). For a player of your strength, going by the rest of your moves, it would be ${percent(c.expected)}.`;
   if (c.verdict === 'unsure') return { verdict: 'unsure', answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  const [answer, soWhat] = words[c.verdict];
+  const [usually, soWhat] = words[c.verdict];
+  const answer = c.verdict === 'no' && c.wrong / c.inside >= c.expected * Math.exp(MATTERS.times) ? ONLY_LUCK : usually;
   return { verdict: c.verdict, answer, because: [numbers, soWhat].filter(Boolean) };
 }
 
@@ -325,32 +328,6 @@ function openings(games: readonly PlayedGame[]): PlayAnswer {
     answer: 'None of them makes a real difference.',
     because: [...lines, 'Over 7 million games, 19 players in 20 were within 4 points in 100 games in any opening, once ratings were counted. Play the ones you like.'],
   };
-}
-
-/** How far ratings move over 80 to 150 games, up or down, one standard deviation (6,008 players). */
-const RATING_DRIFT = 70;
-/** How many games each end of a rating's story is averaged over. */
-const RATING_GAMES = 10;
-const YEAR = 365 * 24 * HOUR;
-
-function improving(games: readonly PlayedGame[]): PlayAnswer {
-  const pools = new Map<string, PlayedGame[]>();
-  for (const g of games) pools.set(g.pool, [...(pools.get(g.pool) ?? []), g]);
-  const played = [...pools.values()].sort((a, b) => b.length - a.length)[0] ?? [];
-  const last = played.at(-1)?.at;
-  const recent = last == null ? played : played.filter((g) => g.at === null || last - g.at <= YEAR);
-  if (recent.length < 4 * RATING_GAMES) return few(`It takes ${4 * RATING_GAMES} rated games at one time control. You have ${recent.length}.`);
-  const then = Math.round(mean(recent.slice(0, RATING_GAMES).map((g) => g.rating)));
-  const now = Math.round(mean(recent.slice(-RATING_GAMES).map((g) => g.rating)));
-  const up = now - then;
-  const first = recent[0]?.at;
-  const since = first == null ? '' : ` since ${new Date(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
-  const numbers = `Your rating went from about ${then} to about ${now} over ${count(recent.length, 'game')}${since}.`;
-  const drift = `Over 100 games, one rating in three moves by more than ${RATING_DRIFT}, up or down.`;
-  if (up >= 2 * RATING_DRIFT) return { verdict: 'less', answer: 'Yes, you are.', because: [numbers, 'Only one player in twenty moves that far in 100 games.'] };
-  if (up <= -2 * RATING_DRIFT) return { verdict: 'more', answer: 'Not at the moment.', because: [numbers, 'Only one player in twenty moves that far in 100 games.'] };
-  if (up >= RATING_DRIFT) return { verdict: 'unsure', answer: 'Perhaps.', because: [numbers, drift] };
-  return { verdict: 'no', answer: up <= -RATING_DRIFT ? 'It doesn’t look like it yet.' : 'About the same so far.', because: [numbers, drift] };
 }
 
 function when(record: PlayRecord): PlayAnswer {
@@ -444,7 +421,6 @@ export function answerTopic(topic: PlayTopic, record: PlayRecord): PlayAnswer {
         words: { more: ['Yes, worse than in short ones.', ''], less: ['No, long games suit you.', ''], no: ['No, about the same.', ''] },
       });
     case 'openings': return openings(games);
-    case 'improving': return improving(games);
     case 'won-games': return wonGames(record);
     case 'when': return when(record);
     case 'taken': return taken(record);
@@ -481,14 +457,13 @@ export const FIRST_QUESTIONS = 4;
 
 /**
  * The questions in the order this Player is offered them: first the ones their games answer with a
- * difference, then whether they are improving, then the rest as they stand in QUESTIONS, and last
- * the ones that wait for more games.
+ * difference, then the rest as they stand in QUESTIONS, and last the ones that wait for more games.
  */
 export function inOrder(record: PlayRecord): PlayTopic[] {
   const rank = (topic: PlayTopic) => {
     const { verdict } = answerTopic(topic, record);
-    if (verdict === 'few') return 3;
-    return verdict === 'more' || verdict === 'less' ? 0 : topic === 'improving' ? 1 : 2;
+    if (verdict === 'few') return 2;
+    return verdict === 'more' || verdict === 'less' ? 0 : 1;
   };
   const ranks = new Map(PLAY_TOPICS.map((t) => [t, rank(t)]));
   return [...PLAY_TOPICS].sort((a, b) => ranks.get(a)! - ranks.get(b)!);

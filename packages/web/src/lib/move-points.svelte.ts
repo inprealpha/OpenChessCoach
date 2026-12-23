@@ -1,9 +1,10 @@
 // What the desktop's searches add to the reasons a Review gives for a move (score/reasons.ts), asked
 // for when the move is opened. Until they arrive, and away from the desktop, the saved lines do.
-import type { Review } from '@chess-coach/shared/protocol';
-import type { MovePoints } from '@chess-coach/shared/second-chance-why';
+import type { RequestMap, Review } from '@chess-coach/shared/protocol';
 import { SvelteMap } from 'svelte/reactivity';
 import { api } from './api.svelte.ts';
+
+type MovePoints = RequestMap['review.points']['res'];
 
 /** A re-run Review has new lines, so its points are asked for again. */
 const keyOf = (review: Review, ply: number) => `${review.gameId} ${review.createdAt} ${ply}`;

@@ -38,6 +38,8 @@ export interface SiteOptions {
   /** Stops the import, for example when the Player's connection closes. */
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** Only games before this time (ms, as the site orders games), for a stretch of the past. */
+  until?: number;
 }
 
 const SITE_NAME: Record<RatingSite, string> = { lichess: 'Lichess', chesscom: 'chess.com' };
@@ -247,6 +249,7 @@ async function lichessGames(opts: SiteOptions, username: string, since: number, 
     perfType: 'ultraBullet,bullet,blitz,rapid,classical,correspondence',
   });
   if (since > 0) params.set('since', String(since));
+  if (opts.until !== undefined) params.set('until', String(opts.until));
   const url = `${LICHESS}/api/games/user/${encodeURIComponent(username)}?${params}`;
   const handed = new Set<string>();
   /** Reads an export answer, one game per line, handing over a batch every LICHESS_BATCH games (a recheck all at once). */
@@ -312,9 +315,11 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
   const all = archives.filter((a) => a.startsWith(`${CHESSCOM}/`) && archiveMonth(a)).sort((a, b) => archiveMonth(a).localeCompare(archiveMonth(b)));
   const newest = all.at(-1);
   // chess.com files each game under the month it ended, so the month of `since` still has to be read.
-  const from = since > 0 ? new Date(since).toISOString().slice(0, 7).replace('-', '/') : '';
+  const monthOf = (time: number) => new Date(time).toISOString().slice(0, 7).replace('-', '/');
+  const from = since > 0 ? monthOf(since) : '';
+  const to = opts.until === undefined ? '9999/12' : monthOf(opts.until);
   // One month at a time: chess.com limits parallel requests, not requests in a row.
-  for (const archive of all.filter((a) => archiveMonth(a) >= from)) {
+  for (const archive of all.filter((a) => archiveMonth(a) >= from && archiveMonth(a) <= to)) {
     type Month = { games?: { url: string; uuid?: string; pgn?: string; rules?: string; end_time?: number }[] };
     const { games = [] } = await request(opts, 'chesscom', archive, username, 'application/json', readJson<Month>);
     const [year, month] = archiveMonth(archive).split('/').map(Number) as [number, number];
@@ -329,7 +334,7 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
       const time = timeOf(g);
       const finished = Boolean(g.end_time);
       // A game still being played is always handed over, so it is counted as skipped.
-      if (finished && time < since) continue;
+      if (finished && (time < since || time >= (opts.until ?? Infinity))) continue;
       const parsed = parseOne(g.pgn);
       // A game that ended must have moves that end in a result.
       if (!parsed || (finished && !parsed.finished)) {

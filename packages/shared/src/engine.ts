@@ -30,7 +30,12 @@ export interface AnalyseOptions {
   movetime?: number;
   /** Cancels the search: dropped if it hasn't started, stopped if it has. Either way it rejects with an EngineCancelled. */
   signal?: AbortSignal;
+  /** Who waits for it, for an Engine that searches several positions at a time; the Player, when absent. */
+  waiting?: Waiting;
 }
+
+/** The Player right now, the Review they asked for, or nobody: the desktop looks through games by itself. */
+export type Waiting = 'player' | 'review' | 'nobody';
 
 /** A search cancelled through its signal: nobody wants its result, so it has none. */
 export class EngineCancelled extends Error {
@@ -53,6 +58,8 @@ export interface PlayOptions {
 }
 
 export interface Engine {
+  /** How many positions of a whole game it searches at a time; 1 when absent. */
+  readonly lanes?: number;
   analyse(fen: string, options: AnalyseOptions, onProgress?: (partial: Analysis) => void): Promise<Analysis>;
   bestMove(fen: string, options: PlayOptions): Promise<string>;
   /**

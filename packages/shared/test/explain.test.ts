@@ -451,7 +451,7 @@ describe('facts that name the wrong cause, on real positions', () => {
         candidates: [{ uci: 'd2d4', san: 'd4', score: { cp: 30 }, pv: better }],
         replies: [{ uci: played[1] as string, san: 'Bxe5', score: { cp: 150 }, pv: played.slice(1) }],
       },
-      profile: { level: 'beginner', rating: 900, goals: [], notes: [] },
+      profile: { level: 'beginner', rating: 900, goals: [] },
     });
     expect(brief.move?.does ?? '').not.toContain('e4');
     expect(brief.candidates[0]?.does).not.toContain('take');

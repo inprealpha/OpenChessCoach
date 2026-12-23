@@ -6,11 +6,13 @@ import { UciEngine, type UciEngineOptions } from '@chess-coach/shared/uci-engine
 export const buildFor = (threads: number): EngineBuild => (threads > 1 ? 'stockfish-18-lite' : 'stockfish-18-lite-single');
 
 export class BrowserEngine extends UciEngine {
+  readonly threads: number;
+
   /** `code` is the build's WebAssembly, already on this device (engine-files.ts). */
   constructor(code: Blob, options: UciEngineOptions) {
     const address = URL.createObjectURL(code);
-    // Stockfish takes the address of its WebAssembly from the fragment.
-    const worker = new Worker(`/engine/${buildFor(options.threads)}.js#${encodeURIComponent(address)}`);
+    // Stockfish takes the address of its WebAssembly from the fragment, and public/engine-worker.js its build from the name.
+    const worker = new Worker(`/engine-worker.js#${encodeURIComponent(address)}`, { name: buildFor(options.threads) });
     super(
       {
         send: (cmd) => worker.postMessage(cmd),
@@ -29,6 +31,7 @@ export class BrowserEngine extends UciEngine {
       // move. Detect it during startup so the single-thread fallback can run.
       { ...options, probeSearch: options.threads > 1 },
     );
+    this.threads = options.threads;
     const release = () => URL.revokeObjectURL(address);
     this.whenReady().then(release, release);
   }

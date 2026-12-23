@@ -1,8 +1,8 @@
 // Maia-3 (CSSLab, University of Toronto; weights AGPL-3.0, see THIRD_PARTY_NOTICES.md): a network
 // trained only to predict the move a human of a given rating plays. Its 5M model, converted to ONNX
 // by data-prep/maia3-onnx-export.py, runs here on onnxruntime's WebAssembly build (ADR 0011). The
-// input encoding is written from Maia-3's own (maia3/dataset.py); data-prep/maia3-node.ts and the
-// parity test check it gives the same moves as the original.
+// input encoding is written from Maia-3's own (maia3/dataset.py); the parity test
+// checks it gives the same moves as the original.
 import { legalMoves, piecesOf, playUci, turnOf } from '@chess-coach/shared/chess';
 import { loadOrt, type OrtModule } from './ort.ts';
 import { DEFAULT_RATING, type TemptingMoves, type TemptingMovesPort, type TemptingMovesRequest } from './port.ts';

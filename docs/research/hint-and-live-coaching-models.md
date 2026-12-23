@@ -74,6 +74,8 @@ Worth doing separately, each with its own measurement:
 
 ## Running it again
 
+The measurement is finished, so its script is no longer on `main`. It is [at commit ac5181e](https://github.com/inprealpha/OpenChessCoach/tree/ac5181e289b1c7729942f6f00dbcaaee2a78256d/scripts): check that out to run it.
+
 ```
 node scripts/coach-model-eval.ts --select                       # only to change the positions
 MAIA_MODEL=<maia3-5m.onnx> node scripts/coach-model-eval.ts --facts asks.json

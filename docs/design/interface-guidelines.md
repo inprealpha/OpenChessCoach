@@ -333,6 +333,9 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ### Engine Game
 
+- Before a game, the colours are ruled rows and the strengths one ruled scale with the chosen one
+  inked in. Everything, **Start the Engine Game** included, fits a 390 by 664 phone without
+  scrolling. Where it can't, the button stays at the bottom edge.
 - On a phone, the header line says which side the Player has and the Engine's strength. At the
   current position put Hint and Live Coaching between the step buttons until a take-back choice is needed.
 - The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New

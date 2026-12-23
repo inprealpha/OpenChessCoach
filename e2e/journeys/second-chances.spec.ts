@@ -331,6 +331,9 @@ test('a game that changes while its position is on the board makes way for the n
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();
   const start = await fenOf(page);
+  // The first position shows while the desktop still looks through the game, and its last step writes
+  // the game's positions again: change the game only once it is done.
+  await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBeGreaterThan(0);
   const { position, data } = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
   app.app.db.prepare('DELETE FROM second_chances WHERE position = ?').run(position);
   await play(page, (JSON.parse(data) as GradedMove).uci);

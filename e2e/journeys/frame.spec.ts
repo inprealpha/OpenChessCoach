@@ -44,6 +44,11 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await button(p, 'Start the Lesson').tap();
       await framed(p, [button(p, 'Hint')]);
       await p.goto(`${app.url}/#/engine-game`);
+      // The whole choice fits: each colour and strength, and the way on, with nothing to scroll for.
+      const choices = p.getByRole('form', { name: 'New Engine Game' }).locator('label');
+      await expect(choices).toHaveCount(10);
+      for (const choice of await choices.all()) await inReach(choice);
+      await inReach(button(p, 'Start the Engine Game'));
       await button(p, 'Start the Engine Game').tap();
       await framed(p, [button(p, 'Hint')]);
       // The menu is the way to the rest of the app, and to the board's other tools.
@@ -105,7 +110,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await play(p, 'g2g4');
       await framed(p, ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name)));
       // The whole reason, not its first lines.
-      await expect(log).toContainText('gives checkmate');
+      await expect(log).toContainText('give checkmate');
       await expect(log).toBeInViewport({ ratio: 1 });
       expect(await log.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     });

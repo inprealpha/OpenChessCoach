@@ -1,7 +1,7 @@
 // Feature map: Play on your phone. Most people play chess on their phone, so a desktop browser asks
 // the Player to pair one: first run's first step on a fresh install, and a reminder on the main
-// menu for a Player who never did. "I'll do it later" asks again in a few days; "Don't ask again"
-// never does; a phone or tablet never asks. (A phone that connects is a paired phone, so the
+// menu for a Player who never did. "I'll do it later" asks once more after a few days, and "Not now"
+// there is the last of it; a phone or tablet never asks. (A phone that connects is a paired phone, so the
 // desktop stops asking everywhere too: the phone's own checks show what it sees, not that it
 // would hold back on its own.)
 import { type Browser, type BrowserContextOptions, devices, type Page } from '@playwright/test';
@@ -146,7 +146,7 @@ test.describe('an Android tablet that asks for desktop sites, as Chrome on a lar
 test.describe('a Player who never paired a phone', () => {
   test.use({ seed: 'no-phone' });
 
-  test('the main menu asks, with the codes hidden until asked for; "I\'ll do it later" asks again in a few days', async ({ paired, app }) => {
+  test('the main menu asks once, with the codes hidden until asked for; "Not now" is the last of it', async ({ paired, app }) => {
     const dialog = reminder(paired);
     await expect(dialog).toBeVisible();
     // Read from the top: focus starts on the heading.
@@ -160,26 +160,19 @@ test.describe('a Player who never paired a phone', () => {
     await expect(dialog.getByText('No link appears?')).toBeFocused();
     await dialog.getByText('No link appears?').click();
     await expect(dialog.getByTestId('phone-pairing-code')).toHaveText(grouped(app.code));
-    await dialog.getByRole('button', { name: 'I’ll do it later' }).click();
+    await dialog.getByRole('button', { name: 'Not now' }).click();
     await expect(dialog).toBeHidden();
-    await expect.poll(() => askAgain(app)).toBe(new Date(app.clock.now().getTime() + ASK_AGAIN_MS).toISOString());
-
-    // Not again on the next visit, nor the day before it is due.
+    await expect.poll(() => askAgain(app)).toBe('never');
+    app.clock.advance(365 * DAY);
     await reloadAndHearBack(paired);
     await expect(reminder(paired)).toBeHidden();
-    app.clock.advance(ASK_AGAIN_MS - DAY);
-    await reloadAndHearBack(paired);
-    await expect(reminder(paired)).toBeHidden();
-    app.clock.advance(DAY);
-    await paired.reload();
-    await expect(reminder(paired)).toBeVisible();
   });
 
-  test('Escape counts as "I\'ll do it later"', async ({ paired, app }) => {
+  test('Escape counts as "Not now"', async ({ paired, app }) => {
     await expect(reminder(paired)).toBeVisible();
     await paired.keyboard.press('Escape');
     await expect(reminder(paired)).toBeHidden();
-    await expect.poll(() => askAgain(app)).toBe(new Date(app.clock.now().getTime() + ASK_AGAIN_MS).toISOString());
+    await expect.poll(() => askAgain(app)).toBe('never');
     // Back to the menu from another screen: still not asked.
     await paired.getByRole('link', { name: 'Settings' }).click();
     await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
@@ -187,19 +180,10 @@ test.describe('a Player who never paired a phone', () => {
     await expect(reminder(paired)).toBeHidden();
   });
 
-  test('"Don\'t ask again" never asks again', async ({ paired, app }) => {
-    await reminder(paired).getByRole('button', { name: 'Don’t ask again' }).click();
-    await expect(reminder(paired)).toBeHidden();
-    await expect.poll(() => askAgain(app)).toBe('never');
-    app.clock.advance(365 * DAY);
-    await reloadAndHearBack(paired);
-    await expect(reminder(paired)).toBeHidden();
-  });
-
   test('the reminder says when the phone pairs, and the phone itself is never asked', async ({ paired, app, browser }) => {
     const dialog = reminder(paired);
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'I’ll do it later' }).focus();
+    await dialog.getByRole('button', { name: 'Not now' }).focus();
     const phone = await phoneScans(browser, app);
     await expect(menu(phone)).toBeVisible();
     await expect(reminder(phone)).toBeHidden();
@@ -207,7 +191,7 @@ test.describe('a Player who never paired a phone', () => {
     // The news comes whether or not the codes were shown on this desktop: here they never were.
     await expect(dialog.getByRole('status')).toContainText('Your phone is paired.');
     await expect(dialog.getByRole('button', { name: 'Show the code' })).toHaveCount(0);
-    await expect(dialog.getByRole('button', { name: 'I’ll do it later' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Not now' })).toHaveCount(0);
     // The focused button went: the focus stays in the dialog, on the one that replaced it.
     await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused();
     await dialog.getByRole('button', { name: 'Done' }).click();
@@ -224,7 +208,7 @@ test.describe('a Player who never paired a phone', () => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     const dialog = reminder(page);
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'I’ll do it later' })).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Not now' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     // With the QR code shown it still fits, scrolling inside the dialog.
     await dialog.getByRole('button', { name: 'Show the code' }).click();

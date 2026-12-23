@@ -10,7 +10,7 @@ const ci = readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8');
 
 describe('whether a PR needs the Player journeys', () => {
   it('skips them only when no changed file can reach the app or a journey', () => {
-    expect(journeysNeeded(['docs/adr/0015-ai-reviews-are-advice-on-request.md', 'AGENTS.md', '.claude/skills/verify/SKILL.md', '.github/workflows/verdict.yml', 'scripts/verdict.ts', 'scripts/test/verdict.test.ts'])).toBe(false);
+    expect(journeysNeeded(['docs/adr/0015-ai-reviews-are-advice-on-request.md', 'AGENTS.md', '.claude/skills/verify/SKILL.md', '.github/workflows/preview.yml', 'scripts/wait-ci.ts', 'scripts/test/wait-ci.test.ts'])).toBe(false);
     for (const file of ['packages/web/src/App.svelte', 'packages/shared/test/golden.ts', 'data/lessons/index.json', 'e2e/journeys/board.spec.ts', 'playwright.config.ts', 'package-lock.json', 'packages/backend/README.md', 'site/index.html', 'something-new.txt', '.github/workflows/ci.yml', 'scripts/test/build-web.ts', 'scripts/journeys-needed.ts']) {
       expect(journeysNeeded(['README.md', file]), file).toBe(true);
     }

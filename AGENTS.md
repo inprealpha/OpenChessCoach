@@ -42,7 +42,7 @@ show the change instead. The sandbox skill (`.claude/skills/sandbox/SKILL.md`) h
 2. Implement it on a branch, with its tests.
 3. Prove every "Done means" check in the running app (the verify skill). Review only what a run can show: act on a review finding, yours or the `code-review` skill's, only after a run confirms it (ADR 0014).
 4. Open the PR as a draft. Read CI and fix, until the evidence is complete and CI is green.
-5. Mark the PR ready for review. Nothing else has to run. Ask for a Verdict (comment `/verdict`) only when the owner wants one: it costs their AI limits (ADR 0015).
+5. Mark the PR ready for review. Nothing else has to run (ADR 0015).
 6. The owner merges by hand (ADR 0006), unless the owner approved the merge: then follow section 8 of the `build-a-feature` skill (ADR 0014).
 
 ## Building a feature

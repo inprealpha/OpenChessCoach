@@ -186,7 +186,6 @@ describe('the merge decision', () => {
     labels: [],
     issueLabels: { 62: ['ready-for-agent', MERGE_APPROVED] },
     statuses: {
-      Verdict: { state: 'success', description: 'PASS: every Done means check holds in the running app' },
       'real Coach': { state: 'success', description: 'Does not touch the Coach' },
     },
     checks: { Checks: ['skipped', 'success'], 'Player journeys': ['success'], 'Label for review': ['success', 'success'] },
@@ -199,18 +198,13 @@ describe('the merge decision', () => {
     expect(d.problems).toEqual([]);
     expect(d.mayMerge).toBe(true);
     expect(d.met).toContain(`The owner approved merging issue #62 (${MERGE_APPROVED}).`);
-    expect(d.met).toContain('The Verdict on this commit: PASS: every Done means check holds in the running app');
   });
 
-  it('needs no Verdict and no real Coach: neither has to have run, or been able to', () => {
+  it('needs no real-Coach check when the PR leaves the Coach alone, and never lists one that couldn\'t run as a pass', () => {
     expect(decide({ statuses: {} }).mayMerge).toBe(true);
-    const unavailable = { state: 'error', description: 'No CI judge available (all providers failed or unconfigured)' };
-    const d = decide({ statuses: { Verdict: unavailable, 'real Coach': { state: 'error', description: "Couldn't run here" } } });
+    const d = decide({ statuses: { 'real Coach': { state: 'error', description: "Couldn't run here" } } });
     expect(d.mayMerge).toBe(true);
-    // One that couldn't run is never listed as a pass.
-    expect(d.met.join()).not.toMatch(/Verdict|Coach/);
-    // What the labelling workflow posted before ADR 0015, still on older commits.
-    expect(decide({ statuses: { Verdict: { state: 'pending', description: 'Draft: mark the PR ready for review to start the judge' } } }).mayMerge).toBe(true);
+    expect(d.met.join()).not.toMatch(/Coach/);
   });
 
   it('never merges without the owner\'s approval on every issue, whatever else holds', () => {
@@ -219,14 +213,6 @@ describe('the merge decision', () => {
     const two = complete.replace('Closes #62', 'Closes #62\nCloses #63');
     expect(decide({ body: two }).problems).toEqual([`Issue #63 has no ${MERGE_APPROVED} label: the owner hasn't approved merging it.`]);
     expect(decide({ body: two, issueLabels: { 62: [MERGE_APPROVED], 63: [MERGE_APPROVED] } }).mayMerge).toBe(true);
-  });
-
-  it('leaves what a requested Verdict found, or is still checking, to the owner', () => {
-    const verdict = (state: string, description: string) => decide({ statuses: { Verdict: { state, description } } }).problems;
-    for (const [state, text] of [['success', 'PASS+NOTES: works; one note'], ['failure', 'FAIL: the board scrolls away'], ['error', 'UNPROVEN: no phone to try it on']] as const) {
-      expect(verdict(state, text)).toEqual([`The Verdict on this commit isn't a plain PASS, so the owner reads it and decides: ${text}`]);
-    }
-    expect(verdict('pending', 'Judging this commit: waiting for CI, then the judge drives the app')).toEqual(['Someone asked for a Verdict on this commit and the judge is still running.']);
   });
 
   it('leaves a Coach change without a passing real-Coach check to the owner, and any failed one', () => {
@@ -284,7 +270,7 @@ describe('reading a PR from GitHub', () => {
     if (path.includes('/contents/')) return '# Owner only\ndocs/adr/\n';
     if (path.includes('/files?')) return JSON.stringify(files.slice((page - 1) * 100, page * 100));
     if (path.includes('/check-runs?')) return JSON.stringify({ check_runs: [{ name: 'Checks', conclusion: 'success', started_at: '1' }, { name: 'Checks', conclusion: 'failure', started_at: '2' }] });
-    if (path.includes('/status?')) return JSON.stringify({ statuses: [{ context: 'Verdict', state: 'success', description: 'PASS: fine' }] });
+    if (path.includes('/status?')) return JSON.stringify({ statuses: [{ context: 'real Coach', state: 'success', description: 'fine' }] });
     if (path.includes('/issues/12')) return JSON.stringify({ labels: [{ name: 'merge-approved' }] });
     return JSON.stringify({ state: 'open', draft: false, body: 'Closes #12', labels: [], head: { sha: 'abc' }, base: { ref: 'main' }, changed_files: changed });
   };
@@ -293,7 +279,7 @@ describe('reading a PR from GitHub', () => {
   it('gives the facts the merge rules need', () => {
     expect(readFacts(7, fake([{ filename: 'src/a.ts' }]))).toMatchObject({
       sha: 'abc', open: true, draft: false, issueLabels: { 12: ['merge-approved'] }, protectedFiles: [],
-      statuses: { Verdict: { state: 'success', description: 'PASS: fine' } }, checks: { Checks: ['failure', 'success'] },
+      statuses: { 'real Coach': { state: 'success', description: 'fine' } }, checks: { Checks: ['failure', 'success'] },
     });
   });
 

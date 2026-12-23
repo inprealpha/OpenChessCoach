@@ -111,12 +111,10 @@ Human review is the last resort. List each lesson and where it went under "Revie
    node scripts/pr-description.ts < body.md   # prints the labels it would get; empty means complete
    ```
 
-3. When CI is green and the evidence is complete, mark it ready (`gh pr ready <pr>`). That starts no
-   AI review. When the owner wants one, or asked for one, comment `/verdict` once, on the final commit
-   (ADR 0015).
+3. When CI is green and the evidence is complete, mark it ready (`gh pr ready <pr>`).
 
    To know when CI is done, never wait for every check (`gh pr checks --watch`): it also waits for a
-   judge or a preview, without a time limit, and a hook blocks it. In the Claude desktop app, where Auto-fix watches the PR, don't wait at all: Auto-fix wakes
+   real-Coach check or a preview, without a time limit, and a hook blocks it. In the Claude desktop app, where Auto-fix watches the PR, don't wait at all: Auto-fix wakes
    the session when CI fails, and a passing CI wakes nothing, so check once when you come back.
    Anywhere else, wait for CI only, in the background:
 
@@ -137,7 +135,6 @@ It reads the PR from GitHub and prints `mayMerge`, the head `sha`, the rules `me
 
 - every issue the PR closes has `merge-approved`;
 - Checks, Player journeys and Label for review pass on that commit;
-- a Verdict isn't needed, but when one ran on that commit it is a plain `PASS`, and none is still running;
 - no real-Coach check failed on that commit, and a PR that touches the Coach has a passing one;
 - the description is complete (no `no-evidence`, `no-testing-record`, `no-spec` or `unproven`);
 - the PR touches no protected path.
@@ -152,14 +149,12 @@ gh pr comment <pr> --body-file merge-note.md
 
 The merge note lists each rule from `met` and quotes the owner's approval from the issue.
 
-When it exits 1, don't merge. Tell the owner what the `problems` say. Protected paths and
-a Verdict that isn't a plain `PASS` always go to the owner. Fix anything else (the record, CI) and check again. Never add
+When it exits 1, don't merge. Tell the owner what the `problems` say. Protected paths
+always go to the owner. Fix anything else (the record, CI) and check again. Never add
 `merge-approved` yourself to get past it, and never turn on GitHub's auto-merge.
 
 ## When something goes wrong
 
 - The owner removes `merge-approved`: that withdraws the approval. `--may-merge` reads the labels
   live, so check it again right before merging.
-- A push after a requested Verdict leaves the new commit without one. That blocks nothing; ask again
-  only when the Verdict was a `FAIL` you fixed.
 - The issue and the PR disagree: the issue's latest checks win. Update the PR, not the issue.

@@ -184,11 +184,6 @@ doesn't block the owner's merge. When you didn't run it, say so under "Not teste
 Open the PR as a draft (`gh pr create --draft`) and keep fixing on it until your own review, this
 skill's evidence and CI are all done. Then mark it ready (`gh pr ready`): the owner can merge it.
 
-A Verdict is optional (ADR 0015): a judge that didn't write the PR checks it in its own copy of the
-app. It costs the owner's AI limits, so comment `/verdict` only when the owner wants one, once, on the
-final commit. `FAIL` is a defect it reproduced: fix it and ask once more. `UNPROVEN` is a point it
-couldn't check, and an error means it couldn't run; neither is a pass or a defect.
-
 ## 5. Cleanup
 
 ```bash

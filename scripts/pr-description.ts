@@ -8,8 +8,8 @@
 //
 // And whether an agent may merge a PR (ADR 0014): only what the owner approved (the merge-approved
 // label on every issue it closes), with green CI on its head commit, no protected path and no missing
-// record. A Verdict or real-Coach check is optional (ADR 0015), but one that ran and found something
-// goes to the owner, and so does a Coach change without a passing one. Anything else waits for the owner.
+// record. A failed real-Coach check goes to the owner, and so does a Coach change without a passing one
+// (ADR 0015). Anything else waits for the owner.
 //
 //   node scripts/pr-description.ts < body.md     print the labels the PR needs, one per line,
 //                                                 and what is missing to stderr
@@ -117,7 +117,7 @@ export interface PrFacts {
   labels: readonly string[];
   /** The labels of each issue the description closes, by issue number. */
   issueLabels: Readonly<Record<number, readonly string[]>>;
-  /** The head commit's statuses by context (the newest of each), such as "Verdict" and "real Coach". */
+  /** The head commit's statuses by context (the newest of each), such as "real Coach". */
   statuses: Readonly<Record<string, { state: string; description: string } | undefined>>;
   /** The head commit's check runs by name, newest first: each run's conclusion, or null while it runs. */
   checks: Readonly<Record<string, readonly (string | null)[] | undefined>>;
@@ -155,14 +155,6 @@ export function mergeDecision(f: PrFacts): MergeDecision {
     const approved = (f.issueLabels[n] ?? []).includes(MERGE_APPROVED);
     rule(approved, `The owner approved merging issue #${n} (${MERGE_APPROVED}).`, `Issue #${n} has no ${MERGE_APPROVED} label: the owner hasn't approved merging it.`);
   }
-
-  // Nobody has to ask for a Verdict (ADR 0015). One that couldn't run says nothing either way, but one
-  // that ran and isn't a plain PASS, or is still running, is for the owner to read.
-  const verdict = f.statuses.Verdict;
-  const text = verdict?.description ?? '';
-  if (verdict?.state === 'success' && text.startsWith('PASS:')) met.push(`The Verdict on this commit: ${text}`);
-  else if (verdict?.state === 'success' || verdict?.state === 'failure' || text.startsWith('UNPROVEN:')) problems.push(`The Verdict on this commit isn't a plain PASS, so the owner reads it and decides: ${text}`);
-  else if (verdict?.state === 'pending' && text.startsWith('Judging')) problems.push('Someone asked for a Verdict on this commit and the judge is still running.');
 
   const coach = f.statuses['real Coach'];
   if (coach?.state === 'failure') problems.push(`The real-Coach check failed on this commit: ${coach.description}`);

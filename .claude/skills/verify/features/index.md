@@ -21,7 +21,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Imported Game | Main menu → Review your games, Import your games or Import more | `imported-game.spec.ts` | [imported-game.md](imported-game.md) |
 | Second chances | the main menu's lead card, or Learn → Second chances | `second-chances.spec.ts` | [second-chances.md](second-chances.md) |
 | Scoresheet | Review your games → Review or Open Review, Latest game, a sample Review or the end of an Engine Game | `scoresheet.spec.ts`, `review-draft.spec.ts` | [scoresheet.md](scoresheet.md) |
-| Review (grading, overview and key moments) | Start the Review, then Review options → Review notes | `imported-game.spec.ts`, `first-run.spec.ts` | [review.md](review.md) |
+| Review (grading, overview and key moments) | Start the Review; Review options → Game summary | `imported-game.spec.ts`, `first-run.spec.ts` | [review.md](review.md) |
 | Engine Game, with Hints, Live Coaching and looking back | Main menu → Play a game | `engine-game.spec.ts` | [engine-game.md](engine-game.md) |
 | Exploring a position (variations, Back to the game) | a move on the Review board, a complete Lesson's, a finished Puzzle's or Engine Game's, an Engine Game's earlier position during play, or the Board after stepping back or from an Engine line | `explore.spec.ts` | [explore.md](explore.md) |
 | Offline mode | any screen while the desktop is unreachable | `offline.spec.ts` | [offline-mode.md](offline-mode.md) |

@@ -103,8 +103,13 @@
   /** The first answer about a position is in: until then, a game left a while ago isn't offered, so the card never changes under the Player's finger. */
   let looked = $state(false);
   let chances = $state.raw<SecondChances>();
+  /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
+  const wantsGame = $derived(Boolean(looked && games && chances && offersGame(chances, latest, lastHere)));
+  /** The position the card may show. */
+  const offered = $derived(wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
-  const playing = $derived(inProgress && (!inProgress.old || (looked && !chance)) ? inProgress : null);
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered)) ? inProgress : null);
+  const playNext = $derived(wantsGame && !playing);
   const undecided = $derived(Boolean(inProgress?.old) && !looked);
   let arrived = newGames.arrived;
   $effect(() => {
@@ -133,7 +138,7 @@
       clearTimeout(timer);
     };
   });
-  const chanceFen = $derived(chance ? new Line(chance.startFen, chance.moves).fen : undefined);
+  const chanceFen = $derived(offered ? new Line(offered.startFen, offered.moves).fen : undefined);
 
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
@@ -141,14 +146,13 @@
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** The positions to try today: those that came back, and what is left of the day's new ones. */
   const today = $derived(chances?.scan.total ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
-  /** The day's positions are done and the Player hasn't played: the card offers a game before the next Lesson. */
-  const playNext = $derived(Boolean(looked && games && !playing && !chance && !today && offersGame(chances?.today.tried ?? 0, latest, lastHere)));
   let opponent = $state<number>();
   $effect(() => {
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
   });
   const waiting = $derived.by(() => {
     if (!chances?.scan.total) return 'Your mistakes come back here.';
+    if (playNext && today) return `${today} more, if you like.`;
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
     if (playNext) return 'New ones come from the games you play.';
@@ -178,13 +182,13 @@
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || chance || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (playing || offered || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} to go over.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !chance) && (c.href !== '#/engine-game' || !playNext)));
+  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !offered) && (c.href !== '#/engine-game' || !playNext)));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -227,13 +231,13 @@
   <nav aria-label="Main menu">
     {#if undecided}
       <div class="next" aria-hidden="true"><div class="art"></div></div>
-    {:else if playing || chance || playNext || nextLesson}
+    {:else if playing || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = playing?.playerSide ?? chance?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
+      {@const side = playing?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{playing || (resume && !chance && !playNext) ? 'Continue' : chance ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
-        {#if !playing && chance}
+        <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
+        {#if !playing && offered}
           <span class="measure">{SIDE_NAMES[side]} to play{today > 1 ? ` · 1 of ${today} today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
@@ -246,9 +250,9 @@
         {#if playing}
           <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
-        {:else if chance}
-          <p class="name">Your game against {chance.opponent}</p>
-          <a class="button" href={`#/second-chances?position=${encodeURIComponent(chance.position)}`}>Choose your move <Icon name="arrow" /></a>
+        {:else if offered}
+          <p class="name">Your game against {offered.opponent}</p>
+          <a class="button" href={`#/second-chances?position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>

@@ -6,7 +6,7 @@
 // out the Coach's facts. A variation started during an Engine Game waits for Analyze before it is
 // graded: until then the Engine's searches are the game's own.
 import type { GameSoFar, GradedMove } from '@chess-coach/shared/analysis';
-import { outcomeOf, outcomeOfLine, playUci, type PlayedMove } from '@chess-coach/shared/chess';
+import { outcomeOf, outcomeOfLine, playUci, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { analyseMove } from './engine/engine.svelte.ts';
 import { Line } from './game.svelte.ts';
@@ -34,6 +34,8 @@ interface BranchPoint {
   fen: string;
   analyzeLater?: boolean;
   history?: GameSoFar;
+  /** The side the Player tries moves for, when it isn't the one to move first. */
+  side?: Side;
 }
 
 type TrialMove = GradedMove & { replyUci?: string };
@@ -42,6 +44,8 @@ export class Variation {
   /** The game's cursor the variation branches from (its moves start in that position); null while the board shows the game. */
   from = $state<number | null>(null);
   readonly line = new Line();
+  /** The side the Player tries moves for: the one to move where it branched, unless told otherwise. */
+  side = $state<Side>('white');
   /** The browser Engine's Move Grade of each of the variation's moves: null where it can't have one (the Engine failed, or the game was over). */
   graded = $state<(TrialMove | null | undefined)[]>([]);
   /** Whether the browser's Engine grades the variation's moves: from its first move, or only once `analyze` is called. */
@@ -90,6 +94,7 @@ export class Variation {
     this.#runs++;
     this.#history = at.history;
     this.from = at.cursor;
+    this.side = at.side ?? turnOf(at.fen);
     this.line.reset(at.fen);
     this.graded = [];
     this.analyzed = !at.analyzeLater;

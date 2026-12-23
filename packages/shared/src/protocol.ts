@@ -474,7 +474,7 @@ export interface RequestMap {
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
-    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string } | null };
+    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
     res: PlayerProfile;
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };

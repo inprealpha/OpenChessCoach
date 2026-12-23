@@ -67,6 +67,9 @@
   });
   let message = $state('');
   let receipt = $state<GameSummary | null>(null);
+  /** The account just fetched from, while no account is linked: the Player may have its new games arrive by themselves. */
+  let offered = $state<{ site: RatingSite; username: string } | null>(null);
+  let linking = $state(false);
   type NoteChoice = { id: number; text: string; remove: boolean };
   const choices = (notes: GameDetail['reviewNotes']): NoteChoice[] => (notes ?? []).map((note) => ({ ...note, remove: true }));
   const decisions = (notes: NoteChoice[]) => notes.map(({ id, remove }) => ({ id, keep: !remove }));
@@ -190,6 +193,7 @@
   function edited(): void {
     message = '';
     receipt = null;
+    offered = null;
     match = null;
     resolution = undefined;
     error = '';
@@ -305,7 +309,9 @@
     importedFrom = document.activeElement;
     fetching = 0;
     try {
-      const r = await api.request('games.importUser', { site, username: username.trim() }, undefined, (done) => (fetching = done));
+      const from = { site, username: username.trim() };
+      const r = await api.request('games.importUser', from, undefined, (done) => (fetching = done));
+      if (!linked && r.imported + r.duplicates) offered = from;
       const parts = [`Imported ${r.imported} finished ${r.imported === 1 ? 'game' : 'games'}`];
       if (r.duplicates) parts.push(`${r.duplicates} already in your list`);
       if (r.skippedUnfinished) parts.push(`${r.skippedUnfinished} still in progress and skipped`);
@@ -319,6 +325,23 @@
       busy = false;
       fetching = null;
       await showResult();
+    }
+  }
+
+  /** Links the account just fetched from, so its new games arrive when the app opens, as after the first run. */
+  async function keepComing(account: { site: RatingSite; username: string }): Promise<void> {
+    linking = true;
+    error = '';
+    try {
+      profile.set(await api.request('profile.update', { rating: account }));
+      message = `New games by ${account.username} will arrive when you open the app.`;
+      offered = null;
+      await tick();
+      history?.focus({ preventScroll: true });
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Couldn’t link the account.';
+    } finally {
+      linking = false;
     }
   }
 
@@ -483,6 +506,12 @@
         <p class="status" role="status">
           <span>{message}</span>
           {#if receipt}<a href={`#/review/${receipt.id}?view=score`} onclick={rememberPlace}>Go to Review for {receipt.opponent}</a>{/if}
+        </p>
+      {/if}
+      {#if offered && !linked}
+        {@const account = offered}
+        <p class="status">
+          <button type="button" class="secondary" disabled={linking || api.state !== 'online'} onclick={() => keepComing(account)}>Bring in new games by {account.username} from now on</button>
         </p>
       {/if}
       {#if left.length}

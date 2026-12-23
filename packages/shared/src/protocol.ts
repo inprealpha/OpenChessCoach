@@ -605,10 +605,6 @@ export type RequestType = keyof RequestMap;
 export type RequestBody<K extends RequestType> = RequestMap[K]['req'];
 export type ResponseBody<K extends RequestType> = RequestMap[K]['res'];
 
-export type ClientMessage = {
-  [K in RequestType]: { v: number; id: string; type: K } & RequestBody<K>;
-}[RequestType];
-
 // ---------- Server messages ----------
 
 export type ErrorCode =

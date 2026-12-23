@@ -12,9 +12,10 @@
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { INITIAL_FEN, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
-  import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+  import { analysisAfter } from '@chess-coach/shared/quick-look';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -31,7 +32,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, threat } from '../lib/engine/engine.svelte.ts';
   import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -224,13 +225,20 @@
     // The Player's own line waits for Analyze, so its positions never queue ahead of the Engine's reply.
     if (!game || unanalyzed) return;
     const fen = boardFen;
-    // The same cached analysis grades the moves either side of this position, so it costs no extra
-    // search: after the Player's move it is the very search that grades it, which the Engine's
-    // reply waits for anyway, so the bar needs no wait of its own.
-    void analyse(fen, (partial) => {
-      if (boardFen === fen) analysis = partial;
-    }).then((a) => {
-      if (boardFen === fen) analysis = a;
+    const show = (a: Analysis) => {
+      // A search starting over on a position the bar already has doesn't set it back.
+      if (boardFen === fen && !(analysis?.fen === fen && analysis.depth > a.depth)) analysis = a;
+    };
+    const search = () => void analyse(fen, show).then(show);
+    const m = line.moves.at(-1);
+    if (away || finished || awaitingChoice || !m || turnOf(m.fenBefore) !== game.playerSide) return search();
+    // While the opponent is to answer, the search before the Player's move has usually looked at
+    // that move: enough for the bar and the Move Grade. The Engine is then free for the next position.
+    void analyse(m.fenBefore).then((before) => {
+      if (boardFen !== fen) return;
+      const known = analysisAfter(before, m.uci);
+      if (known) show(known);
+      else search();
     });
   });
 
@@ -436,65 +444,76 @@
     if (game === playing && !game.result) await respond(ply, m);
   }
 
-  /** After the Player's move: the game ends there, or Live Coaching or the Engine answers it. Either way the move gets its Move Grade. */
+  /** The latest move's Move Grade, on its way: a game that ends waits for it. */
+  let grading: Promise<GradedMove | undefined> = Promise.resolve(undefined);
+
+  /**
+   * After the Player's move: the game ends there, or Live Coaching or the opponent answers it. Either
+   * way the move gets its Move Grade. The opponent waits for it only while Live Coaching may still
+   * offer the move back.
+   */
   async function respond(ply: number, m: PlayedMove): Promise<void> {
-    if (!outcomeOfLine(line.startFen, line.moves)) return gradeAndRespond(ply, m);
     const playing = game;
-    await grade(ply, m);
-    if (game === playing && !game?.result) await checkEnd();
-  }
-
-  /** Every move the Player makes gets its Move Grade, from the browser's Engine. */
-  async function grade(ply: number, m: PlayedMove): Promise<GradedMove> {
-    const playing = game;
+    if (!playing) return;
+    const goesOn = () => game === playing && !playing.result;
     thinking = true;
-    try {
-      // With the moves before it, so a move that repeats a position a third time is graded as a draw.
-      const g = await gradeMove(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) });
-      if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;
-      return g;
-    } finally {
+    let onFine = (): void => undefined;
+    const fine = new Promise<undefined>((r) => (onFine = () => r(undefined)));
+    // Without a grade, which only an Engine that broke off leaves, the game goes on.
+    grading = grade(ply, m, onFine).catch(() => undefined);
+    if (outcomeOfLine(line.startFen, line.moves)) {
+      await grading;
+      if (goesOn()) await checkEnd();
       if (game === playing) thinking = false;
-    }
-  }
-
-  /** Grades the Player's move, offers Live Coaching's takeback on a Mistake or Blunder, or lets the Engine reply. */
-  async function gradeAndRespond(ply: number, m: PlayedMove): Promise<void> {
-    if (!game) return;
-    // Live Coaching only decides whether the Coach speaks.
-    const playing = game;
-    const g = await grade(ply, m);
-    if (game !== playing || game.result) return;
-    const offer = (g.grade === 'Mistake' || g.grade === 'Blunder') && game.live && api.coachReady;
-    // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
-    if (offer) {
-      const better = betterThan(g);
-      game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
-    }
-    await persist();
-    if (game !== playing || game.result) return;
-    if (offer) {
-      // The choice is about the move just played: a look back taken while it was graded ends, so the
-      // board shows that move and the choice is at the top of the panel, in its first screen.
-      const wasAway = away;
-      backToGame();
-      awaitingChoice = true;
-      if (wasAway) void statusInView();
-      // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the facts (ADR 0007).
-      const reply = await coach.ask({
-        job: 'live',
-        fen: m.fenBefore,
-        recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
-        playerSide: game.playerSide,
-        moveUci: g.uci,
-      });
-      if (reply && game === playing && game.offer) {
-        game.offer.comment = reply.text;
-        await persist();
-      }
       return;
     }
+    // Live Coaching only decides whether the Coach speaks.
+    const mayOffer = () => playing.live && api.coachReady;
+    const g = mayOffer() ? await Promise.race([grading, fine]) : undefined;
+    if (!goesOn()) return;
+    if (g && isBadGrade(g.grade) && mayOffer()) return offerTakeback(ply, m, g);
+    // A grade that comes after the opponent's move is kept too.
+    void grading.then(() => (goesOn() ? persist() : undefined));
     await engineMove();
+  }
+
+  /** Every move the Player makes gets its Move Grade. */
+  async function grade(ply: number, m: PlayedMove, onFine: () => void): Promise<GradedMove> {
+    const playing = game;
+    // With the moves before it, so a move that repeats a position a third time is graded as a draw.
+    const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine);
+    if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;
+    return g;
+  }
+
+  /** Live Coaching offers a Mistake or Blunder back, and the Coach says what is wrong with it. */
+  async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
+    if (!game) return;
+    const playing = game;
+    // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
+    const better = betterThan(g);
+    game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
+    await persist();
+    if (game !== playing || game.result) return;
+    // The choice is about the move just played: a look back taken while it was graded ends, so the
+    // board shows that move and the choice is at the top of the panel, in its first screen.
+    const wasAway = away;
+    backToGame();
+    thinking = false;
+    awaitingChoice = true;
+    if (wasAway) void statusInView();
+    // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the facts (ADR 0007).
+    const reply = await coach.ask({
+      job: 'live',
+      fen: m.fenBefore,
+      recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
+      playerSide: game.playerSide,
+      moveUci: g.uci,
+    });
+    if (reply && game === playing && game.offer) {
+      game.offer.comment = reply.text;
+      await persist();
+    }
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -562,6 +581,7 @@
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
       await persist();
+      if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;

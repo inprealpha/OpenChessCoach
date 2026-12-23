@@ -13,7 +13,7 @@ function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({}
 }
 const turn = (change: Partial<Turn> = {}): Turn => ({ ply: 30, before: 0, loss: 0, theirs: 0, mine: 0, material: 60, left: false, ...change });
 const record = (change: Partial<PlayRecord> = {}): PlayRecord => ({
-  games: [], looked: [], rating: 1500, hour: (at) => new Date(at).getUTCHours(), answered: { mistakes: 0, forcing: 0 }, ...change,
+  games: [], looked: [], rating: 1500, hour: (at) => new Date(at).getUTCHours(), ...change,
 });
 const words = (a: { answer: string; because: string[] }) => [a.answer, ...a.because].join(' ');
 
@@ -133,18 +133,12 @@ describe('answers from the moves', () => {
     const decided = looked(3, 9, { before: -0.8, material: 20 });
     expect(answerTopic('endgames', record({ looked: decided })).verdict).toBe('few');
   });
-  it('names no one weakness', () => {
-    const a = answerTopic('one-thing', record({ answered: { mistakes: 40, forcing: 27 } }));
-    expect(a.answer).toBe('No single kind stands out, and that is true of nearly everyone.');
-    expect(a.because[0]).toContain('27 of your last 40 mistakes');
-  });
 });
 
 it('answers every question in short, whole sentences', () => {
   const all = record({
     games: games(200, (i) => ({ opponent: 1400 + (i % 5) * 60, moves: 20 + (i % 40), at: START + Math.floor(i / 8) * 20 * HOUR + (i % 8) * HOUR / 2 })),
     looked: Array.from({ length: 40 }, (_, g) => ({ score: g % 2, turns: Array.from({ length: 40 }, (_, i) => turn({ ply: i * 2, before: ((i + g) % 9) / 5 - 0.8, loss: (i + g) % 8 ? 0 : 0.3, theirs: i % 4 ? 0 : 0.3, mine: i % 5 ? 0 : 0.3, material: 78 - i * 2 })) })),
-    answered: { mistakes: 40, forcing: 27 },
   });
   for (const topic of PLAY_TOPICS) {
     const a = answerTopic(topic, all);

@@ -51,12 +51,10 @@ export interface PlayRecord {
   rating: number;
   /** The hour of the day at that time, where the Player is. */
   hour: (at: number) => number;
-  /** Of the Player's mistakes, how many were answered best by a check or a capture. */
-  answered: { mistakes: number; forcing: number };
 }
 
 /** `more` is the trouble the question asks about; `less` is the opposite; `no`: like other players. */
-export type Verdict = 'more' | 'less' | 'no' | 'unsure' | 'few' | 'told';
+export type Verdict = 'more' | 'less' | 'no' | 'unsure' | 'few';
 
 export interface PlayAnswer {
   verdict: Verdict;
@@ -74,7 +72,6 @@ export const QUESTIONS = {
   'opening-moves': 'Do I go wrong early in the game?',
   black: 'Am I worse with Black?',
   'long-games': 'Do I do worse in long games?',
-  'one-thing': 'What mistake do I keep making?',
   improving: 'Am I getting better?',
   when: 'When do my mistakes happen?',
   openings: 'Which openings suit me?',
@@ -476,15 +473,6 @@ export function answerTopic(topic: PlayTopic, record: PlayRecord): PlayAnswer {
         record, is: ABOUT.chances!, than: (t) => t.theirs < 0.05, there: 'right after a mistake by your opponent', ...MOVES.chances,
         words: { more: ['Yes, more than most.', 'After each move of theirs, ask what it stopped guarding.'], less: ['No, you take them better than most.', ''], no: ['No more than others do.', 'Nobody finds them all: they are the hardest moves in a game.'] },
       });
-    case 'one-thing': {
-      const { mistakes, forcing } = record.answered;
-      if (mistakes < MIN_MISTAKES) return few('It takes at least 10 of your mistakes.');
-      return {
-        verdict: 'told',
-        answer: 'No single kind stands out, and that is true of nearly everyone.',
-        because: [`What they share most: after ${forcing} of your last ${mistakes} mistakes, your opponent’s best answer was a check or a capture.`, 'So one habit covers more than any weakness would: before you move, look at every check and capture they’d have.'],
-      };
-    }
   }
 }
 

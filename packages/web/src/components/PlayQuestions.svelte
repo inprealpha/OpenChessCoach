@@ -44,13 +44,13 @@
 
 <section class="card" aria-label="Questions about your play">
   <h2>Questions about your play</h2>
-  <p class="muted">Answered from all your games, and only as surely as they allow.</p>
+  <p class="muted">Answered from your own games, and only as surely as they allow.</p>
   <ul>
     {#each (topics ?? PLAY_TOPICS).slice(0, everything ? undefined : FIRST_QUESTIONS) as t (t)}
       {@const shown = open.includes(t)}
       {@const a = answers[t]}
       <li>
-        <h3><button type="button" class:shown aria-expanded={shown} aria-controls={shown ? `play-${t}` : undefined} onclick={() => toggle(t)} disabled={!shown && api.state !== 'online'}>{QUESTIONS[t]} <Icon name="arrow" /></button></h3>
+        <h3><button type="button" class:shown aria-expanded={shown} aria-controls={shown ? `play-${t}` : undefined} onclick={() => toggle(t)} disabled={!shown && api.state !== 'online'}>{QUESTIONS[t]} <Icon name="right" size={16} /></button></h3>
         {#if shown}
           <div class="answer" id={`play-${t}`} aria-live="polite">
             {#if !a}<p class="muted">Counting…</p>

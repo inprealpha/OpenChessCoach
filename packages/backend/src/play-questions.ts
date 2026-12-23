@@ -10,7 +10,7 @@ import { gameRatings, ownersGame, pgnHeaders } from './game-pitch.ts';
 import { getGame, headerDate } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { getProfile } from './profile.ts';
-import { answeredIn, copiesOf, toTry } from './second-chances.ts';
+import { copiesOf, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, readTurns, turnsIn } from './turns.ts';
@@ -70,7 +70,6 @@ function recordOf(db: Db, rows: readonly Row[]): PlayRecord {
     games, looked,
     rating: knownPlayerMaiaRating(db) ?? ratings[ratings.length >> 1] ?? DEFAULT_RATING,
     hour: (at) => new Date(at).getHours(),
-    answered: answeredIn(db),
   };
 }
 
@@ -94,7 +93,7 @@ export function answerPlay(app: AppContext, topic: PlayTopic): PlayQuestionAnswe
 
 /** The newest of the Player's mistakes the question is about that Second chances can offer now. */
 function againFor(app: AppContext, topic: PlayTopic): string | null {
-  const about = topic === 'one-thing' ? () => true : ABOUT[topic];
+  const about = ABOUT[topic];
   if (!about) return null;
   const found = toTry(app).find(({ gameId, ply }) => {
     const kept = one<{ turns: string }>(app.db, 'SELECT turns FROM game_turns WHERE game_id = ?', gameId);

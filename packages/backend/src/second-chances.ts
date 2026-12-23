@@ -171,12 +171,6 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
   };
 }
 
-/** The same count for the Player's newest games, for a play question (ADR 0020). */
-export function answeredIn(db: Db): Answered {
-  const games = new Set(ownGames(db).map((g) => g.id));
-  return answered(entries(db, games), games);
-}
-
 /** Positions the Player could try now, from their newest game back. */
 export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
   const games = ownGames(db).map((g) => g.id);

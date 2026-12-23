@@ -357,6 +357,21 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chance_tries ADD COLUMN move_ms INTEGER;
   ALTER TABLE chance_tries ADD COLUMN reply_ms INTEGER;
   `,
+  // The Blunders of an Engine Game after which the Player was asked for the opponent's best answer
+  // (ADR 0024). `reply_good` is null until this desktop's Engine has judged the answer.
+  `
+  CREATE TABLE IF NOT EXISTS game_looks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    position TEXT NOT NULL,
+    uci TEXT NOT NULL,
+    at TEXT NOT NULL,
+    reply TEXT,
+    reply_good INTEGER,
+    reply_ms INTEGER,
+    taken_back INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -382,6 +397,7 @@ export const READABLE_TABLES = [
   'game_scans',
   'second_chances',
   'chance_tries',
+  'game_looks',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

@@ -43,6 +43,12 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
   return last.length < ANSWERS || last.filter(Boolean).length < GOOD_ANSWERS || turn % THEN_EVERY === 0;
 }
 
+/**
+ * The same during an Engine Game, after a Blunder: a Player who nearly always finds the answer isn't
+ * stopped for it at all, and Second chances go on checking that they still do (ADR 0024).
+ */
+export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
+
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {
   at: number;

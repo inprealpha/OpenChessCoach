@@ -27,7 +27,7 @@
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
-  import { whyRight, whyWrong } from '../score/reasons.ts';
+  import { whatWasExpected, whyRight, whyWrong } from '../score/reasons.ts';
 
   /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
   let { gameId, first }: {
@@ -76,6 +76,8 @@
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
   const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance, answer.further) : undefined);
+  /** The Engine's answer to the Player's move, by name. */
+  const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? solution?.game);
   const inGame = $derived(failing ? whyWrong(failing.move, failing.replies, answer?.chance, failing.further) : undefined);
@@ -336,10 +338,7 @@
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
   {#if answer?.expected && answer.move}
-    {@const { san, good } = answer.expected}
-    {@const engine = playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san}
-    {@const them = SIDE_NAMES[otherSide(side)]}
-    {san === engine ? `You found ${them}’s best answer.` : good ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${engine}.`}
+    {whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
   {/if}
 {/snippet}
 
@@ -420,7 +419,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
+                    {(answer.expected?.san === bestAnswer && punished?.cost) || punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
                     {punished?.now}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>

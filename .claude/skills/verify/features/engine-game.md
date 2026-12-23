@@ -40,8 +40,15 @@ own there, which `Analyze` grades.
   `Show me` in `Game status`, right under the board, so a phone down to 320×568 shows them in one
   row without scrolling. The offer is saved with the game: after a reload it is still showing and the
   Engine waits.
-- What the board and the Engine's line confirm is said at once, with no Coach call: after 1. e4 d5
-  2. Ba6, "Ba6 puts the bishop where Black’s knight can take it. White loses a bishop." and no row in
+- After a Blunder whose reason the board shows, `Game status` first asks "What does Black play now?" with no
+  arrow and no reason (ADR 0024). Playing it on the board says "You found Black’s best answer. White loses a
+  bishop.", "Your … is a good answer too." or "You expected h6, but Black has Bxg4.", and then offers
+  the move back as below; the game's position doesn't change. `Show me` gives the reason at once, and pressed again
+  the better move. A Mistake isn't asked about, nor the same move twice in a game, nor a Player with 18
+  good answers in their last 20, Second chances included. The answers come with the finished game
+  (`coachctl db get game_looks`).
+- What the board and the Engine's line confirm is said with no Coach call: after 1. e4 d5
+  2. Ba6 and `Show me`, "Ba6 puts the bishop where Black’s knight can take it. White loses a bishop." and no row in
   `coach_calls`. Where they show no reason, as after 1. g4, the Coach is asked.
 - Without a ready Coach the game stops all the same. Where nothing shows a reason, the comment names the
   chance the move missed, or else "Black’s best reply is …". The same words follow the error when a
@@ -157,7 +164,7 @@ own there, which `Analyze` grades.
 ## Drive
 
 Browser: `#/engine-game`, `Start the Engine Game` as White, play `g2g4` (a Mistake) to see Live
-Coaching, reload (the offer is still there), `Take the move back`, then `Game options` → `Resign` → `Yes, resign`. coachctl: `$C play --moves "e4 Nf3" --resign`.
+Coaching, reload (the offer is still there), `Take the move back`. 1. e4 d5 2. Ba6 is a Blunder, with its question; `b8a6` answers it. Then `Game options` → `Resign` → `Yes, resign`. coachctl: `$C play --moves "e4 Nf3" --resign`.
 
 Looking back: a few moves in, press ← a few times (the bar reads "Looking at …"), play a move that
 isn't the game's ("Your own line"), then `Analyze`; `Back to the game` returns to the latest

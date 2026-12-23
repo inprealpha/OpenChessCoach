@@ -1,0 +1,24 @@
+// How many players at the Player's level go wrong in a position, in words. The estimate is the share of
+// the moves players of that rating are likely to make there (Maia-3) that the Engine grades a Mistake
+// or a Blunder. What it is worth was measured on real games (docs/research/how-common-is-a-mistake.md).
+
+/** Moves players of the Player's rating make less often than this don't count towards the estimate. */
+export const RARE_MOVE = 0.03;
+
+/** Among players who reached a position where one of them went wrong, the others did this often. */
+const amongOthers = (estimate: number) => 0.05 + 0.85 * estimate;
+
+/** Under this estimate fewer than about half go wrong, and it isn't said: that few do would only sting. */
+export const COMMON = 0.47;
+
+/** Of the players at the Player's level, the ones who go wrong where the Player did too; undefined when that isn't common. */
+export function wentWrongToo(estimate: number): string | undefined {
+  if (estimate < COMMON) return undefined;
+  const inTen = Math.round(amongOthers(estimate) * 10);
+  return `${inTen <= 5 ? 'About half the' : inTen >= 8 ? 'At least 8 in 10' : `About ${inTen} in 10`} players at your level go wrong here too.`;
+}
+
+/** The same where the Player held: what the others did next to someone who got it right. */
+export function goWrongWhereHeld(estimate: number): string {
+  return `${estimate >= 0.7 ? 'About 7 in 10' : estimate >= 0.5 ? 'About half the' : 'About 3 in 10'} players at your level go wrong here`;
+}

@@ -45,6 +45,9 @@ mistakes again`, or `#/second-chances`.
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.
+- **How common it was** (ADR 0026). Once the position is over, a mistake that about half or more of the players at the
+  Player's level make says so after `You played this in the game.`: `About 6 in 10 players at your level go wrong here
+  too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.

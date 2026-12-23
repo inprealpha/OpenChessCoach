@@ -59,6 +59,11 @@ Turn the Coach off in Settings and review the game again. 11. Bxf7+ says the roo
 bishop, and 12. Bg5 that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
 reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
 
+After the reason, with the Coach on or off, a mistake that about half or more of the players at the Player's
+level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0026). On a phone it is in the
+open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
+(`how-common.spec.ts`).
+
 ## Play a turn
 
 - Choose **Try a move** on a phone or **Try this position** on desktop. The board is

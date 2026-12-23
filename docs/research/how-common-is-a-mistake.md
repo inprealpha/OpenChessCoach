@@ -1,0 +1,76 @@
+# How common is a mistake?
+
+A one-off measurement, 23 December 2026, before the app said how many players at the Player's level go wrong too (#305, ADR 0026). Scripts and results are kept outside the repository, with the project's evidence (`how-common`). The bars were written down before looking.
+
+## The question
+
+Maia-3 says which moves players of a rating are likely to make, and the Engine which of those are Mistakes or Blunders. Together they give an **estimate**: the share that goes wrong. ADR 0019 already uses it. Here it stands beside a mistake the Player made, and that is a trap: positions where somebody went wrong are harder than their estimate says, so an estimate that is right on average can be wrong there.
+
+So the test takes positions that several players of one rating reached, picks a player who went wrong, and counts **the others**.
+
+## Data
+
+- Lichess open database, November 2026: 9.9 million games read, 2.6 million kept (blitz, rapid and classical, both players in one group: 800 to 1000, 1100 to 1300, 1400 to 1600 or 1700 to 1900).
+- 1,549 positions that 40 players or more of a group reached, from move 6 on, and 15,058 that a few did, up to 39, between moves 11 and 21.
+- Every move played and every likely move judged by Stockfish 16 at depth 12, with the app's own thresholds. Maia-3 at the middle of the group.
+- Split in two halves by a hash. The straight line was fitted on one (2,208 positions with a mistake); everything below is the other (2,127).
+
+## Next to somebody who went wrong
+
+| The app would say | Estimate | The others went wrong | Positions |
+| --- | --- | --- | --- |
+| nothing (1 in 10) | 0.04 | 7% (5 to 10) | 820 |
+| nothing (2 in 10) | 0.17 | 22% (17 to 27) | 365 |
+| nothing (3 in 10) | 0.29 | 27% (22 to 32) | 292 |
+| nothing (4 in 10) | 0.40 | 38% (31 to 45) | 175 |
+| About half | 0.52 | 50% (43 to 57) | 138 |
+| About 6 in 10 | 0.64 | 58% (51 to 65) | 135 |
+| About 7 in 10 | 0.75 | 71% (64 to 76) | 101 |
+| At least 8 in 10 | 0.88 to 0.98 | 88% and 95% (83 to 98) | 101 |
+
+The line is `0.05 + 0.85 × estimate`. Where the app speaks, by rating group: 800 to 1000, 61% said and 57% real (44 to 69, only 56 positions); 1100 to 1300, 67% and 71%; 1400 to 1600, 67% and 67%; 1700 to 1900, 68% and 70%. Before move 11, 64% and 68%; after it, 66% and 68%.
+
+On whole games it speaks at 28% of the mistakes, about one a game.
+
+**Later in the game** no two players share a position, so the others can't be counted. What can be checked is whether the plain estimate holds as well as it does early, in the 9,902 positions of 520 whole games behind ADR 0019. It does. Where the estimate was 0.47 or more, the player went wrong this often:
+
+| Moves | Estimate | Went wrong | Positions |
+| --- | --- | --- | --- |
+| 6 to 10 | 0.68 | 54% | 168 |
+| 11 to 20 | 0.69 | 62% | 393 |
+| 21 to 30 | 0.72 | 62% | 242 |
+| from 31 | 0.69 | 70% | 122 |
+
+## Next to somebody who held
+
+ADR 0019's words for held positions came from 509 games. On 601 positions here, the others went wrong less often than the lowest group said.
+
+| Estimate | Was said | The others went wrong | Says now |
+| --- | --- | --- | --- |
+| 0.35 to 0.5 | Nearly half | 30% (26 to 34) | About 3 in 10 |
+| 0.5 to 0.7 | More than half | 52% and 55% (45 to 64) | About half the |
+| 0.7 and more | About three in four | 72% and 71% (58 to 87) | About 7 in 10 |
+
+## The words
+
+A small language model answered as six made-up players (among them one coming back at 58 and easily discouraged, a 14-year-old who hates being talked down to, a parent about to give up), each reading different sentences beside a mistake. This is weak evidence, enough to choose between wordings and no more. "About 7 in 10 players at your level go wrong here too" upset almost nobody. Every version of "few players miss this" stung the discouraged ones.
+
+## The app's own numbers
+
+The measurement judged moves with its own Engine. So the app's own function (`howCommon`), with the desktop's Engine at depth 14 and its quick look for the other moves, ran on the 922 mistakes of the test half that came from the second batch. It calls 664 of them mistakes itself. On those it speaks, or not, as the measurement does 95 times in 100, and where both speak they say the same words 87 times in 100. What the app said held:
+
+| The app says | The others went wrong | Positions |
+| --- | --- | --- |
+| nothing | 25% (21 to 28) | 542 |
+| About half | 50% (40 to 58) | 44 |
+| About 6 in 10 | 67% (56 to 76) | 29 |
+| About 7 in 10 | 73% (62 to 82) | 28 |
+| At least 8 in 10 | 82% (73 to 90) | 21 |
+
+It takes 50 ms in the middle of the range, a quarter of a second for 95 in 100 and half a second at most, on one core. It runs beside the searches for the reason, which take longer, so a mistake opens as fast as before.
+
+## Limits
+
+- Lichess blitz ratings, and only players of about the same rating against each other. Other time controls were kept but not told apart.
+- Positions several people reach are more usual than the ones a game ends up in. From move 11 on, each position here was reached by a few players only, which is why the ranges are wide.
+- Nobody who uses the app has been asked.

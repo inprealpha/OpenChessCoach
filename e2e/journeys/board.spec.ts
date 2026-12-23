@@ -1261,7 +1261,7 @@ test('the Coach asks the Engine while it answers a Why Question, on Thrifty too'
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });
   expect(await model()).toBe('opus');
 
-  // On Haiku it asks as well (ADR 0025).
+  // On Haiku it asks as well (ADR 0028).
   await paired.goto(`${app.url}/#/settings`);
   await paired.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(paired.getByRole('group', { name: 'Coach quality' }).getByRole('status')).toHaveText('Saved.');

@@ -277,7 +277,7 @@ function lineNamed(fen: string, question: string): string[] {
 /**
  * The first thing to ask the Engine for a Player's question, by plain code: the line of moves the
  * question names, from the brief's position or from after the move it is about. The Coach reads
- * the answer before it decides whether to ask more (ADR 0025). Undefined when the question names
+ * the answer before it decides whether to ask more (ADR 0028). Undefined when the question names
  * no move, only the move the brief already explains, or one either side could mean.
  */
 export function firstLook(fen: string, question: string, moveUci?: string, playerSide?: Side): EngineQuestion | undefined {

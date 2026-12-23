@@ -118,7 +118,7 @@ export class TemptingMovesService {
   }
 
   /**
-   * What people would play, most likely first, with the share of them who would (ADR 0025). Empty
+   * What people would play, most likely first, with the share of them who would (ADR 0028). Empty
    * without a model, or when it fails.
    */
   async shares(req: TemptingMovesRequest): Promise<{ uci: string; share: number }[]> {

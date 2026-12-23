@@ -153,7 +153,7 @@ const likelyRule = (people: boolean) => (people
   play" or "a natural move", never a percentage, and never how it was found.`
   : '');
 
-/** How to read what the app looked at before it asked the Coach (ADR 0025). */
+/** How to read what the app looked at before it asked the Coach (ADR 0028). */
 function lookedPrompt(people: boolean): string {
   return `
 

@@ -62,7 +62,7 @@ export function guessTempting(job: CoachJob, guess: Guess): Promise<TemptingMove
 
 /**
  * What people at this level play after a line from the position, for the Engine's answers to the
- * Coach (ADR 0025): each side at its own rating. Undefined without a model.
+ * Coach (ADR 0028): each side at its own rating. Undefined without a model.
  */
 export function peopleFrom({ service, fen, playerSide, rating = DEFAULT_RATING, opponentRating = rating, history }: Omit<Guess, 'practice' | 'signal'>): AskPeople | undefined {
   if (service.status().source === 'off') return undefined;

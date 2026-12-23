@@ -1,4 +1,4 @@
-// The Coach investigating a Why Question (ADR 0025): the app looks at the line the question names
+// The Coach investigating a Why Question (ADR 0028): the app looks at the line the question names
 // before the Coach is asked, the Coach may ask a little more, and the code holds it to its limits
 // whatever it asks for.
 import { describe, expect, it, vi } from 'vitest';

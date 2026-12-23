@@ -46,4 +46,4 @@ The model for each job went the same way: the Coach quality is the one choice, a
 
 ## Amendment: in a Why Question, on every model
 
-ADR 0025 lets the Coach ask in a Why Question on Haiku too, after a first look the app takes itself, and gives the answers what people play. Measured on 122 new questions, that gave fuller answers with fewer false claims than the tool as it was here. "Every model but Haiku" above still holds for a Review's key moments.
+ADR 0028 lets the Coach ask in a Why Question on Haiku too, after a first look the app takes itself, and gives the answers what people play. Measured on 122 new questions, that gave fuller answers with fewer false claims than the tool as it was here. "Every model but Haiku" above still holds for a Review's key moments.

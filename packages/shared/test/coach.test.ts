@@ -540,6 +540,8 @@ describe('the Coach brief', () => {
           const own = line.filter((_, n) => n % 2 === 0).map((san) => san.replace(/[+#]$/, ''));
           for (const b of better) expect(own, `${where} ${r.san}`).not.toContain(b.san.replace(/[+#]$/, ''));
           if (line.length < Math.min(5, replies[k]?.pv.length ?? 0) - 1) shortened++;
+          // What takes a reply back is a move of the Player's too: said only with the line that shows it.
+          if (!line.length) expect(r.does ?? '', `${where} ${r.san}`).not.toContain('takes back the');
         }
         // Its facts name no move of the line either.
         expect(brief.move?.result ?? '', where).not.toContain('(');
@@ -549,6 +551,24 @@ describe('the Coach brief', () => {
     }
     expect(checked).toBeGreaterThan(5);
     expect(shortened).toBeGreaterThan(0);
+  });
+
+  it('tells Live Coaching who takes a reply back, so a trade isn’t told as a lost piece, unless that is the better move', () => {
+    // From a Lichess game: 20. Bd5 Bxd5 21. cxd5, where f4 was better.
+    const fen = '2kr1r2/ppp4p/2npb1q1/6p1/2P3P1/PPB1P2P/4QPB1/R4RK1 w - - 1 20';
+    const best = { uci: 'f2f4', san: 'f4', score: { cp: 226 }, pv: ['f2f4', 'e6d7'] };
+    const ask: CoachAsk = {
+      job: 'live', fen, recentMoves: [], playerSide: 'white', move: { uci: 'g2d5', san: 'Bd5', grade: 'Blunder', playedScore: { cp: 39 } }, candidates: [best],
+      replies: [{ uci: 'e6d5', san: 'Bxd5', score: { cp: -39 }, pv: ['e6d5', 'c4d5', 'c6e7', 'a1d1'] }],
+    };
+    const [reply] = buildBrief({ ask, profile }).replies ?? [];
+    expect(reply?.does).toContain("White's pawn on c4 takes back the bishop");
+    expect(reply?.line).toBe('cxd5 Ne7 Rad1');
+    // With a knight on c3 that should have gone to d5 itself, it takes back there: neither the line nor the fact says so.
+    const knight = fen.replace('PPB1P2P', 'PPN1P2P');
+    const nd5 = { uci: 'c3d5', san: 'Nd5', score: { cp: 226 }, pv: ['c3d5'] };
+    const kept = buildBrief({ ask: { ...ask, fen: knight, candidates: [nd5], replies: [{ uci: 'e6d5', san: 'Bxd5', score: { cp: -39 }, pv: ['e6d5', 'c3d5'] }] }, profile }).replies?.[0];
+    expect(kept).toMatchObject({ line: '', does: "takes White's bishop on d5" });
   });
 
   it('tells Live Coaching what kind of chance a move passes up, only when it loses nothing itself', () => {

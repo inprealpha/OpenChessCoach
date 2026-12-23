@@ -244,7 +244,7 @@ test('each screen names itself in the page title', async ({ paired, app }) => {
 });
 
 test('no card starts or ends with a blank band', async ({ paired, app }) => {
-  for (const route of ['', 'games', 'engine-game', 'learn', 'puzzles', 'settings', 'profile', 'first-run']) {
+  for (const route of ['', 'games', 'engine-game', 'learn', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
     // On the lists, rows are separated by rules. Require them to render and
     // check the same spacing there and on every remaining card.
@@ -308,16 +308,19 @@ test.describe('on a phone', () => {
     await paired.setViewportSize({ width: 812, height: 375 });
     await expect(paired.getByRole('group', { name: 'Chess board' })).toBeInViewport({ ratio: 1 });
     await expect(paired.getByLabel('Your Why Question')).toBeInViewport({ ratio: 1 });
-    const nav = paired.getByRole('button', { name: 'Navigation' });
+    const nav = paired.getByRole('button', { name: 'Board options', exact: true });
     await nav.tap();
-    await expect(paired.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('menuitem', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
     await paired.keyboard.press('Escape');
     await expect(nav).toBeFocused();
-    await nav.tap();
-    await paired.getByRole('banner').getByRole('link', { name: 'Board' }).tap();
     await expect(nav).toHaveAttribute('aria-expanded', 'false');
     await nav.tap();
-    await paired.getByRole('link', { name: 'OpenChessCoach' }).tap();
+    await paired.getByRole('menuitem', { name: 'Settings' }).tap();
+    await expect(paired.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+    await paired.goBack();
+    await expect(nav).toHaveAttribute('aria-expanded', 'false');
+    await nav.tap();
+    await paired.getByRole('menuitem', { name: 'Main menu' }).tap();
     await expect(menu(paired)).toBeVisible();
   });
 

@@ -10,7 +10,10 @@ browser's Engine grades Lesson moves.
 
 ## Sub-features
 
-- A service worker caches the app shell and the Engine (never `/api`, `/ws` or `/__verify`).
+- The page keeps the one Engine build this browser uses (cache `chess-coach-engine-…`), then a
+  service worker caches the app shell (never `/api`, `/ws` or `/__verify`). A slow Engine download
+  is waited for while bytes arrive ("Loading the Engine…"); after 20 s without any, a notice offers
+  `Retry Engine`.
   With the desktop paused, a new tab on a warm secure origin should reach local play within 3 s.
 - On plain HTTP Wi-Fi, only loaded assets can work offline. Disconnect before opening a game,
   Lesson or Puzzle. Failed loads offer a retry. On reconnect, content loads and a pending Engine

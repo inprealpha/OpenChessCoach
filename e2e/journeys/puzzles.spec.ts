@@ -8,7 +8,7 @@ import { HINT_FALLBACK, namedMove } from '../../packages/shared/src/coach/guard.
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
-import { coachIdle, connection, expect, fenOf, play, storedOnDevice, test } from '../fixtures/app.ts';
+import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
 const puzzles = [...load('puzzles.json'), ...load('theme-puzzles.json')];
@@ -50,11 +50,13 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   await expect(region).not.toContainText('Find the best move');
   await expect(region).toContainText(/You found the best move for (White|Black)\./);
   // Why is it the answer? The Coach is told no Winning Chances, as the Puzzle shows none.
+  await openQuestion(paired);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   const [why] = await app.rows<{ job: string; brief: string }>('coach_calls');
   expect(why?.job).toBe('why');
   expect(JSON.parse(why?.brief ?? '{}')).not.toHaveProperty('winningChances');
+  await paired.getByRole('button', { name: 'Close question' }).click();
 
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   const second = await current(paired, first.id);
@@ -120,7 +122,7 @@ test('a shown Puzzle writes out its solution, and the Player can step through it
   const line = playLine(puzzle.fen, puzzle.moves);
   const region = paired.getByRole('region', { name: 'Puzzle' });
   // Numbered as on a scoresheet, from the Puzzle's own move number, one move per button.
-  await expect(region).toContainText(`Solution: ${scoresheet(line.slice(1))}`, { useInnerText: true });
+  await expect(region.getByRole('group', { name: 'Solution' })).toHaveText(scoresheet(line.slice(1)), { useInnerText: true });
   const boardEl = paired.getByRole('group', { name: BOARD });
   await expect(boardEl).toHaveAttribute('data-fen', line.at(-1)!.fenAfter);
   await paired.getByRole('button', { name: 'Previous move' }).click();
@@ -509,7 +511,8 @@ test('a local Hint names no move and makes room for the solution on a phone', as
   await paired.getByRole('button', { name: 'Show the solution' }).click();
   await expect(paired.getByText('Here is the solution.')).toBeVisible();
   await expect(clue).toHaveCount(0);
-  await expect(paired.locator('.solution button').first()).toBeInViewport({ ratio: 1 });
+  // The row scrolls to the move on the board, which is the solution's last.
+  await expect(paired.getByRole('group', { name: 'Solution' }).locator('[aria-current="step"]')).toBeInViewport({ ratio: 1 });
 });
 
 test.describe('while the Coach gives a Hint', () => {
@@ -569,14 +572,15 @@ test('on a phone the Ask box fits the longest move it can name, in Puzzles and i
     }, texts);
   for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] as const) {
     await paired.setViewportSize({ width, height });
-    // A Puzzle's box sits between the step buttons: the narrowest it gets.
     await paired.goto(`${app.url}/#/puzzles/italian-game`);
     const puzzle = await current(paired);
     await showSolution(paired);
     const answer = playLine(puzzle.fen, puzzle.moves)[1]!;
+    await openQuestion(paired);
     await expect(paired.getByLabel('Your Why Question')).toHaveAttribute('placeholder', short(answer.fenBefore, answer.san));
     // 16 px, so iOS doesn't zoom in, and every label whole.
     expect(await rooms(labels), `${width}×${height}`).toEqual({ size: 16, cut: [] });
+    await paired.getByRole('button', { name: 'Close question' }).click();
     await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   }
   // A Lesson's box, after the Player's move.

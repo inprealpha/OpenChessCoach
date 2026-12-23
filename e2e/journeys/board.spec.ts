@@ -970,9 +970,10 @@ test('in a Review, a step slides its piece; a jump through the moves or to a key
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
   await slides(paired);
-  // The next key moment is two moves on: a jump, not a slide.
-  await paired.getByRole('button', { name: 'Next moment' }).click();
+  // It opened on 12. Bg5, so the key moment still to see is a whole move back: a jump, not a slide.
   await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black rook');
+  await paired.getByRole('button', { name: 'Next moment' }).click();
+  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black pawn');
   expect(await slides(paired)).toEqual([]);
 });
 

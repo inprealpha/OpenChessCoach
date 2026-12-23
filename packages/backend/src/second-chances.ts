@@ -7,6 +7,7 @@ import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
 import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
+import { inLanes } from '@chess-coach/shared/lanes';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
@@ -359,23 +360,24 @@ async function scanGames(app: AppContext): Promise<void> {
 
 /**
  * One game: a quick pass finds where the Player may have gone wrong, then only those moves get the
- * search a Review would give them. One search at a time, so what the Player
- * asks for takes turns with single positions, never with a whole game. The biggest loss comes first
- * and each mistake is saved once it is certain, so the Player can start on it while the rest of the
- * game is looked through; only a finished game counts as seen.
+ * search a Review would give them. Nobody waits for the searches here, so what the Player asks for
+ * goes before them (engine/pool.ts). The biggest loss comes first and each mistake is saved once it
+ * is certain, so the Player can start on it while the rest of the game is looked through; only a
+ * finished game counts as seen.
  */
 async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
   const { db, clock, desktopEngine, stopping } = app;
   const swept = await desktopEngine.sweep(game.moves, game.startFen, stopping);
   const found: Found[] = [];
-  for (const m of suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss)) {
-    if (legalMoves(m.fenBefore).length < 2) continue;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping);
-    if (!isBadGrade(move.grade) || isDecided(move)) continue;
+  const toConfirm = suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss);
+  await inLanes(toConfirm, await desktopEngine.lanes(), async (m) => {
+    if (legalMoves(m.fenBefore).length < 2) return;
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, 'nobody');
+    if (!isBadGrade(move.grade) || isDecided(move)) return;
     const mistake: Found = { move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
-  }
+  });
   const decisions = swept.filter((m) => m.side === game.playerSide && !isDecided(m)).length;
   const held = await heldPositions(app, game, swept, new Set(found.map((f) => f.move.ply)));
   transaction(db, () => {
@@ -438,9 +440,9 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
   const out: Found[] = [];
   for (const { move: m, danger, trap } of dangers.sort((a, b) => b.danger - a.danger)) {
     if (out.length === HELD_PER_GAME) break;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping);
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, 'nobody');
     if (!isSoundGrade(move.grade) || isDecided(move)) continue;
-    const wrongMove = await desktopEngine.grade(m.fenBefore, trap, m.ply, stopping);
+    const wrongMove = await desktopEngine.grade(m.fenBefore, trap, m.ply, stopping, 'nobody');
     if (!isBadGrade(wrongMove.move.grade)) continue;
     out.push({ move, replies: replies[0]?.pv ?? [], reach: 1 - danger, held: { danger, trap: { move: { ...wrongMove.move, candidates: [] }, replies: wrongMove.replies[0]?.pv ?? [] } } });
   }

@@ -81,10 +81,10 @@ export async function findTestingMove(app: Desktop, game: GameDetail, moves: rea
   for (const { move, tested, hardest: top } of found.sort((a, b) => b.by - a.by)) {
     const fen = playUci(move.fenBefore, top.uci)!.fenAfter;
     // The quick look says where to look. What the Player is told gets the search a Review gives a move.
-    const trap = await app.desktopEngine.grade(fen, top.trap!.uci, move.ply + 1, app.stopping);
+    const trap = await app.desktopEngine.grade(fen, top.trap!.uci, move.ply + 1, app.stopping, 'nobody');
     if (!isBadGrade(trap.move.grade)) continue;
     const replies = trap.replies[0]?.pv ?? [];
-    const { game: point } = await movePoints((at, lines) => app.desktopEngine.analyse(at, lines, app.stopping), trap.move, replies);
+    const { game: point } = await movePoints((at, lines) => app.desktopEngine.analyse(at, lines, app.stopping, 'nobody'), trap.move, replies);
     return {
       ply: move.ply,
       moves: tested.map(({ uci, san, wrong }) => ({ uci, san, wrong })).sort((a, b) => (a.san < b.san ? -1 : 1)),

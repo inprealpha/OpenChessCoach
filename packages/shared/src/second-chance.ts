@@ -16,8 +16,8 @@ export const FIXED_AFTER = RETURN_DAYS.length;
 export const NEW_PER_DAY = 5;
 /** Players at this rating almost never find a sound move here: a lesson for a stronger player. */
 export const MIN_REACH = 0.1;
-/** The first, quick look keeps anything this close to a Mistake for a proper search. */
-export const SWEEP_LOSS = 0.75 * GRADE_THRESHOLDS.Mistake;
+/** The first, quick look keeps any move that gives up this much for a proper search: it kept 368 of 412 Mistakes and Blunders (ADR 0016). */
+export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
 
 /**
  * Goes up whenever second chances teach differently, so answers from before and after are never

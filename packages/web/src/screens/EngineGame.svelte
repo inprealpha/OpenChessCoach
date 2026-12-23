@@ -1,7 +1,8 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
   // person when the desktop is in reach, and is the browser's Engine otherwise. Live Coaching
-  // speaks up only on a Mistake or Blunder: it says what the move allows, and the Player may take it
+  // speaks up only on a Mistake or Blunder: it says what the move allows, at once where the board and
+  // the Engine's line show it and from the Coach where they don't, and the Player may take it
   // back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
@@ -16,6 +17,7 @@
   import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
+  import { whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -47,7 +49,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whyRight } from '../score/reasons.ts';
+  import { whatItAllows, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -496,18 +498,37 @@
     thinking = false;
     awaitingChoice = true;
     if (wasAway) void statusInView();
-    // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the facts (ADR 0007).
-    const reply = await coach.ask({
+    // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
+    // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies the facts (ADR 0007).
+    const offer = game.offer;
+    const comment = await coach.sayOrAsk(() => whatAllowed(g), {
       job: 'live',
       fen: m.fenBefore,
       recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
       playerSide: game.playerSide,
       moveUci: g.uci,
     });
-    if (reply && game === playing && game.offer) {
-      game.offer.comment = reply.text;
+    if (comment && game === playing && game.offer === offer) {
+      offer.comment = comment;
       await persist();
     }
+  }
+
+  /** Why a Mistake fails, from the searches that graded it and a few of one line each: no Coach call. */
+  async function whatAllowed(g: GradedMove): Promise<string | undefined> {
+    const best = g.candidates[0];
+    // Before the browser's Engine is here the Coach answers sooner than it would.
+    if (!best || !engineStatus.ready) return undefined;
+    const score = negateScore(g.playedScore);
+    // A move the search before it listed was graded from its own line there; another from the search after it.
+    let pv = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
+    if (!pv) {
+      const after = (await analyse(g.fenAfter)).lines[0];
+      // Scored otherwise than its line: a draw by the game's moves so far, which the line doesn't show.
+      if (after && scoreToCp(after.score) === scoreToCp(score)) pv = after.pv;
+    }
+    if (!pv?.length) return undefined;
+    return whatItAllows(g, pv, await whyFails((fen, multiPv) => analyse(fen, undefined, multiPv), g.fenBefore, g.uci, { pv, score }, best));
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */

@@ -3,10 +3,10 @@
 // (ADR 0009), said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type LineOutcome, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
+import { gradeMove, isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, repliesTo, savedPoints, threatOutcome, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
@@ -135,18 +135,22 @@ function threatSentence(fen: string, line: readonly string[], point: LinePoint):
   return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}, threatening ${what}`);
 }
 
+/** Which move of the line takes what it wins. */
+function takenAt(plies: readonly LinePly[], wins: { from: number; to: number }, o: LineOutcome): number {
+  const [taken, by] = o.gain < 0 ? [o.losses, otherSide(o.side)] : [o.gains, o.side];
+  return plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side === by && (p.captured === taken[0] || !!p.promotion));
+}
+
 /** Material that goes a few moves on, for `side`, and the move that takes it. */
 function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint, side: Side): string | undefined {
   const plies = readLine(fen, line);
   if (!wins || plies.length < wins.to) return undefined;
   const o = lineOutcome(side, plies.slice(wins.from));
-  const taken = o.gain < 0 ? o.losses : o.gains;
-  const by = o.gain < 0 ? otherSide(side) : side;
-  const at = plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side === by && (p.captured === taken[0] || !!p.promotion));
+  const at = takenAt(plies, wins, o);
   const move = plies[at];
   if (!move) return undefined;
   const words = capital(describeOutcome(o, false)).replace(' gives up ', ' loses ');
-  return sentence(`In the Engine's line, ${words}${at ? ` ${by === side ? 'with' : 'after'} ${moveLabel(plies[at - 1]!.fenAfter, move.san)}` : ''}`);
+  return sentence(`In the Engine's line, ${words}${at ? ` ${o.gain >= 0 ? 'with' : 'after'} ${moveLabel(plies[at - 1]!.fenAfter, move.san)}` : ''}`);
 }
 
 /** How much of a line to show when nothing is said about it: about five plies, never stopping before a piece is taken back. */
@@ -212,6 +216,31 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
   const why = [reason && sentence(reason), threat, later].filter((s) => s !== undefined);
   return { why: why.length || !missed ? why : [missed], now, plies: rest };
+}
+
+/** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */
+const SOON = 2;
+
+/**
+ * What a Mistake or a Blunder allows, for Live Coaching: undefined when the board and the line show
+ * nothing worth saying, or only a chance it missed. The Player may take the move back, so a sound
+ * move they could play in its place is never named, not even inside the line (ADR 0009).
+ */
+export function whatItAllows(m: GradedMove, replies: readonly string[], further: LinePoint): string | undefined {
+  const { wins, ...rest } = further;
+  const plies = readLine(m.fenAfter, replies);
+  const soon = wins && plies.length >= wins.to && takenAt(plies, wins, lineOutcome(m.side, plies.slice(wins.from))) <= SOON;
+  const best = m.candidates[0];
+  if (!best) return undefined;
+  const { why } = whyWrong(m, replies, m.san.includes('x') && best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), soon ? further : rest);
+  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false }).grade));
+  const bare = (s: string) => s.replace(/[+#]/g, '');
+  // "The knight on f3" is where a piece stands, not the pawn move f3.
+  const names = (s: string) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));
+  const said = why
+    .filter((s) => !s.startsWith(`${m.san} misses a `))
+    .map((s) => (names(s) ? s.replace(/ \([^)]*\)/, '') : s));
+  return said.length && !said.some(names) ? said.join(' ') : undefined;
 }
 
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */

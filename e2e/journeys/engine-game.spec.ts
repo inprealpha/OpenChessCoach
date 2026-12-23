@@ -975,9 +975,11 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Mistake on g4' })).toBeVisible();
     await coachIdle(paired);
     await expect(paired.getByLabel('Coach conversation')).toContainText('g4 is graded Mistake');
-    let calls = await app.rows<{ job: string; model: string }>('coach_calls');
+    // Nothing on the board shows why, so the Coach is asked, and its brief keeps the better move back.
+    let calls = await app.rows<{ job: string; model: string; brief: string }>('coach_calls');
     expect(calls.map((c) => c.job)).toEqual(['live']);
     expect(calls[0]?.model).toBe('haiku');
+    expect(JSON.parse(calls[0]!.brief)).toMatchObject({ job: 'live', candidates: [] });
 
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', INITIAL_FEN);
@@ -1001,13 +1003,10 @@ test.describe('Live Coaching', () => {
     const best = paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ });
     const showMe = paired.getByRole('button', { name: 'Show me' });
     // What the move allows, in words and on the board; not what was better.
-    await expect(said).toContainText('Black can answer Nxa6');
+    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop.');
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
     await expect(said).not.toContainText('exd5');
     await expect(best).toHaveCount(0);
-    const [call] = await app.rows<{ brief: string }>('coach_calls');
-    expect(JSON.parse(call!.brief)).toMatchObject({ job: 'live', candidates: [] });
-    expect(call!.brief).not.toContain('exd5');
 
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(said).toContainText('Move taken back. Have another look.');
@@ -1026,9 +1025,10 @@ test.describe('Live Coaching', () => {
       await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: exd5' })).toHaveCount(1);
       await expect(showMe).toHaveCount(0);
     }
-    expect(await app.rows('coach_calls')).toHaveLength(2);
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(said).toContainText('Move taken back. The better move was exd5.');
+    // The board and the Engine's line showed why both times: the Coach was never asked.
+    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   test('Show me still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {
@@ -1044,7 +1044,7 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
     await expect(paired.getByLabel('Coach conversation').getByText(/The better move was exd5/)).toHaveCount(1);
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ })).toHaveCount(0);
-    expect(await app.rows('coach_calls')).toHaveLength(1);
+    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   for (const [width, height] of [[1280, 800], [390, 844], [390, 664], [320, 568]] as const) {
@@ -1216,17 +1216,16 @@ test.describe('Live Coaching', () => {
 
   test('Show me works while the Coach is still answering, and the late answer doesn’t hide it', async ({ paired, app }) => {
     await startGame(paired, app.url);
-    await moveAndWaitForReply(paired, 'e2e4', 2);
     const desktop = engineGate(app);
     desktop.hold();
-    await play(paired, 'f1a6', BOARD);
+    await play(paired, 'g2g4', BOARD);
     await paired.getByRole('button', { name: 'Show me' }).click();
-    const better = paired.getByLabel('Coach conversation').getByText('The better move was exd5, which takes Black’s pawn on d5');
+    const better = paired.getByLabel('Coach conversation').getByText('The better move was e4.');
     await expect(better).toBeVisible();
     desktop.release();
     await coachIdle(paired);
     await expect(better).toBeVisible();
-    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: exd5' })).toHaveCount(1);
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: e4' })).toHaveCount(1);
     expect(await app.rows('coach_calls')).toHaveLength(1);
   });
 

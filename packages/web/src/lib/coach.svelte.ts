@@ -110,6 +110,24 @@ export class CoachThread {
     this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false }];
   }
 
+  /**
+   * Says what `find` finds, with no Coach call, and asks the Coach only when it finds nothing. The
+   * Coach shows as answering all along. Undefined when the Player moved on without waiting.
+   */
+  async sayOrAsk(find: () => Promise<string | undefined>, ask: CoachRequest): Promise<string | undefined> {
+    const controller = new AbortController();
+    this.pending.set(controller, []);
+    try {
+      const text = await find().catch(() => undefined);
+      if (controller.signal.aborted) return undefined;
+      if (!text) return (await this.ask(ask))?.text;
+      this.say(text);
+      return text;
+    } finally {
+      this.pending.delete(controller);
+    }
+  }
+
   /** Shows why something the Player asked for failed, such as an error from the desktop's Engine. */
   sayError(err: unknown): void {
     const text = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';

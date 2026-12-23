@@ -1,0 +1,6 @@
+{
+  "name": "not-installed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stands in for the copies of Claude Code and Codex that their SDKs would download (900 MB). The Coach runs the owner's own programs."
+}

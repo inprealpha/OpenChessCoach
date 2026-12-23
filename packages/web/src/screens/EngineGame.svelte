@@ -531,7 +531,7 @@
     sayBetter(game.offer.better);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();
-    if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.game-status button')?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.choices .primary')?.focus({ preventScroll: true });
     await persist();
   }
 
@@ -937,14 +937,7 @@
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} />
               {:else if awaitingChoice}
-                <p>Take the move back, or carry on?</p>
-                <!-- First in the panel, so on a phone the choice and its reason show right under the board.
-                     Offered while the Coach still answers, so a slow Coach never holds up the game. -->
-                <div class="row">
-                  <button type="button" onclick={takeBack}>Take the move back</button>
-                  <button type="button" class="secondary" onclick={carryOn}>Carry on</button>
-                  {#if game.offer?.better && !game.offer.shown}<button type="button" class="secondary plain" onclick={showBetter}>Show me</button>{/if}
-                </div>
+                <p class="turn"><strong>Take the move back, or carry on?</strong></p>
               {:else}
                 <p class="turn">
                   <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</strong>
@@ -953,6 +946,8 @@
               {#if notice}<p>{notice}</p>{/if}
               {#if separate && !game.result}<p>Another tab changed the game. You’re playing a separate game in this tab.</p>{/if}
             </div>
+            <!-- On a phone the reason stands under the question, whole, over the two answers at the foot. -->
+            {#if awaitingChoice && narrow.on}<div class="said"><CoachPanel thread={coach} standalone /></div>{/if}
             {#if saveFailed}
               <p class="error" role="alert">Not saved. Keep this tab open and check your device storage.</p>
               <button type="button" bind:this={retrySave} onclick={() => game?.result ? save() : persist()} disabled={saving}>Retry save</button>
@@ -976,7 +971,7 @@
               </div>
             {/if}
           </div>
-          {#if !finished && !away && !switchInBar}{@render liveSwitch()}{/if}
+          {#if !finished && !away && !switchInBar && !(awaitingChoice && narrow.on)}{@render liveSwitch()}{/if}
           <!-- At the game's latest position the panel stays on the game's status: its choice to take a
                move back above all during play, and once it is over the end-of-game card, whole, also
                when the finished game is reopened. Steps away from it keep their move in view. -->
@@ -993,10 +988,17 @@
         </div>
         <!-- Docked at the panel's foot, as beside every other board, with the step buttons either
              side. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
-             Blunder pause takes the steps' row, so the choice and its reason stay in a phone's first
-             screen. Once the game is over the Coach's lines are gone and the thumb bar keeps the steps. -->
-        {#if !finished}<CoachPanel thread={shownCoach} empty={coachIntro} />{/if}
-        {#if finished || !awaitingChoice}
+             Blunder pause takes the bar for its two answers, offered while the Coach still answers, so
+             a slow Coach never holds up the game. Once the game is over the Coach's lines are gone and the thumb bar keeps the steps. -->
+        {#if !finished && !(awaitingChoice && narrow.on)}<CoachPanel thread={shownCoach} empty={coachIntro} />{/if}
+        {#if !finished && awaitingChoice}
+          <!-- Offered while the Coach still answers, so a slow Coach never holds up the game. -->
+          <div class="action-bar choices">
+            {#if game.offer?.better && !game.offer.shown}<button type="button" onclick={showBetter}>Show me</button>{/if}
+            <button type="button" onclick={carryOn}>Carry on</button>
+            <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
+          </div>
+        {:else}
           <div class="action-bar">
             {@render stepsOf('back')}
             {#if !finished && !away}{@render hintButton()}{#if narrow.on}{@render liveSwitch()}{/if}{/if}
@@ -1093,13 +1095,16 @@
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
-  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .row .plain { background: transparent; color: var(--accent); border: 0; }
-  /* The three take-back choices stay on one row on the narrowest phones. */
+  /* The three answers stay on one row on the narrowest phones. */
+  @media (max-width: 820px) { .choices button { flex: 1 1 auto; } }
   @media (max-width: 380px) {
-    .game-status .row { gap: 0.25rem; flex-wrap: nowrap; }
-    .game-status .row button { padding-inline: 0.4rem; font-size: 0.82rem; white-space: nowrap; }
+    .choices { gap: 5px; }
+    .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
   }
+  .said > :global(.coach) { padding: 0; border: 0; background: none; }
+  .engine-game .side .said > :global(.coach:not(.reading) .log) { max-height: none; }
+  .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
+  .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }
   /* The end-of-game card: a band in the colour of how it went, the colours of the Move Grades. */
   .game-status.ended { border-left: 6px solid var(--outcome); }
   .game-status.ended, .game-status.ended > .live { gap: 0.55rem; }
@@ -1107,13 +1112,8 @@
   /* While the game waits on this device, the note takes Review this game's place beside New game,
      so the card is no taller than when it is saved. */
   .end-actions:has(.queued) { flex-wrap: nowrap; }
-  .end-actions > :is(button, .button) { flex: none; white-space: nowrap; }
+  .end-actions > :is(button, .button) { flex: none; white-space: nowrap; border-radius: 13px; padding-inline: 1.1rem; }
   .queued { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; line-height: 1.3; }
-  .button {
-    display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px;
-    padding: 0.55rem 1.1rem; text-decoration: none; font-weight: 600;
-  }
-  .button:hover { filter: brightness(1.08); }
   .game-status[data-outcome='won'] { --outcome: #145c26; }
   .game-status[data-outcome='drawn'] { --outcome: #7a5a00; }
   .game-status[data-outcome='lost'] { --outcome: #7b8088; }
@@ -1143,6 +1143,7 @@
     .engine-game:has(.opening :global(.log > *)) { --panel-room: 13.75rem; }
     .engine-game:has(.playing:not(.opening) :global(.log > *)) { --panel-room: 15.25rem; }
     .engine-game:has(.playing :global(.coach.unavailable .reason)) { --panel-room: 16.25rem; }
+    .engine-game:has(.said) { --panel-room: 15.25rem; }
     .engine-game:has(.away-bar) { --panel-room: 15.75rem; }
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */
     .away-bar { flex-wrap: nowrap; padding: 0.3rem 0.5rem; }

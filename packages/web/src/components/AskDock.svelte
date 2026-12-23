@@ -16,15 +16,25 @@
     /** The move a question is about, or "this position". */
     about: string;
     placeholder: string;
-    onstep: (to: Step) => void;
-    next: { text: string; short: string; go: () => void };
+    /** Steps through the line, where there is one. */
+    onstep?: (to: Step) => void;
+    /** A question the screen asks for the Player, in place of Ask why on a phone. */
+    ask?: { text: string; go: () => void; disabled?: boolean };
+    /** The way on; `short` is what a phone's bar has room for. */
+    next: { text: string; short?: string; go: () => void; disabled?: boolean };
     /** The Coach has the panel: the screen hides its words. */
     asking?: boolean;
   }
-  let { thread, onwhy, about, placeholder, onstep, next, asking = $bindable(false) }: Props = $props();
+  let { thread, onwhy, about, placeholder, onstep, ask, next, asking = $bindable(false) }: Props = $props();
 
   let root = $state<HTMLElement>();
   let askButton = $state<HTMLButtonElement>();
+  let nextButton = $state<HTMLButtonElement>();
+
+  /** Puts the keyboard on the way on. */
+  export function focusNext(): void {
+    nextButton?.focus();
+  }
 
   async function open(): Promise<void> {
     asking = true;
@@ -46,13 +56,13 @@
 <svelte:window onkeydown={escape} />
 
 {#snippet steps(part: 'back' | 'on')}
-  <StepButtons only={part} onfirst={() => onstep('first')} onprevious={() => onstep('previous')} onnext={() => onstep('next')} onlast={() => onstep('last')} />
+  <StepButtons only={part} onfirst={() => onstep?.('first')} onprevious={() => onstep?.('previous')} onnext={() => onstep?.('next')} onlast={() => onstep?.('last')} />
 {/snippet}
 
 <div class="dock" class:open={narrow.on && asking} bind:this={root}>
   {#if !narrow.on}
-    <div class="action-bar"><button type="button" class="primary" onclick={next.go}>{next.text} <Icon name="arrow" /></button></div>
-    <CoachPanel {thread} {onwhy} {placeholder} {steps} />
+    <div class="action-bar"><button type="button" class="primary" bind:this={nextButton} disabled={next.disabled} onclick={next.go}>{next.text} <Icon name="arrow" /></button></div>
+    <CoachPanel {thread} {onwhy} {placeholder} steps={onstep ? steps : undefined} />
   {:else if asking}
     <header>
       <h2>Ask about {about}</h2>
@@ -61,10 +71,13 @@
     <CoachPanel {thread} {onwhy} {placeholder} fill />
   {:else}
     <div class="action-bar">
-      <button type="button" class="ask" bind:this={askButton} onclick={open}>Ask why</button>
-      {@render steps('back')}
-      {@render steps('on')}
-      <button type="button" class="primary" aria-label={next.text} onclick={next.go}>{next.short} <Icon name="arrow" /></button>
+      {#if ask}
+        <button type="button" class="ask" disabled={ask.disabled} onclick={ask.go}>{ask.text}</button>
+      {:else}
+        <button type="button" class="ask" bind:this={askButton} onclick={open}>Ask why</button>
+      {/if}
+      {#if onstep}{@render steps('back')}{@render steps('on')}{/if}
+      <button type="button" class="primary" aria-label={next.short ? next.text : undefined} bind:this={nextButton} disabled={next.disabled} onclick={next.go}>{next.short ?? next.text} <Icon name="arrow" /></button>
     </div>
   {/if}
 </div>

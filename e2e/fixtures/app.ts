@@ -19,6 +19,33 @@ interface Options {
 }
 
 export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
+  // Firefox has no mobile mode and refuses the option. Its size and touch screen still apply.
+  browser: [async ({ browser }, use) => {
+    if (browser.browserType().name() === 'firefox') {
+      const open = browser.newContext.bind(browser);
+      browser.newContext = (options) => open({ ...options, isMobile: undefined });
+    }
+    await use(browser);
+  }, { scope: 'worker' }],
+  // Playwright's Firefox reports a reload as aborted when it starts within milliseconds of the load
+  // before it, though the app loads. Let that load settle and reload again, so the journey goes on
+  // from a whole load.
+  page: async ({ page, browserName }, use) => {
+    if (browserName === 'firefox') {
+      const reload = page.reload.bind(page);
+      page.reload = async (options) => {
+        for (let attempt = 1; ; attempt++) {
+          try {
+            return await reload(options);
+          } catch (error) {
+            if (attempt === 5 || !/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(String(error))) throw error;
+            await page.waitForTimeout(250);
+          }
+        }
+      };
+    }
+    await use(page);
+  },
   seed: ['default', { option: true }],
   appOptions: [{}, { option: true }],
   app: async ({ seed, appOptions }, use) => {
@@ -74,6 +101,8 @@ export function connection(page: Page): Locator {
 
 /** First run on a desktop asks for the phone first: put it off, which the main menu asks again about in a few days. */
 export async function phoneLater(page: Page): Promise<void> {
+  // An iPhone is a phone already, so it is never asked.
+  if (/iPhone/.test(await page.evaluate(() => navigator.userAgent))) return;
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
 }
 

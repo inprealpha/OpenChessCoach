@@ -405,9 +405,10 @@
                 </MoveRow>
               {/if}
             </div>
-            <div class="words">
+            <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
+            <div class="words" role="status" aria-atomic="false">
               {#if status === 'over' && solution}
-                <p class="lead" role="status">
+                <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
@@ -431,7 +432,7 @@
                 <!-- The Review would give away the moves still to try. -->
                 {#if !gameId && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
-                <div role="status">
+                <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
@@ -441,14 +442,14 @@
                   </p>
                 </div>
               {:else if status === 'answering'}
-                <p class="lead" role="status"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
+                <p class="lead"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
                 {#if learning}<p class="muted">If you don’t like what you see, take your move back.</p>{/if}
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
-                  <p role="status">{showing ? 'Getting the answer…' : 'Checking your move…'}</p>
+                  <p>{showing ? 'Getting the answer…' : 'Checking your move…'}</p>
                 {:else}
-                  {#if notice}<p role="status">{notice}</p>{/if}
+                  {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
                     {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {#if learning}{gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}

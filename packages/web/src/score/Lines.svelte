@@ -180,4 +180,14 @@
     .paired .units, .paired .ranks, .paired .option { grid-column: 1 / -1; }
     .paired .units { justify-content: end; }
   }
+  /* With large text there is room for the move, its reply and the number, not for the bar between them. */
+  :global(html.page-scrolls) {
+    .ranks, .option { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 18px; }
+    .ranks { height: auto; align-items: end; }
+    .ranks span:last-child { grid-column: 3 / -1; }
+    .bar, .move small, .pawns span:nth-child(3), .pawns span:nth-child(4) { display: none; }
+    .mate { grid-column: 3; }
+    header { flex-wrap: wrap; }
+    .units { white-space: nowrap; }
+  }
 </style>

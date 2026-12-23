@@ -115,7 +115,7 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       await throughTheBars(page, height);
       const next = button(page, /^Next( position)?$/);
       await next.tap();
-      await expect(button(page, 'Show me')).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText('Play your move first. Then you can see the answer.')).toBeInViewport({ ratio: 1 });
     });
 
     test('an Engine Game', async ({ paired: page, app }) => {

@@ -296,7 +296,7 @@ test.describe('on a phone', () => {
     for (const name of ['Learn', 'Play a game', 'Review your games']) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Your own mistakes, a course and Puzzles.', 'Play the Engine at your level.', 'Study one move at a time.']) {
+    for (const description of ['Your own games, a course and Puzzles.', 'Play the Engine at your level.', 'Study one move at a time.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });

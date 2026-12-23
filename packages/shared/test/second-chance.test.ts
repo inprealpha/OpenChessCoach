@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habit, mistakeTrend, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, habit, mistakeTrend, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -75,4 +75,37 @@ it('says what to look for only from enough mistakes, when they show it', () => {
   expect(habit({ mistakes: 9, forcing: 9 })).toBeNull();
   expect(habit({ mistakes: 12, forcing: 3 })).toBeNull();
   expect(habit({ mistakes: 12, forcing: 6 })).toContain('In 6 of your last 12 mistakes');
+});
+
+describe('positions the Player held (ADR 0019)', () => {
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 23, 12);
+  const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });
+  const known = [...Array.from({ length: 6 }, (_, i) => at(`wrong ${i}`, false)), ...Array.from({ length: 6 }, (_, i) => at(`held ${i}`, true))];
+
+  it('come up once in every three new positions, not always in the same place', () => {
+    const places = [0, 1, 2].map((d) => chooseToday(known, now + d * day).fresh.map((e) => e.held).slice(0, 6));
+    for (const order of places) {
+      expect(order.slice(0, 3).filter(Boolean)).toHaveLength(1);
+      expect(order.slice(3).filter(Boolean)).toHaveLength(1);
+    }
+    expect(new Set(places.map((o) => o.indexOf(true))).size).toBe(3);
+  });
+
+  it('keep the same order as the day goes on', () => {
+    const order = chooseToday(known, now).fresh.map((e) => e.position);
+    const tried = known.map((e) => (e.position === order[0] ? { ...e, tries: [{ at: now, first: true, sound: true }] } : e));
+    expect(chooseToday(tried, now + 1000).fresh.map((e) => e.position)).toEqual(order.slice(1));
+  });
+
+  it('are at most one when no mistake is left to hide among', () => {
+    for (const d of [0, 1, 2]) expect(chooseToday(known.filter((e) => e.held), now + d * day).fresh.length).toBeLessThanOrEqual(1);
+  });
+
+  it('never come back once held again, and come back like a mistake once missed', () => {
+    const held: Try = { at: now, first: true, sound: true };
+    expect(schedule([held], true)).toMatchObject({ fixed: true, due: null });
+    expect(schedule([{ ...held, sound: false }], true)).toMatchObject({ fixed: false, streak: 0 });
+    expect(schedule([{ ...held, sound: false }, { ...held, at: now + day }], true)).toMatchObject({ fixed: false, streak: 1 });
+  });
 });

@@ -93,8 +93,8 @@ export function playSan(fen: string, san: string): PlayedMove | undefined {
 
 // Moves in SAN as people write them: castling (with O's or zeros), piece moves, pawn captures and pawn pushes.
 const SAN_IN_TEXT = /(?<![\w-])(O-O-O|O-O|0-0-0|0-0|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=?[QRBN])?|[a-h][1-8](?:=?[QRBN])?)(?=[+#!?]*(?![\w-]))/g;
-// The words that make a bare square a move: "Why not d4?", "Why d4?", "play d4", "What about d4?", or nothing at all.
-const PUSH_CUE = /(?:^|\b(?:not|why|play|played|playing|push|pushed|pushing|about))\s*$/i;
+// The words that make a bare square a move: "Why not d4?", "play d4", "What about d4?", "they answer e5 and then I go c4", or nothing at all.
+const PUSH_CUE = /(?:^|\b(?:not|why|what if|play|plays|played|playing|push|pushes|pushed|pushing|about|answers?|reply|replies|(?:reply|replies|answers?|respond|responds) with|go|goes|then|after))\s*$/i;
 
 /**
  * The moves `text` names in SAN, in order, castling written with O's. A pawn push such as "e5"

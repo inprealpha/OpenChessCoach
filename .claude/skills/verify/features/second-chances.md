@@ -54,8 +54,7 @@ mistakes again`, or `#/second-chances`.
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
-  looked through. It says `Fewer` or `More than before` only when 20 games against the 20 before
-  differ by more than chance explains.
+  looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
 - **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every
   position the Player has started on and a week of new ones, with the Engine's answers (`chances` in
   IndexedDB). It chooses and answers as the desktop would; a move the desktop's Engine didn't list is

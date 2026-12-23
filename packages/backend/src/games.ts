@@ -2,8 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, isValidFen, playLine, type Side } from '@chess-coach/shared/chess';
 import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
-import { opponentName } from '@chess-coach/shared/opponent';
-import type { EngineGameRecord, GameChange, GameDetail, GameSource, GameSummary, PgnResolution, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
+import { nextOpponent, OPPONENT_RATINGS, opponentName, scoreFor, type NextOpponent } from '@chess-coach/shared/opponent';
+import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnResolution, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
@@ -80,25 +80,8 @@ function gameRow(db: Db, id: number): GameRow {
   return row;
 }
 
-export function getGame(db: Db, id: number, includeNotes = false): GameDetail {
-  const game = toDetail(gameRow(db, id));
-  if (includeNotes) game.reviewNotes = reviewNotes(db, id);
-  return game;
-}
-
-function reviewNotes(db: Db, id: number): NonNullable<GameDetail['reviewNotes']> {
-  return all(db, 'SELECT n.id, n.text FROM review_notes r JOIN coach_notes n ON n.id = r.note_id WHERE r.game_id = ? ORDER BY n.id', id);
-}
-
-/** Notes go with their Review unless kept. The browser sends its choices (even an empty
- * list) so an unseen note from another device asks again. Legacy notes stay independent. */
-export function settleReviewNotes(db: Db, id: number, choices: GameChange['notes']): void {
-  for (const note of reviewNotes(db, id)) {
-    const choice = Array.isArray(choices) ? choices.find((c) => c?.id === note.id) : undefined;
-    if (choices !== undefined && typeof choice?.keep !== 'boolean') throw new AppError('needs-confirm', 'Choose which Coach notes to keep before changing this game.');
-    if (!choice?.keep) db.prepare('DELETE FROM coach_notes WHERE id = ?').run(note.id);
-  }
-  db.prepare('DELETE FROM review_notes WHERE game_id = ?').run(id);
+export function getGame(db: Db, id: number): GameDetail {
+  return toDetail(gameRow(db, id));
 }
 
 function toDetail(row: GameRow): GameDetail {
@@ -214,7 +197,6 @@ function matchingGame(db: Db, game: ParsedGame, playerSide: Side | undefined): R
       result: game.result,
       canCorrect,
       canSeparate: !linked,
-      ...(canCorrect ? { reviewNotes: reviewNotes(db, summary.id) } : {}),
     },
   };
 }
@@ -536,4 +518,18 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
     saveLooks(db, clock, inserted.game.id, record.looks);
     return inserted;
   });
+}
+
+/**
+ * The opponent the Player's finished Engine Games lead to, with or without Live Coaching: the aim is
+ * an even game for the way they play. Playing on from a position of their own game isn't one.
+ */
+export function opponentAfterGames(db: Db): NextOpponent | null {
+  const strengths = new Map(OPPONENT_RATINGS.map((r) => [ENGINE_NAME(r), r]));
+  const rows = all<Pick<GameRow, 'white' | 'black' | 'player_side' | 'result'>>(
+    db, "SELECT white, black, player_side, result FROM games WHERE source = 'engine' AND start_fen = ? ORDER BY played_at, id", INITIAL_FEN);
+  return rows.reduce<NextOpponent | null>((now, g) => {
+    const strength = strengths.get(g.player_side === 'white' ? g.black : g.white);
+    return strength ? nextOpponent(now, { strength, score: scoreFor(g.player_side, g.result) }) : now;
+  }, null);
 }

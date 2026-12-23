@@ -34,7 +34,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
-  import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
+  import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { choiceOf, foldOpen, rememberChoice } from '../lib/folds.ts';
 
   /** A FEN to open on, from #/board?fen=…. */
@@ -333,6 +333,19 @@
     }
   }
 
+  /** A line the Coach checked, played out from the position the question was asked in. */
+  function showChecked(fen: string, moves: string[]): void {
+    const tried = variation.active ? stepShowing(variation.line, fen) : undefined;
+    if (tried !== undefined) variation.line.goTo(tried);
+    else {
+      const at = stepShowing(line, fen);
+      if (at === undefined) return;
+      variation.leave();
+      line.goTo(at);
+    }
+    playLine(moves);
+  }
+
   function newBoard(): void {
     confirmingNew = false;
     start();
@@ -541,6 +554,7 @@
         thread={coach}
         bind:question={questionDraft}
         onwhy={why}
+        online={showChecked}
         placeholder={askAbout(shownLast, narrow.on)}
       >
         {#snippet steps(part: 'back' | 'on')}

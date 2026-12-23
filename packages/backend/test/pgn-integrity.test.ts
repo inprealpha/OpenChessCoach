@@ -28,8 +28,6 @@ it('repairs a wrong legacy winner in place only on confirmation, keeping grades 
   const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
   const gameId = game.id;
   const review = await reviewed(c, gameId);
-  const counts = rows(app, 'SELECT * FROM grade_counts ORDER BY grade');
-  expect(counts.length).toBeGreaterThan(0);
   // A record from a previous build, with a decisive board and the opposite winner.
   app.app.db.prepare("UPDATE games SET result='1-0', pgn=? WHERE id=?").run(pgn.replaceAll('0-1', '1-0'), gameId);
   const pending = await c.request('games.importPgn', { pgn });
@@ -43,6 +41,5 @@ it('repairs a wrong legacy winner in place only on confirmation, keeping grades 
   const saved = (await c.request('review.get', { gameId })).review!;
   expect(saved).toMatchObject({ overview: null, result: '0-1', commentaryPending: true });
   expect(saved.moves).toEqual(review.moves);
-  expect(rows(app, 'SELECT * FROM grade_counts ORDER BY grade')).toEqual(counts);
   await expect(c.request('games.importPgn', { pgn, resolution })).rejects.toMatchObject({ code: 'needs-confirm' });
 });

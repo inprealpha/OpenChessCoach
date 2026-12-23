@@ -9,7 +9,7 @@ import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grade
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -22,8 +22,8 @@ import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { keepTurns, turnsIn } from './turns.ts';
 
-/** How many of the Player's newest games are looked through: two halves to compare (mistakeTrend). */
-export const SCAN_GAMES = 40;
+/** How many of the Player's newest games are looked through: the mistake rate is over the same. */
+export const SCAN_GAMES = RATE_OVER;
 /** How far down the game list to look for the Player's own games. */
 const LIST_LIMIT = 200;
 /** How long a game the Engine couldn't look through is left alone before the next attempt. */
@@ -146,7 +146,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
     ...today,
     fresh: fresh.length,
     scan,
-    rate: mistakeTrend(games.flatMap((g) => counts.get(g.id) ?? [])),
+    rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
     answered: answered(known, new Set(games.map((g) => g.id))),
   };
 }

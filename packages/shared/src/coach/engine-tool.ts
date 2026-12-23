@@ -4,7 +4,7 @@
 // them: Move Grades, lines and the explainability layer's facts, so the Coach still never works
 // the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
-import { legalMoves, outcomeOf, playSan, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '../chess.ts';
+import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
 import { negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
@@ -31,6 +31,7 @@ export function maxEngineQuestions(job: CoachJob): number {
 export const MAX_REFUSED_QUESTIONS = 2;
 /** The longest line a question may play from the brief's position, in plies. */
 export const MAX_QUESTION_PLIES = 10;
+const THE_POSITION = 'the brief’s position';
 const ANSWER_CANDIDATES = 3;
 const ANSWER_REPLIES = 2;
 
@@ -38,6 +39,8 @@ const ANSWER_REPLIES = 2;
 export interface EngineQuestion {
   line?: string[];
   move?: string;
+  /** Search further than a brief does, for a position the usual depth leaves unexplained. */
+  deeper?: boolean;
 }
 
 /** A question checked against the board: the position it names and the move, both legal. */
@@ -46,6 +49,8 @@ export interface PlacedQuestion {
   line: string[];
   fen: string;
   move?: { uci: string; san: string };
+  /** The line's moves as the board plays them. */
+  played: PlayedMove[];
   /** The line's last move, and the position it is played in. */
   last?: { fen: string; uci: string; san: string };
 }
@@ -57,6 +62,12 @@ interface BoardFacts {
   /** The game is over in the position: then there are no candidates. */
   over?: string;
 }
+
+/** A move Maia-3 expects from players at the level of the side to move, which the Engine then graded (ADR 0011). */
+export type LikelyMove = BriefCandidate & {
+  /** How many players in a hundred would choose it. */
+  percent: number;
+};
 
 /** The Engine's answer, worded like a brief so the Coach reads it the same way. */
 export interface EngineAnswer extends BoardFacts {
@@ -70,8 +81,12 @@ export interface EngineAnswer extends BoardFacts {
    * about that candidate only.
    */
   lastMove?: { san: string } & Facts;
+  /** What each side has taken over the line, so the Coach never adds it up. */
+  taken?: string;
   /** The Engine's best moves there, each graded against its best, with its line and facts. */
   candidates: BriefCandidate[];
+  /** What people at this level mostly play there, most likely first, graded like the candidates. */
+  likely?: LikelyMove[];
   /** The move asked about: its Move Grade against the Engine's best move there, its line, its facts and the Engine's replies to it. */
   move?: BriefCandidate & BoardFacts & { replies: BriefCandidate[] };
   /** How many more questions this answer may ask. */
@@ -105,6 +120,7 @@ export function placeQuestion(fen: string, question: EngineQuestion): PlacedQues
   if (line.length > MAX_QUESTION_PLIES) throw new QuestionError(`A line can be at most ${MAX_QUESTION_PLIES} moves long.`);
   let current = fen;
   const played: string[] = [];
+  const moves: PlayedMove[] = [];
   let last: PlacedQuestion['last'];
   for (const san of line) {
     const move = questionMove(current, san);
@@ -114,9 +130,10 @@ export function placeQuestion(fen: string, question: EngineQuestion): PlacedQues
     }
     last = { fen: current, uci: move.uci, san: move.san };
     played.push(move.san);
+    moves.push(move);
     current = move.fenAfter;
   }
-  const placed: PlacedQuestion = { line: played, fen: current, ...(last ? { last } : {}) };
+  const placed: PlacedQuestion = { line: played, fen: current, played: moves, ...(last ? { last } : {}) };
   if (question.move === undefined || question.move === '') return placed;
   if (typeof question.move !== 'string') throw new QuestionError('move must be one SAN move.');
   const move = questionMove(current, question.move);
@@ -139,6 +156,27 @@ function boardFacts(fen: string, lastUci?: string): BoardFacts {
   return { legal: { ...legal, takeLast: captures.length, kingTakeLast: captures.filter((m) => m.role === 'king').length } };
 }
 
+const VALUE_ORDER = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
+
+/** What each side takes over a line. A pawn that promotes isn't taken. */
+function takenOver(line: readonly PlayedMove[]): string {
+  const taken: Record<Side, string[]> = { white: [], black: [] };
+  for (const move of line) {
+    const side = turnOf(move.fenBefore);
+    const before = piecesOf(move.fenBefore).filter((p) => p.color !== side);
+    const after = piecesOf(move.fenAfter).filter((p) => p.color !== side);
+    if (after.length < before.length) {
+      const gone = before.find((p) => !after.some((q) => q.square === p.square));
+      if (gone) taken[side].push(gone.role);
+    }
+  }
+  const says = (side: Side) => {
+    const roles = taken[side].sort((a, b) => VALUE_ORDER.indexOf(a) - VALUE_ORDER.indexOf(b));
+    return `${SIDE_NAMES[side]} has taken ${roles.length ? roles.map((r) => `a ${r}`).join(', ') : 'nothing'}`;
+  };
+  return `${says('white')}; ${says('black')}`;
+}
+
 /**
  * The answer to a placed question from the Engine's lines in its position (`candidates`, best
  * first) and, for a move, `asked`: the move as the desktop grades a move a Why Question names (a
@@ -151,10 +189,11 @@ export function engineAnswer(
   candidates: readonly Candidate[],
   asked: { move: Candidate; replies: readonly Candidate[] } | undefined,
   questionsLeft: number,
+  people: readonly { move: Candidate; percent: number }[] = [],
 ): EngineAnswer {
   const { fen } = placed;
   const answer: EngineAnswer = {
-    after: placed.line.length ? placed.line.join(' ') : 'the brief’s position',
+    after: placed.line.length ? placed.line.join(' ') : THE_POSITION,
     fen,
     sideToMove: turnOf(fen),
     ...boardFacts(fen, placed.last?.uci),
@@ -166,9 +205,14 @@ export function engineAnswer(
     const best = candidates[0];
     answer.lastMove = { san: placed.last.san, ...explained(placed.last.fen, placed.last.uci, best?.pv ?? [], best && negateScore(best.score)) };
   }
+  if (placed.played.length) answer.taken = takenOver(placed.played);
   if (answer.over) return answer;
   const facts = (from: string) => (c: Candidate) => explained(from, c.uci, c.pv.slice(1), c.score);
   answer.candidates = briefCandidates(fen, candidates, ANSWER_CANDIDATES, facts(fen));
+  if (people.length) {
+    const graded = briefCandidates(fen, people.map((p) => p.move), people.length, facts(fen), candidates[0]);
+    answer.likely = graded.map((g) => ({ ...g, percent: people.find((p) => p.move.uci === g.uci)?.percent ?? 0 }));
+  }
   const [graded] = asked ? briefCandidates(fen, [asked.move], 1, facts(fen), candidates[0]) : [];
   const after = graded && playUci(fen, graded.uci);
   if (graded && after && asked) {
@@ -185,6 +229,17 @@ export function engineAnswer(
  */
 export function answerMoves(answer: EngineAnswer): EngineMove[] {
   const out: EngineMove[] = answer.candidates.map((c) => ({ fen: answer.fen, uci: c.uci }));
+  // A likely move and the Engine's line after it, which shows how it is punished.
+  for (const l of answer.likely ?? []) {
+    let current = playUci(answer.fen, l.uci);
+    if (current) out.push({ fen: answer.fen, uci: l.uci });
+    for (const san of l.line.split(' ').filter(Boolean)) {
+      const next = current && playSan(current.fenAfter, san);
+      if (!current || !next) break;
+      out.push({ fen: current.fenAfter, uci: next.uci });
+      current = next;
+    }
+  }
   const after = answer.move && playUci(answer.fen, answer.move.uci);
   if (!answer.move || !after) return out;
   out.push({ fen: answer.fen, uci: after.uci });
@@ -197,4 +252,85 @@ export function answerMoves(answer: EngineAnswer): EngineMove[] {
     current = played.fenAfter;
   }
   return out;
+}
+
+/** Words that set two moves side by side, so the second isn't an answer to the first. */
+const INSTEAD = /\b(?:or|instead|rather|than|versus|vs|better|and not)\b/i;
+
+/** The moves `question` names, played one after another from `fen` for as long as they are legal. */
+function lineNamed(fen: string, question: string): string[] {
+  const line: string[] = [];
+  let current = fen;
+  let rest = question;
+  for (const san of sansIn(question, { pushes: true })) {
+    const at = rest.replaceAll('0', 'O').indexOf(san);
+    if (line.length && INSTEAD.test(rest.slice(0, at))) break;
+    const move = questionMove(current, san);
+    if (!move) break;
+    line.push(move.san);
+    current = move.fenAfter;
+    rest = rest.slice(at + san.length);
+  }
+  return line.slice(0, MAX_QUESTION_PLIES);
+}
+
+/**
+ * The first thing to ask the Engine for a Player's question, by plain code: the line of moves the
+ * question names, from the brief's position or from after the move it is about. The Coach reads
+ * the answer before it decides whether to ask more (ADR 0028). Undefined when the question names
+ * no move, only the move the brief already explains, or one either side could mean.
+ */
+export function firstLook(fen: string, question: string, moveUci?: string, playerSide?: Side): EngineQuestion | undefined {
+  const played = moveUci ? playUci(fen, moveUci) : undefined;
+  const from = lineNamed(fen, question);
+  const after = played ? lineNamed(played.fenAfter, question) : [];
+  // "Why not Nd4?" about the opponent's move can mean that move's place or the answer to it.
+  if (after.length && after.length === from.length && turnOf(fen) !== playerSide) return undefined;
+  const line = played && after.length > from.length ? [played.san, ...after] : from;
+  if (!line.length || (line.length === 1 && line[0] === played?.san)) return undefined;
+  return line.length === 1 ? { line } : { line: line.slice(0, -1), move: line.at(-1)! };
+}
+
+/** A line the Engine looked at for an answer, for the Player to read and to play through on the board. */
+export interface CheckedLine {
+  /** The line in SAN with its move numbers, such as "14. Ne2 Re8 15. Qxd6". */
+  text: string;
+  /** Its moves in UCI, from the position the question was asked in. */
+  moves: string[];
+}
+
+/** The line of moves a question named, then the Engine's best move after it, so it shows what the line leads to. */
+export function checkedLine(fen: string, question: EngineQuestion, answer: EngineAnswer): CheckedLine | undefined {
+  const best = answer.move ? answer.move.replies[0] : answer.candidates[0];
+  const sans = [...(question.line ?? []), ...(answer.move ? [answer.move.san] : []), ...(best ? [best.san] : [])];
+  const text: string[] = [];
+  const moves: string[] = [];
+  let current = fen;
+  for (const san of sans) {
+    const move = playSan(current, san);
+    if (!move) return undefined;
+    text.push(!moves.length || turnOf(current) === 'white' ? moveLabel(current, move.san) : move.san);
+    moves.push(move.uci);
+    current = move.fenAfter;
+  }
+  return moves.length ? { text: text.join(' '), moves } : undefined;
+}
+
+/**
+ * What an answer says, written by plain code: what the Player gets when the Coach runs out of time
+ * after the Engine has already looked at their line.
+ */
+export function plainAnswer(answer: EngineAnswer): { text: string; moves: string[] } {
+  const start = answer.after === THE_POSITION ? 'Here' : `After ${answer.after}`;
+  const says = (c: BriefCandidate) => (c.does ? `${c.san}. It ${c.does}` : c.san);
+  if (answer.over) return { text: `${start}, ${answer.over}.`, moves: [] };
+  if (answer.move) {
+    const reply = answer.move.replies[0];
+    return {
+      text: `${start}, ${answer.move.san} is graded ${answer.move.grade}.${reply ? ` The best reply is ${says(reply)}.` : ''}`,
+      moves: [answer.move.uci, ...(reply ? [reply.uci] : [])],
+    };
+  }
+  const best = answer.candidates[0];
+  return best ? { text: `${start}, the best move is ${says(best)}.`, moves: [best.uci] } : { text: '', moves: [] };
 }

@@ -1,5 +1,5 @@
-# Prototype, not the app: exports a Maia-3 model (see data-prep/human-moves-maia3.py) to ONNX, so
-# the Node backend could run it with onnxruntime instead of Python and PyTorch. Writes:
+# How the app's Maia-3 model was made: exports a Maia-3 model to ONNX, so the Node backend runs it
+# with onnxruntime instead of Python and PyTorch. Writes:
 #   <out>/maia3-<size>.onnx              the network: tokens (n, 64, 97) float, self_elos and oppo_elos (n) int64
 #   <out>/maia3-<size>-python-top3.json  Python's top three for each position in <dir>/samples.json, to check Node against
 #

@@ -64,10 +64,6 @@ function knownMaiaRating({ rating, site, pool, blitz }: PlayerRating): number | 
 }
 
 /** The Player's rating for Maia-3, from the Player Profile and the pools the desktop recorded. */
-export function playerMaiaRating(db: Db): number {
-  return knownPlayerMaiaRating(db) ?? DEFAULT_RATING;
-}
-
 export function knownPlayerMaiaRating(db: Db): number | undefined {
   const profile = getProfile(db);
   const pools = db.prepare('SELECT pool, blitz FROM rating_pools WHERE id = 1').get() as { pool: string | null; blitz: number | null } | undefined;

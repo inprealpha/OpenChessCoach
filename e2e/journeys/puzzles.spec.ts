@@ -503,7 +503,7 @@ test('a local Hint names no move and makes room for the solution on a phone', as
   const set = playUci(puzzle.fen, puzzle.moves[0] as string)!.fenAfter;
   await fetch(`${app.url}/__verify/coach/status`, { method: 'POST', headers: { authorization: `Bearer ${app.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ unavailable: 'The Coach is off for this test.' }) });
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();
-  const clue = paired.getByText(/^Local Hint/);
+  const clue = paired.getByText(/^Hint · /);
   await expect(clue).toBeInViewport();
   // Every legal move counts here, a pawn's move to a bare square too.
   expect(namedMove(await clue.innerText(), set, new Set(legalMoves(set)))).toBeUndefined();

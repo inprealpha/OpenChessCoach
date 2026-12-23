@@ -561,6 +561,14 @@ describe('facts the adversarial reviews broke, on real positions', () => {
     expect(outcome.settled).toBe(true);
   });
 
+  it('keeps a loss that the moves after it only make worse', () => {
+    // 23… Qh5 allows Nf6+, which opens the bishop on the queen. The line then takes a bishop too.
+    const fen = 'r2b1rk1/3p1ppp/3P4/1PPb2q1/p2pN3/P2B2P1/4QP1P/R4RK1 b - - 1 23';
+    const outcome = lineOutcome('black', readLine(fen, ucis(fen, ['Qh5', 'Nf6+', 'Bxf6', 'Qxh5', 'Be4', 'Bxe4', 'g6'])));
+    expect(describeOutcome(outcome)).toBe('Black gives up a queen for a knight (Qh5 Nf6+ Bxf6 Qxh5)');
+    expect(outcome.settled).toBe(true);
+  });
+
   it('says a loss the Engine’s score agrees with, though the score grows slower than the material', () => {
     // Bf2 lets Bxh2+ Kxh2 Qxe6: White loses the queen, and the Engine scores it -5.37.
     const fen = '2r4r/ppk3pp/1q1bQp2/8/3pP3/4B3/PPP3PP/R4RK1 w - - 0 19';

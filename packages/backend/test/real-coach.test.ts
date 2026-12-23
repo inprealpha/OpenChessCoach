@@ -4,7 +4,7 @@
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_NAME, RealCoach, COACH_OUTPUT_TOKENS } from '../src/coach/real.ts';
@@ -86,6 +86,22 @@ describe('the real Coach', () => {
     await expect(coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {})).rejects.toThrow(
       'thinking deeper took longer than 0 seconds, so it stopped. Ask again, or turn Think deeper off in Settings.',
     );
+  });
+
+  it('says how to install Claude Code when the standalone app, which brings no copy of its own, finds only a claude.cmd it can’t start', async () => {
+    const seen: Options[] = [];
+    const coach = new RealCoach({ claudePath: 'C:\\npm\\claude.cmd', query: fakeQuery(seen) });
+    const ask = () => coach.ask({ job: 'why', model: 'haiku', brief }, () => {});
+    await ask();
+    expect(seen[0]).not.toHaveProperty('pathToClaudeCodeExecutable');
+    vi.stubEnv('OPENCHESSCOACH_STANDALONE', '1');
+    try {
+      await expect(ask()).rejects.toThrow(/can’t start this copy of Claude Code.*install\.ps1/);
+      expect(await coach.status()).toMatchObject({ state: 'unavailable', retryable: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(seen).toHaveLength(1);
   });
 
   it('puts no deadline on a call without the Engine tool', async () => {

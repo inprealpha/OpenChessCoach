@@ -14,12 +14,12 @@ export interface ClaudeCheck {
 }
 
 /** The install command from Claude Code's own setup page, for this desktop's system. */
-export function installFix(platform: NodeJS.Platform = process.platform): string {
+export function installFix(platform: NodeJS.Platform = process.platform, problem = 'Claude Code is not installed.'): string {
   const install =
     platform === 'win32'
       ? 'in PowerShell with `irm https://claude.ai/install.ps1 | iex`'
       : 'with `curl -fsSL https://claude.ai/install.sh | bash`';
-  return `Claude Code is not installed. Install it ${install}, open a new terminal, run \`claude\` once and log in, then start the app again.`;
+  return `${problem} Install it ${install}, open a new terminal, run \`claude\` once and log in, then start the app again.`;
 }
 export const LOGIN_FIX =
   'Claude Code is installed but not logged in. Run `claude`, type /login and sign in with your Claude account, then start the app again.';

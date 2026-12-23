@@ -191,11 +191,16 @@ function answered(known: readonly Entry[], games: ReadonlySet<number>): Answered
   return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(mistakeIn(r))).length };
 }
 
-/** Answered by mate, or by a capture or check that wins something: the kind of mistake players grow out of first (see `worth`). */
+/**
+ * A mistake of the two kinds players grow out of first (see `worth`): it leaves the opponent mate, or a
+ * capture or check that wins something, or it passes up a move that would have won something.
+ */
 function isPlain(m: KnownMistake): boolean {
   const opponent = turnOf(m.fenAfter);
   const { mate, gain } = lineOutcome(opponent, readLine(m.fenAfter, m.replies), negateScore(m.playedScore));
-  return mate?.by === opponent || (gain >= 1 && isForcing(m));
+  if (mate?.by === opponent || (gain >= 1 && isForcing(m))) return true;
+  const best = m.candidates[0];
+  return best !== undefined && lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score).gain >= 1;
 }
 
 function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {

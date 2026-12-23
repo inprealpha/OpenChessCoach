@@ -4,6 +4,8 @@ import type { Score } from './engine.ts';
 
 export const MOVE_GRADES = ['Best', 'Good', 'Inaccuracy', 'Mistake', 'Blunder'] as const;
 export type MoveGrade = (typeof MOVE_GRADES)[number];
+/** How a sentence says a Move Grade: "g4 was a mistake", never "g4 is graded Mistake". */
+export const GRADE_WORDS: Record<MoveGrade, string> = { Best: 'the best move', Good: 'a good move', Inaccuracy: 'an inaccuracy', Mistake: 'a mistake', Blunder: 'a blunder' };
 
 /** Lichess's thresholds on winning chance lost (winning chances run from -1 to 1). */
 export const GRADE_THRESHOLDS = { Inaccuracy: 0.1, Mistake: 0.2, Blunder: 0.3 } as const;

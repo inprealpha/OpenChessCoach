@@ -10,7 +10,7 @@
   import { keepDraft, readDraft } from '../lib/board-draft.ts';
   import type { Analysis } from '@chess-coach/shared/engine';
   import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-  import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -266,7 +266,7 @@
           moveUci: move.uci,
           ...(question ? { question } : {}),
         },
-        question || (grade ? `Why is ${move.san} graded ${grade}?` : `Why ${move.san}?`),
+        question || (grade ? `Why is ${move.san} ${GRADE_WORDS[grade]}?` : `Why ${move.san}?`),
       );
     } else {
       await coach.ask({ job: 'why', fen: line.fen, recentMoves: [], chancesSide: BOARD_SIDE, ...(question ? { question } : {}) }, question || 'What are the options in this position?');

@@ -78,7 +78,7 @@ describe('a Coach that can’t finish its answer', () => {
     const c = await client(app);
     vi.spyOn(app.coach, 'ask').mockRejectedValue(failure);
     const reply = await c.request('coach.ask', ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
-    expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is graded Best\. The best reply is \S+/);
+    expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is the best move\. The best reply is \S+/);
     expect(reply).toMatchObject({ model: 'local', arrows: [], checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
     // With nothing checked there is nothing to give, so the Player is told it failed.
     await expect(c.request('coach.ask', ask('What should my plan be?'))).rejects.toThrow(/The Coach/);

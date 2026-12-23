@@ -34,7 +34,7 @@
     type LessonNode,
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
-  import { isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
   import Icon from '../score/Icon.svelte';
@@ -371,7 +371,7 @@
     // A Lesson's notes explain its own move. Keep them back on a retry, including when the
     // Coach becomes unavailable between the move and its explanation.
     const local = () => coach.say(isLessonMove
-      ? notes ? `Lesson note · ${notes}` : `${played.san} is graded ${g.grade}.`
+      ? notes ? `Lesson note · ${notes}` : `${played.san} is ${GRADE_WORDS[g.grade]}.`
       : `Lesson clue · ${lessonClue(g, lastReply)}`);
     // The card has the note on the answer already, so only a wrong one needs words here.
     if (answers) {
@@ -588,7 +588,7 @@
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
     // About the move on the board: the Player's, or the Lesson's once shown.
-    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} graded ${result.grade}?` } : undefined;
+    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
     if ((phase === 'feedback' || phase === 'shown') && asked && move) {
       await coach.ask(
         {

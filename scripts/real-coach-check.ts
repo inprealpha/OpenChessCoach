@@ -1,6 +1,5 @@
-// The real-Coach check (ADR 0006). It needs the owner's Claude login (ADR 0001): the Verdict job
-// runs it with the owner's token (ADR 0013), and the owner's desktop can run it too. It starts a
-// verify-mode instance with the real Coach in place of the fake one, makes one call of every Coach
+// The real-Coach check (ADR 0006). It needs a Coach login (ADR 0001), so it runs on a
+// machine that has one and never in CI (ADR 0015). It starts a verify-mode instance with the real Coach in place of the fake one, makes one call of every Coach
 // job through the protocol (a Review's overview and key moments through a Review of the seeded game),
 // and Lesson calls that carry a Lesson's focus as the Lesson screen sends them (ADR 0012: a Lesson
 // turn in an opening and in a Theme, a Lesson turn on a move that isn't the Lesson's, and a Hint in
@@ -42,13 +41,12 @@ import { avoidedTerms } from './glossary-lint.ts';
 import {
   hasProviderCredentials,
   isRetryableProviderFailure,
-  isWeakerJudge,
+  isFreeOpenCode,
   isZdrFreeOpenCodeModel,
-  materializeCodexAuth,
   resolveProviderOrder,
   resolveZdrFreeOpenCodeModels,
   withOpenCodeEnv,
-} from './ci-providers.ts';
+} from './coach-providers.ts';
 
 export const STATUS_CONTEXT = 'real Coach';
 /** The model every call in the check uses: Claude Code resolves the alias to the latest Haiku. */
@@ -503,7 +501,7 @@ export function resolveOpenCodeModelsToTry(
   homeDir?: string,
   fileExists?: (path: string) => boolean,
 ): string[] {
-  if (!isWeakerJudge('opencode', env, homeDir, fileExists)) return [requestedModel];
+  if (!isFreeOpenCode(env, homeDir, fileExists)) return [requestedModel];
   const zdrModels = resolveZdrFreeOpenCodeModels(env);
   if (requestedModel !== 'default') {
     if (!isZdrFreeOpenCodeModel(requestedModel, env)) {
@@ -530,7 +528,7 @@ function providerTimeoutMs(provider: CoachProvider, env: NodeJS.ProcessEnv = pro
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
   }
-  return provider === 'opencode' && isWeakerJudge('opencode', env)
+  return provider === 'opencode' && isFreeOpenCode(env)
     ? DEFAULT_FREE_OPENCODE_TIMEOUT_MS
     : DEFAULT_PAID_PROVIDER_TIMEOUT_MS;
 }
@@ -544,7 +542,7 @@ export function providerCallTimeoutMs(provider: CoachProvider, env: NodeJS.Proce
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
   }
-  return provider === 'opencode' && isWeakerJudge('opencode', env)
+  return provider === 'opencode' && isFreeOpenCode(env)
     ? DEFAULT_FREE_OPENCODE_CALL_TIMEOUT_MS
     : undefined;
 }
@@ -579,10 +577,7 @@ async function runSingleProvider(args: {
   const { FakeCoach } = await import('../packages/backend/src/coach/fake.ts');
   const { startVerifyInstance } = await import('../packages/backend/src/verify/instance.ts');
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const codexAuth = !args.fake && args.provider === 'codex' ? materializeCodexAuth() : undefined;
-  const previousCodexHome = process.env.CODEX_HOME;
   const previousOpenCodeKey = process.env.OPENCODE_API_KEY;
-  if (codexAuth?.codexHome) process.env.CODEX_HOME = codexAuth.codexHome;
   const mappedOpenCodeKey =
     !args.fake && args.provider === 'opencode'
       ? withOpenCodeEnv(process.env).OPENCODE_API_KEY
@@ -631,21 +626,16 @@ async function runSingleProvider(args: {
     const jobs = new Set(calls.map((c) => c.job));
     const missing = (Object.keys(MAX_WORDS) as CoachJob[]).filter((j) => !jobs.has(j));
     if (missing.length) calls.push({ job: missing[0] as CoachJob, words: 0, maxWords: 0, problems: [`no Coach call was made for ${missing.join(', ')}`], warnings: [] });
-    const weakerFallback = !args.fake && args.provider === 'opencode' && isWeakerJudge('opencode');
+    const weakerFallback = !args.fake && args.provider === 'opencode' && isFreeOpenCode();
     const providerTag = args.tagProvider && !args.fake ? (weakerFallback ? 'opencode free' : args.provider) : undefined;
     const { ok, description } = summarize(calls, providerTag);
     return { ok, sha, ...(args.fake ? {} : { provider: args.provider, weakerFallback }), calls, description };
   } finally {
     await created?.close?.();
-    if (codexAuth?.codexHome) {
-      if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = previousCodexHome;
-    }
     if (mappedOpenCodeKey && !previousOpenCodeKey?.trim()) {
       if (previousOpenCodeKey === undefined) delete process.env.OPENCODE_API_KEY;
       else process.env.OPENCODE_API_KEY = previousOpenCodeKey;
     }
-    codexAuth?.restore();
   }
 }
 
@@ -751,7 +741,7 @@ async function run(args: Pick<RealCoachArgs, 'fake' | 'provider' | 'model'>): Pr
     }
     return runSingleProvider({ fake: false, provider: args.provider, model: args.model });
   }
-  const order = resolveProviderOrder('coach', process.env);
+  const order = resolveProviderOrder();
   return runWithFallback(order, (provider) => {
     if (provider === 'opencode') {
       return runOpenCodeWithZdrModels({ model: 'default', tagProvider: true });

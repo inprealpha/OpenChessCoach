@@ -31,18 +31,18 @@ no-phone`).
   phone, else to
   the level and Goals, whose heading `About you` takes the focus. Either device's form saves only if
   the other hasn't finished first run meanwhile.
-- `I’ll do it later` (first run or the reminder) puts it off for 3 days (`ASK_AGAIN_MS`); Escape
-  on the reminder counts as later. The reminder's `Don’t ask again` puts it off for good.
+- `I’ll do it later` in first run puts it off for 3 days (`ASK_AGAIN_MS`). The reminder then asks
+  once: `Not now`, or Escape, puts it off for good, and it says that Settings pairs a phone at any time.
 - The main menu's reminder: the dialog `Play on your phone`, modal, focus on its heading, shown
   once per visit to the menu to a Player who finished first run, on a desktop, while the desktop
   says to ask. It opens unasked, perhaps on a screen share, so the QR code and the pairing code
   are not on the page until the Player presses `Show the code` (focus then moves to
   `No link appears?`). First run's step shows them at once. Once the phone pairs, shown or not,
-  the reminder shows `Done` instead of the two put-off buttons, and takes the focus if the button
+  the reminder shows `Done` instead of `Not now`, and takes the focus if the button
   that had it went.
 - A pairing reset revokes every phone, so the desktop asks again at once (the `pairing-reset` event).
   When a phone was paired, the reset also clears `phone_reminder`, so it asks even after
-  `Don’t ask again`; a reset with no phone paired keeps the Player's answer.
+  `Not now`; a reset with no phone paired keeps the Player's answer.
 - A phone the desktop's firewall, a guest Wi-Fi or a VPN keeps out gets no answer, and the desktop
   can't test for it (#31). So once the QR code has been on screen for two minutes (`NO_PHONE_MS`,
   counted from `Show the code` in the reminder) with no phone paired, the step says
@@ -72,8 +72,8 @@ starts at the level and Goals.
 
 ## Proof
 
-- `meta` row `phone_reminder`: the fake clock's time plus 3 days after `I’ll do it later` (or
-  Escape), `never` after `Don’t ask again`, no row when the phone paired.
+- `meta` row `phone_reminder`: the fake clock's time plus 3 days after `I’ll do it later` in first
+  run, `never` after `Not now` or Escape, no row when the phone paired.
 - `devices` has an `iPhone or iPad browser` row with `revoked_at: null` after the phone scans.
 - `pairing.info`'s `phone` is `{ paired: false, remind: true }` on `no-phone`, `{ paired: true,
   remind: false }` on `default` (`packages/backend/test/phone.test.ts`).

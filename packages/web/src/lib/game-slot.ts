@@ -30,6 +30,8 @@ export interface Saved {
    */
   offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true };
   startedAt: string;
+  /** When the game was last changed; games kept before this was added don't say. */
+  playedAt?: string;
   result?: EngineGameRecord['result'];
   termination?: string;
   finishedAt?: string;
@@ -111,7 +113,7 @@ export class GameSlot {
         }
         const separate = stale || this.separate;
         const next: Saved = {
-          ...game, revision: randomId(),
+          ...game, revision: randomId(), playedAt: new Date().toISOString(),
           clientId: this.separate ? this.previous!.clientId : stale ? randomId() : game.clientId,
         };
         // Commit the result and the pending record together, before a send or

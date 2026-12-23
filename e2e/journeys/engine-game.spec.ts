@@ -941,6 +941,7 @@ test.describe('Live Coaching', () => {
     await moveAndWaitForReply(paired, 'e2e4', 2);
     // Ba6 gives the bishop away; the better move is exd5.
     await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
     const said = paired.getByLabel('Coach conversation');
     const best = paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ });
@@ -961,6 +962,7 @@ test.describe('Live Coaching', () => {
 
     // The same move again, and this time the Player asks. It still shows after a reload, with no Coach call.
     await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
     await showMe.focus();
     await paired.keyboard.press('Enter');
@@ -979,6 +981,7 @@ test.describe('Live Coaching', () => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
     await paired.reload();
     await expect(paired.getByRole('button', { name: 'Show me' })).toBeVisible();
@@ -996,6 +999,7 @@ test.describe('Live Coaching', () => {
       await startGame(paired, app.url);
       await moveAndWaitForReply(paired, 'e2e4', 2);
       await play(paired, 'f1a6', BOARD);
+      await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
       await coachIdle(paired);
       const coach = (await paired.getByRole('region', { name: 'Coach' }).boundingBox())!;
       const tops = new Set<number>();

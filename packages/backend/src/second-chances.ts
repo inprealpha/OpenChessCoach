@@ -297,26 +297,46 @@ async function scanGames(app: AppContext): Promise<void> {
 /**
  * One game: a quick pass finds where the Player may have gone wrong, then only those moves get the
  * search a Review would give them. One search at a time, so what the Player
- * asks for takes turns with single positions, never with a whole game.
+ * asks for takes turns with single positions, never with a whole game. The biggest loss comes first
+ * and each mistake is saved once it is certain, so the Player can start on it while the rest of the
+ * game is looked through; only a finished game counts as seen.
  */
 async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
   const { db, clock, desktopEngine, stopping } = app;
   const swept = await desktopEngine.sweep(game.moves, game.startFen, stopping);
-  const found: { move: GradedMove; replies: string[]; reach: number | null }[] = [];
-  for (const m of suspects(swept, game.playerSide)) {
+  const found: Found[] = [];
+  for (const m of suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss)) {
     if (legalMoves(m.fenBefore).length < 2) continue;
     const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping);
     if (!isBadGrade(move.grade) || isDecided(move)) continue;
-    found.push({ move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) });
+    const mistake: Found = { move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
+    found.push(mistake);
+    if (sideUnchanged(db, game)) save(db, game.id, mistake);
   }
   const decisions = swept.filter((m) => m.side === game.playerSide && !isDecided(m)).length;
   transaction(db, () => {
-    const now = one<{ player_side: string }>(db, 'SELECT player_side FROM games WHERE id = ?', game.id);
-    if (now?.player_side !== game.playerSide) return;
+    if (!sideUnchanged(db, game)) return;
+    // What an attempt cut short left behind goes, along with what this one saved on the way.
+    db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(game.id);
     db.prepare('INSERT OR REPLACE INTO game_scans (game_id, scanned_at, decisions, mistakes) VALUES (?, ?, ?, ?)').run(game.id, iso(clock), decisions, found.length);
-    const put = db.prepare('INSERT OR REPLACE INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (?, ?, ?, ?, ?, ?)');
-    for (const { move, replies, reach } of found) put.run(game.id, move.ply, positionKey(move.fenBefore), move.winLoss, reach, JSON.stringify({ ...move, replies }));
+    for (const mistake of found) save(db, game.id, mistake);
   });
+}
+
+interface Found {
+  move: GradedMove;
+  replies: string[];
+  reach: number | null;
+}
+
+function save(db: Db, gameId: number, { move, replies, reach }: Found): void {
+  db.prepare('INSERT OR REPLACE INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(gameId, move.ply, positionKey(move.fenBefore), move.winLoss, reach, JSON.stringify({ ...move, replies }));
+}
+
+/** False once the game was deleted or the Player turned out to be the other side: these mistakes aren't theirs. */
+function sideUnchanged(db: Db, game: GameDetail): boolean {
+  return one<{ player_side: string }>(db, 'SELECT player_side FROM games WHERE id = ?', game.id)?.player_side === game.playerSide;
 }
 
 /** How often players at the Player's rating find a sound move here, by Maia-3 on this desktop; null without it. */

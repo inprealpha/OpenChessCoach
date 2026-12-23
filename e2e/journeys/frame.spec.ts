@@ -86,6 +86,34 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await expect(ask).toBeHidden();
     });
 
+    for (const coach of ['on', 'off']) {
+      test(`an Engine Game with the Coach ${coach} keeps the board’s size and the newest move in view`, async ({ paired: p, app }) => {
+        if (coach === 'off') {
+          await p.goto(`${app.url}/#/settings`);
+          await p.getByRole('radio', { name: /^Coach off/ }).check();
+        }
+        await p.goto(`${app.url}/#/engine-game`);
+        await button(p, 'Start the Engine Game').tap();
+        const live = p.getByRole('checkbox', { name: 'Live Coaching in this game' });
+        await framed(p, [button(p, 'Hint')]);
+        const size = (await board(p).boundingBox())!;
+        await live.uncheck();
+        for (const [i, move] of ['e2e4', 'd2d3', 'g1f3', 'b1c3', 'f1e2'].entries()) {
+          await play(p, move);
+          await expect(board(p)).toHaveAttribute('data-fen', new RegExp(` w .* ${i + 2}$`));
+        }
+        const moves = p.getByRole('list', { name: 'Moves' }).getByRole('button');
+        await expect(moves).toHaveCount(10);
+        await expect(moves.last()).toBeInViewport({ ratio: 0.99 });
+        expect((await board(p).boundingBox())!).toEqual(size);
+        await button(p, 'Hint').tap();
+        await framed(p, [button(p, 'Show the move')]);
+        await expect(live).toBeInViewport({ ratio: 1 });
+        await expect(moves.last()).toBeInViewport({ ratio: 0.99 });
+        expect((await board(p).boundingBox())!).toEqual(size);
+      });
+    }
+
     test('an answer in a Lesson and a Blunder in an Engine Game keep the two ways on at the foot', async ({ paired: p, app }) => {
       const log = p.getByRole('log');
       await p.goto(`${app.url}/#/lesson/italian-game`);

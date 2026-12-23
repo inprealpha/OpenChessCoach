@@ -25,6 +25,7 @@
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
+  import Piece from '../components/Piece.svelte';
   import { whyRight, whyWrong } from '../score/reasons.ts';
 
   /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
@@ -132,6 +133,13 @@
       error = err instanceof ApiError ? err.message : 'Your second chances could not be loaded.';
     }
   }
+
+  /** Where to go once today's positions are done, as Learn and the main menu name them. */
+  const WAYS = [
+    { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'Play the Engine at your level.' },
+    { href: '#/puzzles', role: 'knight', name: 'Puzzles', text: 'Find a move in a real game, near your level.' },
+    { href: '#/lessons', role: 'rook', name: 'Lessons', text: 'Study a theme, an opening or an endgame.' },
+  ] as const;
 
   /** What today came to: a count of first tries, and no judgement. */
   const today = $derived.by(() => {
@@ -388,7 +396,7 @@
     </div>
   </section>
 {:else}
-  <section class="screen">
+  <section class="screen rest">
     <h1>Second chances</h1>
     {#if error && api.state === 'offline'}
       {#if gameId}
@@ -423,13 +431,29 @@
     {:else}
       {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
-      <a class="button" href="#/engine-game">Play a game</a>
+      <ul class="ways">
+        {#each WAYS as way (way.href)}
+          <li><a href={way.href}><span class="piece"><Piece role={way.role} /></span><span><b>{way.name}</b><span class="muted">{way.text}</span></span><Icon name="right" size={19} /></a></li>
+        {/each}
+      </ul>
     {/if}
     {#if waiting && !error}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
   </section>
 {/if}
 
 <style>
+  /* Without a position, a page like Learn's. */
+  .rest { max-width: 680px; padding-top: clamp(10px, 4vh, 42px); }
+  .rest h1 { margin: 0 0 1rem; padding-bottom: 10px; border-bottom: 2px solid var(--text); font-size: 27px; font-weight: 725; line-height: 1.16; letter-spacing: -.04em; }
+  .rest > p { margin: 0 0 1rem; font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }
+  .ways { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--text); }
+  .ways li { border-bottom: 1px solid var(--line); }
+  .ways a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--text); text-decoration: none; }
+  .ways a:hover { color: var(--accent); }
+  .ways a > span:nth-child(2) { flex: 1; }
+  .ways b { display: block; margin-bottom: 2px; font-size: 1.12rem; font-weight: 725; letter-spacing: -.04em; }
+  .ways .muted { font-size: 15px; line-height: 1.3; }
+  .piece { width: 36px; flex: none; aspect-ratio: 1; }
   /* The board keeps one size from the question to the answer. */
   .chances { --panel-room: 14.5rem; }
   .rows { border-bottom: 1px solid var(--text); }

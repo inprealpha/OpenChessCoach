@@ -224,7 +224,7 @@
 {/snippet}
 
 <section class="screen settings">
-  <header><h1>Settings</h1><span class="meta">Coach</span></header>
+  <header><h1>Settings</h1></header>
   {#if api.state !== 'online'}
     <p class="card">Settings live on your desktop, which can’t be reached right now.</p>
   {:else if settings && pairing}

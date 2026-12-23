@@ -321,15 +321,18 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   one is done, nothing links to the Review: it would give the others away.
 - Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
 - Say in Learn how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
+  Then list where to go next in ruled rows, as Learn does.
 
 ### Lesson
 
-- Panel: the part's title and key idea, the decision prompt, then the feedback for the last move,
-  with Continue or Try another move as the first thing under it.
+- Panel: the part's title and key idea, the decision prompt, then the feedback for the last move:
+  what the Player played, and what the Coach says about it right under that, on a desktop too.
+  Continue or Try another move stand at the foot.
 - The board takes the Lesson's moves only while a decision waits; arrows and highlights follow
   `lessonArrows` and `lessonHighlights` in `lib/arrows.ts` (ADR 0012).
 - After a decision's feedback, the board scrolls nowhere: Continue keeps the board where it was.
-- At the end, "What you learned" and the next Lesson, with the final position free to explore.
+- At the end, "What you learned", with **Next Lesson** in the bar at the foot and the final position
+  free to explore.
 
 ### Engine Game
 
@@ -337,7 +340,9 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   inked in. Everything, **Start the Engine Game** included, fits a 390 by 664 phone without
   scrolling. Where it can't, the button stays at the bottom edge.
 - On a phone, the header line says which side the Player has and the Engine's strength. At the
-  current position put Hint and Live Coaching between the step buttons until a take-back choice is needed.
+  current position Hint stands between the step buttons until a take-back choice is needed, and the
+  Live Coaching switch beside whose move it is. The moves are one line that slides sideways, as under
+  a Review's board, with the newest in view. The board keeps its size when a Hint comes.
 - The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
   game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
 - The Blunder pause asks **Take the move back, or carry on?** in large type, with the punishing move

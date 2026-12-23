@@ -5,7 +5,7 @@
 // when the other side passes, so it is searched for, never guessed. They come with the answer to a
 // try (chance-answer.ts), never before it: comparing with the better move would tell what it is.
 import type { GradedMove } from './analysis.ts';
-import { isCheck, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
+import { isCheck, isLegalUci, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
 import { lineOutcome, readLine, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
 import type { Analysis, Score } from './engine.ts';
 import { GRADE_THRESHOLDS, negateScore, winningChances } from './grader.ts';
@@ -64,11 +64,18 @@ function balance(fen: string, side: Side): number {
 
 const takes = (p: LinePly | undefined) => !!p && (!!p.captured || !!p.promotion);
 
+/** Whether a line that goes after a piece starts by facing it with one of its own kind, which it could take first: a trade on offer. */
+function offersTrade([move, , take]: readonly LinePly[]): boolean {
+  return !!move && !move.captured && take?.captured === move.role && take.from === move.to && isLegalUci(move.fenAfter, `${take.capturedAt}${move.to}`);
+}
+
 /** What `threat` wins after a pass in `fen`; undefined when it isn't worth saying. */
 export function threatOutcome(fen: string, threat: ScoredLine): LineOutcome | undefined {
   const passed = nullMoveFen(fen);
   if (!passed) return undefined;
-  const o = lineOutcome(turnOf(passed), readLine(passed, threat.pv), threat.score);
+  const plies = readLine(passed, threat.pv);
+  const o = lineOutcome(turnOf(passed), plies, threat.score);
+  if (!o.mate && offersTrade(plies)) return undefined;
   return o.gain > 0 && worthSaying(o, passed, threat.score) ? o : undefined;
 }
 
@@ -118,6 +125,8 @@ async function firstThreat(analyse: Analyse, fen: string, line: ScoredLine): Pro
     if (at && !(isForcing(plies[at - 2]!.san) && isForcing(plies[at - 1]!.san))) return undefined;
     const threat = await threatIn(analyse, move.fenAfter);
     if (!threat) continue;
+    // A piece that took something and is taken back carries nothing out.
+    if (move.captured && plies[at + 1]?.capturedAt === move.to && threat.pv[0]!.startsWith(move.to)) continue;
     // The line's own score is what the side gets without a free move.
     if (winningChances(threat.score) - winningChances(line.score) < GRADE_THRESHOLDS.Inaccuracy) continue;
     // Playable a move earlier with the same result: the move didn't make the threat.
@@ -174,7 +183,7 @@ function losesAnyway(fen: string, best: ScoredLine): boolean {
 
 /**
  * Why a sound move works, from the line that starts with it. `wrong` is the position after the move
- * that failed: a threat which that move makes too is not why this one works.
+ * that failed: a threat which that move makes or stops too is not why this one works.
  */
 export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine, wrong?: string): Promise<SoundPoint> {
   const [move] = readLine(fen, line.pv);
@@ -182,7 +191,9 @@ export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine, 
   const wins = winsLater(fen, line);
   const [threat, danger] = await Promise.all([firstThreat(analyse, fen, line), threatIn(analyse, fen)]);
   // A check puts every threat off for a move, which isn't stopping it.
-  const stops = danger && !isCheck(move.fenAfter) && !(await pays(analyse, move.fenAfter, danger.pv[0]!)) ? danger : undefined;
+  const allows = async (after: string) => pays(analyse, after, danger!.pv[0]!);
+  // A threat that the move which failed stops as well is no difference between the two.
+  const stops = danger && !isCheck(move.fenAfter) && !(await allows(move.fenAfter)) && (!wrong || await allows(wrong)) ? danger : undefined;
   const own = threat?.at === 0 && !(wrong && (await threatIn(analyse, wrong))?.pv[0] === threat.pv[0]);
   return { ...(wins ? { wins } : {}), ...(own ? { threat } : {}), ...(stops ? { stops } : {}) };
 }

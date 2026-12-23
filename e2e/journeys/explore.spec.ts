@@ -28,7 +28,7 @@ test.describe('the Review board', () => {
     expect(bxf7.san).toBe('Bxf7+');
 
     await finishedReview(app);
-    await paired.goto(`${app.url}/#/review/1`);
+    await paired.goto(`${app.url}/#/review/1?ply=21`);
     const moment = paired.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ });
     await expect(moment).toHaveAttribute('aria-current', 'step', { timeout: 90_000 });
     const board = paired.getByRole('group', { name: REVIEW });
@@ -86,7 +86,7 @@ test.describe('the Review board', () => {
   });
 
   test('takes moves before the Review is started too', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/review/1`);
+    await paired.goto(`${app.url}/#/review/1?ply=21`);
     await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
     const board = paired.getByRole('group', { name: REVIEW });
     await paired.keyboard.press('Home');

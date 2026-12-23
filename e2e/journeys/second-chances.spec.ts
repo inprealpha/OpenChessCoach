@@ -209,7 +209,7 @@ for (const width of [1280, 390, 320]) {
 for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
   test.describe(`at ${width}px, with a game where the Player was winning`, () => {
     test.use({ seed: 'empty' });
-    test('a position solved while winning can be played on from, against an opponent of the Player’s level', async ({ paired: page, app }) => {
+    test('a position solved while winning can be played on from, against an opponent of the Player’s level', { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
       const asked: { startFen: string; moves: readonly string[]; rating?: number }[] = [];
       const service = app.app.context.temptingMoves;
       const status = service.status.bind(service);
@@ -400,10 +400,10 @@ for (const width of [1280, 390]) {
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);
   await page.getByRole('button', { name: 'Start the Review' }).click();
-  // It opens at the first key moment, which is the first mistake.
+  // It opens on the costliest key moment, 12. Bg5, so the earlier mistake is the one to try today.
   await expect.poll(async () => await app.rows('chance_tries')).toMatchObject([{ grade: null, first: 0 }]);
   await page.goto(`${app.url}/#/second-chances`);
-  await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
+  await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(21);
 });
 
 test('a game that changes while its position is on the board makes way for the next one', async ({ paired: page, app }) => {

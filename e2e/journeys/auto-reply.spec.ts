@@ -13,7 +13,8 @@ const at = (page: Page, fen: string) => expect(board(page)).toHaveAttribute('dat
 async function start(page: Page, app: AppFixture) {
   await finishedReview(app);
   await page.goto(app.url + '/#/games');
-  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
+  // Its first key moment, not the costliest it would open on.
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   await reviewMade(page);
   await at(page, first);
 }

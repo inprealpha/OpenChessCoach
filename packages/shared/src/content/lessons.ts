@@ -74,6 +74,18 @@ export interface LessonPart {
   /** Main line in UCI from the part's starting position. */
   mainLine: string[];
   nodes: LessonNode[];
+  /**
+   * A move that looks natural in the part's first position. The board shows it played, and the Player
+   * finds the opponent's best answer to it before they choose a move of their own.
+   */
+  tempting?: Tempting;
+}
+
+export interface Tempting {
+  uci: string;
+  san: string;
+  /** The position after the move. Its `main` is the opponent's best answer, its note says what that answer does. */
+  answer: LessonNode;
 }
 
 /**
@@ -114,6 +126,8 @@ export interface LessonData {
   /** A text kept from Wikibooks or Wikipedia carries its credit. */
   intro: { text: string; credit?: Credit };
   parts: LessonPart[];
+  /** Any move graded Best or Good is right at every decision: the habit counts, not which safe move the Player finds. */
+  anySound?: true;
   playOut?: PlayOut;
   /** Where the popularity numbers come from. */
   statsSource?: string;
@@ -138,11 +152,16 @@ export interface Decision {
   /** Index of the part in the Lesson. */
   partIndex: number;
   node: LessonNode;
+  /** The part's tempting move is on the board, and the Player plays the opponent's best answer to it. */
+  answers?: Tempting;
 }
 
 /** The Player's decisions in order, across every part. */
 export function decisions(lesson: LessonData): Decision[] {
-  return lesson.parts.flatMap((part, partIndex) => part.nodes.filter((n) => n.decision).map((node) => ({ part, partIndex, node })));
+  return lesson.parts.flatMap((part, partIndex): Decision[] => [
+    ...(part.tempting ? [{ part, partIndex, node: part.tempting.answer, answers: part.tempting }] : []),
+    ...part.nodes.filter((n) => n.decision).map((node) => ({ part, partIndex, node })),
+  ]);
 }
 
 /**
@@ -160,7 +179,7 @@ export function decisionAfter(list: readonly Pick<Decision, 'partIndex'>[], step
 /**
  * The ADR 0008 Engine check: every move the Player is asked to find is graded Best or Good at
  * `depth`, so a Player who plays the book move is never told it was a Mistake. Returns the moves
- * graded worse.
+ * graded worse, and any tempting move that is no Mistake although the Lesson plays another.
  */
 export async function engineCheck(engine: Engine, lesson: LessonData, depth: number): Promise<string[]> {
   const failures: string[] = [];
@@ -171,6 +190,12 @@ export async function engineCheck(engine: Engine, lesson: LessonData, depth: num
     const next = outcomeOf(after) ? undefined : await engine.analyse(after, options);
     const { grade } = gradeFromAnalyses(node.ply + 1, node.main, before, next);
     if (grade !== 'Best' && grade !== 'Good') failures.push(`${lesson.id} part ${partIndex + 1} ${node.mainSan} at depth ${depth}: ${grade}`);
+  }
+  for (const [i, { fen, tempting, mainLine }] of lesson.parts.entries()) {
+    // Either the Lesson plays the tempting move after all, or its answer has to cost something.
+    if (!tempting || tempting.uci === mainLine[0]) continue;
+    const { grade } = gradeFromAnalyses(1, tempting.uci, await engine.analyse(fen, options), await engine.analyse(tempting.answer.fen, options));
+    if (grade !== 'Mistake' && grade !== 'Blunder') failures.push(`${lesson.id} part ${i + 1} tempting ${tempting.san} at depth ${depth}: only ${grade}`);
   }
   return failures;
 }
@@ -253,8 +278,7 @@ function validatePart(lesson: LessonData, part: LessonPart, index: number): stri
     // and after a move that isn't the Lesson's, which must not give the move away (ADR 0012).
     // Also written another way: without its capture sign (Nf7 for Nxf7), or castling with zeros (0-0).
     const names = (written: string) => new RegExp(`(?<![\\w-])${written.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(part.keyIdea);
-    const named = part.nodes
-      .filter((n) => n.decision)
+    const named = [...(part.tempting ? [part.tempting.answer] : []), ...part.nodes.filter((n) => n.decision)]
       .map((n) => n.mainSan.replace(/[+#]$/, ''))
       .filter((san) => [san, san.replace('x', ''), san.replace(/O/g, '0')].some(names));
     if (named.length) problems.push(`${name}: the key idea names a move the Player has to find (${named.join(', ')})`);
@@ -268,6 +292,16 @@ function validatePart(lesson: LessonData, part: LessonPart, index: number): stri
     }
     fen = played.fenAfter;
   });
+  if (part.tempting) {
+    const { uci, san, answer } = part.tempting;
+    const played = playUci(part.fen, uci);
+    const reply = played && playUci(played.fenAfter, answer.main);
+    if (turnOf(part.fen) !== part.side) problems.push(`${name}: a tempting move needs a part that starts with the Player to move`);
+    if (played?.san !== san || positionKey(answer.fen) !== positionKey(played.fenAfter)) problems.push(`${name}: the tempting move ${san} is not legal`);
+    else if (reply?.san !== answer.mainSan) problems.push(`${name}: the answer ${answer.mainSan} to ${san} is not legal`);
+    if (!answer.notes?.text.trim()) problems.push(`${name}: the answer to ${san} has no note`);
+    if (answer.notes?.credit && !checkTextCredit(answer.notes.credit)) problems.push(`${name}: the credit of the answer's note is not a Wikibooks or Wikipedia credit`);
+  }
   if (part.nodes.length !== part.mainLine.length) problems.push(`${name}: expected one node per main-line move`);
   if (!part.nodes.some((n) => n.decision)) problems.push(`${name}: the Player has no decision`);
   fen = part.fen;
@@ -358,7 +392,7 @@ export function keptOpenText(lesson: LessonData, openTexts: readonly OpenText[])
     const name = `part ${i + 1}`;
     uncredited.push({ where: `${name}'s title and key idea`, text: `${part.title}. ${part.keyIdea}` });
     if (part.text && !part.textCredit) uncredited.push({ where: `${name}'s text`, text: part.text });
-    for (const n of part.nodes) if (n.notes && !n.notes.credit) uncredited.push({ where: `${name} ply ${n.ply}'s note`, text: n.notes.text });
+    for (const n of [...(part.tempting ? [part.tempting.answer] : []), ...part.nodes]) if (n.notes && !n.notes.credit) uncredited.push({ where: `${name} ply ${n.ply}'s note`, text: n.notes.text });
   });
   const problems: string[] = [];
   for (const { where, text } of uncredited) {

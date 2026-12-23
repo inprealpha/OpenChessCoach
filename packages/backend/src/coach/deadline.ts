@@ -12,6 +12,8 @@ export async function withCoachDeadline(
   signal: AbortSignal | undefined,
   run: (signal: AbortSignal) => Promise<CoachReply>,
   ms = request.job === 'hint' ? 9_500 : 30_000,
+  /** What the call can still say once its time is up. */
+  soFar?: () => CoachReply | undefined,
 ): Promise<CoachReply> {
   const cancelled = new AppError('cancelled', 'Coach request cancelled.');
   if (signal?.aborted) throw cancelled;
@@ -30,8 +32,10 @@ export async function withCoachDeadline(
       const hint = isCheck(request.fen)
         ? 'Your king is in check. Can you block the check, capture the attacker or move your king to safety?'
         : HINT_FALLBACK;
-      return { text: `The Coach is slow, so here is a first Hint. ${hint}`, model: 'local', moves: [], arrows: [], highlights: [], note: null, stripped: 0, engineQuestions: 0 };
+      return { text: `The Coach is slow, so here is a first Hint. ${hint}`, model: 'local', moves: [], arrows: [], highlights: [], stripped: 0, engineQuestions: 0 };
     }
+    const checked = soFar?.();
+    if (checked) return checked;
     throw new AppError('coach-error', `The Coach did not answer within ${Math.ceil(ms / 1000)} seconds. Try again when you’re ready.`);
   } finally {
     clearTimeout(timeout);

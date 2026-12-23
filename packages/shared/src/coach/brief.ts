@@ -1,7 +1,7 @@
 // Builds the compact, fresh brief every Coach call starts from (ADR 0004).
 import { blockAndTrade, moveWithTempo } from './review-idea.ts';
 import type { Candidate } from '../analysis.ts';
-import { otherSide, outcomeOf, playUci, turnOf, type Side } from '../chess.ts';
+import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, gradeMove, MOVE_GRADES, negateScore, type MoveGrade } from '../grader.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
@@ -121,12 +121,10 @@ export interface Brief {
    * all but name the Lesson's move, and a Hint is the place for a nudge.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
-  profile?: { goals: string[]; notes: string[] };
+  profile?: { goals: string[] };
   question?: string;
   summary?: string;
   maxWords: number;
-  /** Whether the reply may carry one new terse Player Profile note. */
-  allowNote: boolean;
   /** Hints: explain the idea without naming or showing any move. */
   hideMoves: boolean;
   /**
@@ -187,7 +185,7 @@ export function assertBriefWithinBudget(brief: Brief): void {
 
 export interface BriefInput {
   ask: CoachAsk;
-  profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals' | 'notes'>;
+  profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals'>;
   summary?: string;
 }
 
@@ -247,7 +245,6 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
     candidates,
     ...(temptingOthers.length ? { tempting: temptingOthers } : {}),
     maxWords: MAX_WORDS[ask.job],
-    allowNote: Boolean(ask.allowNote || ask.lesson?.finalTurn),
     hideMoves,
   };
   const showChances = !ask.hideWinningChances && ask.job !== 'hint' && ask.job !== 'lesson-turn' && ask.job !== 'review-overview';
@@ -459,7 +456,7 @@ export function briefCandidates(
       san: played.san,
       uci: played.uci,
       evaluation: formatScore(c.score),
-      grade: gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate: outcomeOf(played.fenAfter)?.reason === 'checkmate' }).grade,
+      grade: gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate: outcomeOf(played.fenAfter)?.reason === 'checkmate', queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade,
       line,
       ...explain(c, i),
     });
@@ -566,20 +563,14 @@ function formatRecent(moves: readonly string[], fen: string): string {
 
 /** The parts of the Player Profile that match this opening or theme, and nothing else (ADR 0004). */
 export function profileSlice(
-  profile: Pick<PlayerProfile, 'goals' | 'notes'>,
+  profile: Pick<PlayerProfile, 'goals'>,
   topic: string | undefined,
 ): Brief['profile'] | undefined {
   if (!topic) return undefined;
   const words = keywords(topic);
   const matches = (text: string) => keywords(text).some((w) => words.includes(w));
   const goals = profile.goals.filter(matches).slice(0, MAX_PROFILE_ITEMS).map((g) => clip(g, 100));
-  const notes = profile.notes
-    .map((n) => n.text)
-    .filter(matches)
-    .slice(-MAX_PROFILE_ITEMS)
-    .map((n) => clip(n, 140));
-  if (!goals.length && !notes.length) return undefined;
-  return { goals, notes };
+  return goals.length ? { goals } : undefined;
 }
 
 const STOP_WORDS = new Set(['the', 'game', 'defence', 'defense', 'opening', 'system', 'variation', 'learn', 'with', 'and', 'for', 'play', 'better', 'get', 'my', 'a', 'an', 'of', 'to', 'in']);
@@ -611,7 +602,6 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { b.tempting?.forEach((t) => delete t.does); },
   (b) => { if (b.summary) b.summary = clip(b.summary, 250); },
   (b) => { if (b.lesson) b.lesson.notes = clip(b.lesson.notes, 300); },
-  (b) => { if (b.profile) b.profile.notes = b.profile.notes.slice(-1); },
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
   (b) => { if (b.threat) b.threat.line = b.threat.line.split(' ').slice(0, 2).join(' '); },
   (b) => { if (b.replies) b.replies = b.replies.slice(0, 2); },

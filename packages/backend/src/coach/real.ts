@@ -10,7 +10,7 @@ import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
-import { engineToolPrompt, REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
 const BASE_TURNS = 3;
@@ -26,18 +26,25 @@ export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
  */
 export const COACH_OUTPUT_TOKENS = 8000;
 export const THINK_DEEPER_DEADLINE_MS = 90_000;
+/**
+ * How much Claude thinks before a reply, the level the Coach's explanations were measured at. At the
+ * highest level, which the owner may export for their own coding, four of four explanations on Haiku
+ * were still unfinished at the deadline.
+ */
+export const COACH_EFFORT = 'medium';
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {
   const ask = tool(
     ENGINE_TOOL,
-    `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.maxQuestions} questions per answer.`,
+    `Look at the position after a line of moves from the brief's position: the Engine's best moves there, what people at this level mostly play there, and optionally one move you name. At most ${engine.questionsLeft} questions per answer.`,
     {
       line: z.array(z.string()).max(MAX_QUESTION_PLIES).optional().describe("SAN moves played one after another from the brief's fen. Leave out for the brief's position."),
       move: z.string().optional().describe('One SAN move in the position after the line, to grade and explain.'),
+      deeper: z.boolean().optional().describe('Search further ahead, for a position the first look leaves unexplained. Slower.'),
     },
     async (args) => {
-      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}) });
+      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}), ...(args.deeper ? { deeper: true } : {}) });
       return { content: [{ type: 'text', text }], ...(refused ? { isError: true } : {}) };
     },
     { alwaysLoad: true },
@@ -97,6 +104,8 @@ export class RealCoach implements CoachPort {
         ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
         // A ceiling on each response, so an answer that runs away can't spend the owner's limits.
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
+        // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
+        CLAUDE_CODE_EFFORT_LEVEL: COACH_EFFORT,
       },
       abortController: abort,
       ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
@@ -117,11 +126,11 @@ export class RealCoach implements CoachPort {
         }, deadlineMs)
       : undefined;
     const stream = this.query({
-      prompt: userPrompt(call.brief),
+      prompt: userPrompt(call.brief, call.looked),
       options: {
         ...this.callOptions(abort),
         model: call.model,
-        systemPrompt: engine ? SYSTEM_PROMPT + engineToolPrompt(engine.maxQuestions, call.brief.summary !== undefined, call.brief.job) : SYSTEM_PROMPT,
+        systemPrompt: systemPromptFor(call),
         // No built-in tools, and no MCP servers but the Engine's: the Engine tool is the only one allowed to run.
         allowedTools: engine ? [ENGINE_TOOL_NAME] : [],
         mcpServers: engine ? { [ENGINE_SERVER]: engineServer(engine) } : {},
@@ -245,6 +254,5 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
     moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
-    note: typeof data.note === 'string' ? data.note : null,
   };
 }

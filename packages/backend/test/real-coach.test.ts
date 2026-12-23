@@ -4,7 +4,7 @@
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_NAME, RealCoach, COACH_OUTPUT_TOKENS } from '../src/coach/real.ts';
@@ -22,10 +22,9 @@ const brief: Brief = {
   recentMoves: '',
   candidates: [],
   maxWords: 150,
-  allowNote: false,
   hideMoves: false,
 };
-const engine: CoachEngine = { maxQuestions: 3, maxCalls: 5, exhausted: false, ask: async () => ({ text: '{}', refused: false }) };
+const engine: CoachEngine = { maxQuestions: 3, questionsLeft: 3, maxCalls: 5, exhausted: false, ask: async () => ({ text: '{}', refused: false }) };
 const result = {
   type: 'result',
   subtype: 'success',
@@ -33,7 +32,7 @@ const result = {
   num_turns: 2,
   total_cost_usd: 0.0123,
   modelUsage: { 'claude-haiku-5-5': {} },
-  structured_output: { text: 'Develop a knight.', moves: [], arrows: [], highlights: [], note: null },
+  structured_output: { text: 'Develop a knight.', moves: [], arrows: [], highlights: [] },
   usage: { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 30, cache_creation_input_tokens: 40 },
 };
 
@@ -79,6 +78,19 @@ describe('the real Coach', () => {
     // The rest of the environment still reaches Claude Code, so it finds the owner's login.
     expect(options?.env?.PATH).toBe(process.env.PATH);
     expect(options?.systemPrompt).toContain('ask_engine');
+  });
+
+  it('thinks as much as the app says, whatever level the owner exports for their own Claude Code', async () => {
+    vi.stubEnv('CLAUDE_CODE_EFFORT_LEVEL', 'max');
+    try {
+      const seen: Options[] = [];
+      const coach = new RealCoach({ query: fakeQuery(seen) });
+      await coach.ask({ job: 'hint', model: 'haiku', brief }, () => {});
+      await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
+      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('stops a call with the Engine tool at its deadline and says why', async () => {

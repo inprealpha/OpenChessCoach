@@ -20,6 +20,13 @@ export function stepLine(line: Line, where: Step, first = 0): void {
   line.goTo({ first, previous: Math.max(first, line.cursor - 1), next: line.cursor + 1, last: line.moves.length }[where]);
 }
 
+/** The step of a line that shows `fen`, to go back to the position a question was asked in. */
+export function stepShowing(line: Line, fen: string): number | undefined {
+  if (line.startFen === fen) return 0;
+  const at = line.moves.findIndex((m) => m.fenAfter === fen);
+  return at < 0 ? undefined : at + 1;
+}
+
 /** What a Why Question about the position shown in a variation asks: its last move, or the position itself at its start. */
 export interface VariationQuestion {
   fen: string;

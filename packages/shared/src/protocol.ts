@@ -6,13 +6,16 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
+import type { NextOpponent } from './opponent.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
-import type { Answered, MistakeTrend, Try } from './second-chance.ts';
+import type { RatingStory } from './rating.ts';
+import type { Answered, MistakeRate, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
+import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 11;
 
 // ---------- Domain types ----------
 
@@ -20,12 +23,6 @@ export const PLAYER_LEVELS = ['beginner', 'casual', 'club'] as const;
 export type PlayerLevel = (typeof PLAYER_LEVELS)[number];
 
 export type RatingSite = 'lichess' | 'chesscom';
-
-export interface CoachNote {
-  id: number;
-  text: string;
-  createdAt: string;
-}
 
 export interface LessonProgress {
   lessonId: string;
@@ -56,9 +53,6 @@ export interface PlayerProfile {
   goals: string[];
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
-  /** Move Grade counts per opening, from Reviews. */
-  gradeCounts: Record<string, GradeCounts>;
-  notes: CoachNote[];
 }
 
 /** Where a game came from; `sample` is the app's sample game, which never counts in the Player Profile. */
@@ -104,8 +98,6 @@ export interface GameDetail extends GameSummary {
   /** Moves in UCI from the starting position. */
   moves: string[];
   startFen: string;
-  /** Only notes written by this game's Review, for the Player to keep or remove. */
-  reviewNotes?: Pick<CoachNote, 'id' | 'text'>[];
 }
 
 /** A choice made on the current record, checked again by the desktop before changing it. */
@@ -113,14 +105,12 @@ export interface GameChange {
   gameId: number;
   expectedSide?: Side;
   dropReview?: boolean;
-  notes?: { id: number; keep: boolean }[];
 }
 
 export interface PgnResolution {
   action: 'separate' | 'correct';
   gameId: number;
   previousResult: string;
-  notes?: GameChange['notes'];
 }
 
 export interface KeyMoment {
@@ -233,7 +223,7 @@ export interface SecondChances {
   /** The desktop looking through recent games for mistakes, with no Coach call. */
   scan: { done: number; total: number; running: boolean; failed: number };
   /** How often the Player goes wrong; null while too few games were looked through. */
-  rate: MistakeTrend | null;
+  rate: MistakeRate | null;
   /** How the Engine answers the Player's mistakes, over the games looked through. */
   answered: Answered;
 }
@@ -258,6 +248,8 @@ export interface SecondChanceAnswer {
     game: { move: GradedMove; replies: string[]; further: LinePoint };
     /** The game's move was sound, where players at the Player's rating go wrong this often (0 to 1), and how. */
     held?: { danger: number; trap: { move: GradedMove; replies: string[]; further: LinePoint } };
+    /** How often players at the Player's level go wrong where the game's move did (how-common.ts), when that is common. */
+    common?: number;
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
@@ -436,6 +428,20 @@ export interface EngineGameRecord {
   termination: string;
   startedAt: string;
   finishedAt: string;
+  /** The Blunders after which the Player was asked for the opponent's best answer (ADR 0024). */
+  looks?: BlunderLook[];
+}
+
+/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails. */
+export interface BlunderLook {
+  /** The position the Blunder was played in; it isn't in the game's moves once it was taken back. */
+  position: string;
+  uci: string;
+  at: string;
+  /** Missing when they asked to be shown, took the move back or carried on without one. */
+  reply?: string;
+  replyMs?: number;
+  takenBack?: true;
 }
 
 // ---------- Requests ----------
@@ -476,11 +482,13 @@ export interface RequestMap {
     req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
     res: PlayerProfile;
   };
-  'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
 
   /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
   'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
   'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
+
+  /** Whether the Player is getting better, by their own ratings, the one to show first first (ADR 0025). `fetching`: their games of the past year are on their way. */
+  'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
 
   'games.importPgn': {
     req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
@@ -488,7 +496,7 @@ export interface RequestMap {
       game: GameSummary;
       duplicate: boolean;
       /** No write. The same moves appear with different details. */
-      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean; reviewNotes?: GameDetail['reviewNotes'] };
+      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean };
       corrected?: boolean;
     };
   };
@@ -523,15 +531,15 @@ export interface RequestMap {
    * GAMES_LIST_MAX) after skipping `offset`, with the total number of games.
    */
   'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number; revision: number } };
-  'games.get': { req: { gameId: number; includeNotes?: boolean }; res: GameDetail };
+  'games.get': { req: { gameId: number }; res: GameDetail };
   /**
    * Sets which side the Player had in an Imported Game. A Review of the other side's moves no
-   * longer applies, so it is dropped, with the Move Grades it counted into the Player Profile.
+   * longer applies, so it is dropped.
    * A game with a Review is refused with `needs-confirm` unless `dropReview` says the Player
    * agreed that it goes: a list loaded before another device made the Review doesn't know.
    */
   'games.setSide': { req: GameChange & { playerSide: Side }; res: GameSummary };
-  /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
+  /** Deletes a game with its Review; gives the games left. */
   'games.delete': { req: GameChange; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
 
@@ -555,7 +563,13 @@ export interface RequestMap {
 
 
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
-  'review.points': { req: { gameId: number; ply: number }; res: MovePoints };
+  'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
+  /**
+   * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
+   * to answer (ADR 0026). Worked out once, after the Review has opened; null when the game has none,
+   * or without Maia-3 on this desktop.
+   */
+  'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,
@@ -565,6 +579,8 @@ export interface RequestMap {
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
    */
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
+  /** This second chance is on the board. The desktop only counts it, once a day. */
+  'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. */
   'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
   /**
@@ -593,8 +609,12 @@ export interface RequestMap {
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 
-  /** Whether rated opponents play like people on this desktop, and the Player's rating on their scale (Lichess blitz), when known. */
-  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null } };
+  /**
+   * Whether rated opponents play like people on this desktop, the Player's rating on their scale
+   * (Lichess blitz), when known, whether they are asked for the opponent's best answer after a
+   * Blunder, and the opponent their finished Engine Games lead to, if any.
+   */
+  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; asksReply: boolean; next: NextOpponent | null } };
   /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
   'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
 
@@ -651,7 +671,7 @@ export type ServerEvent =
   | { kind: 'pairing-reset' }
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
-  /** The Engine looked through more games, so answers about the Player's own play may have changed. */
+  /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
   | { kind: 'play-answers' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };

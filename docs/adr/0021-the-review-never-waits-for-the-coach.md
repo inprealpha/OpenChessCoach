@@ -4,13 +4,13 @@ A Review took about 110 seconds. The desktop graded the game in about 35 of them
 
 So we decided:
 
-1. **A Review is its grades.** `review.start` grades the game, picks the key moments, saves them and is done. The Review opens then, on its first key moment. No Coach call can delay it or lose it.
-2. **The Coach writes about what the Player opens.** `review.explain` asks for one part: a key moment, or the overview of the whole game. The app asks for the open one and reads one ahead: the next key moment, and after the last one the overview. A part takes 8 to 16 seconds and is usually there before the Player gets to it. A part nobody comes near is never paid for. When the Player tries the game's mistakes first (ADR 0017), nothing is open to follow, so the Coach writes all of it meanwhile, two parts at a time.
+1. **A Review is its grades.** `review.start` grades the game, picks the key moments, saves them and is done. The Review opens then, on the key moment that lost the most: a Player who looks at one mistake should see that one. **Next** goes on through the game to the key moments not opened yet, then back to those before. The scoresheet stays in game order. No Coach call can delay it or lose it.
+2. **The Coach writes about what the Player opens.** `review.explain` asks for one part: a key moment, or the overview of the whole game. The app asks for the open one and reads one ahead: the key moment **Next** goes to, and after the last one the overview. A part takes 8 to 16 seconds and is usually there before the Player gets to it. A part nobody comes near is never paid for. When the Player tries the game's mistakes first (ADR 0017), nothing is open to follow, so the Coach writes all of it meanwhile, two parts at a time.
 3. **Every part stands alone.** Each is saved as soon as it is written, whatever happens to the others. A part being written is joined, never asked for twice, so a second device or a dropped connection costs nothing. A part that fails is asked for again only when the Player says so, or once the Coach is back from a limit.
 4. **Nothing being read is swapped.** The checked reason shows at once. Coach's words that arrive while the Player reads it go below it. Opened again, the move leads with the Coach's words.
 5. **The prompts, the models and the facts are unchanged**, so an explanation is as good as before.
 
-The overview writes the Review's one Player Profile note, saved with it. It is no longer a setting.
+The overview is no longer a setting.
 
 ## Considered options
 
@@ -31,6 +31,6 @@ Before, a button could open the grades without the Coach's words once grading wa
 
 ## Consequences
 
-- A Player who leaves early leaves a Review with fewer of the Coach's words, offline and in Second chances too, and no Player Profile note. Opening the rest writes them.
+- A Player who leaves early leaves a Review with fewer of the Coach's words, offline and in Second chances too. Opening the rest writes them.
 - Moments are written side by side, so each may think with the Engine for its own 90 seconds. The three minutes a Review's moments shared (ADR 0010) are gone.
 - Clients ask for the words themselves, which is a new protocol version.

@@ -6,6 +6,7 @@ import { INITIAL_FEN, playSan, positionKey, turnOf, type Side } from '@chess-coa
 import type { Candidate } from '@chess-coach/shared/analysis';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import type { CoachJob } from '@chess-coach/shared/protocol';
+import type { AskPeople } from '../coach/engine-tool.ts';
 import type { EngineService } from '../engine/service.ts';
 import { DEFAULT_RATING } from './port.ts';
 import type { TemptingMovesResult, TemptingMovesService } from './service.ts';
@@ -57,6 +58,26 @@ export function guessTempting(job: CoachJob, guess: Guess): Promise<TemptingMove
   // A request the Engine then refuses never reads the guess: don't let it fail unseen.
   out.catch(() => undefined);
   return out;
+}
+
+/**
+ * What people at this level play after a line from the position, for the Engine's answers to the
+ * Coach (ADR 0028): each side at its own rating. Undefined without a model.
+ */
+export function peopleFrom({ service, fen, playerSide, rating = DEFAULT_RATING, opponentRating = rating, history }: Omit<Guess, 'practice' | 'signal'>): AskPeople | undefined {
+  if (service.status().source === 'off') return undefined;
+  const playersTurn = !playerSide || turnOf(fen) === playerSide;
+  return (line, signal) => {
+    const player = playersTurn === (line.length % 2 === 0);
+    return service.shares({
+      startFen: history.startFen,
+      moves: [...history.moves, ...line],
+      rating: player ? rating : opponentRating,
+      opponentRating: player ? opponentRating : rating,
+      count: TEMPTING_COUNT,
+      ...(signal ? { signal } : {}),
+    });
+  };
 }
 
 /**

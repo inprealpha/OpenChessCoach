@@ -29,7 +29,7 @@ export async function keepReview(game: GameDetail, review: Review): Promise<void
     const cache = await api.openKeptReviews();
     const rest = entries(cache.data).filter(item => item.game.id !== game.id);
     // The full PGN, including any private comments, isn't needed offline.
-    const recent = [{ game: { ...game, pgn: '', reviewNotes: undefined }, review }, ...rest].slice(0, 5);
+    const recent = [{ game: { ...game, pgn: '' }, review }, ...rest].slice(0, 5);
     await cache.save(randomId(), recent);
   } catch {
     // Offline reading is optional. The desktop remains the source of truth.

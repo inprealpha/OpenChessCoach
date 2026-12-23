@@ -13,7 +13,8 @@ const note = (page: Page) => page.getByRole('region', { name: 'Move details' });
 async function start(page: Page, app: AppFixture) {
   await finishedReview(app);
   await page.goto(`${app.url}/#/games`);
-  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
+  // Its first key moment, not the costliest it would open on.
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   await reviewMade(page);
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
@@ -187,6 +188,20 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   expect(await app.rows('reviews')).toEqual(saved);
 });
 
+for (const phone of [false, true]) test(`a line the Coach checked opens beside the game${phone ? ' on a phone' : ''}, and Back returns to the move`, async ({ paired: page, app }) => {
+  if (phone) await page.setViewportSize({ width: 390, height: 844 });
+  await start(page, app);
+  if (phone) await btn(page, 'Ask why').click();
+  await page.getByLabel('Your Why Question').fill('What if I play axb4, they answer exf3 and I go Qxf3?');
+  await page.keyboard.press('Enter');
+  await coachIdle(page);
+  await page.getByRole('button', { name: /^11\. axb4 exf3 12\. Qxf3 \S+$/ }).click();
+  await expect(board(page)).toHaveAttribute('data-fen', /^\S+ w - - 0 13$/);
+  await expect(square(page, 'f3')).toHaveAccessibleName(/white queen/);
+  await page.goBack();
+  await expect(board(page)).toHaveAttribute('data-fen', first);
+});
+
 test('return from a comparison, change moments and explore another move without editing the Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);
@@ -278,9 +293,10 @@ test('open the summary from an ordinary move, step to the start, and stop playba
   // The start of the game has no move to explain: it shows the summary by itself.
   await btn(page, 'First position').click();
   await expect(summary).toBeVisible();
-  await btn(page, 'First key moment').click();
+  // The first key moment was open already, so the way on is to the one after it.
+  await btn(page, 'Next moment').click();
   await expect(summary).toHaveCount(0);
-  await expect(board(page)).toHaveAttribute('data-fen', first);
+  await expect(moves.getByRole('button', { name: /^12\. Bg5,/ })).toHaveAttribute('aria-current', 'step');
   await moves.getByRole('button', { name: /^11\. Bxf7/ }).click();
   await btn(page, 'Play through moves').click();
   // Selecting a piece must stop the playback timer before the first step.
@@ -749,7 +765,7 @@ test('with the Coach off, every mistake says why it fails and what the better mo
   const client = await CoachClient.connect(app.url, app.token);
   try {
     await client.request('settings.update', { coachProvider: 'off' });
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await btn(page, 'Start the Review').click();
     await reviewMade(page);
     const words = page.getByRole('region', { name: 'Move comparison' });

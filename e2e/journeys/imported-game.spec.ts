@@ -200,7 +200,6 @@ test('switching the side of a reviewed game asks first, as its Review goes', asy
   await confirm.getByRole('button', { name: 'Yes, I played Black' }).click();
   await expect(paired.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'bijean (PGN)' }).getByRole('link', { name: /^Review: bijean/ })).toBeVisible();
   expect(await app.rows('reviews')).toHaveLength(0);
-  expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
 test('a side change asks first when another device made the game’s Review after the list loaded', async ({ paired, app }) => {
@@ -225,7 +224,6 @@ test('a side change asks first when another device made the game’s Review afte
   await confirm.getByRole('button', { name: 'Yes, I played Black' }).click();
   await expect(table.getByRole('row').filter({ hasText: 'bijean (PGN)' })).toContainText('Won with Black');
   expect(await app.rows('reviews')).toHaveLength(0);
-  expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
 async function deleteOnAnotherDevice(app: AppFixture): Promise<void> {
@@ -427,7 +425,7 @@ function listed(page: Page, name: RegExp): Locator {
 }
 
 test('a Player can tell the Coach what they were thinking at the open Review moment', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/review/1`);
+  await paired.goto(`${app.url}/#/review/1?ply=21`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await reviewReady(paired);
   const prompt = paired.getByText('Questions to ask about this move', { exact: true });
@@ -490,7 +488,6 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const [review] = await app.rows<{ moments: string }>('reviews');
   expect(JSON.parse(review?.moments ?? '[]')).toHaveLength(count);
   expect((await app.rows('graded_moves')).length).toBe(48);
-  expect((await app.rows('grade_counts')).length).toBeGreaterThan(0);
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
   // took White from 48% to 35%.
@@ -535,10 +532,10 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 19%.');
 
-  // Reopen: the saved Review comes back on its first key moment with no Coach call and no Engine run.
+  // Reopen: the saved Review comes back on its costliest key moment with no Coach call and no Engine run.
   const asked = (await app.rows('coach_calls')).length;
   await paired.reload();
-  await expect(comparison).toContainText(/48% → 35%/);
+  await expect(comparison).toContainText(/35% → 19%/);
   await expect((await openSummary(paired)).getByRole('listitem')).toHaveCount(count);
   expect(await app.rows('coach_calls')).toHaveLength(asked);
   expect((await app.rows('graded_moves')).length).toBe(48);
@@ -693,7 +690,7 @@ test('a Review draws the move played and the Engine’s best on a decision, and 
       if (typeof f.payload === 'string' && /"(engine\.\w+|review\.start)"/.test(f.payload)) asked.push(f.payload);
     }),
   );
-  await paired.goto(`${app.url}/#/review/1`);
+  await paired.goto(`${app.url}/#/review/1?ply=21`);
   await paired.reload(); // A new connection, heard from its start.
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await reviewReady(paired);
@@ -730,7 +727,7 @@ test('a Review draws the move played and the Engine’s best on a decision, and 
 test('from an open key moment, Next shows its move played and Previous the move before', async ({ paired, app }) => {
   const board = paired.getByRole('group', { name: 'Review board' });
   const current = paired.getByRole('region', { name: 'Game moves' }).locator('button[aria-current="step"]');
-  await paired.goto(`${app.url}/#/review/1`);
+  await paired.goto(`${app.url}/#/review/1?ply=21`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await reviewReady(paired);
   const decision = await fenOf(paired);
@@ -846,7 +843,7 @@ test.describe('a Review being made', () => {
     const engine = engineGate(app);
     await paired.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(paired)).toHaveText(/Desktop connected/);
-    await paired.goto(`${app.url}/#/review/1`);
+    await paired.goto(`${app.url}/#/review/1?ply=21`);
     await paired.getByRole('button', { name: 'Start the Review' }).click();
     const grading = paired.getByRole('status').filter({ hasText: /Grading move/ });
     await expect(grading).toBeVisible();
@@ -880,7 +877,7 @@ test.describe('a Review being made', () => {
     const engine = engineGate(app);
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
     const grading = page.getByRole('status').filter({ hasText: /Grading move [1-9]\d* of 48…/ });
     await expect(grading).toBeVisible();

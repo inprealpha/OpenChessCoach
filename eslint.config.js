@@ -35,6 +35,10 @@ export default ts.config(
     languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },
   },
   {
+    files: ['packages/web/public/engine-worker.js'],
+    languageOptions: { globals: globals.worker },
+  },
+  {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: ['.svelte'] } },
   },

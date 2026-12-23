@@ -8,15 +8,17 @@ A pull request runs the same package checks without publishing.
    npm `next` and a GitHub prerelease. A stable version updates both `latest` links.
 2. Test the release candidate before publishing a stable version. The workflow checks
    Node.js 22.19.0 and 24, runs the npm tarball on Windows, macOS and Linux, and builds
-   six standalone archives. The native installer checks run on Windows x64, macOS arm64
-   and Linux x64. They open the desktop without system Node, save the sample Review,
-   refuse removal while running, update, remove, reinstall and reopen the Review.
+   six standalone archives. The npm check also fills a data folder with the version npm
+   offers today, updates it to the candidate and checks that nothing is lost. The native
+   installer checks run on Windows x64, macOS arm64 and Linux x64. They open the desktop
+   without system Node, save the sample Review, refuse removal while running, update,
+   remove, reinstall and reopen the Review.
 3. Check the public download step. It compares the bytes from npm and GitHub with the
    checked artifacts, including the scripts, archives and checksum list. Stable releases
    must also pass via GitHub's `latest/download`. If this fails, hold the announcement.
    Some files may already be public. Inspect the release before retrying. An npm version
    cannot be overwritten.
-4. Try the signed-out links on a clean device. Check an upgrade with an old browser tab
+4. Try the signed-out links on a clean device. Check an update with an old browser tab
    open. Run the other architectures on matching hardware before advertising them.
    Provider discovery uses test credentials in CI. Check a real reply on any provider
    you plan to recommend and disclose costs or limits.

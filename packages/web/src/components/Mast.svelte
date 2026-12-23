@@ -86,4 +86,9 @@
     .frame-tools > :global(.menu-button > button::before) { content: ''; width: 3.5px; height: 3.5px; border-radius: 50%; background: currentColor; box-shadow: -7px 0, 7px 0; }
     .frame-tools > :global(.menu-button .menu) { min-width: 13rem; max-height: calc(var(--usable-height) - 4rem); overflow-y: auto; }
   }
+  /* A phone on its side has room beside the items, not under them. */
+  @media (max-width: 950px) and (max-height: 480px) {
+    .frame-tools > :global(.menu-button .menu) { display: grid; grid-template-columns: repeat(2, minmax(10rem, 1fr)); }
+    hr, .state { grid-column: 1 / -1; }
+  }
 </style>

@@ -86,13 +86,12 @@
   $effect(() => {
     const el = log;
     if (!el) return;
-    // The latest exchange, from the Player's question to the reply, not "Earlier" above it: the log
-    // shows its end, so the exchange is cut when it is taller than the log.
+    // The docked log shows the latest message alone (see .docked), so it is cut when that is taller
+    // than the log.
     const measure = () => {
-      const shown = [...el.children].filter((c) => !c.matches('details.earlier'));
-      const first = shown[0]?.getBoundingClientRect();
-      const last = shown.at(-1)?.getBoundingClientRect();
-      cut = canExpand && !readingReply && Boolean(first && last) && last!.bottom - first!.top > el.clientHeight + 2;
+      const top = [...el.querySelectorAll(':scope > .entry')].at(-1)?.getBoundingClientRect().top;
+      const end = el.lastElementChild?.getBoundingClientRect().bottom;
+      cut = canExpand && !readingReply && top !== undefined && end !== undefined && end - top > el.clientHeight + 2;
     };
     void readingReply;
     void thread.entries[thread.entries.length - 1]?.text;
@@ -112,6 +111,12 @@
     // Once at its first line, a long answer stays where the Player scrolls it while it streams.
     const last = [...(log?.querySelectorAll(':scope > .entry') ?? [])].at(-1);
     if (!log || !last) return;
+    // Docked on a phone, the newest message stands first.
+    if (untrack(() => canExpand && !readingReply)) {
+      if (last !== atStart) log.scrollTop = 0;
+      atStart = last;
+      return;
+    }
     if (last === atStart) return;
     if (last.getBoundingClientRect().height > log.clientHeight) {
       log.scrollTop = last.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
@@ -187,7 +192,7 @@
       {#if entry.note}<p class="note">Added to your Player Profile: “{entry.note}”</p>{/if}
   {/snippet}
   <div class="log-wrap" class:blank={!fill && !thread.entries.length}>
-    <div class="log" bind:this={log} role="log" aria-live="polite" aria-label="Coach conversation">
+    <div class="log" class:docked={canExpand && !readingReply} bind:this={log} role="log" aria-live="polite" aria-label="Coach conversation">
       {#if earlier.length}
         <details class="earlier">
           <summary>Earlier ({earlier.length})</summary>
@@ -294,6 +299,11 @@
     .reading .log-wrap, .reading .log { flex: 1 1 auto; max-height: none; }
     .done { margin-left: auto; color: var(--accent); background: none; font-weight: 600; }
     .thumb-row input { min-height: var(--tap); }
+    /* A few lines hold one message: the one before it would only show its last words, cut at the top. */
+    .log.docked > .entry:has(~ .entry) { display: none; }
+    /* The message first, what was said before it under it. */
+    .log.docked > .earlier:not(:only-child) { order: 1; }
+    .log.docked > .earlier:not(:only-child, [open]) summary { line-height: 2rem; }
     .entry { overflow-wrap: anywhere; }
     /* Over the whole cut text, a tap anywhere on it reads the rest; the words sit at its end on a fade. */
     .read-all {
@@ -308,8 +318,8 @@
     header.idle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     h2 { font-size: 0.85rem; }
     .status { font-size: 0.75rem; }
-    form { flex-wrap: nowrap; }
-    input { flex-basis: auto; }
+    .thumb-row > form { flex-wrap: nowrap; }
+    .thumb-row > form > input { flex-basis: 0; }
     .long { display: none; }
     .short { display: inline; }
   }

@@ -449,6 +449,13 @@
   .panel-body section p { margin: 0 0 0.4rem; }
   .action-bar { border-top: 1px solid var(--line); }
   .credit { margin: 0; }
+  /* On a phone the Hint takes the place of the credit line, with room for four lines of it. */
+  @media (max-width: 820px) {
+    .side:has(.action-bar) > :global(.coach:not(.reading) .log) { max-height: 5.8em; }
+    .side:has(.action-bar):has(> :global(.coach .entry)) .credit { display: none; }
+    .side:has(.hint) .panel-body { flex: 0 1 auto; }
+    .action-bar { margin-top: auto; }
+  }
   /* The picker's line sits between the header line and the frame. */
   @media (min-width: 821px) {
     .puzzles { --frame-h: calc(var(--usable-height) - var(--app-head) - 6rem); }

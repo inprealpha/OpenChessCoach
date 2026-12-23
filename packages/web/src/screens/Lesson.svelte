@@ -975,7 +975,7 @@
   .more { list-style: none; padding: 0; margin: 0.8rem 0 0; border-top: 1px solid var(--text); }
   .more li { border-bottom: 1px solid var(--line); }
   .more a { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: var(--tap); padding-block: 0.4rem; color: var(--text); font-weight: 600; text-decoration: none; }
-  .more a:hover { color: var(--accent); }
+  @media (hover: hover) { .more a:hover { color: var(--accent); } }
   .credit { color: var(--muted); }
   .small { font-size: 0.8rem; }
   .typed { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; font-weight: 550; }

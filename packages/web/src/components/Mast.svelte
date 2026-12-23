@@ -26,10 +26,8 @@
     /** The menu's name, and its words on a desktop, where it shows only when there are items. */
     menu?: { label: string; text: string };
     onflip?: () => void;
-    /** There is no app around this board: no menu, so the board's own tool stands on the line. */
-    alone?: boolean;
   }
-  let { title, name, back, line, tools, items, menu, onflip, alone = false }: Props = $props();
+  let { title, name, back, line, tools, items, menu, onflip }: Props = $props();
 
   /** A long name, such as a Lesson's, takes the room of the way back's word on a phone. */
   const long = $derived(narrow.on && title.length > 22);
@@ -53,10 +51,8 @@
   </div>
   <div class="frame-tools">
     {@render tools?.()}
-    {#if onflip}<FlipButton {onflip} keysOnly={narrow.on && !alone} />{/if}
-    {#if alone}
-      <!-- Nothing to choose from. -->
-    {:else if narrow.on}
+    {#if onflip}<FlipButton {onflip} keysOnly={narrow.on} />{/if}
+    {#if narrow.on}
       <MenuButton bind:this={button} text="⋯" label={menu?.label ?? 'More'}>
         {@render items?.()}
         {#if onflip}<button type="button" role="menuitem" onclick={onflip}>Flip board</button>{/if}

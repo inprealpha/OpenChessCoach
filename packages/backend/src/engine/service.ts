@@ -6,7 +6,6 @@ import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn,
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
-import { sweepGame } from '@chess-coach/shared/look-through';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
@@ -16,6 +15,8 @@ export interface EngineSettings {
 }
 
 const CACHE_SIZE = 2000;
+/** Deep enough to find as many mistakes as depth 14, at a tenth of the time (ADR 0016). */
+const SWEEP_DEPTH = 10;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -160,10 +161,20 @@ export class EngineService {
     return gradeGame(cached, moves, this.settings, startFen, onProgress);
   }
 
-  /** A quick look over a whole game, to find where to look (look-through.ts). */
+  /**
+   * A quick look over a whole game: one line at depth 10 per position, about a tenth of the work of
+   * a Review's search. It finds where to look, never the grade that counts (ADR 0016).
+   */
   async sweep(moves: readonly string[], startFen: string, signal: AbortSignal): Promise<GradedMove[]> {
     const engine = await this.get();
-    return sweepGame(engine, moves, startFen, { depth: this.settings.depth, signal });
+    const quick: Engine = {
+      analyse: (fen, options) => engine.analyse(fen, { ...options, signal }),
+      bestMove: () => Promise.reject(new Error('not used')),
+      threat: () => Promise.reject(new Error('not used')),
+      stop: () => undefined,
+      dispose: () => undefined,
+    };
+    return gradeGame(quick, moves, { depth: Math.min(SWEEP_DEPTH, this.settings.depth), multiPv: 1 }, startFen);
   }
 
   /**

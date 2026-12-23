@@ -1,8 +1,7 @@
 // The answer to a move tried in a second chance. The desktop works it out from its database, and a
 // device away from the desktop from the copy it keeps, so both say the same (ADR 0016).
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
-import { outcomeOf, playLine, playUci, turnOf } from './chess.ts';
-import { lineOutcome, readLine } from './coach/explain.ts';
+import { outcomeOf, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
 import { isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
@@ -35,21 +34,6 @@ export interface TriedMove {
 /** The same position can hold two different mistakes, from two games: the one the Player repeats, else the newest. */
 export function mistakeFor<T extends KnownMistake>(mistakes: readonly T[], uci: string | null): T {
   return mistakes.find((m) => m.uci === uci && !m.held) ?? mistakes[0]!;
-}
-
-/** Answered by mate, or by a capture or check that wins something: the kind of mistake players grow out of first (see `worth`). */
-export function isPlain(m: KnownMistake): boolean {
-  const opponent = turnOf(m.fenAfter);
-  const { mate, gain } = lineOutcome(opponent, readLine(m.fenAfter, m.replies), negateScore(m.playedScore));
-  return mate?.by === opponent || (gain >= 1 && isForcing(m));
-}
-
-/** Answered by a check, or by a capture that isn't only taking back. */
-export function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
-  const reply = replies[0] && playLine(fenAfter, [replies[0]])[0];
-  if (!reply) return false;
-  const takesBack = san.includes('x') && reply.uci.slice(2, 4) === uci.slice(2, 4);
-  return /[+#]/.test(reply.san) || (reply.san.includes('x') && !takesBack);
 }
 
 /** The position's analysis, as the desktop's Engine left it with the mistake. */

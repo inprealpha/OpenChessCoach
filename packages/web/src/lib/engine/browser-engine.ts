@@ -10,7 +10,7 @@ export class BrowserEngine extends UciEngine {
   constructor(code: Blob, options: UciEngineOptions) {
     const address = URL.createObjectURL(code);
     // Stockfish takes the address of its WebAssembly from the fragment.
-    const worker = new Worker(`${import.meta.env.BASE_URL}engine/${buildFor(options.threads)}.js#${encodeURIComponent(address)}`);
+    const worker = new Worker(`/engine/${buildFor(options.threads)}.js#${encodeURIComponent(address)}`);
     super(
       {
         send: (cmd) => worker.postMessage(cmd),

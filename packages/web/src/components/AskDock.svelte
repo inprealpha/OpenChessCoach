@@ -13,8 +13,7 @@
   import StepButtons from './StepButtons.svelte';
 
   interface Props {
-    /** Left out where there is no Coach at all: the bar is then the same on a desktop as on a phone. */
-    thread?: CoachThread | undefined;
+    thread: CoachThread;
     onwhy: (question: string) => void | Promise<void>;
     /** The move a question is about, or "this position". */
     about: string;
@@ -54,7 +53,7 @@
   }
 
   function escape(e: KeyboardEvent): void {
-    if (e.key === 'Escape' && narrow.on && asking && !e.defaultPrevented && !thread?.busy && !document.querySelector('[role="menu"], dialog[open]')) void close();
+    if (e.key === 'Escape' && narrow.on && asking && !e.defaultPrevented && !thread.busy && !document.querySelector('[role="menu"], dialog[open]')) void close();
   }
 </script>
 
@@ -73,10 +72,10 @@
 {/snippet}
 
 <div class="dock" class:open={narrow.on && asking} bind:this={root}>
-  {#if !narrow.on && thread}
+  {#if !narrow.on}
     <div class="action-bar">{@render wayOn('href' in next ? next.short ?? next.text : next.text)}</div>
     <CoachPanel {thread} {onwhy} {placeholder} {boxOnly} steps={onstep ? steps : undefined} />
-  {:else if asking && thread}
+  {:else if asking}
     <header>
       <h2>Ask about {about}</h2>
       <button type="button" aria-label="Close question" onclick={close}><Icon name="close" /></button>
@@ -86,7 +85,7 @@
     <div class="action-bar">
       {#if ask}
         <button type="button" class="ask" disabled={ask.disabled} onclick={ask.go}>{ask.text}</button>
-      {:else if thread && api.coach.provider !== 'off'}
+      {:else if api.coach.provider !== 'off'}
         <button type="button" class="ask" bind:this={askButton} onclick={open}>Ask why</button>
       {/if}
       {#if onstep}{@render steps('back')}{@render steps('on')}{/if}

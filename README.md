@@ -15,6 +15,32 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.
 
+<!-- Release step 1 (docs/releasing.md): show this section with the first release that has the standalone archives.
+## Install
+
+You need no account and no subscription. The app brings its own Node.js, adds an icon, and opens in your browser. Allow 100 MB for the download.
+
+**With Claude Code or Codex**, paste this and approve its two steps, reading the page and running the installer:
+
+```text
+Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
+```
+
+**Or run one line yourself.** In Terminal on macOS or Linux:
+
+```sh
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh
+```
+
+In PowerShell on Windows:
+
+```sh
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"
+```
+
+Open it from its icon next time. **Settings → Stop the app** ends it. The same line updates it.
+-->
+
 ## Run the 0.6 preview
 
 You need no account and no subscription. The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
@@ -32,7 +58,7 @@ npm run build
 npm start
 ```
 
-The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps.
+The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps. To close the terminal and keep playing, start with `npm start -- --background` and stop in Settings.
 
 **Upgrading from 0.5.2?** Finish syncing offline games first. Stop the old desktop and start the preview with the same data folder. Reload any tabs you left open, even if they say **Desktop connected**. Your games, pairing and Coach stay in place.
 
@@ -61,7 +87,7 @@ past year, beside how far luck alone moves a rating. It also shows how often you
 
 ## Add a Coach you can talk to
 
-A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. Set up one of these on your desktop, restart the app and choose it in **Settings**.
+A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. The first steps offer the Coaches you are signed in to. Or set up one of these on your desktop, then choose **Check again** in **Settings**.
 
 | Coach | What to set up on your desktop |
 | --- | --- |
@@ -84,7 +110,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 ## Help
 
-**The browser didn’t open.** Open the desktop link printed by the app. If port 8737 is busy, stop the other copy or choose another port with `npm start -- --port 8738`. For this desktop alone, add `--host 127.0.0.1`.
+**The browser didn’t open.** Start the app again: it opens the copy that is running. If port 8737 is busy, the app takes the next free one. Phones then have to scan again, so you can choose a fixed one with `npm start -- --port 8750`. For this desktop alone, add `--host 127.0.0.1`.
 
 **Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and it stays in your terminal unless you copy it to someone.
 

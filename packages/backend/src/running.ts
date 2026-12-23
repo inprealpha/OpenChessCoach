@@ -4,6 +4,7 @@ import childProcess, { spawn, type SpawnOptions } from 'node:child_process';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
+import { userInfo } from 'node:os';
 import { join, resolve as absolute } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
@@ -119,11 +120,12 @@ export function withoutSession(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
  * gives every program the owner's settings already.
  */
 export async function terminalEnv(env: NodeJS.ProcessEnv = process.env, waitMs = 5_000): Promise<NodeJS.ProcessEnv> {
-  if (process.platform === 'win32' || !env.SHELL) return env;
+  const login = env.SHELL ?? (process.platform === 'win32' ? undefined : userInfo().shell);
+  if (!login) return env;
   const mark = `occ-${randomUUID()}`;
   const text = await new Promise<string>((resolve) => {
     // In a group of its own, so that whatever the owner's start-up files leave running ends with it.
-    const shell = spawn(env.SHELL as string, ['-ilc', `printf '%s\\0' ${mark}; env -0; printf '%s\\0' ${mark}`], { env, detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    const shell = spawn(login, ['-ilc', `printf '%s\\0' ${mark}; env -0; printf '%s\\0' ${mark}`], { env, detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     const done = () => {
       clearTimeout(timer);

@@ -482,7 +482,7 @@
   .actions button { padding-inline: 6px; font-size: clamp(14px, 3.8vw, 16px); line-height: 1.2; }
   h2:focus { outline: none; }
   .found { display: grid; gap: 4px; }
-  .phone-step > p { margin: 14px 0; }
+  .phone-step > p, .coach-step > p { margin: 14px 0; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }

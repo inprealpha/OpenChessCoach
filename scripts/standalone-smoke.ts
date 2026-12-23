@@ -3,11 +3,16 @@
 //   node scripts/standalone-smoke.ts dist-standalone/openchesscoach-<target>.<ext>
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { checkPackage, checkRetainedReview, probeEnv } from './package-probe.ts';
+import { defaultDataDir } from '../packages/backend/src/paths.ts';
 import { appVersion } from '../packages/backend/src/runtime.ts';
+import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.ts';
+import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
 import { parseShasums, sha256File } from './build-standalone.ts';
 
 const win = process.platform === 'win32';
@@ -80,8 +85,8 @@ function installer(uninstall: boolean, refusal?: RegExp, cwd = work, zip = archi
   const script = join(dirname(archive), win ? 'install.ps1' : 'install.sh');
   const args = win
     ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-InstallDir', installDir,
-      ...(uninstall ? ['-Uninstall'] : ['-Archive', zip]), ...(testWinSystem ? [] : ['-NoPath', '-NoShortcut'])]
-    : [script, '--install-dir', installDir, '--bin-dir', binDir, ...(uninstall ? ['--uninstall'] : ['--archive', archive])];
+      ...(uninstall ? ['-Uninstall'] : ['-NoStart', '-Archive', zip]), ...(testWinSystem ? [] : ['-NoPath', '-NoShortcut'])]
+    : [script, '--install-dir', installDir, '--bin-dir', binDir, ...(uninstall ? ['--uninstall'] : ['--no-start', '--archive', archive])];
   const start = Date.now();
   const run = spawnSync(win ? 'powershell.exe' : mac ? '/bin/bash' : 'bash', args, {
     env: win ? process.env : { ...process.env, HOME: home, ZDOTDIR: home, SHELL: mac ? '/bin/zsh' : '/bin/bash', XDG_DATA_HOME: '' },
@@ -107,12 +112,126 @@ function installer(uninstall: boolean, refusal?: RegExp, cwd = work, zip = archi
     const sc = shortcut();
     assert.equal(sc.exists, !uninstall, 'Check Start Menu shortcut');
     if (!uninstall && sc.target && sc.args) {
-      const line = `"${sc.target}" ${sc.args.replace("openchesscoach.cmd'", "openchesscoach.cmd' --help")}`;
+      const line = `"${sc.target}" ${sc.args.replace('--icon', '--help')}`;
       const launched = spawnSync(line, { shell: true, cwd: work, timeout: 30_000, encoding: 'utf8' });
       assert(launched.status === 0 && launched.stdout.includes('Usage: openchesscoach [options]'), 'Shortcut failed with apostrophe and space');
     }
   }
   console.log(`✓ ${uninstall ? 'Uninstalled' : 'Installed'} ${appVersion()} in ${Date.now() - start} ms.`);
+}
+
+/**
+ * The line from INSTALL.md, word for word but for its address, which is a copy of the release served
+ * here. Then the next day: the app is gone, and its icon opens it. GitHub's machines are thrown
+ * away, so there it uses the real home folder: that is where the system looks for icons.
+ */
+async function pastedLine(): Promise<void> {
+  if (win && !testWinSystem) return;
+  const folder = dirname(archive);
+  const release = createServer((req, res) => {
+    const file = join(folder, basename(req.url ?? ''));
+    if (existsSync(file) && statSync(file).isFile()) res.setHeader('content-type', 'application/octet-stream').end(readFileSync(file));
+    else res.writeHead(404).end();
+  });
+  await new Promise<void>((ready) => release.listen(0, '127.0.0.1', ready));
+  const from = `http://127.0.0.1:${(release.address() as { port: number }).port}`;
+  const own = process.env.RUNNER_ENVIRONMENT === 'github-hosted' ? homedir() : join(work, 'pasted home');
+  mkdirSync(own, { recursive: true });
+  const env = {
+    ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '',
+    CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
+  };
+  const lines = [...readFileSync(new URL('../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\n(.+)\n```/g)].map((m) => m[1]!);
+  assert.equal(lines.length, 2, 'INSTALL.md has one line for macOS and Linux and one for Windows');
+  const line = lines[win ? 1 : 0]!.replace('https://github.com/inprealpha/OpenChessCoach/releases/latest/download', from);
+  assert(line.includes(from), 'INSTALL.md points at the latest release');
+  const say = async (shell: string | true, more = '') => {
+    const child = spawn(line + more, { shell, env, cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
+    let text = '';
+    child.stdout.on('data', (d) => (text += String(d)));
+    child.stderr.on('data', (d) => (text += String(d)));
+    // 'close' waits for the output too: an app that kept it open would leave an agent waiting for ever.
+    const code = await new Promise((done) => child.on('close', done));
+    assert.equal(code, 0, `The pasted line failed: ${text.slice(-600)}`);
+    return text;
+  };
+  const data = win || own === homedir() ? defaultDataDir() : join(own, '.local', 'share', 'ai-chess-coach');
+  const bin = join(own, 'only my terminal knows');
+  const running = async (what: string) => {
+    for (let i = 0; i < 300; i++) {
+      const found = await runningInstance(data);
+      if (found) return found;
+      await delay(200);
+    }
+    throw new Error(`Not running: ${what}`);
+  };
+  try {
+    let start = Date.now();
+    const said = await say(true);
+    const first = await running('after the pasted line');
+    console.log(`✓ The pasted line installed the app and it answers, ${((Date.now() - start) / 1000).toFixed(1)} s without the download.`);
+    assert(said.includes(`OpenChessCoach ${appVersion()} is running: ${first.url}`), 'The line does not say it worked');
+    const code = pairingCodeOf(data);
+    assert(code && !said.includes(code) && !readFileSync(join(data, 'app.log'), 'utf8').includes(code), 'The pairing code was printed');
+
+    // The next day. A Claude Code that only the owner's terminal finds has to be found from the icon too.
+    process.kill(first.pid);
+    while (await runningInstance(data)) await delay(100);
+    if (!win) {
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, 'claude'), '#!/bin/sh\necho \'{"loggedIn":true}\'\n', { mode: 0o755 });
+      const shell = mac ? (userInfo().shell ?? '/bin/zsh') : '/bin/bash';
+      appendFileSync(join(own, shell.endsWith('zsh') ? '.zprofile' : mac ? '.bash_profile' : '.profile'), `\nexport PATH="${bin}:$PATH"\n`);
+    }
+    start = Date.now();
+    if (win) {
+      execFileSync('powershell.exe', ['-NoProfile', '-Command', "Start-Process (Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenChessCoach.lnk')"]);
+    } else if (mac) {
+      const app = join(own, 'Applications', 'OpenChessCoach.app');
+      execFileSync('plutil', ['-lint', join(app, 'Contents', 'Info.plist')]);
+      if (own === homedir()) execFileSync('open', [app]);
+      else spawnSync(join(app, 'Contents', 'MacOS', 'OpenChessCoach'), { env });
+    } else {
+      const entry = readFileSync(join(own, '.local', 'share', 'applications', 'openchesscoach.desktop'), 'utf8');
+      execFileSync('sh', ['-c', entry.match(/^Exec=(.+)$/m)![1]!], { env: { HOME: own, SHELL: '/bin/bash', PATH: '/usr/bin:/bin' } });
+    }
+    const second = await running('after opening its icon');
+    assert.notEqual(second.id, first.id);
+    console.log(`✓ Its icon opened it again without a terminal, in ${((Date.now() - start) / 1000).toFixed(1)} s.`);
+    if (!win) {
+      const client = await CoachClient.connect(second.url, await pairDevice(second.url, code, 'release check'));
+      const { coachProviders } = await client.request('hello', { client: 'release check' });
+      await client.close();
+      assert(coachProviders?.find((p) => p.provider === 'claude')?.available, 'The icon did not find a Claude Code that the terminal finds');
+      console.log('✓ From the icon it finds a Claude Code that only the terminal’s PATH has.');
+    } else {
+      const windows = execFileSync('powershell.exe', ['-NoProfile', '-Command', '@(Get-Process node, cmd, conhost -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count'], { encoding: 'utf8' }).trim();
+      assert.equal(windows, '0', 'A console window stayed open');
+    }
+
+    // The same line again is the update: it stops the running app and starts the new one.
+    await say(win ? 'bash' : true);
+    const third = await running('after the update');
+    assert.notEqual(third.id, second.id);
+    console.log('✓ The same line updated the running app and started it again.');
+    if (win) {
+      const removed = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(folder, 'install.ps1'), '-Uninstall'], { env, encoding: 'utf8' });
+      assert.equal(removed.status, 0, removed.stderr);
+      assert(!shortcut().exists, 'Its icon stayed');
+    } else {
+      execFileSync('bash', [join(folder, 'install.sh'), '--uninstall'], { env, stdio: 'pipe' });
+      const icon = mac ? join(own, 'Applications', 'OpenChessCoach.app') : join(own, '.local', 'share', 'applications', 'openchesscoach.desktop');
+      assert(!existsSync(icon), 'Its icon stayed');
+    }
+    assert.equal(await runningInstance(data), undefined, 'The removed app still runs');
+    assert(existsSync(join(data, 'coach.sqlite')), 'Removal deleted the games');
+    console.log('✓ Removed while running, with its icon. The games stayed.');
+  } finally {
+    const left = await runningInstance(data);
+    if (left) process.kill(left.pid);
+    release.close();
+    release.closeAllConnections();
+  }
 }
 
 const savedUserPath = testWinSystem ? getUserPath() : null;
@@ -163,6 +282,7 @@ try {
   installer(false);
   await checkRetainedReview(probe, id);
   installer(true);
+  await pastedLine();
   console.log('The standalone check passed without system Node.js.');
 } finally {
   if (savedUserPath !== null) setUserPath(savedUserPath);

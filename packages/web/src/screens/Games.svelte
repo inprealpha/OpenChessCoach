@@ -207,6 +207,7 @@
     message = '';
     receipt = null;
     busy = true;
+    importedFrom = document.activeElement;
     try {
       const r = await api.request('games.importPgn', { pgn, resolution, ...(needsSide && side ? { playerSide: side } : {}) });
       resolution = undefined;
@@ -295,6 +296,7 @@
     error = '';
     message = '';
     busy = true;
+    importedFrom = document.activeElement;
     fetching = 0;
     try {
       const r = await api.request('games.importUser', { site, username: username.trim() }, undefined, (done) => (fetching = done));
@@ -314,10 +316,16 @@
     }
   }
 
+  /** What had the focus when the running import began. */
+  let importedFrom: Element | null = null;
+
   // The first game may have appeared above the form. Bring the outcome and list
   // back into view together, even after pasting beneath several pages of games.
+  // A Player already in a field, on to the next import, keeps it: their typing would be lost.
   async function showResult(): Promise<void> {
     await tick();
+    const at = document.activeElement;
+    if ((!message && !error) || (at !== importedFrom && at?.matches('input, select, textarea'))) return;
     history?.focus({ preventScroll: true });
     history?.scrollIntoView({ block: 'start' });
   }

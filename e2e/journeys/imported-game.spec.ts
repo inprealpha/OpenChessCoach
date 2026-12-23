@@ -372,6 +372,49 @@ test('clearing an import box clears the message from the last import', async ({ 
   await expect(paired.getByRole('status').filter({ hasText: 'Imported' })).toHaveCount(0);
 });
 
+test('typing the next username while the list still loads keeps the cursor in the box', async ({ paired, app }) => {
+  // The import has answered, but the list it refreshes is slow.
+  let holding = false;
+  const held: (() => void)[] = [];
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    const lists = new Set<string>();
+    ws.onMessage((m) => {
+      const msg = JSON.parse(String(m)) as { id: string; type: string };
+      if (msg.type === 'games.list') lists.add(msg.id);
+      server.send(m);
+    });
+    server.onMessage((m) => {
+      const msg = JSON.parse(String(m)) as { id?: string };
+      if (holding && msg.id && lists.has(msg.id)) held.push(() => ws.send(m));
+      else ws.send(m);
+    });
+  });
+  await paired.goto(`${app.url}/#/games`);
+  // A new page load, so the connection goes through the route.
+  await paired.reload();
+  await expect(paired.getByRole('table', { name: 'Game list' })).toBeVisible();
+  const username = paired.getByRole('textbox', { name: 'Username' });
+  const fetchGames = paired.getByRole('button', { name: 'Fetch finished games' });
+  await username.fill('NoSuchPlayer');
+  await expect(fetchGames).toBeEnabled();
+  holding = true;
+  await fetchGames.click();
+  await expect(paired.getByRole('alert')).toHaveText('Lichess has no player called "NoSuchPlayer". Check the spelling.');
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+
+  await username.click();
+  holding = false;
+  for (const send of held) send();
+  // The button is ready again once the list is in.
+  await expect(fetchGames).toBeEnabled();
+  await expect(username).toBeFocused();
+  await paired.keyboard.press('ControlOrMeta+a');
+  await paired.keyboard.press('Delete');
+  await expect(username).toHaveValue('');
+  await expect(paired.getByRole('alert')).toHaveCount(0);
+});
+
 /** The seeded Italian Game's first key moment, 11. Bxf7+, as the Player sees its Winning Chances. */
 async function expectBxf7Chances(moment: Locator): Promise<void> {
   await expect(moment.getByRole('button', { name: /^Show moment/ })).toHaveAccessibleName('Show moment: move 11. Bxf7+, Mistake');

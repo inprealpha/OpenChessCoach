@@ -331,7 +331,7 @@
 </script>
 
 <section class="screen board-screen puzzles">
-  <Mast title={lessonName ? (narrow.on ? lessonName : `${lessonName} Puzzles`) : 'Puzzles'} name={lessonName ? `${lessonName} Puzzles` : undefined} back={lesson ? { href: `#/lesson/${lesson.id}`, text: 'Lesson' } : { href: '#/learn', text: 'Learn' }}
+  <Mast title={lessonName ? (narrow.on ? lessonName : `${lessonName} Puzzles`) : 'Puzzles'} name={lessonName ? `${lessonName} Puzzles` : undefined} back={lesson ? { href: `#/lesson/${lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
     onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
     {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && lessonName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
     {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{/snippet}
@@ -364,7 +364,7 @@
       <!-- On a phone the set's name is left to screen readers, so the line shares the choice's row; where the count is
            too wide for what the choice leaves, the missed count goes under it, within the same row. -->
       <p id="puzzle-progress" class="muted small">
-        <span class="set-name">{lessonName ?? 'Every Lesson'}:</span> <span class="phrase">{here.done.length} of {here.count} done{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} missed).</span>{/if}
+        <span class="set-name">{lessonName ?? 'Every Lesson'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} missed).</span>{/if}
       </p>
     </div>
   {/if}

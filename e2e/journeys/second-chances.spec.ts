@@ -309,7 +309,11 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await expect.poll(async () => (await app.rows<{ kind: string; start_fen: string; moves: string; result: string }>('games')).filter((g) => g.kind === 'engine')).toMatchObject([
         { start_fen: start, moves: 'b8a6', result: '0-1' },
       ]);
+      // Its Review opens on the last position, and goes back to the one it started from.
       await page.getByRole('link', { name: 'Review this game' }).click();
+      await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+      await expect.poll(() => fenOf(page)).toBe(replied);
+      await page.keyboard.press('Home');
       await expect.poll(() => fenOf(page)).toBe(start);
     });
   });

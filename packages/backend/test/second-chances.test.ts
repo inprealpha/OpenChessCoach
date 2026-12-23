@@ -5,7 +5,7 @@ import type { SecondChance } from '@chess-coach/shared/protocol';
 import { chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 const DAY = 86_400_000;
 const fenOf = (c: SecondChance) => playLine(c.startFen, c.moves).at(-1)?.fenAfter ?? c.startFen;
@@ -308,7 +308,7 @@ it('waits a day with a mistake whose answer the Player has read in the Review', 
   const position = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!.position;
   await c.request('chances.seen', { gameId: 1, ply: 21 });
   expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
-  await c.request('review.start', { gameId: 1 });
+  await reviewed(c, 1);
   await c.request('chances.seen', { gameId: 1, ply: 21 });
   await c.request('chances.seen', { gameId: 1, ply: 21 });
   // The opponent's move and a sound one of the Player's are no mistakes to try again.
@@ -350,7 +350,7 @@ it('says what the Coach wrote about the move once the game has its Review, with 
   const { chance } = await c.request('chances.next', { gameId: 1 });
   const { position } = chance!;
   expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('explained');
-  const review = await c.request('review.start', { gameId: 1 });
+  const review = await reviewed(c, 1);
   const calls = rows(app, 'SELECT * FROM coach_calls').length;
   const { explanation } = review.moments.find((m) => m.ply === chance!.ply)!;
   const tried = await c.request('chances.answer', { position, uci: (await c.request('games.get', { gameId: 1 })).moves[chance!.ply - 1]! });

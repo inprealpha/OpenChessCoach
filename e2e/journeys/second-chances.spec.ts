@@ -119,7 +119,8 @@ for (const width of [1280, 390, 320]) {
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText(/^You found 1 of 2 at the first try\. The next one comes back tomorrow\./)).toBeVisible();
 
-    // The Review was made while the Player was trying.
+    // The Review was made while the Player was trying, with all the Coach has to say about it.
+    await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job.startsWith('review-')).length).toBe(5);
     await page.getByRole('link', { name: 'Open the Review' }).click();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
     await expect(page.getByText('worth another try')).toHaveCount(0);

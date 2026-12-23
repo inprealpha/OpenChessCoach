@@ -149,7 +149,7 @@ export class CoachThread {
       status: ask.job === 'hint' ? 'Still waiting. A local Hint will appear shortly.' : 'Still waiting for the Coach. You can cancel and ask again.',
     })), 4_500);
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, _part, status) => {
+      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
         // Ignore all text deltas, including those sent by an older desktop before validation.
         if (status !== undefined) update((current) => ({ ...current, status }));
       }, undefined, controller.signal);

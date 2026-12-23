@@ -358,10 +358,15 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   });
 
   // Review: the seeded Imported Game, graded on the instance. The overview is one review-overview
-  // call, made first, and each key moment one review-moment call.
+  // call and each key moment one review-moment call. One at a time, overview first, because each
+  // reply is checked against its brief by position.
   const [game] = (await client.request('games.list', {})).games;
   if (!game) throw new Error('The seed has no game to review.');
-  const review = await client.request('review.start', { gameId: game.id });
+  const graded = await client.request('review.start', { gameId: game.id });
+  for (const part of [{}, ...graded.moments.map((m) => ({ ply: m.ply }))]) {
+    await client.request('review.explain', { gameId: game.id, ...part });
+  }
+  const review = (await client.request('review.get', { gameId: game.id })).review ?? graded;
   if (review.commentaryPending) {
     throw Object.assign(new Error('The real Coach left the Review unfinished.'), { code: 'coach-unavailable' });
   }

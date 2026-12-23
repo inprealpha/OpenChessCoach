@@ -16,7 +16,7 @@ class PhoneState {
     }
   }
 
-  /** The Player put it off: the desktop asks again in a few days, or with `never`, not again. */
+  /** The Player put it off: the desktop asks once more in a few days, or with `never`, not again. */
   async later(never = false): Promise<void> {
     try {
       const status = await api.request('pairing.remindLater', { never });

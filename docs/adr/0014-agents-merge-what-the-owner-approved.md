@@ -4,7 +4,7 @@ status: partly superseded by ADR-0015
 
 # Agents merge what the owner approved and the Verdict passed
 
-> Partly superseded by ADR 0015: an agent no longer needs a Verdict, or a real-Coach check on a PR that doesn't touch the Coach. The owner's approval and every other rule below still apply.
+> Partly superseded by ADR 0015: there is no Verdict any more, and only a PR that touches the Coach needs a real-Coach check. The owner's approval and every other rule below still apply.
 
 ADR 0006 says the owner merges every PR by hand "until the verdicts have proven reliable", and ADR 0013 says auto-merge can later require the `Verdict` status. This ADR takes that step, for PRs the owner approved. The owner discusses a feature with an agent, then says either "build it out and merge it" or "build it out and show me". In the first case the words approve the merge up front. In the second, the agent shows a running copy or several options first, collects the owner's feedback, and only gets the approval when the owner says to merge. Either way, the approval is recorded as the `merge-approved` label on the issue, with a comment that quotes the owner's words. The `build-a-feature` skill holds the two tracks.
 

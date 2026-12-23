@@ -1,6 +1,5 @@
 <!-- A PR merges on evidence from the running app, not on a claim that it is done (ADR 0006).
-Open it as a draft; mark it ready for review when CI is green and the evidence is complete.
-No AI review has to run; for one, comment /verdict (ADR 0015). -->
+Open it as a draft; mark it ready for review when CI is green and the evidence is complete. -->
 
 ## What changed
 

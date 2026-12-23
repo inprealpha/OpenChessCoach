@@ -1,6 +1,6 @@
 // Most Players play chess on their phone, so a desktop browser asks them to pair one: as the first
-// step of first run, and on the main menu for a Player who never did. "Later" asks again after a
-// few days; "don't ask again" never does. Pairing a phone ends the asking. A pairing reset that
+// step of first run, and on the main menu for a Player who never did. "Later" in first run asks once
+// more after a few days; an answer on the menu is final. Pairing a phone ends the asking. A pairing reset that
 // unpairs the phone starts it again, whatever the Player said before; a reset with no phone paired
 // leaves their answer alone, so a Player who reset because the code was seen on a stream isn't
 // shown the new one.

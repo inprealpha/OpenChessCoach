@@ -110,7 +110,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await play(p, 'g2g4');
       await framed(p, ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name)));
       // The whole reason, not its first lines.
-      await expect(log).toContainText('gives checkmate');
+      await expect(log).toContainText('give checkmate');
       await expect(log).toBeInViewport({ ratio: 1 });
       expect(await log.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     });

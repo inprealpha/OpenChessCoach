@@ -46,6 +46,7 @@ describe('when a second chance comes back', () => {
 it('prefers a smaller mistake the Player can learn from over a bigger one nobody finds', () => {
   expect(worth(0.3, 0.6)).toBeGreaterThan(worth(0.9, 0.12));
   expect(worth(0.4, null)).toBeCloseTo(0.2);
+  expect(worth(0.4, 0.5, true)).toBeCloseTo(0.4);
 });
 
 describe('the mistake rate', () => {

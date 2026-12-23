@@ -104,6 +104,19 @@ describe('the new positions of a day', () => {
     expect(chooseToday(tried, now + day).next!.position).toBe('1/31');
   });
 
+  it('take turns with what came back, which goes first', () => {
+    const back = Array.from({ length: 8 }, (_, i) => ({ ...at(20 + i, 12, 0.5), tries: [{ at: now - 2 * day + i * 60_000, first: true, sound: false }] as Try[] }));
+    let known = [...many, ...back];
+    const sitting = (count: number, from: number) => Array.from({ length: count }, (_, i) => {
+      const { next } = chooseToday(known, from + i * 60_000);
+      known = known.map((e) => (e === next ? { ...e, tries: [...e.tries, { at: from + i * 60_000, first: true, sound: true }] } : e));
+      return next?.position;
+    });
+    expect(sitting(4, now)).toEqual(['20/12', '1/33', '21/12', '2/40']);
+    // Later the same day it goes on from there; with the day's five new ones done, the rest came back.
+    expect(sitting(10, now + 3 * 3_600_000)).toEqual(['22/12', '3/12', '23/12', '4/12', '24/12', '5/12', '25/12', '26/12', '27/12', undefined]);
+  });
+
   it('are planned ahead as each day would choose them', () => {
     const kept = freshFor(many, now, 2);
     expect(names(kept)).toEqual(['1/33', '2/40', '3/12', '4/12', '5/12', '1/21', '6/12', '7/12', '1/31']);

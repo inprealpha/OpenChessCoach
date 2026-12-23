@@ -15,8 +15,8 @@
   import { expecting } from '@chess-coach/shared/chance-answer';
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
-  import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
@@ -126,7 +126,7 @@
     return () => (current = false);
   });
   $effect(() => {
-    const own = next?.strength ?? (ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating));
+    const own = opponentFor(next, ownRating, profile.player.level);
     if (!picked) strength = own;
   });
   const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
@@ -312,7 +312,7 @@
       } else if (g.offer) {
         // The Player had not answered the takeback offer: show it again and wait for their choice.
         awaitingChoice = true;
-        if (!g.offer.asks) coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
+        if (!g.offer.asks) coach.say(g.offer.comment ?? `${g.offer.san} was ${GRADE_WORDS[g.offer.grade]}.`);
         if (g.offer.shown) sayBetter(g.offer.better);
       } else {
         const last = line.moves.at(-1);

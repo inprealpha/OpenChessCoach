@@ -417,6 +417,16 @@ export const MIGRATIONS: string[] = [
   DROP TABLE IF EXISTS coach_notes;
   DROP TABLE IF EXISTS grade_counts;
   `,
+  // What a day of use shows that no other table does: screens opened and requests that failed (usage.ts).
+  `
+  CREATE TABLE IF NOT EXISTS day_counts (
+    day TEXT NOT NULL,
+    name TEXT NOT NULL,
+    times INTEGER NOT NULL,
+    last_at TEXT NOT NULL,
+    PRIMARY KEY (day, name)
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -441,6 +451,7 @@ export const READABLE_TABLES = [
   'second_chances',
   'chance_tries',
   'chance_opens',
+  'day_counts',
   'game_turns',
   'game_looks',
   'coach_calls',

@@ -34,7 +34,7 @@
     type LessonNode,
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
-  import { isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
   import Icon from '../score/Icon.svelte';
@@ -611,7 +611,7 @@
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
     // About the move on the board: the Player's, or the Lesson's once shown.
-    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} graded ${result.grade}?` } : undefined;
+    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
     if ((phase === 'feedback' || phase === 'shown') && asked && move) {
       await coach.ask(
         {

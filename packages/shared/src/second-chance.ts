@@ -26,8 +26,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 4: the Player plays the opponent's best answer before the verdict (ADR 0022).
  * 5: plainly punished mistakes count double.
  * 6: so do missed chances to win something.
+ * 7: what came back and what is new take turns.
  */
-export const CHANCE_RULES = 6;
+export const CHANCE_RULES = 7;
 
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;
@@ -199,8 +200,10 @@ export interface Today<T> {
 }
 
 /**
- * The next position: the one left after a wrong move, then one that has come back, then a new one
- * within the day's share (or any, with `more`). `asked` comes first while it is still to be tried.
+ * The next position: the one left after a wrong move, then one that has come back and a new one in
+ * turns, until the day's share of new ones is done (or on, with `more`). With all that came back
+ * first, a Player who stops after ten minutes met nothing new from the second week on (ADR 0016).
+ * `asked` comes first while it is still to be tried.
  * With `inOrder`, new ones keep the order they are in and have no daily share.
  */
 export function chooseToday<T extends Waiting>(known: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string; inOrder?: boolean } = {}): Today<T> {
@@ -213,15 +216,18 @@ export function chooseToday<T extends Waiting>(known: readonly T[], now: number,
   const start = practiceDay(now);
   const triedToday = (e: T) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
+  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
   const untried = known.filter((e) => !e.tries.length && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   const fresh = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
     .sort((a, b) => b.times - a.times || b.worth - a.worth), now).filter((e) => !e.tries.length);
   // Left after a wrong move: still the Player's to put right, today.
   const open = known.find((e) => isOpen(e.tries, now));
+  const back = inOrder ? undefined : due[0];
+  const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
+  const backsTurn = today.length - newToday <= newToday;
   const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked))
-    ?? open ?? (inOrder ? fresh[0] : due[0] ?? (more || newToday < NEW_PER_DAY ? fresh[0] : undefined));
-  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
+    ?? open ?? (backsTurn ? back ?? unseen : unseen ?? back);
   const waiting = known.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,

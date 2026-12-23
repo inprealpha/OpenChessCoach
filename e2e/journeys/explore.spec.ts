@@ -63,7 +63,7 @@ test.describe('the Review board', () => {
     const callsBefore = (await app.rows('coach_calls')).length;
     await coachPanel(paired).getByRole('button', { name: 'Ask the Coach why' }).click();
     await coachIdle(paired);
-    await expect(coachPanel(paired)).toContainText(/You:\s*Why (is axb4 graded (Best|Good)|axb4)\?/);
+    await expect(coachPanel(paired)).toContainText(/You:\s*Why (is axb4 (the best|a good) move|axb4)\?/);
     const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
     expect(calls).toHaveLength(callsBefore + 1);
     expect(calls.at(-1)?.job).toBe('why');

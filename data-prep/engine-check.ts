@@ -1,7 +1,7 @@
 // The Engine check (ADR 0008, ADR 0012): every move the Player is asked to find in a Lesson must be
-// graded Best or Good by the Engine, at the depth verify mode grades at and at the desktop's depth,
+// graded Best or Good by the Engine, at the depths of verify mode (10), a browser (14) and the desktop (16),
 // so a Player who plays the move the Lesson teaches is never told it is an Inaccuracy or worse. Run
-// it after changing any Lesson line, passing the ids you changed (all 64 Lessons at both depths take
+// it after changing any Lesson line, passing the ids you changed (all 64 Lessons at every depth take
 // many minutes). npm test runs it at depth 10 on every Lesson. Exits 1 and lists the moves that fail.
 //
 // --deep runs the deep check of deep-check.ts instead: depth 22 with headroom below an Inaccuracy,
@@ -9,7 +9,7 @@
 // seconds a move, up to a minute in a hard position, so CI runs it only on the moves a PR adds
 // (--changed-since=<the PR's base>); the whole Course takes about half an hour.
 //
-// Usage: node data-prep/engine-check.ts [lesson-id ...] [--depth=10,14]
+// Usage: node data-prep/engine-check.ts [lesson-id ...] [--depth=10,14,16]
 //        node data-prep/engine-check.ts --deep [lesson-id ...] [--changed-since=<git ref>] [--depth=22]
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.sli
 const deep = args.includes('--deep');
 const since = flag('changed-since');
 const base = since && baseOf(since);
-const depths = (flag('depth') ?? (deep ? String(DEEP_DEPTH) : '10,14')).split(',').map(Number);
+const depths = (flag('depth') ?? (deep ? String(DEEP_DEPTH) : '10,14,16')).split(',').map(Number);
 const only = args.filter((a) => !a.startsWith('--'));
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
 const ids = read<{ id: string }[]>('../data/lessons/index.json').map((l) => l.id).filter((id) => !only.length || only.includes(id));

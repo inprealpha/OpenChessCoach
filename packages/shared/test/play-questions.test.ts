@@ -44,7 +44,9 @@ describe('answers from results', () => {
   it('doesn’t call a bad run as Black a weakness', () => {
     // Black: 3 points of 10; White: 6 of 10.
     const a = answerTopic('black', record({ games: games(20, (i) => ({ score: i % 2 ? (i < 6 ? 1 : 0) : i < 12 ? 1 : 0 })) }));
-    expect(a.verdict).toBe('no');
+    // The numbers beside it show a gap, so the answer says what it is.
+    expect(a).toMatchObject({ verdict: 'no', answer: 'Probably not: it looks like luck.' });
+    expect(answerTopic('black', record({ games: games(40) })).answer).toBe('No more than others are.');
     expect(a.because[0]).toBe('You scored 30% as Black (10 games). Going by the ratings and your other games, it would be 57%.');
     expect(a.because[1]).toMatch(/^Luck alone gives a gap that size about \d times? in 10\./);
   });
@@ -64,15 +66,6 @@ describe('answers from results', () => {
     expect(answerTopic('after-loss', record({ games: evening })).because[0]).toContain('(40 games)');
     // Without a time of day the record can't say.
     expect(answerTopic('after-loss', record({ games: evening.map((g) => ({ ...g, at: null })) })).verdict).toBe('few');
-  });
-  it('compares ratings of one time control only, and calls a small rise what it is', () => {
-    const rise = (by: number) => games(60, (i) => ({ rating: 1500 + (by * i) / 60, pool: 'lichess blitz' }));
-    expect(answerTopic('improving', record({ games: rise(40) })).answer).toBe('About the same so far.');
-    expect(answerTopic('improving', record({ games: rise(240) })).answer).toBe('Yes, you are.');
-    expect(answerTopic('improving', record({ games: rise(-240) })).answer).toBe('Not at the moment.');
-    // Two sites' numbers aren't one rating going up.
-    const two = games(60, (i) => (i < 30 ? { rating: 1200, pool: 'chesscom blitz' } : { rating: 1600 }));
-    expect(answerTopic('improving', record({ games: two })).verdict).toBe('few');
   });
   it('names no opening from ten lucky games', () => {
     const a = answerTopic('openings', record({ games: games(40, (i) => (i < 20 ? { opening: 'London System: Main Line', white: true, score: i < 16 ? 1 : 0 } : {})) }));
@@ -149,10 +142,10 @@ it('answers every question in short, whole sentences', () => {
   }
 });
 
-it('offers first what the games answer with a difference, then whether the Player is improving', () => {
+it('offers first what the games answer with a difference', () => {
   const unlucky = record({ games: games(300, (i) => ({ white: i % 4 < 2, ...(i % 2 ? { moves: 60, score: i % 10 === 1 ? 1 : 0 } : { score: i % 10 ? 1 : 0 }) })) });
   const order = inOrder(unlucky);
-  expect(order.slice(0, 2)).toEqual(['long-games', 'improving']);
+  expect(order[0]).toBe('long-games');
   // Questions about the moves wait for the Engine, so they come last, in their usual order.
   expect(order.indexOf('won-games')).toBeGreaterThan(order.indexOf('openings'));
   expect([...order].sort()).toEqual([...PLAY_TOPICS].sort());

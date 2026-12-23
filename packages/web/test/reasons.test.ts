@@ -5,12 +5,12 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { askYourself, explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { askYourself, explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
   const move = playUci(fen, uci)!;
-  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false }) };
+  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
 }
 
 it('says what a check wins, not that it is a check', () => {
@@ -21,6 +21,12 @@ it('says what a check wins, not that it is a check', () => {
     now: 'White went from level to losing.',
     plies: 4,
   });
+});
+
+it('says why the usual wrong answer fails, and names the reply where nothing shows it', () => {
+  const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
+  expect(whyAnswerFails(m, ['d5e5', 'g1e2', 'e5a1'], {})).toMatch(/^Black plays Qe5\+/);
+  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. White went from better to level.');
 });
 
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
@@ -144,7 +150,7 @@ function reviewed(fen: string, uci: string, after: number, replies: string[], be
   const line = (pv: string[], cp: number, from: string) => [{ uci: pv[0]!, san: playUci(from, pv[0]!)!.san, pv, score: { cp } }];
   const m: GradedMove = {
     ...move!, ply: 1, side, candidates: line(best.pv, best.cp, fen), playedScore: { cp: after },
-    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false }),
+    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false, queenOrRookEnding: false }),
   };
   return [m, { ...reply!, ply: 2, side: otherSide(side), candidates: line(replies, -after, m.fenAfter), playedScore: { cp: -after }, winLoss: 0, grade: 'Best' }] satisfies GradedMove[];
 }
@@ -309,7 +315,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {
-          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false }).grade))) continue;
+          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade))) continue;
           expect(text.replace(/ on [a-h][1-8]/g, '').split(/[^\w-]+/), `${g.site} ply ${m.ply}`).not.toContain(c.san.replace(/[+#]$/, ''));
         }
       }

@@ -16,6 +16,8 @@
     onrestore?: (question: string) => void;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
+    /** Shows a line the Engine checked on the board, from the position the question was asked in. Without it, the lines are only read. */
+    online?: (fen: string, moves: string[]) => void;
     /** A Review can keep the board and draft while visiting Settings. */
     onsettings?: (event: MouseEvent) => void;
     whyLabel?: string;
@@ -40,7 +42,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, online, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -188,10 +190,17 @@
         {entry.text}{#if entry.streaming}<span class="cursor" aria-hidden="true">▍</span>{/if}
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
-      {#if entry.engineQuestions}
+      {#if entry.checked}
+        {@const { fen, lines } = entry.checked}
+        <p class="note checked">
+          Checked with the Engine:
+          {#each lines as { text, moves } (text)}
+            {#if online}<button type="button" onclick={() => online(fen, moves)}>{text}</button>{:else}<span>{text}</span>{/if}
+          {/each}
+        </p>
+      {:else if entry.engineQuestions}
         <p class="note">Checked with the Engine: {entry.engineQuestions} {entry.engineQuestions === 1 ? 'question' : 'questions'}</p>
       {/if}
-      {#if entry.note}<p class="note">Added to your Player Profile: “{entry.note}”</p>{/if}
   {/snippet}
   {#if !boxOnly}
   <div class="log-wrap" class:blank={!fill && !thread.entries.length}>
@@ -339,6 +348,12 @@
   .who { font-weight: 600; margin-right: 0.3rem; }
   .error { color: var(--danger); }
   .note { margin: 0; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+  .checked { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
+  .checked button {
+    min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--accent); font: inherit; font-style: normal;
+    text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;
+  }
+  .checked span { font-style: normal; }
   .cursor { animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */

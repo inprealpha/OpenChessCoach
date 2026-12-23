@@ -10,15 +10,16 @@ A coach that learns its Player seems to need a memory of the Player: notes, a pr
 
 So we decided:
 
-1. **The Player asks.** The Player Profile offers questions people have about their own play. The first four are the ones this Player's games answer with a difference, then whether they are improving. The rest are behind "More questions".
+1. **The Player asks.** The Player Profile offers questions people have about their own play. The first four are the ones this Player's games answer with a difference. The rest are behind "More questions". (Whether they are improving was one of these; the rating answers it now, ADR 0025.)
 2. **The desktop counts the answer** with one rule for every question (`judge`). It says there is a difference only when it is big enough to matter and at least 70% sure. Otherwise it says there is none, or that it is too early.
 3. **The numbers come with it**: the Player's own, what they would be for a player of their strength, and how often luck alone does that. A gap that is more than luck but far more than players ever differ is called what it probably is.
 4. **No answer is stored.** What is kept is what the Engine saw in each game, which goes with the game. An answer is counted again each time, so it follows new games, deleted games and a changed side, and nothing has to expire or be corrected.
-5. **No Coach call.** An answer about the moves leads to a position from the Player's games to play again, asked as Second chances asks everything (ADR 0019).
+5. **The Coach leaves nothing behind either.** Its notes about the Player are gone from the Player Profile, from what it is asked for and from what it is told, and so are the Move Grades by opening, which counted moves without saying what they mean. Both were deleted on upgrade: a note nobody can see or remove would be worse than none. Goals stay, because the Player wrote them.
+6. **No Coach call.** An answer about the moves leads to a position from the Player's games to play again, asked as Second chances asks everything (ADR 0019).
 
 ## Considered options
 
-- **A notebook the Coach keeps about the Player.** What the Coach's notes are today, and what an agent with a longer memory would keep. The first two results above are about it.
+- **A notebook the Coach keeps about the Player.** What the Coach's notes were, and what an agent with a longer memory would keep. The first two results above are about it.
 - **An agent that forms theories and tests them.** On 24 players, a third of them with a planted weakness, it found more of the planted ones than a fixed list of questions (7 of 8 against 4), and its theories held as often on later games (66% against 69%). They covered 1.3% of the player's mistakes against 0.8%. It costs a model call for each look, and a real weakness that size changes nothing a Player would do.
 - **Type any question.** Tried first, with words matched to questions. Of 56 questions a model wrote as players, about a quarter were taken for another question and a third weren't understood. A list says what the games can answer.
 - **Tell the Player without being asked.** Most answers are "no more than others", which is only news to someone who believed otherwise.

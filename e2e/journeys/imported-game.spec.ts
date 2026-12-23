@@ -200,7 +200,6 @@ test('switching the side of a reviewed game asks first, as its Review goes', asy
   await confirm.getByRole('button', { name: 'Yes, I played Black' }).click();
   await expect(paired.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'bijean (PGN)' }).getByRole('link', { name: /^Review: bijean/ })).toBeVisible();
   expect(await app.rows('reviews')).toHaveLength(0);
-  expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
 test('a side change asks first when another device made the game’s Review after the list loaded', async ({ paired, app }) => {
@@ -225,7 +224,6 @@ test('a side change asks first when another device made the game’s Review afte
   await confirm.getByRole('button', { name: 'Yes, I played Black' }).click();
   await expect(table.getByRole('row').filter({ hasText: 'bijean (PGN)' })).toContainText('Won with Black');
   expect(await app.rows('reviews')).toHaveLength(0);
-  expect(await app.rows('grade_counts')).toHaveLength(0);
 });
 
 async function deleteOnAnotherDevice(app: AppFixture): Promise<void> {
@@ -490,7 +488,6 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const [review] = await app.rows<{ moments: string }>('reviews');
   expect(JSON.parse(review?.moments ?? '[]')).toHaveLength(count);
   expect((await app.rows('graded_moves')).length).toBe(48);
-  expect((await app.rows('grade_counts')).length).toBeGreaterThan(0);
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
   // took White from 48% to 35%.

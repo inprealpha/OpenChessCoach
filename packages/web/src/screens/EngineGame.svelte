@@ -16,7 +16,7 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
+  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
@@ -42,7 +42,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { saveFinishedEngineGame } from '../lib/offline.ts';
+  import { nextOpponentAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
@@ -59,8 +59,6 @@
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from }: { from?: PlayOnFrom | undefined } = $props();
 
-  /** The opponent for a Player with no rating the app knows, by the level they gave. */
-  const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
   const slot = currentSlot();
   let closed = false;
@@ -89,32 +87,49 @@
   let ownRating = $state<number | null>(null);
   /** Whether the Player is asked for the opponent's best answer after a Blunder, until the desktop knows they nearly always find it. */
   let asksReply = true;
+  let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
+  /** The opponent the Player's finished games lead to; null before the first. */
+  let next = $state<NextOpponent | null>(null);
+  let strength = $state<number>(RATING_FOR_LEVEL.casual);
+  /** An opponent the Player picked stays, unless a game they finished against it is what moves the next one. */
+  let picked: 'to play' | 'played' | undefined;
+  const over = $derived(Boolean(saved));
+  // Asked again once a game is over: it counts too.
   $effect(() => {
+    if (over && picked) picked = 'played';
+    let current = true;
+    const offer = (n: NextOpponent | null) => {
+      if (!current) return;
+      if (picked === 'played' && n?.from === strength) picked = undefined;
+      next = n;
+    };
     if (api.state !== 'online') {
       opponents = null;
       void store.get<boolean>('asksReplyInPlay').then((r) => (asksReply = r ?? true));
       void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
-      return;
+      void nextOpponentAway().then(offer);
+    } else {
+      syncOfflineGames().then(() => api.request('opponent.info', {})).then(
+        (info) => {
+          opponents = info;
+          ownRating = info.rating;
+          void store.set('opponentScaleRating', info.rating);
+          // A desktop from before these were added doesn't say.
+          asksReply = info.asksReply ?? true;
+          void store.set('asksReplyInPlay', asksReply);
+          offer(info.next ?? null);
+          void store.set('nextOpponent', info.next ?? null);
+        },
+        () => (opponents = null),
+      );
     }
-    api.request('opponent.info', {}).then(
-      (info) => {
-        opponents = info;
-        ownRating = info.rating;
-        void store.set('opponentScaleRating', info.rating);
-        // A desktop from before this was added doesn't say.
-        asksReply = info.asksReply ?? true;
-        void store.set('asksReplyInPlay', asksReply);
-      },
-      () => (opponents = null),
-    );
+    return () => (current = false);
   });
-  let strength = $state<number>(OPPONENT_FOR_LEVEL.casual);
-  /** Whether the Player picked an opponent; until then it follows their rating, or their level without one. */
-  let strengthPicked = false;
   $effect(() => {
-    const own = ownRating === null ? OPPONENT_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
-    if (!strengthPicked) strength = own;
+    const own = next?.strength ?? (ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating));
+    if (!picked) strength = own;
   });
+  const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
   // In memory only while there is an opponent to play.
   $effect(() => {
     maiaOnDevice.start();
@@ -143,7 +158,6 @@
   /** A Hint in flight: a second click while it is answered does nothing. */
   let hinting = $state(false);
   let hintLine: Analysis | undefined;
-  let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
   let saving = $state(false);
   let confirmingResign = $state(false);
   let confirmingNewGame = $state(false);
@@ -985,12 +999,12 @@
         <div class="options">
           {#each [...OPPONENT_RATINGS, FULL_STRENGTH] as value (value)}
             <label>
-              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (strengthPicked = true)} />
+              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (picked = 'to play')} />
               {#if isRatedOpponent(value)}<i class="visually-hidden">About</i> {value}{:else}{opponentName(value)}{/if}
             </label>
           {/each}
         </div>
-        <p class="opponent muted" role="status">{opponentNote}{ownRating === null ? '' : ` You are about ${ownRating} there.`}</p>
+        <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
       <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
@@ -1164,6 +1178,7 @@
   }
   .options { clear: both; }
   .opponent { padding-top: 12px; }
+  .opponent strong { color: var(--text); }
   .setup label:has(input) {
     display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer;
     border-bottom: 1px solid var(--line); font-weight: 530; letter-spacing: -.025em;

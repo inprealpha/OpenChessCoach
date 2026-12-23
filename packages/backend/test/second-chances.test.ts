@@ -580,3 +580,21 @@ it('finds none where players do as well as the Engine, and looks again once Maia
   await scanIdle(without.app.app.context);
   expect(rows(without.app, 'SELECT mistakes, held FROM game_scans')).toEqual([{ mistakes: 2, held: 0 }]);
 });
+
+it('says how common a mistake is only once the position is over', async () => {
+  const { app, c } = await scanned();
+  const { chance } = await c.request('chances.next', {});
+  const { position, ply } = chance!;
+  const { moves } = await c.request('games.get', { gameId: 1 });
+  const game = moves[ply - 1]!;
+  const sound = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances')[0]!.data).candidates;
+  expect(sound.length).toBeGreaterThan(0);
+  const maia = vi.spyOn(app.app.context.temptingMoves, 'suggestMaia').mockResolvedValue({ moves: [], probabilities: new Map([[game, 0.7], ['a2a3', 0.02]]) });
+  const wrong = await c.request('chances.answer', { position, uci: game });
+  expect(wrong).toMatchObject({ sound: false, solution: null });
+  expect(maia).not.toHaveBeenCalled();
+  const shown = await c.request('chances.answer', { position, uci: null });
+  expect(shown.solution!.common).toBe(1);
+  maia.mockResolvedValue({ moves: [], probabilities: new Map([[game, 0.2], [shown.solution!.best[0]!, 0.8]]) });
+  expect((await c.request('chances.answer', { position, uci: shown.solution!.best[0]! })).solution).not.toHaveProperty('common');
+});

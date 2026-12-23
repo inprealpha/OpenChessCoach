@@ -5,7 +5,7 @@ import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type Grad
 import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
-import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
+import { EngineCancelled, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
@@ -14,9 +14,15 @@ export interface EngineSettings {
   multiPv: number;
 }
 
+/** What the desktop grades with. Deeper than a browser, as it searches several positions at a time (ADR 0007). */
+export const DESKTOP_ENGINE: EngineSettings = { depth: 16, multiPv: 5 };
+
 const CACHE_SIZE = 2000;
-/** Deep enough to find as many mistakes as depth 14, at a tenth of the time (ADR 0016). */
+/** A tenth of the time of a Review's search (ADR 0016). What is typical for a play question was measured at this depth, on one thread (ADR 0020). */
 const SWEEP_DEPTH = 10;
+/** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
+const DEEPER_BY = 4;
+const DEEPER_LINES = 2;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -53,7 +59,6 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     typeof value.lessonId !== 'string' ||
     typeof value.opening !== 'string' ||
     typeof value.notes !== 'string' ||
-    typeof value.finalTurn !== 'boolean' ||
     (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
     !Array.isArray(value.popularity) ||
     !value.popularity.every(isEntry)
@@ -67,7 +72,6 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     opening: plainText(value.opening),
     notes: plainText(value.notes),
     popularity,
-    finalTurn: value.finalTurn,
     // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
     ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
   };
@@ -87,6 +91,8 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
 export class EngineService {
   private engine: Promise<Engine> | undefined;
   private readonly cache = new Map<string, Promise<Analysis>>();
+  /** The cached searches still going on for a whole game: they can be last in the queue. */
+  private readonly unhurried = new Set<Promise<Analysis>>();
   private readonly start: () => Promise<Engine>;
   readonly settings: EngineSettings;
 
@@ -103,26 +109,51 @@ export class EngineService {
     return this.engine;
   }
 
+  /** How many positions the Engine searches at a time. */
+  async lanes(): Promise<number> {
+    return (await this.get()).lanes ?? 1;
+  }
+
+  /** Ends the Engine's searches, and its processes when it has any (pool.ts). */
+  close(): void {
+    void this.engine?.then((e) => e.dispose(), () => undefined);
+  }
+
   /**
    * The Engine's top lines in a position, at the configured depth. Fewer lines than configured are
    * cached apart, so they are never served as a position's candidates.
    */
-  async analyse(fen: string, multiPv = this.settings.multiPv, signal?: AbortSignal): Promise<Analysis> {
+  async analyse(fen: string, multiPv = this.settings.multiPv, signal?: AbortSignal, waiting: Waiting = 'player'): Promise<Analysis> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
     if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
     const key = multiPv === this.settings.multiPv ? fen : `${fen}|${multiPv}`;
     const hit = this.cache.get(key);
     // The search may be another request's, and stop when that one is cancelled: this one still wants it.
-    if (hit) return hit.catch((err: unknown) => {
+    // One that can still be far back in the queue is not worth the Player's wait: it is searched again.
+    if (hit && !(waiting === 'player' && this.unhurried.has(hit))) return hit.catch((err: unknown) => {
       if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
-      return this.analyse(fen, multiPv, signal);
+      return this.analyse(fen, multiPv, signal, waiting);
     });
     // A cancelled search rejects, and the catch below takes it out of the cache.
-    const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, ...(signal ? { signal } : {}) }));
+    const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }));
     this.cache.set(key, analysis);
-    analysis.catch(() => this.cache.delete(key));
+    if (waiting !== 'player') this.unhurried.add(analysis);
+    analysis
+      .catch(() => this.cache.get(key) === analysis && this.cache.delete(key))
+      .finally(() => this.unhurried.delete(analysis));
     if (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
     return analysis;
+  }
+
+  /**
+   * A longer look at one position, for a Coach question the usual depth leaves unexplained: fewer
+   * lines, so it stays within a few seconds. Kept apart from the usual analyses, which grade moves.
+   */
+  async analyseDeeper(fen: string, signal?: AbortSignal): Promise<Analysis> {
+    if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
+    if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
+    const engine = await this.get();
+    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, ...(signal ? { signal } : {}) });
   }
 
   /**
@@ -136,22 +167,24 @@ export class EngineService {
   }
 
   /** Grades one move and lists the Engine's replies to it. */
-  async grade(fen: string, uci: string, ply = 1, signal?: AbortSignal): Promise<{ move: GradedMove; replies: Candidate[] }> {
+  async grade(fen: string, uci: string, ply = 1, signal?: AbortSignal, waiting?: Waiting): Promise<{ move: GradedMove; replies: Candidate[] }> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
     const played = playLine(fen, [uci])[0];
     if (!played) throw new AppError('bad-request', `${uci} is not a legal move in this position.`);
-    const [before, after] = await Promise.all([this.analyse(fen, undefined, signal), this.analyse(played.fenAfter, undefined, signal)]);
+    const [before, after] = await Promise.all([this.analyse(fen, undefined, signal, waiting), this.analyse(played.fenAfter, undefined, signal, waiting)]);
     if (!before.lines.length) throw new AppError('bad-request', 'The game is already over in this position.');
     return { move: gradeFromAnalyses(ply, played.uci, before, after), replies: candidatesFrom(after) };
   }
 
   /** Grades every move of a game, reporting each position as it is analysed. */
   async gradeGame(moves: readonly string[], startFen = INITIAL_FEN, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<GradedMove[]> {
+    const lanes = await this.lanes();
     // The shared grader drives any Engine; this one answers from the cache.
     const cached: Engine = {
+      lanes,
       analyse: (fen) => {
         if (signal?.aborted) return Promise.reject(new AppError('cancelled', 'The Review was cancelled.'));
-        return this.analyse(fen);
+        return this.analyse(fen, undefined, undefined, 'review');
       },
       bestMove: () => Promise.reject(new Error('not used')),
       threat: (fen) => this.threat(fen),
@@ -163,12 +196,18 @@ export class EngineService {
 
   /**
    * A quick look over a whole game: one line at depth 10 per position, about a tenth of the work of
-   * a Review's search. It finds where to look, never the grade that counts (ADR 0016).
+   * a Review's search. It finds where to look, never the grade that counts (ADR 0016). With `seen`,
+   * a position looked at before isn't searched again, for several moves from the same one.
    */
-  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal): Promise<GradedMove[]> {
+  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>, waiting: Waiting = 'nobody'): Promise<GradedMove[]> {
     const engine = await this.get();
     const quick: Engine = {
-      analyse: (fen, options) => engine.analyse(fen, { ...options, signal }),
+      lanes: engine.lanes ?? 1,
+      analyse: async (fen, options) => {
+        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting });
+        seen?.set(fen, found);
+        return found;
+      },
       bestMove: () => Promise.reject(new Error('not used')),
       threat: () => Promise.reject(new Error('not used')),
       stop: () => undefined,

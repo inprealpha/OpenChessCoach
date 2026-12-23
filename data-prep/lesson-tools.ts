@@ -12,7 +12,7 @@
 //   node data-prep/lesson-tools.ts analyse "<fen>" [--depth=14] [--lines=5]
 //     The Engine's best lines in SAN, with scores from the side to move.
 //   node data-prep/lesson-tools.ts check "<fen|start>" <white|black> "<SAN line>"
-//     Plays the line and grades every move of the given side at depths 10 and 14, as the Engine
+//     Plays the line and grades every move of the given side at depths 10, 14 and 16, as the Engine
 //     check does. Prints each Player move's Move Grades, and exits 1 if any is worse than Good.
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -98,7 +98,7 @@ async function check(start: string, side: Side, line: string): Promise<void> {
     }
     if (turnOf(fen) === side) {
       const grades: string[] = [];
-      for (const depth of [10, 14]) {
+      for (const depth of [10, 14, 16]) {
         const options = { multiPv: 5, depth };
         const before = await engine.analyse(fen, options);
         const after = outcomeOf(played.fenAfter) ? undefined : await engine.analyse(played.fenAfter, options);

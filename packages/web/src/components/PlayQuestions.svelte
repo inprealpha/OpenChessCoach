@@ -1,6 +1,7 @@
 <script lang="ts">
   // What a Player wonders about their own play, answered from their games (ADR 0020). The desktop counts
   // an answer when its question is opened; nothing here is kept.
+  import { untrack } from 'svelte';
   import { FIRST_QUESTIONS, PLAY_TOPICS, QUESTIONS, type PlayTopic } from '@chess-coach/shared/play-questions';
   import type { PlayQuestionAnswer } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
@@ -36,9 +37,7 @@
     void api.request('play.questions', {}).then((r) => { topics = r.topics; }, () => { topics = PLAY_TOPICS; });
   });
   $effect(() => {
-    const again = () => open.forEach((t) => void count(t));
-    api.onPlayAnswers = again;
-    return () => { if (api.onPlayAnswers === again) api.onPlayAnswers = null; };
+    if (api.playAnswers) untrack(() => open.forEach((t) => void count(t)));
   });
 </script>
 

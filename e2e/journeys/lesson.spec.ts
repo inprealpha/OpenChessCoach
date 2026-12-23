@@ -648,7 +648,7 @@ test('a local Lesson clue keeps the answer hidden on a failed Coach call and let
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();
-  await expect(log).toContainText('Local Hint');
+  await expect(log).toContainText('Hint · ');
   await expect(log).not.toContainText('Nxg8');
   await expect(paired.getByRole('button', { name: 'Show the move' })).toBeVisible();
   await play(paired, 'f6g8', board);

@@ -29,6 +29,9 @@
   }
   let { title, name, back, line, tools, items, menu, onflip }: Props = $props();
 
+  /** A long name, such as a Lesson's, takes the room of the way back's word on a phone. */
+  const long = $derived(narrow.on && title.length > 22);
+
   let button = $state<ReturnType<typeof MenuButton>>();
   /** Puts the focus back on the menu, as after a question one of its items asked. */
   export function focus(): void {
@@ -36,11 +39,11 @@
   }
 </script>
 
-<header class="frame-head mast">
+<header class="frame-head mast" class:long>
   {#if narrow.on && away.back}
     <ReviewReturn onback={away.back} />
   {:else}
-    <a class="back" href={back.href} aria-label={back.label}><Icon name="left" size={19} />{back.text}</a>
+    <a class="back" href={back.href} aria-label={back.label ?? (long ? back.text : undefined)}><Icon name="left" size={19} />{#if !long}{back.text}{/if}</a>
   {/if}
   <div class="title">
     <h1 aria-label={name}>{title}</h1>
@@ -80,6 +83,8 @@
   @media (max-width: 820px) {
     .mast > :global(:first-child) { justify-self: start; }
     .title { flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+    .long .back { min-width: var(--tap); }
+    .long h1 { font-size: clamp(12px, 3.8vw, 16px); line-height: 1.05; letter-spacing: -.045em; white-space: normal; text-wrap: balance; }
     .frame-tools { justify-self: end; margin: 0; gap: 0; }
     /* Three dots drawn to match the Review's, whose size doesn't depend on the font. */
     .frame-tools > :global(.menu-button > button) { display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; font-size: 0; }

@@ -54,9 +54,11 @@ test('a phone keeps the game controls and shows the chosen side and strength eve
   await startGame(paired, app.url, 'Black', 'About 1600');
   const status = paired.getByRole('status', { name: 'Game status' });
   await expect(status).toContainText('Your move');
-  await paired.getByRole('button', { name: 'Flip board' }).click();
+  await paired.getByRole('button', { name: 'Game options' }).click();
+  await paired.getByRole('menuitem', { name: 'Flip board' }).click();
   await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-orientation', 'white');
-  await expect(status).toContainText(/You play Black.*Engine strength about 1600/);
+  await expect(paired.getByText('You play Black', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByText('Engine strength: about 1600')).toBeInViewport({ ratio: 1 });
   const live = paired.getByRole('checkbox', { name: 'Live Coaching in this game' });
   await expect(live).toBeInViewport({ ratio: 1 });
   await live.uncheck();

@@ -289,7 +289,8 @@
      and the box and its button share one row. */
   @media (max-width: 820px) {
     .coach { gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: 10px 10px 0 0; }
-    .log { max-height: 3rem; }
+    /* Whole lines, so none is cut through. */
+    .log { max-height: 2.9em; }
     /* A folded conversation takes one tap row, leaving room for the control above it. */
     .coach:has(.earlier:only-child:not([open])) { gap: 0; padding-top: 0; }
     .earlier:only-child:not([open]) summary { line-height: var(--tap); }

@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { legalMoves, playUci } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, play, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
 interface Row { ply: number; position: string; data: string }
@@ -68,9 +68,11 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(() => fenOf(page)).toBe(solved);
 
     // The board is free now, and the Coach answers for the move on it.
+    if (width < 820) await openQuestion(page);
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
     await coachIdle(page);
     expect(await app.rows('coach_calls')).toHaveLength(1);
+    if (width < 820) await page.getByRole('button', { name: 'Close question' }).click();
 
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(() => fenOf(page)).not.toBe(start);

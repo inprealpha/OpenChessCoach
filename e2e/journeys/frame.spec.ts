@@ -59,7 +59,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await same();
       await button(p, 'Try again').tap();
       await play(p, 'a3b4');
-      await framed(p, [button(p, 'Ask why'), button(p, 'Next')]);
+      await framed(p, [button(p, 'Ask why'), button(p, 'Next position')]);
       await same();
       await button(p, 'Ask why').tap();
       const ask = p.getByLabel('Your Why Question');

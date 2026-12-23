@@ -17,7 +17,10 @@ const MOVES = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'b2b4'];
 
 /** New board, which asks first when the board has moves (`asks`): the Player says yes. */
 async function newBoard(page: Page, asks = true): Promise<void> {
-  await page.getByRole('button', { name: 'New board' }).click();
+  // On a phone it is in the menu.
+  const phone = page.viewportSize()!.width <= 820;
+  if (phone) await page.getByRole('button', { name: 'Board options' }).click();
+  await page.getByRole(phone ? 'menuitem' : 'button', { name: 'New board' }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Clear this board?' });
   if (asks) await dialog.getByRole('button', { name: 'Yes, a new board' }).click();
   else await expect(dialog).toHaveCount(0);

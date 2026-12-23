@@ -64,7 +64,7 @@
       <button type="button" class="ask" bind:this={askButton} onclick={open}>Ask why</button>
       {@render steps('back')}
       {@render steps('on')}
-      <button type="button" class="primary" onclick={next.go}>{next.short} <Icon name="arrow" /></button>
+      <button type="button" class="primary" aria-label={next.text} onclick={next.go}>{next.short} <Icon name="arrow" /></button>
     </div>
   {/if}
 </div>

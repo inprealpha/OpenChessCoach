@@ -138,9 +138,7 @@ How to answer:
    - moves: the UCI of every move you mentioned, taken from the brief's "uci" fields.
    - arrows: up to 3 arrows for the moves that matter most, as {uci, brush}; green for the
      Engine's best move, red for the move that went wrong, blue for alternatives, yellow for replies.
-   - highlights: up to 3 squares that matter (for example a weak square), or none.
-   - note: only when allowNote is true and you noticed something new and lasting about the
-     Player (one terse line, under 120 characters); otherwise null.`;
+   - highlights: up to 3 squares that matter (for example a weak square), or none.`;
 
 /** What an answer says about people, when Maia-3 is on this desktop. */
 const likelyField = (people: boolean) => (people
@@ -262,7 +260,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
 export const REPLY_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['text', 'moves', 'arrows', 'highlights', 'note'],
+  required: ['text', 'moves', 'arrows', 'highlights'],
   properties: {
     text: { type: 'string', minLength: 1 },
     moves: { type: 'array', items: { type: 'string', pattern: '^[a-h][1-8][a-h][1-8][qrbn]?$' }, maxItems: 8 },
@@ -280,12 +278,11 @@ export const REPLY_SCHEMA = {
       },
     },
     highlights: { type: 'array', maxItems: 3, items: { type: 'string', pattern: '^[a-h][1-8]$' } },
-    note: { type: ['string', 'null'], maxLength: 140 },
   },
 } as const;
 
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
 export const FENCED_REPLY = `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[],"note":null}
+{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[]}
 \`\`\``;

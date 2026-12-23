@@ -410,6 +410,13 @@ export const MIGRATIONS: string[] = [
     data TEXT
   );
   `,
+  // The Coach's notes about the Player and the Move Grades counted by opening are gone from the Player
+  // Profile: what the app says about a Player is counted again from their games (ADR 0020).
+  `
+  DROP TABLE IF EXISTS review_notes;
+  DROP TABLE IF EXISTS coach_notes;
+  DROP TABLE IF EXISTS grade_counts;
+  `,
   // What a day of use shows that no other table does: screens opened and requests that failed (usage.ts).
   `
   CREATE TABLE IF NOT EXISTS day_counts (
@@ -428,9 +435,6 @@ export const READABLE_TABLES = [
   'devices',
   'settings',
   'profile',
-  'coach_notes',
-  'review_notes',
-  'grade_counts',
   'games',
   'site_imports',
   'site_import_playing',
@@ -503,7 +507,7 @@ export function one<T>(db: Db, sql: string, ...params: SQLInputValue[]): T | und
 }
 
 export function transaction<T>(db: Db, fn: () => T): T {
-  // Savepoints nest, so a helper such as addGradeCounts can still run
+  // Savepoints nest, so a helper such as dropReview can still run
   // independently or commit atomically with its parent Review.
   db.exec('SAVEPOINT app_write');
   try {

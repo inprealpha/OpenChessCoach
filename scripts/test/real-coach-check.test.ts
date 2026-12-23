@@ -30,16 +30,14 @@ const brief: Brief = {
   ],
   replies: [{ san: 'dxe4', uci: 'd5e4', evaluation: '+1.20', grade: 'Best', line: 'Ng5' }],
   maxWords: 40,
-  allowNote: false,
   hideMoves: false,
 };
-const raw: CoachRawReply = { text: '', moves: ['e4d5'], arrows: [], highlights: [], note: null };
+const raw: CoachRawReply = { text: '', moves: ['e4d5'], arrows: [], highlights: [] };
 const good: CoachReply = {
   text: 'Nf3 leaves the e4 pawn hanging, so dxe4 wins it. Take back first with exd5 and keep the pawn.',
   moves: ['e4d5'],
   arrows: [{ from: 'e4', to: 'd5', brush: 'green' }],
   highlights: [],
-  note: null,
   stripped: 0,
   model: 'sonnet',
   engineQuestions: 0,

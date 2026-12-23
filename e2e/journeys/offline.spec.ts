@@ -107,7 +107,7 @@ test('away from the desktop, a rated opponent plays like a person by the model t
     await page.getByRole('radio', { name: 'About 1000' }).check();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
-    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button', { name: /a5/ })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toContainText(['e4', 'a5']);
     await play(page, 'd2d4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
 

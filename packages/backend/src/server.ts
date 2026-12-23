@@ -137,8 +137,10 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   });
 
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url ?? '/', 'http://x');
-    if (url.pathname !== '/ws') {
+    // Node takes its own handlers off a socket it hands over, and an error nobody hears stops the app.
+    socket.on('error', () => socket.destroy());
+    const url = addressOf(req);
+    if (url?.pathname !== '/ws') {
       socket.destroy();
       return;
     }
@@ -154,6 +156,8 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       tokens.set(ws, token);
       sockets.add(ws);
       ws.on('close', () => sockets.delete(ws));
+      // A message too large or not a WebSocket frame: `ws` closes the connection itself.
+      ws.on('error', (err) => log(`A connection was closed: ${err.message}`));
       attachSocket(context, ws, device);
     });
   });
@@ -212,7 +216,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'version-mismatch', message: `This desktop speaks protocol ${PROTOCOL_VERSION}. Reload the app.` });
       return;
     }
-    const handler = (handlers as Record<string, (req: unknown, ctx: RequestContext) => Promise<unknown>>)[type];
+    // Only its own keys: every object also answers to names such as "constructor".
+    const handler = Object.hasOwn(handlers, type) ? (handlers as Record<string, (req: unknown, ctx: RequestContext) => Promise<unknown>>)[type] : undefined;
     if (!handler) {
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'unknown-type', message: `Unknown message type ${type}.` });
       return;
@@ -256,7 +261,8 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  const url = new URL(req.url ?? '/', 'http://x');
+  const url = addressOf(req);
+  if (!url) return json(res, 400, { error: 'Bad request' });
 
   if (url.pathname === '/api/health' && req.method === 'GET') {
     // In verify mode the process id lets coachctl doctor check the port belongs to its own run.
@@ -305,6 +311,11 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
     return;
   }
   serveStatic(options.webRoot, req, res);
+}
+
+/** The address asked for, or undefined for one that is none, such as "//": anyone can send that, paired or not. */
+function addressOf(req: IncomingMessage): URL | undefined {
+  return URL.parse(req.url ?? '/', 'http://x') ?? undefined;
 }
 
 function bearer(req: IncomingMessage): string | undefined {

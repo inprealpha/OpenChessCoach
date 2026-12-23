@@ -9,8 +9,6 @@ import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './p
 
 export interface TemptingMovesResult extends TemptingMoves {
   source: TemptingMovesStatus['source'];
-  /** Higher-level top moves ordered by their increase in probability, not their strength. */
-  moreLikely?: string[];
   /** How long the guess took, for the Coach call log. */
   ms: number;
 }
@@ -65,39 +63,19 @@ export class TemptingMovesService {
     return this.status();
   }
 
-  async suggest(req: TemptingMovesRequest, compare = false): Promise<TemptingMovesResult> {
+  async suggest(req: TemptingMovesRequest): Promise<TemptingMovesResult> {
     const started = Date.now();
     try {
       const model = this.model ?? await this.ready();
       if (model) {
-        const { moves, probabilities } = await model.suggest(req);
-        const moreLikely = compare && probabilities && req.rating
-          ? await this.compare(model, probabilities, { ...req, rating: req.rating + 300, opponentRating: req.opponentRating ?? req.rating })
-          : [];
-        return { moves, source: model.name, ms: Date.now() - started, ...(moreLikely.length ? { moreLikely } : {}) };
+        const { moves } = await model.suggest(req);
+        return { moves, source: model.name, ms: Date.now() - started };
       }
     } catch (err) {
       if (req.signal?.aborted) throw err;
       this.switchOff(err);
     }
     return { moves: [], source: 'off', ms: Date.now() - started };
-  }
-
-  private async compare(model: TemptingMovesPort, baseline: ReadonlyMap<string, number>, higher: TemptingMovesRequest): Promise<string[]> {
-    try {
-      const { moves, probabilities } = await model.suggest(higher);
-      if (!probabilities) return [];
-      return moves
-        .map((uci) => ({ uci, gain: probabilities.get(uci)! - baseline.get(uci)! }))
-        .filter(({ gain }) => gain >= 0.02) // Ignore shifts under two percentage points.
-        .sort((a, b) => b.gain - a.gain)
-        .map(({ uci }) => uci);
-    } catch (err) {
-      if (higher.signal?.aborted) throw err;
-      // Keep the first prediction when the rating comparison fails.
-      this.log('Maia-3 comparison unavailable; keeping the original tempting moves.');
-      return [];
-    }
   }
 
   status(): TemptingMovesStatus {

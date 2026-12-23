@@ -129,7 +129,14 @@ describe('a Review pitched at the game’s rating', () => {
     expect(SYSTEM_PROMPT).toContain('everyday words at every level');
     expect(userPrompt(why!)).toContain('Answer the question directly');
     expect(userPrompt(why!)).toContain('Aim for 30 words unless asked for detail');
-    expect(userPrompt(briefs(app, 'review-moment')[0]!)).toContain('Aim for 30 words unless asked for detail');
+    // A Review moment: the one thing the Player missed, then the better move, and no general advice.
+    const moment = userPrompt(briefs(app, 'review-moment')[0]!);
+    expect(moment).toContain('Find the crux');
+    expect(moment).toContain('40 words at most');
+    for (const prompt of [moment, userPrompt(why!)]) {
+      expect(prompt).toContain('general advice');
+      expect(prompt).not.toMatch(/next time|before such a move/);
+    }
   });
 
   it("pitches a Why Question about the game as its Review, and no other", async () => {

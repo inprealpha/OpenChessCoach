@@ -159,7 +159,7 @@ describe('a game from a stranger', () => {
   });
 });
 
-it('nobody else with an account on the desktop can read the pairing code', async () => {
+it('only the owner’s account on the desktop can read the database', async () => {
   const app = await instance();
   expect(rows(app, "SELECT value FROM meta WHERE key = 'pairing_code'")).toHaveLength(1);
   for (const file of [DB_FILE, `${DB_FILE}-wal`]) {

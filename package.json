@@ -47,6 +47,12 @@
     "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "file:scripts/not-installed",
     "@anthropic-ai/claude-agent-sdk-win32-arm64": "file:scripts/not-installed",
     "@anthropic-ai/claude-agent-sdk-win32-x64": "file:scripts/not-installed",
-    "@openai/codex": "file:scripts/not-installed"
+    "@openai/codex": "file:scripts/not-installed",
+    "@opencode-ai/sdk": {
+      "cross-spawn": "^7.1.2"
+    },
+    "@earendil-works/pi-coding-agent": {
+      "semver": "^7.8.6"
+    }
   }
 }

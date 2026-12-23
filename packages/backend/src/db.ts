@@ -347,6 +347,14 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chance_tries ADD COLUMN held INTEGER;
   ALTER TABLE chance_tries ADD COLUMN rules INTEGER;
   `,
+  // What the Engine's quick look said about each of the Player's decisions in a game, so answering a
+  // question about their play is only counting (ADR 0020). No answer is kept.
+  `
+  CREATE TABLE IF NOT EXISTS game_turns (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    turns TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -372,6 +380,7 @@ export const READABLE_TABLES = [
   'game_scans',
   'second_chances',
   'chance_tries',
+  'game_turns',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

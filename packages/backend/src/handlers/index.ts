@@ -14,6 +14,7 @@ import { lessonHandlers } from './lessons.ts';
 import { chanceHandlers } from './chances.ts';
 import { movePointHandlers } from './move-points.ts';
 import { profileHandlers } from './profile.ts';
+import { playHandlers } from './play.ts';
 import { systemHandlers } from './system.ts';
 
 export interface AppContext {
@@ -67,6 +68,7 @@ export type HandlerMap<K extends RequestType = RequestType> = { [P in K]: Handle
 export const handlers: HandlerMap = {
   ...systemHandlers,
   ...profileHandlers,
+  ...playHandlers,
   ...gameHandlers,
   ...chanceHandlers,
   ...movePointHandlers,

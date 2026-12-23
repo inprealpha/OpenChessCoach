@@ -526,6 +526,8 @@
           <span class="compact-turn" role="status">
             {#if !own && unexplained}
               <button class="tool saved" type="button" aria-label="Grades saved · Coach options" onclick={read}>Coach options</button> · {stamp}
+            {:else if !own && api.state === 'offline'}
+              <span>Offline copy</span> · {stamp}
             {:else}
               <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
             {/if}

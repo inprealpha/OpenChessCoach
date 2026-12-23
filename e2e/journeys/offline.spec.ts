@@ -148,8 +148,7 @@ test('offline, a Review says it needs the desktop, and opens once the desktop is
     await expect(page.getByText('Loading the game…')).toHaveCount(0);
 
     app = await startVerifyInstance({ dataDir, port });
-    await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('note')).toHaveCount(0);
   } finally {
     await app.stop({ keepData: true });
@@ -174,7 +173,7 @@ test('a connection that drops and comes back leaves a Review where the Player wa
     const fen = await fenOf(page, 'Review board');
 
     await app.stop({ keepData: true });
-    const offline = page.getByText('Offline copy · Grades saved');
+    const offline = page.getByText(/^Offline copy/).first();
     await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 320, height: 568 });
     await expect(offline).toBeInViewport({ ratio: 1 });

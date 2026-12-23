@@ -52,7 +52,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whatItAllows, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -515,7 +515,7 @@
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
     const better = betterThan(g);
     game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}), ...question };
-    if (question) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString() }];
+    if (question) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), reason: question.comment }];
     await persist();
     if (game !== playing || game.result) return;
     // The choice is about the move just played: a look back taken while it was graded ends, so the
@@ -530,7 +530,7 @@
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
     // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
     const offer = game.offer;
-    const find = async () => (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
+    const find = async () => lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
     let comment = await coach.sayOrAsk(find, {
       job: 'live',
       fen: m.fenBefore,
@@ -554,7 +554,7 @@
    * Blunders fall to a move they would find from the other side (ADR 0024). Only where the board and
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
-  async function questionFor(m: PlayedMove, g: GradedMove): Promise<Pick<NonNullable<Saved['offer']>, 'comment' | 'asks'> | undefined> {
+  async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; asks: { found: string } } | undefined> {
     if (g.grade !== 'Blunder' || !asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const comment = await whatAllowed(g).catch(() => undefined);
     return comment ? { comment, asks: { found: (await whatAllowed(g, true)) ?? comment } } : undefined;
@@ -577,7 +577,7 @@
       const expected = await expecting(search, { move: { ply: line.moves.length, fenAfter: m.fenAfter }, replies }, uci);
       const best = playUci(m.fenAfter, replies[0] ?? '')?.san;
       if (game?.offer !== offer || !offer.asks) return;
-      if (expected && best) offer.comment = `${whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)])} ${expected.san === best ? offer.asks.found : offer.comment}`;
+      if (expected && best) offer.comment = `${whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)])} ${ownMove(m.san, [expected.san, best], expected.san === best ? offer.asks.found : offer.comment!)}`;
     } catch {
       // The Engine broke off: the reason is still known.
     } finally {

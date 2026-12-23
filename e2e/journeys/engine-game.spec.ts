@@ -1042,6 +1042,19 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText('The better move was exd5');
   });
 
+  test('the same Blunder again gets the reason the app has already given, before the browser’s Engine is back from a reload', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+    await paired.context().route('**/engine/*.wasm', () => undefined);
+    await paired.reload();
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
+    expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
   test('a Player who nearly always finds the answer isn’t asked for it in a game', async ({ paired, app }) => {
     const add = app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES ('made up', '2026-01-02T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");
     for (let i = 0; i < 20; i++) add.run();

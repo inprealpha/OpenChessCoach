@@ -5,7 +5,7 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { explainMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -229,6 +229,14 @@ describe('what a Mistake allows, for Live Coaching', () => {
     // To a Player who found the reply themselves, only what it costs, with the same move kept out.
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn (4… dxc4 5. Nxd4).');
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
+  });
+
+  it('says whose move it is where the opponent’s answer has the same name', () => {
+    const words = 'Nxd5 stops guarding the pawn on e4, so Black’s knight can take it.';
+    expect(ownMove('Nxd5', ['Nxd5', 'Nxe4'], words)).toBe(`Your own move ${words}`);
+    expect(ownMove('Nxd5', ['h6', 'Nxd5+'], words)).toBe(`Your own move ${words}`);
+    expect(ownMove('Nxd5', ['h6', 'Nxe4'], words)).toBe(words);
+    expect(ownMove('Nxd5', [undefined, 'Nxd5'], 'White loses a pawn.')).toBe('White loses a pawn.');
   });
 
   it('leaves nothing but the change to say where the Player took a piece that isn’t lost for good', () => {

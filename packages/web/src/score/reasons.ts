@@ -303,6 +303,12 @@ export function whatWasExpected({ san, good }: { san: string; good: boolean }, b
   return san === best ? `You found ${them}’s best answer.` : good ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${best}.`;
 }
 
+/** Both sides can have a move of the same name, such as Nxd5: `words` about the Player's `san` then say whose it is, next to the `answers` named before them. */
+export function ownMove(san: string, answers: readonly (string | undefined)[], words: string): string {
+  const bare = (s: string) => s.replace(/[+#]/g, '');
+  return answers.some((a) => a && bare(a) === bare(san)) && words.startsWith(`${san} `) ? `Your own move ${words}` : words;
+}
+
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */
 function whatElse(fen: string, san: string, line: readonly string[], side: Side, further: SoundPoint): string[] {
   const stopped = further.stops && threatens(fen, further.stops, true);

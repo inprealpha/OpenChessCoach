@@ -2,9 +2,10 @@
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
+import { legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
+import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
-import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
+import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
@@ -110,7 +111,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     held,
     tries: tries.get(position) ?? [],
     times: held ? 0 : new Set(rows.map((r) => r.same)).size,
-    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach))),
+    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && isPlain(mistakeIn(r))))),
     // Too hard for nearly every player of the Player's strength: the Review can explain it instead.
     inReach: rows.some((r) => (r.reach ?? 1) >= MIN_REACH),
   }));
@@ -176,6 +177,13 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
 function answered(known: readonly Entry[], games: ReadonlySet<number>): Answered {
   const rows = known.flatMap((e) => (e.held ? [] : e.rows.filter((r) => games.has(r.game_id))));
   return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(mistakeIn(r))).length };
+}
+
+/** Answered by mate, or by a capture or check that wins something: the kind of mistake players grow out of first (see `worth`). */
+function isPlain(m: KnownMistake): boolean {
+  const opponent = turnOf(m.fenAfter);
+  const { mate, gain } = lineOutcome(opponent, readLine(m.fenAfter, m.replies), negateScore(m.playedScore));
+  return mate?.by === opponent || (gain >= 1 && isForcing(m));
 }
 
 function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {

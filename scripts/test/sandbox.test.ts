@@ -59,7 +59,9 @@ describe('the model download for a new machine', () => {
     symlinkSync(sandbox, link);
     const run = spawnSync(process.execPath, [join(link, 'fetch-model.ts')], { encoding: 'utf8', env: { ...process.env, CHESS_COACH_DATA_DIR: '/dev/null/no-folder' } });
     expect(run.status).toBe(1);
-    expect(run.stdout).toContain('The model download failed');
+    expect(run.stdout).toContain('model download failed');
+    expect(run.stdout).toContain('Play and saving still work');
+    expect(run.stdout).toContain('again to retry');
   });
 
   it('is not a failure when another copy of the app on this machine is downloading the model', () => {
@@ -76,6 +78,18 @@ describe('the model download for a new machine', () => {
 describe('prepare.sh', () => {
   it('is valid bash', () => {
     expect(spawnSync('bash', ['-n', script]).status).toBe(0);
+  });
+
+  it('reports missing Node.js as a failure in strict mode and labels cloud startup as best-effort', () => {
+    const dir = folder();
+    symlinkSync('/usr/bin/dirname', join(dir, 'dirname'));
+    const run = (...args: string[]) => spawnSync('/bin/bash', [script, ...args], { encoding: 'utf8', env: { PATH: dir } });
+    const strict = run('--strict');
+    expect(strict.status).toBe(1);
+    expect(strict.stdout).toContain('stopped before installing anything');
+    const bestEffort = run();
+    expect(bestEffort.status).toBe(0);
+    expect(bestEffort.stdout).toContain('best-effort cloud startup');
   });
 
   it('refuses an option it does not know before it changes anything', () => {

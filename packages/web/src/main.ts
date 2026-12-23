@@ -15,7 +15,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // stays out of reach can't reload the page in a loop. A chunk also fails when the desktop is out
 // of reach, and without a service worker to serve the app a reload would then land on the
 // browser's error page, so the desktop has to answer first.
-window.addEventListener('vite:preloadError', () => {
+window.addEventListener('vite:preloadError', reloadAfterUpdate);
+window.addEventListener('missing-content', reloadAfterUpdate);
+function reloadAfterUpdate(): void {
   try {
     const last = Number(sessionStorage.getItem('reloadedForUpdate') ?? 0);
     if (Date.now() - last < 60_000) return;
@@ -34,4 +36,4 @@ window.addEventListener('vite:preloadError', () => {
     }
     location.reload();
   });
-});
+}

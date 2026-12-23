@@ -13,7 +13,7 @@ import {
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
-import { clearToken, loadToken, saveToken, store } from './storage.ts';
+import { clearToken, loadToken, openKeptReviews, saveToken, store } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
 
 export type ConnectionState = 'starting' | 'online' | 'offline' | 'unpaired';
@@ -39,7 +39,7 @@ interface Pending {
   onProgress?: (done: number, total: number) => void;
 }
 
-const OFFLINE_REASON = 'Your desktop can’t be reached, so the Coach is unavailable. The board and the Engine still work.';
+const OFFLINE_REASON = 'Your desktop can’t be reached, so the Coach is unavailable. You can still use what’s loaded on this device.';
 
 /** How long the connection may stay quiet before the app checks that the desktop is still there. */
 const QUIET_MS = 10_000;
@@ -56,12 +56,16 @@ class Api {
   tunnel = $state<TunnelState | null>(null);
   engine = $state<EngineConfig>({ depth: 16, multiPv: 5, singleThread: false });
   pairError = $state<string | null>(null);
+  updateRequired = $state(false);
   /** Increments every time the connection comes back, so screens can resync. */
   reconnects = $state(0);
   /** Increments every time pairing is reset, so a screen showing the QR code shows the new one and asks for the phone again. */
   pairingResets = $state(0);
   /** Hears whether a phone is paired each time a device pairs, so a screen showing the QR code says when the phone has paired. */
   onDevicePaired: ((phone: PhoneStatus) => void) | null = null;
+
+  /** Hears that the Player's second chances changed on the desktop (kept-chances.svelte.ts). */
+  onChances: (() => void) | null = null;
 
   private token: string | null = null;
   private ws: WebSocket | null = null;
@@ -81,7 +85,7 @@ class Api {
   }
 
   async init(): Promise<void> {
-    await this.loadConfig();
+    const config = this.loadConfig();
     // A pairing link opened in a tab that is already showing the app arrives as a hash change.
     window.addEventListener('hashchange', () => {
       const code = takePairCode();
@@ -96,7 +100,16 @@ class Api {
     // The desktop opens the pairing link on every launch. Reuse this
     // browser's session while it works. Only a new pairing clears practice.
     this.token = await loadToken();
-    if (this.token) return this.connect(pairCode);
+    if (this.token) {
+      // A sleeping desktop can leave both configuration and the session
+      // check hanging. Give them a single grace period before local play.
+      setTimeout(() => {
+        if (this.state === 'starting' && this.token) this.showOffline();
+      }, 750);
+      await config;
+      return this.connect(pairCode);
+    }
+    await config;
     if (pairCode && await this.pair(pairCode)) return this.connect();
     this.state = 'unpaired';
   }
@@ -129,8 +142,15 @@ class Api {
   }
 
   private async loadConfig(): Promise<void> {
+    const cached = await store.get<{ verify: boolean; engine: EngineConfig }>('config');
+    if (cached) {
+      this.verify = cached.verify;
+      this.engine = cached.engine;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), cached ? 600 : CONNECT_MS);
     try {
-      const res = await fetch('/api/config', { cache: 'no-store' });
+      const res = await fetch('/api/config', { cache: 'no-store', signal: controller.signal });
       if (res.ok) {
         const config = (await res.json()) as { verify: boolean; engine: EngineConfig };
         this.verify = config.verify;
@@ -139,19 +159,16 @@ class Api {
         return;
       }
     } catch {
-      // offline: fall back to the last config we saw
-    }
-    const cached = await store.get<{ verify: boolean; engine: EngineConfig }>('config');
-    if (cached) {
-      this.verify = cached.verify;
-      this.engine = cached.engine;
+      // The device can keep using its last known configuration.
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   private async connect(launchCode: string | null = null): Promise<void> {
     // wake() may call in while a retry is already on its way.
     const token = this.token;
-    if (!token || this.connecting === token) return;
+    if (!token || this.connecting === token || this.ws || this.updateRequired) return;
     clearTimeout(this.retryTimer);
     let res: Response;
     this.connecting = token;
@@ -183,27 +200,43 @@ class Api {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
     this.ws = ws;
+    const handshake = setTimeout(() => {
+      this.lost(ws);
+      ws.close();
+    }, CONNECT_MS);
     ws.onopen = async () => {
-      this.retryMs = 500;
-      this.state = 'online';
-      this.watch(ws);
+      if (this.ws !== ws) return;
       try {
         const hello = await this.request('hello', { client: 'web', deviceName: thisDeviceName });
+        if (this.ws !== ws) return;
+        if (hello.protocol !== PROTOCOL_VERSION) throw new ApiError('version-mismatch', 'Reload this tab.');
         this.verify = hello.verify;
         this.coach = hello.coach;
         this.coachProviders = hello.coachProviders ?? null;
+        this.retryMs = 500;
+        this.watch(ws);
+        this.state = 'online';
         this.reconnects++;
         this.onlineWaiters.splice(0).forEach((w) => w());
-      } catch {
-        // handled by close
+      } catch (err) {
+        if (this.ws !== ws) return;
+        if (err instanceof ApiError && err.code === 'version-mismatch') this.updateRequired = true;
+        this.lost(ws);
+        ws.close();
+      } finally {
+        clearTimeout(handshake);
       }
     };
     ws.onmessage = (ev) => {
+      if (this.ws !== ws) return;
       this.heard = Date.now();
       this.checkSent = null;
       this.onMessage(JSON.parse(String(ev.data)) as ServerMessage);
     };
-    ws.onclose = (ev) => this.lost(ws, ev.code);
+    ws.onclose = (ev) => {
+      clearTimeout(handshake);
+      this.lost(ws, ev.code);
+    };
   }
 
   /** The connection is gone: every request waiting on it fails with the offline reason, and reconnecting starts. */
@@ -256,10 +289,15 @@ class Api {
     } else if (this.state === 'online' && this.ws) this.check(this.ws);
   }
 
-  private goOffline(): void {
+  private showOffline(): void {
     this.state = 'offline';
     this.coach = { state: 'unavailable', reason: OFFLINE_REASON };
+  }
+
+  private goOffline(): void {
+    this.showOffline();
     clearTimeout(this.retryTimer);
+    if (this.updateRequired) return;
     this.retryTimer = setTimeout(() => void this.connect(), this.retryMs);
     this.retryMs = Math.min(this.retryMs * 2, 10_000);
   }
@@ -286,6 +324,7 @@ class Api {
       if (e.kind === 'tunnel') this.tunnel = e.tunnel;
       if (e.kind === 'device-paired') this.onDevicePaired?.(e.phone);
       if (e.kind === 'pairing-reset') this.pairingResets++;
+      if (e.kind === 'chances') this.onChances?.();
       return;
     }
     const p = this.pending.get(msg.id);
@@ -308,14 +347,41 @@ class Api {
     body: RequestBody<K>,
     onDelta?: (text: string, part?: ReviewPart, status?: string) => void,
     onProgress?: (done: number, total: number) => void,
+    signal?: AbortSignal,
   ): Promise<ResponseBody<K>> {
     const ws = this.ws;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new ApiError('offline', OFFLINE_REASON));
+    if (!ws || ws.readyState !== WebSocket.OPEN || (type !== 'hello' && this.state !== 'online')) {
+      return Promise.reject(new ApiError('offline', OFFLINE_REASON));
+    }
     const id = String(this.nextId++);
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve: resolve as (d: unknown) => void, reject, ...(onDelta ? { onDelta } : {}), ...(onProgress ? { onProgress } : {}) });
+      const cancel = () => {
+        if (this.pending.delete(id) && type === 'coach.ask' && this.ws === ws) {
+          void this.request('coach.cancel', { requestId: id }).catch(() => {});
+        }
+        reject(new ApiError('cancelled', 'Coach request cancelled.'));
+      };
+      if (signal?.aborted) return cancel();
+      signal?.addEventListener('abort', cancel, { once: true });
+      this.pending.set(id, {
+        resolve: (data) => {
+          signal?.removeEventListener('abort', cancel);
+          resolve(data as ResponseBody<K>);
+        },
+        reject: (err) => {
+          signal?.removeEventListener('abort', cancel);
+          reject(err);
+        },
+        onDelta,
+        onProgress,
+      });
       ws.send(JSON.stringify({ v: PROTOCOL_VERSION, id, type, ...body }));
     });
+  }
+
+  /** Tie the Reviews kept on this device to this tab’s pairing, even when another tab re-pairs. */
+  openKeptReviews() {
+    return openKeptReviews(this.token);
   }
 
   /** Called after this device reset pairing and got a fresh token. */

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, openReviewNotes, test } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, openReviewNotes, test, type AppFixture } from '../fixtures/app.ts';
 
 const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
@@ -567,7 +567,7 @@ test('a finished game still offers its Review after a reload, and its New game s
   await expect(paired.getByText(/^\d+ moves? · /)).toHaveCount(0);
 });
 
-test('a finished game deleted from the game list: Review this game says so and leads back to the menu', async ({ paired, app }) => {
+test('a finished game deleted from the game list no longer offers a stale Review', async ({ paired, app }) => {
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
@@ -580,12 +580,11 @@ test('a finished game deleted from the game list: Review this game says so and l
   await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();
   await expect(row).toHaveCount(0);
 
-  // This device still holds the finished game, so its card still offers the Review.
+  // The device forgets the finished game as well as its Review link.
   await paired.goto(`${app.url}/#/engine-game`);
-  await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByRole('alert')).toHaveText('That game is not in your game list.');
-  await paired.getByRole('link', { name: 'Back to the menu' }).click();
-  await expect(paired.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  await expect(paired.getByRole('form', { name: 'New Engine Game' })).toBeVisible();
+  await expect(paired.getByRole('link', { name: 'Review this game' })).toHaveCount(0);
+  expect((await app.rows<{ source: string }>('games')).filter((g) => g.source === 'engine')).toEqual([]);
 });
 
 test('once the game ends, a declined draw is no longer reported', async ({ paired, app }) => {
@@ -794,8 +793,10 @@ test('a move on an earlier position during play starts the Player’s own line: 
   await expect(variation.getByRole('button', { name: 'Variation move 2. d4', exact: true })).toBeVisible();
   await expect(variation.getByRole('button', { name: 'Variation move 2… exd4', exact: true })).toBeVisible();
   await expect(board.getByRole('img', { name: GRADE_SYMBOL })).toHaveCount(0);
-  await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: press Analyze to see them');
-  await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ }).getByTestId('bar-percent')).toHaveCount(0);
+  const waiting = paired.getByRole('status', { name: 'Winning Chances bar: press Analyze to see them' });
+  await expect(waiting).toBeVisible();
+  await expect(waiting.getByTestId('bar-percent')).toHaveCount(0);
+  await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveCount(0);
   // The browser's Engine searched none of the line's positions, and the Coach was never called.
   const lineFens = [fenAfter(['e2e4', 'e7e5', 'd2d4']), fenAfter(['e2e4', 'e7e5', 'd2d4', 'e5d4'])];
   expect((await searches(paired)).filter((f) => lineFens.includes(f))).toEqual([]);
@@ -860,9 +861,9 @@ test('an Analyze answer still on its way when the Player goes back to the game n
   await awayBar(paired).getByRole('button', { name: 'Back to the game' }).click();
   await expect(awayBar(paired)).toHaveCount(0);
   desktop.release();
-  // The answer is written down once the Coach has given it; by then it would be on its way to the page.
-  await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(1);
+  // Leaving while the Engine is still working cancels the question before the provider sees it.
   await paired.waitForTimeout(1500);
+  expect(await app.rows('coach_calls')).toHaveLength(0);
   await expect(paired.getByLabel('Coach conversation')).not.toContainText('exd4');
   await expect(paired.getByRole('region', { name: 'Coach' }).getByRole('status')).toHaveText('Coach ready');
 });
@@ -1060,7 +1061,6 @@ test.describe('Live Coaching', () => {
     await expect(answering).toHaveText('Coach ready');
     await expect(paired.getByRole('button', { name: 'Hint' })).toBeEnabled();
     desktop.release();
-    await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(1);
     await expect(conversation).toContainText('Move taken back. Have another look.');
 
     desktop.hold();
@@ -1071,10 +1071,12 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     await expect(status).toContainText('Your move');
     desktop.release();
-    await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(2);
     // Long enough for a late answer to have shown if it were going to.
     await paired.waitForTimeout(1500);
     await expect(conversation).not.toContainText('g4 is graded Mistake');
+    await expect(conversation).not.toContainText('cancelled');
+    // The desktop dropped both requests before the Coach was asked.
+    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   test('switched off for this game, a Mistake is still graded but the Coach says nothing', async ({ paired, app }) => {
@@ -1210,4 +1212,97 @@ test('the Winning Chances bar follows an Engine Game from the browser Engine, th
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
   await expect(bar).toHaveAccessibleName(/^Winning Chances bar: Black’s winning chances: \d+%$/);
   await expect(bar.getByTestId('bar-fill')).toHaveAttribute('data-side', 'black');
+});
+
+async function engineResults(app: AppFixture) {
+  const rows = await app.rows<{ source: string; id: number; moves: string; result: string; player_side: string }>('games');
+  return rows.filter((g) => g.source === 'engine');
+}
+
+for (const interruption of ['send', 'receipt']) {
+  test(`New game and close before the ${interruption} still save the result exactly once`, async ({ page, app }) => {
+    let held: string | undefined;
+    await page.routeWebSocket(/\/ws\b/, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((data) => {
+        const request = JSON.parse(String(data));
+        if (request.type === 'games.saveEngineGame') {
+          held = request.id;
+          if (interruption === 'send') return;
+        }
+        server.send(data);
+      });
+      server.onMessage((data) => {
+        if (!held || JSON.parse(String(data)).id !== held) ws.send(data);
+      });
+    });
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await startGame(page, app.url);
+    await moveAndWaitForReply(page, 'e2e4', 2);
+    await resign(page);
+    await expect.poll(() => held).toBeDefined();
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(page.getByRole('form', { name: 'New Engine Game' })).toBeVisible();
+    expect(await storedOnDevice(page, 'offlineQueue')).toMatchObject([{ moves: ['e2e4', 'd7d5'], result: '0-1' }]);
+    await expect.poll(() => engineResults(app)).toHaveLength(interruption === 'send' ? 0 : 1);
+    const other = await page.context().newPage();
+    await page.close();
+    await other.goto(`${app.url}/#/profile`);
+    await expect.poll(() => storedOnDevice(other, 'offlineQueue')).toEqual([]);
+    await other.reload();
+    await expect(connection(other)).toHaveText(/Desktop connected/);
+    expect(await engineResults(app)).toMatchObject([{ moves: 'e2e4 d7d5', result: '0-1', player_side: 'white' }]);
+    await other.close();
+  });
+}
+
+test('a stale toggle and divergent moves in another tab preserve both games and their own Review links', async ({ paired: first, app }) => {
+  await startGame(first, app.url);
+  await expect.poll(() => storedOnDevice(first, 'engineGame')).toMatchObject({ moves: [] });
+  const second = await first.context().newPage();
+  await second.goto(first.url());
+  await expect(second.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+  await moveAndWaitForReply(first, 'e2e4', 2);
+  const position = await fenOf(first);
+  await second.getByRole('checkbox', { name: 'Live Coaching in this game' }).click();
+  await expect(second.getByText(/Another tab changed the game/)).toBeVisible();
+  await first.reload();
+  await expect(first.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', position);
+  await moveAndWaitForReply(second, 'd2d4', 2);
+  await resign(first);
+  await resign(second);
+  for (const [page, firstMove] of [[first, 'e2e4'], [second, 'd2d4']] as const) {
+    const link = page.getByRole('link', { name: 'Review this game' });
+    await expect(link).toBeVisible();
+    const game = (await engineResults(app)).find((g) => g.moves.startsWith(firstMove));
+    expect(game).toBeDefined();
+    await expect(link).toHaveAttribute('href', `#/review/${game!.id}?view=score`);
+  }
+  expect(await engineResults(app)).toHaveLength(2);
+  await second.close();
+});
+
+test('a failed local transaction never says saved, blocks replacement and retries once', async ({ paired: page, app }) => {
+  await startGame(page, app.url);
+  await moveAndWaitForReply(page, 'e2e4', 2);
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const request = original.call(this, value, key);
+      if (key === 'offlineQueue') queueMicrotask(() => this.transaction.abort());
+      return request;
+    };
+    Object.assign(window, { restoreStorage: () => { IDBObjectStore.prototype.put = original; } });
+  });
+  await resign(page);
+  await expect(page.getByRole('alert')).toContainText('Not saved');
+  await expect(page.getByText(/^Saved on this device/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New game' })).toBeDisabled();
+  expect(await engineResults(app)).toHaveLength(0);
+  await page.evaluate(() => (window as unknown as { restoreStorage: () => void }).restoreStorage());
+  await page.getByRole('button', { name: 'Retry save' }).click();
+  await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
+  expect(await engineResults(app)).toMatchObject([{ moves: 'e2e4 d7d5', result: '0-1' }]);
+  expect(await storedOnDevice(page, 'offlineQueue')).toEqual([]);
 });

@@ -1,8 +1,9 @@
 // The Maia-3 model file, downloaded in the background after the app starts (ADR 0011): from a pinned
 // address, resumed after an interruption, checked against its SHA-256 before it is ever loaded, and
-// retried a few times. Until it is ready the Opus side answers, so nothing waits on the download.
+// retried a few times. The app skips predictions until the local model is ready.
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TemptingMovesStatus } from '@chess-coach/shared/protocol';
 
@@ -76,8 +77,11 @@ export class ModelDownloader {
 
   /** Checks a file left by an earlier run, and schedules a download if there is none. */
   start(): void {
-    if (this.verified()) return;
-    this.schedule(this.startDelayMs);
+    try {
+      if (!this.verified()) this.schedule(this.startDelayMs);
+    } catch (err) {
+      this.failed(err);
+    }
   }
 
   /** Stops waiting and abandons a download in progress; its partial file is kept for next time. */
@@ -90,8 +94,26 @@ export class ModelDownloader {
 
   /** One try now: resolves when it has finished, whether it succeeded or failed. */
   attempt(): Promise<void> {
-    this.running ??= this.download().finally(() => (this.running = undefined));
+    // Include directory setup, acquiring the lock and cleanup in the same failure boundary.
+    // A failed optional download must never reject an unattended timer or stop a game.
+    this.running ??= this.download().catch((err: unknown) => this.failed(err)).finally(() => (this.running = undefined));
     return this.running;
+  }
+
+  private failed(err: unknown): void {
+    if (this.stopped) return;
+    const wait = this.retryDelaysMs[this.failures++];
+    const code = (err as NodeJS.ErrnoException | null)?.code;
+    // Filesystem errors often contain the owner's full home path.
+    const reason = code
+      ? code === 'ENOSPC' ? 'there is no space left for the model' : 'check that the models folder can be read and written'
+      : err instanceof Error ? err.message : 'the model could not be downloaded';
+    this.set({
+      model: 'failed',
+      detail: wait === undefined ? `${reason}; it will try again the next time the app starts` : `${reason}; trying again in ${minutes(wait)}`,
+    });
+    this.log(`The ${this.asset.name} model download failed: ${reason}. Play and saving still work.`);
+    if (wait !== undefined) this.schedule(wait);
   }
 
   private set(state: ModelState): void {
@@ -100,6 +122,7 @@ export class ModelDownloader {
   }
 
   private schedule(ms: number): void {
+    if (this.stopped) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.attempt(), ms);
     this.timer.unref();
@@ -109,6 +132,7 @@ export class ModelDownloader {
   private verified(): boolean {
     if (!existsSync(this.path)) return false;
     if (statSync(this.path).size === this.asset.bytes && sha256(readFileSync(this.path)) === this.asset.sha256) {
+      this.failures = 0;
       this.set({ model: 'ready', detail: `${this.asset.name} is downloaded and checked` });
       return true;
     }
@@ -116,7 +140,15 @@ export class ModelDownloader {
     return false;
   }
 
+  /** Check the actual bytes passed to the runtime, even if the file changed since startup. */
+  readModel(): Uint8Array {
+    const bytes = readFileSync(this.path);
+    if (bytes.length !== this.asset.bytes || sha256(bytes) !== this.asset.sha256) throw new Error('the model file failed its checksum');
+    return bytes;
+  }
+
   private async download(): Promise<void> {
+    clearTimeout(this.timer);
     if (this.stopped || this.verified()) return;
     mkdirSync(this.dir, { recursive: true });
     const unlock = this.lock();
@@ -145,20 +177,9 @@ export class ModelDownloader {
       this.failures = 0;
       this.set({ model: 'ready', detail: `${this.asset.name} is downloaded and checked` });
       this.log(`Downloaded the ${this.asset.name} model for tempting moves.`);
-    } catch (err) {
-      if (this.stopped) return;
-      this.failures++;
-      const reason = err instanceof Error ? err.message : String(err);
-      const wait = this.retryDelaysMs[this.failures - 1];
-      this.set({
-        model: 'failed',
-        detail: wait === undefined ? `${reason}; it will try again the next time the app starts` : `${reason}; trying again in ${minutes(wait)}`,
-      });
-      this.log(`The ${this.asset.name} model download failed: ${reason}.`);
-      if (wait !== undefined) this.schedule(wait);
     } finally {
-      unlock();
       this.abort = undefined;
+      unlock();
     }
   }
 
@@ -178,21 +199,18 @@ export class ModelDownloader {
       throw new Error('the server sent a different part of the file than was asked for');
     }
     let size = resumed ? have : 0;
-    const out = createWriteStream(part, { flags: resumed ? 'a' : 'w' });
-    const closed = new Promise<void>((resolve, reject) => {
-      out.on('close', resolve);
-      out.on('error', reject);
-    });
+    // Await each write so open/write errors reach the retry handler, and a lost connection
+    // leaves all previously received chunks on disk for the next Range request.
+    const file = await open(part, resumed ? 'a' : 'w');
     try {
       for await (const chunk of res.body) {
         size += chunk.byteLength;
         if (size > this.asset.bytes) throw new Error('the server sent more than the model file');
-        if (!out.write(chunk)) await new Promise<void>((resolve) => out.once('drain', () => resolve()));
+        await file.writeFile(chunk, { signal });
         this.set({ model: 'downloading', detail: `downloading ${this.asset.name}: ${mb(size)} of ${mb(this.asset.bytes)} MB` });
       }
     } finally {
-      out.end();
-      await closed;
+      await file.close();
     }
     return size;
   }
@@ -206,8 +224,11 @@ export class ModelDownloader {
     for (let tries = 0; tries < 2; tries++) {
       try {
         const fd = openSync(path, 'wx');
-        writeSync(fd, String(process.pid));
-        closeSync(fd);
+        try {
+          writeSync(fd, String(process.pid));
+        } finally {
+          closeSync(fd);
+        }
         return () => rmSync(path, { force: true });
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;

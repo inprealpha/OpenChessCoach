@@ -8,10 +8,12 @@ import { isSoundGrade, type MoveGrade } from '@chess-coach/shared/grader';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { gameFacts, namedMoves } from '@chess-coach/shared/overview';
-import { scoreAfterPly } from '@chess-coach/shared/position-score';
-import type { KeyMoment, Review, ReviewOverview, ReviewPart } from '@chess-coach/shared/protocol';
+import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
+import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewPart } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
+import { AppError } from './errors.ts';
+import { sampleGrades } from './sample-review.ts';
 import { gamePitch } from './game-pitch.ts';
 import { getGame } from './games.ts';
 import type { EngineCall } from './coach/engine-tool.ts';
@@ -26,9 +28,11 @@ import type { EngineService } from './engine/service.ts';
 export function getReview(db: Db, gameId: number): Review | null {
   const row = one<{ created_at: string; counted: number; overview: string | null; moments: string }>(db, 'SELECT * FROM reviews WHERE game_id = ?', gameId);
   if (!row) return null;
+  const game = getGame(db, gameId);
   const moves = all<{ data: string }>(db, 'SELECT data FROM graded_moves WHERE game_id = ? ORDER BY ply', gameId).map(
     (r) => JSON.parse(r.data) as GradedMove,
   );
+  if (moves.length !== game.moves.length || moves.some((m, i) => m.ply !== i + 1 || m.uci !== game.moves[i])) return null;
   // Older Reviews recommended moves by rank alone. Read the options from the saved Engine
   // lines for every Review without changing those lines or rewriting the saved moment.
   const moments = JSON.parse(row.moments) as KeyMoment[];
@@ -38,6 +42,9 @@ export function getReview(db: Db, gameId: number): Review | null {
   }
   return {
     gameId,
+    playerSide: game.playerSide,
+    result: game.result,
+    ...(pending(db, gameId) ? { commentaryPending: true } : {}),
     createdAt: row.created_at,
     counted: row.counted === 1,
     overview: row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null,
@@ -46,12 +53,7 @@ export function getReview(db: Db, gameId: number): Review | null {
   };
 }
 
-/** The scores a Review shows either side of the move at `ply`, so the Coach quotes them. */
-export function reviewScores(graded: readonly GradedMove[], ply: number): Pick<CoachAsk, 'positionBefore' | 'positionAfter'> {
-  const before = scoreAfterPly(graded, ply - 1);
-  const after = scoreAfterPly(graded, ply);
-  return { ...(before ? { positionBefore: before } : {}), ...(after ? { positionAfter: after } : {}) };
-}
+export { reviewScores } from './review-facts.ts';
 
 /**
  * The Coach can ask for the position after one move, or ask about that move in the original
@@ -95,9 +97,7 @@ export function checkedRepliesFor(moment: GradedMove, calls: readonly EngineCall
  */
 export function withReviewScores(db: Db, gameId: unknown, ask: CoachAsk): CoachAsk {
   if (typeof gameId !== 'number' || !ask.move) return ask;
-  const graded = getReview(db, gameId)?.moves ?? [];
-  const index = graded.findIndex((m) => m.fenBefore === ask.fen && m.uci === ask.move?.uci);
-  return index < 0 ? ask : { ...ask, ...reviewScores(graded, index + 1) };
+  return withReviewFacts(getReview(db, gameId)?.moves ?? [], ask);
 }
 
 /**
@@ -171,9 +171,8 @@ export async function startReview(
   delta: (text: string, part: ReviewPart) => void,
   progress: (done: number, total: number) => void,
   signal?: AbortSignal,
+  retryCommentary = false,
 ): Promise<Review> {
-  const existing = getReview(deps.db, gameId);
-  if (existing) return existing;
   let running = inFlight.get(deps.db);
   if (!running) inFlight.set(deps.db, (running = new Map()));
   let making = running.get(gameId);
@@ -182,13 +181,18 @@ export async function startReview(
     if (making.progress) progress(...making.progress);
     making.texts.forEach((text, part) => delta(text, part));
   } else {
+    const existing = getReview(deps.db, gameId);
+    // A rejoin arriving just after the last connection dropped must never
+    // repeat a paid request, even if commentary failed during the drop.
+    if (existing && !(existing.commentaryPending && retryCommentary)) return existing;
     const m: Making = {
       listeners: new Set(),
       progress: undefined,
       texts: new Map(),
-      made: makeReview(
+      made: Promise.resolve().then(() => makeReview(
         deps,
         gameId,
+        existing,
         (text, part) => {
           m.texts.set(part, (m.texts.get(part) ?? '') + text);
           for (const l of m.listeners) l.delta(text, part);
@@ -198,7 +202,7 @@ export async function startReview(
           for (const l of m.listeners) l.progress(done, total);
         },
         signal,
-      ).finally(() => running.delete(gameId)),
+      )).finally(() => running.delete(gameId)),
     };
     running.set(gameId, (making = m));
   }
@@ -211,30 +215,115 @@ export async function startReview(
   }
 }
 
+interface Pending {
+  want_overview: number;
+  note: string | null;
+}
+
+function pending(db: Db, gameId: number): Pending | undefined {
+  return one<Pending>(db, 'SELECT want_overview, note FROM review_pending WHERE game_id = ?', gameId);
+}
+
+function localMoment(m: GradedMove): KeyMoment {
+  return {
+    ply: m.ply, san: m.san, uci: m.uci, grade: m.grade, fenBefore: m.fenBefore,
+    betterOptions: betterOptions(m), explanation: '', arrows: [],
+  };
+}
+
+/** A corrected result changes the story of the game, never the positions. */
+export function invalidateCommentary(db: Db, gameId: number): void {
+  const review = getReview(db, gameId);
+  if (!review) return;
+  const moments = review.moments.map(m => localMoment(review.moves[m.ply - 1]!));
+  db.prepare('UPDATE reviews SET overview = NULL, moments = ? WHERE game_id = ?').run(JSON.stringify(moments), gameId);
+  queueCommentary(db, gameId, moments.length, review.moves.length);
+}
+
+function queueCommentary(db: Db, gameId: number, moments: number, plies: number): void {
+  const overview = plies > 0 && getSettings(db).reviewOverview;
+  db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);
+  if (overview || moments) {
+    db.prepare('INSERT INTO review_pending (game_id, want_overview) VALUES (?, ?)').run(gameId, overview ? 1 : 0);
+  }
+}
+
+/** Never count the first part of a game or lose grades to a failed Coach call. */
+function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]): void {
+  if (graded.length !== game.moves.length || graded.some((m, i) => m.ply !== i + 1 || m.uci !== game.moves[i])) {
+    throw new AppError('engine-unavailable', 'The Engine couldn’t grade the whole game. Start the Review again.');
+  }
+  const moments = pickKeyMoments(graded, game.playerSide).map(localMoment);
+  const counts = game.source !== 'sample' && gamePitch(db, game).pitch?.ownGame !== false;
+  transaction(db, () => {
+    // Replacing a stale, incomplete Review must also unwind any old counts.
+    dropReview(db, game.id);
+    const put = db.prepare(
+      'INSERT INTO graded_moves (game_id, ply, side, uci, san, grade, win_loss, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    );
+    for (const m of graded) put.run(game.id, m.ply, m.side, m.uci, m.san, m.grade, m.winLoss, JSON.stringify(m));
+    db.prepare('INSERT INTO reviews (game_id, created_at, moments, counted) VALUES (?, ?, ?, ?)').run(
+      game.id, iso(clock), JSON.stringify(moments), counts ? 1 : 0,
+    );
+    if (counts) addGradeCounts(db, game.opening, graded.filter(m => m.side === game.playerSide).map(m => m.grade));
+    queueCommentary(db, game.id, moments.length, graded.length);
+  });
+}
+
 async function makeReview(
-  { db, clock, coach, engine, tempting }: ReviewDeps,
+  deps: ReviewDeps,
   gameId: number,
+  existing: Review | null,
   delta: (text: string, part: ReviewPart) => void,
   progress: (done: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<Review> {
+  const { db, clock, engine, coach } = deps;
   const game = getGame(db, gameId);
-  // Check the Coach can answer before spending the Engine's time on the whole game.
-  await coach.assertAvailable();
-  const graded = await engine.gradeGame(game.moves, game.startFen, progress, signal);
-  const moments = pickKeyMoments(graded, game.playerSide);
-  // Who the Review speaks to and at what level, and the rating Maia-3 reads (#33).
+  const provider = coach.provider;
+  if (!existing) {
+    const cached = sampleGrades(game, engine.settings);
+    if (cached) progress(cached.length + 1, cached.length + 1);
+    const graded = cached ?? await engine.gradeGame(game.moves, game.startFen, progress, signal);
+    signal?.throwIfAborted();
+    saveGrades(db, clock, game, graded);
+  }
+  const review = existing ?? getReview(db, gameId)!;
+  const work = pending(db, gameId);
+  if (!work) return review;
+  // Never move the rest of a Review to another service mid-request.
+  const checkProvider = () => {
+    signal?.throwIfAborted();
+    if (provider !== coach.provider) throw new AppError('coach-unavailable', 'The Coach changed.');
+  };
+  try {
+    checkProvider();
+    await coach.assertAvailable();
+    await explain(deps, game, review, work, checkProvider, delta, signal);
+  } catch (err) {
+    // Engine grading, database and programming errors remain visible. No
+    // provider text (including an error body) is saved as an explanation.
+    if (signal?.aborted || !(err instanceof AppError) ||
+      !['coach-error', 'coach-unavailable', 'coach-limit', 'brief-too-large', 'cancelled'].includes(err.code)) throw err;
+  }
+  return getReview(db, gameId)!;
+}
+
+async function explain(
+  { db, clock, coach, engine, tempting }: ReviewDeps,
+  game: GameDetail,
+  review: Review,
+  work: Pending,
+  checkProvider: () => void,
+  delta: (text: string, part: ReviewPart) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { gameId, moves: graded, counted: counts } = review;
+  const moments = review.moments.map(m => graded[m.ply - 1]!);
   const { pitch, maia } = gamePitch(db, game);
-  // The sample game isn't the Player's, nor is a game the owner didn't play (#33): their Reviews
-  // never feed the Player Profile, with Move Grades or a note.
-  const counts = game.source !== 'sample' && pitch?.ownGame !== false;
-  // The overview first, so it streams before the key moments. It may write the Review's one note
-  // for the Player Profile (ADR 0004); when it writes none, the last key moment still may. The note
-  // is saved with the Review, so a Review that fails part way leaves none.
-  let overview: ReviewOverview | null = null;
-  let note: string | null = null;
-  // A game with no moves has nothing to give an overview of.
-  if (getSettings(db).reviewOverview && graded.length) {
+  let note = work.note;
+  checkProvider();
+  if (!review.overview && work.want_overview && getSettings(db).reviewOverview) {
     const facts = gameFacts(game, graded, moments);
     // Says at once that the overview comes first, before its first words arrive.
     delta('', 'overview');
@@ -253,13 +342,19 @@ async function makeReview(
       (text) => delta(text, 'overview'),
       { holdNote: true, ...(signal ? { signal } : {}) },
     );
-    overview = { text: reply.text, moves: namedMoves(facts, reply.text, reply.moves) };
+    const overview = { text: reply.text, moves: namedMoves(facts, reply.text, reply.moves) };
     // A note the Player Profile already has is no note: the last key moment may still write one.
     note = reply.note && isNewNote(db, reply.note) ? reply.note : null;
+    signal?.throwIfAborted();
+    transaction(db, () => {
+      db.prepare('UPDATE reviews SET overview = ? WHERE game_id = ?').run(JSON.stringify(overview), gameId);
+      db.prepare('UPDATE review_pending SET note = ? WHERE game_id = ?').run(note, gameId);
+    });
   }
-  const out: KeyMoment[] = [];
   const started = clock.now().getTime();
   for (const [index, m] of moments.entries()) {
+    if (review.moments[index]?.explanation) continue;
+    checkProvider();
     // Says at once that the Coach is on this key moment, before its first words: the threat, the
     // tempting moves and, with Think deeper on, the Engine's answers can take a while.
     delta('', index);
@@ -275,11 +370,7 @@ async function makeReview(
         fen: m.fenBefore,
         recentMoves: graded.slice(0, m.ply - 1).map((g) => g.san),
         playerSide: game.playerSide,
-        move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore },
-        candidates: m.candidates,
-        // The Coach quotes the Winning Chances the key moment shows, scored as the screen scores them.
-        ...reviewScores(graded, m.ply),
-        replies: graded[m.ply]?.candidates ?? [],
+        ...reviewMoveFacts(graded, m.ply),
         ...(threat ? { threat } : {}),
         opening: game.opening,
         allowNote: counts && note === null && index === moments.length - 1,
@@ -288,54 +379,35 @@ async function makeReview(
       guess,
       engine,
     );
+    checkProvider();
     let checkedReplies: KeyMoment['checkedReplies'];
     const reply = await coach.ask(
       ask,
       (text) => delta(text, index),
       // Each moment's questions get the time the Review has left, at most the Coach's own deadline,
-      // and a moment that runs out answers again from the brief alone rather than failing.
+      // without automatically spending another call on a timeout.
       {
         holdNote: true,
         ...(signal ? { signal } : {}),
-        ...(left > 0 ? { engine, deadlineMs: Math.min(THINK_DEEPER_DEADLINE_MS, left), retryWithoutEngine: true } : {}),
+        ...(left > 0 ? { engine, deadlineMs: Math.min(THINK_DEEPER_DEADLINE_MS, left) } : {}),
         onReviewChecks: (calls) => { checkedReplies = checkedRepliesFor(m, calls); },
       },
     );
+    signal?.throwIfAborted();
     note ??= reply.note;
-    out.push({
-      ply: m.ply,
-      san: m.san,
-      uci: m.uci,
-      grade: m.grade,
-      fenBefore: m.fenBefore,
-      betterOptions: betterOptions(m),
+    review.moments[index] = {
+      ...localMoment(m),
       ...(checkedReplies?.length ? { checkedReplies } : {}),
       explanation: reply.text,
       arrows: reply.arrows,
+    };
+    transaction(db, () => {
+      db.prepare('UPDATE reviews SET moments = ? WHERE game_id = ?').run(JSON.stringify(review.moments), gameId);
+      if (note) db.prepare('UPDATE review_pending SET note = ? WHERE game_id = ?').run(note, gameId);
     });
   }
   transaction(db, () => {
-    db.prepare('DELETE FROM graded_moves WHERE game_id = ?').run(gameId);
-    const put = db.prepare(
-      'INSERT INTO graded_moves (game_id, ply, side, uci, san, grade, win_loss, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    );
-    for (const m of graded) put.run(gameId, m.ply, m.side, m.uci, m.san, m.grade, m.winLoss, JSON.stringify(m));
-    db.prepare('INSERT INTO reviews (game_id, created_at, overview, moments, counted) VALUES (?, ?, ?, ?, ?)').run(
-      gameId,
-      iso(clock),
-      overview ? JSON.stringify(overview) : null,
-      JSON.stringify(out),
-      counts ? 1 : 0,
-    );
+    if (counts && note) addCoachNote(db, clock, note, gameId);
+    db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);
   });
-  if (counts) {
-    addGradeCounts(
-      db,
-      game.opening,
-      graded.filter((m) => m.side === game.playerSide).map((m) => m.grade),
-    );
-  }
-  // The Review's one note, now that the Review is saved (ADR 0004).
-  if (note) addCoachNote(db, clock, note);
-  return getReview(db, gameId) as Review;
 }

@@ -1,11 +1,6 @@
-// The Engine Game this device has in progress, for the main menu's Continue your game. The Engine
-// Game screen keeps its game under this key and deletes it on New game; a finished game keeps its
-// result until then, so it isn't in progress.
+// The main menu and the Engine Game screen resume the same game in this tab.
 import { INITIAL_FEN, moveNumberOf, outcomeOf, playLine, type Side } from '@chess-coach/shared/chess';
-import { store } from './storage.ts';
-
-/** The key the Engine Game screen keeps its game under. */
-const KEY = 'engineGame';
+import { currentGame } from './game-slot.ts';
 
 export interface GameInProgress {
   fen: string;
@@ -31,5 +26,5 @@ export function continuable(saved: unknown): GameInProgress | null {
 }
 
 export async function gameInProgress(): Promise<GameInProgress | null> {
-  return continuable(await store.get(KEY));
+  return continuable(await currentGame());
 }

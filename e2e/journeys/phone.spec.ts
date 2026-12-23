@@ -73,7 +73,7 @@ test.describe('a fresh install', () => {
 
     // The phone starts at the Player's questions: it never asks for a phone.
     const phone = await phoneScans(browser, app);
-    await expect(phone.getByText('Tell the Coach a little about yourself.')).toBeVisible();
+    await expect(phone.getByText('Pick a level. You can change it later.')).toBeVisible();
     await expect(phone.getByRole('region', { name: 'Play on your phone' })).toHaveCount(0);
     await expect(phone.getByText('Step 2 of 2')).toHaveCount(0);
 
@@ -324,7 +324,7 @@ test.describe('a phone the desktop\'s firewall keeps out (#31)', () => {
     try {
       await page.goto(`${app.url}/#pair=${app.code}`);
       const step = page.getByRole('region', { name: 'Play on your phone' });
-      await expect(step.getByText('Windows may ask whether Node.js can use your networks. Tick both boxes (Private and Public) and click Allow access, or your phone can’t open the app.')).toBeVisible();
+      await expect(step.getByText('Windows may ask whether Node.js can use your networks. For phone access on trusted home Wi-Fi, select Private networks only and click Allow access.')).toBeVisible();
     } finally {
       delete process.env.CHESS_COACH_DESKTOP_SYSTEM;
     }

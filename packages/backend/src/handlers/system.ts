@@ -8,7 +8,7 @@ import { getSettings, updateSettings } from '../settings.ts';
 import type { HandlerMap } from './index.ts';
 
 export const systemHandlers: HandlerMap<
-  'hello' | 'pairing.info' | 'pairing.reset' | 'pairing.remindLater' | 'settings.get' | 'settings.update'
+  'hello' | 'pairing.info' | 'pairing.reset' | 'pairing.remindLater' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
 > = {
   hello: async (req, { app, device }) => {
     // Only towards a phone or tablet: an iPad that paired as a Mac before the app told them apart
@@ -16,7 +16,7 @@ export const systemHandlers: HandlerMap<
     // desktop, such as an Android tablet in desktop mode with a trackpad, stays a phone.
     const name = req.deviceName;
     if (typeof name === 'string' && name !== device.name && isPhoneOrTablet(name)) app.pairing.rename(device.id, name);
-    const coachProviders = await app.coach.listProviders();
+    const coachProviders = app.coach.listProviders();
     return {
       protocol: PROTOCOL_VERSION,
       version: app.version,
@@ -58,9 +58,15 @@ export const systemHandlers: HandlerMap<
 
   'pairing.remindLater': async (req, { app }) => remindLater(app.db, app.clock, req.never === true),
 
-  'settings.get': async (_req, { app }) => getSettings(app.db),
+  'settings.get': async (_req, { app }) => app.coach.settings(),
+
+  'tempting.retry': async (_req, { app }) => app.temptingMoves.retry(),
+  'tempting.status': async (_req, { app }) => app.temptingMoves.status(),
 
   'settings.update': async (req, { app }) => {
+    if (app.coach.lockedOff && (req.coachProvider !== undefined || req.models !== undefined || req.quality !== undefined)) {
+      throw new AppError('coach-unavailable', 'Restart the app without --coach off to choose a Coach.');
+    }
     const before = getSettings(app.db);
     const next = updateSettings(app.db, req);
     if (next.coachProvider !== before.coachProvider) {
@@ -71,6 +77,6 @@ export const systemHandlers: HandlerMap<
     if (next.tunnelEnabled && (!before.tunnelEnabled || (req.tunnelEnabled === true && stopped))) {
       app.tunnel.start().catch((err: unknown) => app.log(`Tunnel failed: ${String(err)}`));
     } else if (!next.tunnelEnabled && before.tunnelEnabled) await app.tunnel.stop();
-    return next;
+    return app.coach.settings();
   },
 };

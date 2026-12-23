@@ -8,7 +8,7 @@ import { HINT_FALLBACK, namedMove } from '../../packages/shared/src/coach/guard.
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
-import { coachIdle, expect, fenOf, play, storedOnDevice, test } from '../fixtures/app.ts';
+import { coachIdle, connection, expect, fenOf, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
 const puzzles = [...load('puzzles.json'), ...load('theme-puzzles.json')];
@@ -39,6 +39,9 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   const first = await current(paired);
   const region = paired.getByRole('region', { name: 'Puzzle' });
   await expect(region).toContainText(/Find the best move for (White|Black)\./);
+  await paired.setViewportSize({ width: 812, height: 320 });
+  await expect(paired.getByRole('group', { name: BOARD })).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('button', { name: 'Hint' })).toBeInViewport({ ratio: 1 });
   // No Winning Chances bar in a Puzzle: it would give the answer away.
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveCount(0);
   await solveStepwise(paired, first.moves);
@@ -147,10 +150,17 @@ test('a Why Question after a Puzzle shows the position it explains, with its arr
   for (const from of starts) expect(occupied.has(from)).toBe(true);
 });
 
-test('when a Lesson’s Puzzles run out, the missed ones can be tried again', async ({ paired, app }) => {
+test('when a Lesson’s Puzzles run out, an offline miss still counts after a successful retry', async ({ paired, app }) => {
   const lessonId = 'two-knights-defence';
   const count = puzzles.filter((p) => p.lessonId === lessonId).length;
+  let offline = true;
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    if (offline) void ws.close();
+    else ws.connectToServer();
+  });
   await paired.goto(`${app.url}/#/puzzles/${lessonId}`);
+  await paired.reload(); // The hash change alone would keep the existing socket.
+  await expect(connection(paired)).toHaveText(/Desktop offline/);
   const missed: string[] = [];
   for (let i = 0; i < count; i++) {
     const p = await current(paired, missed.at(-1));
@@ -162,6 +172,12 @@ test('when a Lesson’s Puzzles run out, the missed ones can be tried again', as
   const done = paired.getByRole('region', { name: 'No more Puzzles' });
   await expect(done).toContainText('You have done every Two Knights Defence Puzzle on this device.');
   await expect(done.getByRole('link', { name: 'Puzzles from every Lesson' })).toHaveAttribute('href', '#/puzzles');
+  await expect.poll(() => storedOnDevice(paired, 'puzzlesUnsent')).toHaveLength(count);
+  expect(await app.rows('puzzle_attempts')).toHaveLength(0);
+  offline = false;
+  await paired.reload();
+  await expect.poll(() => storedOnDevice(paired, 'puzzlesUnsent')).toEqual([]);
+  await expect.poll(() => storedOnDevice(paired, 'profile')).toMatchObject({ puzzles: { attempted: count, solved: 0 } });
   await done.getByRole('button', { name: `Try the ${count} you missed again` }).click();
   const again = await current(paired);
   expect(missed).toContain(again.id);
@@ -478,20 +494,22 @@ test('a Hint that says the solution in words, or with a figurine, reaches the Pl
   }
 });
 
-test('a Hint without the Coach says why, names no move, and Show the solution still works', async ({ paired, app }) => {
+test('a local Hint names no move and makes room for the solution on a phone', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 375, height: 667 });
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);
   const set = playUci(puzzle.fen, puzzle.moves[0] as string)!.fenAfter;
   await fetch(`${app.url}/__verify/coach/status`, { method: 'POST', headers: { authorization: `Bearer ${app.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ unavailable: 'The Coach is off for this test.' }) });
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();
-  const coach = paired.getByRole('region', { name: 'Coach' });
-  const message = 'Hints need the Coach, which is unavailable. Press Show the solution to see the moves.';
-  await expect(coach).toContainText(message);
+  const clue = paired.getByText(/^Local Hint/);
+  await expect(clue).toBeInViewport();
   // Every legal move counts here, a pawn's move to a bare square too.
-  expect(namedMove(await coach.innerText(), set, new Set(legalMoves(set)))).toBeUndefined();
+  expect(namedMove(await clue.innerText(), set, new Set(legalMoves(set)))).toBeUndefined();
   expect(await app.rows('coach_calls')).toEqual([]);
   await paired.getByRole('button', { name: 'Show the solution' }).click();
   await expect(paired.getByText('Here is the solution.')).toBeVisible();
+  await expect(clue).toHaveCount(0);
+  await expect(paired.locator('.solution button').first()).toBeInViewport({ ratio: 1 });
 });
 
 test.describe('while the Coach gives a Hint', () => {

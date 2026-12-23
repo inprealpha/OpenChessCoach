@@ -3,6 +3,37 @@
 import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
 import { board, expect, fenOf, play, square, storedOnDevice, test } from '../fixtures/app.ts';
 
+test('F belongs to the board, leaving links and typing alone', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  await paired.getByRole('link', { name: 'Player Profile' }).press('f');
+  await expect(board(paired)).toHaveAttribute('data-orientation', 'white');
+  const ask = paired.getByLabel('Your Why Question');
+  await ask.press('f');
+  await expect(ask).toHaveValue('f');
+  await expect(board(paired)).toHaveAttribute('data-orientation', 'white');
+  await square(paired, 'e2').press('f');
+  await expect(board(paired)).toHaveAttribute('data-orientation', 'black');
+});
+
+test('in forced colours the squares, selection and legal destinations remain distinct', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  await square(paired, 'e2').press('Enter');
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await paired.emulateMedia({ forcedColors: 'active', colorScheme });
+    const colour = (sq: string) => square(paired, sq).evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(await colour('e2')).not.toBe(await colour('e3'));
+    await expect(square(paired, 'e2')).toHaveCSS('outline-style', 'dashed');
+    const [shape, fill, edge] = await square(paired, 'e4').evaluate(el => {
+      const marker = getComputedStyle(el, '::after');
+      return [marker.borderTopStyle, marker.backgroundColor, marker.borderTopColor];
+    });
+    expect(shape).toBe('solid');
+    expect(fill).not.toBe(edge);
+  }
+  await square(paired, 'e4').press('Enter');
+  await expect(square(paired, 'e4')).toHaveAccessibleName('e4, white pawn');
+});
+
 test('all 64 squares keep their colours through a flip, including both shades of the last move', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   const squares = board(paired).getByRole('button');

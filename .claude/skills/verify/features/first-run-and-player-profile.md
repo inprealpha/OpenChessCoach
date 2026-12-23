@@ -50,6 +50,9 @@ On the phone Scoresheet both are under `Review options`.
   names as their accessible names, so every column fits a 320px phone), Coach notes with
   `Delete note: <text>`.
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
+- On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
+  provider discovery and the Maia download. Check the account, usage and data-sharing
+  information before choosing a service. Verify mode uses a simulated Coach by default.
 - With Claude selected, `Coach quality` lists `Thrifty`, `Balanced` and `Best (recommended)` with
   their relative usage. Open `Advanced` to see each preset’s models and cost in Claude limits.
   `Best` is the default, and an install that saved

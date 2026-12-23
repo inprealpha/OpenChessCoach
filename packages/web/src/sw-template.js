@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   // The desktop's API is never cached: offline it fails and the app says so.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws') || url.pathname.startsWith('/__verify')) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('/', { cacheName: CACHE })));
+    event.respondWith(openPage(event.request));
     return;
   }
   const response = caches.match(event.request, { cacheName: CACHE }).then((hit) => hit ?? fetch(event.request));
@@ -41,3 +41,21 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(response);
 });
+
+// Prefer fresh HTML on upgrades, but a warm app must still open when the desktop doesn't answer: a
+// sleeping one can leave the request open for minutes, and with the desktop off a tunnel still
+// answers, with an error page of its own.
+async function openPage(request) {
+  const kept = await caches.match('/', { cacheName: CACHE });
+  if (!kept) return fetch(request);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 600);
+  try {
+    const answer = await fetch(request, { signal: controller.signal });
+    return answer.status < 500 ? answer : kept;
+  } catch {
+    return kept;
+  } finally {
+    clearTimeout(timer);
+  }
+}

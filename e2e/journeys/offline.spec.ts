@@ -331,7 +331,7 @@ test.describe('a tab left open across an update', () => {
   // The service worker would serve the cached chunk; with it out of the way the test can take the
   // chunk away, as the update does for a tab still running the previous build.
   test.use({ serviceWorkers: 'block' });
-  const lessonChunk = /\/assets\/italian-game-[^/]+\.js$/;
+  const lessonChunk = /\/assets\/italian-game-[^/]+\.json$/;
   const navigationType = (page: Page) => page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).type);
 
   test('reloads once to fetch the new app when the previous build’s chunk is gone', async ({ paired, app }) => {
@@ -366,8 +366,9 @@ test.describe('a tab left open across an update', () => {
       return route.abort('internetdisconnected');
     });
     await paired.evaluate(() => (location.hash = '#/lesson/italian-game'));
-    // The chunk fails, the check that the desktop answers fails, and the page stays put.
-    await expect.poll(() => asked.some((p) => lessonChunk.test(p)) && asked.includes('/')).toBe(true);
+    // A failed fetch is retryable. Only a real 404 checks for an update.
+    await expect.poll(() => asked.some((p) => lessonChunk.test(p))).toBe(true);
+    await expect(paired.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
     await paired.waitForTimeout(2000);
     // No reload into the browser's error page: the Board still works on the browser's Engine.
     expect(paired.url()).toContain(app.url);

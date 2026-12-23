@@ -107,7 +107,7 @@ async function answer(positions: TemptingPosition[], model: string): Promise<Tem
   const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
   if (!existsSync(modelPath)) throw new Error(`No Maia-3 model at ${modelPath}: set MAIA_MODEL.`);
   const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), desktopThreads());
-  const tempting = new TemptingMovesService({ fallback: { ...maia, name: 'maia', suggest: (req) => maia.suggest(req) } });
+  const tempting = new TemptingMovesService({ model: maia });
 
   const db = openDb(mkdtempSync(join(tmpdir(), 'tempting-moves-')));
   const engine = new EngineService(() => createNodeEngine(desktopThreads()), ENGINE);

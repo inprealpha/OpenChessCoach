@@ -28,14 +28,21 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     await use(browser);
   }, { scope: 'worker' }],
   // Playwright's Firefox reports a reload as aborted when it starts within milliseconds of the load
-  // before it, though the app loads. Reload once more, so the journey goes on from a whole load.
+  // before it, though the app loads. Let that load settle and reload again, so the journey goes on
+  // from a whole load.
   page: async ({ page, browserName }, use) => {
     if (browserName === 'firefox') {
       const reload = page.reload.bind(page);
-      page.reload = (options) => reload(options).catch((error: unknown) => {
-        if (!/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(String(error))) throw error;
-        return reload(options);
-      });
+      page.reload = async (options) => {
+        for (let attempt = 1; ; attempt++) {
+          try {
+            return await reload(options);
+          } catch (error) {
+            if (attempt === 5 || !/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(String(error))) throw error;
+            await page.waitForTimeout(250);
+          }
+        }
+      };
     }
     await use(page);
   },

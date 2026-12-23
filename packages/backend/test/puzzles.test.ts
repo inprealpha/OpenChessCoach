@@ -2,6 +2,18 @@
 import { describe, expect, it } from 'vitest';
 import { client, instance, rows } from './helpers.ts';
 
+it('merges Lesson progress across devices without rolling back decisions or completion', async () => {
+  const app = await instance();
+  const first = await client(app);
+  const second = await client(app);
+  const progress = { lessonId: 'italian-game', step: 3, completed: false };
+  await first.request('lessons.update', progress);
+  expect(await second.request('lessons.update', { ...progress, step: 1 })).toMatchObject(progress);
+  expect((await first.request('lessons.progress', {})).lessons).toContainEqual(expect.objectContaining(progress));
+  await first.request('lessons.update', { ...progress, step: 7, completed: true });
+  expect(await second.request('lessons.update', progress)).toMatchObject({ ...progress, step: 7, completed: true });
+});
+
 describe('Puzzle attempts', () => {
   it('count each Puzzle once, by its first attempt, however often the Player tries it again', async () => {
     const app = await instance();

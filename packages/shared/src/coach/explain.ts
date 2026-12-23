@@ -6,11 +6,11 @@
 // beside the point (a piece that can be taken, an attack) is kept only when the line takes that
 // piece: a wrong or idle fact is worse than none, because the Coach repeats it. Each fact names its
 // pieces and squares, so it can be drawn as well as said.
-import { attacks, kingAttacks, ray } from 'chessops/attacks';
+import { attacks, between, kingAttacks, ray } from 'chessops/attacks';
 import { SquareSet } from 'chessops/squareSet';
 import type { Role } from 'chessops/types';
 import { makeSquare, parseSquare } from 'chessops/util';
-import { legalMoves, otherSide, playUci, positionFromFen, SIDE_NAMES, type Side } from '../chess.ts';
+import { legalMoves, moveNumberOf, otherSide, playUci, positionFromFen, SIDE_NAMES, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
 
@@ -127,7 +127,9 @@ export interface LineOutcome {
    * the line shows with every reply forced, so its end is the only one: the mated king's own pieces
    * that block it in, and the pieces that protect the one giving mate when it stands next to the king.
    */
-  mate?: { by: Side; in: number; boxedBy?: PieceAt[]; giver?: PieceAt; guardedBy?: PieceAt[] };
+  mate?: { by: Side; in: number; boxedBy?: PieceAt[]; giver?: PieceAt; also?: PieceAt; guardedBy?: PieceAt[]; discovery?: Discovery };
+  /** A line ending in a stalemate, named for the side left without a legal move. */
+  stalemate?: Side;
 }
 
 /**
@@ -141,9 +143,18 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
     const mate = { by: last.side, in: plies.filter((p) => p.side === last.side).length };
     // With a choice of replies on the way, the mating position is one of several: its details are not said.
     const forced = plies.every((p, i) => i === 0 || p.side === last.side || legalMoves((plies[i - 1] as LinePly).fenAfter).length === 1);
-    const giver: PieceAt = { side: last.side, role: last.promotion ?? last.role, square: last.to };
-    const details = forced ? { boxedBy: ownNeighbours(last.fenAfter, otherSide(last.side)), giver, guardedBy: guardsOfGiver(last.fenAfter, giver) } : {};
+    const [giver, also] = checkersOf(last.fenAfter);
+    const details = forced && giver ? {
+      boxedBy: ownNeighbours(last.fenAfter, otherSide(last.side)),
+      giver,
+      ...(also ? { also } : {}),
+      guardedBy: guardsNextToKing(last.fenAfter, giver),
+      ...discoveryOf(last, giver, also),
+    } : {};
     return { ...base, line: plies.map((p) => p.san), mate: { ...mate, ...details }, gain: last.side === side ? Infinity : -Infinity };
+  }
+  if (last && plies.length <= COUNTED_PLIES && positionFromFen(last.fenAfter).isStalemate()) {
+    return { ...base, line: plies.map((p) => p.san), stalemate: otherSide(last.side), gain: 0 };
   }
   if (score?.mate !== undefined && score.mate !== 0) {
     const by = score.mate > 0 ? side : otherSide(side);
@@ -202,6 +213,7 @@ function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' 
  */
 export function worthSaying(o: LineOutcome, fen: string, score: Score): boolean {
   if (o.mate) return score.mate !== undefined && score.mate !== 0 && score.mate > 0 === (o.mate.by === o.side);
+  if (o.stalemate) return score.cp !== undefined && Math.abs(score.cp) <= 1;
   if (Math.abs(o.gain) < MIN_GAIN || !o.settled) return false;
   if (score.mate !== undefined) return o.gain > 0 === score.mate > 0;
   const lean = Math.max(-12, Math.min(12, score.cp / 100)) - materialBalance(fen, o.side);
@@ -220,10 +232,12 @@ export function describeOutcome(o: LineOutcome, withMoves = true): string {
   // The moves it happens over, so a loss a few moves on isn't read as the move's own; left out where
   // no move may be named (a Hint).
   const over = withMoves && o.line.length > 1 ? ` (${o.line.join(' ')})` : '';
+  if (o.stalemate) return `the line ends in stalemate${over}. ${SIDE_NAMES[o.stalemate]} has no legal move and is not in check`;
   if (o.mate) {
-    const { by, boxedBy = [], giver, guardedBy = [] } = o.mate;
+    const { by, boxedBy = [], giver, guardedBy = [], discovery } = o.mate;
     // A mate in one is one event, the move itself or the very next one, never a capture and then a mate.
     const parts = [`${o.mate.in > 1 ? `${SIDE_NAMES[by]} mates in ${o.mate.in}` : by === o.side ? 'it is checkmate' : `${SIDE_NAMES[by]}'s next move is checkmate`}${over}`];
+    if (discovery) parts.push(describeDiscovery(discovery));
     if (boxedBy.length) parts.push(`at the end, ${SIDE_NAMES[otherSide(by)]}'s own ${pieceList(boxedBy)} ${boxedBy.length > 1 ? 'block' : 'blocks'} its king in`);
     if (giver && guardedBy.length) parts.push(`the ${giver.role} giving mate on ${giver.square} is protected by ${list(guardedBy.map(named))}`);
     return parts.join('; ');
@@ -335,8 +349,7 @@ export type MoveFact =
   | { kind: 'takes'; piece: PieceAt; enPassantTo?: string }
   | { kind: 'castles'; wing: 'king' | 'queen' }
   | { kind: 'promotes'; role: Role }
-  | { kind: 'check' }
-  | { kind: 'checkmate' }
+  | { kind: 'check' | 'checkmate'; discovery?: Discovery }
   | { kind: 'develops'; piece: PieceAt }
   | { kind: 'only-move' }
   /**
@@ -358,6 +371,8 @@ export type MoveFact =
   | { kind: 'skewer'; king: PieceAt; behind: PieceAt }
   /** The moved piece guarded `square` and no longer does, and the reply goes there and uses it. */
   | { kind: 'stops-guarding'; square: string; next: PieceAt }
+  /** A checking reply was possible before, but the pawn that could block it just advanced too far. */
+  | { kind: 'lost-block'; from: string; to: string; block: string; checker: PieceAt }
   /** Pieces that attack the moved piece but can't take it, because `by` pins them to their own king. */
   | { kind: 'pinned-attackers'; pins: { piece: PieceAt; by: PieceAt }[] }
   | { kind: 'gives-up-castling'; wings: ('king' | 'queen')[] }
@@ -401,8 +416,10 @@ function ownFacts(fen: string, move: LinePly): MoveFact[] {
     facts.push({ kind: 'takes', piece, ...(move.capturedAt !== move.to ? { enPassantTo: move.to } : {}) });
   }
   if (move.promotion) facts.push({ kind: 'promotes', role: move.promotion });
-  if (move.san.endsWith('#')) facts.push({ kind: 'checkmate' });
-  else if (move.san.endsWith('+')) facts.push({ kind: 'check' });
+  if (/[+#]$/.test(move.san)) {
+    const [first, second] = checkersOf(move.fenAfter);
+    facts.push({ kind: move.san.endsWith('#') ? 'checkmate' : 'check', ...(first && discoveryOf(move, first, second)) });
+  }
   if (!checker && HOME[move.from] === move.role && move.from[1] === (move.side === 'white' ? '1' : '8')) facts.push({ kind: 'develops', piece: { side: move.side, role: move.role, square: move.to } });
   // A king walk is what costs castling worth a word, and what can box in its own pieces; a king
   // forced out of check had no choice.
@@ -463,6 +480,10 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
   // or checks there, or takes from there later in the line. Not when a king steps in, nor when
   // another piece still guards it, nor when the reply just takes a piece already said to be left.
   const reply = rest[0];
+  if (move.role === 'pawn' && reply?.san.endsWith('#')) {
+    const lost = lostBlock(fen, move, reply);
+    if (lost) facts.push(lost);
+  }
   if (reply && reply.role !== 'king' && reply.to !== move.to && !facts.some((f) => f.kind === 'leaves' && f.loose.piece.square === reply.to)) {
     const uses = forcing(reply) || takesOn(rest.slice(1), reply.to, CONFIRM_PLIES).length > 0;
     const square = parseSquare(reply.to) as number;
@@ -478,6 +499,36 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
   return facts;
 }
 
+/** Compare the exact same check after a pass. Require a legal interposition by the very pawn that moved. */
+function lostBlock(fen: string, move: LinePly, reply: LinePly): MoveFact | undefined {
+  const pass = nullMoveFen(fen);
+  const check = pass && playUci(pass, reply.uci);
+  if (!check || !check.san.endsWith('+')) return;
+  const [checker, second] = checkersOf(check.fenAfter);
+  const [now, also] = checkersOf(reply.fenAfter);
+  const king = positionFromFen(fen).board.kingOf(move.side);
+  if (!checker || !now || also || second || checker.square !== now.square || checker.role !== now.role || king === undefined) return;
+  const line = between(parseSquare(checker.square)!, king);
+  const block = legalMoves(check.fenAfter).find((u) => u.startsWith(move.from) && line.has(parseSquare(u.slice(2, 4))!));
+  if (block) return { kind: 'lost-block', from: move.from, to: move.to, block: block.slice(2, 4), checker };
+}
+
+/** A concrete reason for a quiet opening pawn move. Check the actual diagonal before naming the bishop. */
+export function openingControl(fen: string, uci: string): string | undefined {
+  if (!/^[de][27][de][45]$/.test(uci) || moveNumberOf(fen) > 8) return;
+  const [move] = readLine(fen, [uci]);
+  if (move?.role !== 'pawn' || forcing(move)) return;
+  const squares = [...guards(move.fenAfter, move.to)].map(makeSquare);
+  const { board } = positionFromFen(move.fenAfter);
+  const origin = parseSquare(move.from)!;
+  const bishop = [...board.pieces(move.side, 'bishop')].find((sq) => {
+    const at = makeSquare(sq);
+    return guards(fen, at).has(origin) && guards(move.fenAfter, at).has(origin);
+  });
+  const diagonal = bishop === undefined ? '' : ` and opens a diagonal for the bishop on ${makeSquare(bishop)}`;
+  return `controls ${list(squares)}${diagonal}`;
+}
+
 /** A move fact in plain words, as the brief gives it to the Coach. Every piece but the moved one is named with its side. */
 export function describeFact(f: MoveFact): string {
   switch (f.kind) {
@@ -488,9 +539,8 @@ export function describeFact(f: MoveFact): string {
     case 'promotes':
       return `promotes to a ${f.role}`;
     case 'check':
-      return 'gives check';
     case 'checkmate':
-      return 'gives checkmate';
+      return `gives ${f.kind}${f.discovery ? `. ${describeDiscovery(f.discovery)}` : ''}`;
     case 'develops':
       return `brings the ${f.piece.role} out from its starting square`;
     case 'only-move':
@@ -515,6 +565,8 @@ export function describeFact(f: MoveFact): string {
       return `once ${named(f.king)} steps out of the check, ${named(f.behind)} behind it on the same line can be taken`;
     case 'stops-guarding':
       return `stops guarding ${f.square}, the square ${SIDE_NAMES[f.next.side]}'s ${f.next.role} goes to next`;
+    case 'lost-block':
+      return `removes the block on ${f.block}. ${SIDE_NAMES[f.checker.side]}'s ${f.checker.role} could already check from ${f.checker.square}. The pawn on ${f.from} could block on ${f.block}, but from ${f.to} it cannot go back`;
     case 'pinned-attackers':
       return `can't be taken by ${list(f.pins.map((p) => `${named(p.piece)}, which ${named(p.by)} pins to its own king`))}`;
     case 'gives-up-castling':
@@ -587,8 +639,38 @@ function blockedByKing(fen: string, move: LinePly): PieceAt[] {
   return out;
 }
 
-/** The pieces of the mating side, other than the one giving mate, that protect it, when it stands next to the mated king. */
-function guardsOfGiver(fen: string, giver: PieceAt): PieceAt[] {
+/** A piece that checks from a different square than the move's destination, including castling. */
+interface Discovery {
+  checker: PieceAt;
+  also?: PieceAt;
+  moved: PieceAt;
+  cleared?: string;
+  guardedBy: PieceAt[];
+}
+
+function discoveryOf(move: LinePly, first: PieceAt, second?: PieceAt): { discovery?: Discovery } {
+  if (first.square === move.to && !second) return {};
+  const checker = first.square === move.to ? second! : first;
+  const moved = { side: move.side, role: move.promotion ?? move.role, square: move.to };
+  const king = positionFromFen(move.fenAfter).board.kingOf(otherSide(move.side));
+  const clears = king !== undefined && between(parseSquare(checker.square)!, king).has(parseSquare(move.from)!);
+  return { discovery: {
+    checker, moved,
+    ...(second ? { also: first === checker ? second : first } : {}),
+    ...(clears ? { cleared: move.from } : {}),
+    guardedBy: second ? [] : guardsNextToKing(move.fenAfter, moved),
+  } };
+}
+
+function describeDiscovery({ checker, also, moved, cleared, guardedBy }: Discovery): string {
+  const line = also ? `${named(checker)} and ${named(also)} give double check`
+    : cleared ? `Moving off ${cleared} opens the line for ${named(checker)} to give check`
+      : `${named(checker)} gives check`;
+  return guardedBy.length ? `${line}. The ${moved.role} on ${moved.square} is protected by ${list(guardedBy.map(named))}` : line;
+}
+
+/** The pieces covering a square next to the other king that would prevent a king capture. */
+function guardsNextToKing(fen: string, giver: PieceAt): PieceAt[] {
   const pos = positionFromFen(fen);
   const sq = parseSquare(giver.square) as number;
   const king = pos.board.kingOf(otherSide(giver.side));

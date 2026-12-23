@@ -50,12 +50,12 @@
 <div
   class="wc-bar"
   class:waiting={!bottom}
-  role="meter"
+  role={named ? 'meter' : 'status'}
   aria-label={name}
-  aria-valuemin="0"
-  aria-valuemax="100"
+  aria-valuemin={named ? 0 : undefined}
+  aria-valuemax={named ? 100 : undefined}
   aria-valuenow={named ? Math.round(named.percent) : undefined}
-  aria-valuetext={named ? named.text : waiting}
+  aria-valuetext={named?.text}
   data-orientation={orientation}
 >
   <div class="track {otherSide(orientation)}">
@@ -80,6 +80,10 @@
     overflow: hidden;
     /* A thin ring keeps the bar's edge visible where a side's colour is close to the page's. */
     box-shadow: 0 0 0 1px rgb(0 0 0 / 15%), 0 2px 10px rgb(0 0 0 / 30%);
+  }
+  /* White and Black occupy fixed ends of the bar in every contrast theme. */
+  @media (forced-colors: active) {
+    .track { forced-color-adjust: none; outline: 1px solid CanvasText; outline-offset: -1px; }
   }
   @media (prefers-color-scheme: dark) {
     .track { box-shadow: 0 0 0 1px rgb(255 255 255 / 30%), 0 2px 10px rgb(0 0 0 / 30%); }

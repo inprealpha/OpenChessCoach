@@ -181,6 +181,7 @@
 
   function begin(next: SecondChance): void {
     started = true;
+    if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     answer = undefined;
     flipped = false;

@@ -1,25 +1,21 @@
 <script lang="ts">
-  // Pairing (QR code, pairing code and reset), the away-from-home tunnel, Live Coaching, Reviews' overview,
-  // the Coach quality and, under Advanced, the model per Coach job, and Think deeper.
+  // The Coach and, for Claude, its quality, Live Coaching, pairing (QR code, pairing code and reset)
+  // and the away-from-home tunnel.
   import {
     COACH_QUALITIES,
-    MODEL_JOBS,
     type CoachProvider,
     type CoachQuality,
-    type ModelJob,
     type PairingInfo,
     type Settings,
     type SettingsPatch,
     type TemptingMovesStatus,
   } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
-  import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
-  import Icon from '../score/Icon.svelte';
 
   /** A card on this screen, where the outcome of a change made in it is shown. */
-  type Card = 'pairing' | 'tunnel' | 'live' | 'review' | 'provider' | 'quality' | 'deeper';
+  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality';
 
   let settings = $state<Settings | null>(null);
   let predictions = $state<TemptingMovesStatus | null>(null);
@@ -30,73 +26,15 @@
   /** What came of the last change, shown in the card where the Player made it rather than at the foot of the page. */
   let outcome = $state<{ card: Card; text: string; failed: boolean } | null>(null);
   let confirmReset = $state(false);
-  let advancedOpen = $state(foldOpen('coach-models', false));
 
   const code = $derived(pairing ? pairingCode(pairing.pairUrl) : '');
   const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
 
-  // A Review's overview has no model of its own: it runs on the Reviews model.
-  const JOB_NAMES: Record<ModelJob, string> = {
-    'review-moment': 'Reviews',
-    why: 'Why Questions',
-    'lesson-turn': 'Lessons',
-    hint: 'Hints',
-    live: 'Live Coaching',
-  };
-
-  // The desktop owns which models each preset sets; this screen only names them and what they cost.
-  const CLAUDE_QUALITY_TEXT: Record<CoachQuality, { name: string; usage: string; description: string; cost: string }> = {
-    thrifty: {
-      name: 'Thrifty',
-      usage: 'Low usage',
-      description: 'Haiku for every job.',
-      cost: 'Haiku for every job. Uses the least of your Claude limits. Explanations are shorter and simpler.',
-    },
-    balanced: {
-      name: 'Balanced',
-      usage: 'Medium',
-      description: 'Sonnet for longer explanations.',
-      cost: 'Sonnet for Reviews, Why Questions and Lessons. Haiku for Hints and Live Coaching. Uses a moderate share of your Claude limits.',
-    },
-    best: {
-      name: 'Best (recommended)',
-      usage: 'Highest',
-      description: 'Opus for longer explanations.',
-      cost: 'Opus for Reviews, Why Questions and Lessons. Haiku for Hints and Live Coaching. Uses your Claude limits fastest.',
-    },
-  };
-
-  const SINGLE_DEFAULT_TEXT: Record<Exclude<CoachProvider, 'claude'>, string> = {
-    codex: 'Uses your configured Codex default model for every job.',
-    pi: 'Uses your configured Pi default model for every job.',
-    opencode: 'Uses your OpenCode default model. Check its price and limits in OpenCode before asking.',
-  };
-
-  /**
-   * Whether a Coach job that can ask the Engine runs on Haiku: there Think deeper makes answers fuller
-   * but added false claims in the off/on comparison (ADR 0010), so the card says so.
-   */
-  const haikuThinksDeeper = $derived(
-    settings !== null &&
-      settings.coachProvider === 'claude' &&
-      (['why', 'review-moment'] as const).some((job) => settings?.models[job].toLowerCase().includes('haiku')),
-  );
-
-  const MODEL_NAMES: Record<CoachProvider, Record<string, string>> = {
-    claude: {
-      haiku: 'Fastest, latest Haiku',
-      sonnet: 'Balanced, latest Sonnet',
-      opus: 'Strongest, latest Opus',
-    },
-    codex: {
-      default: 'Codex default',
-    },
-    pi: {
-      default: 'Pi default',
-    },
-    opencode: {
-      default: 'OpenCode default',
-    },
+  // The desktop owns which models each choice sets; this screen only names them and what they use.
+  const QUALITY_TEXT: Record<CoachQuality, { name: string; usage: string; description: string }> = {
+    thrifty: { name: 'Thrifty', usage: 'Low usage', description: 'Haiku for everything. Shorter, simpler explanations.' },
+    balanced: { name: 'Balanced', usage: 'Medium', description: 'Sonnet for Reviews, Why Questions and Lessons.' },
+    best: { name: 'Best (recommended)', usage: 'Highest', description: 'Opus for Reviews, Why Questions and Lessons.' },
   };
 
   const activeProvider = $derived(
@@ -105,7 +43,6 @@
       : null,
   );
   const activeProviderLabel = $derived(activeProvider?.label ?? 'Coach');
-  const currentModelNames = $derived(MODEL_NAMES[settings && settings.coachProvider !== 'off' ? settings.coachProvider : 'claude']);
 
   const setup: Record<CoachProvider, string> = {
     claude: 'Install Claude Code and sign in with Claude, then restart OpenChessCoach.',
@@ -180,11 +117,9 @@
     if (api.state === 'online' && api.tunnel) void api.request('pairing.info', {}).then((p) => (pairing = p));
   });
 
-  // Send only what changed: the desktop merges each Coach job's model into the saved settings, so two
-  // changes in flight at once both land. A whole models map built from this screen's copy would undo the other.
   async function update(card: Card, patch: SettingsPatch): Promise<void> {
     try {
-      settings = await api.request('settings.update', card === 'quality' ? { ...patch, forProvider: settings?.coachProvider } : patch);
+      settings = await api.request('settings.update', patch);
       outcome = { card, text: 'Saved.', failed: false };
     } catch (err) {
       outcome = { card, text: err instanceof ApiError ? err.message : 'Could not save.', failed: true };
@@ -256,10 +191,10 @@
                 <strong>{p.label}</strong>
                 {#if !p.available}
                   <span class="muted small cost">{setup[p.provider]}</span>
-                {:else if !p.supportsEngineTool}
-                  <span class="muted small cost">Installed without Think deeper support.</span>
-                {:else}
+                {:else if p.provider === 'claude'}
                   <span class="muted small cost">Installed on your desktop.</span>
+                {:else}
+                  <span class="muted small cost">Uses your {p.label} default model. {p.supportsEngineTool ? '' : 'It can’t check its answers with the Engine.'}</span>
                 {/if}
               </span>
             </label>
@@ -281,124 +216,21 @@
           <p>Play, learn and review moves with the Engine. {api.coach.reason}</p>
         </section>
       {/if}
-      {#if settings.coachProvider !== 'off'}
-      <section class="card" aria-label="Reviews">
-        <h2>Reviews</h2>
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={settings.reviewOverview}
-            aria-describedby="review-help"
-            onchange={(e) => update('review', { reviewOverview: (e.currentTarget as HTMLInputElement).checked })}
-          />
-          <span>Open each Review with the Coach’s overview <span class="visually-hidden">of the whole game</span></span>
-        </label>
-        <p id="review-help" class="muted small">
-          How the game went and the moves that stood out. Turn this off to save one Coach call per game. Existing Reviews stay as they are.
-        </p>
-        {@render said('review')}
-      </section>
-
-      <fieldset class="card quality" aria-label="Coach quality">
-        <legend>Coach quality <span class="meta">{activeProviderLabel}</span></legend>
-        {#if settings.coachProvider === 'claude'}
+      {#if settings.coachProvider === 'claude'}
+        <fieldset class="card" aria-label="Coach quality">
+          <legend>Coach quality</legend>
           {#each COACH_QUALITIES as q (q)}
-            {@const preset = CLAUDE_QUALITY_TEXT[q]}
             <label class="option">
               <input type="radio" name="quality" value={q} checked={settings.quality === q} onchange={() => update('quality', { quality: q })} />
               <span>
-                <strong>{preset.name} <span class="meta">{preset.usage}</span></strong>
-                <span class="muted small cost">{preset.description}</span>
+                <strong>{QUALITY_TEXT[q].name} <span class="meta">{QUALITY_TEXT[q].usage}</span></strong>
+                <span class="muted small cost">{QUALITY_TEXT[q].description}</span>
               </span>
             </label>
           {/each}
-        {:else}
-          <label class="option">
-            <input
-              type="radio"
-              name="quality"
-              value="best"
-              checked={settings.quality !== 'custom'}
-              onchange={() => update('quality', { quality: 'best' })}
-            />
-            <span>
-              <strong>Default</strong>
-              <span class="muted small cost">{SINGLE_DEFAULT_TEXT[settings.coachProvider]}</span>
-            </span>
-          </label>
-        {/if}
-        {#if settings.quality === 'custom'}
-          <label class="option">
-            <input type="radio" name="quality" value="custom" checked disabled />
-            <span>
-              <strong>Custom</strong>
-              <span class="muted small cost">Your own model for each job, chosen under Advanced. Pick a preset above to replace them.</span>
-            </span>
-          </label>
-        {/if}
-        {@render said('quality')}
-
-        <details class="advanced" bind:open={advancedOpen} ontoggle={(e) => rememberFold('coach-models', e.currentTarget.open)}>
-          <summary><Icon name="right" size={16} /><span>Advanced</span><span class="meta">Models by job</span></summary>
-          <p class="muted small">The model for each Coach job. A Review’s overview uses the model for Reviews.</p>
-          {#each MODEL_JOBS as job (job)}
-            <label class="model">
-              <span>{JOB_NAMES[job]}</span>
-              <select
-                aria-label={`Model for ${JOB_NAMES[job]}`}
-                value={settings.models[job]}
-                onchange={(e) => update('quality', { models: { [job]: (e.currentTarget as HTMLSelectElement).value } })}
-              >
-                {#each Object.keys(currentModelNames) as m (m)}
-                  <option value={m}>{currentModelNames[m]}</option>
-                {/each}
-                {#if !Object.hasOwn(currentModelNames, settings.models[job])}
-                  <option value={settings.models[job]}>{settings.models[job]}</option>
-                {/if}
-              </select>
-            </label>
-          {/each}
-          {#if settings.coachProvider === 'claude'}
-            {#each COACH_QUALITIES as q (q)}
-              <p class="small explanation"><strong>{CLAUDE_QUALITY_TEXT[q].name}</strong> {CLAUDE_QUALITY_TEXT[q].cost}</p>
-            {/each}
-          {/if}
-        </details>
-      </fieldset>
-
-      <section class="card" aria-label="Think deeper">
-        <h2>Think deeper</h2>
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={settings.thinkDeeper}
-            aria-describedby="deeper-help"
-            onchange={(e) => update('deeper', { thinkDeeper: (e.currentTarget as HTMLInputElement).checked })}
-          />
-          <span>Let the Coach check its explanations <span class="visually-hidden">with the Engine</span></span>
-        </label>
-        {#if activeProvider && !activeProvider.supportsEngineTool}
-          <p id="deeper-help" class="small warning" data-testid="think-deeper-unsupported">
-            {activeProvider.label} does not support Think deeper Engine questions yet, so replies use only the initial Engine brief.
-          </p>
-        {:else}
-          <p id="deeper-help" class="muted small">
-            The Coach can ask the Engine about other moves. Answers take a little longer and use a little more of your {activeProviderLabel} limits. Turn it off for quicker answers.
-          </p>
-          <p class="muted small limits">
-            The Coach can ask up to three times per Why Question and twice per key moment in a Review. Hints, Live Coaching and Lessons stay as they are.
-          </p>
-        {/if}
-        {#if haikuThinksDeeper}
-          <p class="small warning" data-testid="think-deeper-haiku">
-            Your Coach uses Haiku for Why Questions or Reviews.
-            On Haiku, Think deeper makes answers fuller but can add mistakes.
-            A stronger Coach quality, Balanced or Best, gets the most from it.
-          </p>
-        {/if}
-        {@render said('deeper')}
-      </section>
-
+          {@render said('quality')}
+          <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. On Balanced and Best, the Coach can also check its longer answers with the Engine.</p>
+        </fieldset>
       {/if}
 
       <section class="card" aria-label="Live Coaching">
@@ -414,16 +246,12 @@
         <p class="muted small">After a Mistake or Blunder you can take the move back.{settings.coachProvider === 'off' ? ' With the Coach off, the Engine says what it allows.' : ''}</p>
         {@render said('live')}
       </section>
-      {#if predictions && predictions.model !== 'off'}
+      {#if predictions?.model === 'failed'}
         <section class="card" aria-label="Local move predictions">
           <h2>Local move predictions</h2>
-          <p class="muted small">Maia-3 suggests moves a player might try. It downloads once from GitHub (21 MB) and runs on your desktop. No moves go to another provider.</p>
-          {#if predictions.model === 'failed'}
-            <p class="small warning" role="status">Predictions are off. Play and saving still work. {predictions.detail}</p>
-            <button type="button" class="secondary" disabled={retrying} onclick={retryPredictions}>{retrying ? 'Checking…' : 'Retry Maia-3'}</button>
-          {:else}
-            <p class="small" role="status">{predictions.model === 'ready' ? 'Ready on this desktop.' : 'Waiting for the model download.'}</p>
-          {/if}
+          <p class="muted small">Maia-3 guesses the moves people play. It plays your rated opponents and tells the Coach which moves are tempting. It downloads once from GitHub (21 MB), and devices that can play offline keep a smaller copy (5 MB). No moves go to another provider.</p>
+          <p class="small warning" role="status">Predictions are off, and the Engine plays your rated opponents. {predictions.detail}</p>
+          <button type="button" class="secondary" disabled={retrying} onclick={retryPredictions}>{retrying ? 'Checking…' : 'Retry Maia-3'}</button>
         </section>
       {/if}
     </div>
@@ -531,28 +359,11 @@
     align-items: start; padding: 15px 0 6px;
     font-size: .96rem; font-weight: 600; line-height: 1.3; letter-spacing: -.022em; text-wrap: balance;
   }
-  .check + .muted, .limits { margin: 0 0 0 32px; }
-  .limits { margin-top: 8px; }
+  .check + .muted { margin: 0 0 0 32px; }
   .option { padding: 9px 0; border-bottom: 1px solid var(--line); }
   .option > span { flex: 1; }
   .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
   .cost { display: block; margin-top: 1px; }
-  .advanced summary {
-    display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: var(--tap);
-    font-size: .95rem; font-weight: 600; list-style: none;
-  }
-  .advanced summary::-webkit-details-marker { display: none; }
-  .advanced[open] summary :global(svg) { transform: rotate(90deg); }
-  summary .meta { margin-left: auto; }
-  .advanced .muted { margin: 0 0 10px; }
-  .model {
-    display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 62%;
-    gap: 8px; margin-top: 8px; font-weight: 570; font-size: .9rem;
-  }
-  select { min-width: 0; min-height: var(--tap); font-size: 1rem; font-weight: 440; }
-  .explanation { color: var(--muted); }
-  .explanation strong { display: block; color: var(--text); }
-  .quality:not(:has([open])) + section { margin-top: -20px; }
   .outcome { font-weight: 630; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);
@@ -571,7 +382,6 @@
     .settings { padding-inline: 12px; }
     h2, legend { font-size: 1.125rem; }
     .option strong { font-size: 1rem; }
-    .model { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   }
   @media (min-width: 920px) {
     .settings { max-width: 72rem; grid-template-columns: 1fr 1fr; column-gap: clamp(40px, 5vw, 72px); }

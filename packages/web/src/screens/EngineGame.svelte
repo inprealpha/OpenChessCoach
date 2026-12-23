@@ -1,9 +1,9 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
-  // person when the desktop is in reach, and is the browser's Engine otherwise. Live Coaching
-  // speaks up only on a Mistake or Blunder: it says what the move allows, at once where the board and
-  // the Engine's line show it and from the Coach where they don't, and the Player may take it
-  // back and look for a better one, which shows only when they ask or carry on. Hint gives
+  // person where this device or the desktop has the model for it, and is the browser's Engine
+  // otherwise. Live Coaching speaks up only on a Mistake or Blunder: it says what the move allows, at
+  // once where the board and the Engine's line show it and from the Coach where they don't, and the
+  // Player may take it back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
   // there starts the Player's own line, which shows no Move Grades or Winning Chances until they
@@ -41,6 +41,7 @@
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { saveFinishedEngineGame } from '../lib/offline.ts';
+  import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { playerFirst, positionAfter, type PlayOnFrom } from '../lib/play-on.ts';
@@ -106,10 +107,15 @@
     const own = ownRating === null ? OPPONENT_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
     if (!strengthPicked) strength = own;
   });
+  // In memory only while there is an opponent to play.
+  $effect(() => {
+    maiaOnDevice.start();
+    return () => maiaOnDevice.stop();
+  });
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
-    if (opponents?.human) return `Plays like a person rated about ${strength} on Lichess: the same kinds of mistakes, about as often.`;
+    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess: the same kinds of mistakes, about as often.`;
     const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
     return `The Engine, set to about ${strength} on Lichess. ${why}`;
   });

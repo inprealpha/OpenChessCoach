@@ -54,7 +54,7 @@ once the difference is more than chance.
 
 ## Optional Coach
 
-The first run starts with coaching off. `--coach off` keeps it off for that session, skips provider checks and skips the optional Maia download. To choose a Coach in **Settings**, restart with `npm start`. You can also select one explicitly, for example `npm start -- --coach opencode`.
+The first run starts with coaching off. `--coach off` keeps it off for that session and skips provider checks. To choose a Coach in **Settings**, restart with `npm start`. You can also select one explicitly, for example `npm start -- --coach opencode`.
 
 | Choice | What to set up on your desktop |
 | --- | --- |
@@ -63,13 +63,13 @@ The first run starts with coaching off. `--coach off` keeps it off for that sess
 | `pi` | [Pi](https://pi.dev/) with a configured model provider |
 | `opencode` | [OpenCode](https://opencode.ai/docs/) with a chosen model. Some Zen models are free and rate-limited. |
 
-Your choice applies to paired devices. The app remembers the selected provider and its model settings. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before enabling it.
+Your choice applies to paired devices. The app remembers the selected provider. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before enabling it.
 
 Stockfish judges the moves. Coach explanations may contain mistakes. Try the line on the board to check the advice.
 
 ## Your data and phone
 
-- The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines, questions, goals and relevant notes. Public game and rating lookups contact the chess site you choose. An installed provider can also enable a background download of Maia for local move predictions.
+- The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines, questions, goals and relevant notes. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
 - On a trusted Wi-Fi network, scan the QR code shown on your desktop. Keep the desktop running. Anyone with the pairing code or private link can access your games and use an enabled Coach. **Settings → Reset pairing** signs other devices out.
 - If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. A stable HTTPS address such as Tailscale Serve also works.
 - Offline reopening requires a previously cached app on localhost or HTTPS. Plain Wi-Fi addresses need the desktop to load the page. Recent Reviews, progress and offline games can live in browser storage. Reconnect to the same address to finish syncing before clearing browser data. The browser also keeps the next week of your second chances, so you can practise them while the desktop is off.

@@ -35,7 +35,6 @@ scripts/protected-paths.ts
 scripts/glossary-lint.ts
 scripts/glossary-allowlist.json
 scripts/real-coach-check.ts
-scripts/coach-providers.ts
 scripts/before-after.ts
 scripts/pr-description.ts
 scripts/wait-ci.ts

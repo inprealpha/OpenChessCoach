@@ -20,6 +20,9 @@ export const DESKTOP_ENGINE: EngineSettings = { depth: 16, multiPv: 5 };
 const CACHE_SIZE = 2000;
 /** A tenth of the time of a Review's search (ADR 0016). What is typical for a play question was measured at this depth, on one thread (ADR 0020). */
 const SWEEP_DEPTH = 10;
+/** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
+const DEEPER_BY = 4;
+const DEEPER_LINES = 2;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -142,6 +145,17 @@ export class EngineService {
       .finally(() => this.unhurried.delete(analysis));
     if (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
     return analysis;
+  }
+
+  /**
+   * A longer look at one position, for a Coach question the usual depth leaves unexplained: fewer
+   * lines, so it stays within a few seconds. Kept apart from the usual analyses, which grade moves.
+   */
+  async analyseDeeper(fen: string, signal?: AbortSignal): Promise<Analysis> {
+    if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
+    if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
+    const engine = await this.get();
+    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, ...(signal ? { signal } : {}) });
   }
 
   /**

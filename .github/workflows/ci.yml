@@ -155,6 +155,8 @@ jobs:
             process.exit(missing.length ? 1 : 0);
           "
       - run: npm run build -w @chess-coach/web
+      # The container's root doesn't own the checkout, and Git answers nobody else about it.
+      - run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
       - name: The main Player journeys, at iPhone size in WebKit and in Firefox
         run: npm run test:browsers -- --forbid-only
         env:

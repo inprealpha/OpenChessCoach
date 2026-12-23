@@ -18,7 +18,7 @@ it('keeps what the Player played for the opponent after a Blunder, judged by the
   const c = await client(app);
   const looks = [look({ reply: 'b8a6', replyMs: 3200.4, takenBack: true }), look({ reply: 'h7h6', replyMs: 900 }), look({ takenBack: true })];
   const saved = await c.request('games.saveEngineGame', { game: game('client-a', looks) });
-  await c.request('games.syncOffline', { games: [game('client-a', looks)] });
+  await c.request('games.saveEngineGame', { game: game('client-a', looks) });
   await judgeLooks(app.app.context);
   expect(rows(app, 'SELECT game_id, position, uci, at, reply, reply_good, reply_ms, taken_back FROM game_looks ORDER BY id')).toEqual([
     { game_id: saved.game.id, position, uci: 'f1a6', at, reply: 'b8a6', reply_good: 1, reply_ms: 3200, taken_back: 1 },

@@ -9,8 +9,7 @@ what players at the Player's level choose. At each decision the Player picks a m
 Engine grades it, so the Move Grade matches the facts the Coach is given (ADR 0007), and the Coach
 explains. Nothing is locked: the app only says which Lesson to do next.
 
-**Reached from:** Main menu → `Learn` (`#/learn`, with "Your next Lesson: <name>") → `Lessons`
-(`#/lessons`), then a Lesson (`#/lesson/<id>`). `data/lessons/index.json` lists every Lesson in the
+**Reached from:** Main menu → `Lessons` (`#/lessons`, with "Next: <name>"), then a Lesson (`#/lesson/<id>`). `data/lessons/index.json` lists every Lesson in the
 course order with its `track`, `level`, `goal` and `priorKnowledge`; `data-prep/course.ts` sets
 the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out:
 `#/play-out/<id>` for Lessons with a play-out (the endgames).
@@ -30,7 +29,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     rated under 1400 starts with the beginner Lessons (`lesson.spec.ts`, "a casual Player whose
     linked rating is under 1400 …"), and the card says why: "Your rating on Lichess is under
     1400, so the beginner Lessons come first." Like every screen, the catalogue opens at its top
-    when reached from another one (first run's `Start with the Lessons`, `first-run.spec.ts`).
+    when reached from another one (first run's `Start with this Lesson`, `first-run.spec.ts`).
   - Browser Back from a Lesson restores focus to the card that opened it.
   - The navigation `Tracks`: a link per track ("Themes", "2 of 6 complete") that scrolls to the
     track and moves the focus to its heading.

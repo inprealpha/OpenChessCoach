@@ -5,7 +5,7 @@ by Lesson: an opening's Puzzles by the opening, a Theme's or endgame's by Liches
 (ADR 0008). A wrong move is shown as wrong and the Player retries. Stuck, the Player gets a Hint
 from the Coach first, naming no move, and only then the solution.
 
-**Reached from:** Main menu → `Learn` (`#/learn`) → `Puzzles` (`#/puzzles`), or `#/puzzles/<lessonId>` from a Lesson.
+**Reached from:** Main menu → `Puzzles` (`#/puzzles`), or `#/puzzles/<lessonId>` from a Lesson.
 
 ## Sub-features
 

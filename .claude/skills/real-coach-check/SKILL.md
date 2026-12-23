@@ -12,8 +12,6 @@ path in `.github/coach-paths.txt`) gets the `touches-coach` label. The check is 
 - **On a PR**, run it when you have a login for it. An agent may merge a Coach PR only with a passing
   one (ADR 0014); the owner can merge without.
 
-A requested Verdict (`/verdict`, ADR 0013) runs it too, on GitHub, walking `CI_PROVIDER_ORDER`.
-
 Each run makes 15 small Coach calls; on Claude it uses the latest Haiku (`haiku` alias), and on
 unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek-v4.1-flash-free`,
 `opencode/hy4-flash-free`, `opencode/longcat-2.5-free`).

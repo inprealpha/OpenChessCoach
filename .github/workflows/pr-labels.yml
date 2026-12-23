@@ -8,7 +8,7 @@
 #   no-spec         the PR description closes no issue, so there is nothing agreed to prove
 #   unproven        the PR description's "Done means" section has a check that isn't ticked
 #                   (all four from scripts/pr-description.ts; an agent never merges a PR with one, ADR 0014)
-# It posts no "Verdict" or "real Coach" status: those appear only when someone asks for them (ADR 0015).
+# It posts no "real Coach" status: that appears only when someone runs the check (ADR 0015).
 # pull_request_target, so a PR from a fork gets its labels too: the job runs the base
 # branch's workflow and code with a token that can write them, and never checks out the PR's code.
 # Keep it that way: only the PR's file list and description, read through the API, come from the PR.

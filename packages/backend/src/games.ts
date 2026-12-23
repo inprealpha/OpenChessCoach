@@ -402,7 +402,7 @@ export function importSample(db: Db, clock: Clock): { game: GameSummary; duplica
   });
 }
 
-/** Imports one game fetched by username, unless it is already in the list or the Player deleted it. */
+/** Imports one game fetched by username and gives its id, unless it is already in the list or the Player deleted it. */
 export function importSiteGame(
   db: Db,
   clock: Clock,
@@ -411,7 +411,7 @@ export function importSiteGame(
   game: ParsedGame,
   username: string,
   pgn: string,
-): 'imported' | 'duplicate' | 'deleted' {
+): { id: number } | 'duplicate' | 'deleted' {
   // A whole history can be thousands of games. Check the indexed source id first,
   // then only look at a paste or alternate chess.com URL with the exact same line.
   if (one(db, 'SELECT 1 FROM games WHERE source = ? AND source_id = ?', source, sourceId)) return 'duplicate';
@@ -435,16 +435,17 @@ export function importSiteGame(
     }
   }
   const side = sideOf(game.headers, username) ?? 'white';
-  insertRow(db, clock, {
-    kind: 'imported',
-    source,
-    sourceId,
-    pgn,
-    game,
-    playerSide: side,
-    playedAt: headerDate(game.headers) ?? iso(clock),
-  });
-  return 'imported';
+  return {
+    id: insertRow(db, clock, {
+      kind: 'imported',
+      source,
+      sourceId,
+      pgn,
+      game,
+      playerSide: side,
+      playedAt: headerDate(game.headers) ?? iso(clock),
+    }),
+  };
 }
 
 /** How an import by username is stored: neither site tells two players apart by case. */

@@ -1,0 +1,338 @@
+// Games from the linked account arrive by themselves: when the site is asked, what comes in, and
+// that a site that fails is never the Player's problem.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, it, onTestFinished } from 'vitest';
+import type { RatingSite } from '@chess-coach/shared/protocol';
+import { getMeta } from '../src/db.ts';
+import { CHESSCOM, LICHESS } from '../src/imports/sites.ts';
+import { updateProfile } from '../src/profile.ts';
+import { scanIdle } from '../src/second-chances.ts';
+import type { VerifyInstance } from '../src/verify/instance.ts';
+import { client, instance, rows } from './helpers.ts';
+
+const NOW = Date.parse('2026-01-01T12:00:00Z');
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+interface Played {
+  id: string;
+  at: number;
+  moves?: string;
+  status?: string;
+}
+
+/** A Lichess that answers as the real one does: games from `since` on, by when they started. */
+function lichess(games: Played[]) {
+  const asked: URL[] = [];
+  const site = {
+    asked,
+    games,
+    /** Answers with this status, or not at all, while set. */
+    down: undefined as number | 'unreachable' | undefined,
+    /** Holds every answer back until it resolves. */
+    held: undefined as Promise<void> | undefined,
+    fetch: (async (input, init) => {
+      const url = new URL(String(input));
+      asked.push(url);
+      if (site.held) {
+        const left = new Promise((_, no) => init?.signal?.addEventListener('abort', () => no(new Error('aborted'))));
+        left.catch(() => {});
+        await Promise.race([site.held, left]);
+      }
+      if (site.down === 'unreachable') throw new TypeError('fetch failed');
+      if (site.down) return new Response('', { status: site.down });
+      if (url.pathname.startsWith('/api/user/')) return Response.json({ perfs: { rapid: { rating: 1500, games: 10 } } });
+      const ids = url.pathname.endsWith('/_ids') ? String(init?.body).split(',') : undefined;
+      const since = Number(url.searchParams.get('since') ?? 0);
+      const found = site.games.filter((g) => (ids ? ids.includes(g.id) : g.at >= since)).sort((a, b) => a.at - b.at);
+      return new Response(found.map((g) => JSON.stringify(line(g))).join('\n'));
+    }) as typeof fetch,
+  };
+  return site;
+}
+
+function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign' }: Played) {
+  const over = status !== 'started';
+  const [date, time] = new Date(at).toISOString().split('T') as [string, string];
+  const result = over ? '1-0' : '*';
+  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n\n${moves} ${result}\n`;
+  return { id, status, variant: 'standard', createdAt: at, pgn };
+}
+
+function link(app: VerifyInstance, username = 'Owner', site: RatingSite = 'lichess'): void {
+  updateProfile(app.app.db, { rating: { site, username, rating: 1500, pool: 'rapid' } });
+}
+
+const fromSite = (app: VerifyInstance) => rows<{ source_id: string }>(app, "SELECT source_id FROM games WHERE source = 'lichess' ORDER BY played_at").map((g) => g.source_id);
+const exports = (site: { asked: URL[] }) => site.asked.filter((u) => u.pathname.startsWith('/api/games/'));
+
+it('brings in the last 30 days once, then only what was played since, each game once', async () => {
+  const site = lichess([{ id: 'ancient1', at: NOW - 31 * DAY }, { id: 'recent01', at: NOW - 3 * DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 1, games: [{ opponent: 'rival-recent01', result: '1-0', moments: null }] });
+  expect(site.asked[0]!.searchParams.get('since')).toBe(String(NOW - 30 * DAY));
+
+  site.games.push({ id: 'justnow1', at: NOW + MINUTE });
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 2, games: [{ opponent: 'rival-justnow1' }, { opponent: 'rival-recent01' }] });
+  expect(site.asked[1]!.searchParams.get('since')).toBe(String(NOW - 3 * DAY));
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 2 });
+  expect(fromSite(app)).toEqual(['recent01', 'justnow1']);
+});
+
+it('still starts from the first look when that found nothing', async () => {
+  const site = lichess([]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  app.clock.advance(45 * DAY);
+  site.games.push({ id: 'between1', at: NOW + 5 * DAY });
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1 });
+});
+
+it('asks no site without a linked account, nor when a device only wants to know what is new', async () => {
+  const site = lichess([{ id: 'recent01', at: NOW - DAY }]);
+  const app = await instance({ fetch: site.fetch });
+  const c = await client(app);
+  expect(await c.request('games.new', { look: true })).toEqual({ arrived: 0, count: 0, games: [] });
+  link(app);
+  expect(await c.request('games.new', {})).toEqual({ arrived: 0, count: 0, games: [] });
+  expect(site.asked).toEqual([]);
+});
+
+it('shares one look between devices, and asks again only after half a minute', async () => {
+  const site = lichess([{ id: 'recent01', at: NOW - DAY }]);
+  let release = () => {};
+  site.held = new Promise((r) => (release = r));
+  const app = await instance({ fetch: site.fetch });
+  link(app);
+  const [desktop, phone] = [await client(app), await client(app)];
+  const both = [desktop.request('games.new', { look: true }), phone.request('games.new', { look: true })];
+  await expect.poll(() => site.asked.length).toBe(1);
+  release();
+  expect((await Promise.all(both)).map((r) => r.arrived)).toEqual([1, 1]);
+  app.clock.advance(29_000);
+  await phone.request('games.new', { look: true });
+  expect(site.asked).toHaveLength(1);
+  app.clock.advance(1_000);
+  await phone.request('games.new', { look: true });
+  expect(site.asked).toHaveLength(2);
+});
+
+it.each([
+  { down: 'unreachable' as const, first: MINUTE },
+  { down: 500, first: MINUTE },
+  { down: 429, first: 5 * MINUTE },
+  { down: 404, first: 5 * MINUTE },
+])('a site that answers $down is silent, and asked less and less often until it works', async ({ down, first }) => {
+  const site = lichess([{ id: 'recent01', at: NOW - DAY }]);
+  site.down = down;
+  const app = await instance({ fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  const look = () => c.request('games.new', { look: true });
+  let asked = 0;
+  for (let failure = 0; failure < 12; failure++) {
+    expect(await look()).toEqual({ arrived: 0, count: 0, games: [] });
+    expect(site.asked).toHaveLength(++asked);
+    const wait = Math.min(12 * 60 * MINUTE, first * 2 ** failure);
+    app.clock.advance(wait - 1);
+    await look();
+    expect(site.asked).toHaveLength(asked);
+    app.clock.advance(1);
+  }
+  // Back again: the next look works, and the waits start over.
+  site.down = undefined;
+  site.games.push({ id: 'newest01', at: app.clock.now().getTime() });
+  expect(await look()).toMatchObject({ arrived: 2 });
+  app.clock.advance(30_000);
+  await look();
+  expect(site.asked).toHaveLength(asked + 2);
+});
+
+it('remembers across a restart when the site may be asked again', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'chess-coach-new-games-'));
+  onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
+  const site = lichess([]);
+  site.down = 429;
+  const first = await instance({ seed: 'empty', dataDir, fetch: site.fetch });
+  link(first);
+  await (await client(first)).request('games.new', { look: true });
+  await first.stop();
+  const again = await instance({ seed: 'empty', dataDir, fetch: site.fetch });
+  await (await client(again)).request('games.new', { look: true });
+  expect(site.asked).toHaveLength(1);
+  // A clock put back by a year doesn't keep the site from being asked for a year.
+  again.clock.advance(-365 * DAY);
+  await (await client(again)).request('games.new', { look: true });
+  expect(site.asked).toHaveLength(2);
+});
+
+it('leaves a game still being played alone, and brings it in once it is over', async () => {
+  const site = lichess([{ id: 'going001', at: NOW - MINUTE, status: 'started' }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 0 });
+  site.games[0]!.status = 'mate';
+  site.games.push({ id: 'later001', at: NOW + MINUTE });
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 2 });
+  expect(fromSite(app)).toEqual(['going001', 'later001']);
+});
+
+it('leaves the whole history to an import by username, which then carries both on from one point', async () => {
+  const site = lichess([{ id: 'ancient1', at: NOW - 400 * DAY }, { id: 'recent01', at: NOW - DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  expect(rows(app, 'SELECT * FROM site_imports')).toEqual([]);
+  expect(await c.request('games.importUser', { site: 'lichess', username: 'owner' })).toMatchObject({ imported: 1, duplicates: 1 });
+  expect(exports(site).at(-1)!.searchParams.has('since')).toBe(false);
+  // Fetched by hand: the Player knows about those.
+  expect(await c.request('games.new', {})).toMatchObject({ count: 1 });
+
+  site.games.push({ id: 'later001', at: NOW + MINUTE });
+  app.clock.advance(5 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(rows(app, 'SELECT imported_through FROM site_imports')).toEqual([{ imported_through: NOW + MINUTE }]);
+  await c.request('games.importUser', { site: 'lichess', username: 'owner' });
+  expect(exports(site).at(-1)!.searchParams.get('since')).toBe(String(NOW + MINUTE));
+});
+
+it('an import by username that broke off still fetches what it missed, whatever has arrived since', async () => {
+  const site = lichess([{ id: 'ancient1', at: NOW - 400 * DAY }, { id: 'ancient2', at: NOW - 300 * DAY }, { id: 'recent01', at: NOW - DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  app.app.db.prepare("INSERT INTO site_imports VALUES ('lichess', 'owner', ?)").run(NOW - 350 * DAY);
+  app.clock.advance(5 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(rows(app, 'SELECT imported_through FROM site_imports')).toEqual([{ imported_through: NOW - 350 * DAY }]);
+  expect(await c.request('games.importUser', { site: 'lichess', username: 'owner' })).toMatchObject({ imported: 1 });
+  expect(fromSite(app)).toEqual(['ancient2', 'recent01']);
+});
+
+it('gives way when the Player fetches games or changes the account, which is no failure of the site', async () => {
+  const site = lichess([{ id: 'recent01', at: NOW - DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const [c, d] = [await client(app), await client(app)];
+  for (const act of [
+    () => d.request('games.importUser', { site: 'lichess', username: 'Owner' }),
+    () => d.request('profile.update', { rating: { site: 'lichess', username: 'Owner2' } }),
+  ]) {
+    const before = site.asked.length;
+    site.held = new Promise(() => {});
+    const looking = c.request('games.new', { look: true });
+    await expect.poll(() => site.asked.length).toBe(before + 1);
+    site.held = undefined;
+    await act();
+    expect(await looking).toMatchObject({ arrived: 0 });
+    expect(getMeta(app.app.db, 'look:lichess:owner')).toBeUndefined();
+  }
+});
+
+it('a look goes on when the device that asked leaves, and its games are there when it comes back', async () => {
+  const site = lichess([{ id: 'recent01', at: NOW - DAY }]);
+  let release = () => {};
+  site.held = new Promise((r) => (release = r));
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const phone = await client(app);
+  const asking = phone.request('games.new', { look: true }).catch(() => undefined);
+  await expect.poll(() => site.asked.length).toBe(1);
+  await phone.close();
+  await asking;
+  release();
+  await expect.poll(() => fromSite(app)).toEqual(['recent01']);
+  expect(await (await client(app)).request('games.new', {})).toMatchObject({ count: 1 });
+});
+
+it('counts the moments worth another try, and a game is new until its Review, its deletion or a day later', async () => {
+  // White leaves the queen where the pawn takes it.
+  const moves = '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5';
+  const site = lichess([{ id: 'reviewed', at: NOW - 3 * DAY, moves }, { id: 'deleted1', at: NOW - 2 * DAY, moves: '1. d4 d5' }, { id: 'waiting1', at: NOW - DAY, moves: '1. c4 c5' }, { id: 'waiting2', at: NOW - DAY / 2, moves: '1. b3 b6' }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  const first = await c.request('games.new', { look: true });
+  // Only the newest three are sent; the game list has them all.
+  expect(first.count).toBe(4);
+  expect(first.games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1', 'rival-deleted1']);
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  await c.request('games.delete', { gameId: first.games[2]!.id });
+  const next = await c.request('games.new', {});
+  expect(next.games.map((g) => [g.opponent, g.moments])).toEqual([['rival-waiting2', 0], ['rival-waiting1', 0], ['rival-reviewed', 1]]);
+  const { chance } = await c.request('chances.next', {});
+  await c.request('chances.answer', { position: chance!.position, uci: null });
+  expect((await c.request('games.new', {})).games.at(-1)).toMatchObject({ moments: 0 });
+  await c.request('review.start', { gameId: next.games[2]!.id });
+  expect((await c.request('games.new', {})).games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1']);
+  app.clock.advance(DAY);
+  expect(await c.request('games.new', {})).toMatchObject({ count: 0, games: [] });
+});
+
+it('works from chess.com’s monthly archives too', async () => {
+  const base = `${CHESSCOM}/pub/player/owner/games`;
+  const game = (id: number, end?: number) => ({
+    url: `https://www.chess.com/game/live/${id}`, uuid: `uuid-${id}`, rules: 'chess', ...(end ? { end_time: end / 1000 } : {}),
+    pgn: `[White "Owner"]\n[Black "rival"]\n[Result "${end ? '1-0' : '*'}"]\n[UTCDate "2026.01.01"]\n\n1. e4 e5 ${id === 3 ? '2. Nc3' : ''} ${end ? '1-0' : '*'}\n`,
+  });
+  const january = [game(1, NOW - MINUTE), game(2)];
+  const asked: string[] = [];
+  const app = await instance({
+    seed: 'empty',
+    fetch: async (input) => {
+      const url = String(input);
+      asked.push(url);
+      if (url.endsWith('/archives')) return Response.json({ archives: ['2025/10', '2025/12', '2026/01'].map((m) => `${base}/${m}`) });
+      return Response.json({ games: url.endsWith('2026/01') ? january : [] });
+    },
+  });
+  link(app, 'Owner', 'chesscom');
+  const c = await client(app);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 1 });
+  expect(asked).toEqual([`${base}/archives`, `${base}/2025/12`, `${base}/2026/01`]);
+  january[1] = game(2, NOW + MINUTE);
+  january.push(game(3, NOW + 2 * MINUTE));
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 3 });
+});
+
+it('never undoes a result the Player corrected, nor lists that game twice or as new', async () => {
+  const pasted: Played = { id: 'pasted01', at: NOW - 2 * DAY };
+  const arrives: Played = { id: 'arrives1', at: NOW - DAY, moves: '1. d4 d5 2. c4 e6' };
+  const site = lichess([pasted, arrives]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  const c = await client(app);
+  const correct = async (g: Played, result: string) => {
+    const pgn = line(g).pgn.replaceAll('1-0', result);
+    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
+    return c.request('games.importPgn', { pgn, resolution: { gameId: game.id, action: 'correct', previousResult: game.result } });
+  };
+  const saved = () => rows<{ id: number; result: string }>(app, 'SELECT id, result FROM games ORDER BY played_at');
+
+  // One the Player pasted and corrected before the site is ever asked.
+  const { game } = await c.request('games.importPgn', { pgn: line(pasted).pgn, playerSide: 'white' });
+  await correct(pasted, '0-1');
+  link(app);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 1, games: [{ opponent: 'rival-arrives1', result: '1-0' }] });
+  expect(saved()).toMatchObject([{ id: game.id, result: '0-1' }, { result: '1-0' }]);
+
+  // One that arrived by itself and was corrected here; the site hands it over again next time.
+  await correct(arrives, '1/2-1/2');
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 1, games: [{ result: '1/2-1/2' }] });
+  expect(exports(site)).toHaveLength(2);
+  expect(saved()).toMatchObject([{ id: game.id, result: '0-1' }, { result: '1/2-1/2' }]);
+});

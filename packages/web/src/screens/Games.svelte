@@ -12,6 +12,8 @@
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
   import { profile } from '../lib/profile.svelte.ts';
+  import { outcome, RESULT } from '../lib/game-words.ts';
+  import { newGames } from '../lib/new-games.svelte.ts';
   import { keepGames, keptGames } from '../lib/kept-games.ts';
   import { forgetReview } from '../lib/kept-review.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -56,8 +58,9 @@
   /** Set once the Player picks a Site or types a Username here: the linked account then stops filling them. */
   let accountTyped = false;
   // The linked account fills the import, also when the Player Profile arrives after the list opened.
+  const linked = $derived(profile.profile?.ratingSource);
+  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
   $effect(() => {
-    const linked = profile.profile?.ratingSource;
     if (!linked || accountTyped) return;
     site = linked.site;
     username = linked.username;
@@ -169,10 +172,13 @@
     }
   }
 
+  let arrived = newGames.arrived;
   $effect(() => {
     void api.reconnects;
     void api.state;
-    void refresh();
+    const added = newGames.arrived - arrived;
+    arrived = newGames.arrived;
+    void refresh(added);
   });
   // Back or Forward to the list puts back the Player's place once the list has loaded.
   const contentShown = router.loadsLater();
@@ -331,18 +337,6 @@
   }
 
   const LEFT_SHOWN = 10;
-  const RESULT: Record<string, string> = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
-
-  /** The Player's result and side, such as "Lost with White"; the sample's result as it stands. */
-  function outcome(g: GameSummary): string {
-    // The Player didn't play the sample game, so it is neither won nor lost by them.
-    if (g.source === 'sample') return RESULT[g.result] ?? g.result;
-    const as = `with ${SIDE_NAMES[g.playerSide]}`;
-    if (g.result === '1/2-1/2') return `Drew ${as}`;
-    if (g.result !== '1-0' && g.result !== '0-1') return g.result;
-    return `${(g.result === '1-0') === (g.playerSide === 'white') ? 'Won' : 'Lost'} ${as}`;
-  }
-
 
   const dateOf = (g: GameSummary): string => (g.date ? g.date.slice(0, 10) : 'Unknown');
   const sourceOf = (g: GameSummary): string =>
@@ -628,7 +622,10 @@
             <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
           {/if}
         </div>
-        <p class="muted small">Import finished games. The first fetch can take a few minutes. After that, only new games are added.</p>
+        <p class="muted small">
+          {#if linked}New games by {linked.username} on {SITE_NAME[linked.site]} arrive when you open the app. Fetch here for the whole history, which can take a few minutes the first time.
+          {:else}Import finished games. The first fetch can take a few minutes. After that, only new games are added.{/if}
+        </p>
         <div class="row">
           <select bind:value={site} onchange={typedAccount} aria-label="Site">
             <option value="lichess">Lichess</option>

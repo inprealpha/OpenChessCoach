@@ -141,6 +141,31 @@ for (const [width, height] of [[1200, 900], [375, 635], [320, 568]] as const) {
   });
 }
 
+test('the first mistake can be tried while the desktop still looks through the rest of the game', async ({ paired: page, app }) => {
+  // Nothing has been looked through yet, and the second mistake takes the Engine long.
+  const { desktopEngine, db } = app.app.context;
+  db.exec('DELETE FROM second_chances; DELETE FROM game_scans;');
+  const grade = desktopEngine.grade.bind(desktopEngine);
+  let release = (): void => undefined;
+  const held = new Promise<void>((done) => (release = done));
+  let graded = 0;
+  desktopEngine.grade = async (...args) => {
+    if (graded++) await held;
+    return grade(...args);
+  };
+  await page.goto(`${app.url}/#/review/1?view=score`);
+  await expect(page.getByText('One of your moves is worth another try.')).toBeVisible();
+  await page.getByRole('link', { name: 'Try it first' }).click();
+  const first = await answerTo(app, await fenOf(page));
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  await expect(page.getByText('Your desktop is looking through this game for moves worth another try.')).toBeVisible();
+  release();
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const second = await answerTo(app, await fenOf(page));
+  expect([first.ply, second.ply].sort()).toEqual([21, 23]);
+});
+
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);
   await page.getByRole('button', { name: 'Start the Review' }).click();

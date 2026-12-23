@@ -14,7 +14,9 @@ class ProfileState {
       this.profile = fresh;
       await store.set('profile', fresh);
     } catch {
-      this.profile ??= (await store.get<PlayerProfile>('profile')) ?? null;
+      // Read first, then look again: the desktop may have answered another request meanwhile.
+      const kept = await store.get<PlayerProfile>('profile');
+      this.profile ??= kept ?? null;
     }
     this.loaded = true;
   }

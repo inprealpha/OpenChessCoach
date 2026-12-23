@@ -259,7 +259,8 @@ test.describe('a site that is slow to answer', () => {
   test.use({
     appOptions: {
       fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
-        lookups++;
+        // Once linked, the account's games come in too: only the lookups of the rating count here.
+        if (String(input).endsWith('/stats')) lookups++;
         await siteAnswers;
         return recorded(input as RequestInfo, init);
       }) as typeof fetch,

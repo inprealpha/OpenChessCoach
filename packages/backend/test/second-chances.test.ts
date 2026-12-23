@@ -254,6 +254,55 @@ it('looks through the game the Player is waiting for before the others', async (
   expect(order.indexOf(10)).toBeLessThanOrEqual(1);
 });
 
+it('offers the biggest mistake while the rest of the game is still being looked through', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const { desktopEngine } = app.app.context;
+  const grade = desktopEngine.grade.bind(desktopEngine);
+  let go = (): void => undefined;
+  const held = new Promise<void>((r) => (go = r));
+  const asked: number[] = [];
+  vi.spyOn(desktopEngine, 'grade').mockImplementation(async (fen, uci, ply, signal) => {
+    asked.push(ply!);
+    if (asked.length > 1) await held;
+    return grade(fen, uci, ply, signal);
+  });
+  await c.request('chances.next', { gameId: 1 });
+  await vi.waitFor(() => expect(asked).toHaveLength(2));
+  const early = await c.request('chances.next', { gameId: 1 });
+  expect(early).toMatchObject({ fresh: 1, scan: { done: 0, total: 1, running: true }, chance: { ply: asked[0]! } });
+  // The game doesn't count as looked through yet, so a restart here would look again.
+  expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
+  go();
+  await scanIdle(app.app.context);
+  const saved = rows<{ ply: number; win_loss: number }>(app, 'SELECT ply, win_loss FROM second_chances ORDER BY win_loss DESC');
+  expect(saved.map((r) => r.ply).sort()).toEqual([21, 23]);
+  expect(saved[0]!.ply).toBe(asked[0]);
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2, scan: { done: 1, running: false } });
+});
+
+it('saves nothing for a side the Player turned out not to have, even halfway through the game', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const { desktopEngine } = app.app.context;
+  const grade = desktopEngine.grade.bind(desktopEngine);
+  let changed = false;
+  vi.spyOn(desktopEngine, 'grade').mockImplementation(async (...args) => {
+    if (!changed) {
+      changed = true;
+      await c.request('games.setSide', { gameId: 1, playerSide: 'black' });
+    }
+    return grade(...args);
+  });
+  await c.request('chances.next', { gameId: 1 });
+  await vi.waitFor(() => expect(changed).toBe(true));
+  await scanIdle(app.app.context);
+  expect(rows(app, "SELECT * FROM second_chances")).toEqual([]);
+  expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
+});
+
 it('waits a day with a mistake whose answer the Player has read in the Review', async () => {
   const { app, c } = await scanned();
   const position = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!.position;

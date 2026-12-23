@@ -9,6 +9,7 @@ import { AppError } from '../errors.ts';
 import { getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile } from '../profile.ts';
+import { followRating } from '../rating.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { isImporting } from './sites.ts';
 
@@ -171,6 +172,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
         addNew(app, ids);
       },
     });
+    if (counts.imported) followRating(db);
     save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;

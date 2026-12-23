@@ -17,6 +17,7 @@ So we decided:
 4. **A dip is set beside everyone's dips.** A Player 40 or so points below a recent best reads how far, since when, and how far half of all players fall. A fall is never called a slip because of a bad week.
 5. **One home for the question.** "Am I getting better?" leaves the Play questions, and "Your mistakes" keeps how often without saying which way.
 6. **No past year, no question.** The desktop fetches the linked account's games of the past year when the Player first looks at their rating, once, behind any game the Player is waiting for.
+7. **The rating the app goes by follows the games.** Maia-3, the next Lesson and the opponent's strength used the rating read when the account was linked, however long ago. New games carry it, so the desktop reads it from them and asks the site nothing.
 
 ## Considered options
 

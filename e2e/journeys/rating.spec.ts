@@ -43,7 +43,7 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
     await page.goto(`${app.url}/#/profile`);
     // The first look brought 30 days; opening the Player Profile brings in the rest of the year.
     await expect(region(page).getByTestId('rating-verdict')).toHaveText('You’re getting better.');
-    await expect(region(page).getByText(/^Up 155 since February 2025, over 219 games\. Luck alone stays within \d\d nine times in ten, so this is more than luck\./)).toBeVisible();
+    await expect(region(page).getByText(/^Up 155 in 219 games since February 2025\. Nine times in ten, luck alone moves it \d\d or less\. Expect to give back about a third\.$/)).toBeVisible();
     await expect(region(page).getByText('1655', { exact: true })).toBeVisible();
     await expect(region(page).getByRole('img', { name: /^On Lichess rapid, your rating went from 1500 in February 2025 to 1655\./ })).toBeVisible();
     await expect(region(page).getByRole('status')).toHaveCount(0);
@@ -59,7 +59,7 @@ test('a bad week is set beside the bad weeks everyone has', async ({ paired: pag
   await expect.poll(async () => (await app.rows('games')).length).toBeGreaterThan(10);
   await page.goto(`${app.url}/#/profile`);
   await expect(region(page).getByTestId('rating-verdict')).toHaveText('No clear change.');
-  await expect(region(page).getByText(/^You’re 60 below your best, of .* That is an ordinary dip: somewhere in any 100 games, half of all players fall 60 or more from their best, and one in ten falls 100\.$/)).toBeVisible();
+  await expect(region(page).getByText(/^You’re 60 below your best, of .* That is ordinary: in any 100 games, half of all players fall 60 or more from their best, and one in ten falls 100\.$/)).toBeVisible();
 });
 
 test('without an account, and with too few games, it says what is missing', async ({ paired: page, app }) => {

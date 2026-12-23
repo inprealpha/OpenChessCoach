@@ -30,18 +30,18 @@
     same: 'No clear change.', early: 'Too early to say.',
   })[verdict];
   /** What usually follows: a change this big holds some luck too, and that part goes again. */
-  const NEXT = { up: ' Expect to give about a third of it back.', down: ' Players who slip this far usually win about a third of it back.', same: '', early: '' };
+  const NEXT = { up: ' Expect to give back about a third.', down: ' Players usually win back about a third.', same: '', early: '' };
   const month = (at: number) => new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
-  function because({ verdict, sure, now, then, since, games, needs, luck, fall }: RatingStory): string {
+  function because({ verdict, now, then, since, games, needs, luck, fall }: RatingStory): string {
     if (verdict === 'early') return `It takes ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
-    const moved = now === then ? 'The same as' : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} since`;
-    return `${moved} ${month(since)}, over ${games.toLocaleString()} games. Luck alone stays within ${luck} nine times in ten, so this ${verdict === 'same' ? 'can be' : sure ? 'is more than' : 'is probably more than'} luck.${fall ? '' : NEXT[verdict]}`;
+    const moved = now === then ? 'The same after' : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in`;
+    return `${moved} ${games.toLocaleString()} games since ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${fall ? '' : NEXT[verdict]}`;
   }
 
   // ---------- The line ----------
-  const HEIGHT = 120;
+  const HEIGHT = 96;
   let width = $state(0);
   /** The day under the pointer. */
   let at = $state<number | null>(null);
@@ -84,7 +84,7 @@
     <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
     <p class="muted">{because(story)}</p>
     {#if story.fall}
-      <p class="muted">You’re {story.fall.by} below your best, of {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is an ordinary dip: somewhere' : 'Somewhere'} in any 100 games, half of all players fall {story.fall.half} or more from their best, and one in ten falls {story.fall.tenth}.</p>
+      <p class="muted">You’re {story.fall.by} below your best, of {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is ordinary: in' : 'In'} any 100 games, half of all players fall {story.fall.half} or more from their best, and one in ten falls {story.fall.tenth}.</p>
     {/if}
     {#if stories && stories.length > 1}
       <ul>
@@ -110,7 +110,7 @@
   p { margin: 8px 0 0; }
   .muted { font-size: .9rem; line-height: 1.4; }
   .now strong { font-size: 2rem; line-height: 1.1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
-  .chart { margin-top: 8px; height: 120px; touch-action: pan-y; }
+  .chart { margin-top: 8px; height: 96px; touch-action: pan-y; }
   svg { display: block; }
   rect { fill: color-mix(in srgb, var(--text) 9%, transparent); }
   polyline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }

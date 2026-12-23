@@ -21,6 +21,8 @@ interface Played {
   at: number;
   moves?: string;
   status?: string;
+  /** The Player's rating before the game and how far the game moved it. */
+  rated?: { event: string; before: number; moved: number };
 }
 
 /** A Lichess that answers as the real one does: games from `since` on, by when they started. */
@@ -54,11 +56,11 @@ function lichess(games: Played[]) {
   return site;
 }
 
-function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign' }: Played) {
+function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated }: Played) {
   const over = status !== 'started';
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
   const result = over ? '1-0' : '*';
-  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n\n${moves} ${result}\n`;
+  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
 
@@ -68,6 +70,22 @@ function link(app: VerifyInstance, username = 'Owner', site: RatingSite = 'liche
 
 const fromSite = (app: VerifyInstance) => rows<{ source_id: string }>(app, "SELECT source_id FROM games WHERE source = 'lichess' ORDER BY played_at").map((g) => g.source_id);
 const exports = (site: { asked: URL[] }) => site.asked.filter((u) => u.pathname.startsWith('/api/games/'));
+
+it('the linked rating follows the newest games, without asking the site for it', async () => {
+  const site = lichess([
+    { id: 'rapid001', at: NOW - 3 * DAY, rated: { event: 'rapid', before: 1500, moved: 7 } },
+    { id: 'blitz001', at: NOW - 2 * DAY, rated: { event: 'blitz', before: 1640, moved: -6 } },
+    { id: 'casual01', at: NOW - DAY },
+  ]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  app.clock.advance(NOW - app.clock.now().getTime());
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  await expect.poll(async () => (await c.request('profile.get', {})).rating).toBe(1507);
+  expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'rapid', blitz: 1634 }]);
+  expect(site.asked.filter((u) => u.pathname.startsWith('/api/user/'))).toEqual([]);
+});
 
 it('brings in the last 30 days once, then only what was played since, each game once', async () => {
   const site = lichess([{ id: 'ancient1', at: NOW - 31 * DAY }, { id: 'recent01', at: NOW - 3 * DAY }]);

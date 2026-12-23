@@ -151,7 +151,11 @@ async function pastedLine(): Promise<void> {
     child.stdout.on('data', (d) => (text += String(d)));
     child.stderr.on('data', (d) => (text += String(d)));
     // 'close' waits for the output too: an app that kept it open would leave an agent waiting for ever.
-    const code = await new Promise((done) => child.on('close', done));
+    const ended = new Promise((done) => child.on('exit', done));
+    const closed = new Promise((done) => child.on('close', done));
+    const code = await Promise.race([ended, delay(5 * 60_000, 'nothing', { ref: false })]);
+    assert.notEqual(code, 'nothing', `The pasted line didn't end: ${text.slice(-600)}`);
+    assert.notEqual(await Promise.race([closed, delay(20_000, 'open', { ref: false })]), 'open', `The app kept the line's output open: ${text.slice(-600)}`);
     assert.equal(code, 0, `The pasted line failed: ${text.slice(-600)}`);
     return text;
   };

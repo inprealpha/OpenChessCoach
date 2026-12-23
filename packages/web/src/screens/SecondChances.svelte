@@ -7,6 +7,7 @@
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
+  import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import type { Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { habit } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
@@ -174,11 +175,6 @@
 
   function whenBack(days: number | null, what: string): string {
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
-  }
-
-  /** How often players really went wrong where the estimate was this high, in 509 games (ADR 0019). */
-  function howMany(danger: number): string {
-    return danger >= 0.7 ? 'About three in four' : danger >= 0.5 ? 'More than half the' : 'Nearly half the';
   }
 
   function begin(next: SecondChance): void {
@@ -412,13 +408,13 @@
                   {@const { danger, trap } = solution.held}
                   <!-- What went right comes first: on a phone the rest is a scroll away. -->
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}
-                    {howMany(danger)} players at your level go wrong here, most often with <b>{trap.move.san}</b>.</p>
+                    {goWrongWhereHeld(danger)}, most often with <b>{trap.move.san}</b>.</p>
                   <p>{@render reason()}</p>
                 {/if}
                 {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
                 {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own || solution.held}<b class="san">{bestLine[0]?.san}</b>{/if}{(own || solution.held ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
                 {#if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.</span></p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}

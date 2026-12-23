@@ -259,6 +259,8 @@ export interface SecondChanceAnswer {
     game: { move: GradedMove; replies: string[]; further: LinePoint };
     /** The game's move was sound, where players at the Player's rating go wrong this often (0 to 1), and how. */
     held?: { danger: number; trap: { move: GradedMove; replies: string[]; further: LinePoint } };
+    /** How often players at the Player's level go wrong where the game's move did (how-common.ts), when that is common. */
+    common?: number;
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
@@ -570,7 +572,7 @@ export interface RequestMap {
 
 
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
-  'review.points': { req: { gameId: number; ply: number }; res: MovePoints };
+  'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
   /**
    * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
    * to answer (ADR 0026). Worked out once, after the Review has opened; null when the game has none,

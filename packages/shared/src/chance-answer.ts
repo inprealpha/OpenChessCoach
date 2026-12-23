@@ -62,7 +62,7 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
  * The Player's own answer for the opponent. Any that is as good as the best one, give or take an
  * Inaccuracy, will do: the Engine's choice among equals is no reason to say no (ADR 0022).
  */
-export async function expecting(analyse: Analyse, { move, replies }: TriedMove, uci: string): Promise<TriedMove['expected']> {
+export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
   const played = playUci(move.fenAfter, uci);
   if (!played) return undefined;
   const { san, fenAfter } = played;

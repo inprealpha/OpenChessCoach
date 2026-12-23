@@ -30,4 +30,4 @@ So we decided:
 - **That this helps a real Player in real games is not shown.** The 7 to 10% comes from simulated players, and every try is now two moves long. The test is in the Player's own games: mistakes answered by a capture, for every 100 moves, before and after. It takes hundreds of games to see a change of 10%.
 - One Player's gap between not looking and not seeing is noise before about 100 answers, so the app says nothing about it.
 - Tries from before (`rules` below 4) had no such step, and aren't compared with later ones.
-- If it helps here, Live Coaching could ask the same question after a Mistake.
+- Live Coaching asks the same question after a Blunder (ADR 0024), and both keep one record of the answers.

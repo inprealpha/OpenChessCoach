@@ -6,6 +6,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
+import type { NextOpponent } from './opponent.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { Answered, MistakeTrend, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
@@ -594,8 +595,11 @@ export interface RequestMap {
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 
-  /** Whether rated opponents play like people on this desktop, and the Player's rating on their scale (Lichess blitz), when known. */
-  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null } };
+  /**
+   * Whether rated opponents play like people on this desktop, the Player's rating on their scale
+   * (Lichess blitz), when known, and the opponent their finished Engine Games lead to, if any.
+   */
+  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; next: NextOpponent | null } };
   /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
   'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
 

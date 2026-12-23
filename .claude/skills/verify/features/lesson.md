@@ -9,8 +9,7 @@ what players at the Player's level choose. At each decision the Player picks a m
 Engine grades it, so the Move Grade matches the facts the Coach is given (ADR 0007), and the Coach
 explains. Nothing is locked: the app only says which Lesson to do next.
 
-**Reached from:** Main menu → `Learn` (`#/learn`, with "Your next Lesson: <name>") → `Lessons`
-(`#/lessons`), then a Lesson (`#/lesson/<id>`). `data/lessons/index.json` lists every Lesson in the
+**Reached from:** Main menu → `Lessons` (`#/lessons`, with "Next: <name>"), then a Lesson (`#/lesson/<id>`). `data/lessons/index.json` lists every Lesson in the
 course order with its `track`, `level`, `goal` and `priorKnowledge`; `data-prep/course.ts` sets
 the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out:
 `#/play-out/<id>` for Lessons with a play-out (the endgames).
@@ -25,12 +24,13 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     Lesson." The choice is `suggestNext` in `packages/shared/src/content/course.ts`: the Lesson
     most recently started and not finished; else the first in the course order whose prior
     knowledge is complete; a Player whose band is casual or club skips the beginner Lessons and
-    counts them as known (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
+    counts them as known, except the three `HABITS` (Spot the threat, Blunder check, Checks, captures and
+    threats), which come first for them: "This is most of what sets stronger players apart." (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
     popularity tables: a linked rating's band wins over the Player Profile level, so a casual Player
     rated under 1400 starts with the beginner Lessons (`lesson.spec.ts`, "a casual Player whose
     linked rating is under 1400 …"), and the card says why: "Your rating on Lichess is under
     1400, so the beginner Lessons come first." Like every screen, the catalogue opens at its top
-    when reached from another one (first run's `Start with the Lessons`, `first-run.spec.ts`).
+    when reached from another one (first run's `Start with this Lesson`, `first-run.spec.ts`).
   - Browser Back from a Lesson restores focus to the card that opened it.
   - The navigation `Tracks`: a link per track ("Themes", "2 of 6 complete") that scrolls to the
     track and moves the focus to its heading.
@@ -45,7 +45,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
 - The intro (region `About this Lesson`): "<Track> · <Level>", `What you will learn` with the goal,
   the list `It builds on these Lessons` with a link per prior-knowledge Lesson and its status (a
   beginner Lesson the Player hasn't started reads "Optional at your level" for a casual or club
-  band, which counts it as known; `Start the Lesson` is never disabled), the intro text, and "Text adapted from <credit>" only when the text is kept from Wikibooks or
+  band, which counts it as known, unless it is one of the `HABITS`; `Start the Lesson` is never disabled), the intro text, and "Text adapted from <credit>" only when the text is kept from Wikibooks or
   Wikipedia. An opening shows its part's text here too (it has no `Position` region while played),
   and one whose moves come from elsewhere than its intro text says "Moves from …".
 - `How moves are written`, a `<details>` closed until opened, in the intro and beside the board
@@ -235,7 +235,7 @@ decision (`data/lessons/<id>.json` lists them as `parts[].mainLine`) → `Contin
   whole catalogue.
 - Journeys read goals, key ideas and prior knowledge from `data/lessons/`, never from the journey;
   the data check makes sure none is empty.
-- The seed's Player is casual with no rating linked: `suggestNext` skips the beginner Lessons for them while intermediate
+- The seed's Player is casual with no rating linked: `suggestNext` gives them the three habits, then skips the other beginner Lessons while intermediate
   ones exist. Change the level in the Player Profile to see a beginner's next Lesson.
 - Popularity comes from about 5 million Lichess games (2013 to 2015). Deep in a line, where fewer than
   20 games at the Player's level reached the position, it is missing and the table is hidden.

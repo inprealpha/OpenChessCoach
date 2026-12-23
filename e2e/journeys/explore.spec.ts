@@ -89,6 +89,7 @@ test.describe('the Review board', () => {
     await paired.goto(`${app.url}/#/review/1?ply=21`);
     await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
     const board = paired.getByRole('group', { name: REVIEW });
+    await paired.keyboard.press('Home');
     await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
     await play(paired, 'd2d4', REVIEW);
     await expect(paired.getByRole('button', { name: /^Your line, 1\. d4/ })).toBeVisible();
@@ -121,8 +122,8 @@ test('a complete Lesson’s final board takes moves; during the Lesson a refused
 
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(paired.getByRole('region', { name: 'Lesson complete' })).toBeVisible();
-  // The reason went with the state that caused it.
-  await expect(said).toHaveText('');
+  // The reason went with the state that caused it. What the last move did stays for who hears the board.
+  await expect(said).not.toContainText('Press Continue');
   const final = await fenOf(paired, BOARD);
   // The Ask box names the move a Why Question asks about: none on the final position, then the variation's move.
   const ask = paired.getByLabel('Your Why Question');

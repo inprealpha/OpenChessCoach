@@ -150,7 +150,7 @@
     }
   }
 
-  /** Where to go once today's positions are done, as Learn and the main menu name them. */
+  /** Where to go once today's positions are done, as the main menu names them. */
   const WAYS = [
     { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'Play the Engine at your level.' },
     { href: '#/puzzles', role: 'knight', name: 'Puzzles', text: 'Find a move in a real game, near your level.' },
@@ -355,7 +355,7 @@
 
 {#if chance}
   <section class="screen board-screen chances" bind:this={screen}>
-    <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/learn', text: 'Learn' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
+    <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{chance?.opponent} · move {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
@@ -400,9 +400,10 @@
                 </MoveRow>
               {/if}
             </div>
-            <div class="words">
+            <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
+            <div class="words" role="status" aria-atomic="false">
               {#if status === 'over' && solution}
-                <p class="lead" role="status">
+                <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
@@ -426,7 +427,7 @@
                 <!-- The Review would give away the moves still to try. -->
                 {#if !gameId && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
-                <div role="status">
+                <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
@@ -436,14 +437,14 @@
                   </p>
                 </div>
               {:else if status === 'answering'}
-                <p class="lead" role="status"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
+                <p class="lead"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
                 <p class="muted">If you don’t like what you see, take your move back.</p>
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
-                  <p role="status">{showing ? 'Getting the answer…' : 'Checking your move…'}</p>
+                  <p>{showing ? 'Getting the answer…' : 'Checking your move…'}</p>
                 {:else}
-                  {#if notice}<p role="status">{notice}</p>{/if}
+                  {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
                     {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}
@@ -502,7 +503,7 @@
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
-      <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/learn">Back to Learn</a></div>
+      <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
     {:else}
       {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
@@ -517,7 +518,7 @@
 {/if}
 
 <style>
-  /* Without a position, a page like Learn's. */
+  /* Without a position, a page of ruled rows, like the main menu's. */
   .rest { max-width: 680px; padding-top: clamp(10px, 4vh, 42px); }
   .rest h1 { margin: 0 0 1rem; padding-bottom: 10px; border-bottom: 2px solid var(--text); font-size: 27px; font-weight: 725; line-height: 1.16; letter-spacing: -.04em; }
   .rest > p { margin: 0 0 1rem; font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }

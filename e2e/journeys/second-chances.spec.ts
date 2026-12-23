@@ -167,7 +167,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(`${best.san} works.`)).toBeInViewport();
     await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has `)).toBeInViewport();
     expect(await app.rows('chance_tries')).toMatchObject([
-      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 5 },
+      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 6 },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
     expect(await app.rows('coach_calls')).toEqual([]);
@@ -306,7 +306,11 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await expect.poll(async () => (await app.rows<{ kind: string; start_fen: string; moves: string; result: string }>('games')).filter((g) => g.kind === 'engine')).toMatchObject([
         { start_fen: start, moves: 'b8a6', result: '0-1' },
       ]);
+      // Its Review opens on the last position, and goes back to the one it started from.
       await page.getByRole('link', { name: 'Review this game' }).click();
+      await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+      await expect.poll(() => fenOf(page)).toBe(replied);
+      await page.keyboard.press('Home');
       await expect.poll(() => fenOf(page)).toBe(start);
     });
   });

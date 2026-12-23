@@ -40,10 +40,10 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
       history: historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []),
       signal,
     });
-    const facts = withReviewScores(app.db, req.gameId, { ...(await app.desktopEngine.factsFor(req)), ...(pitch ? { pitch } : {}) });
+    const facts = withReviewScores(app.db, req.gameId, { ...(await app.desktopEngine.factsFor(req, signal)), ...(pitch ? { pitch } : {}) });
     // A sample can illustrate an idea. The Coach must name the sides by colour, never as "you".
     if (req.job === 'why' && typeof req.gameId === 'number' && findGame(app.db, req.gameId)?.source === 'sample') facts.pitch = { ...pitch, ownGame: false };
-    const ask = await withTempting(facts, guess, app.desktopEngine);
+    const ask = await withTempting(facts, guess, app.desktopEngine, signal);
     signal.throwIfAborted();
     app.coach.assertProvider(provider);
     return app.coach.ask(ask, (text) => delta(text), {

@@ -74,6 +74,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const db = openDb(options.dataDir);
   const pairing = new Pairing(db, options.clock);
   const sockets = new Set<WebSocket>();
+  const working = new Map<string, number>();
   const broadcast = (event: ServerEvent) => {
     options.onEvent?.(event);
     const msg = JSON.stringify({ v: PROTOCOL_VERSION, type: 'event', event } satisfies ServerMessage);
@@ -154,7 +155,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       tokens.set(ws, token);
       sockets.add(ws);
       ws.on('close', () => sockets.delete(ws));
-      attachSocket(context, ws, device);
+      attachSocket(context, ws, device, working);
     });
   });
 
@@ -188,7 +189,11 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   };
 }
 
-function attachSocket(context: AppContext, ws: WebSocket, device: Device): void {
+/** The most requests one device may have waiting. A screen has a few; without an end, one device could keep the Engine from every other. */
+const MAX_WAITING = 50;
+
+/** `working` counts each device's requests, over all its connections. */
+function attachSocket(context: AppContext, ws: WebSocket, device: Device, working: Map<string, number>): void {
   const inflight = new Map<string, { type: string; abort: AbortController }>();
   const send = (msg: ServerMessage) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
@@ -233,6 +238,12 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'bad-request', message: 'That request is already running.' });
       return;
     }
+    const waiting = working.get(device.id) ?? 0;
+    if (waiting >= MAX_WAITING && type !== 'coach.cancel') {
+      send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'bad-request', message: 'This device is asking for too much at once. Wait a moment, then try again.' });
+      return;
+    }
+    working.set(device.id, waiting + 1);
     const abort = new AbortController();
     inflight.set(id, { type, abort });
     const ctx: RequestContext = {
@@ -260,7 +271,12 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
           send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: 'Something went wrong on the desktop.' });
         }
       })
-      .finally(() => inflight.delete(id));
+      .finally(() => {
+        inflight.delete(id);
+        const left = working.get(device.id)! - 1;
+        if (left) working.set(device.id, left);
+        else working.delete(device.id);
+      });
   });
 }
 

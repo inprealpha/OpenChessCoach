@@ -155,6 +155,9 @@ function knownName(name: string | undefined): string | undefined {
   return name?.trim() && name.trim() !== '?' ? name : undefined;
 }
 
+/** Longer than any site's username. A PGN's name can be a page long, and every list shows it. */
+const MAX_NAME = 60;
+
 /** Saves a game that isn't in the list yet, and gives its id. */
 function insertRow(db: Db, clock: Clock, g: InsertGame): number {
   const opening = openingName(g.game.moves, g.game.startFen, g.game.headers.Opening);
@@ -170,8 +173,8 @@ function insertRow(db: Db, clock: Clock, g: InsertGame): number {
       g.pgn,
       g.game.startFen,
       g.game.moves.join(' '),
-      knownName(g.game.headers.White) ?? 'White',
-      knownName(g.game.headers.Black) ?? 'Black',
+      (knownName(g.game.headers.White) ?? 'White').slice(0, MAX_NAME),
+      (knownName(g.game.headers.Black) ?? 'Black').slice(0, MAX_NAME),
       g.playerSide,
       g.game.result,
       opening,

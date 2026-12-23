@@ -313,7 +313,7 @@
   .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 11px var(--mono); letter-spacing: .04em; }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
   .art:empty { aspect-ratio: 1; }
-  .name { font-size: clamp(21px, 2.2vw, 30px); font-weight: 730; line-height: 1.08; padding-right: 10px; letter-spacing: -.045em; }
+  .name { overflow-wrap: anywhere; font-size: clamp(21px, 2.2vw, 30px); font-weight: 730; line-height: 1.08; padding-right: 10px; letter-spacing: -.045em; }
   .name.game { font-size: 19px; line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; background: var(--primary); color: var(--primary-text); border-radius: 13px; font-weight: 645; line-height: 1.15; letter-spacing: -.02em; }
   .next .button::before { content: ''; position: absolute; inset: 0; }

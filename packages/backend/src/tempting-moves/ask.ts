@@ -82,13 +82,13 @@ export function historyFromSans(fen: string, sans: readonly unknown[]): Guess['h
  * which must stay quick, keeps only those among the Engine's candidates: no search of its own.
  * Records where they came from for the call log.
  */
-export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesResult> | undefined, engine: EngineService): Promise<CoachAsk> {
+export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesResult> | undefined, engine: EngineService, signal?: AbortSignal): Promise<CoachAsk> {
   if (!guess) return ask;
   const result = await guess;
   if (result.source === 'off') return ask;
   const moves = ask.job === 'hint' ? result.moves.filter((uci) => ask.candidates.some((c) => c.uci === uci)) : result.moves;
   const tempting: Candidate[] = await Promise.all(
-    moves.map(async (uci) => ask.candidates.find((c) => c.uci === uci) ?? (await engine.gradeAsked(ask.fen, uci)).move),
+    moves.map(async (uci) => ask.candidates.find((c) => c.uci === uci) ?? (await engine.gradeAsked(ask.fen, uci, signal)).move),
   );
   return {
     ...ask,

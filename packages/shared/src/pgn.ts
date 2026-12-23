@@ -17,6 +17,9 @@ export interface ParsedGame {
 
 export class PgnImportError extends Error {}
 
+/** 500 moves a side, nearly twice the longest serious game: grading a made-up one of 5,000 would keep the Engine busy for hours. */
+const MAX_PLIES = 1000;
+
 export function parsePgnGames(text: string): ParsedGame[] {
   const games = parseGames(text);
   return games.map(toParsed).filter((g): g is ParsedGame => g !== undefined);
@@ -217,6 +220,7 @@ function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
   const seen = new Map([[positionKey(fen), 1]]);
   let ended = recordedGameStatus(fen, 1) === 'ended';
   for (const node of game.moves.mainline()) {
+    if (moves.length === MAX_PLIES) throw new PgnImportError('Games longer than 500 moves can’t be imported.');
     if (ended) throw new PgnImportError('The PGN continues after the game ended. Check the starting position and the last moves.');
     const played = playSan(fen, node.san);
     if (!played) {

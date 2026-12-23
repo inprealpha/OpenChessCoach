@@ -1,6 +1,6 @@
 # Scoresheet
 
-From **Review your games**, pick **Review** beside ikatsca and **Start the Review**.
+From **Your games**, pick **Review** beside ikatsca and **Start the Review**.
 For a saved Review use **Open Review**. Both lead to `#/review/1` on the default seed, the one
 Review screen ([what it does and how it is made](review.md)). Compare the saved `reviews` and `coach_calls`
 rows before and after exploring. Only sending a Why Question should add a Coach call.
@@ -135,7 +135,7 @@ give a blank box and **Before** should restore the draft. On a phone draft a que
 An answer about a position the Player left belongs under **Earlier**.
 
 Use browser Back and Forward from a phone question, the timing comparison and a summary.
-Open Practice, then Lessons. **‹ Review** should return in one step with the same orientation
+Open Lessons. **‹ Review** should return in one step with the same orientation
 and draft. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
 

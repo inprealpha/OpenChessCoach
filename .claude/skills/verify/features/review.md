@@ -4,7 +4,7 @@ The desktop grades the game and saves all Move Grades before requesting optional
 A saved Review reopens without a Coach call. The public sample can reuse the bundled Stockfish
 lines at production depth. At either depth, its walkthrough opens at 11. Bxf7+.
 
-From **Review your games** choose **Review** or **Open Review**. The game list, **Latest game**,
+From **Your games** choose **Review** or **Open Review**. The game list, **Latest game**,
 **Try a sample Review** and **Review this game** after an Engine Game lead to `#/review/<gameId>`,
 with or without `?view=score`: there is one Review screen, the [Scoresheet](scoresheet.md), before,
 during and after the Review is made. Choose **Start the Review** for a game without one. Once made,

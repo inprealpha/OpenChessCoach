@@ -72,5 +72,33 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await inReach(button(p, 'Ask why'));
       await expect(ask).toBeHidden();
     });
+
+    test('an answer in a Lesson and a Blunder in an Engine Game keep the two ways on at the foot', async ({ paired: p, app }) => {
+      const log = p.getByRole('log');
+      await p.goto(`${app.url}/#/lesson/italian-game`);
+      await button(p, 'Start the Lesson').tap();
+      await play(p, 'g2g4');
+      await framed(p, [button(p, 'Continue with the Lesson’s move'), button(p, 'Try another move')]);
+      await button(p, 'Continue with the Lesson’s move').tap();
+      await framed(p, [button(p, 'Why not g4?'), button(p, 'Continue')]);
+      await button(p, 'Why not g4?').tap();
+      await expect(log).toContainText('g4');
+      // Asked once; then the bar offers the Player's own question.
+      await framed(p, [button(p, 'Ask why'), button(p, 'Continue')]);
+      await button(p, 'Ask why').tap();
+      await framed(p, [p.getByLabel('Your Why Question'), button(p, 'Close question')]);
+      await button(p, 'Close question').tap();
+
+      await p.goto(`${app.url}/#/engine-game`);
+      await button(p, 'Start the Engine Game').tap();
+      await play(p, 'f2f3');
+      await expect(p.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+      await play(p, 'g2g4');
+      await framed(p, [button(p, 'Carry on'), button(p, 'Take the move back')]);
+      // The whole reason, not its first lines.
+      await expect(log).toContainText('take it back');
+      await expect(log).toBeInViewport({ ratio: 1 });
+      expect(await log.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    });
   });
 }

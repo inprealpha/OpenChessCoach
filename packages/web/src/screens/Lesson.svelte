@@ -16,7 +16,7 @@
   // to the Lesson drops. Not before: the next decision's answer stays kept back (ADR 0012).
   import { tick } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
-  import { isCheck, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { CoachRequest } from '@chess-coach/shared/coach/types';
   import { decisionsMade, knownLevels, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import {
@@ -32,6 +32,7 @@
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
   import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
@@ -69,12 +70,16 @@
   let tried = $state<GradedMove | null>(null);
   /** The Coach has said what `tried` missed: it is asked once per decision. */
   let triedExplained = $state(false);
+  /** "Why not …?" was asked: on a phone its answer comes first under the move. */
+  let comparing = $state(false);
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   let grading = $state(false);
   let advancing = $state(false);
   let board = $state<ReturnType<typeof Board>>();
-  let continueButton = $state<HTMLButtonElement>();
+  let dock = $state<ReturnType<typeof AskDock>>();
+  /** On a phone, the question has the panel. */
+  let asking = $state(false);
   let hintButton = $state<HTMLButtonElement>();
   let doneCard = $state<HTMLElement>();
   let panelBody = $state<HTMLElement>();
@@ -290,6 +295,7 @@
   function showDecision(s: number): void {
     if (!lesson) return;
     step = s;
+    asking = false;
     const d = decisionList[s];
     if (!d) return;
     const n = d.node;
@@ -297,6 +303,7 @@
     result = null;
     tried = null;
     triedExplained = false;
+    comparing = false;
     typed = '';
     hintLevel = 0;
     hintArrow = null;
@@ -399,7 +406,7 @@
     coach.clearAnnotations();
     phase = 'shown';
     await tick();
-    continueButton?.focus();
+    dock?.focusNext();
   }
 
   async function next(): Promise<void> {
@@ -497,6 +504,7 @@
     if (!node || !tried || !offersWhyNot || coach.busy) return;
     const { uci, san } = tried;
     const at = step;
+    comparing = true;
     const reply = await coach.ask(
       {
         job: 'why',
@@ -514,7 +522,7 @@
     triedExplained = reply !== undefined;
     await tick();
     // The button was disabled, then went, which drops the focus: Continue is next.
-    if (document.activeElement === document.body) continueButton?.focus();
+    if (document.activeElement === document.body) dock?.focusNext();
   }
 
   /** A move on the finished Lesson's board: it starts a variation from the final position, or carries on the one shown. */
@@ -646,9 +654,13 @@
         </dl>
       </details>
     {/snippet}
-    <!-- Beside Continue: what the Player's own move missed, now that the Lesson's move is out. -->
+    <!-- On a phone the Coach's words on the move are part of the page, whole, and the foot keeps the way on. -->
+    {#snippet said()}
+      {#if narrow.on && !asking && (coach.busy || coach.entries.length)}<div class="said">{#if comparing && tried}<p class="asked">Why not {tried.san}?</p>{/if}<CoachPanel thread={coach} standalone /></div>{/if}
+    {/snippet}
+    <!-- What the Player's own move missed, now that the Lesson's move is out. On a phone it takes Ask why's place in the bar. -->
     {#snippet whyNotButton()}
-      {#if offersWhyNot && tried}
+      {#if offersWhyNot && tried && !narrow.on}
         <button type="button" class="secondary" onclick={whyNot} disabled={coach.busy}>Why not {tried.san}?</button>
       {/if}
     {/snippet}
@@ -752,10 +764,10 @@
           />
           </div>
         </div>
-        <div class="side panel" class:deciding={phase === 'decide'}>
+        <div class="side panel" class:deciding={phase === 'decide'} class:answered={phase === 'feedback' || phase === 'shown'}>
           {#if phase === 'decide'}<CoachPanel thread={coach} />{/if}
           {#if phase === 'done' && variation.active}<VariationBar place="panel" back="Back to the Lesson" onback={backToLesson} />{/if}
-          <div class="panel-body" bind:this={panelBody} class:feedback={phase === 'feedback' || phase === 'shown'}>
+          <div class="panel-body" hidden={narrow.on && asking && !otherMove && (phase === 'feedback' || phase === 'shown')} bind:this={panelBody} class:feedback={phase === 'feedback' || phase === 'shown'}>
           {#if !isOpening && phase !== 'done'}
             <section class="card" aria-label="Position">
               <h2>{lesson.parts.length > 1 ? `${(current?.partIndex ?? 0) + 1} of ${lesson.parts.length}: ` : ''}{part.title}</h2>
@@ -798,26 +810,18 @@
           {#if phase === 'feedback' && result && node}
             <section class="card choice" aria-label="Your choice">
               <!-- Why a sound move doesn't go on, in the same paragraph: on a phone it then shows with the buttons. -->
-              <p>
+              <p class="lead">
                 You played <strong>{result.san}</strong> <GradeBadge grade={result.grade} /> {#if ending}<strong>{ending}</strong>{/if}
-                {#if sound && !lessonMove}<span class="sound">A sound move, but not the one this Lesson is teaching.</span>{/if}
               </p>
+              {#if sound && !lessonMove}<p>A sound move, but not the one this Lesson is teaching.</p>{/if}
+              {@render said()}
+              {#if lessonMove}{@render whyNotButton()}{/if}
               {#if lessonMove}
                 {#if popular.length}{@render popularity(result.uci)}{/if}
               {:else}
                 <!-- Only the Player's own move: the table would show the Lesson's move. -->
                 {#if mine}<p class="muted small">{mine.percent}% of players rated {BANDS[band].label} play {result.san} here.</p>{/if}
               {/if}
-              <div class="row">
-                {#if lessonMove}
-                  <button type="button" bind:this={continueButton} onclick={next} disabled={coach.busy || advancing}>Continue</button>
-                  {@render whyNotButton()}
-                {:else}
-                  <button type="button" onclick={retry} disabled={coach.busy}>Try another move</button>
-                  <button type="button" class="secondary" onclick={showLessonMove} disabled={coach.busy}>Continue with the Lesson’s move</button>
-                {/if}
-              </div>
-              <!-- After Continue, so on a phone the summing-up line never pushes the button off the screen. -->
               {#if endsPart && lessonMove}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
               {/if}
@@ -825,13 +829,12 @@
           {/if}
           {#if phase === 'shown' && node}
             <section class="card choice shown" aria-label="The Lesson’s move">
-              <p>The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches. {#if ending}<strong>{ending}</strong>{/if}</p>
+              <p class="lead">The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches. {#if ending}<strong>{ending}</strong>{/if}</p>
+              {#if comparing}{@render said()}{/if}
               {#if node.notes?.text}<p>{node.notes.text}</p>{/if}
+              {#if !comparing}{@render said()}{/if}
+              {@render whyNotButton()}
               {#if popular.length}{@render popularity(node.main)}{/if}
-              <div class="row">
-                <button type="button" bind:this={continueButton} onclick={next} disabled={coach.busy || advancing}>Continue</button>
-                {@render whyNotButton()}
-              </div>
               {#if lastOfPart}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
               {/if}
@@ -886,8 +889,18 @@
             <div class="action-bar">
               <button type="button" class="hint" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
             </div>
+          {:else if otherMove}
+            <div class="action-bar">
+              <button type="button" onclick={showLessonMove} disabled={coach.busy} aria-label="Continue with the Lesson’s move">Lesson’s move</button>
+              <button type="button" class="primary" onclick={retry} disabled={coach.busy}><Icon name="retry" /> Try another move</button>
+            </div>
+            {#if !narrow.on}<CoachPanel thread={coach} />{/if}
+          {:else if phase !== 'done'}
+            <AskDock bind:this={dock} thread={coach} onwhy={why} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
+              ask={offersWhyNot && tried ? { text: `Why not ${tried.san}?`, go: () => void whyNot(), disabled: coach.busy } : undefined}
+              next={{ text: 'Continue', go: () => void next(), disabled: coach.busy || advancing }} bind:asking />
           {:else}
-            <CoachPanel thread={coach} onwhy={otherMove ? undefined : why} placeholder={askPlaceholder} steps={phase === 'done' && variation.active ? variationSteps : undefined} />
+            <CoachPanel thread={coach} onwhy={why} placeholder={askPlaceholder} steps={phase === 'done' && variation.active ? variationSteps : undefined} />
           {/if}
         </div>
       </div>
@@ -935,6 +948,14 @@
   .built-on a:hover { text-decoration: underline; }
   .built-on .complete { color: var(--accent); font-weight: 600; }
   .key-idea { margin: 0.6rem 0 0; }
+  .lead { font-size: clamp(1.15rem, 5vw, 1.4rem); line-height: 1.2; letter-spacing: -.04em; font-weight: 600; }
+  .lead strong { font-weight: 780; }
+  .choice > button { align-self: flex-start; }
+  /* The Coach on the move just played: its words alone, as part of the page. */
+  .asked { margin: 0 0 0.25rem; font-weight: 700; }
+  .said > :global(.coach) { padding: 0; border: 0; background: none; }
+  .said > :global(.coach .log) { max-height: none; }
+  .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
   .done { scroll-margin-top: 0.5rem; }
   .done:focus:not(:focus-visible) { outline: none; }
@@ -953,7 +974,7 @@
   /* What to do next, each a comfortable touch target. */
   .next { margin: 0.5rem 0; }
   .button {
-    display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px;
+    display: inline-flex; background: var(--primary); color: var(--primary-text); border-radius: 13px;
     padding: 0.6rem 1.1rem; text-decoration: none; font-weight: 600;
   }
   .button:hover { filter: brightness(1.08); }
@@ -973,7 +994,6 @@
   .bar { width: 60%; }
   .bar span { display: block; height: 0.7rem; background: var(--accent); border-radius: 3px; min-width: 2px; }
   tr.mine td { font-weight: 700; }
-  .row { display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; }
   /* On a phone the panel scrolls under the board: put the Player's choice and Continue first, before
      the position's text, so no decision needs scrolling. The Coach's reply is docked at the foot. */
   @media (max-width: 820px) {
@@ -1002,19 +1022,9 @@
     .board-screen.composing .typed, .board-screen.composing .note { order: -1; }
     .board-screen.composing .typed textarea { scroll-margin-bottom: 7px; }
     .panel-body.feedback > .choice { order: -2; }
-    /* The buttons straight after the first line, then the rest, the popularity table last: so the
-       way on shows on a phone even with Safari's bars. */
     .choice { display: flex; flex-direction: column; gap: 0.5rem; }
-    .choice > :global(*) { margin: 0; order: 2; }
-    .choice > :global(:first-child) { order: 0; }
-    .choice > .row { order: 1; }
-    /* Try another move and Continue with the Lesson’s move side by side, so both show at 390×664. */
-    .choice > .row:has(> :nth-child(2)) { display: grid; grid-template-columns: 1fr 1fr; }
-    .choice > .row:has(> :nth-child(2)) > button { padding: 0.4rem 0.5rem; line-height: 1.25; }
-    /* Let the grade and Continue share a row so the key idea fits above the note. */
-    .choice:not(.shown):has(.key-idea) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-    .choice > .key-idea, .choice > :global(.popular) { grid-column: 1 / -1; }
-    .choice > :global(.popular) { order: 3; }
+    .choice > :global(*) { margin: 0; }
+    .side.answered > .action-bar { margin-top: auto; }
     .popular h2 { margin-top: 0; }
   }
   @media (max-width: 440px) {

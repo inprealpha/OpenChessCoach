@@ -1020,6 +1020,18 @@ describe('Engine Games', () => {
     expect(detail.pgn).toContain('Qxf7#');
   });
 
+  it('saves a game played on from a position of the Player’s own game with where it started', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const startFen = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
+    const saved = await c.request('games.saveEngineGame', { game: { ...record('client-p'), startFen, moves: ['h5f7'] } });
+    const { pgn, startFen: kept } = await c.request('games.get', { gameId: saved.game.id });
+    expect(kept).toBe(startFen);
+    expect(pgn).toContain(`[FEN "${startFen}"]`);
+    expect(pgn).toContain('4. Qxf7# 1-0');
+    await expect(c.request('games.saveEngineGame', { game: { ...record('client-q'), startFen: 'nonsense' } })).rejects.toMatchObject({ code: 'bad-request' });
+  });
+
   it('refuses an illegal move list', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);

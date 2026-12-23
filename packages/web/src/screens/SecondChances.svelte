@@ -20,6 +20,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { whyRight, whyWrong } from '../score/reasons.ts';
 
@@ -68,6 +69,12 @@
   const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further) : undefined);
   /** The move that failed is on the board, not one further into the line after it. */
   const onTry = $derived(line.cursor === root + 1);
+  /** Found while winning: the rest of the game is practice too, against an opponent of the Player's level. */
+  const playOn = $derived.by(() => {
+    if (!chance || !answer?.sound || !answer.move || !worthPlayingOn(answer.move.playedScore)) return undefined;
+    const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci] };
+    return positionAfter(game) && playOnLink(game, side);
+  });
   const arrows = $derived.by((): BoardArrow[] => {
     if (status !== 'wrong' || !reply || !onTry) return [];
     return [{ from: reply.slice(0, 2), to: reply.slice(2, 4), kind: 'reply', label: `Arrow ${reply.slice(0, 2)} to ${reply.slice(2, 4)} (reply)` }];
@@ -240,6 +247,10 @@
   }
 </script>
 
+{#snippet playOnButton()}
+  {#if playOn}<a class="button secondary" href={playOn}>Play on from here</a>{/if}
+{/snippet}
+
 {#snippet moves(played: typeof bestLine, ucis: readonly string[], name: string)}
   <span class="line" role="group" aria-label={name}>
     {#each played as m, i (i)}
@@ -291,7 +302,12 @@
               </p>
               {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
               <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
-              {#if !narrow.on}<div class="row"><button type="button" onclick={nextOne}>Next position</button></div>{/if}
+              {#if !narrow.on}
+                <div class="row">
+                  <button type="button" onclick={nextOne}>Next position</button>
+                  {@render playOnButton()}
+                </div>
+              {/if}
               <dl>
                 <dt>You played <GradeBadge grade={solution.game.move.grade} /></dt>
                 <dd>{@render moves(gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}
@@ -304,6 +320,8 @@
                   {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 </dd>
               </dl>
+              <!-- On a phone the reasons come first: they are what the small panel has room for. -->
+              {#if narrow.on && playOn}<div class="row">{@render playOnButton()}</div>{/if}
               <!-- The Review would give away the moves still to try. -->
               {#if !gameId}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
             {:else}

@@ -39,12 +39,16 @@
   import { saveFinishedEngineGame } from '../lib/offline.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
+  import { playerFirst, positionAfter, type PlayedBefore, type PlayOnFrom } from '../lib/play-on.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
+
+  /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
+  let { from }: { from?: PlayOnFrom | undefined } = $props();
 
   /** The opponent for a Player with no rating the app knows, by the level they gave. */
   const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
@@ -53,6 +57,8 @@
     clientId: string;
     playerSide: Side;
     strength: number;
+    /** The game up to the position this one started from, when it isn't the usual start. */
+    from?: PlayedBefore;
     moves: string[];
     grades: (MoveGrade | undefined)[];
     live: boolean;
@@ -81,6 +87,8 @@
   const look = new LookBack(line);
   let game = $state<Saved | null>(null);
   let loaded = $state(false);
+  /** Playing on takes the place of the game in progress on this device. */
+  let replaces = $state(false);
   let side = $state<Side>('white');
   /** What the desktop said about its opponents; null until it answers, and away from it. */
   let opponents = $state<{ human: boolean; rating: number | null } | null>(null);
@@ -243,9 +251,10 @@
 
   async function restore(): Promise<void> {
     const g = await store.get<Saved>(KEY);
-    if (g) {
+    if (from) replaces = Boolean(g && !g.result && g.moves.length);
+    else if (g) {
       game = g;
-      line.reset(undefined, g.moves);
+      line.reset(g.from && positionAfter(g.from), g.moves);
       if (g.result) saved = g.saved ?? 'queued';
       else if (g.offer) {
         // The Player had not answered the takeback offer: show it again and wait for their choice.
@@ -287,7 +296,14 @@
         // keep the default
       }
     }
-    game = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
+    if (from) {
+      // The game is on the device: the plain address opens it, now and after a reload.
+      await store.set(KEY, { ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves } });
+      location.replace('#/engine-game');
+      return;
+    }
+    game = started;
     line.reset();
     backToGame();
     coach.reset();
@@ -478,10 +494,13 @@
 
   async function engineMove(): Promise<void> {
     if (!game || game.result) return;
-    const { clientId, strength: opponent } = game;
+    const { clientId, strength: opponent, from: before } = game;
     thinking = true;
     try {
-      const uci = await opponentMove(opponent, line.fen, line.moves.map((m) => m.uci));
+      const uci = await opponentMove(opponent, line.fen, {
+        startFen: before?.startFen ?? line.startFen,
+        moves: [...(before?.moves ?? []), ...line.moves.map((m) => m.uci)],
+      });
       if (game?.clientId !== clientId || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
@@ -536,6 +555,7 @@
       clientId: g.clientId,
       playerSide: g.playerSide,
       strength: g.strength,
+      ...(g.from ? { startFen: line.startFen } : {}),
       moves: [...g.moves],
       result: g.result as EngineGameRecord['result'],
       termination: g.termination as string,
@@ -730,19 +750,27 @@
     <p class="muted">Loading…</p>
   {:else if !game}
     <form class="setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
-      <div class="preview"><Diagram fen={INITIAL_FEN} {side} /></div>
-      <fieldset class="colours">
-        <legend>Your colour</legend>
-        <div class="options">
-          {#each (['white', 'black'] as const) as colour (colour)}
-            <label>
-              <input type="radio" name="colour" bind:group={side} value={colour} />
-              {SIDE_NAMES[colour]}
-              <span><Piece role="king" color={colour} /></span>
-            </label>
-          {/each}
+      <div class="preview"><Diagram fen={from?.fen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
+      {#if from}
+        <div class="colours">
+          <h2>You have {SIDE_NAMES[from.side]}, and you are winning</h2>
+          <p>Now win it.</p>
+          {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
-      </fieldset>
+      {:else}
+        <fieldset class="colours">
+          <legend>Your colour</legend>
+          <div class="options">
+            {#each (['white', 'black'] as const) as colour (colour)}
+              <label>
+                <input type="radio" name="colour" bind:group={side} value={colour} />
+                {SIDE_NAMES[colour]}
+                <span><Piece role="king" color={colour} /></span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
       <fieldset class="strength">
         <legend>Your opponent’s strength</legend>
         <div class="options">
@@ -755,8 +783,8 @@
         </div>
         <p class="opponent muted" role="status">{opponentNote}{ownRating === null ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{side === 'white' ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
-      <button type="submit">Start the Engine Game</button>
+      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
+      <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
     <div class="board-layout">
@@ -911,6 +939,7 @@
   fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
   .colours { align-self: end; }
   .strength { border-top: 1px solid var(--line); padding-top: var(--space); }
+  .colours h2 { margin: 0 0 8px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
   legend { float: left; width: 100%; padding: 0 0 12px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
   .options { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .strength .options { grid-template-columns: repeat(4, minmax(0, 1fr)); }

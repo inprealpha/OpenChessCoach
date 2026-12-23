@@ -400,6 +400,25 @@ test('on a 375px phone, each Lesson’s example in the thinking box shows whole'
   }
 });
 
+test('on a phone the catalogue gives each Lesson one line, with how far the Player got', async ({ paired, app }) => {
+  const [started, untouched] = index as [CatalogueItem, CatalogueItem];
+  saveProgress(app, started.id, 1, true);
+  for (const width of [390, 320]) {
+    await paired.setViewportSize({ width, height: 664 });
+    await paired.goto(`${app.url}/#/`);
+    await paired.goto(`${app.url}/#/lessons`);
+    const card = (l: CatalogueItem) => paired.locator(`#lesson-${l.id}`);
+    await expect(card(started)).toContainText('Complete');
+    for (const l of index) {
+      const box = (await card(l).boundingBox())!;
+      expect(box.height, l.name).toBeGreaterThanOrEqual(44);
+      expect(box.height, l.name).toBeLessThanOrEqual(66);
+    }
+    await expect(card(untouched).getByText(untouched.goal)).toBeHidden();
+    expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
 test('the catalogue shows the four tracks and the Player’s next Lesson; finishing it moves the next Lesson on', async ({ paired, app }) => {
   const first = suggestNext(index, [], SEED_PLAYER)!.lesson;
   await paired.goto(`${app.url}/#/lessons`);

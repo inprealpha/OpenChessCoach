@@ -305,7 +305,7 @@
     return () => clearTimeout(timer);
   });
 
-  /** Shows a Review being made until it is done, then opens its first key moment. */
+  /** Shows a Review being made until it is done, then opens its costliest key moment. */
   async function follow(r: ReviewRun): Promise<void> {
     run = r;
     error = '';

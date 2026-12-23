@@ -1,7 +1,8 @@
 # Scoresheet
 
 From **Review your games**, pick **Review** beside ikatsca and **Start the Review**.
-For a saved Review use **Open Review**. Both lead to `#/review/1` on the default seed, the one
+For a saved Review use **Open Review**. A Review opens on its costliest key moment, 12. Bg5 here: open
+`#/review/1?ply=21` for 11. Bxf7+, where the checks below start. Both lead to `#/review/1` on the default seed, the one
 Review screen ([what it does and how it is made](review.md)). Compare the saved `reviews` and `coach_calls`
 rows before and after exploring. Only sending a Why Question should add a Coach call.
 

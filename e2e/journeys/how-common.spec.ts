@@ -100,11 +100,12 @@ for (const width of [1280, 390]) {
     await row.click();
     // The board is where it could go wrong, and the words are on the screen with it.
     await expect(board(page)).toHaveAttribute('data-fen', move.fenBefore);
-    const said = page.getByText(`About half the players at your level go wrong here, most often with ${trap}.`);
+    // The first is on the screen; the other is for a Player who hears it.
+    const said = page.getByText(`About half the players at your level go wrong here, most often with ${trap}.`).first();
     await expect(said).toBeInViewport({ ratio: 1 });
     await expect(said).toContainText('You got this right.');
     if (width === 390) await said.click();
-    await expect(page.getByText(/queen/).first()).toBeInViewport();
+    await expect(page.getByRole('region', { name: 'Move comparison' }).getByText(/queen/).first()).toBeInViewport();
     // The Review opened on a mistake, which was read too.
     await expect.poll(async () => (await app.rows<{ held: number }>('chance_tries')).filter((t) => t.held)).toMatchObject([{ uci: null, first: 0 }]);
     // What catches the others is one press away, a step above the game.

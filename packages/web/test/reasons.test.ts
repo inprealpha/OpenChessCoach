@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
+import { GRADE_WORDS, gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
@@ -262,7 +262,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['In the Engine’s line, White loses a bishop after 15… Nxd4.']);
     expect(whatItAllows(later, line, { wins: { from: 8, to: 9 } })).toBeUndefined();
     expect(whatToLookAt(later, line)).toBe('Black’s best reply is 11… O-O.');
-    expect(whatToLookAt(later, [])).toBe(`Nc3 is graded ${later.grade}.`);
+    expect(whatToLookAt(later, [])).toBe(`Nc3 was ${GRADE_WORDS[later.grade]}.`);
   });
 
   it('names the missed chance without the move that takes it, or else the reply, when no Coach answers', () => {

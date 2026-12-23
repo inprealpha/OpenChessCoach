@@ -781,4 +781,6 @@
     .actions { padding-right: 0; white-space: normal; }
     .more { margin-left: 0.15rem; }
   }
+  /* With large text (lib/large-text.ts) a game's menu goes under its Review. */
+  :global(html.page-scrolls) .actions:has(.more) { white-space: normal; }
 </style>

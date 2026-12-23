@@ -21,7 +21,7 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { CoachRequest } from '@chess-coach/shared/coach/types';
-  import { decisionsMade, knownLevels, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
+  import { canSkip, decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import {
     bandFor,
     BANDS,
@@ -34,7 +34,7 @@
     type LessonNode,
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
-  import { isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
   import Icon from '../score/Icon.svelte';
@@ -202,7 +202,7 @@
       const l = lessonCatalogue.find((x) => x.id === id);
       if (!l) return [];
       const status = lessonStatus(progress.list, l.id, l.decisions);
-      return [{ ...l, status: status === 'Not started' && knownLevels(band).includes(l.level) ? 'Optional at your level' : status }];
+      return [{ ...l, status: status === 'Not started' && canSkip(l, band) ? 'Optional at your level' : status }];
     }),
   );
   /** Whether the decision on screen is the last of its part, so the part's key idea can show once it is played well. */
@@ -304,7 +304,7 @@
   }
 
   /** Start (or Resume) once: a double click must not show the first decision's prompt twice. */
-  function start(s: number): void {
+  async function start(s: number): Promise<void> {
     if (phase !== 'intro') return;
     // Back to the Lesson reopens it on its intro, at the top: no place in the decisions is kept.
     router.opensAtTop();
@@ -312,6 +312,9 @@
     shownFirst = {};
     skipped = {};
     showDecision(s);
+    // Start went with the intro: the keyboard goes on from the board.
+    await tick();
+    board?.focus();
   }
 
   function showDecision(s: number): void {
@@ -608,7 +611,7 @@
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
     // About the move on the board: the Player's, or the Lesson's once shown.
-    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} graded ${result.grade}?` } : undefined;
+    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
     if ((phase === 'feedback' || phase === 'shown') && asked && move) {
       await coach.ask(
         {

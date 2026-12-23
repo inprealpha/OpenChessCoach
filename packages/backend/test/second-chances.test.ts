@@ -102,6 +102,26 @@ it('counts a mistake double when the opponent punishes it with a capture that wi
   expect((await worths()).sort()).toEqual([0.2, 0.4]);
 });
 
+it('counts a missed chance to win something double, and a quiet better move once', async () => {
+  const { c, db } = await scanned();
+  db.prepare('UPDATE second_chances SET reach = 0.5, win_loss = 0.4').run();
+  const { data } = db.prepare('SELECT data FROM second_chances WHERE ply = 23').get() as { data: string };
+  // The knight on d5 can be taken. White moves the king instead, and the knight goes.
+  const missed = (pv: string[]) => {
+    const known = JSON.parse(data);
+    const [best] = known.candidates;
+    db.prepare('UPDATE second_chances SET data = ? WHERE ply = 23').run(JSON.stringify({
+      ...known, side: 'white', san: 'Kd1', uci: 'e1d1', fenBefore: '4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1', fenAfter: '4k3/8/8/3n4/4P3/8/8/3K4 b - - 1 1',
+      playedScore: { cp: -50 }, replies: ['d5f6', 'd1e2'], candidates: [{ ...best, uci: pv[0], score: { cp: 300 }, pv }],
+    }));
+  };
+  const worths = async () => (await c.request('chances.keep', {})).positions.map((k) => k.worth).sort();
+  missed(['e4d5', 'e8d7']);
+  expect(await worths()).toEqual([0.2, 0.4]);
+  missed(['e4e5', 'e8d7']);
+  expect(await worths()).toEqual([0.2, 0.2]);
+});
+
 it('stops at the day\'s share of new positions unless the Player asks for more, and starts again the next day', async () => {
   const { app, c, db } = await scanned();
   const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');

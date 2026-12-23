@@ -20,6 +20,7 @@
     To use the Coach, scan the QR code shown in the terminal on your desktop, or open Settings on a paired device. You can also
     type the pairing code here.
   </p>
+  <p>On the desktop itself, open OpenChessCoach again and it pairs this browser.</p>
   <form onsubmit={submit}>
     <label for="pair-code">Pairing code</label>
     <input id="pair-code" bind:value={code} autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" />

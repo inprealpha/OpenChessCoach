@@ -118,8 +118,8 @@ export async function checkClaude(explicit?: string): Promise<ClaudeCheck> {
   // in it still works (an args array with a shell is deprecated on Node 24).
   const output = await new Promise<{ stdout: string; failed: boolean }>((resolve) => {
     const done = (err: Error | null, stdout: string | Buffer) => resolve({ stdout: String(stdout ?? ''), failed: Boolean(err) && !stdout });
-    if (process.platform === 'win32' && isWindowsShim(path)) exec(`"${path}" auth status --json`, { timeout: 20_000 }, done);
-    else execFile(path, ['auth', 'status', '--json'], { timeout: 20_000 }, done);
+    if (process.platform === 'win32' && isWindowsShim(path)) exec(`"${path}" auth status --json`, { timeout: 20_000, windowsHide: true }, done);
+    else execFile(path, ['auth', 'status', '--json'], { timeout: 20_000, windowsHide: true }, done);
   });
   if (output.failed) {
     return { ok: false, path, message: `Could not ask Claude Code whether it is logged in (\`${path} auth status\` failed). ${LOGIN_FIX}` };

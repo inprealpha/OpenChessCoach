@@ -41,6 +41,8 @@ export interface AppContext {
   /** The moves a Player would reach for, from Maia-3 or the verify-mode fake (ADR 0011). */
   temptingMoves: TemptingMovesService;
   log: (line: string) => void;
+  /** Ends the app, when it runs without a terminal to end it in. */
+  stop?: () => void;
 }
 
 export interface RequestContext {

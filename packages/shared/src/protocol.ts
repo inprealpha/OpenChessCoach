@@ -482,8 +482,11 @@ export interface RequestMap {
       coach: CoachStatus;
       coachProviders?: CoachProviderInfo[];
       temptingMoves: TemptingMovesStatus;
+      /** The app runs without a terminal, so the Player can stop it here. */
+      canStop?: boolean;
     };
   };
+  'app.stop': { req: Record<string, never>; res: { stopping: true } };
   'pairing.info': { req: Record<string, never>; res: PairingInfo };
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
@@ -614,6 +617,8 @@ export interface RequestMap {
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
   'coach.ask': { req: CoachRequest; res: CoachReply };
   'coach.cancel': { req: { requestId: string }; res: { cancelled: boolean } };
+  /** Looks again for the Coaches installed and signed in on the desktop. */
+  'coach.find': { req: Record<string, never>; res: CoachProviderInfo[] };
   'coach.retry': { req: { provider: CoachSelection }; res: CoachStatus };
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */

@@ -90,7 +90,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 **Need to report a bug?** Run `npm start -- --support` and review the one-line summary. In your [public bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose), use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words. Leave out terminal screenshots, QR codes, pairing codes, private addresses, links, account details and games.
 
-Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--counts`, `--support`, `--version`, `--help`.
+Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts`, `--support`, `--version`, `--help`.
 
 ## For contributors
 

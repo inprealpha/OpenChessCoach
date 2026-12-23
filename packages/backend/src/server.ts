@@ -1,5 +1,5 @@
 // One port serves the built web app, the pairing endpoint and the WebSocket (ADR 0001).
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
@@ -16,6 +16,7 @@ import { handlers, type AppContext, type RequestContext } from './handlers/index
 import { lanAddress, pairUrl } from './network.ts';
 import { Pairing, PairingRefused, type Device } from './pairing.ts';
 import { phoneStatus } from './phone.ts';
+import { sameKey, type InstanceKeys } from './running.ts';
 import { serveStatic } from './static.ts';
 import { CoachService } from './coach/service.ts';
 import { createNodeEngine, desktopThreads } from './engine/node-engine.ts';
@@ -39,6 +40,8 @@ export interface AppOptions {
   dataDir: string;
   host: string;
   port: number;
+  /** Tried in turn when `port` is taken. */
+  otherPorts?: readonly number[];
   webRoot: string;
   verify: boolean;
   coach: CoachPort;
@@ -56,6 +59,8 @@ export interface AppOptions {
   onEvent?: (event: ServerEvent) => void;
   /** Where the moves a Player would reach for come from (ADR 0011); the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
+  /** For a start the owner can find and stop again (running.ts). */
+  instance?: InstanceKeys & { stop: () => void; background: boolean };
 }
 
 export interface RunningApp {
@@ -91,9 +96,10 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const server = createServer();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port, options.host, () => resolve());
+  await listen(server, [options.port, ...(options.otherPorts ?? [])], options.host).catch((err: unknown) => {
+    coach.close();
+    db.close();
+    throw err;
   });
   const port = (server.address() as AddressInfo).port;
   const lanHost = options.publicHost ?? (options.host === '127.0.0.1' || options.host === 'localhost' ? '127.0.0.1' : lanAddress());
@@ -129,6 +135,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     },
     stopping: stopping.signal,
     temptingMoves: options.temptingMoves ?? TemptingMovesService.fake(),
+    ...(options.instance?.background ? { stop: options.instance.stop } : {}),
   };
 
   server.on('request', (req, res) => {
@@ -190,6 +197,22 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       db.close();
     },
   };
+}
+
+async function listen(server: Server, ports: readonly number[], host: string): Promise<void> {
+  for (const [i, port] of ports.entries()) {
+    try {
+      return await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(port, host, () => {
+          server.off('error', reject);
+          resolve();
+        });
+      });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE' || i === ports.length - 1) throw err;
+    }
+  }
 }
 
 function attachSocket(context: AppContext, ws: WebSocket, device: Device): void {
@@ -282,7 +305,14 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
 
   if (url.pathname === '/api/health' && req.method === 'GET') {
     // In verify mode the process id lets coachctl doctor check the port belongs to its own run.
-    json(res, 200, { ok: true, protocol: PROTOCOL_VERSION, version: context.version, verify: context.verify, ...(context.verify ? { pid: process.pid } : {}) });
+    json(res, 200, { ok: true, protocol: PROTOCOL_VERSION, version: context.version, verify: context.verify, ...(context.verify ? { pid: process.pid } : {}), ...(options.instance ? { instance: options.instance.id } : {}) });
+    return;
+  }
+  if (url.pathname === '/api/stop' && req.method === 'POST') {
+    // The key is only in the owner's data folder: `--stop` reads it there (running.ts).
+    if (!options.instance || !sameKey(bearer(req), options.instance.stopKey)) return json(res, 401, { error: 'Only this desktop can stop the app.' });
+    json(res, 200, { stopping: true });
+    options.instance.stop();
     return;
   }
   if (url.pathname === '/api/config' && req.method === 'GET') {

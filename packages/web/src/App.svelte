@@ -116,7 +116,8 @@
     opened = address;
     if (main && from !== undefined && from !== address) return focusScreen(main);
   });
-  $effect(() => main && keepPlace(main));
+  // The other board screens put the focus on their own next step.
+  $effect(() => (main && reviewId && !away ? keepPlace(main) : undefined));
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
   const PLACES: { name: 'Learn' | 'Play' | 'Games'; routes: string[] }[] = [

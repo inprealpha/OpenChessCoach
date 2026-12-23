@@ -198,7 +198,7 @@ test('return from a comparison, change moments and explore another move without 
   await expect(page.getByText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.')).toBeVisible();
   await btn(page, 'Next moment').click();
   await btn(page, 'Next moment').click();
-  await expect(page.getByText(/Bxc5 takes the knight while the queens are still facing each other/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Move details' }).getByText(/Bxc5 takes the knight while the queens are still facing each other/)).toBeVisible();
   await btn(page, /, Show the move played$/).click();
   const after = await fenOf(page);
   await btn(page, /^Try Qxd5, best move/).click();

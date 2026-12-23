@@ -40,9 +40,10 @@ export function focusScreen(main: HTMLElement): () => void {
 let last: HTMLElement | undefined;
 
 /**
- * Keeps the keyboard's place when the button just used goes away or is switched off: the focus goes to
- * the board, or without one to the screen's heading, instead of back to the top of the page. A screen
- * that puts the focus somewhere itself comes first. Returns what stops it.
+ * Keeps the keyboard's place in a Review when the button just used goes away or is switched off: the
+ * focus goes to the board, or without one to the screen's heading, instead of back to the top of the
+ * page. Only for a screen that puts the focus somewhere itself at once or not at all: one that waits
+ * for the Engine or the Coach first would find it taken. Returns what stops it.
  */
 export function keepPlace(main: HTMLElement): () => void {
   let frame = 0;

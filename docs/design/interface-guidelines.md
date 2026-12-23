@@ -381,9 +381,10 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ## Without a mouse, without seeing the board, with large text
 
-- **The keyboard keeps its place.** A screen opens with the focus on its name
-  (`lib/screen-focus.ts`). When a button goes away once it is pressed (Start, Take the move back, Try
-  again), the focus goes to the board or to the next button, never back to the top of the page.
+- **The keyboard keeps its place.** A screen opens with the focus on its name. When a button goes
+  away or is switched off once it is pressed (Start, Try a move, the last key moment), the focus goes to
+  the board or to the next button, never back to the top of the page. `lib/screen-focus.ts` does the
+  first for every screen and the second for the Review; other board screens place the focus themselves.
 - **The board speaks for itself.** `Board.svelte` says each move in words as the position changes,
   whoever made it, and holds a list of where the pieces stand. A screen doesn't repeat the move.
 - **Words that arrive are announced from a region that was already there.** Put `aria-live` or
@@ -393,7 +394,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   connection mark its ring when the desktop is off.
 - **Large text needs room.** On a phone with text at 140% or more, and in a small window zoomed in to
   400%, a board screen scrolls as a page (`html.page-scrolls`, `lib/large-text.ts`): the board first,
-  then the words whole. Buttons at the foot wrap onto a second row before one runs into the next.
+  then the words whole. Buttons at the foot wrap onto a second row before one runs into the next. A
+  height that holds words is a `min-height`, so the words can grow.
 
 ## Tokens
 

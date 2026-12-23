@@ -2,7 +2,7 @@
 // whole board, and what to do now at the foot, with nothing to scroll the page for.
 import type { Locator, Page } from '@playwright/test';
 import { board, expect, fenOf, play, test } from '../fixtures/app.ts';
-import { answerTo } from '../fixtures/second-chances.ts';
+import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 const more = (p: Page) => p.getByRole('button', { name: /^(More|Board options|Game options)$/ });
 
@@ -68,10 +68,15 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       const mistake = await answerTo(app, await fenOf(p));
       const best = mistake.candidates[0]!;
       await play(p, mistake.uci);
+      await framed(p, [button(p, 'Take it back')]);
+      await expect(p.getByText('take your move back')).toBeInViewport({ ratio: 1 });
+      await same();
+      await button(p, 'Take it back').tap();
+      await tryMove(p, mistake.uci);
       await framed(p, [button(p, 'Show me'), button(p, 'Try again')]);
       await same();
       await button(p, 'Try again').tap();
-      await play(p, best.uci);
+      await tryMove(p, best.uci);
       await framed(p, [button(p, 'Ask why'), button(p, 'Next position')]);
       await same();
       await button(p, 'Ask why').tap();

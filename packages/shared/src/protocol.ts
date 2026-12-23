@@ -5,7 +5,8 @@ import type { Side } from './chess.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
-import type { Answered, MistakeTrend } from './second-chance.ts';
+import type { KnownMistake } from './chance-answer.ts';
+import type { Answered, MistakeTrend, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 
@@ -230,6 +231,37 @@ export interface SecondChanceAnswer {
     /** In how many days it comes back, by the desktop's clock; null once it is fixed. */
     backIn: number | null;
   } | null;
+}
+
+/**
+ * A position a device keeps for when the desktop can't be reached. Unlike `SecondChance` it holds the
+ * answer, which only `answerTo` reads (chance-answer.ts): the screen says no more than it does online.
+ */
+export interface KeptChance {
+  chance: SecondChance;
+  /** What the Player played here, newest game first, with what the Coach wrote about it in a Review. */
+  mistakes: (KnownMistake & { explained?: string })[];
+  /** Oldest first. */
+  tries: LoggedTry[];
+  /** How much the position is worth the Player's time (`worth`). */
+  worth: number;
+}
+
+export interface LoggedTry extends Try {
+  /** Null when the Player asked to see the answer. */
+  uci: string | null;
+}
+
+export interface KeptChances {
+  /** The desktop's clock, which every date here is on. */
+  now: number;
+  /** Every position the Player has started on and that still comes back, and a week of new ones. */
+  positions: KeptChance[];
+  /** Positions already fixed, which aren't in the list. */
+  fixed: number;
+  /** How many of the Player's games there are to learn from. */
+  games: number;
+  answered: Answered;
 }
 
 /** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
@@ -479,8 +511,14 @@ export interface RequestMap {
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
   /** The Player read, in a game's Review, what they should have played at `ply`. */
   'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
-  /** Grades a move in a second chance and records the try; a null move shows the answer. */
-  'chances.answer': { req: { position: string; uci: string | null }; res: SecondChanceAnswer };
+  /**
+   * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
+   * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place
+   * among the others, and sending it again changes nothing.
+   */
+  'chances.answer': { req: { position: string; uci: string | null; at?: number }; res: SecondChanceAnswer };
+  /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
+  'chances.keep': { req: Record<string, never>; res: KeptChances };
 
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
@@ -562,6 +600,8 @@ export type ServerEvent =
   | { kind: 'coach-status'; status: CoachStatus }
   | { kind: 'tunnel'; tunnel: TunnelState }
   | { kind: 'pairing-reset' }
+  /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
+  | { kind: 'chances' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };
 

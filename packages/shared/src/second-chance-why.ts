@@ -2,8 +2,8 @@
 // first move of a line threatens, what the line wins a few moves later, and which threat a sound move
 // stops. The facts of ADR 0009 stop at the first quiet move, and most mistakes are punished by one.
 // Everything here is an Engine line, counted as ADR 0009 counts it. A threat is the Engine's best line
-// when the other side passes, so it is searched for, never guessed. The desktop works these out:
-// comparing with the better move would tell a client what it is.
+// when the other side passes, so it is searched for, never guessed. They come with the answer to a
+// try (chance-answer.ts), never before it: comparing with the better move would tell what it is.
 import type { GradedMove } from './analysis.ts';
 import { isCheck, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
 import { lineOutcome, readLine, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
@@ -39,7 +39,7 @@ export interface MovePoints {
   replies?: string[];
 }
 
-type Analyse = (fen: string, multiPv?: number) => Promise<Analysis>;
+export type Analyse = (fen: string, multiPv?: number) => Promise<Analysis>;
 
 /** How many moves of the side that starts the line are looked at for a threat. */
 const THREAT_MOVES = 2;

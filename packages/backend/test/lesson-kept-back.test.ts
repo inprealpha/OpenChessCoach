@@ -17,7 +17,7 @@ const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(`../../../d
 const lessons = read<{ id: string }[]>('index.json').map(({ id }) => read<LessonData>(`${id}.json`));
 // A low depth keeps the walk quick; the replies and the lines still run several moves on.
 const engine = new EngineService(() => createNodeEngine(1), { depth: 6, multiPv: 5 });
-const profile = { level: 'beginner' as const, rating: null, goals: [], notes: [] };
+const profile = { level: 'beginner' as const, rating: null, goals: [] };
 
 /**
  * The brief's text where the Lesson's move would give it away. Left out: the position and the moves
@@ -76,7 +76,7 @@ async function walk(lesson: LessonData): Promise<Walk> {
         recentMoves: part.nodes.slice(0, node.ply).map((n) => n.mainSan),
         playerSide: part.side,
         moveUci: uci,
-        lesson: { lessonId: lesson.id, opening: lesson.name, notes: node.notes?.text ?? '', popularity: node.popular.beginner, finalTurn: false, isLessonMove: false },
+        lesson: { lessonId: lesson.id, opening: lesson.name, notes: node.notes?.text ?? '', popularity: node.popular.beginner, isLessonMove: false },
         lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea },
       });
       grades.push(ask.move?.grade ?? 'Best');

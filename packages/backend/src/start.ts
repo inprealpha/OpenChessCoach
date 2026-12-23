@@ -13,6 +13,7 @@ import type { CoachPort } from './coach/port.ts';
 import { RealCoach } from './coach/real.ts';
 import { CoachRouter, PROVIDER_LABELS } from './coach/router.ts';
 import { checkCodex } from './codex-check.ts';
+import { countsReport } from './counts.ts';
 import { firewallAdvice, isLoopbackHost, systemPromptWarning } from './firewall.ts';
 import { pairUrl, qrTerminal } from './network.ts';
 import { checkOpenCode } from './opencode-check.ts';
@@ -39,6 +40,7 @@ Options:
                       Use off for this session without provider checks or a model download.
                       Omit to use your saved choice. A fresh install starts with the Coach off.
   --no-open           Don't open the desktop browser
+  --counts            Print how much you used the app in the last weeks: numbers only, sent nowhere
   --support           Print a safe support summary (add --coach to name your choice)
   --version, -v       Show the version
   --help, -h          Show this help
@@ -52,6 +54,15 @@ async function main(): Promise<void> {
   }
   if (options.do === 'version') {
     process.stdout.write(`OpenChessCoach ${appVersion()}\n`);
+    return;
+  }
+  if (options.do === 'counts') {
+    const report = countsReport(options.dataDir ?? defaultDataDir());
+    if ('text' in report) process.stdout.write(report.text);
+    else {
+      process.stderr.write(`${report.problem}\n`);
+      process.exitCode = 1;
+    }
     return;
   }
   if (options.do === 'error') {

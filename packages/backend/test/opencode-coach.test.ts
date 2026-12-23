@@ -26,7 +26,6 @@ const BRIEF: Brief = {
   candidates: [{ san: 'Bb5', uci: 'f1b5', evaluation: '+0.30', grade: 'Best', line: 'Bb5 a6 Ba4' }],
   question: 'Why Bb5?',
   maxWords: 80,
-  allowNote: false,
   hideMoves: false,
 };
 
@@ -193,7 +192,6 @@ describe('OpenCodeCoach', () => {
                   moves: ['f1b5'],
                   arrows: [{ uci: 'f1b5', brush: 'green' }],
                   highlights: ['b5'],
-                  note: null,
                 },
               }),
               parts: [{ type: 'text', text: 'Bb5 develops with tempo.' } as Part],
@@ -399,7 +397,6 @@ describe('OpenCodeCoach', () => {
             moves: ['f1b5'],
             arrows: [],
             highlights: ['c6'],
-            note: null,
           });
           return {
             data: {
@@ -464,7 +461,6 @@ describe('OpenCodeCoach', () => {
                   moves: ['f1b5'],
                   arrows: [],
                   highlights: ['c6'],
-                  note: null,
                 },
               }),
               parts: [structuredToolPart],
@@ -848,7 +844,7 @@ describe('OpenCodeCoach', () => {
 
 describe('OpenCode answer boundaries and child process recovery', () => {
   const request = { job: 'why' as const, model: 'default', brief: BRIEF };
-  const answer = { text: 'The bishop pressures the knight.', moves: [], arrows: [], highlights: [], note: null };
+  const answer = { text: 'The bishop pressures the knight.', moves: [], arrows: [], highlights: [] };
   const assistant = makeAssistantInfo({ structured: answer });
   const server = { url: 'local', close() {} };
   const checkAuth = async () => ({ ok: true as const, path: 'opencode', authSource: 'opencode-cli' as const });

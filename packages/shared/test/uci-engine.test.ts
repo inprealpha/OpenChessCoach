@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN } from '../src/chess.ts';
 import { EngineCancelled } from '../src/engine.ts';
-import { EngineStartError, UciEngine, type UciTransport } from '../src/uci-engine.ts';
+import { EngineCrashed, EngineStartError, UciEngine, type UciTransport } from '../src/uci-engine.ts';
 
 function transport(answer: boolean): UciTransport & { fail(message: string): void; line(text: string): void; sent: string[] } {
   const sent: string[] = [];
@@ -62,6 +62,22 @@ describe('starting the Engine', () => {
     const engine = new UciEngine(t, { threads: 4, deterministic: false });
     t.fail('Out of memory');
     await expect(engine.whenReady()).rejects.toThrow('Out of memory');
+  });
+});
+
+describe('an Engine that crashes', () => {
+  it('fails the search it was in, the ones waiting and any asked for later, so nobody waits for ever', async () => {
+    const t = transport(true);
+    const engine = new UciEngine(t, { threads: 1, deterministic: true });
+    await engine.whenReady();
+    const running = engine.analyse(INITIAL_FEN, { depth: 10, multiPv: 5 });
+    const waiting = engine.bestMove(INITIAL_FEN, { skill: 20, depth: 4 });
+    await new Promise((r) => setTimeout(r, 0));
+    t.fail('Out of bounds memory access');
+    await expect(running).rejects.toBeInstanceOf(EngineCrashed);
+    await expect(waiting).rejects.toBeInstanceOf(EngineCrashed);
+    await expect(engine.analyse(INITIAL_FEN, { depth: 10, multiPv: 5 })).rejects.toThrow('Out of bounds memory access');
+    expect(t.sent.filter((cmd) => cmd.startsWith('go'))).toHaveLength(1);
   });
 });
 

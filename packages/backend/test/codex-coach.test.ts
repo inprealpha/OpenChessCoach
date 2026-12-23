@@ -15,7 +15,6 @@ const BRIEF: Brief = {
   recentMoves: '1. e4 e5 2. Nf3 Nc6',
   candidates: [],
   maxWords: 80,
-  allowNote: false,
   hideMoves: false,
 };
 
@@ -64,7 +63,6 @@ describe('CodexCoach', () => {
       moves: ['Bb5', 'Bc4'],
       arrows: [{ uci: 'f1b5', brush: 'green' }],
       highlights: ['c6'],
-      note: 'Good opening pressure.',
     });
 
     const coach = new CodexCoach({
@@ -94,7 +92,6 @@ describe('CodexCoach', () => {
     expect(reply.moves).toEqual(['Bb5', 'Bc4']);
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
     expect(reply.highlights).toEqual(['c6']);
-    expect(reply.note).toBe('Good opening pressure.');
     expect(reply.usage).toMatchObject({
       inputTokens: 120,
       outputTokens: 45,

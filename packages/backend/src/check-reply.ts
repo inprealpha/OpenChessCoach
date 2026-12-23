@@ -1,4 +1,4 @@
-import { outcomeOfLine, playUci } from '@chess-coach/shared/chess';
+import { isQueenOrRookEnding, outcomeOfLine, playUci } from '@chess-coach/shared/chess';
 import { gradeMove, negateScore } from '@chess-coach/shared/grader';
 import type { CheckedReply, RequestBody, ResponseBody } from '@chess-coach/shared/protocol';
 import { AppError } from './errors.ts';
@@ -45,7 +45,7 @@ export async function checkReply(
         score = negateScore(line.score);
       }
     }
-    const { grade } = gradeMove({ best: best.score, played: score, isTopMove: move === best.uci, givesMate });
+    const { grade } = gradeMove({ best: best.score, played: score, isTopMove: move === best.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) });
     return { uci: move, san: played.san, score, grade };
   }));
   return { replies, maiaFirst: prediction?.moves[0] ?? null, comparisonSource: suggested ? 'maia' : 'engine' };

@@ -37,3 +37,9 @@ The Coach explains better with the Engine at hand, so Think deeper is now on by 
 - A Review's key moment may ask at most 2 questions (a Why Question still 3), and asking there is the Coach's call: it asks when the brief's facts don't show the main reason for the Move Grade or why the better move is better. The Review's shared three minutes for the tool are unchanged. (Gone since ADR 0021: each moment has the call's own 90 seconds.) A Why Question still asks at least once, as it is the Player's own deeper study.
 - Hints, Live Coaching and Lesson turns still never get the tool.
 - The Haiku warning on the Think deeper card stays: on Haiku the tool made answers fuller but added false claims. Whether Haiku is good enough for Hints and Live Coaching is measured separately (#34).
+
+## Amendment: it follows the Coach quality, and is no setting of its own
+
+Think deeper had a card in Settings with a switch, a note on its cost, its limits and a warning that it can add mistakes on Haiku. A Player can't weigh that, and the measurements above already answer it. So the Coach may ask the Engine on every model but Haiku: always on Balanced and Best, never on Thrifty. For a Player on Thrifty who had it on, answers get quicker and a little shorter, with fewer false claims in the comparison above.
+
+The model for each job went the same way: the Coach quality is the one choice, and the desktop stores it instead of five models. An update turns models picked by hand into the closest quality. Codex, Pi and OpenCode run on their own default model, which a Player sets there.

@@ -85,7 +85,6 @@ function setup() {
   db.exec(MIGRATIONS.join('\n'));
   const clock = new FakeClock();
   const { game } = importPgn(db, clock, `[SetUp "1"]\n[FEN "${fen}"]\n[Result "0-1"]\n\n18. d5 0-1`, 'white');
-  updateSettings(db, { reviewOverview: false });
   const fake = new FakeCoach({ chunkDelayMs: 0 });
   const coach = new CoachService(db, clock, fake);
   const analyse = vi.fn(async (fen: string) => [before, played, checked].find((a) => a.fen === fen) ?? { fen, depth: 10, lines: [] });
@@ -112,7 +111,7 @@ it('saves a different reply alongside the original line and the played move’s 
   expect(analyse).toHaveBeenCalledTimes(4);
   const searches = vi.spyOn(engine, 'analyse');
   db.exec('DELETE FROM coach_questions');
-  updateSettings(db, { thinkDeeper: false });
+  updateSettings(db, { quality: 'thrifty' });
   expect(read()).toEqual(saved);
   expect(await review()).toEqual(saved);
   expect(searches).not.toHaveBeenCalled();
@@ -136,12 +135,12 @@ it('omits the field when the Engine fails on the only relevant question', async 
   expect((await review()).moments[0]).not.toHaveProperty('checkedReplies');
 });
 
-it('records no checks for a Review made with Think deeper off, even when reopened with it on', async () => {
+it('records no checks for a Review made on Haiku, which never asks the Engine, even when reopened on a stronger quality', async () => {
   const { db, fake, review } = setup();
-  updateSettings(db, { thinkDeeper: false });
+  updateSettings(db, { quality: 'thrifty' });
   fake.script({ kind: 'reply', reply: { text: 'After Qe2 the reply is Qd6.' } });
   expect((await review()).moments[0]).not.toHaveProperty('checkedReplies');
-  updateSettings(db, { thinkDeeper: true });
+  updateSettings(db, { quality: 'best' });
   expect((await review()).moments[0]).not.toHaveProperty('checkedReplies');
   expect(fake.briefs).toHaveLength(1);
 });

@@ -64,7 +64,7 @@ export const systemHandlers: HandlerMap<
   'tempting.status': async (_req, { app }) => app.temptingMoves.status(),
 
   'settings.update': async (req, { app }) => {
-    if (app.coach.lockedOff && (req.coachProvider !== undefined || req.models !== undefined || req.quality !== undefined)) {
+    if (app.coach.lockedOff && (req.coachProvider !== undefined || req.quality !== undefined)) {
       throw new AppError('coach-unavailable', 'Restart the app without --coach off to choose a Coach.');
     }
     const before = getSettings(app.db);

@@ -20,7 +20,6 @@ import { getGame } from './games.ts';
 import type { EngineCall } from './coach/engine-tool.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
 import { addCoachNote, addGradeCounts, removeGradeCounts } from './profile.ts';
-import { getSettings } from './settings.ts';
 import { guessTempting, withTempting } from './tempting-moves/ask.ts';
 import type { TemptingMovesService } from './tempting-moves/service.ts';
 import type { CoachService } from './coach/service.ts';
@@ -42,10 +41,10 @@ export function getReview(db: Db, gameId: number): Review | null {
     m.betterOptions = move ? betterOptions(move) : [];
   }
   const overview = row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null;
-  // What the Coach still owes. The overview only while Settings want one, and never one that a
-  // Review made without it, or from before there were overviews, is missing.
+  // What the Coach still owes. Never an overview that a Review made without
+  // one, or from before there were overviews, is missing.
   const owed = one<{ want_overview: number }>(db, 'SELECT want_overview FROM review_pending WHERE game_id = ?', gameId);
-  const overviewPending = !!owed?.want_overview && !overview && getSettings(db).reviewOverview;
+  const overviewPending = !!owed?.want_overview && !overview;
   return {
     gameId,
     playerSide: game.playerSide,
@@ -215,7 +214,7 @@ export function invalidateCommentary(db: Db, gameId: number): void {
 }
 
 function queueCommentary(db: Db, gameId: number, moments: number, plies: number): void {
-  const overview = plies > 0 && getSettings(db).reviewOverview;
+  const overview = plies > 0;
   db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);
   if (overview || moments) {
     db.prepare('INSERT INTO review_pending (game_id, want_overview) VALUES (?, ?)').run(gameId, overview ? 1 : 0);
@@ -281,14 +280,10 @@ export async function explainReview(deps: ReviewDeps, gameId: number, ply?: numb
   if (!review) throw new AppError('not-found', 'That game has no Review.');
   const moment = ply === undefined ? undefined : review.moments.find((m) => m.ply === ply);
   if (ply !== undefined && !moment) throw new AppError('bad-request', 'That move is not a key moment of the Review.');
-  // Only what the Review still wants: one made with the overview off, or before there was one, stays as it is.
+  // Only what the Review still wants: one made without an overview stays as it is.
   if (moment ? !review.commentaryPending || moment.explanation : !review.overviewPending) return wordsOf(db, gameId);
-  const others = review.moments.filter((m) => m.ply !== ply);
-  const last = others.every((m) => m.explanation || running.has(partKey(gameId, m.ply)));
   const written = (moment
-    // The Review's one Player Profile note is the overview's, which sees the whole game. Without an
-    // overview, the last key moment may write it.
-    ? explainMoment(deps, review, moment.ply, review.counted && last && !review.overview && !review.overviewPending, signal)
+    ? explainMoment(deps, review, moment.ply, signal)
     : writeOverview(deps, review, signal)
   ).finally(() => running.delete(key));
   running.set(key, written);
@@ -333,7 +328,7 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   return saveWords(deps, review, reply.note, () => db.prepare('UPDATE reviews SET overview = ? WHERE game_id = ?').run(JSON.stringify(overview), gameId));
 }
 
-async function explainMoment(deps: ReviewDeps, review: Review, ply: number, allowNote: boolean, signal?: AbortSignal): Promise<ReviewWords> {
+async function explainMoment(deps: ReviewDeps, review: Review, ply: number, signal?: AbortSignal): Promise<ReviewWords> {
   const { db, coach, engine, tempting } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
@@ -354,7 +349,8 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, allo
       ...reviewMoveFacts(graded, ply),
       ...(threat ? { threat } : {}),
       opening: game.opening,
-      allowNote,
+      // The Review's one Player Profile note is the overview's, which sees the whole game.
+      allowNote: false,
       ...(pitch ? { pitch } : {}),
     },
     guess,
@@ -376,7 +372,7 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, allo
     explanation: reply.text,
     arrows: reply.arrows,
   };
-  return saveWords(deps, review, reply.note, () => {
+  return saveWords(deps, review, null, () => {
     const moments = getReview(db, gameId)!.moments.map((x) => (x.ply === ply ? explained : x));
     db.prepare('UPDATE reviews SET moments = ? WHERE game_id = ?').run(JSON.stringify(moments), gameId);
   });

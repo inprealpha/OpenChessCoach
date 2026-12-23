@@ -3,7 +3,7 @@
 // (ADR 0009), said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { gradeMove, isBadGrade, isSoundGrade, winningChances } from '@chess-coach/shared/grader';
@@ -154,15 +154,19 @@ function takenAt(plies: readonly LinePly[], wins: { from: number; to: number }, 
   return plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side === by && (p.captured === taken[0] || !!p.promotion));
 }
 
-/** Material that goes a few moves on, for `side`, and the move that takes it. */
-function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint, side: Side): string | undefined {
+/** Material that goes a few moves on, for `side`, and the move that takes it. `played` is the move the line answers, if it answers one. */
+function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint, side: Side, played: readonly LinePly[] = []): string | undefined {
   const plies = readLine(fen, line);
   if (!wins || plies.length < wins.to) return undefined;
   const o = lineOutcome(side, plies.slice(wins.from));
   const at = takenAt(plies, wins, o);
   const move = plies[at];
   if (!move) return undefined;
-  const words = capital(describeOutcome(o, false)).replace(' gives up ', ' loses ');
+  // What goes before it and after it counts where that takes a piece's worth off: a rook given up on the way is part of the price.
+  const quiet = plies.findLastIndex((p, i) => i >= wins.to - 1 && !p.captured && !plies[i + 1]?.captured);
+  const sums = [wins.to, quiet + 1].map((end) => materialOver(side, [...played, ...plies.slice(0, end)])).filter((x) => x.gain * o.gain > 0);
+  const least = [o, ...sums].reduce((a, b) => (Math.abs(a.gain) - Math.abs(b.gain) > 2 ? b : a));
+  const words = capital(describeOutcome(least, false)).replace(' gives up ', ' loses ');
   return sentence(`In the Engine's line, ${words}${at ? ` ${o.gain >= 0 ? 'with' : 'after'} ${moveLabel(plies[at - 1]!.fenAfter, move.san)}` : ''}`);
 }
 
@@ -248,7 +252,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   if (lost && lost.gain < 0) return { ...ask, why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)], now, plies: Math.max(2, lost.line.length) };
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
-  const later = laterSentence(m.fenAfter, replies, further, m.side);
+  const later = laterSentence(m.fenAfter, replies, further, m.side, readLine(m.fenBefore, [m.uci]));
   const missed = chance ? sentence(`${m.san} misses ${whatItMissed(m, chance, answer)}`) : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
@@ -326,7 +330,10 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   if (won?.mate && won.gain > 0) return { why: [result(won, fen, [uci, ...line])], now: '', plies: line.length + 1 };
   // Taking what the move played took as well is no reason to prefer it.
   const same = !!move.captured && played.slice(2, 4) === move.to;
-  const does = facts(fen, uci, line, same ? GOOD.filter((k) => k !== 'takes') : GOOD);
+  // Nor is one that is taken back at a loss: what it is for comes later in the line.
+  const [back] = readLine(move.fenAfter, line);
+  const gives = !!move.captured && back?.capturedAt === move.to && PAWNS[move.promotion ?? move.role] - PAWNS[move.captured] > 1;
+  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD);
   const why = does ? [sentence(`${move.san} ${does}`)] : [];
   // What it gives up on the way to an equal game is in the line, not the reason to play it.
   const tell = won && won.gain > 0 && !same && (!does || won.line.length > 1);

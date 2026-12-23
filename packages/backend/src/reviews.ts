@@ -1,6 +1,7 @@
-// Reviews: the desktop Engine's grades for every move (ADR 0007), the 3 to 5 key moments, the
-// Coach's overview of the whole game (unless Settings turn it off) and the Coach's explanation of
-// each key moment. A saved Review is reread with no Coach call.
+// Reviews: the desktop Engine's grades for every move (ADR 0007) and the 3 to 5 key moments, saved as
+// soon as the last move is graded. The Coach's words come after, one call at a time, for what the
+// Player opens: a key moment's explanation, or the overview of the whole game (ADR 0021). What the
+// Coach has written is saved, and reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playSan, playUci } from '@chess-coach/shared/chess';
 import { changesContinuation } from '@chess-coach/shared/reply-comparison';
@@ -9,7 +10,7 @@ import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { gameFacts, namedMoves } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
-import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewPart } from '@chess-coach/shared/protocol';
+import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -18,7 +19,7 @@ import { gamePitch } from './game-pitch.ts';
 import { getGame } from './games.ts';
 import type { EngineCall } from './coach/engine-tool.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
-import { addCoachNote, addGradeCounts, isNewNote, removeGradeCounts } from './profile.ts';
+import { addCoachNote, addGradeCounts, removeGradeCounts } from './profile.ts';
 import { getSettings } from './settings.ts';
 import { guessTempting, withTempting } from './tempting-moves/ask.ts';
 import type { TemptingMovesService } from './tempting-moves/service.ts';
@@ -40,14 +41,20 @@ export function getReview(db: Db, gameId: number): Review | null {
     const move = moves[m.ply - 1];
     m.betterOptions = move ? betterOptions(move) : [];
   }
+  const overview = row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null;
+  // What the Coach still owes. The overview only while Settings want one, and never one that a
+  // Review made without it, or from before there were overviews, is missing.
+  const owed = one<{ want_overview: number }>(db, 'SELECT want_overview FROM review_pending WHERE game_id = ?', gameId);
+  const overviewPending = !!owed?.want_overview && !overview && getSettings(db).reviewOverview;
   return {
     gameId,
     playerSide: game.playerSide,
     result: game.result,
-    ...(pending(db, gameId) ? { commentaryPending: true } : {}),
+    ...(owed && (overviewPending || moments.some((m) => !m.explanation)) ? { commentaryPending: true } : {}),
+    ...(overviewPending ? { overviewPending } : {}),
     createdAt: row.created_at,
     counted: row.counted === 1,
-    overview: row.overview ? (JSON.parse(row.overview) as ReviewOverview) : null,
+    overview,
     moments,
     moves,
   };
@@ -100,13 +107,6 @@ export function withReviewScores(db: Db, gameId: unknown, ask: CoachAsk): CoachA
   return withReviewFacts(getReview(db, gameId)?.moves ?? [], ask);
 }
 
-/**
- * How long a Review's key moments may spend asking the Engine, with Think deeper on (ADR 0010). Once
- * they have taken this long, the remaining moments answer from the brief alone, so a Review never
- * waits on the Engine tool for every moment of a long game.
- */
-export const REVIEW_ENGINE_BUDGET_MS = 180_000;
-
 export interface ReviewDeps {
   db: Db;
   clock: Clock;
@@ -116,27 +116,28 @@ export interface ReviewDeps {
   tempting?: TemptingMovesService;
 }
 
-/** Hears a Review being made: its progress, and the Coach's overview and explanations as they are written. */
-interface Listener {
-  delta: (text: string, part: ReviewPart) => void;
-  progress: (done: number, total: number) => void;
-}
-
-/** A Review being made, the requests waiting for it, and how far it has got, for a request that joins late. */
+/** A Review being graded, the requests waiting for it, and how far it has got, for a request that joins late. */
 interface Making {
   made: Promise<Review>;
-  listeners: Set<Listener>;
+  listeners: Set<(done: number, total: number) => void>;
   progress: [done: number, total: number] | undefined;
-  /** What the Coach has written so far, per part, in the order it wrote them: the overview first. */
-  texts: Map<ReviewPart, string>;
 }
 
-/** Reviews being made right now, per database and game, so a second request joins the first. */
+/** Reviews being graded right now, per database and game, so a second request joins the first. */
 const inFlight = new WeakMap<Db, Map<number, Making>>();
+/** What the Coach is writing right now, per database, game and part, so nothing is asked for twice. */
+const writing = new WeakMap<Db, Map<string, Promise<ReviewWords>>>();
+/** A key moment by its ply, or 0 for the overview: no move has ply 0. */
+const partKey = (gameId: number, ply = 0) => `${gameId} ${ply}`;
 
-/** Whether a Review of this game is being made right now. */
+/** Whether a Review of this game is being graded right now. */
 export function reviewInProgress(db: Db, gameId: number): boolean {
   return inFlight.get(db)?.has(gameId) ?? false;
+}
+
+/** Whether the Coach is writing about this game right now. */
+export function coachWriting(db: Db, gameId: number): boolean {
+  return [...(writing.get(db)?.keys() ?? [])].some((key) => key.startsWith(`${gameId} `));
 }
 
 /**
@@ -158,70 +159,43 @@ export function dropReview(db: Db, gameId: number): void {
 }
 
 /**
- * Grades the whole game on the desktop's Engine (ADR 0007), then asks the Coach about each key
- * moment. These grades are the record that counts, even where an Engine Game showed others.
+ * Grades the whole game on the desktop's Engine (ADR 0007) and saves it. These grades are the record
+ * that counts, even where an Engine Game showed others. It never waits for the Coach (ADR 0021).
  * A request for a Review that is already being made joins that one rather than making a second,
  * so a double click saves one Review and counts its Move Grades once. A request that joins late
- * first hears how far the Review has got, then the rest as it comes. Only `signal` stops a
- * Review: a request that goes away with its connection leaves it to finish and be saved.
+ * first hears how far the Review has got. Only `signal` stops a Review: a request that goes away
+ * with its connection leaves it to finish and be saved.
  */
 export async function startReview(
-  deps: ReviewDeps,
+  deps: Pick<ReviewDeps, 'db' | 'clock' | 'engine'>,
   gameId: number,
-  delta: (text: string, part: ReviewPart) => void,
   progress: (done: number, total: number) => void,
   signal?: AbortSignal,
-  retryCommentary = false,
 ): Promise<Review> {
   let running = inFlight.get(deps.db);
   if (!running) inFlight.set(deps.db, (running = new Map()));
   let making = running.get(gameId);
   if (making) {
-    // Joining late: first where the Review has got to.
     if (making.progress) progress(...making.progress);
-    making.texts.forEach((text, part) => delta(text, part));
   } else {
     const existing = getReview(deps.db, gameId);
-    // A rejoin arriving just after the last connection dropped must never
-    // repeat a paid request, even if commentary failed during the drop.
-    if (existing && !(existing.commentaryPending && retryCommentary)) return existing;
+    if (existing) return existing;
     const m: Making = {
       listeners: new Set(),
       progress: undefined,
-      texts: new Map(),
-      made: Promise.resolve().then(() => makeReview(
-        deps,
-        gameId,
-        existing,
-        (text, part) => {
-          m.texts.set(part, (m.texts.get(part) ?? '') + text);
-          for (const l of m.listeners) l.delta(text, part);
-        },
-        (done, total) => {
-          m.progress = [done, total];
-          for (const l of m.listeners) l.progress(done, total);
-        },
-        signal,
-      )).finally(() => running.delete(gameId)),
+      made: Promise.resolve().then(() => makeReview(deps, gameId, (done, total) => {
+        m.progress = [done, total];
+        for (const l of m.listeners) l(done, total);
+      }, signal)).finally(() => running.delete(gameId)),
     };
     running.set(gameId, (making = m));
   }
-  const listener: Listener = { delta, progress };
-  making.listeners.add(listener);
+  making.listeners.add(progress);
   try {
     return await making.made;
   } finally {
-    making.listeners.delete(listener);
+    making.listeners.delete(progress);
   }
-}
-
-interface Pending {
-  want_overview: number;
-  note: string | null;
-}
-
-function pending(db: Db, gameId: number): Pending | undefined {
-  return one<Pending>(db, 'SELECT want_overview, note FROM review_pending WHERE game_id = ?', gameId);
 }
 
 function localMoment(m: GradedMove): KeyMoment {
@@ -271,143 +245,139 @@ function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]
 }
 
 async function makeReview(
-  deps: ReviewDeps,
+  { db, clock, engine }: Pick<ReviewDeps, 'db' | 'clock' | 'engine'>,
   gameId: number,
-  existing: Review | null,
-  delta: (text: string, part: ReviewPart) => void,
   progress: (done: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<Review> {
-  const { db, clock, engine, coach } = deps;
   const game = getGame(db, gameId);
-  const provider = coach.provider;
-  if (!existing) {
-    const cached = sampleGrades(game, engine.settings);
-    if (cached) progress(cached.length + 1, cached.length + 1);
-    const graded = cached ?? await engine.gradeGame(game.moves, game.startFen, progress, signal);
-    signal?.throwIfAborted();
-    saveGrades(db, clock, game, graded);
-  }
-  const review = existing ?? getReview(db, gameId)!;
-  const work = pending(db, gameId);
-  if (!work) return review;
-  // Never move the rest of a Review to another service mid-request.
-  const checkProvider = () => {
-    signal?.throwIfAborted();
-    if (provider !== coach.provider) throw new AppError('coach-unavailable', 'The Coach changed.');
-  };
-  try {
-    checkProvider();
-    await coach.assertAvailable();
-    await explain(deps, game, review, work, checkProvider, delta, signal);
-  } catch (err) {
-    // Engine grading, database and programming errors remain visible. No
-    // provider text (including an error body) is saved as an explanation.
-    if (signal?.aborted || !(err instanceof AppError) ||
-      !['coach-error', 'coach-unavailable', 'coach-limit', 'brief-too-large', 'cancelled'].includes(err.code)) throw err;
-  }
+  const cached = sampleGrades(game, engine.settings);
+  if (cached) progress(cached.length + 1, cached.length + 1);
+  const graded = cached ?? await engine.gradeGame(game.moves, game.startFen, progress, signal);
+  signal?.throwIfAborted();
+  saveGrades(db, clock, game, graded);
   return getReview(db, gameId)!;
 }
 
-async function explain(
-  { db, clock, coach, engine, tempting }: ReviewDeps,
-  game: GameDetail,
-  review: Review,
-  work: Pending,
-  checkProvider: () => void,
-  delta: (text: string, part: ReviewPart) => void,
-  signal?: AbortSignal,
-): Promise<void> {
-  const { gameId, moves: graded, counted: counts } = review;
-  const moments = review.moments.map(m => graded[m.ply - 1]!);
-  const { pitch, maia } = gamePitch(db, game);
-  let note = work.note;
-  checkProvider();
-  if (!review.overview && work.want_overview && getSettings(db).reviewOverview) {
-    const facts = gameFacts(game, graded, moments);
-    // Says at once that the overview comes first, before its first words arrive.
-    delta('', 'overview');
-    const reply = await coach.ask(
-      {
-        job: 'review-overview',
-        fen: graded.at(-1)?.fenAfter ?? game.startFen,
-        recentMoves: graded.map((g) => g.san),
-        playerSide: game.playerSide,
-        candidates: [],
-        opening: game.opening,
-        allowNote: counts,
-        game: facts,
-        ...(pitch ? { pitch } : {}),
-      },
-      (text) => delta(text, 'overview'),
-      { holdNote: true, ...(signal ? { signal } : {}) },
-    );
-    const overview = { text: reply.text, moves: namedMoves(facts, reply.text, reply.moves) };
-    // A note the Player Profile already has is no note: the last key moment may still write one.
-    note = reply.note && isNewNote(db, reply.note) ? reply.note : null;
-    signal?.throwIfAborted();
-    transaction(db, () => {
-      db.prepare('UPDATE reviews SET overview = ? WHERE game_id = ?').run(JSON.stringify(overview), gameId);
-      db.prepare('UPDATE review_pending SET note = ? WHERE game_id = ?').run(note, gameId);
-    });
-  }
-  const started = clock.now().getTime();
-  for (const [index, m] of moments.entries()) {
-    if (review.moments[index]?.explanation) continue;
-    checkProvider();
-    // Says at once that the Coach is on this key moment, before its first words: the threat, the
-    // tempting moves and, with Think deeper on, the Engine's answers can take a while.
-    delta('', index);
-    // The moves many players would reach for at the moment (ADR 0011), from the game's own moves.
-    const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, ...maia, history: { startFen: game.startFen, moves: game.moves.slice(0, m.ply - 1) }, ...(signal ? { signal } : {}) });
-    // What the opponent threatened before the move: the brief keeps it only when the Engine's best
-    // reply to the move is that threat, so the Coach can say the move left it on.
-    const threat = await engine.threat(m.fenBefore);
-    const left = REVIEW_ENGINE_BUDGET_MS - (clock.now().getTime() - started);
-    const ask = await withTempting(
-      {
-        job: 'review-moment',
-        fen: m.fenBefore,
-        recentMoves: graded.slice(0, m.ply - 1).map((g) => g.san),
-        playerSide: game.playerSide,
-        ...reviewMoveFacts(graded, m.ply),
-        ...(threat ? { threat } : {}),
-        opening: game.opening,
-        allowNote: counts && note === null && index === moments.length - 1,
-        ...(pitch ? { pitch } : {}),
-      },
-      guess,
-      engine,
-    );
-    checkProvider();
-    let checkedReplies: KeyMoment['checkedReplies'];
-    const reply = await coach.ask(
-      ask,
-      (text) => delta(text, index),
-      // Each moment's questions get the time the Review has left, at most the Coach's own deadline,
-      // without automatically spending another call on a timeout.
-      {
-        holdNote: true,
-        ...(signal ? { signal } : {}),
-        ...(left > 0 ? { engine, deadlineMs: Math.min(THINK_DEEPER_DEADLINE_MS, left) } : {}),
-        onReviewChecks: (calls) => { checkedReplies = checkedRepliesFor(m, calls); },
-      },
-    );
-    signal?.throwIfAborted();
-    note ??= reply.note;
-    review.moments[index] = {
-      ...localMoment(m),
-      ...(checkedReplies?.length ? { checkedReplies } : {}),
-      explanation: reply.text,
-      arrows: reply.arrows,
-    };
-    transaction(db, () => {
-      db.prepare('UPDATE reviews SET moments = ? WHERE game_id = ?').run(JSON.stringify(review.moments), gameId);
-      if (note) db.prepare('UPDATE review_pending SET note = ? WHERE game_id = ?').run(note, gameId);
-    });
-  }
+function wordsOf(db: Db, gameId: number): ReviewWords {
+  const { overview, moments, commentaryPending, overviewPending } = getReview(db, gameId)!;
+  return { overview, moments, ...(commentaryPending ? { commentaryPending } : {}), ...(overviewPending ? { overviewPending } : {}) };
+}
+
+/**
+ * The Coach's words on one part of a saved Review: the key moment at `ply`, or the whole game without
+ * one. Words already saved come back with no Coach call, and a part being written is joined, so two
+ * devices, or a connection that drops and asks again, cost one call. Each part is saved by itself:
+ * a call that fails loses nothing else. Like grading, only `signal` stops it.
+ */
+export async function explainReview(deps: ReviewDeps, gameId: number, ply?: number, signal?: AbortSignal): Promise<ReviewWords> {
+  const { db } = deps;
+  let running = writing.get(db);
+  if (!running) writing.set(db, (running = new Map()));
+  const key = partKey(gameId, ply);
+  const joined = running.get(key);
+  if (joined) return joined;
+  const review = getReview(db, gameId);
+  if (!review) throw new AppError('not-found', 'That game has no Review.');
+  const moment = ply === undefined ? undefined : review.moments.find((m) => m.ply === ply);
+  if (ply !== undefined && !moment) throw new AppError('bad-request', 'That move is not a key moment of the Review.');
+  // Only what the Review still wants: one made with the overview off, or before there was one, stays as it is.
+  if (moment ? !review.commentaryPending || moment.explanation : !review.overviewPending) return wordsOf(db, gameId);
+  const others = review.moments.filter((m) => m.ply !== ply);
+  const last = others.every((m) => m.explanation || running.has(partKey(gameId, m.ply)));
+  const written = (moment
+    // The Review's one Player Profile note is the overview's, which sees the whole game. Without an
+    // overview, the last key moment may write it.
+    ? explainMoment(deps, review, moment.ply, review.counted && last && !review.overview && !review.overviewPending, signal)
+    : writeOverview(deps, review, signal)
+  ).finally(() => running.delete(key));
+  running.set(key, written);
+  return written;
+}
+
+/** Saves one part next to whatever else was saved meanwhile, and the note it came with. */
+function saveWords({ db, clock }: ReviewDeps, review: Review, note: string | null, save: () => void): ReviewWords {
+  const { gameId, createdAt, counted } = review;
   transaction(db, () => {
-    if (counts && note) addCoachNote(db, clock, note, gameId);
-    db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);
+    if (getReview(db, gameId)?.createdAt !== createdAt) throw new AppError('cancelled', 'The Review changed. Open it again.');
+    save();
+    if (counted && note) addCoachNote(db, clock, note, gameId);
+    if (!getReview(db, gameId)!.commentaryPending) db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);
+  });
+  return wordsOf(db, gameId);
+}
+
+async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSignal): Promise<ReviewWords> {
+  const { db, coach } = deps;
+  const { gameId, moves: graded, counted } = review;
+  const game = getGame(db, gameId);
+  const { pitch } = gamePitch(db, game);
+  const facts = gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!));
+  const reply = await coach.ask(
+    {
+      job: 'review-overview',
+      fen: graded.at(-1)?.fenAfter ?? game.startFen,
+      recentMoves: graded.map((g) => g.san),
+      playerSide: game.playerSide,
+      candidates: [],
+      opening: game.opening,
+      allowNote: counted,
+      game: facts,
+      ...(pitch ? { pitch } : {}),
+    },
+    () => {},
+    { holdNote: true, ...(signal ? { signal } : {}) },
+  );
+  signal?.throwIfAborted();
+  const overview: ReviewOverview = { text: reply.text, moves: namedMoves(facts, reply.text, reply.moves) };
+  return saveWords(deps, review, reply.note, () => db.prepare('UPDATE reviews SET overview = ? WHERE game_id = ?').run(JSON.stringify(overview), gameId));
+}
+
+async function explainMoment(deps: ReviewDeps, review: Review, ply: number, allowNote: boolean, signal?: AbortSignal): Promise<ReviewWords> {
+  const { db, coach, engine, tempting } = deps;
+  const { gameId, moves: graded } = review;
+  const game = getGame(db, gameId);
+  const { pitch, maia } = gamePitch(db, game);
+  const m = graded[ply - 1]!;
+  await coach.assertAvailable();
+  // The moves many players would reach for at the moment (ADR 0011), from the game's own moves.
+  const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, ...maia, history: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1) }, ...(signal ? { signal } : {}) });
+  // What the opponent threatened before the move: the brief keeps it only when the Engine's best
+  // reply to the move is that threat, so the Coach can say the move left it on.
+  const threat = await engine.threat(m.fenBefore);
+  const ask = await withTempting(
+    {
+      job: 'review-moment',
+      fen: m.fenBefore,
+      recentMoves: graded.slice(0, ply - 1).map((g) => g.san),
+      playerSide: game.playerSide,
+      ...reviewMoveFacts(graded, ply),
+      ...(threat ? { threat } : {}),
+      opening: game.opening,
+      allowNote,
+      ...(pitch ? { pitch } : {}),
+    },
+    guess,
+    engine,
+  );
+  signal?.throwIfAborted();
+  let checkedReplies: KeyMoment['checkedReplies'];
+  const reply = await coach.ask(ask, () => {}, {
+    holdNote: true,
+    ...(signal ? { signal } : {}),
+    engine,
+    deadlineMs: THINK_DEEPER_DEADLINE_MS,
+    onReviewChecks: (calls) => { checkedReplies = checkedRepliesFor(m, calls); },
+  });
+  signal?.throwIfAborted();
+  const explained: KeyMoment = {
+    ...localMoment(m),
+    ...(checkedReplies?.length ? { checkedReplies } : {}),
+    explanation: reply.text,
+    arrows: reply.arrows,
+  };
+  return saveWords(deps, review, reply.note, () => {
+    const moments = getReview(db, gameId)!.moments.map((x) => (x.ply === ply ? explained : x));
+    db.prepare('UPDATE reviews SET moments = ? WHERE game_id = ?').run(JSON.stringify(moments), gameId);
   });
 }

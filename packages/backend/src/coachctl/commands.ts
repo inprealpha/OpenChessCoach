@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { INITIAL_FEN, outcomeOf, outcomeOfLine, playSan, playUci, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { splitPgn } from '@chess-coach/shared/pgn';
-import type { ReviewOverview, ReviewPart } from '@chess-coach/shared/protocol';
+import type { ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
 import type { EngineConfig } from '../server.ts';
 import { CoachClient, pairDevice, ProtocolError } from '../client.ts';
 import { desktopSystem, firewallAdvice, isLoopbackHost } from '../firewall.ts';
@@ -350,11 +350,18 @@ async function review(flags: Flags): Promise<Result> {
   if (!gameId) throw new CtlError('No game given.', 'Pass --game <id>. List games with: coachctl db get games');
   return withClient(t, async (c) => {
     const existing = (await c.request('review.get', { gameId })).review;
-    if (existing) return { ok: true, reopened: true, coachCalls: 0, overview: overviewOf(existing.overview), moments: summarise(existing.moments) };
-    const parts = new Set<ReviewPart>();
+    if (existing && !existing.commentaryPending) return { ok: true, reopened: true, coachCalls: 0, overview: overviewOf(existing.overview), moments: summarise(existing.moments) };
     let graded = 0;
-    const r = await c.request('review.start', { gameId }, (_text, part) => parts.add(part ?? 0), (done) => (graded = done));
-    return { ok: true, reopened: false, positionsGraded: graded, coachCalls: parts.size, overview: overviewOf(r.overview), moments: summarise(r.moments) };
+    const r = await c.request('review.start', { gameId }, undefined, (done) => (graded = done));
+    // A Player's screen asks for each part as it is opened. This reads the whole Review.
+    let words: ReviewWords = r;
+    let coachCalls = 0;
+    for (const ply of r.commentaryPending ? [...r.moments.map((m) => m.ply), ...(r.overviewPending ? [undefined] : [])] : []) {
+      const before = words;
+      words = await c.request('review.explain', { gameId, ...(ply === undefined ? {} : { ply }) });
+      if (JSON.stringify(words) !== JSON.stringify(before)) coachCalls++;
+    }
+    return { ok: true, reopened: !!existing, positionsGraded: graded, coachCalls, overview: overviewOf(words.overview), moments: summarise(words.moments) };
   });
 }
 

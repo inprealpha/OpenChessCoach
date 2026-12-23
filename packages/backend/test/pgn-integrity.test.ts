@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { PgnResolution } from '@chess-coach/shared/protocol';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 it.each(['lichess', 'chesscom'] as const)('recognises a %s game via its site id in either import order, preserving its saved id', async (site) => {
   const app = await instance({ seed: 'empty' });
@@ -27,7 +27,7 @@ it('repairs a wrong legacy winner in place only on confirmation, keeping grades 
   const pgn = '[White "A"]\n[Result "0-1"]\n\n1. f3 e5 {Keep my comment} 2. g4 Qh4# 0-1';
   const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
   const gameId = game.id;
-  const review = await c.request('review.start', { gameId });
+  const review = await reviewed(c, gameId);
   const counts = rows(app, 'SELECT * FROM grade_counts ORDER BY grade');
   expect(counts.length).toBeGreaterThan(0);
   // A record from a previous build, with a decisive board and the opposite winner.

@@ -109,7 +109,7 @@
 
   const setup: Record<CoachProvider, string> = {
     claude: 'Install Claude Code and sign in with Claude, then restart OpenChessCoach.',
-    codex: 'Sign in with Codex on this desktop, then restart OpenChessCoach.',
+    codex: 'Install the Codex command-line program, run codex login, then restart OpenChessCoach.',
     pi: 'Connect a provider in Pi on this desktop, then restart OpenChessCoach.',
     opencode: 'Install OpenCode on this desktop, choose a model and restart OpenChessCoach. Free models may have limits.',
   };

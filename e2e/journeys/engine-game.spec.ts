@@ -1031,6 +1031,39 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText('Move taken back. The better move was exd5.');
   });
 
+  test('without a Coach a Mistake still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
+    await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
+    await startGame(paired, app.url);
+    await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await play(paired, 'f1a6', BOARD);
+    const said = paired.getByLabel('Coach conversation');
+    const allows = 'Ba6 puts the bishop where Black’s knight can take it. White loses a bishop';
+    await expect(said).toContainText(allows);
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
+    await expect(paired.getByText(/exd5/)).toHaveCount(0);
+    await paired.reload();
+    await expect(said).toContainText(allows);
+    await paired.getByRole('button', { name: 'Show me' }).click();
+    await expect(said).toContainText('The better move was exd5');
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await moveAndWaitForReply(paired, 'e4d5', 4);
+    // Switched off, the game goes on.
+    await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
+    await moveAndWaitForReply(paired, 'f1a6', 6);
+    expect(await app.rows('coach_calls')).toEqual([]);
+  });
+
+  test('when the Coach can’t answer, what the move allows is still said', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await app.script({ kind: 'limit' });
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it.');
+    await paired.getByRole('button', { name: 'Carry on' }).click();
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
+  });
+
   test('Show me still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);

@@ -6,7 +6,7 @@ import { isLegalUci, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type S
 import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type LineOutcome, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
+import { GRADE_THRESHOLDS, isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, repliesTo, savedPoints, threatOutcome, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
@@ -90,10 +90,11 @@ function shown(o: LineOutcome, fen: string, line: readonly string[]): readonly s
   return at < 0 ? line : line.slice(0, at + 1);
 }
 
-/** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes; a single move is left out where the sentence before has `told` it. */
-function result(o: LineOutcome, fen: string, all: readonly string[], told = true): string {
+/** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes; a single move is left out where the sentence before has `told` it, and all of them where one is `hidden`. */
+function result(o: LineOutcome, fen: string, all: readonly string[], told = true, hidden: readonly string[] = []): string {
   const words = capital(describeOutcome(o, false)).replace(' gives up ', ' loses ');
   const line = shown(o, fen, all);
+  if (line.some((uci) => hidden.includes(uci))) return sentence(words);
   const moves = numberedMoves(fen, line).map((m) => m.label);
   if (line.length > READABLE_PLIES) return sentence(`${words}, starting with ${moves[0]}`);
   return sentence(line.length > 1 || !told ? `${words} (${moves.join(' ')})` : words);
@@ -183,9 +184,9 @@ function change(side: Side, before: number, after: number): string {
 /**
  * Why a Mistake or a Blunder is one. `replies` is the Engine's line after it, and `chance` what
  * could be won in the position: a move can fail because of what it misses, not what it loses. `best`
- * names the move that would have, where it may be told.
+ * names the move that would have, where it may be told; a line that plays a `hidden` move isn't spelled out.
  */
-export function whyWrong(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'] = null, further: LinePoint = {}, best = ''): Reasons {
+export function whyWrong(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'] = null, further: LinePoint = {}, best = '', hidden: readonly string[] = []): Reasons {
   const after = winningChances(m.playedScore);
   const them = SIDE_NAMES[otherSide(m.side)];
   const now = change(m.side, Math.min(1, after + m.winLoss), after);
@@ -197,13 +198,13 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   if (!reply) return { why: [], now, plies: 1 };
   if (reply.san.endsWith('#')) return { why: [`${them} can give checkmate with ${reply.san}.`], now: '', plies: 2 };
   const lost = outcome(m.fenBefore, m.uci, replies, m.playedScore);
-  if (lost?.mate) return { why: [result(lost, m.fenAfter, replies)], now: '', plies: replies.length + 1 };
+  if (lost?.mate) return { why: [result(lost, m.fenAfter, replies, true, hidden)], now: '', plies: replies.length + 1 };
   if (endlessChecks(line, m.playedScore)) return { why: [`${them} can keep giving check, and the game ends in a draw.`], now, plies: 6 };
 
   // What the reply does on the board, and what the mistake did to allow it.
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);
   const reason = point ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : cause(m, replies, lost?.losses);
-  if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)], now, plies: Math.max(2, lost.line.length) };
+  if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason, hidden)], now, plies: Math.max(2, lost.line.length) };
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side);
@@ -257,6 +258,26 @@ export interface Explained {
   works: string;
 }
 
+/** Why `m` fails, or when nothing shows why, the reply to look at. `better` names the best move, where it may be told, and `hidden` moves are kept back. */
+function failing(m: GradedMove, replies: readonly string[], further: LinePoint, better = '', hidden: readonly string[] = []): string {
+  const taking = m.san.includes('x') && m.candidates[0]?.uci.slice(2, 4) === m.uci.slice(2, 4);
+  const { why } = whyWrong(m, replies, taking ? null : chanceIn(m), further, better, hidden);
+  const [reply] = readLine(m.fenAfter, replies);
+  if (!why.length && reply) why.push(`${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`);
+  return why.join(' ');
+}
+
+/**
+ * What a Mistake or Blunder in an Engine Game allows, for Live Coaching without a Coach. The moves
+ * that were Best or Good are kept back, as the Coach keeps them back (ADR 0009): they are often still
+ * there a move later. `replies` is the Engine's line after the move.
+ */
+export function whatItAllows(m: GradedMove, replies: string[]): string {
+  const top = winningChances(m.candidates[0]?.score ?? m.playedScore);
+  const better = m.candidates.filter((c) => top - winningChances(c.score) < GRADE_THRESHOLDS.Inaccuracy).map((c) => c.uci);
+  return failing(m, replies, savedPoints(m, replies).game, '', better);
+}
+
 /**
  * Why the move at `ply` (1-based) of a graded game fails, and what the best move does. `points` are the
  * desktop's searches; without them, what the saved lines show. Undefined for a sound move.
@@ -267,8 +288,5 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   if (!m || !best || best.uci === m.uci || isSoundGrade(m.grade)) return undefined;
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
-  const { why } = whyWrong(m, replies, m.san.includes('x') && best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), game, best.san);
-  const [reply] = readLine(m.fenAfter, replies);
-  if (!why.length && reply) why.push(`${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`);
-  return { fails: why.join(' '), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
+  return { fails: failing(m, replies, game, best.san), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
 }

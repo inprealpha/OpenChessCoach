@@ -54,6 +54,8 @@ chess.com by username: the whole history the first time, then only games newer t
   then records how far it got (`imported_through`, in ms), and the next import asks only for games
   from there on (Lichess `since`, chess.com archives from that month). If a site fails part way,
   the games already fetched stay, the error says how many, and the next import carries on.
+  With no account linked, a fetch that found games offers `Bring in new games by <username> from now
+  on`, which links that account; fetching alone links nothing, as the games could be a friend's.
   A Lichess game still being played is noted in `site_import_playing`, and the import point moves
   past it; the next import asks for it again by id (`/api/games/export/_ids`) and imports it once
   it has ended. On chess.com the import point stops just before such a game instead.

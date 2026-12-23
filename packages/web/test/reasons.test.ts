@@ -146,6 +146,12 @@ it('explains a mistake in a Review from the saved lines, and says more with the 
   expect(explainMove(knight, 2)).toBeUndefined();
 });
 
+it('names the queen a mistake loses, not the bishop that goes after it', () => {
+  const queenGoes = reviewed('r2b1rk1/3p1ppp/3P4/1PPb2q1/p2pN3/P2B2P1/4QP1P/R4RK1 b - - 1 23', 'g5h5', -726, ['e4f6', 'd8f6', 'e2h5', 'd5e4', 'd3e4', 'g7g6'],
+    { pv: ['g5e5'], cp: -256 });
+  expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight \(24\. Nf6\+ Bxf6 25\. Qxh5\)\.$/);
+});
+
 it('names the reply to look at when nothing shows why a move fails', () => {
   const pawns = reviewed('8/8/5k2/7p/6PP/5K2/8/8 w - - 0 48', 'g4h5', 0, ['f6g7', 'f3e4', 'g7h6', 'e4e3'], { pv: ['g4g5', 'f6f5', 'f3e2', 'f5e6'], cp: 605 });
   expect(explainMove(pawns, 1)).toEqual({ fails: 'Black’s best reply is 48… Kg7.', works: '' });

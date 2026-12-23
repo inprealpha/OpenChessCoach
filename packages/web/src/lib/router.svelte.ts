@@ -69,9 +69,12 @@ class Router {
     window.addEventListener('hashchange', () => this.#arrive());
   }
 
-  /** Enter a temporary screen in the same gesture so a phone can focus a text field. */
+  /**
+   * Enter a temporary screen in the same gesture so a phone can focus a text field. Never with
+   * `pushState`: in WebKit 26.0, two of those and one step Back crash the page on its next reload.
+   */
   push(hash: string): void {
-    history.pushState(null, '', hash);
+    location.hash = hash;
     this.#arrive();
   }
 
@@ -89,6 +92,8 @@ class Router {
   #arrive(): void {
     const next = parseRoute(location.hash);
     const step = stepOf(history.state);
+    // `push` has already shown this step; its hashchange comes later.
+    if (step?.key === this.#key) return;
     // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
     // still be on its way (the browser sends them with the next frame), and that one would land on
     // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.

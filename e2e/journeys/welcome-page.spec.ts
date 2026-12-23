@@ -1,7 +1,8 @@
 // The welcome page (site/index.html), which most people first open from a link on their phone. Its
 // steps set up the computer that runs OpenChessCoach, so on a phone or tablet the page must not
 // claim to have detected that computer's system.
-import { type BrowserContextOptions, devices, expect, test } from '@playwright/test';
+import { type BrowserContextOptions, devices } from '@playwright/test';
+import { expect, test } from '../fixtures/app.ts';
 
 const SITE = new URL('../../site/index.html', import.meta.url).href;
 const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15';
@@ -29,10 +30,12 @@ const phones: Visitor[] = [
 
 async function open(browser: import('@playwright/test').Browser, visitor: Visitor) {
   const context = await browser.newContext(visitor.device);
-  await context.addInitScript(({ platform, userAgentData }) => {
+  await context.addInitScript(({ platform, userAgentData, touch }) => {
     Object.defineProperty(Navigator.prototype, 'platform', { get: () => platform });
     Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => userAgentData });
-  }, { platform: visitor.platform, userAgentData: visitor.userAgentData });
+    // Playwright's Safari and Firefox emulate a touch screen but still say it has no touch points.
+    if (touch) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+  }, { platform: visitor.platform, userAgentData: visitor.userAgentData, touch: visitor.device.hasTouch });
   const page = await context.newPage();
   await page.goto(SITE);
   return { context, page };

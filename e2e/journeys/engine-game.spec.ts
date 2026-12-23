@@ -77,7 +77,7 @@ test('a phone keeps the game controls and shows the chosen side and strength eve
   await expect(paired.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
 });
 
-test('play to resignation, resume after a reload, save and review the game', async ({ paired, app }) => {
+test('play to resignation, resume after a reload, save and review the game', { tag: '@browsers' }, async ({ paired, app }) => {
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await moveAndWaitForReply(paired, 'e4d5', 4);
@@ -759,7 +759,7 @@ test('if the Engine moves while the Player looks back, the board stays put and t
   await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
   // On a phone the bar keeps to one row: which move it is, and the way back.
   await paired.setViewportSize({ width: 390, height: 664 });
-  await expect(awayBar(paired).getByText('Looking at 1… e5')).toBeInViewport({ ratio: 1 });
+  await expect(awayBar(paired).getByText('Looking at 1… e5')).toBeInViewport({ ratio: 0.99 });
   await expect(awayBar(paired).getByRole('button', { name: 'Back to the game' })).toBeInViewport({ ratio: 1 });
   await expect(awayBar(paired).getByText(/The Engine has played/)).toBeHidden();
   await paired.setViewportSize({ width: 1200, height: 900 });

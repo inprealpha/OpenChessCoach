@@ -205,7 +205,8 @@ test('a Review that takes no moves still lets the keyboard inspect the board and
 test.describe('with a touch screen and keyboard', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 
-  test('a touch drag leaves the arrows for history until Tab or Shift+Tab enters the squares', async ({ paired, app }) => {
+  test('a touch drag leaves the arrows for history until Tab or Shift+Tab enters the squares', async ({ paired, app, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can be sent a real touch drag');
     await paired.goto(`${app.url}/#/board`);
     // A real touch drag, unlike a tap or a mouse drag, needn't focus the pressed square.
     const touch = await paired.context().newCDPSession(paired);

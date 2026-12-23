@@ -18,17 +18,19 @@
 </script>
 
 {#if mark.grade !== 'Good'}
-  <svg class="grade-symbols" viewBox="0 0 8 8">
-    <g role="img" aria-label={`${mark.grade} on ${mark.square}`} data-grade={mark.grade} transform={`translate(${corner.x + 0.75} ${corner.y + 0.25})`}>
-      <circle r="0.23" fill={look.dark} stroke="#fff" stroke-width="0.03" />
+  <!-- A square is 100 units: at a font size below 1, Safari draws the symbol above the middle
+       of its circle. -->
+  <svg class="grade-symbols" viewBox="0 0 800 800">
+    <g role="img" aria-label={`${mark.grade} on ${mark.square}`} data-grade={mark.grade} transform={`translate(${corner.x * 100 + 75} ${corner.y * 100 + 25})`}>
+      <circle r="23" fill={look.dark} stroke="#fff" stroke-width="3" />
       <text
-        y="0.01"
+        y="1"
         text-anchor="middle"
         dominant-baseline="central"
         fill={look.light}
-        font-size={look.symbol.length > 1 ? 0.23 : 0.29}
+        font-size={look.symbol.length > 1 ? 23 : 29}
         font-weight="800"
-        letter-spacing="-0.01"
+        letter-spacing="-1"
       >{look.symbol}</text>
     </g>
   </svg>

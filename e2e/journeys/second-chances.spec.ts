@@ -12,7 +12,7 @@ async function answerTo(app: AppFixture, fen: string): Promise<GradedMove> {
 }
 
 for (const width of [1280, 390, 320]) {
-  test(`at ${width}px, the main menu offers a position from the Player's own game, and it comes back until it is found`, async ({ paired: page, app }) => {
+  test(`at ${width}px, the main menu offers a position from the Player's own game, and it comes back until it is found`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     // The first visit starts the desktop on the Player's games; a position is there once it has one.
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
@@ -85,7 +85,7 @@ for (const width of [1280, 390, 320]) {
 }
 
 for (const width of [1280, 390, 320]) {
-  test(`at ${width}px, the Player looks for better moves before the Review tells them`, async ({ paired: page, app }) => {
+  test(`at ${width}px, the Player looks for better moves before the Review tells them`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await page.goto(`${app.url}/#/review/1?view=score`);
     await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();

@@ -991,7 +991,7 @@ test('phone score sheet follows the game and leaves room for the comparison', as
   await expect(paired.locator('.moves .current')).toContainText('Rxf7');
 });
 
-test('phone Review keeps the position, move list and saved lines in sync', async ({ paired, app }) => {
+test('phone Review keeps the position, move list and saved lines in sync', { tag: '@browsers' }, async ({ paired, app }) => {
   await paired.setViewportSize({ width: 375, height: 635 });
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();

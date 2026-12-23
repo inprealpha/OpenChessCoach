@@ -16,7 +16,7 @@ const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lesso
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
 
-  test('a beginner can start on a short phone without an online account or Goals', async ({ page, app }) => {
+  test('a beginner can start on a short phone without an online account or Goals', { tag: '@browsers' }, async ({ page, app }) => {
     await page.setViewportSize({ width: 393, height: 659 });
     await page.goto(`${app.url}/#pair=${app.code}`);
     await phoneLater(page);

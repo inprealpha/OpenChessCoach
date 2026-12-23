@@ -28,7 +28,8 @@ export async function checkReply(
   const prediction = await temptingMoves.suggestMaia({
     startFen: game.startFen, moves: game.moves.slice(0, ply), ...maia, count: 2, signal,
   });
-  const alternative = prediction?.moves.find((move) => move !== best.uci) ?? second.uci;
+  const suggested = prediction?.moves.find((move) => move !== best.uci && playUci(fen, move));
+  const alternative = suggested ?? second.uci;
   const moves = review.moves.slice(0, ply);
   const replies = await Promise.all([...new Set([best.uci, alternative, attempt.uci])].map(async (move): Promise<CheckedReply> => {
     const played = playUci(fen, move)!;
@@ -47,5 +48,5 @@ export async function checkReply(
     const { grade } = gradeMove({ best: best.score, played: score, isTopMove: move === best.uci, givesMate });
     return { uci: move, san: played.san, score, grade };
   }));
-  return { replies, maiaFirst: prediction?.moves[0] ?? null };
+  return { replies, maiaFirst: prediction?.moves[0] ?? null, comparisonSource: suggested ? 'maia' : 'engine' };
 }

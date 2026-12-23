@@ -1,6 +1,8 @@
 # Engine Game, with Hints and Live Coaching
 
-A game against Stockfish at one of four levels (Beginner, Casual, Club, Strong). Every move the
+A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
+Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 on the desktop draws
+its moves; without it the browser's Stockfish plays at the matching strength (ADR 0018). Every move the
 Player makes gets its Move Grade in the move list, with Live Coaching on or off. Live Coaching
 speaks up only on a Mistake or Blunder, before the Engine replies, and offers to take the move
 back. A Hint first asks the Coach for the idea; a second press shows the Engine's move. During
@@ -11,8 +13,15 @@ own there, which `Analyze` grades.
 
 ## Sub-features
 
-- The form `New Engine Game`: `Level`, side, the checkbox `Live Coaching in this game` (its
-  default comes from Settings), `Start the Engine Game`.
+- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 800` to
+  `About 2000`, and `Strong`), `Start the Engine Game`. The first choice is the strength nearest the
+  Player's linked rating ("You are about 1620 there."), or 800, 1200 or 1600 by their level. The note
+  says who plays: "Plays like a person rated about 1200 on Lichess…" with Maia-3, else "The Engine,
+  set to about 1200 on Lichess." and why. With no ready Coach, check that Live Coaching is unavailable and `Hint` gives a
+  local clue before revealing the move.
+- Playing on from a second chance (`#/engine-game?side=…&moves=…`, see `second-chances.md`): the form
+  shows that position and asks only for the opponent, says when the game takes the place of one in
+  progress, and `Play on` starts it. The game is saved with the position it started from.
 - The status region `Game status` ("Your move", "The Engine is thinking…", the result).
 - `Hint` then `Show the move` ("The Engine’s move: X." with an orange arrow), said once per
   position: another click only brings the arrow back. The first Hint's words name no move: they
@@ -27,8 +36,8 @@ own there, which `Analyze` grades.
   in `Game status`, right under the board, so a 390×844 phone shows them without scrolling. The
   offer is saved with the game: after a reload it is still showing and the Engine waits.
 - On desktop the header names the side and Engine strength. On a phone check both beside
-  `Your move`. Start as Black against Club, flip the board and check it still says Black and
-  Club. At the latest position the `Live Coaching` switch sits between the step buttons
+  `Your move`. Start as Black against 1600, flip the board and check it still says Black and
+  about 1600. At the latest position the `Live Coaching` switch sits between the step buttons
   until a take-back decision needs the row. The header
   holds `Hint`, `Show threat`, `Flip board` and the menu `Game options` (`⋯ Game`: `Offer a draw`,
   `Resign`, `New game`), which opens downwards. The Coach panel is docked at the foot of the panel (on a phone, at the bottom of
@@ -71,8 +80,12 @@ own there, which `Analyze` grades.
   game (the `Game options` menu goes once the game is over).
 - Focus never drops to the page: after `Yes, resign` or an agreed draw it is on `Review this game`
   (`New game` while the game waits on the device); after New game, on the form's checked colour.
-- A game deleted from the game list still shows its card on the device that played it; its
-  `Review this game` then says "That game is not in your game list." with `Back to the menu`.
+- Finishing commits the card and queue together before sending the game or enabling `New game`.
+  Interrupt delivery or its receipt, start over and reopen any screen. Only one game should sync.
+  An interrupted device write shows `Not saved` and `Retry save` and blocks replacing the result.
+- In two tabs on the same game, play different first moves. The later edit starts a separate
+  game in that tab. Each result should link to the Review of its own moves.
+- Deleting a game clears its local card and pending save. A late retry must leave it deleted.
 - The game steps through its moves, during play and once it is over: the step buttons in the thumb
   bar (◀ ▶ on a phone, ⏮ ◀ ▶ ⏭ on a desktop), the keys ← → Home End ↑ ↓ (see
   `board-and-engine.md`) and the move list's buttons, with the Move Grade symbol following the
@@ -118,8 +131,9 @@ own there, which `Analyze` grades.
   `Show threat` button goes, and so does the Coach panel: nothing the Coach said during play (a
   Live Coaching comment, a Hint, "Move taken back.") is left, after a reload too, and the thumb
   bar keeps the steps.
-- The game list, the Review and the PGN name the Engine by its level: `Engine (Beginner)`. Games
-  saved as `Engine (level 1)` before levels were named read the same way.
+- The game list, the Review and the PGN name the opponent by its strength: `Engine (about 1400)`,
+  `Engine (Strong)`. Games saved with the four earlier levels keep their names (`Engine (Beginner)`),
+  those saved as `Engine (level 1)` included.
 - Settings → Coach quality → Advanced chooses the Coach model per job; the chosen model is what the
   Coach receives. Two model changes made at once are both saved (`engine-game.spec.ts`).
 
@@ -146,7 +160,7 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 - After `Game options` → `Resign` → `Yes, resign`: "The Engine won by resignation." and a `games` row with `source: engine`.
 - Reload and choose `Review this game`. Check the opponent and result, then `Start the Review`
   to reach the [Scoresheet](scoresheet.md) at `#/review/<gameId>?view=score`.
-- After 1. e4 at Casual, `Offer a draw` reads "The Engine declines the draw."; with the Engine a
+- After 1. e4 against 1400, `Offer a draw` reads "The Engine declines the draw."; with the Engine a
   queen down it reads "Draw agreed." and the `games` row is `1/2-1/2`. Both knights out and back
   twice end the game "Draw by threefold repetition." (`engine-game.spec.ts`). A queen up after
   3. Qxg5, the knight shuffle's 7. Ng1 reads `Move 7. Ng1, Blunder` and the bar
@@ -203,13 +217,16 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 
 ## Gotchas
 
-- The Engine's replies and the Move Grades shown during the game come from the browser's Engine,
-  so an Engine Game works with the desktop away. `Show the move` asks the desktop's Engine first,
+- The Move Grades shown during the game come from the browser's Engine, and so do the opponent's
+  moves without Maia-3, so an Engine Game works with the desktop away. When a move of Maia-3's takes
+  over 5 seconds, the browser's Engine makes that one. `Show the move` asks the desktop's Engine first,
   like the facts behind the first Hint, and the browser's only when the desktop can't be reached. Live Coaching is
   triggered by the browser's Move Grade, but the facts in every Coach brief (Live Coaching, Hint)
   come from the desktop's Engine (ADR 0007).
 - A Review regrades the whole game on the desktop, so its Move Grades can differ slightly from the
   ones shown during the game; the Review's are the record that counts.
-- Verify mode plays the Engine at full skill at the level's depth, so its replies are repeatable.
+- Verify mode never loads Maia-3: the browser's Engine plays at full skill at the strength's depth,
+  so its replies are repeatable. `engine-game.spec.ts` stands in for the model ("a rated opponent
+  plays the desktop’s person-like moves…").
 - Live Coaching makes one Coach call per Mistake or Blunder, never per move. A reload while the
   takeback offer shows makes no new call: the saved comment is shown again.

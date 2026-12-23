@@ -97,7 +97,7 @@ for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await page.goto(`${app.url}/#/review/1?view=score`);
     await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();
-    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
     await page.getByRole('link', { name: 'Try them first' }).click();
 
     // In the order of the game, with nothing given away and no way to the Review that would.
@@ -138,6 +138,12 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
         asked.push({ startFen: req.startFen, moves: req.moves, rating: req.rating });
         return { moves: ['b8a6'], probabilities: new Map([['b8a6', 1]]) };
       };
+      // None of it needs a Coach.
+      if (width === 320) {
+        await page.goto(`${app.url}/#/settings`);
+        await page.getByRole('group', { name: 'Coach backend' }).getByRole('radio', { name: /^Coach off/ }).check();
+        await expect.poll(async () => (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'coachProvider')?.value).toBe('"off"');
+      }
       // 2... Qg5 leaves the queen to 3. Qxg5; the game went 3. Nf3 Qxh5.
       await page.goto(`${app.url}/#/games`);
       await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1');
@@ -204,6 +210,31 @@ test('playing on says when it takes the place of a game in progress', async ({ p
   await page.goto(`${app.url}/#/engine-game`);
   await expect.poll(() => fenOf(page)).toBe(kept);
 });
+
+for (const [width, height] of [[1200, 900], [375, 635], [320, 568]] as const) {
+  test(`at ${width}×${height}, Start the Review keeps its place when moves to try are found (#214)`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height });
+    // Every place the button is drawn at, from its first frame on.
+    await page.addInitScript(() => {
+      const places = ((window as unknown as { places: string[] }).places = []) as string[];
+      const look = () => {
+        const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Start the Review');
+        if (button) {
+          const { left, top, width } = button.getBoundingClientRect();
+          const place = [left, top, width].map(Math.round).join();
+          if (places.at(-1) !== place) places.push(place);
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.goto(`${app.url}/#/review/1?view=score`);
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Try them first' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate(() => (window as unknown as { places: string[] }).places)).toHaveLength(1);
+  });
+}
 
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);

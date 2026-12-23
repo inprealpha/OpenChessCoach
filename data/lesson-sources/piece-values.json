@@ -15,7 +15,7 @@
    "title": "After the f-pawn moves",
    "fen": "r4rk1/p5pp/2pbb3/3p1pq1/5PP1/4Q2P/PPP1NP1K/R4R2 w - - 0 19",
    "side": "white",
-   "keyIdea": "A piece with no defender is free: take it and you gain its full value.",
+   "keyIdea": "Count what you gain from a capture, then check what your opponent could win back with a check or a capture.",
    "text": "From a game played on Lichess. You are White. Black has two bishops (6 points), and you have a knight and an extra pawn (4 points), so Black is 2 points ahead. Black has just played 18...f5, the pawn moving from f7 to f5. Which black pieces does nothing defend now?",
    "url": "https://lichess.org/training/B43hL",
    "line": "Qxe6+ Rf7 Qxd6",

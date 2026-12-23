@@ -28,6 +28,7 @@ it('judges a reply from the saved Review, not the game continuation or Maia’s 
   }));
   expect(result).toMatchObject({
     maiaFirst: 'g8f7',
+    comparisonSource: 'maia',
     replies: [
       { san: 'Rxf7', grade: 'Best' },
       { san: 'Kxf7', grade: 'Mistake' },
@@ -36,11 +37,14 @@ it('judges a reply from the saved Review, not the game continuation or Maia’s 
   });
   expect(search).not.toHaveBeenCalled();
   predict.mockResolvedValueOnce({ moves: ['f8f7', 'g8h8'] });
-  expect((await check(21, 'f8f7')).replies.map((m) => m.san)).toEqual(['Rxf7', 'Kh8']);
+  const agree = await check(21, 'f8f7');
+  expect(agree.replies.map((m) => m.san)).toEqual(['Rxf7', 'Kh8']);
+  expect(agree).toMatchObject({ maiaFirst: 'f8f7', comparisonSource: 'maia' });
 
   // No Maia: the second Engine line instead. A move outside the saved lines costs one search.
   const other = await check(23, 'a7a6');
   expect(other.maiaFirst).toBeNull();
+  expect(other.comparisonSource).toBe('engine');
   expect(other.replies.map((m) => m.san)).toEqual(['Qd5', 'Be7', 'a6']);
   expect(search).toHaveBeenCalledTimes(1);
   expect(search.mock.calls[0]?.[1]).toBe(1);

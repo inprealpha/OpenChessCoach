@@ -21,7 +21,7 @@ export interface CodexCheckDeps {
 
 export const CODEX_LOGIN_FIX = 'Run `codex login` in a terminal to sign in with your ChatGPT subscription, or set `OPENAI_API_KEY`.';
 
-const CODEX_INSTALL_FIX = 'Install Codex CLI (`npm install -g @openai/codex`) and run `codex login`.';
+const CODEX_INSTALL_FIX = 'For Codex CLI setup on your system, see https://developers.openai.com/codex/cli/.';
 
 /** Looks for `codex` on PATH, or falls back to the bundled binary in `@openai/codex` if present. */
 export async function findCodex(): Promise<string | undefined> {

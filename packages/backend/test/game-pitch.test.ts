@@ -172,7 +172,7 @@ describe("a game the owner didn't play", () => {
     await c.request('review.start', { gameId: own });
     const counted = rows(app, 'SELECT * FROM grade_counts');
     expect(counted.length).toBeGreaterThan(0);
-    await c.request('games.delete', { gameId: friends });
+    await c.request('games.delete', { gameId: friends, dropReview: true });
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counted);
   });
 

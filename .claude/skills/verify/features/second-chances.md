@@ -17,13 +17,21 @@ mistakes again`, or `#/second-chances`.
   a mate, a draw, or that it missed a chance. When none of these shows, only the Engine's line is given. `Show me` gives the answer.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
+- **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within
+  three moves), the position offers `Play on from here`: beside `Next position` on a desktop, after the
+  reasons on a phone. It opens the Engine Game's start form with that position (`engine-game.md`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. It says `Fewer` or `More than before` only when 20 games against the 20 before
   differ by more than chance explains.
-- Offline the screen says it needs the desktop. With no games it links to the import.
+- **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every
+  position the Player has started on and a week of new ones, with the Engine's answers (`chances` in
+  IndexedDB). It chooses and answers as the desktop would; a move the desktop's Engine didn't list is
+  graded by the browser's. Tries wait in `chance-tries` and are sent when the desktop is back, which
+  grades them again and puts them in the order they were made. A device that never kept any says so.
+- With no games it links to the import.
 
 ## Drive
 
@@ -34,5 +42,6 @@ $C screenshot --route "#/second-chances" --width 390 --height 844
 $C db get second_chances
 ```
 
-`second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px. The clock in verify mode
+`second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px, with the desktop and without it, and playing on from 1. e4 e5
+2. Qh5 Qg5 3. Qxg5 at the same sizes (the seeded positions aren't winning, so they show no button). The clock in verify mode
 stands still: `packages/backend/test/second-chances.test.ts` moves it on to check the days.

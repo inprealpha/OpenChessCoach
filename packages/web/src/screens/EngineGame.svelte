@@ -7,11 +7,11 @@
   // there starts the Player's own line, which shows no Move Grades or Winning Chances until they
   // press Analyze. Once the game is over its board is free: a move on it starts a variation. Back
   // to the game drops either.
-  import { tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { INITIAL_FEN, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
-  import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import Board from '../components/Board.svelte';
@@ -31,7 +31,8 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
@@ -39,10 +40,11 @@
   import { saveFinishedEngineGame } from '../lib/offline.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
-  import { playerFirst, positionAfter, type PlayedBefore, type PlayOnFrom } from '../lib/play-on.ts';
+  import { playerFirst, positionAfter, type PlayOnFrom } from '../lib/play-on.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { currentSlot, recordOf, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
@@ -53,26 +55,10 @@
   /** The opponent for a Player with no rating the app knows, by the level they gave. */
   const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
-  interface Saved {
-    clientId: string;
-    playerSide: Side;
-    strength: number;
-    /** The game up to the position this one started from, when it isn't the usual start. */
-    from?: PlayedBefore;
-    moves: string[];
-    grades: (MoveGrade | undefined)[];
-    live: boolean;
-    /** Live Coaching's takeback offer on the last move, while the Player has not yet answered it. */
-    offer?: { san: string; grade: MoveGrade; comment?: string };
-    startedAt: string;
-    result?: EngineGameRecord['result'];
-    termination?: string;
-    finishedAt?: string;
-    /** Where the finished game was saved: in the game list, or on this device until the desktop is back. */
-    saved?: { id: number } | 'queued';
-  }
-
-  const KEY = 'engineGame';
+  const slot = currentSlot();
+  let closed = false;
+  let separate = $state(false);
+  let saveFailed = $state(false);
   const line = new Line();
   const coach = new CoachThread();
   /**
@@ -131,14 +117,16 @@
   /** The Engine's move once shown, so Show the move says it once per position. */
   let shownMove: { fen: string; arrow: { from: string; to: string; brush: 'green' } } | null = null;
   /** A Hint in flight: a second click while it is answered does nothing. */
-  let hinting = false;
-  let saved = $state<{ id: number } | 'queued' | null>(null);
-  let resaving = false;
+  let hinting = $state(false);
+  let hintLine: Analysis | undefined;
+  let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
+  let saving = $state(false);
   let confirmingResign = $state(false);
   let confirmingNewGame = $state(false);
   /** The ⋯ Game menu, which gets the focus back once a question its items asked is answered. */
   let gameMenu = $state<ReturnType<typeof MenuButton>>();
   let endActions = $state<HTMLDivElement>();
+  let retrySave = $state<HTMLButtonElement>();
   let setupForm = $state<HTMLFormElement>();
   let screen = $state<HTMLElement>();
 
@@ -232,15 +220,21 @@
     });
   });
 
-  $effect(() => {
-    void restore();
+  void restore();
+  onDestroy(() => {
+    // Returning to Play resumes an unfinished move. Its old screen must
+    // not also reply when the Engine eventually loads.
+    closed = true;
+    if (!game?.result) game = null;
   });
 
   // A finished game that only this device holds (the desktop was away, or a reload came before
   // the desktop answered) is sent again once the desktop is reachable. The desktop knows an Engine
   // Game by its id, so it is never saved twice, and the answer brings the Review link back.
   $effect(() => {
-    if (api.state === 'online' && game?.result && saved === 'queued') void resave();
+    if (api.state === 'online') untrack(() => {
+      if (game?.result && (saved === 'queued' || saveFailed)) void save();
+    });
   });
 
   // Back or Forward to the Engine Game puts back the Player's place once the game on this device is read.
@@ -250,13 +244,19 @@
   });
 
   async function restore(): Promise<void> {
-    const g = await store.get<Saved>(KEY);
-    if (from) replaces = Boolean(g && !g.result && g.moves.length);
+    const g = await slot.load();
+    if (closed) return;
+    separate = slot.separate;
+    saveFailed = slot.failed;
+    // A finished game this device couldn't keep yet comes first: it is the only copy.
+    if (from && !(g?.result && (!g.saved || saveFailed))) replaces = Boolean(g && !g.result && g.moves.length);
     else if (g) {
       game = g;
       line.reset(g.from && positionAfter(g.from), g.moves);
-      if (g.result) saved = g.saved ?? 'queued';
-      else if (g.offer) {
+      if (g.result) {
+        saved = g.saved ?? null;
+        if (!g.saved || saveFailed || (saved === 'queued' && api.state === 'online')) void save();
+      } else if (g.offer) {
         // The Player had not answered the takeback offer: show it again and wait for their choice.
         awaitingChoice = true;
         coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
@@ -272,18 +272,19 @@
     loaded = true;
   }
 
-  async function resave(): Promise<void> {
-    if (!game?.result || resaving) return;
-    resaving = true;
-    try {
-      await save(recordOf(game));
-    } finally {
-      resaving = false;
-    }
-  }
-
   async function persist(): Promise<void> {
-    if (game) await store.set(KEY, $state.snapshot(game));
+    if (!game) return;
+    const editing = game;
+    try {
+      const kept = await slot.write($state.snapshot(game));
+      if (game !== editing || !kept) return;
+      game.clientId = kept.clientId;
+      separate = slot.separate;
+      saveFailed = false;
+      if (kept.saved) saved = kept.saved;
+    } catch {
+      if (game === editing) saveFailed = true;
+    }
   }
 
   async function startGame(e: SubmitEvent): Promise<void> {
@@ -296,10 +297,13 @@
         // keep the default
       }
     }
+    if (closed || game) return;
     const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
     if (from) {
-      // The game is on the device: the plain address opens it, now and after a reload.
-      await store.set(KEY, { ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves } });
+      await slot.write(undefined).catch(() => undefined);
+      // A game that can't be written stays with the slot, and its screen offers to try again.
+      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves } }).catch(() => undefined);
+      // The plain address opens the game, now and after a reload.
       location.replace('#/engine-game');
       return;
     }
@@ -317,6 +321,7 @@
 
   function clearHint(): void {
     hintLevel = 0;
+    hintLine = undefined;
     hintArrow = null;
     shownMove = null;
   }
@@ -411,27 +416,30 @@
     coach.clearAnnotations();
     notice = '';
     game.moves = line.moves.map((x) => x.uci);
+    const playing = game;
     await persist();
-    await respond(ply, m);
+    if (game === playing && !game.result) await respond(ply, m);
   }
 
   /** After the Player's move: the game ends there, or Live Coaching or the Engine answers it. Either way the move gets its Move Grade. */
   async function respond(ply: number, m: PlayedMove): Promise<void> {
     if (!outcomeOfLine(line.startFen, line.moves)) return gradeAndRespond(ply, m);
+    const playing = game;
     await grade(ply, m);
-    await checkEnd();
+    if (game === playing && !game?.result) await checkEnd();
   }
 
   /** Every move the Player makes gets its Move Grade, from the browser's Engine. */
   async function grade(ply: number, m: PlayedMove): Promise<GradedMove> {
+    const playing = game;
     thinking = true;
     try {
       // With the moves before it, so a move that repeats a position a third time is graded as a draw.
       const g = await gradeMove(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) });
-      if (game) game.grades[ply - 1] = g.grade;
+      if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;
       return g;
     } finally {
-      thinking = false;
+      if (game === playing) thinking = false;
     }
   }
 
@@ -439,12 +447,14 @@
   async function gradeAndRespond(ply: number, m: PlayedMove): Promise<void> {
     if (!game) return;
     // Live Coaching only decides whether the Coach speaks.
+    const playing = game;
     const g = await grade(ply, m);
-    if (!game) return;
+    if (game !== playing || game.result) return;
     const offer = (g.grade === 'Mistake' || g.grade === 'Blunder') && game.live && api.coachReady;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
     if (offer) game.offer = { san: m.san, grade: g.grade };
     await persist();
+    if (game !== playing || game.result) return;
     if (offer) {
       // The choice is about the move just played: a look back taken while it was graded ends, so the
       // board shows that move and the choice is at the top of the panel, in its first screen.
@@ -460,7 +470,7 @@
         playerSide: game.playerSide,
         moveUci: g.uci,
       });
-      if (reply && game.offer) {
+      if (reply && game === playing && game.offer) {
         game.offer.comment = reply.text;
         await persist();
       }
@@ -478,7 +488,7 @@
     game.grades = game.grades.slice(0, line.moves.length);
     delete game.offer;
     awaitingChoice = false;
-    coach.cancel();
+    coach.drop();
     coach.say('Move taken back. Have another look.');
     await persist();
   }
@@ -487,27 +497,27 @@
     if (!game || !awaitingChoice) return;
     delete game.offer;
     awaitingChoice = false;
-    coach.cancel();
+    coach.drop();
     await persist();
     await engineMove();
   }
 
   async function engineMove(): Promise<void> {
     if (!game || game.result) return;
-    const { clientId, strength: opponent, from: before } = game;
+    const playing = game;
     thinking = true;
     try {
-      const uci = await opponentMove(opponent, line.fen, {
-        startFen: before?.startFen ?? line.startFen,
-        moves: [...(before?.moves ?? []), ...line.moves.map((m) => m.uci)],
+      const uci = await opponentMove(playing.strength, line.fen, {
+        startFen: playing.from?.startFen ?? line.startFen,
+        moves: [...(playing.from?.moves ?? []), ...line.moves.map((m) => m.uci)],
       });
-      if (game?.clientId !== clientId || game.result) return;
+      if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
       await persist();
-      await checkEnd();
+      if (game === playing && !game.result) await checkEnd();
     } finally {
-      thinking = false;
+      if (game === playing) thinking = false;
     }
   }
 
@@ -527,7 +537,8 @@
   }
 
   async function finish(result: EngineGameRecord['result'], termination: string): Promise<void> {
-    if (!game) return;
+    if (!game || game.result) return;
+    const ending = game;
     game.result = result;
     game.termination = termination;
     game.finishedAt = new Date().toISOString();
@@ -540,37 +551,29 @@
     // is looking: when the Engine's reply ends the game, it shows the final position the card is about.
     backToGame();
     coach.reset();
-    await persist();
-    await save(recordOf(game));
+    await save();
+    if (game !== ending) return;
     // Resign and an agreed draw take away the button that ended the game: carry on from the card's
     // first action, Review this game (or New game while the game waits on this device).
     await statusInView();
     const focusLost = !document.activeElement || document.activeElement === document.body;
-    if (focusLost) endActions?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+    if (focusLost) (retrySave ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
   }
 
-  /** The record the desktop saves for a finished game. */
-  function recordOf(g: Saved): EngineGameRecord {
-    return {
-      clientId: g.clientId,
-      playerSide: g.playerSide,
-      strength: g.strength,
-      ...(g.from ? { startFen: line.startFen } : {}),
-      moves: [...g.moves],
-      result: g.result as EngineGameRecord['result'],
-      termination: g.termination as string,
-      startedAt: g.startedAt,
-      // Older devices kept no finish time; their game was already sent with one, and the desktop keeps the first it gets.
-      finishedAt: g.finishedAt ?? g.startedAt,
-    };
-  }
-
-  /** Saves the finished game, and keeps where it went with the game, so a reload still offers its Review. */
-  async function save(record: EngineGameRecord): Promise<void> {
-    const where = await saveFinishedEngineGame(record);
-    if (game?.clientId !== record.clientId) return;
-    saved = game.saved = where === 'queued' ? where : { id: where.id };
-    await persist();
+  /** New game is safe as soon as the queue commits. A late answer only
+   * belongs to the game that asked, even if its successor is already on screen. */
+  async function save(): Promise<void> {
+    if (!game?.result || saving) return;
+    const ending = game;
+    saving = true;
+    try {
+      if (!saved || saveFailed) await persist();
+      if (game !== ending || saveFailed || saved !== 'queued') return;
+      const where = await saveFinishedEngineGame(recordOf(game));
+      if (game === ending) saved = where;
+    } finally {
+      if (game === ending) saving = false;
+    }
   }
 
   /** Resign asks first (ConfirmDialog focuses Keep playing, so a stray Enter does not end the game). */
@@ -594,16 +597,18 @@
 
   async function offerDraw(): Promise<void> {
     if (!game || finished || thinking) return;
+    const playing = game;
     thinking = true;
     try {
       const a = await analyse(line.fen);
+      if (game !== playing || game.result) return;
       const top = a.lines[0];
       // The score is from the side to move; turn it to the Engine's view.
       const score = top ? (turnOf(line.fen) === game.playerSide ? negateScore(top.score) : top.score) : { cp: 0 };
       if (acceptsDraw(score, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
       else notice = 'The Engine declines the draw.';
     } finally {
-      thinking = false;
+      if (game === playing) thinking = false;
     }
   }
 
@@ -632,7 +637,21 @@
   }
 
   async function newGame(): Promise<void> {
+    if (game?.result && (!saved || saveFailed)) return;
+    // Detach a pending Engine reply before clearing the slot.
+    const previous = game;
     game = null;
+    try {
+      await slot.write(undefined);
+    } catch {
+      game = previous;
+      notice = 'This device couldn’t clear the game. Check your storage and try again.';
+      return;
+    }
+    thinking = false;
+    saving = false;
+    separate = false;
+    saveFailed = false;
     flipped = false;
     saved = null;
     confirmingResign = false;
@@ -642,7 +661,6 @@
     coach.reset();
     clearHint();
     line.reset();
-    await store.del(KEY);
     // The button that started over is gone with the game: carry on from the form's first control.
     await tick();
     setupForm?.querySelector<HTMLElement>('input:checked')?.focus();
@@ -658,27 +676,29 @@
     hinting = true;
     hintLevel++;
     try {
-      if (hintLevel === 1) {
-        if (api.coachReady) {
-          await coach.ask({ job: 'hint', fen: line.fen, recentMoves: line.sansUntilCursor(), playerSide: game.playerSide }, 'Hint, please.');
-        } else coach.say('Hints need the Coach, which is unavailable. Press Show the move to see the Engine’s move.');
+      if (hintLevel === 1 && api.coachReady) {
+        await coach.ask({ job: 'hint', fen: line.fen, recentMoves: line.sansUntilCursor(), playerSide: game.playerSide }, 'Hint, please.');
         return;
       }
-      // From the desktop's Engine, like the facts behind the first Hint (ADR 0007).
+      // Without a Coach, the nudge and the reveal use the same Engine line.
       const fen = line.fen;
       let a: Analysis;
       try {
-        a = await analyseForCoach(fen);
+        a = hintLine ?? await analyseForCoach(fen);
       } catch (err) {
+        if (!hintLevel || line.fen !== fen) return;
         hintLevel--;
         coach.sayError(err);
         return;
       }
-      const best = a.lines[0]?.pv[0];
-      if (best) {
-        hintArrow = { from: best.slice(0, 2), to: best.slice(2, 4), brush: 'green' };
+      if (!hintLevel || line.fen !== fen || !playerToMove) return;
+      hintLine = a;
+      const best = candidatesFrom(a)[0];
+      if (best && hintLevel === 1) coach.say(localHint(best.san));
+      else if (best) {
+        hintArrow = { from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), brush: 'green' };
         shownMove = { fen, arrow: hintArrow };
-        coach.say(`The Engine’s move: ${candidatesFrom(a)[0]?.san ?? best}.`);
+        coach.say(`The Engine’s move: ${best.san}.`);
       }
     } finally {
       hinting = false;
@@ -704,11 +724,13 @@
 </script>
 
 {#snippet liveSwitch()}
-  {#if game}
+  {#if game && api.coachReady}
     <label class="toggle">
       <input type="checkbox" checked={game.live} onchange={toggleLive} aria-label="Live Coaching in this game" />
       {switchInBar ? 'Live Coaching' : 'Live Coaching in this game'}
     </label>
+  {:else if switchInBar}
+    <a class="toggle" href="#/settings">{api.coach.provider === 'off' ? 'Coach off' : 'Engine only'} · Settings</a>
   {/if}
 {/snippet}
 
@@ -729,7 +751,7 @@
             type="button"
             class="secondary hint"
             onclick={hint}
-            disabled={!playerToMove || coach.busy}
+            disabled={!playerToMove || coach.busy || hinting}
             title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button
           >
           <ThreatButton view={threats} />
@@ -864,7 +886,7 @@
                 </div>
               {:else}
                 <p class="turn">
-                  <strong>{thinking ? 'The Engine is thinking…' : 'Your move'}</strong>
+                  <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</strong>
                   {#if narrow.on}
                     <span class="setting">
                       <span class="visually-hidden">You play</span> {SIDE_NAMES[game.playerSide]} · <span class="visually-hidden">Engine strength</span> {strengthName}
@@ -873,17 +895,28 @@
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
+              {#if separate && !game.result}<p>Another tab changed the game. You’re playing a separate game in this tab.</p>{/if}
             </div>
+            {#if saveFailed}
+              <p class="error" role="alert">Not saved. Keep this tab open and check your device storage.</p>
+              <button type="button" bind:this={retrySave} onclick={() => game?.result ? save() : persist()} disabled={saving}>Retry save</button>
+            {/if}
             {#if game.result}
               <!-- On the card but outside the status region, so a screen reader reads the result and the
                    summary once, and not the whole card again when the Review link arrives. -->
               <div class="end-actions" bind:this={endActions}>
-                {#if saved === 'queued'}
+                {#if saveFailed}
+                  <!-- Retry is above. Never confirm a write that aborted. -->
+                {:else if saved === 'queued'}
                   <p class="muted queued">Saved on this device.</p>
+                {:else if saved === 'deleted'}
+                  <p>This game was deleted.</p>
+                {:else if saved === 'conflict'}
+                  <p>This game differs from the one on your desktop.</p>
                 {:else if saved}
                   <a class="button" href={`#/review/${saved.id}?view=score`}>Review this game</a>
                 {/if}
-                <button type="button" class="secondary" onclick={askNewGame}>New game</button>
+                <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
               </div>
             {/if}
           </div>
@@ -1050,7 +1083,7 @@
     .engine-game :global(.wc-bar) { height: 0.94rem; }
     .engine-game:has(.opening :global(.log > *)) { --panel-room: 13.75rem; }
     .engine-game:has(.playing:not(.opening) :global(.log > *)) { --panel-room: 15.25rem; }
-    .engine-game:has(.playing :global(.coach.unavailable)) { --panel-room: 16.25rem; }
+    .engine-game:has(.playing :global(.coach.unavailable .reason)) { --panel-room: 16.25rem; }
     .engine-game:has(.away-bar) { --panel-room: 15.75rem; }
     .engine-game .panel > :global(.thumb-bar) { flex: none; }
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */

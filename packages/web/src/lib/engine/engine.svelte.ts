@@ -1,23 +1,47 @@
 // One Engine for the whole app, with a cache so each position is analysed once.
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
-import { outcomeOf } from '@chess-coach/shared/chess';
+import { recordedGameStatus } from '@chess-coach/shared/chess';
 import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { api } from '../api.svelte.ts';
-import { BrowserEngine } from './browser-engine.ts';
+import { BrowserEngine, buildFor } from './browser-engine.ts';
 import { desktopFirst } from './desktop-first.ts';
+import { engineCode, keepEngine } from './engine-files.ts';
 
 let starting: Promise<BrowserEngine> | undefined;
 // A plain cache, not state: nothing renders from it.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const cache = new Map<string, Promise<Analysis>>();
 
-export const engineStatus = $state<{ error: string | null }>({ error: null });
+export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
+let resume: (() => void) | undefined;
 
-async function startEngine(threads: number): Promise<BrowserEngine> {
-  const e = new BrowserEngine({ threads, deterministic: api.engine.singleThread, startTimeoutMs: 20_000 });
+/** Initial searches wait together. Reconnecting and pressing Retry at the same
+ * time must start one worker and produce just one reply to the Player's move. */
+export function retryEngine(): void {
+  const retry = resume;
+  resume = undefined;
+  retry?.();
+}
+
+/** The search threads this browser can give the Engine: several only on an isolated page (https, or the desktop itself). */
+function engineThreads(): number {
+  const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
+  return !api.engine.singleThread && isolated ? Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+}
+
+/** Keeps the Engine this browser uses on the device, for playing without the desktop. False when it couldn't be kept. */
+export function keepEngineHere(): Promise<boolean> {
+  return keepEngine(buildFor(engineThreads()));
+}
+
+/** Starts the Engine once its code is here: the time limit is for starting, never for a slow download. */
+async function startEngine(code: Blob, threads: number): Promise<BrowserEngine> {
+  const e = new BrowserEngine(code, { threads, deterministic: api.engine.singleThread, startTimeoutMs: 20_000 });
   try {
     await e.whenReady();
+    engineStatus.ready = true;
+    engineStatus.error = null;
     return e;
   } catch (err) {
     e.dispose();
@@ -31,20 +55,33 @@ async function startEngine(threads: number): Promise<BrowserEngine> {
  */
 export function engine(): Promise<BrowserEngine> {
   starting ??= (async () => {
-    const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-    const threads = !api.engine.singleThread && isolated ? Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 2) - 1)) : 1;
-    if (threads > 1) {
-      try {
-        return await startEngine(threads);
-      } catch {
-        // fall back to one thread below
+    const connection = api.reconnects;
+    const threads = engineThreads();
+    try {
+      const code = await engineCode(buildFor(threads));
+      if (threads > 1) {
+        try {
+          return await startEngine(code, threads);
+        } catch {
+          // This browser can't run it with threads: one thread below, a build of its own.
+        }
       }
+      if (threads === 1) return await startEngine(code, 1);
+      const single = await startEngine(await engineCode(buildFor(1)), 1);
+      void keepEngine(buildFor(1)).catch(() => undefined);
+      return single;
+    } catch {
+      // On plain HTTP the Engine files may not have loaded before the Wi-Fi
+      // dropped. Keep pending searches alive instead of caching rejections.
+      if (api.reconnects === connection || api.state !== 'online') {
+        engineStatus.error = 'The Engine couldn’t start. Check your connection.';
+        await new Promise<void>((resolve) => { resume = resolve; });
+      }
+      engineStatus.error = null;
+      starting = undefined;
+      return engine();
     }
-    return startEngine(1);
-  })().catch((err: unknown) => {
-    engineStatus.error = 'The Engine couldn’t start in this browser, so moves can’t be graded or played. Try another browser, such as Chrome, Safari or Firefox.';
-    throw err;
-  });
+  })();
   return starting;
 }
 
@@ -58,7 +95,7 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   const key = `${fen}|${api.engine.depth}|${multiPv}`;
   let hit = cache.get(key);
   if (!hit) {
-    if (outcomeOf(fen)) hit = Promise.resolve({ fen, depth: 0, lines: [] });
+    if (recordedGameStatus(fen, 1) === 'ended') hit = Promise.resolve({ fen, depth: 0, lines: [] });
     else hit = engine().then((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, onProgress));
     cache.set(key, hit);
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);

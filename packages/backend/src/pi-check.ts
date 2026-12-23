@@ -10,7 +10,7 @@ export interface PiCheckDeps {
   inspect?: () => Promise<{ providers: string[]; modelCount: number }>;
 }
 
-export const PI_LOGIN_FIX = 'Run `pi` in a terminal and use `/login` (or set a provider API key) so Pi has a logged-in model.';
+export const PI_LOGIN_FIX = 'Set a provider API key or run `pi` and use `/login`. To install Pi, install Node.js 22.19+ first, then run `npm install -g @earendil-works/pi-coding-agent`.';
 
 async function defaultInspect(): Promise<{ providers: string[]; modelCount: number }> {
   const runtime = await ModelRuntime.create();

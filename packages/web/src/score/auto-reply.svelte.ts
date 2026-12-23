@@ -46,6 +46,11 @@ export class AutoReply {
     return !!move && this.replies.has(move);
   }
 
+  /** A reply the Player chose for the other side: context for their next move, not their decision. */
+  played(move?: PlayedMove): void {
+    if (move) this.replies.add(move);
+  }
+
   stop(): void {
     this.cancel?.();
     this.cancel = undefined;
@@ -53,17 +58,17 @@ export class AutoReply {
   }
 
   /** Before inserting a move, or at the current tip when the Player asks for a reply. */
-  prepare(branch: Variation, review: Review, startFen: string, move?: PlayedMove): Promise<string | undefined> | undefined {
+  prepare(branch: Variation, review: Review, game: readonly PlayedMove[], move?: PlayedMove): Promise<string | undefined> | undefined {
     this.stop();
     const { from, line } = branch;
     // A step back over an automatic move lets the Player replace that reply.
     // Never take over their own colour in response.
     if (!this.enabled || from === null || (!move && !line.atEnd)) return;
     const last = move ?? line.lastMove;
-    if (!last || turnOf(last.fenBefore) !== turnOf(line.startFen)) return;
+    if (!last || turnOf(last.fenBefore) !== branch.side) return;
     const moves = line.moves.slice(0, line.cursor);
     if (move) moves.push(move);
-    if (outcomeOfLine(startFen, [...review.moves.slice(0, from), ...moves])) return;
+    if (outcomeOfLine(game[0]?.fenBefore ?? line.startFen, [...game.slice(0, from), ...moves])) return;
     const saved = savedReply(review, from, moves);
     return saved ? Promise.resolve(saved) : localReply(last.fenAfter).catch(() => undefined);
   }

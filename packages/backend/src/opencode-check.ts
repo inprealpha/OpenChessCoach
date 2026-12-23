@@ -19,10 +19,10 @@ export interface OpenCodeCheckDeps {
 }
 
 export const OPENCODE_LOGIN_FIX =
-  'Run `opencode auth login` in a terminal to connect a provider, or select one of OpenCode’s free models in OpenCode.';
+  'Run `opencode auth login` to connect a provider, or select a free model in OpenCode if available. Usage limits may apply.';
 
 const OPENCODE_INSTALL_FIX =
-  'Install OpenCode (`curl -fsSL https://opencode.ai/install | bash` or `npm install -g opencode-ai`), then run `opencode auth login` (or use OpenCode’s free models).';
+  'Follow the instructions for your system at https://opencode.ai/docs/ to install the OpenCode CLI. Open a new terminal and run `opencode` to choose a model. Check its pricing and limits first.';
 
 const OPENCODE_ENV_KEYS = [
   'OPENCODE_API_KEY',

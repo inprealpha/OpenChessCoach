@@ -10,7 +10,7 @@ const CHANCES = new Map([['e7e5', 0.6], ['c7c5', 0.3], ['g7g5', 0.1]]);
 
 /** A desktop whose model is in place and gives these chances. */
 function withModel(chances: ReadonlyMap<string, number>, requests: TemptingMovesRequest[] = []): TemptingMovesService {
-  const downloader = { path: import.meta.filename, state: () => ({ model: 'ready', detail: 'test' }), start: () => {}, stop: async () => {} };
+  const downloader = { path: import.meta.filename, state: () => ({ model: 'ready', detail: 'test' }), start: () => {}, stop: async () => {}, readModel: () => new Uint8Array() };
   return new TemptingMovesService({
     local: {
       downloader: downloader as never,
@@ -22,7 +22,6 @@ function withModel(chances: ReadonlyMap<string, number>, requests: TemptingMoves
         },
       }),
     },
-    fallback: { name: 'opus', suggest: () => Promise.reject(new Error('an opponent must never ask a language model')) },
   });
 }
 
@@ -65,9 +64,9 @@ describe('the opponent on the desktop', () => {
     expect(requests).toMatchObject([{ startFen, moves: ['e2e4'] }]);
   });
 
-  it('gives no move without the model, so the browser’s Engine plays, and never asks a language model', async () => {
-    const fallback = { name: 'opus' as const, suggest: () => Promise.reject(new Error('asked')) };
-    expect(await opponentMove(new TemptingMovesService({ fallback }), { moves: ['e2e4'], rating: 1400 })).toBeNull();
+  it('gives no move without the model, so the browser’s Engine plays, and never uses another picker', async () => {
+    const model = { name: 'fake' as const, suggest: () => Promise.reject(new Error('asked')) };
+    expect(await opponentMove(new TemptingMovesService({ model }), { moves: ['e2e4'], rating: 1400 })).toBeNull();
   });
 
   it.each([

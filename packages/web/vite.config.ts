@@ -7,20 +7,39 @@ import { defineConfig, type Plugin } from 'vite';
 
 const require = createRequire(import.meta.url);
 
+const ENGINE_FILES = ['stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm', 'stockfish-18-lite.js', 'stockfish-18-lite.wasm'];
+const stockfishBin = join(dirname(require.resolve('stockfish/package.json')), 'bin');
+const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
+const engineHashes = Object.fromEntries(ENGINE_FILES.map((f) => [f, sha256(readFileSync(join(stockfishBin, f)))]));
+const ENGINE_CACHE = `chess-coach-engine-${sha256(JSON.stringify(engineHashes)).slice(0, 12)}`;
+
+/** Tells the app which Engine it was built with, so a device keeps the right one (lib/engine/engine-files.ts). */
+function engineFiles(): Plugin {
+  const id = 'virtual:engine-files';
+  return {
+    name: 'engine-files',
+    resolveId: (source) => (source === id ? `\0${id}` : undefined),
+    load: (resolved) =>
+      resolved === `\0${id}` ? `export const ENGINE_CACHE = ${JSON.stringify(ENGINE_CACHE)};\nexport const ENGINE_FILES = ${JSON.stringify(engineHashes)};` : undefined,
+  };
+}
+
 /** Copies the Stockfish WebAssembly builds next to the app (ADR 0003). */
 function stockfish(): Plugin {
   const copy = () => {
-    const bin = join(dirname(require.resolve('stockfish/package.json')), 'bin');
     const out = join(import.meta.dirname, 'public', 'engine');
     mkdirSync(out, { recursive: true });
-    for (const f of ['stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm', 'stockfish-18-lite.js', 'stockfish-18-lite.wasm']) {
-      copyFileSync(join(bin, f), join(out, f));
+    for (const f of ENGINE_FILES) {
+      copyFileSync(join(stockfishBin, f), join(out, f));
     }
   };
   return { name: 'copy-stockfish', buildStart: copy };
 }
 
-/** Writes dist/sw.js with every built file in its precache list, so the app opens with the desktop unreachable. */
+/** The Engine is kept by the page, only the build a browser uses. The PNG is the original of the pieces' picture, which the app shows as WebP. */
+const NOT_PRECACHED = (f: string) => f === '/index.html' || f === '/pieces/ivory.png' || f.startsWith('/engine/');
+
+/** Writes dist/sw.js with the built files in its precache list, so the app opens with the desktop unreachable. */
 function serviceWorker(): Plugin {
   let outDir = '';
   return {
@@ -45,9 +64,10 @@ function serviceWorker(): Plugin {
       const template = readFileSync(join(import.meta.dirname, 'src', 'sw-template.js'), 'utf8');
       const sw = template
         .replace('__VERSION__', hash.digest('hex').slice(0, 12))
-        .replace('__FILES__', JSON.stringify(['/', ...files.filter((f) => f !== '/index.html')]));
+        .replace('__FILES__', JSON.stringify(['/', ...files.filter((f) => !NOT_PRECACHED(f))]))
+        .replace('__ENGINE_CACHE__', ENGINE_CACHE);
       // A placeholder left in would stop the service worker from ever installing.
-      if (/__(VERSION|FILES)__/.test(sw)) throw new Error('sw-template.js must use __VERSION__ and __FILES__ exactly once each.');
+      if (/__(VERSION|FILES|ENGINE_CACHE)__/.test(sw)) throw new Error('sw-template.js must use __VERSION__, __FILES__ and __ENGINE_CACHE__ exactly once each.');
       writeFileSync(join(outDir, 'sw.js'), sw);
     },
   };
@@ -56,7 +76,7 @@ function serviceWorker(): Plugin {
 const backend = process.env.COACH_BACKEND ?? 'http://127.0.0.1:8737';
 
 export default defineConfig({
-  plugins: [stockfish(), svelte(), serviceWorker()],
+  plugins: [engineFiles(), stockfish(), svelte(), serviceWorker()],
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
   server: {
     headers: {

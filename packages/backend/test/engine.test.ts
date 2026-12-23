@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
 import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
+import { explained } from '@chess-coach/shared/coach/brief';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
@@ -78,6 +79,19 @@ describe('the desktop’s Engine', () => {
     await expect(first).rejects.toBeInstanceOf(EngineCancelled);
     await expect(second).resolves.toMatchObject({ fen: INITIAL_FEN });
     expect(searches).toBe(2);
+  });
+
+  it('keeps winning Lesson moves sound on the desktop build and still catches a drawing promotion', async () => {
+    const service = new EngineService(() => createNodeEngine(3), { depth: 14, multiPv: 5 });
+    for (const [fen, uci] of [
+      ['8/8/3k1K2/8/8/4P3/8/8 w - - 5 4', 'e3e4'],
+      ['8/8/8/3k4/8/3K4/8/R7 w - - 4 3', 'a1a4'],
+    ] as const) expect(['Best', 'Good']).toContain((await service.grade(fen, uci)).move.grade);
+    const promotion = '8/2P5/8/8/3r4/8/2K5/k7 w - - 1 6';
+    const queen = await service.grade(promotion, 'c7c8q');
+    expect(queen.move.grade).toBe('Blunder');
+    expect(explained(promotion, queen.move.uci, queen.replies[0]!.pv, queen.move.playedScore).result).toContain('stalemate');
+    expect((await service.grade(promotion, 'c7c8r')).move.grade).toBe('Best');
   });
 
   it('grades a slower mate the Engine sees Good, and keeps the floor when it can’t see the mate', async () => {

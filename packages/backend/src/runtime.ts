@@ -1,5 +1,5 @@
 // Small runtime helpers shared by the start command, verify mode and coachctl.
-import { COACH_PROVIDERS, type CoachProvider } from '@chess-coach/shared/protocol';
+import { COACH_PROVIDERS, type CoachSelection } from '@chess-coach/shared/protocol';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,14 +55,21 @@ export function appVersion(): string {
   return ownPackage()?.version ?? '0.0.0';
 }
 
-/** The oldest Node.js the app runs on, from package.json's engines (">=22.18" gives "22.18"). */
+/** Match the launcher in use. A checkout may be ahead of every published version. */
+export function startCommand(): string {
+  if (process.env.OPENCHESSCOACH_STANDALONE === '1') return 'openchesscoach';
+  if (import.meta.url.endsWith('.ts')) return 'npm start --';
+  return process.env.npm_command === 'exec' ? `npx openchesscoach@${appVersion()}` : 'openchesscoach';
+}
+
+/** The oldest Node.js the app runs on, from package.json's engines (">=22.19" gives "22.19"). */
 export function minNode(): string {
-  return ownPackage()?.engines?.node?.match(/\d+(\.\d+){0,2}/)?.[0] ?? '22.18';
+  return ownPackage()?.engines?.node?.match(/\d+(\.\d+){0,2}/)?.[0] ?? '22.19';
 }
 
 /** What the start command was asked to do, or why its arguments make no sense. */
 export type StartOptions =
-  | { do: 'start'; port: number; host: string; dataDir?: string; coach?: CoachProvider; open: boolean }
+  | { do: 'start'; port: number; host: string; dataDir?: string; coach?: CoachSelection; open: boolean }
   | { do: 'help' }
   | { do: 'version' }
   | { do: 'error'; message: string };
@@ -100,8 +107,8 @@ export function startOptions(argv: readonly string[]): StartOptions {
     return { do: 'error', message: `--port needs a whole number from 1 to 65535, and "${port}" isn't one.` };
   }
   const coachRaw = typeof values.coach === 'string' ? values.coach.trim().toLowerCase() : undefined;
-  if (coachRaw !== undefined && !(COACH_PROVIDERS as readonly string[]).includes(coachRaw)) {
-    return { do: 'error', message: `--coach must be one of ${COACH_PROVIDERS.join(', ')}, and "${values.coach}" isn't one.` };
+  if (coachRaw !== undefined && coachRaw !== 'off' && !(COACH_PROVIDERS as readonly string[]).includes(coachRaw)) {
+    return { do: 'error', message: `--coach must be one of ${COACH_PROVIDERS.join(', ')}, off, and "${values.coach}" isn't one.` };
   }
   const dataDir = typeof values['data-dir'] === 'string' ? values['data-dir'] : undefined;
   return {
@@ -109,7 +116,7 @@ export function startOptions(argv: readonly string[]): StartOptions {
     port: Number(port),
     host: typeof values.host === 'string' ? values.host : '0.0.0.0',
     ...(dataDir !== undefined ? { dataDir } : {}),
-    ...(coachRaw !== undefined ? { coach: coachRaw as CoachProvider } : {}),
+    ...(coachRaw !== undefined ? { coach: coachRaw as CoachSelection } : {}),
     open: !values['no-open'],
   };
 }

@@ -142,15 +142,15 @@ it('records no checks for a Review made with Think deeper off, even when reopene
   expect(fake.briefs).toHaveLength(1);
 });
 
-it('discards even a successful Engine answer when the Coach times out and retries from the brief alone', async () => {
+it('discards a timed-out check and keeps the grades without a second Coach call', async () => {
   const { fake, review } = setup();
   const ask = vi.spyOn(fake, 'ask').mockImplementationOnce(async ({ engine }) => {
     expect((await engine!.ask({ line: ['Qe2'] })).refused).toBe(false);
     throw new CoachDeadlineError(1);
   });
   expect((await review()).moments[0]).not.toHaveProperty('checkedReplies');
-  expect(ask).toHaveBeenCalledTimes(2);
-  expect(ask.mock.calls[1]?.[0].engine).toBeUndefined();
+  expect((await review()).commentaryPending).toBe(true);
+  expect(ask).toHaveBeenCalledOnce();
 });
 
 it('never publishes Review checks for other jobs or a failed Coach call', async () => {

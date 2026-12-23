@@ -61,10 +61,20 @@
     heading?.focus({ preventScroll: true });
   }
 
-  // A link with a track (`#/lessons?track=endgames`) opens at that track.
+  // Remember the exact card on this history entry. Back restores both the
+  // router's scroll position and the next stop for the keyboard. A fresh
+  // track link still starts at its heading.
+  function rememberCard(event: MouseEvent): void {
+    if (event.defaultPrevented || event.button || event.metaKey || event.altKey || event.shiftKey || event.ctrlKey) return;
+    history.replaceState({ ...history.state, lessonCard: (event.currentTarget as HTMLAnchorElement).id }, '');
+  }
+
   $effect(() => {
     const track = router.route.query.track;
-    if (track && (TRACKS as readonly string[]).includes(track)) jump(track as Track);
+    const id = history.state?.lessonCard;
+    const card = typeof id === 'string' ? document.getElementById(id) : null;
+    if (card?.matches('.item')) card.focus({ preventScroll: true });
+    else if (track && (TRACKS as readonly string[]).includes(track)) jump(track as Track);
   });
 </script>
 
@@ -117,7 +127,7 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="card item" href={`#/lesson/${l.id}`} aria-label={`${l.name}: ${st}`}>
+              <a class="card item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`}>
                 <strong>{l.name}</strong>
                 {#if l.goal}<span class="goal">{l.goal}</span>{/if}
                 <span class="foot">

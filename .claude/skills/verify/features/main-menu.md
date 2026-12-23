@@ -15,8 +15,9 @@ Close an open question or description first.
   opens its Review, which says "A sample game: it doesn’t count towards your Player Profile."
   Its Review adds no Move Grade counts and no Coach note. The game list names it `(sample)`.
   A second try (another device) finds the same game and opens it: no duplicate. Disabled offline.
-  The sample is not the Player's game: with only the sample in the list, the import prompt stays,
-  without `Try a sample Review`, and there is no `Import more`.
+  Keep `Try a sample Review` visible whether the library is empty, sample-only or populated.
+  A sample alone leaves the import prompt in place. Check the whole button at 320 × 568.
+- Offline, follow the number of available Reviews to the game list and open a saved copy.
 - With games of their own the Player gets `Import more` beside `Review your games`. Both import
   links open `#/games/import` with the `Username` box focused. `Latest game` names the opponent
   and result and links directly to the newest game's Review.
@@ -72,10 +73,10 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
   Start the Review and check all four key moments in Review notes.
   `coachctl db get games` then has exactly one row (`source: sample`,
   `player_side: white`), however many times it is tried, and `grade_counts` stays empty. Back on
-  `#/menu`, the region `Import your games` still shows, without `Try a sample Review`.
+  `#/menu`, the region `Import your games` still offers `Try a sample Review`.
 - With `default`, check `Import more` and the `Latest game` link to `#/review/1?view=score` for
   ikatsca. Reopen the menu after making the Review. The link now says `Open Review`.
-- After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game (Beginner), the menu's region `Continue` shows `Continue your game` and
+- After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game, the menu's region `Continue` shows `Continue your game` and
   "Your Engine Game: move 3, you play White."; after `Resign` it names the next Lesson instead.
 - Check Board, Player Profile and Settings from the standard header and the Scoresheet.
 - `#/settings` ends with the region `About`: a `Source code` link to

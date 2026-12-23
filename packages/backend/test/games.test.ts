@@ -749,19 +749,22 @@ describe('Reviews', () => {
     expect(JSON.parse(call?.stripped as string)).toEqual([]);
   });
 
-  it('saves the overview’s Player Profile note with the Review, so a Review that fails leaves none', async () => {
+  it('keeps an overview and commits its one note only after the missing explanations arrive', async () => {
     const app = await instance();
     const c = await client(app);
-    // The overview writes a note, then the Coach can't be reached for the first key moment.
     app.coach.script({ kind: 'reply', reply: { note: 'Loses the thread after the opening.' } });
     app.coach.script({ kind: 'unavailable' });
-    await expect(c.request('review.start', { gameId: 1 })).rejects.toMatchObject({ code: 'coach-unavailable' });
-    expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(0);
+    const partial = await c.request('review.start', { gameId: 1 });
+    expect(partial.commentaryPending).toBe(true);
+    expect(partial.overview?.text).toBeTruthy();
+    expect(partial.moments[0]?.explanation).toBe('');
+    expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(1);
     expect(rows(app, 'SELECT * FROM coach_notes')).toEqual([]);
-    // Started again, the Review saves one note: the new overview's.
-    app.coach.script({ kind: 'reply', reply: { note: 'Lets the middlegame slip after a good opening.' } });
-    await c.request('review.start', { gameId: 1 });
-    expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes').map((n) => n.text)).toEqual(['Lets the middlegame slip after a good opening.']);
+    const resumed = await c.request('review.start', { gameId: 1, retryCommentary: true });
+    expect(resumed.commentaryPending).toBeUndefined();
+    expect(resumed.overview).toEqual(partial.overview);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-overview'")).toHaveLength(1);
+    expect(rows(app, 'SELECT text FROM coach_notes')).toEqual([{ text: 'Loses the thread after the opening.' }]);
   });
 
   it('keeps the recorded overview brief of a long game within its budget (ADR 0004)', async () => {
@@ -863,6 +866,8 @@ describe('Reviews', () => {
     withoutLaterTables(old);
     old.exec('ALTER TABLE reviews DROP COLUMN overview; ALTER TABLE profile DROP COLUMN level_from_games; ALTER TABLE reviews DROP COLUMN counted;');
     old.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.findIndex((m) => m.includes('ADD COLUMN overview')));
+    // A complete zero-move record is still valid. A truncated one must be regraded.
+    old.prepare("UPDATE games SET moves = '' WHERE id = 1").run();
     old.prepare("INSERT INTO reviews (game_id, created_at, moments) VALUES (1, '2026-01-01T12:00:00.000Z', '[]')").run();
     old.close();
 
@@ -902,7 +907,7 @@ describe('Reviews', () => {
     await c.request('games.setSide', { gameId: sample.id, playerSide: 'black', dropReview: true });
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
     await c.request('review.start', { gameId: sample.id });
-    await c.request('games.delete', { gameId: sample.id });
+    await c.request('games.delete', { gameId: sample.id, dropReview: true });
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
   });
 
@@ -927,12 +932,23 @@ describe('Reviews', () => {
     expect(Object.values(profile.gradeCounts)[0]).toMatchObject({ Mistake: 2, Inaccuracy: 2 });
   });
 
-  it('checks the Coach can answer before grading the game', async () => {
+  it('grades locally while the Coach is unavailable, with one profile update and no call on reopen', async () => {
     const app = await instance();
     const c = await client(app);
-    app.app.coach.setUnavailable('Claude Code is not logged in on the desktop.');
-    await expect(c.request('review.start', { gameId: 1 }, undefined, () => undefined)).rejects.toMatchObject({ code: 'coach-unavailable' });
-    expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(0);
+    app.app.coach.setUnavailable('The Coach is off.');
+    const first = await c.request('review.start', { gameId: 1 });
+    expect(first.commentaryPending).toBe(true);
+    expect(first.moves).toHaveLength(48);
+    expect(first.moments).toHaveLength(4);
+    expect(first.moments[0]?.betterOptions[0]?.san).toBe('axb4');
+    const counts = rows(app, 'SELECT * FROM grade_counts');
+    expect(counts.length).toBeGreaterThan(0);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
+    app.app.coach.setUnavailable(undefined);
+    expect(await c.request('review.start', { gameId: 1 })).toEqual(first);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
+    expect((await c.request('review.start', { gameId: 1, retryCommentary: true })).commentaryPending).toBeUndefined();
+    expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
   });
 
   /** Starts game 1's Review on a connection, and closes that connection once a few positions are graded. */
@@ -968,7 +984,7 @@ describe('Reviews', () => {
     await dropMidReview(app);
     const c = await client(app);
     expect(await c.request('review.get', { gameId: 1 })).toEqual({ review: null, beingMade: true });
-    await expect.poll(async () => (await c.request('review.get', { gameId: 1 })).review?.moments.length, { timeout: 60_000 }).toBe(4);
+    await expect.poll(async () => (await c.request('review.get', { gameId: 1 })).review?.moments.filter(m => m.explanation).length, { timeout: 60_000 }).toBe(4);
     expect(await c.request('review.get', { gameId: 1 })).toMatchObject({ beingMade: false });
     expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(1);
   });
@@ -1032,6 +1048,22 @@ describe('Engine Games', () => {
     await expect(c.request('games.saveEngineGame', { game: { ...record('client-q'), startFen: 'nonsense' } })).rejects.toMatchObject({ code: 'bad-request' });
   });
 
+  it('only reuses a Review link for an identical game, and never resurrects a deleted game', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const game = record('client-a');
+    const { game: saved } = await c.request('games.saveEngineGame', { game });
+    const retry = { ...game, finishedAt: game.startedAt };
+    expect(await c.request('games.saveEngineGame', { game: retry })).toMatchObject({ duplicate: true, game: { id: saved.id } });
+    for (const diff of [{ moves: ['d2d4'] }, { playerSide: 'black' as const }, { result: '0-1' as const }, { strength: 3 }, { termination: 'resignation' }, { startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 2 2' }]) {
+      await expect(c.request('games.saveEngineGame', { game: { ...game, ...diff } })).rejects.toMatchObject({ code: 'game-conflict' });
+    }
+    await c.request('games.delete', { gameId: saved.id });
+    await expect(c.request('games.syncOffline', { games: [game] })).rejects.toMatchObject({ code: 'not-found' });
+    expect(rows(app, "SELECT * FROM games WHERE kind = 'engine'")).toHaveLength(0);
+    expect(await c.request('games.saveEngineGame', { game: record('client-b') })).toMatchObject({ duplicate: false });
+  });
+
   it('refuses an illegal move list', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
@@ -1060,6 +1092,8 @@ describe('fixing the side of a game and deleting a game', () => {
     const c = await client(app);
     await c.request('review.start', { gameId: 1 });
     expect(await gradeCounts(c)).toEqual([expect.objectContaining({ Mistake: 2, Inaccuracy: 2 })]);
+    const { reviewNotes } = await c.request('games.get', { gameId: 1, includeNotes: true });
+    expect(reviewNotes).toHaveLength(1);
 
     // A list loaded before the Review was made doesn't know it would go: the desktop asks first.
     await expect(c.request('games.setSide', { gameId: 1, playerSide: 'black' })).rejects.toMatchObject({ code: 'needs-confirm' });
@@ -1071,6 +1105,7 @@ describe('fixing the side of a game and deleting a game', () => {
     expect(rows(app, 'SELECT player_side FROM games WHERE id = 1')).toEqual([{ player_side: 'black' }]);
     expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(0);
     expect(rows(app, 'SELECT * FROM graded_moves')).toHaveLength(0);
+    expect(rows(app, 'SELECT * FROM coach_notes')).toHaveLength(0);
     // White's Move Grades no longer count towards the Player Profile.
     expect(await gradeCounts(c)).toEqual([]);
 
@@ -1088,7 +1123,8 @@ describe('fixing the side of a game and deleting a game', () => {
     const app = await instance();
     const c = await client(app);
     await c.request('review.start', { gameId: 1 });
-    expect(await c.request('games.delete', { gameId: 1 })).toEqual({ total: 0 });
+    await expect(c.request('games.delete', { gameId: 1 })).rejects.toMatchObject({ code: 'needs-confirm' });
+    expect(await c.request('games.delete', { gameId: 1, dropReview: true })).toEqual({ total: 0 });
     expect(rows(app, 'SELECT * FROM games')).toHaveLength(0);
     expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(0);
     expect(rows(app, 'SELECT * FROM graded_moves')).toHaveLength(0);
@@ -1162,6 +1198,8 @@ describe('fixing the side of a game and deleting a game', () => {
     expect(rows(app, 'SELECT source, source_id FROM deleted_games ORDER BY source, source_id')).toEqual([
       { source: 'chesscom', source_id: '00000000-0000-4000-8000-000000000000' },
       { source: 'chesscom', source_id: '00000000-0000-4000-8000-000000000002' },
+      { source: 'chesscom', source_id: 'chesscom:live/90000000' },
+      { source: 'chesscom', source_id: 'chesscom:live/90000002' },
       { source: 'lichess', source_id: 'wvkkfh56' },
     ]);
 

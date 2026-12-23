@@ -27,15 +27,15 @@ Why Question, Engine Game.
 
 ## The board frame
 
-The Board, Engine Game, Lesson, Puzzle and Review notes use the frame below. The
-[Scoresheet](#scoresheet) puts moves and explanations on opposite sides of the board on
+The Board, Engine Game, Lesson and Puzzle use the frame below. A Review is the
+[Scoresheet](#scoresheet): it puts moves and explanations on opposite sides of the board on
 desktop. On a phone it keeps the board playable above the expanded description.
 
 | Slot | What goes in it | Always visible |
 | --- | --- | --- |
-| **Header line** | What this is, in words: "Review · You had Black · Lost 1-0", "Lesson · Forks · 2 of 5"; at its end the board's tools: Flip board and the screen's one or two others (Show threat, Hint, the "⋯ Game" menu, Next Puzzle) | Yes |
+| **Header line** | What this is, in words: "Lesson · Forks · 2 of 5"; at its end the board's tools: Flip board and the screen's one or two others (Show threat, Hint, the "⋯ Game" menu, Next Puzzle) | Yes |
 | **Board** | The board, with the Winning Chances bar beside it on desktop and above it on a phone | Yes |
-| **Panel** | The screen's content: the Coach, the moves, the key moments, the Lesson text; **Back to the …** at its top while the Player tries their own line | Its top and its thumb bar |
+| **Panel** | The screen's content: the Coach, the moves, the Lesson text; **Back to the …** at its top while the Player tries their own line | Its top and its thumb bar |
 | **Thumb bar** | The panel's foot: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
 
 Nothing stands between the board and the panel: the tools sit on the header line, out of the way
@@ -49,19 +49,20 @@ bar" layout the owner picked from three mockups for 0.5.2).
 - The board column is sticky: it stays put while the panel scrolls.
 - The panel is as tall as the board column (the viewport less the header) and scrolls inside
   itself. The page itself doesn't scroll on a board screen at 1280 by 800.
-- The thumb bar is docked at the foot of the panel, never after the panel's content.
+- The thumb bar is docked at the foot of the panel. When the step buttons crowd the draft,
+  keep the Ask box and its button together on their own row.
 - The move list is in the panel, not under it: a "Moves" tab, or a section at the top of the panel
   on screens that have no tabs.
 
 ### Phone (up to 820 px wide)
 
-| Review on a 375 px phone | After asking why |
+| The Board on a 375 px phone | After asking why |
 | --- | --- |
-| Navigation · Review · Show threat · Flip board | Same tools |
+| Navigation · Board · Show threat · Flip board | Same tools |
 | Winning Chances | Winning Chances |
 | Playable board | Same size, still playable |
-| Moments · Moves · Overview | Coach · Done |
-| Scroll through key moments | Scroll through the answer |
+| Lines · Moves · Coach | The Coach tab |
+| Scroll through the Engine's lines | Scroll through the answer |
 | ◀ Ask box ▶ | ◀ Ask box ▶ |
 
 - The board stays at the top. Only the panel below it scrolls; swiping it never resizes
@@ -100,8 +101,7 @@ arrow there may show a move the Lesson will ask for.
 - Keep the recorded game intact. Playing a new move after stepping back within a variation
   replaces the later moves of that variation. Hide the shortcut to swap replies once a longer
   continuation would be lost.
-- Tapping a choice in **Compare moves**, a **Better** move in Review notes or an Engine line on
-  the Board lets the Player try it. An overview link jumps to the move in the recorded game.
+- Tapping a choice in **Compare moves** or an Engine line on the Board lets the Player try it. An overview link jumps to the move in the recorded game.
 - Where moving is not allowed (the Engine is to move, a Lesson decision is waiting for the Lesson's
   answer only, a Puzzle before it is solved), a refused move says why in one line beside the board
   ("It's the Engine's move"). It never fails silently.
@@ -114,12 +114,13 @@ defaults below. In the Scoresheet give the selected move and its alternatives ro
 
 | Element | Default | Why |
 | --- | --- | --- |
-| Review overview | Its own tab in Review notes with a dot until first read, reached from Game summary when available | Keep the game accessible while reading |
-| Key moment | The open one expanded; the others one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time |
-| "Better" moves | The best one as a move button; the others behind "More moves" | The fix, not a list |
-| Evaluations (+0.65) | Show beside Board lines and at club level in Review notes. In Compare moves, choose Pawns | Keep Winning Chances first |
+| Review overview | In **Game summary**, with the key moments. It opens by itself at the game's first position | One moment at a time, the whole game one tap away |
+| Key moment | The open one explained; in the summary one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time |
+| Better moves | The best one as a move button; the others in **Compare moves** | The fix, then the choices |
+| Questions for the Player's own key moment | Behind "Questions to ask about this move" | A prompt, not a form |
+| Evaluations (+0.65) | Show beside Board lines. In Compare moves, choose Pawns | Keep Winning Chances first |
 | Engine lines | Show the top line on the Board and the others behind More lines | Keep the first move in sight |
-| Winning Chances graph | Below the board in desktop Review notes, on Moves on a phone | Keep space for the board |
+| Winning Chances over the game | A line beside the moves on desktop, dots in the move strip on a phone | One list for the moves and what they cost |
 | Earlier Coach messages | The latest answer shown; earlier ones behind "Earlier" | The log grows with every move |
 | "How moves are written" | A help link next to the first notation the Player meets, not at the foot of the page | Help where it's needed |
 
@@ -132,8 +133,7 @@ games, ADR 0003; it is the wrong place for this.)
 ## Numbers and words
 
 - **Name the side.** On the Scoresheet, the graph and comparisons follow the Player's side even
-  after a flip. Review notes show the Player's Winning Chances at each moment. The graph in those
-  notes and the Board's Engine lines show White's Winning Chances.
+  after a flip. The Board's Engine lines show White's Winning Chances.
 - **One sign convention.** In **Compare moves**, **Win %** names the reviewed side. **Pawns**
   uses White's point of view, even with Black at the bottom. A plus sign favours White on every
   screen (`packages/shared/src/winning-chances.ts`).
@@ -152,7 +152,7 @@ games, ADR 0003; it is the wrong place for this.)
 ## Arrows and marks
 
 One colour, one meaning, on every board. At most two arrows show by default; the rest come on when
-the Player asks (the moment's "Show all", Threat, a hovered Engine line).
+the Player asks (Threat, a hovered Engine line, a Why Question).
 
 | Colour | Means | Where |
 | --- | --- | --- |
@@ -187,8 +187,8 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
 - **Keyboard play** takes one Tab stop on the board. Inside it, the arrows follow the
   screen, Home and End go to either end of the row, Enter or Space selects and plays, and
   Escape cancels. Tab leaves the squares. Outside them, and after a click, tap or drag, ← →
-  Home End step moves, including in a game in progress. Tabs and the graph keep their own keys.
-  F flips the board. Enter in the Ask box sends.
+  Home End step moves, including in a game in progress. Tabs keep their own keys.
+  F flips the board while a square or the Flip board button has focus. Enter in the Ask box sends.
 - **Touch**: every target is at least 44 by 44 px; nothing depends on hover.
 
 ## Waiting and feedback
@@ -210,8 +210,8 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
   or first when opening **Import more**. Show the date and opening under the opponent's name.
 - The standard header links to Board, Player Profile and Settings. On the Scoresheet, **Games**
   leads back to the list. Desktop adds **Practice** (Learn), **Board** and **Settings**.
-  **Review options** holds Player Profile on both layouts, plus Flip board, Board, Settings and
-  Main menu on a phone.
+  **Review options** holds the summary, Switch sides, Auto reply and Player Profile on both layouts,
+  plus Flip board, Show threat, Practice, Board, Settings and Main menu on a phone.
 
 ## Screen recipes
 
@@ -228,9 +228,18 @@ let both labels wrap within the same row.
 
 Use the Doop sketches for [desktop](https://doop.design/c/vDAxpNHVfJ?frame=2y-gQjhUEm) and
 [phone](https://doop.design/c/vDAxpNHVfJ?frame=ntHQFdl-mj). The game list, Latest game, the
-sample and the finished Engine Game link to `#/review/<gameId>?view=score`. Once grading and
-the Coach's explanations are ready, open the first key moment unless the Player chose practice
-first. With no moments, start at the game's initial position.
+sample and the finished Engine Game link to it: `#/review/<gameId>`, the one screen for a game
+before, during and after its Review. Once grading and the Coach's explanations are ready, open the
+first key moment. With no moments, start at the game's initial position, on its summary.
+
+- **Before the Review.** The same board, moves and controls, without grades. The card that starts the
+  Review stands where the explanation will be, on a phone under the board, in the first screen. While the Review is made, that
+  card says how far it is and streams what the Coach writes.
+- **Game summary.** The Coach's overview, then the key moments as one-line rows, then **Switch
+  sides**. A phone adds every move of the game. It shows at the game's first position, and from
+  **Review options** at any move, over the same board; picking a move goes there. Name it
+  **Summary and all moves** on a phone.
+- **Switch sides.** The opponent's reply to the key moment being read, answered on a board of its own.
 
 - **Desktop.** Put the moves and a vertical graph of Winning Chances on the left, the board
   between the players' names in the centre, and the explanation and **Compare moves** on the
@@ -272,39 +281,14 @@ first. With no moments, start at the game's initial position.
   [Keep the first different move in view](https://doop.design/c/vDAxpNHVfJ?frame=XywU7oehp_)
   as a variation grows. Keep each draft Why Question with the exact position and line.
 
-#### Review notes
+#### Going away and coming back
 
-Use **Review options** → **Review notes** or `#/review/<gameId>` for the tabbed layout.
-**Full move list** and **Game summary** open Moves and Overview directly when available.
-Use [**‹ Review** in the upper left](https://doop.design/c/vDAxpNHVfJ?frame=Tb8nUQ6OCk) across the
-summary, move list, notes, comparisons and exercises. Give the button the accessible name
-**Back to Review**. Browser Back also returns to the game. Keep unsent questions with their
-positions. Choosing a different move changes the position to return to. Respect [installed
-phone safe areas](https://doop.design/c/vDAxpNHVfJ?frame=JNNSBpPn25) on every edge. Keep the
-status bar background opaque and subtract the keyboard overlap only once.
-
-![Earlier desktop sketches of the tabbed Review and docked Ask box](images/review-desktop.png)
-
-![Earlier phone sketches of Review notes with the board and a variation](images/review-phone.png)
-
-- Header line: opponent, the Player's side, the result, the opening.
-- Panel tabs: **Moments** (default), **Moves**, **Overview**. Moments lists the key moments as one-line
-  rows. On a phone the open row pairs the played move with a button to try the best move,
-  above the explanation. When the panel has room, a score sheet shows the surrounding moves.
-  Tap a square in the sheet to see the position after that move. On short screens the two
-  comparison rows take priority. Scroll up for the tabs or tap Review in the header.
-  The header steps between key moments and opens game details on tap.
-  Tap the counter to jump to any key moment. The controls beside Ask step one move.
-- On phones, the board caption says whether the position comes before or after the move.
-  The move list and the graph follow that position. **Lines** shows the saved Engine choices
-  for the side to move, scored from the Player’s side. Tap a line to play its first move.
-  Hide saved scores in variations. Offer the next reply only while the moves match a saved
-  line and it cannot replace the Player’s continuation. Hide Lines during practice.
-- The panel is one card (`.side.panel` in `app.css`): sections inside it are ruled off, not cards
-  of their own, and the Coach's name and "Coach ready" show only while it works or can't.
-- The graph sits under the board on desktop and on the Moves tab on a phone.
-- The board accepts variations. **Back to the game** restores the original position.
-- The Ask box is docked at the panel's foot and asks about the move on the board.
+Use [**‹ Review** in the upper left](https://doop.design/c/vDAxpNHVfJ?frame=Tb8nUQ6OCk) across
+comparisons, the Player's own line, exercises and the screens opened from the Review. Give the
+button the accessible name **Back to Review**. Browser Back also returns to the game, one step for
+each thing opened. Keep unsent questions with their positions. Choosing a different move changes the
+position to return to. Respect [installed phone safe areas](https://doop.design/c/vDAxpNHVfJ?frame=JNNSBpPn25)
+on every edge. Keep the status bar background opaque and subtract the keyboard overlap only once.
 
 ### Second chances
 
@@ -380,7 +364,7 @@ A PR that changes what a Player sees checks these, at 1280 by 800 and 390 by 844
 - [ ] The Ask box, where offered, is visible without scrolling the page. On the phone Scoresheet
       the docked Ask button opens and focuses the box in one tap.
 - [ ] On the phone Scoresheet tap the description, scroll the details and play a move.
-      **Back to game** returns to the same details. **Done** restores the board size.
+      **‹ Review** returns to the same details. **Done** restores the board size.
       See the [Scoresheet checks](../../.claude/skills/verify/features/scoresheet.md).
 - [ ] A legal move on a board for exploring a position steps the recorded line or plays as a
       variation. The board explains a refusal.

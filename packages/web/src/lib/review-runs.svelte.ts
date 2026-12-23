@@ -37,20 +37,22 @@ export class ReviewRun {
   interrupted = $state(false);
   readonly done: Promise<Review>;
 
-  constructor(gameId: number, moves: number) {
+  constructor(gameId: number, moves: number, retry = false) {
     this.progress = { done: 0, total: moves };
-    this.done = this.make(gameId);
+    this.done = this.make(gameId, retry);
     // Forgotten once finished either way: the desktop has saved it, or it can be started again.
     const forget = () => void runs.delete(gameId);
     this.done.then(forget, forget);
   }
 
-  private async make(gameId: number): Promise<Review> {
+  private async make(gameId: number, retry: boolean): Promise<Review> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await api.request(
           'review.start',
-          { gameId },
+          // Only the explicit click may start new paid work. After a
+          // disconnection just join or read what the desktop saved.
+          { gameId, ...(retry && attempt === 0 ? { retryCommentary: true } : {}) },
           (text, part) => {
             this.phase = 'explaining';
             if (part === 'overview') {
@@ -95,8 +97,8 @@ export function runningReview(gameId: number): ReviewRun | undefined {
 }
 
 /** Asks the desktop for a game's Review, or returns the request already waiting for it. */
-export function startReview(gameId: number, moves: number): ReviewRun {
+export function startReview(gameId: number, moves: number, retry = false): ReviewRun {
   let run = runs.get(gameId);
-  if (!run) runs.set(gameId, (run = new ReviewRun(gameId, moves)));
+  if (!run) runs.set(gameId, (run = new ReviewRun(gameId, moves, retry)));
   return run;
 }

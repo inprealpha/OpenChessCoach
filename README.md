@@ -38,7 +38,7 @@ The app opens in your browser. Keep the terminal open while you play. Press **Ct
 
 To show a friend the same position, choose **⋯ → Save sample puzzle**. Preview the board and download the image. It includes no names, notes or private links.
 
-Link your Lichess or Chess.com account in the first steps or in your Player Profile, and the games you finish there arrive when you open the app, starting with the last 30 days. For your whole history, or for one game, use **Import your games** or **Import more**. Select Lichess or Chess.com and enter a public username, or paste a PGN. Check the side and result before starting. A Review saves the grades first. If a Coach stops halfway through, you can read the grades and choose **Finish explanations** when it’s available again.
+Link your Lichess or Chess.com account in the first steps or in your Player Profile, and the games you finish there arrive when you open the app, starting with the last 30 days. For your whole history, or for games you have as text, use **Import your games** or **Import more**. Select Lichess or Chess.com and enter a public username, or paste a PGN with one game or many. Check the side and result before starting. A Review saves the grades first. If a Coach stops halfway through, you can read the grades and choose **Finish explanations** when it’s available again.
 
 Before a Review, you can look for better moves yourself: choose **Try them first**, and the
 Review is made while you try.

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, openReviewNotes, test, type AppFixture } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 
 const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
@@ -97,8 +97,7 @@ test('play to resignation, resume after a reload, save and review the game', asy
 
   await paired.getByRole('link', { name: 'Review this game' }).click();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await openReviewNotes(paired);
-  await expect(paired.getByRole('region', { name: 'Key moments' })).toBeVisible();
+  await expect(paired.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^1\. .*, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
   const reviews = await app.rows<{ game_id: number }>('reviews');
   expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
 });
@@ -684,9 +683,11 @@ function awayBar(page: Page) {
 
 /**
  * Holds the browser's Engine: while held, the commands to its Worker wait, and `release` sends them
- * in order. A journey can then look back or try a line while the Engine is still to reply.
+ * in order. A journey can then look back or try a line while the Engine is still to reply. The Engine
+ * has started by then: held any earlier, it would never get to say so and count as failed.
  */
 async function holdBrowserEngine(page: Page): Promise<{ release: () => Promise<void> }> {
+  await expect(page.getByRole('meter', { name: /winning chances: \d/ })).toBeVisible();
   await page.evaluate(() => {
     const w = window as unknown as { engineHeld: [Worker, unknown[]][] | null };
     w.engineHeld = [];

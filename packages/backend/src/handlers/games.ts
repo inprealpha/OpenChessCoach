@@ -1,15 +1,19 @@
 import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { transaction, type Db } from '../db.ts';
-import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide, settleReviewNotes } from '../games.ts';
+import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide, settleReviewNotes } from '../games.ts';
 import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { dropReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
 import type { HandlerMap } from './index.ts';
 
+/** About 500 games with their clock times, well within what one message may carry. */
+const MAX_PGNS = 2_000_000;
+
 export const gameHandlers: HandlerMap<
   | 'games.importPgn'
+  | 'games.importPgns'
   | 'games.importSample'
   | 'games.importUser'
   | 'games.new'
@@ -25,7 +29,6 @@ export const gameHandlers: HandlerMap<
 > = {
   'games.importPgn': async (req, { app }) => {
     if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
-    if (req.pgn.length > 200_000) throw new AppError('invalid-pgn', 'That PGN is too long for one game.');
     const match = importPgn(app.db, app.clock, req.pgn, req.playerSide, req.resolution);
     if (req.resolution?.action !== 'correct' || !match.conflict?.canCorrect) return match;
     const { id } = match.game;
@@ -37,6 +40,13 @@ export const gameHandlers: HandlerMap<
       invalidateCommentary(app.db, id);
       return { game, duplicate: true, corrected: true };
     });
+  },
+
+  'games.importPgns': async (req, { app, progress }) => {
+    if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
+    if (req.names !== undefined && !(Array.isArray(req.names) && req.names.every((n) => typeof n === 'string'))) throw new AppError('bad-request', 'Pick your names from the list.');
+    if (req.pgn.length > MAX_PGNS) throw new AppError('invalid-pgn', 'That is too much at once. Paste about 500 games at a time.');
+    return importPgns(app.db, app.clock, req.pgn, req.names, progress);
   },
 
   'games.importSample': async (_req, { app }) => importSample(app.db, app.clock),

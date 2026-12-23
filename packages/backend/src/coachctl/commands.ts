@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { INITIAL_FEN, outcomeOf, outcomeOfLine, playSan, playUci, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { splitPgn } from '@chess-coach/shared/pgn';
 import type { ReviewOverview, ReviewPart } from '@chess-coach/shared/protocol';
 import type { EngineConfig } from '../server.ts';
 import { CoachClient, pairDevice, ProtocolError } from '../client.ts';
@@ -330,6 +331,13 @@ async function importPgn(flags: Flags): Promise<Result> {
   const pgn = file ? readFileSync(resolve(file), 'utf8') : str(flags, 'pgn');
   if (!pgn) throw new CtlError('No PGN given.', 'Pass --file game.pgn or --pgn "<pgn text>".');
   const side = str(flags, 'side') as Side | undefined;
+  if (splitPgn(pgn).length > 1) {
+    if (side) throw new CtlError('--side fits one game.', 'Pass --names "<your names, comma-separated>" for a PGN with several.');
+    const names = str(flags, 'names')?.split(',').map((n) => n.trim());
+    const done = await withClient(t, (c) => c.request('games.importPgns', { pgn, names }));
+    if (done.ask) throw new CtlError(`Nothing imported: the games name ${done.ask.names.slice(0, 10).join(', ')}.`, 'Pass --names "<your names, comma-separated>".');
+    return { ok: true, ...done };
+  }
   const r = await withClient(t, (c) => c.request('games.importPgn', { pgn, ...(side ? { playerSide: side } : {}) }));
   return { ok: true, ...r };
 }
@@ -574,9 +582,10 @@ ${TARGET_HELP}`,
     run: play,
   },
   'import-pgn': {
-    help: `Usage: coachctl import-pgn --file game.pgn | --pgn "<text>" [--side white|black]
+    help: `Usage: coachctl import-pgn --file games.pgn | --pgn "<text>" [--side white|black | --names a,b]
 
-Imports one game. --side is needed when the app can't tell which side you played.
+Imports the games of a PGN. For one game, --side is needed when the app can't tell which side you
+played; for several, --names says which players are you, and games without them are skipped.
 ${TARGET_HELP}`,
     run: importPgn,
   },

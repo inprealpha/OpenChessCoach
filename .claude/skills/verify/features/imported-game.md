@@ -89,6 +89,21 @@ chess.com by username: the whole history the first time, then only games newer t
   changes the PGN, the site or the username, so an emptied box with its button disabled shows
   none; so does the side question, which a changed PGN asks again.
 
+## New games from the linked account
+
+- With an account linked (first run or the Player Profile), the app asks the desktop for new games
+  (`games.new` with `look: true`) when it opens, reconnects, gets the focus back or shows the main
+  menu. The desktop asks the site at most once every 30 seconds for all devices, from 30 days back
+  the first time. With no linked account nothing is asked.
+- The `meta` row `look:<site>:<username>` holds how far it got (`through`), when it may ask again
+  (`askAgain`) and the failures in a row. It is separate from `site_imports`, so `Fetch finished
+  games` still brings the whole history. The row `newGames` lists what arrived in the last day.
+- A failure shows nothing on any screen. The wait starts at 1 minute (5 after a 429 or 404) and
+  doubles to 12 hours. A fetch by username or a new account stops a look that is running.
+- To drive it: `coachctl clock --set 2013-01-06T12:00:00Z`, link the Lichess account `CoachVerify`
+  in the Player Profile and open `#/`. The region `3 new games` appears without a tap, and
+  `coachctl db get games` has three `lichess` rows. Journey: `new-games.spec.ts`.
+
 ## Drive
 
 ```bash

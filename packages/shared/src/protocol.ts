@@ -424,6 +424,17 @@ export interface EngineGameRecord {
 
 // ---------- Requests ----------
 
+/** What importing a PGN with several games did. */
+export interface PgnsImported {
+  ask?: undefined;
+  imported: number;
+  duplicates: number;
+  /** Games in which nobody is named as the Player. */
+  notYours: number;
+  /** Games not imported that the Player can fix or decide on: `index` counts from 0 in the PGN. */
+  left: { index: number; white: string; black: string; reason: string }[];
+}
+
 export interface RequestMap {
   /** `deviceName`, from the web app, renames this device: the name it paired under may predate today's naming. */
   hello: {
@@ -460,6 +471,15 @@ export interface RequestMap {
       conflict?: { result: string; canSeparate: boolean; canCorrect: boolean; reviewNotes?: GameDetail['reviewNotes'] };
       corrected?: boolean;
     };
+  };
+  /**
+   * Imports every finished game of a PGN that holds several. The Player's side comes from the names
+   * in each game. When some games name nobody the app knows as the Player, nothing is imported and
+   * `ask` lists their names; asked again with the Player's own `names`, it imports what it can.
+   */
+  'games.importPgns': {
+    req: { pgn: string; names?: string[] };
+    res: { ask: { names: string[]; known: number } } | PgnsImported;
   };
   /** Imports the sample game, for a Player with no games yet to try a Review on; once only. */
   'games.importSample': { req: Record<string, never>; res: { game: GameSummary; duplicate: boolean } };

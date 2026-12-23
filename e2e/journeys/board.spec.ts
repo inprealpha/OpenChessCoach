@@ -937,37 +937,30 @@ test('the Engine’s reply in an Engine Game slides its piece', async ({ paired,
   expect(await slides(paired)).toEqual(['d7-d5', 'e2-e4']);
 });
 
-test('in a Review, a step slides its piece; a jump through the moves and opening or closing a key moment show at once', async ({ paired, app }) => {
+test('in a Review, a step slides its piece; a jump through the moves or to a key moment shows at once', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
   await expect(square(paired, 'e2', 'Review board')).toHaveAccessibleName('e2, white pawn');
   await recordSlides(paired);
   // From the start to 2. Bc4 is three moves: a jump.
-  await paired.getByRole('button', { name: /^Move 2\. Bc4/ }).click();
+  const moves = paired.getByRole('region', { name: 'Game moves' });
+  await moves.getByRole('button', { name: /^2\. Bc4/ }).click();
+  await paired.getByRole('button', { name: 'After', exact: true }).click();
   await expect(square(paired, 'c4', 'Review board')).toHaveAccessibleName('c4, white bishop');
-  expect(await slides(paired)).toEqual([]);
+  await slides(paired);
   await paired.getByRole('button', { name: 'Next move' }).click();
   await expect.poll(() => slides(paired)).toEqual(['b8-c6']);
   await paired.getByRole('button', { name: 'Previous move' }).click();
   await expect.poll(() => slides(paired)).toEqual(['c6-b8']);
-  await paired.getByRole('button', { name: /^Move 11\. Bxf7\+/ }).click();
-  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, white bishop');
-  expect(await slides(paired)).toEqual([]);
-  // A key moment opened from the position after its move shows the one before it, and closing it
-  // shows the one after again: neither is a move, though each is one move away.
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
-  const show = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
-  await expect(show).toBeVisible({ timeout: 90_000 });
-  // Once the Review is done, the moves are on the panel's Moves tab.
-  await paired.getByRole('tab', { name: 'Moves' }).click();
-  await paired.getByRole('button', { name: /^Move 11\. Bxf7\+/ }).click();
-  await paired.getByRole('tab', { name: 'Moments' }).click();
-  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, white bishop');
-  await slides(paired);
-  await show.click();
+  await moves.getByRole('button', { name: /^11\. Bxf7\+/ }).click();
+  await expect(square(paired, 'c4', 'Review board')).toHaveAccessibleName('c4, white bishop');
   await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black pawn');
   expect(await slides(paired)).toEqual([]);
-  await show.click();
-  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, white bishop');
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+  await slides(paired);
+  // The next key moment is two moves on: a jump, not a slide.
+  await paired.getByRole('button', { name: 'Next moment' }).click();
+  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black rook');
   expect(await slides(paired)).toEqual([]);
 });
 
@@ -1367,6 +1360,25 @@ test.describe('when the Engine can’t start', () => {
     await page.context().unroute('**/engine/**');
     await page.getByRole('button', { name: 'Retry Engine' }).click();
     await expect(page.getByRole('button', { name: /^Move 1… e5, / })).toBeVisible();
+  });
+
+  test('a download that stops is noticed, and starting again works', async ({ page, app }) => {
+    // A phone that loses its connection halfway: the request stays open and nothing more arrives.
+    let asked = 0;
+    await page.context().route('**/engine/*.wasm', (route) => (asked++ === 0 ? undefined : route.continue()));
+    await page.clock.install();
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await play(page, 'e2e4', 'Engine Game board');
+    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Loading the Engine');
+    await expect.poll(() => asked).toBe(1);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.clock.runFor('00:21');
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
+    await page.getByRole('button', { name: 'Retry Engine' }).click();
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
   });
 });
 

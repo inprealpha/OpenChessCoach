@@ -21,6 +21,11 @@ Close an open question or description first.
 - With games of their own the Player gets `Import more` beside `Review your games`. Both import
   links open `#/games/import` with the `Username` box focused. `Latest game` names the opponent
   and result and links directly to the newest game's Review.
+- With games that [arrived by themselves](imported-game.md#new-games-from-the-linked-account), the
+  region `N new games` takes the place of `Latest game`: up to three rows with the opponent, the
+  result and side, the opening and, once the desktop has looked through the game, "N moments worth
+  another try", then `All your games` when there are more. A game leaves it once it has a Review, or
+  after a day.
 - The menu opens on the card `Continue`: an Engine Game in progress on this device (kept under
   `engineGame` in its store, no result yet) reads "Your Engine Game: move N, you play
   White|Black." with the link `Continue your game` (to `#/engine-game`); with none, a

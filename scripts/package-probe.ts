@@ -172,13 +172,15 @@ export async function checkPackage(probe: Probe, whileRunning?: (url: string) =>
   });
 
   const { bin, claude } = claudeStub(probe.work);
-  const opencode = join(bin, win ? 'opencode.cmd' : 'opencode');
-  writeFileSync(opencode, win ? '@exit /b 1\r\n' : '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  for (const name of win ? ['opencode.cmd', 'codex.exe'] : ['opencode', 'codex']) {
+    writeFileSync(join(bin, name), win ? '@exit /b 1\r\n' : '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  }
+  const withStubs = { PATH: [bin, probe.env.PATH].join(delimiter) };
   const credentials = {
     claude: { CHESS_COACH_CLAUDE: claude },
-    codex: { CODEX_API_KEY: 'local-check' },
+    codex: { CODEX_API_KEY: 'local-check', ...withStubs },
     pi: { GROQ_API_KEY: 'local-check' },
-    opencode: { PATH: [bin, probe.env.PATH].join(delimiter) },
+    opencode: withStubs,
   };
   for (const provider of COACH_PROVIDERS) {
     await desktop({ ...probe, dataDir: join(probe.work, provider) }, provider, credentials[provider]);

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { SEED_GAME_PGN } from '../src/verify/seed.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 it('judges a reply from the saved Review, not the game continuation or Maia’s ranking', async () => {
   const app = await instance({ seed: 'empty' });
@@ -10,7 +10,7 @@ it('judges a reply from the saved Review, not the game continuation or Maia’s 
     pgn: SEED_GAME_PGN.replace('Rated Classical', 'Rated Blitz'), playerSide: 'white',
   });
   const gameId = game.id;
-  const review = await c.request('review.start', { gameId });
+  const review = await reviewed(c, gameId);
   const calls = rows(app, 'SELECT job FROM coach_calls');
   const { temptingMoves, desktopEngine } = app.app.context;
   const predict = vi.spyOn(temptingMoves, 'suggestMaia');

@@ -47,7 +47,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
     signal.throwIfAborted();
     app.coach.assertProvider(provider);
     return app.coach.ask(ask, (text) => delta(text), {
-      signal, engine: app.desktopEngine, onStatus: (status) => delta('', undefined, status),
+      signal, engine: app.desktopEngine, onStatus: (status) => delta('', status),
     });
   }),
 };

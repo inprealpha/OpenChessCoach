@@ -13,6 +13,7 @@ test('deleting asks again when a Review appeared on another device, including wh
     await expect(dialog).toContainText('It leaves your game list.');
     await app.script({ kind: 'reply', reply: { note: 'French Defense: watch the centre.' } });
     await c.request('review.start', { gameId: game.id });
+    await c.request('review.explain', { gameId: game.id });
     await dialog.getByRole('button', { name: 'Yes, delete it' }).click();
     await expect(dialog).toContainText('Its Review goes too');
     const note = dialog.getByRole('checkbox', { name: /Remove this Coach note.*French Defense/ });

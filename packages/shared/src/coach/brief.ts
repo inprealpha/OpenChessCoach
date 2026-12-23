@@ -19,7 +19,7 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   'review-overview': 90,
   'review-moment': 110,
   why: 150,
-  'lesson-turn': 70,
+  'lesson-turn': 110,
   hint: 40,
   live: 40,
 };

@@ -24,6 +24,8 @@ async function usable(page: Page, height: number): Promise<void> {
     if (!frame || frame.top < 0 || frame.bottom > innerHeight || frame.left < 0 || frame.right > innerWidth) wrong.push('the board isn’t whole');
     else if (frame.width < innerWidth * 0.9) wrong.push(`the board is only ${frame.width} px wide`);
     for (const control of document.querySelectorAll<HTMLElement>('button, a[href], input, textarea, [role="tab"]')) {
+      // A move cut off at the end of the moves track is hidden, and takes no finger.
+      if (control.closest('[data-cut]')) continue;
       if (!control.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || control.closest('.visually-hidden')) continue;
       const box = control.getBoundingClientRect();
       const x = box.left + box.width / 2;
@@ -82,22 +84,22 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       for (const name of ['Ask why', 'Try this position']) await expect(page.getByRole('menuitem', { name, exact: true })).toBeInViewport({ ratio: 1 });
       await page.keyboard.press('Escape');
       await button(page, 'Start the Review').tap();
-      // It opens on the first key moment, before the Mistake.
-      const better = button(page, /^Try axb4/);
+      // It opens on the costliest key moment, before the Mistake.
+      const better = button(page, /^Try Ng5/);
       await expect(better).toBeInViewport({ ratio: 1, timeout: 90_000 });
       await throughTheBars(page, height);
 
       const before = await fenOf(page);
       await better.tap();
       // Black replies, and it is White's move again.
-      await expect.poll(() => fenOf(page)).toMatch(/ w .* 12$/);
+      await expect.poll(() => fenOf(page)).toMatch(/ w .* 13$/);
       await throughTheBars(page, height);
       await page.goBack();
       await expect.poll(() => fenOf(page)).toBe(before);
 
       await button(page, 'Ask why').tap();
       await button(page, 'Ask the Coach why').tap();
-      await expect(coachPanel(page)).toContainText('Bxf7+');
+      await expect(coachPanel(page)).toContainText('Bg5');
       await coachIdle(page);
       await throughTheBars(page, height);
     });

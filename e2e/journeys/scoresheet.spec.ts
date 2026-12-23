@@ -13,7 +13,8 @@ const note = (page: Page) => page.getByRole('region', { name: 'Move details' });
 async function start(page: Page, app: AppFixture) {
   await finishedReview(app);
   await page.goto(`${app.url}/#/games`);
-  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
+  // Its first key moment, not the costliest it would open on.
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   await reviewMade(page);
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
@@ -278,9 +279,10 @@ test('open the summary from an ordinary move, step to the start, and stop playba
   // The start of the game has no move to explain: it shows the summary by itself.
   await btn(page, 'First position').click();
   await expect(summary).toBeVisible();
-  await btn(page, 'First key moment').click();
+  // The first key moment was open already, so the way on is to the one after it.
+  await btn(page, 'Next moment').click();
   await expect(summary).toHaveCount(0);
-  await expect(board(page)).toHaveAttribute('data-fen', first);
+  await expect(moves.getByRole('button', { name: /^12\. Bg5,/ })).toHaveAttribute('aria-current', 'step');
   await moves.getByRole('button', { name: /^11\. Bxf7/ }).click();
   await btn(page, 'Play through moves').click();
   // Selecting a piece must stop the playback timer before the first step.
@@ -749,7 +751,7 @@ test('with the Coach off, every mistake says why it fails and what the better mo
   const client = await CoachClient.connect(app.url, app.token);
   try {
     await client.request('settings.update', { coachProvider: 'off' });
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await btn(page, 'Start the Review').click();
     await reviewMade(page);
     const words = page.getByRole('region', { name: 'Move comparison' });

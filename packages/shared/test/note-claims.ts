@@ -218,7 +218,7 @@ const ANY_OTHER = /\b(?:any|every) other move (?:here )?(?:loses|allows (?:a )?m
 /** A note with curly apostrophes made straight, so "White’s only move" reads like "White's only move". */
 const plain = (text: string) => text.replace(/[‘’]/g, "'");
 
-/** Every note of a Lesson that sits on a board: each part's text and each node's notes. */
+/** Every note of a Lesson that sits on a board: each part's text, the note on the answer to its tempting move and each node's notes. */
 function notesOf(lesson: LessonData): Note[] {
   const out: Note[] = [];
   lesson.parts.forEach((part, p) => {
@@ -228,8 +228,17 @@ function notesOf(lesson: LessonData): Note[] {
       return { fen: n.fen, uci: n.main, san: played.san, fenAfter: played.fenAfter };
     });
     const firstDecision = Math.max(0, part.nodes.findIndex((n) => n.decision));
+    if (part.tempting) {
+      // The answer's note is about the position after it: the line has nothing to do with it.
+      const { san, answer } = part.tempting;
+      const played = playUci(answer.fen, answer.main);
+      if (!played) throw new Error(`${lesson.id} part ${p + 1}: ${answer.mainSan} is illegal`);
+      const reply = { fen: answer.fen, uci: answer.main, san: played.san, fenAfter: played.fenAfter };
+      const before = [part.fen, answer.fen];
+      out.push({ at: `${lesson.id} part ${p + 1} ${san} ${answer.mainSan}`, text: plain(answer.notes?.text ?? ''), you: part.side, before, after: [played.fenAfter], line: [reply], reach: 1, move: reply });
+    }
     if (part.text) {
-      const start = line.slice(0, firstDecision + 1).map((x) => x.fen);
+      const start = [...line.slice(0, firstDecision + 1).map((x) => x.fen), ...(part.tempting ? [part.tempting.answer.fen] : [])];
       out.push({ at: `${lesson.id} part ${p + 1} text`, text: plain(part.text), you: part.side, before: start, after: start, line, reach: firstDecision });
     }
     part.nodes.forEach((node, i) => {

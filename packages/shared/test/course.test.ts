@@ -1,7 +1,8 @@
 // Which Lesson the app suggests next (ADR 0012): nothing is locked, the suggestion only orders what
 // to do first. Each rule of suggestNext, on a small made-up catalogue in course order.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decisionsMade, suggestNext, type CatalogueItem } from '../src/content/course.ts';
+import { canSkip, decisionsMade, HABITS, suggestNext, type CatalogueItem } from '../src/content/course.ts';
 import { decisionAfter } from '../src/content/lessons.ts';
 import type { LessonProgress, PlayerLevel } from '../src/protocol.ts';
 
@@ -80,6 +81,25 @@ describe('suggestNext', () => {
       expect(suggest([], level)).toEqual({ id: 'double-attack', why: 'first' });
       expect(suggest([done('double-attack')], level)).toEqual({ id: 'overloading', why: 'ready' });
     }
+  });
+
+  it('sends a casual or club Player through the habits first, whatever the level of those Lessons', () => {
+    const catalogue = [...CATALOGUE.slice(0, 1), lesson('threats', 'beginner', ['forks']), lesson('blunder-check', 'beginner', ['threats']), ...CATALOGUE.slice(1)];
+    const next = (progress: LessonProgress[], level: PlayerLevel) => suggestNext(catalogue, progress, at(level))?.lesson.id;
+    for (const level of ['casual', 'club'] as const) {
+      expect(next([], level)).toBe('threats');
+      expect(next([done('threats')], level)).toBe('blunder-check');
+      expect(next([done('threats'), done('blunder-check')], level)).toBe('double-attack');
+      expect(canSkip(lesson('threats', 'beginner'), level)).toBe(false);
+      expect(canSkip(lesson('forks', 'beginner'), level)).toBe(true);
+    }
+    // A beginner meets them in the course order.
+    expect(next([], 'beginner')).toBe('forks');
+  });
+
+  it('every habit is a Lesson of the course', () => {
+    const ids = (JSON.parse(readFileSync(new URL('../../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[]).map((l) => l.id);
+    for (const id of HABITS) expect(ids).toContain(id);
   });
 
   it('goes by the band of a linked rating, not the level chosen: a casual Player rated under 1400 starts with the beginner Lessons', () => {

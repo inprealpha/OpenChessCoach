@@ -87,10 +87,14 @@ export const store = {
 };
 
 // Private to one pairing in this browser, so replaced atomically with it, including when this
-// origin is used by a new desktop: the Reviews kept for reading offline, the Player's rating on
-// the opponents' scale, and the practice answers older versions kept, which nothing reads now (ADR 0016).
+// origin is used by a new desktop: the Reviews kept for reading offline, the second chances, the
+// Player's rating on the opponents' scale, and the practice answers older versions kept, which
+// nothing reads now (ADR 0016).
 const KEPT_REVIEWS = 'saved-reviews';
-const PRIVATE_KEYS = [KEPT_REVIEWS, 'opponentScaleRating', 'reasoning-practice', 'reply-practice'];
+/** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
+export const KEPT_CHANCES = 'chances';
+export const CHANCE_TRIES = 'chance-tries';
+const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, 'opponentScaleRating', 'reasoning-practice', 'reply-practice'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPrivate(s: IDBObjectStore): void {

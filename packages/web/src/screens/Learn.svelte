@@ -7,6 +7,7 @@
   import Piece from '../components/Piece.svelte';
   import Icon from '../score/Icon.svelte';
   import { api } from '../lib/api.svelte.ts';
+  import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -17,13 +18,13 @@
   let chances = $state.raw<SecondChances>();
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online') void api.request('chances.next', {}).then((r) => (chances = r), () => undefined);
+    void sync.count;
+    if (api.state === 'online' || api.state === 'offline') void nextChance({}).then((r) => (chances = r), () => undefined);
   });
   /** How many positions today holds: the ones that came back, and what is left of the day's new ones. */
   const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
   const waiting = $derived.by(() => {
-    if (api.state === 'offline') return 'Needs your desktop.';
-    if (!chances) return 'Positions where you went wrong in your own games.';
+    if (!chances) return api.state === 'offline' ? 'Needs your desktop.' : 'Positions where you went wrong in your own games.';
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} from your own games to try today.`;
     if (!chances.scan.total) return 'Import or play a game, and your mistakes come back here to try again.';
     if (chances.scan.running) return 'Your desktop is looking through your games.';

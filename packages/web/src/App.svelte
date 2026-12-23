@@ -27,6 +27,7 @@
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
   import { syncOfflineGames } from './lib/offline.ts';
+  import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
   import { syncPuzzleProgress } from './lib/puzzle-progress.ts';
   import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
@@ -41,6 +42,7 @@
       void syncOfflineGames();
       void syncLessonProgress();
       void syncPuzzleProgress();
+      void syncChances();
     } else if (api.state === 'offline' && !profile.loaded) void profile.load();
   });
 

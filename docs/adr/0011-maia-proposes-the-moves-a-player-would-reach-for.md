@@ -9,9 +9,9 @@ We measured this on real Lichess moves made in 1 to 3 seconds, with half of them
 
 So Maia-3's 5M model proposes the moves a Player would reach for. The Engine grades each one before the Coach talks about it, so ADR 0002 is unchanged: the Engine judges, the Coach explains, and Maia only adds moves for the Engine to judge.
 
-- The backend runs the model itself, converted to ONNX (21 MB), with onnxruntime-web. A position takes 9 to 20 ms on the desktop. (ADR 0020 replaced onnxruntime-web with a small runner of our own.)
+- The backend runs the model itself, converted to ONNX (21 MB), with onnxruntime-web. A position takes 9 to 20 ms on the desktop. (ADR 0023 replaced onnxruntime-web with a small runner of our own.)
 - Its input is the game's last 8 positions and the Player's rating, because both clearly improve its guesses.
-- The desktop downloads the model in the background from a release asset we host, pinned by URL, size and SHA-256, and stores it in the data folder. It skipped the download with `--coach off` or when no supported Coach was installed, until ADR 0020.
+- The desktop downloads the model in the background from a release asset we host, pinned by URL, size and SHA-256, and stores it in the data folder. It skipped the download with `--coach off` or when no supported Coach was installed, until ADR 0023.
 - If Maia-3 is unavailable, the Coach answers without predictions. A remote fallback could send the position and recent moves to an unselected provider and spend its usage limits. Settings offers a local retry after a failure.
 
 ## In the Coach
@@ -88,7 +88,7 @@ Maia-3's code is AGPL-3.0, and its weights have no licence of their own; the mod
 
 ## Consequences
 
-- New runtime dependency (gone since ADR 0020): onnxruntime-web (MIT), about 14 MB in the npm package (its Node build and one `.wasm` file, copied into `dist/ort/` by the build). The model needs a few hundred MB of memory once loaded.
+- New runtime dependency (gone since ADR 0023): onnxruntime-web (MIT), about 14 MB in the npm package (its Node build and one `.wasm` file, copied into `dist/ort/` by the build). The model needs a few hundred MB of memory once loaded.
 - `THIRD_PARTY_NOTICES.md` lists the Maia-3 weights (AGPL-3.0).
 - A position set up by hand has no history. Maia-3 then sees only that position and guesses less well.
 - The Coach presents a guess as a move many players would reach for, never as a prediction of what this Player will do. Even Maia-3 misses about a third of the tempting mistakes.

@@ -29,7 +29,7 @@ Tang and Anderson, ICLR 2026). Maia-3's code is licensed under the GNU Affero Ge
 version 3 (AGPL-3.0), and its weights carry no other licence, so OpenChessCoach treats them as
 AGPL-3.0 too (ADR 0011). The app downloads them after install, converted to ONNX by
 `data-prep/maia3-onnx-export.py`, and gives paired devices a copy with its weights rounded to 8 bits
-(ADR 0020). It does not include Maia-3's code. The source of OpenChessCoach, as
+(ADR 0023). It does not include Maia-3's code. The source of OpenChessCoach, as
 the AGPL asks, is at <https://github.com/inprealpha/OpenChessCoach>, and the app's Settings link to it.
 
 ## Chess pieces

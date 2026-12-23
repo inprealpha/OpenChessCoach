@@ -3,7 +3,7 @@
 A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
 Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 draws its
 moves, on this device once it keeps the model, or else on the desktop; without it the browser's
-Stockfish plays at the matching strength (ADR 0018, ADR 0020). Every move the
+Stockfish plays at the matching strength (ADR 0018, ADR 0023). Every move the
 Player makes gets its Move Grade in the move list, with Live Coaching on or off. Live Coaching
 speaks up only on a Mistake or Blunder, before the Engine replies: it says what the move allows, and
 the Player may take it back and look for a better one, which shows only when they ask or carry on. A Hint first asks the Coach for the idea; a second press shows the Engine's move. During

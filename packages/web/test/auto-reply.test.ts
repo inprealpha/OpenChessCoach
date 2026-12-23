@@ -43,7 +43,7 @@ function trial(game = review, from = 0) {
   branch.begin(start);
   const reply = vi.fn((uci: string) => branch.play(uci, start));
   function play(uci: string) {
-    const search = opponent.prepare(branch, game, INITIAL_FEN, playUci(branch.fen, uci)!);
+    const search = opponent.prepare(branch, game, game.moves, playUci(branch.fen, uci)!);
     branch.play(uci, start);
     if (search) opponent.respond(branch, search, reply);
   }
@@ -122,7 +122,7 @@ it('cancels an outstanding reply on opting out and remembers the choice on the n
 
 it('on opting back in, answers Black only at the end of the line and only on White’s turn', async () => {
   const { opponent, branch, line, play, reply } = trial(review, 1);
-  const request = () => opponent.prepare(branch, review, INITIAL_FEN);
+  const request = () => opponent.prepare(branch, review, review.moves);
   expect(request()).toBeUndefined();
   opponent.toggle();
   play('e7e5');

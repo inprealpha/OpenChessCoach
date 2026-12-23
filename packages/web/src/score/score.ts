@@ -26,19 +26,30 @@ export function chances(review: Review, ply: number, side: Side): WinningChances
   return at ? winningChancesFor(at.score, at.pov, side) : undefined;
 }
 
-export interface ScoreRow {
-  number: number;
-  white?: GradedMove;
-  black?: GradedMove;
+/** A move of the game, with its grade once the Review has one. */
+export interface ScoreMove extends PlayedMove {
+  ply: number;
+  grade?: MoveGrade;
 }
 
-export function scoreRows(moves: GradedMove[]): ScoreRow[] {
+export interface ScoreRow {
+  number: number;
+  white?: ScoreMove;
+  black?: ScoreMove;
+}
+
+/** The whole game: before its Review is made, and after the last move an older Review graded, moves have no grade. */
+export function scoreMoves(moves: readonly PlayedMove[], review: Review): ScoreMove[] {
+  return moves.map((move, i) => ({ ...move, ply: i + 1, grade: review.moves[i]?.grade }));
+}
+
+export function scoreRows(moves: readonly ScoreMove[]): ScoreRow[] {
   const rows: ScoreRow[] = [];
   for (const move of moves) {
     const number = moveNumberOf(move.fenBefore);
     const last = rows.at(-1);
-    if (last && last.number === number) last[move.side] = move;
-    else rows.push({ number, [move.side]: move });
+    if (last && last.number === number) last[turnOf(move.fenBefore)] = move;
+    else rows.push({ number, [turnOf(move.fenBefore)]: move });
   }
   return rows;
 }

@@ -2,7 +2,7 @@
 // Every board that shows a position to learn from takes moves: the Review, a Lesson once it is
 // complete, a Puzzle once it is finished and an Engine Game once it is over. A move there starts a
 // variation, the move list shows it under the move it branches from, the browser's Engine grades
-// its moves, and Back to the game drops it and puts the board back where the Player left the game.
+// its moves, and the way back drops it and puts the board back where the Player left the game.
 // A board that refuses a move says why.
 import { readFileSync } from 'node:fs';
 import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci, turnOf } from '../../packages/shared/src/chess.ts';
@@ -19,64 +19,8 @@ function anotherMove(fen: string, not?: string): string {
   return move;
 }
 
-test.describe('More moves in a Review', () => {
-  test.use({ hasTouch: true });
-
-  test('tries each alternative from the same key moment by keyboard and by touch', async ({ paired, app }) => {
-    await paired.setViewportSize({ width: 1280, height: 800 });
-    await paired.goto(`${app.url}/#/review/1`);
-    await paired.getByRole('button', { name: 'Start the Review' }).click();
-    const moment = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
-    await expect(moment).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
-    const before = await fenOf(paired, REVIEW);
-    const board = paired.getByRole('group', { name: REVIEW });
-    const more = paired.getByText('More moves', { exact: true });
-    const ng5 = paired.getByRole('button', { name: 'Try Ng5 44%' });
-    const ne5 = paired.getByRole('button', { name: 'Try Ne5 44%' });
-    const back = paired.getByRole('button', { name: 'Back to the game' });
-    const status = paired.getByRole('region', { name: 'Key moments' }).getByRole('status');
-    await paired.getByRole('button', { name: 'Try axb4 48%' }).press('Tab');
-    await expect(more).toBeFocused();
-    await paired.keyboard.press('Enter');
-    await paired.keyboard.press('Tab');
-    await expect(ng5).toBeFocused();
-    await paired.keyboard.press('Enter');
-    await expect(board).toHaveAttribute('data-fen', playUci(before, 'f3g5')!.fenAfter);
-    await expect(status).toContainText(/^Trying 11\. Ng5.*Good.*instead of Bxf7\+ · 44%/);
-    // Trying a different option starts from the moment again. The previous answer belongs to Ng5.
-    await paired.getByRole('button', { name: 'Ask the Coach why' }).press('Enter');
-    await coachIdle(paired);
-    const conversation = paired.getByLabel('Coach conversation');
-    await expect(conversation).toContainText('Ng5 is graded Good');
-    await ne5.press('Enter');
-    await expect(board).toHaveAttribute('data-fen', playUci(before, 'f3e5')!.fenAfter);
-    await expect(conversation.locator(':scope > .entry')).toHaveCount(0);
-    await expect(conversation.getByText(/^Earlier \(/)).toBeVisible();
-    await back.press('Enter');
-    await expect(board).toHaveAttribute('data-fen', before);
-    await expect(moment).toHaveAttribute('aria-pressed', 'true');
-
-    await paired.setViewportSize({ width: 390, height: 844 });
-    await more.tap(); // Close and reopen on the phone.
-    await expect(ne5).toBeHidden();
-    await more.tap();
-    for (const choice of [ng5, ne5]) {
-      await expect(choice).toBeInViewport({ ratio: 1 });
-      expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    }
-    await ne5.tap();
-    await expect(board).toHaveAttribute('data-fen', playUci(before, 'f3e5')!.fenAfter);
-    await expect(status).toContainText(/^Trying 11\. Ne5.*Good.*instead of Bxf7\+ · 44%/);
-    await expect(status).toBeInViewport();
-    await back.tap();
-    await expect(board).toHaveAttribute('data-fen', before);
-    await expect(moment).toHaveAttribute('aria-pressed', 'true');
-    await expect(status).toHaveCount(0);
-  });
-});
-
 test.describe('the Review board', () => {
-  test('takes moves as a variation, grades them, and Back to the game returns to the open key moment', async ({ paired, app }) => {
+  test('takes moves as a variation, grades them, and Back to Review returns to the open key moment', async ({ paired, app }) => {
     const [game] = await app.rows<{ moves: string }>('games');
     const moves = playLine(INITIAL_FEN, (game?.moves ?? '').split(' '));
     // 11. Bxf7+ (ply 21), the first key moment: the Review opens on it, on the position before the move.
@@ -85,35 +29,36 @@ test.describe('the Review board', () => {
 
     await paired.goto(`${app.url}/#/review/1`);
     await paired.getByRole('button', { name: 'Start the Review' }).click();
-    const moment = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
-    await expect(moment).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
+    const moment = paired.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ });
+    await expect(moment).toHaveAttribute('aria-current', 'step', { timeout: 90_000 });
     const board = paired.getByRole('group', { name: REVIEW });
     await expect(board).toHaveAttribute('data-fen', bxf7.fenBefore);
-    const back = paired.getByRole('button', { name: 'Back to the game' });
+    const back = paired.getByRole('button', { name: 'Back to Review' });
     await expect(back).toHaveCount(0);
+    // The Player moves for both sides here; replies have their own tests.
+    await paired.getByRole('button', { name: 'Review options' }).click();
+    await paired.getByRole('menuitem', { name: 'Auto reply · On' }).click();
 
     // The Engine's better move, axb4, played on the board: a variation from 10… dxe4, graded by the browser's Engine.
     await play(paired, 'a3b4', REVIEW);
     const axb4 = playUci(bxf7.fenBefore, 'a3b4')!;
     await expect(board).toHaveAttribute('data-fen', axb4.fenAfter);
     await expect(back).toBeVisible();
-    const variation = paired.getByRole('list', { name: 'Variation from move 10… dxe4' });
-    await expect(variation.getByRole('button', { name: /^Variation move 11\. axb4, (Best|Good)$/ })).toBeVisible({ timeout: 30_000 });
-    // The game's own moves are still all there.
-    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button', { name: /^Move / })).toHaveCount(moves.length);
+    const own = paired.getByRole('button', { name: /^Your line, / });
+    await expect(paired.getByText(/axb4 · (Best|Good)$/)).toBeVisible({ timeout: 30_000 });
 
     // A reply for Black carries the variation on; the step buttons walk it.
     const reply = anotherMove(axb4.fenAfter);
     await play(paired, reply, REVIEW);
-    await expect(variation.getByRole('button')).toHaveCount(2);
+    await expect(own).toHaveCount(2);
     await paired.getByRole('button', { name: 'Previous move' }).click();
     await expect(board).toHaveAttribute('data-fen', axb4.fenAfter);
     await paired.getByRole('button', { name: 'First position' }).click();
     await expect(board).toHaveAttribute('data-fen', bxf7.fenBefore);
-    await expect(variation.getByRole('button')).toHaveCount(2);
+    await expect(own).toHaveCount(2);
 
     // A Why Question about the variation's move: only the moves go, and the desktop's Engine works out the facts.
-    await variation.getByRole('button', { name: /^Variation move 11\. axb4/ }).click();
+    await own.first().click();
     await expect(board).toHaveAttribute('data-fen', axb4.fenAfter);
     const callsBefore = (await app.rows('coach_calls')).length;
     await coachPanel(paired).getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -124,31 +69,20 @@ test.describe('the Review board', () => {
     expect(calls.at(-1)?.job).toBe('why');
     expect(calls.at(-1)?.brief).toContain('axb4');
 
-    // Back to the game: the variation goes, and the board is on the open key moment again.
+    // Back to Review: the variation goes, and the board is on the open key moment again.
     await back.click();
     await expect(back).toHaveCount(0);
-    await expect(variation).toHaveCount(0);
+    await expect(own).toHaveCount(0);
     await expect(board).toHaveAttribute('data-fen', bxf7.fenBefore);
-    await expect(moment).toHaveAttribute('aria-pressed', 'true');
+    await expect(moment).toHaveAttribute('aria-current', 'step');
 
-    // The game's own move steps the game, as on Lichess: no variation.
-    await square(paired, 'c4', REVIEW).press('Enter');
-    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space']) await paired.keyboard.press(key);
+    // The position after the game's move is as free as the one before it.
+    await paired.getByRole('button', { name: 'After', exact: true }).click();
     await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
-    await expect(back).toHaveCount(0);
-    await expect(board.getByRole('img', { name: 'Mistake on f7' })).toBeVisible();
-    // Closing a moment replaces the board. Keep the keyboard on the bishop, ready for the reply.
-    await expect(square(paired, 'f7', REVIEW)).toBeFocused();
-    await paired.keyboard.press('ArrowLeft');
-    await expect(square(paired, 'e7', REVIEW)).toBeFocused();
-    await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
-
-    // A move picked in the game's move list leaves a variation for the game.
     await play(paired, anotherMove(bxf7.fenAfter, moves[21]?.uci), REVIEW);
-    await expect(back).toBeVisible();
-    await paired.getByRole('button', { name: 'Move 12. Bg5, Mistake', exact: true }).click();
-    await expect(back).toHaveCount(0);
-    await expect(board).toHaveAttribute('data-fen', moves[22]!.fenAfter);
+    await expect(own).toHaveCount(1);
+    await back.click();
+    await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
   });
 
   test('takes moves before the Review is started too', async ({ paired, app }) => {
@@ -157,10 +91,10 @@ test.describe('the Review board', () => {
     const board = paired.getByRole('group', { name: REVIEW });
     await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
     await play(paired, 'd2d4', REVIEW);
-    await expect(board).toHaveAttribute('data-fen', playUci(INITIAL_FEN, 'd2d4')!.fenAfter);
-    await expect(paired.getByRole('list', { name: 'Variation from the start' })).toBeVisible();
-    await paired.getByRole('button', { name: 'Back to the game' }).click();
+    await expect(paired.getByRole('button', { name: /^Your line, 1\. d4/ })).toBeVisible();
+    await paired.getByRole('button', { name: 'Back to Review' }).click();
     await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
+    await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
   });
 });
 

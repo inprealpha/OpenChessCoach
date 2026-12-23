@@ -588,8 +588,9 @@
     {#if phase === 'ready'}
       {#if game}<p data-testid="review-summary">{summaryOf(game)}</p>{/if}
       <div class="choices">
-        {@render tryFirst(false)}
+        <!-- First, so the offer that comes seconds later doesn't move it from under a finger (#214). -->
         <button type="button" class:secondary={toTry > 0} onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
+        {@render tryFirst(false)}
       </div>
       {#if game?.source === 'sample'}<p class="muted" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
       <p class="muted">{api.coachReady ? 'Your Coach will explain key moments.' : 'Your desktop grades every move.'}</p>

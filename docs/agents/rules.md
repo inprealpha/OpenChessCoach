@@ -7,6 +7,7 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | Rule | Enforced by |
 | --- | --- |
 | Nobody without the pairing code reaches the backend, on the LAN or through the tunnel, the model a phone keeps included (ADR 0001) | `packages/backend/test/pairing.test.ts`, `e2e/journeys/pairing.spec.ts`, `coachctl doctor` (pairing-guard) |
+| No request, message or address, paired or not, stops the desktop | `packages/backend/test/hostile.test.ts` |
 | One device can't keep the desktop from the others: its open requests are limited, and its Engine searches end when it leaves | `packages/backend/test/limits.test.ts` |
 | However many devices ask, the app makes at most 120 Coach calls in an hour, 400 in a day and 4 at a time, also after a restart (ADR 0004) | `packages/backend/test/limits.test.ts` |
 | Text in an imported game is a stranger's: only an opening name the app knows reaches a Coach brief, and names and length are limited | `packages/backend/test/limits.test.ts` |

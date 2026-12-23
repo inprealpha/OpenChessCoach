@@ -1,0 +1,17 @@
+import { isSoundGrade } from '@chess-coach/shared/grader';
+import { movePoints, repliesTo } from '@chess-coach/shared/second-chance-why';
+import { AppError } from '../errors.ts';
+import { getReview } from '../reviews.ts';
+import type { HandlerMap } from './index.ts';
+
+/** The searches behind the reasons a Review gives without the Coach (ADR 0016): a few of one line each, when the move is opened. */
+export const movePointHandlers: HandlerMap<'review.points'> = {
+  'review.points': async ({ gameId, ply }, { app, signal }) => {
+    if (typeof gameId !== 'number' || !Number.isInteger(ply)) throw new AppError('bad-request', 'That is not a move.');
+    const moves = getReview(app.db, gameId)?.moves;
+    const move = moves?.[ply - 1];
+    if (!moves || !move) throw new AppError('not-found', 'That move is not in a saved Review.');
+    if (isSoundGrade(move.grade)) return { game: {}, best: {} };
+    return movePoints((fen, multiPv) => app.desktopEngine.analyse(fen, multiPv, signal), move, repliesTo(moves, ply));
+  },
+};

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { legalMoves, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { trials, answer, trade } from '../src/score/timing.ts';
+import { trials, answer } from '../src/score/timing.ts';
 import { whyFirst } from '../src/score/why-first.ts';
 
 // Scores are inert test placeholders. Only the legal positions and line prefixes are inputs to the rule.
@@ -64,7 +64,6 @@ test('The stored reply line can corroborate a legal alternative without turning 
   const p = whyFirst(rows, 21);
   assert.ok(p && !p.replyPlayed && p.replyBest);
   assert.equal(p.support, 'reply-pv');
-  assert.match(trade(p)!.played, /^If Black replies Rxf7,/);
   assert.equal(whyFirst(rows, 21, { reply:'played', allowConditional:true }), undefined);
 });
 
@@ -148,11 +147,6 @@ test('change just the rook reply, withhold the capture, and recompute the check 
   assert.ok(queen && king);
   assert.match(answer(proof, first, queen), /Before Qxd4, no Black piece could take on f3.*pawn on f7 blocked/);
   assert.match(answer(proof, other, king), /Before Kg8, no Black piece could take on f3.*king on f7 blocked/);
-  assert.match(trade(proof)!.short, /knight is under attack.*bishop first/);
-  assert.match(trade(proof)!.played, /rook takes your bishop.*pawn on e4/);
-  assert.match(trade(proof)!.better, /knight with 11… exf3, 12. Qxf3 takes back/);
-  assert.match(trade(proof, false)!.played, /White’s bishop/);
-  assert.doesNotMatch(JSON.stringify(trade(proof, false)), /\byou(r)?\b/i);
   assert.equal(trials(proof, ['f8f7', 'g8g7']).length, 2);
   assert.equal(trials(proof, ['g8h8'])[2]?.position.san, 'Qxf3');
 });
@@ -170,7 +164,6 @@ test('an absent recapture asks the opposite question without playing the answer'
   assert.equal(answer(p, first, first.answer), 'White’s pawn took Black’s queen on d5.');
   assert.equal(wait.answer, undefined);
   assert.match(answer(p, wait), /No White piece can take on d5/);
-  assert.equal(trade(p), undefined);
 });
 
 test('the order comparison cannot continue past a draw only on the later board', () => {

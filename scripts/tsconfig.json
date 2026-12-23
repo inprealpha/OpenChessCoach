@@ -13,6 +13,7 @@
   "include": [
     ".",
     "../playwright.config.ts",
+    "../playwright.browsers.config.ts",
     "../vitest.config.ts",
     "../e2e"
   ]

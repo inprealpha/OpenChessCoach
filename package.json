@@ -21,6 +21,7 @@
     "lint": "eslint . && node scripts/glossary-lint.ts",
     "test": "vitest run",
     "test:journeys": "playwright test",
+    "test:browsers": "playwright test -c playwright.browsers.config.ts --project=iphone --project=firefox --grep @browsers",
     "check:paths": "node scripts/protected-paths.ts --check",
     "wait:ci": "node scripts/wait-ci.ts"
   },

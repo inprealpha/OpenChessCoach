@@ -29,7 +29,7 @@ export interface AskOptions {
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
-  /** What people play after a line, for the Engine's answers to a Why Question (ADR 0022). */
+  /** What people play after a line, for the Engine's answers to a Why Question (ADR 0024). */
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;

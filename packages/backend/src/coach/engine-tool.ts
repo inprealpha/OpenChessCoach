@@ -1,4 +1,4 @@
-// The Engine and Maia-3 as the Coach's one tool, with Think deeper on (ADR 0010, ADR 0022). Each
+// The Engine and Maia-3 as the Coach's one tool, with Think deeper on (ADR 0010, ADR 0024). Each
 // Coach call gets its own, bound to its brief's position. It holds the call to its limits in code,
 // whatever the model asks for: a number of questions, a number of calls, time on the Engine and time
 // in all. A question asked twice is answered from memory. It keeps every move its answers gave, which

@@ -174,7 +174,7 @@ export class RecordingCoach implements CoachPort {
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
-    // What the app looked at first counts as an answer too (ADR 0022).
+    // What the app looked at first counts as an answer too (ADR 0024).
     const answers: EngineAnswer[] = call.looked ? [JSON.parse(call.looked) as EngineAnswer] : [];
     const engine = call.engine && recordAnswers(call.engine, answers);
     const askInner = (signal?: AbortSignal) =>

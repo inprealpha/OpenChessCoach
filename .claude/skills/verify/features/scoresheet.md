@@ -68,6 +68,13 @@ level make says so: `About 6 in 10 players at your level go wrong here too.` (AD
 open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
 (`how-common.spec.ts`).
 
+The other way round, once in a Review at most: the summary has **You got this right** under the key moments, with the
+hardest move the Player got right. It opens that move on the board before it: `You got this right. About half the
+players at your level go wrong here, most often with Qd2.`, why that move fails, and `Show it on the board`. It comes
+from what Second chances found in the game (`second_chances` rows with `held` in `data`), so a game not looked
+through yet is, first; it takes some seconds after the Review opens. A second on it adds a `chance_tries` row with
+`held` 1 and no grade. Someone else's game and the sample have none (`how-common.spec.ts`).
+
 ## Play a turn
 
 - Choose **Try a move** on a phone or **Try this position** on desktop. The board is

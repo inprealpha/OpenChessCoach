@@ -15,6 +15,17 @@ So we decided:
 
 This changes ADR 0019, point 3. That the Player held is itself a sign that a position is easier than its estimate, so the words there were too high: next to somebody who held, about a third of the others went wrong where it said "nearly half", and about half where it said "more than half" or "about three in four", however high the estimate. It now says that.
 
+## Once in a Review, what went right
+
+A Review only pointed at what went wrong. The same two models find the opposite too: a sound move where many others go wrong. So a Review names the hardest one: "You got this right. About half the players at your level go wrong here, most often with Qd2.", and why that move fails.
+
+1. **One a Review, and only from an estimate of 0.5 on.** That is 0.6 times a game for one player, in 4 games out of 10. In the others the Review says nothing.
+2. **"About half" is all it can say**, in the words second chances use. A higher number would be false however sure the estimate is.
+3. **It is a position second chances found.** Nothing is worked out twice, the Review doesn't wait for it, and there is no Coach call. Having read it, the Player isn't asked for that position as new that day.
+4. **Only in the Player's own games**, from move 6 on, while the game wasn't decided, and where the Review's own grade agrees that the move was sound.
+
+The Engine alone can't do this: the moves it would pick, by the gap to the second best move, are ones that 4 in 100 miss. Shown 60 pairs of good moves from one game, a language model that didn't know which was which called the praised one harder in 43.
+
 ## Considered options
 
 - **How many play the very same move.** Closer to what the Player did, but a mistake is seldom one move: others go wrong there in other ways, and the number is small even where nearly everybody fails.
@@ -25,4 +36,4 @@ This changes ADR 0019, point 3. That the Player held is itself a sign that a pos
 
 - The numbers hold for Maia-3 as it is, the Mistake threshold and the quick look that judges the moves. When one of them changes, they are measured again.
 - Opening a mistake costs the desktop one guess and at most a few quick looks.
-- Whether the sentence keeps anyone going isn't known. It was tried on made-up players only.
+- Whether the sentence keeps anyone going isn't known. It was tried on made-up players only. Nor is it known whether praise makes anyone play or feel better.

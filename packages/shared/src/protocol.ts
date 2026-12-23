@@ -228,6 +228,13 @@ export interface SecondChances {
   answered: Answered;
 }
 
+/** A sound move of the Player's where many go wrong, and the wrong move they make most often. */
+export interface HeldMove {
+  ply: number;
+  danger: number;
+  trap: { move: GradedMove; replies: string[]; further: LinePoint };
+}
+
 export interface SecondChanceAnswer {
   /** The move tried, without the Engine's candidates; null when the Player asked to see the answer. */
   move: GradedMove | null;
@@ -570,6 +577,12 @@ export interface RequestMap {
    * or without Maia-3 on this desktop.
    */
   'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
+  /**
+   * The hardest position the Player held in their own game, where about half of the players at their
+   * level go wrong (ADR 0027). The answer comes once Second chances has looked through the game; null
+   * when there is none, in someone else's game, or without Maia-3 on this desktop.
+   */
+  'review.held': { req: { gameId: number }; res: { held: HeldMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,

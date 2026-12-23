@@ -49,7 +49,7 @@
       const p = progress.list.find((x) => x.lessonId === l.id);
       return `You started this Lesson and have made ${decisionsMade(p?.step ?? 0, l.decisions)} of its ${l.decisions} decisions.`;
     }
-    if (band !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This habit is what most separates stronger players.`;
+    if (band !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This is most of what sets stronger players apart.`;
     if (s.why === 'first') return band !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
     if (s.why === 'ready') return 'You have done the Lessons it builds on.';
     return 'It comes next in the order of the Lessons.';

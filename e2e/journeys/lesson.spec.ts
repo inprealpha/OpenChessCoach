@@ -409,7 +409,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested).toContainText(first.goal);
   // The seed's Player is casual: the habits come first at every level.
   expect(HABITS).toContain(first.id);
-  await expect(suggested).toContainText('Start here. This habit is what most separates stronger players.');
+  await expect(suggested).toContainText('Start here. This is most of what sets stronger players apart.');
   await expect(suggested).not.toContainText('so the beginner Lessons come first');
   await expect(suggested.getByRole('link', { name: `Start ${first.name}` })).toHaveAttribute('href', `#/lesson/${first.id}`);
 
@@ -466,7 +466,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: then.name })).toBeVisible();
   const why = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.why;
   expect(why === 'ready' || why === 'next').toBe(true);
-  await expect(suggested).toContainText(HABITS.has(then.id) ? 'This habit is what most separates stronger players.' : why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
+  await expect(suggested).toContainText(HABITS.has(then.id) ? 'This is most of what sets stronger players apart.' : why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
   await expect(paired.getByRole('link', { name: `${first.name}: Complete` })).toBeVisible();
   await expect(jumps.filter({ hasText: TRACK_NAMES[first.track].name })).toContainText(`1 of ${index.filter((l) => l.track === first.track).length} complete`);
 });

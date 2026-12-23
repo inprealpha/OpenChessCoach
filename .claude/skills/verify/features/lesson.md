@@ -26,7 +26,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     most recently started and not finished; else the first in the course order whose prior
     knowledge is complete; a Player whose band is casual or club skips the beginner Lessons and
     counts them as known, except the three `HABITS` (Spot the threat, Blunder check, Checks, captures and
-    threats), which come first for them: "This habit is what most separates stronger players." (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
+    threats), which come first for them: "This is most of what sets stronger players apart." (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
     popularity tables: a linked rating's band wins over the Player Profile level, so a casual Player
     rated under 1400 starts with the beginner Lessons (`lesson.spec.ts`, "a casual Player whose
     linked rating is under 1400 …"), and the card says why: "Your rating on Lichess is under

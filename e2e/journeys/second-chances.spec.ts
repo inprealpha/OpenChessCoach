@@ -1,6 +1,7 @@
 // Feature map: Second chances, the Player's own mistakes again on later days (ADR 0016).
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
+import { importPgn } from '../../packages/backend/src/games.ts';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
@@ -426,6 +427,28 @@ for (const width of [1280, 390]) {
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 }
+
+test('done with what there is, the Player hears how it went, not how many games are left to look through', async ({ paired: page, app }) => {
+  await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
+  await page.goto(`${app.url}/#/second-chances`);
+  // Another game comes in, and the Engine takes long over it.
+  const { desktopEngine, db, clock } = app.app.context;
+  const grade = desktopEngine.grade.bind(desktopEngine);
+  let release = (): void => undefined;
+  const held = new Promise<void>((done) => (release = done));
+  for (let i = 0; i < 2; i++) {
+    await giveUp(page, app);
+    if (i === 1) {
+      desktopEngine.grade = async (...args) => (await held, grade(...args));
+      importPgn(db, clock, '[White "Owner"]\n[Black "marta_k"]\n[Result "0-1"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5 0-1', 'white');
+    }
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  }
+  await expect(page.getByText('You found none of today’s 2 positions at the first try. Your desktop is looking through more of your games.')).toBeVisible();
+  await expect(page.getByText(/ of 2 done/)).toHaveCount(0);
+  release();
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+});
 
 test('how it works is said on the first five positions only', async ({ paired: page, app }) => {
   const how = [page.getByText('You may have played it well, or gone wrong.', { exact: false }), page.getByText('Play your move first. Then you can see the answer.')];

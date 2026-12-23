@@ -652,7 +652,7 @@ describe('Reviews', () => {
     const pgn = '[SetUp "1"]\n[FEN "r2q1rk1/ppp1bppp/2n2n2/2Pppb2/3P4/P1N1PN1P/1P3PP1/R1BQKB1R b KQ - 2 8"]\n\n8... Qd7 9. dxe5 1-0';
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
     const review = await c.request('review.start', { gameId: game.id });
-    expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4.");
+    expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4, and White's pawn on e3 takes back the pawn.");
     expect(review.moments[0]?.explanation).not.toMatch(/graded|I checked/);
   });
 
@@ -1036,6 +1036,18 @@ describe('Engine Games', () => {
     expect(detail.pgn).toContain('Qxf7#');
   });
 
+  it('saves a game played on from a position of the Player’s own game with where it started', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const startFen = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
+    const saved = await c.request('games.saveEngineGame', { game: { ...record('client-p'), startFen, moves: ['h5f7'] } });
+    const { pgn, startFen: kept } = await c.request('games.get', { gameId: saved.game.id });
+    expect(kept).toBe(startFen);
+    expect(pgn).toContain(`[FEN "${startFen}"]`);
+    expect(pgn).toContain('4. Qxf7# 1-0');
+    await expect(c.request('games.saveEngineGame', { game: { ...record('client-q'), startFen: 'nonsense' } })).rejects.toMatchObject({ code: 'bad-request' });
+  });
+
   it('only reuses a Review link for an identical game, and never resurrects a deleted game', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
@@ -1043,7 +1055,7 @@ describe('Engine Games', () => {
     const { game: saved } = await c.request('games.saveEngineGame', { game });
     const retry = { ...game, finishedAt: game.startedAt };
     expect(await c.request('games.saveEngineGame', { game: retry })).toMatchObject({ duplicate: true, game: { id: saved.id } });
-    for (const diff of [{ moves: ['d2d4'] }, { playerSide: 'black' as const }, { result: '0-1' as const }, { strength: 3 }, { termination: 'resignation' }]) {
+    for (const diff of [{ moves: ['d2d4'] }, { playerSide: 'black' as const }, { result: '0-1' as const }, { strength: 3 }, { termination: 'resignation' }, { startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 2 2' }]) {
       await expect(c.request('games.saveEngineGame', { game: { ...game, ...diff } })).rejects.toMatchObject({ code: 'game-conflict' });
     }
     await c.request('games.delete', { gameId: saved.id });

@@ -139,9 +139,12 @@ function withAnswer(reply: CoachRawReply, answer: EngineAnswer): CoachRawReply {
   return { ...reply, text, moves: reply.moves.includes(shown.uci) ? reply.moves : [...reply.moves, shown.uci] };
 }
 
+/** Facts that say what a move doesn't do, or what it risks: true, but no reason to play it. */
+const NO_REASON = /^(?:lands on|does nothing about) /;
+
 /** Give one reason for a possible reply or alternative. Some facts already have a subject. */
 function reviewReason(option: BriefCandidate): string {
-  const fact = option.san.endsWith('#') ? 'gives checkmate' : option.does?.split('; ')[0];
+  const fact = option.san.endsWith('#') ? 'gives checkmate' : option.does?.split('; ').find((f) => !NO_REASON.test(f));
   if (!fact) return '';
   return fact.startsWith('now ') ? `. Now ${fact.slice(4)}` : `, which ${fact}`;
 }
@@ -173,9 +176,12 @@ export function templateReply(brief: Brief): CoachRawReply {
         : 'Look at which of your pieces is doing the least, and find the move that brings it into the game while keeping your king safe.';
       return { text, moves: [], arrows: [], highlights: [], note: null };
     case 'live': {
-      text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)} The Engine preferred ${best?.san ?? 'another move'}. You can take it back and try again.`;
+      // What the move allows, and never the better move, which the brief keeps back.
+      text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)}`;
+      if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can answer ${reply.san}${reviewReason(reply)}.`;
+      if (brief.move?.missed) text += ` It passes up ${brief.move.missed}.`;
       if (brief.move) add(brief.move, 'red');
-      add(best, 'green');
+      add(reply, 'yellow');
       break;
     }
     case 'lesson-turn': {

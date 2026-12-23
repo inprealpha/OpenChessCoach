@@ -513,6 +513,79 @@ describe('the Coach brief', () => {
     expect(briefSize(big)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
+  it('never gives Live Coaching the better move, on every Mistake and Blunder of the golden games', () => {
+    let checked = 0;
+    let shortened = 0;
+    for (const g of golden.games) {
+      for (const [i, m] of g.moves.entries()) {
+        if (m.grade !== 'Mistake' && m.grade !== 'Blunder') continue;
+        const replies = g.moves[i + 1]?.candidates ?? [];
+        const ask: CoachAsk = {
+          job: 'live',
+          fen: m.fenBefore,
+          recentMoves: g.moves.slice(0, i).map((x) => x.san),
+          playerSide: m.side,
+          move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore },
+          candidates: m.candidates,
+          replies,
+        };
+        const brief = buildBrief({ ask, profile });
+        const where = `${g.site} ply ${m.ply}`;
+        expect(brief.candidates, where).toEqual([]);
+        // The Player's moves in each reply's line stop before one they should have played instead.
+        const better = buildBrief({ ask: { ...ask, job: 'why' }, profile }).candidates.filter((c) => c.grade === 'Best' || c.grade === 'Good');
+        expect(better.length, where).toBeGreaterThan(0);
+        for (const [k, r] of (brief.replies ?? []).entries()) {
+          const line = r.line.split(' ').filter(Boolean);
+          const own = line.filter((_, n) => n % 2 === 0).map((san) => san.replace(/[+#]$/, ''));
+          for (const b of better) expect(own, `${where} ${r.san}`).not.toContain(b.san.replace(/[+#]$/, ''));
+          if (line.length < Math.min(5, replies[k]?.pv.length ?? 0) - 1) shortened++;
+          // What takes a reply back is a move of the Player's too: said only with the line that shows it.
+          if (!line.length) expect(r.does ?? '', `${where} ${r.san}`).not.toContain('takes back the');
+        }
+        // Its facts name no move of the line either.
+        expect(brief.move?.result ?? '', where).not.toContain('(');
+        expect(guardReply(brief, { text: '', moves: [m.candidates[0]!.uci], arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [], note: null }), where).toMatchObject({ moves: [], arrows: [] });
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+    expect(shortened).toBeGreaterThan(0);
+  });
+
+  it('tells Live Coaching who takes a reply back, so a trade isn’t told as a lost piece, unless that is the better move', () => {
+    // From a Lichess game: 20. Bd5 Bxd5 21. cxd5, where f4 was better.
+    const fen = '2kr1r2/ppp4p/2npb1q1/6p1/2P3P1/PPB1P2P/4QPB1/R4RK1 w - - 1 20';
+    const best = { uci: 'f2f4', san: 'f4', score: { cp: 226 }, pv: ['f2f4', 'e6d7'] };
+    const ask: CoachAsk = {
+      job: 'live', fen, recentMoves: [], playerSide: 'white', move: { uci: 'g2d5', san: 'Bd5', grade: 'Blunder', playedScore: { cp: 39 } }, candidates: [best],
+      replies: [{ uci: 'e6d5', san: 'Bxd5', score: { cp: -39 }, pv: ['e6d5', 'c4d5', 'c6e7', 'a1d1'] }],
+    };
+    const [reply] = buildBrief({ ask, profile }).replies ?? [];
+    expect(reply?.does).toContain("White's pawn on c4 takes back the bishop");
+    expect(reply?.line).toBe('cxd5 Ne7 Rad1');
+    // With a knight on c3 that should have gone to d5 itself, it takes back there: neither the line nor the fact says so.
+    const knight = fen.replace('PPB1P2P', 'PPN1P2P');
+    const nd5 = { uci: 'c3d5', san: 'Nd5', score: { cp: 226 }, pv: ['c3d5'] };
+    const kept = buildBrief({ ask: { ...ask, fen: knight, candidates: [nd5], replies: [{ uci: 'e6d5', san: 'Bxd5', score: { cp: -39 }, pv: ['e6d5', 'c3d5'] }] }, profile }).replies?.[0];
+    expect(kept).toMatchObject({ line: '', does: "takes White's bishop on d5" });
+  });
+
+  it('tells Live Coaching what kind of chance a move passes up, only when it loses nothing itself', () => {
+    // Puzzle Hzxlt: Bxf7+ mates in 2, and a3 is a quiet move instead.
+    const fen = 'r2qkb1r/ppp2pp1/2np1n1p/4p3/2B1P3/1QP2b1P/PP1P1PP1/RNB1R1K1 w kq - 0 9';
+    const candidates: CoachAsk['candidates'] = [{ uci: 'c4f7', san: 'Bxf7+', score: { mate: 2 }, pv: ['c4f7', 'e8e7', 'b3e6'] }];
+    const ask: CoachAsk = { job: 'live', fen, recentMoves: [], playerSide: 'white', move: { uci: 'a2a3', san: 'a3', grade: 'Blunder', playedScore: { cp: 0 } }, candidates, replies: [] };
+    const brief = buildBrief({ ask, profile });
+    expect(brief.move?.missed).toBe('a forced mate');
+    expect(JSON.stringify(brief)).not.toMatch(/Bxf7|c4f7|Qe6/);
+    expect(buildBrief({ ask: { ...ask, job: 'why' }, profile }).move).not.toHaveProperty('missed');
+    // Qb6 gives the queen away: that is the reason, not the mate it missed.
+    const lost = buildBrief({ ask: { ...ask, move: { uci: 'b3b6', san: 'Qb6', grade: 'Blunder', playedScore: { cp: -900 } }, replies: [{ uci: 'a7b6', san: 'axb6', score: { cp: 900 }, pv: ['a7b6'] }] }, profile });
+    expect(lost.move?.result).toBe('White loses a queen');
+    expect(lost.move).not.toHaveProperty('missed');
+  });
+
   it('keeps Live Coaching and Hint briefs short: facts only on the move, the best move and the best reply', () => {
     const g = game('i425hmuv');
     const m = g.moves[20] as (typeof g.moves)[number]; // 11. Bxf7+

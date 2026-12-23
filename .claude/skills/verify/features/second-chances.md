@@ -21,6 +21,8 @@ mistakes again`, or `#/second-chances`.
   through. `Show me` gives the answer.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
+- **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within
+  three moves), the position offers `Play on from here` after the reasons. It opens the Engine Game's start form with that position (`engine-game.md`).
 - **One game before its Review** (ADR 0017). `#/review/<gameId>` of a game with no Review says how many
   moves are worth another try. `Try them first` starts the Review and opens
   `#/second-chances?game=<gameId>`: that game's untried positions in its own order, five at most, then
@@ -53,5 +55,6 @@ $C screenshot --route "#/second-chances" --width 390 --height 844
 $C db get second_chances
 ```
 
-`second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px, with the desktop and without it. The clock in verify mode
+`second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px, with the desktop and without it, and playing on from 1. e4 e5
+2. Qh5 Qg5 3. Qxg5 at the same sizes (the seeded positions aren't winning, so they show no button). The clock in verify mode
 stands still: `packages/backend/test/second-chances.test.ts` moves it on to check the days.

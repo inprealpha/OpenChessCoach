@@ -36,7 +36,8 @@
       if (gone) return;
       found = got;
       onfound(moves);
-      if (looking) timer = setTimeout(look, 700);
+      // Offered from the first one on; the count follows while the desktop looks further.
+      if (got.scan.running) timer = setTimeout(look, 700);
     } catch {
       // The Review doesn't depend on this: without an answer there is only nothing to offer.
     }

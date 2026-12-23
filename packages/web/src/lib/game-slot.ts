@@ -4,17 +4,31 @@
 import type { Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+import { positionAfter, type PlayedBefore } from './play-on.ts';
 import { randomId } from './random-id.ts';
 import { editStore, store } from './storage.ts';
+
+/** The browser Engine's best move where the Player went wrong, and why it works when that is confirmed. */
+export interface BetterMove {
+  uci: string;
+  san: string;
+  why: string;
+}
 
 export interface Saved {
   clientId: string;
   playerSide: Side;
   strength: number;
+  /** The game up to the position this one started from, when it isn't the usual start. */
+  from?: PlayedBefore;
   moves: string[];
   grades: (MoveGrade | undefined)[];
   live: boolean;
-  offer?: { san: string; grade: MoveGrade; comment?: string };
+  /**
+   * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.
+   * `better` is the move they missed, kept back until they press Show me (`shown`) or carry on.
+   */
+  offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true };
   startedAt: string;
   result?: EngineGameRecord['result'];
   termination?: string;
@@ -27,6 +41,7 @@ export function recordOf(g: Saved): EngineGameRecord {
   if (!g.result || !g.termination) throw new Error('The game is still being played.');
   return {
     clientId: g.clientId, playerSide: g.playerSide, strength: g.strength, moves: [...g.moves],
+    ...(g.from ? { startFen: positionAfter(g.from)! } : {}),
     result: g.result, termination: g.termination, startedAt: g.startedAt,
     // Older clients did not keep the finish time.
     finishedAt: g.finishedAt ?? g.startedAt,

@@ -3,6 +3,7 @@
   import { lessonCatalogue } from './lib/content.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
+  import { playOnFrom } from './lib/play-on.ts';
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
@@ -26,6 +27,7 @@
   import { away as visit } from './lib/away.svelte.ts';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
+  import { newGames } from './lib/new-games.svelte.ts';
   import { syncOfflineGames } from './lib/offline.ts';
   import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
@@ -44,6 +46,14 @@
       void syncPuzzleProgress();
       void syncChances();
     } else if (api.state === 'offline' && !profile.loaded) void profile.load();
+  });
+
+  // Opening the app, or linking an account in it, brings in the games played on the site since.
+  const account = $derived(profile.profile?.ratingSource);
+  const linked = $derived(account ? `${account.site}:${account.username}` : '');
+  $effect(() => {
+    void api.reconnects;
+    if (api.state === 'online' && linked) void newGames.look();
   });
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new
@@ -135,6 +145,9 @@
   });
 </script>
 
+<svelte:window onfocus={() => newGames.look()} />
+<!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
+<svelte:document onvisibilitychange={() => newGames.look()} />
 <header class="top" class:visiting={!!away}>
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />
@@ -208,7 +221,7 @@
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
-    <EngineGame />
+    {#key route.query.moves}<EngineGame from={playOnFrom(route.query)} />{/key}
   {:else}
     <Menu />
   {/if}

@@ -938,6 +938,86 @@ test.describe('Live Coaching', () => {
     expect(calls).toHaveLength(1);
   });
 
+  test('after a Mistake the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    // Ba6 gives the bishop away; the better move is exd5.
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+    await coachIdle(paired);
+    const said = paired.getByLabel('Coach conversation');
+    const best = paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ });
+    const showMe = paired.getByRole('button', { name: 'Show me' });
+    // What the move allows, in words and on the board; not what was better.
+    await expect(said).toContainText('Black can answer Nxa6');
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
+    await expect(said).not.toContainText('exd5');
+    await expect(best).toHaveCount(0);
+    const [call] = await app.rows<{ brief: string }>('coach_calls');
+    expect(JSON.parse(call!.brief)).toMatchObject({ job: 'live', candidates: [] });
+    expect(call!.brief).not.toContain('exd5');
+
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await expect(said).toContainText('Move taken back. Have another look.');
+    await expect(paired.getByText(/exd5/)).toHaveCount(0);
+    await expect(best).toHaveCount(0);
+
+    // The same move again, and this time the Player asks. It still shows after a reload, with no Coach call.
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+    await coachIdle(paired);
+    await showMe.focus();
+    await paired.keyboard.press('Enter');
+    for (const reloaded of [false, true]) {
+      if (reloaded) await paired.reload();
+      await expect(said).toContainText('The better move was exd5, which takes Black’s pawn on d5');
+      await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: exd5' })).toHaveCount(1);
+      await expect(showMe).toHaveCount(0);
+    }
+    expect(await app.rows('coach_calls')).toHaveLength(2);
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await expect(said).toContainText('Move taken back. The better move was exd5.');
+  });
+
+  test('Show me still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+    await coachIdle(paired);
+    await paired.reload();
+    await expect(paired.getByRole('button', { name: 'Show me' })).toBeVisible();
+    await expect(paired.getByText(/exd5/)).toHaveCount(0);
+    await paired.getByRole('button', { name: 'Carry on' }).click();
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
+    await expect(paired.getByLabel('Coach conversation').getByText(/The better move was exd5/)).toHaveCount(1);
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ })).toHaveCount(0);
+    expect(await app.rows('coach_calls')).toHaveLength(1);
+  });
+
+  for (const [width, height] of [[1280, 800], [390, 844], [390, 664], [320, 568]] as const) {
+    test(`at ${width}×${height}, the three take-back choices are in the first screen, clear of the Coach`, async ({ paired, app }) => {
+      await paired.setViewportSize({ width, height });
+      await startGame(paired, app.url);
+      await moveAndWaitForReply(paired, 'e2e4', 2);
+      await play(paired, 'f1a6', BOARD);
+      await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+      await coachIdle(paired);
+      const coach = (await paired.getByRole('region', { name: 'Coach' }).boundingBox())!;
+      const tops = new Set<number>();
+      for (const name of ['Take the move back', 'Carry on', 'Show me']) {
+        const button = paired.getByRole('button', { name });
+        await expect(button).toBeInViewport({ ratio: 1 });
+        const box = (await button.boundingBox())!;
+        expect(box.y + box.height <= coach.y || box.y >= coach.y + coach.height).toBe(true);
+        if (width < 500) expect(box.height).toBeGreaterThanOrEqual(44);
+        tops.add(Math.round(box.y));
+      }
+      expect(tops.size).toBe(1);
+      expect(await paired.evaluate(() => window.scrollY)).toBe(0);
+    });
+  }
+
   test('once the game ends, nothing the Coach said during play is left in the panel', async ({ paired, app }) => {
     await paired.setViewportSize({ width: 402, height: 714 });
     await startGame(paired, app.url);
@@ -1080,6 +1160,22 @@ test.describe('Live Coaching', () => {
     await expect(conversation).not.toContainText('cancelled');
     // The desktop dropped both requests before the Coach was asked.
     expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
+  test('Show me works while the Coach is still answering, and the late answer doesn’t hide it', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    const desktop = engineGate(app);
+    desktop.hold();
+    await play(paired, 'f1a6', BOARD);
+    await paired.getByRole('button', { name: 'Show me' }).click();
+    const better = paired.getByLabel('Coach conversation').getByText('The better move was exd5, which takes Black’s pawn on d5');
+    await expect(better).toBeVisible();
+    desktop.release();
+    await coachIdle(paired);
+    await expect(better).toBeVisible();
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: exd5' })).toHaveCount(1);
+    expect(await app.rows('coach_calls')).toHaveLength(1);
   });
 
   test('switched off for this game, a Mistake is still graded but the Coach says nothing', async ({ paired, app }) => {

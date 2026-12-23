@@ -1,7 +1,8 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
   // person when the desktop is in reach, and is the browser's Engine otherwise. Live Coaching
-  // speaks up only on a Mistake or Blunder, and the Player may then take the move back. Hint gives
+  // speaks up only on a Mistake or Blunder: it says what the move allows, and the Player may take it
+  // back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
   // there starts the Player's own line, which shows no Move Grades or Winning Chances until they
@@ -39,13 +40,18 @@
   import { saveFinishedEngineGame } from '../lib/offline.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
+  import { playerFirst, positionAfter, type PlayOnFrom } from '../lib/play-on.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { currentSlot, recordOf, type Saved } from '../lib/game-slot.ts';
+  import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
+  import { whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
+
+  /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
+  let { from }: { from?: PlayOnFrom | undefined } = $props();
 
   /** The opponent for a Player with no rating the app knows, by the level they gave. */
   const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
@@ -68,6 +74,8 @@
   const look = new LookBack(line);
   let game = $state<Saved | null>(null);
   let loaded = $state(false);
+  /** Playing on takes the place of the game in progress on this device. */
+  let replaces = $state(false);
   let side = $state<Side>('white');
   /** What the desktop said about its opponents; null until it answers, and away from it. */
   let opponents = $state<{ human: boolean; rating: number | null } | null>(null);
@@ -181,6 +189,13 @@
     const reply = candidatesFrom(analysis)[0];
     return punishingArrow(reply?.uci, reply?.san, otherSide(game.playerSide));
   });
+  /** The better move the Player missed, once they press Show me. */
+  const shownBetter = $derived.by((): BoardArrow[] => {
+    const better = awaitingChoice && game?.offer?.shown ? game.offer.better : undefined;
+    return better ? [{ from: better.uci.slice(0, 2), to: better.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${better.san}` }] : [];
+  });
+  /** The Coach may draw the reply that punishes the move too: one arrow says it. */
+  const fromCoach = $derived(coach.arrows.filter((a) => !punishing.some((p) => p.from === a.from && p.to === a.to)));
   /** The Engine's best move on the Player's own line once it is analyzed, in green, from the search the bar shows. */
   const bestOnLine = $derived.by((): BoardArrow[] => {
     if (!variation.active || !variation.analyzed || analysis?.fen !== boardFen) return [];
@@ -189,7 +204,7 @@
   });
   // Hint, Coach and threat arrows are about the position to play from: away from it, and once the
   // game is over, the board shows none of them.
-  const arrows = $derived(away ? bestOnLine : finished ? [] : [...threatArrows(threats.threat), ...punishing, ...coach.arrows, ...(hintArrow ? [hintArrow] : [])]);
+  const arrows = $derived(away ? bestOnLine : finished ? [] : [...threatArrows(threats.threat), ...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
 
   $effect(() => {
     threats.follow(threatSetting.on && playerToMove && !away ? line.fen : null);
@@ -241,9 +256,11 @@
     if (closed) return;
     separate = slot.separate;
     saveFailed = slot.failed;
-    if (g) {
+    // A finished game this device couldn't keep yet comes first: it is the only copy.
+    if (from && !(g?.result && (!g.saved || saveFailed))) replaces = Boolean(g && !g.result && g.moves.length);
+    else if (g) {
       game = g;
-      line.reset(undefined, g.moves);
+      line.reset(g.from && positionAfter(g.from), g.moves);
       if (g.result) {
         saved = g.saved ?? null;
         if (!g.saved || saveFailed || (saved === 'queued' && api.state === 'online')) void save();
@@ -251,6 +268,7 @@
         // The Player had not answered the takeback offer: show it again and wait for their choice.
         awaitingChoice = true;
         coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
+        if (g.offer.shown) sayBetter(g.offer.better);
       } else {
         const last = line.moves.at(-1);
         // A reload while the Player's last move was being graded: grade it again, then the game ends there or the Engine replies.
@@ -289,7 +307,16 @@
       }
     }
     if (closed || game) return;
-    game = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
+    if (from) {
+      await slot.write(undefined).catch(() => undefined);
+      // A game that can't be written stays with the slot, and its screen offers to try again.
+      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves } }).catch(() => undefined);
+      // The plain address opens the game, now and after a reload.
+      location.replace('#/engine-game');
+      return;
+    }
+    game = started;
     line.reset();
     backToGame();
     coach.reset();
@@ -434,7 +461,10 @@
     if (game !== playing || game.result) return;
     const offer = (g.grade === 'Mistake' || g.grade === 'Blunder') && game.live && api.coachReady;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
-    if (offer) game.offer = { san: m.san, grade: g.grade };
+    if (offer) {
+      const better = betterThan(g);
+      game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
+    }
     await persist();
     if (game !== playing || game.result) return;
     if (offer) {
@@ -461,8 +491,34 @@
     await engineMove();
   }
 
+  /** The move the Player missed, from the search that graded theirs, so it costs no other. */
+  function betterThan(g: GradedMove): BetterMove | undefined {
+    const best = g.candidates[0];
+    if (!best || best.uci === g.uci) return undefined;
+    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score).why.join(' ') };
+  }
+
+  function sayBetter(better: BetterMove | undefined): void {
+    if (!better) return;
+    // "exd5, which takes …" rather than the move's name twice.
+    const why = better.why.startsWith(`${better.san} `) ? `, which ${better.why.slice(better.san.length + 1)}` : `. ${better.why}`;
+    coach.say(`The better move was ${better.san}${better.why ? why : '.'}`);
+  }
+
+  /** Names and draws the better move, with no Coach call; the choice stays open. */
+  async function showBetter(): Promise<void> {
+    if (!game?.offer?.better || game.offer.shown) return;
+    game.offer.shown = true;
+    sayBetter(game.offer.better);
+    // The button goes once it is pressed: the keyboard goes on to the choice beside it.
+    await tick();
+    if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.choices .primary')?.focus({ preventScroll: true });
+    await persist();
+  }
+
   async function takeBack(): Promise<void> {
     if (!game || !awaitingChoice) return;
+    const shown = game.offer?.shown ? game.offer.better : undefined;
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -471,15 +527,18 @@
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
-    coach.say('Move taken back. Have another look.');
+    coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
     await persist();
   }
 
   async function carryOn(): Promise<void> {
     if (!game || !awaitingChoice) return;
+    // The move is behind them, so what they missed no longer spoils a second try.
+    const missed = game.offer?.shown ? undefined : game.offer?.better;
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
+    sayBetter(missed);
     await persist();
     await engineMove();
   }
@@ -489,7 +548,10 @@
     const playing = game;
     thinking = true;
     try {
-      const uci = await opponentMove(playing.strength, line.fen, line.moves.map((m) => m.uci));
+      const uci = await opponentMove(playing.strength, line.fen, {
+        startFen: playing.from?.startFen ?? line.startFen,
+        moves: [...(playing.from?.moves ?? []), ...line.moves.map((m) => m.uci)],
+      });
       if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
@@ -750,19 +812,27 @@
     <p class="muted">Loading…</p>
   {:else if !game}
     <form class="setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
-      <div class="preview"><Diagram fen={INITIAL_FEN} {side} /></div>
-      <fieldset class="colours">
-        <legend>Your colour</legend>
-        <div class="options">
-          {#each (['white', 'black'] as const) as colour (colour)}
-            <label>
-              <input type="radio" name="colour" bind:group={side} value={colour} />
-              {SIDE_NAMES[colour]}
-              <span><Piece role="king" color={colour} /></span>
-            </label>
-          {/each}
+      <div class="preview"><Diagram fen={from?.fen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
+      {#if from}
+        <div class="colours">
+          <h2>You have {SIDE_NAMES[from.side]}, and you are winning</h2>
+          <p>Now win it.</p>
+          {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
-      </fieldset>
+      {:else}
+        <fieldset class="colours">
+          <legend>Your colour</legend>
+          <div class="options">
+            {#each (['white', 'black'] as const) as colour (colour)}
+              <label>
+                <input type="radio" name="colour" bind:group={side} value={colour} />
+                {SIDE_NAMES[colour]}
+                <span><Piece role="king" color={colour} /></span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
       <fieldset class="strength">
         <legend>Your opponent’s strength</legend>
         <div class="options">
@@ -775,8 +845,8 @@
         </div>
         <p class="opponent muted" role="status">{opponentNote}{ownRating === null ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{side === 'white' ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
-      <button type="submit">Start the Engine Game</button>
+      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
+      <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
     <div class="board-layout">
@@ -902,7 +972,9 @@
              a slow Coach never holds up the game. Once the game is over the Coach's lines are gone and the thumb bar keeps the steps. -->
         {#if !finished && !(awaitingChoice && narrow.on)}<CoachPanel thread={shownCoach} empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
-          <div class="action-bar">
+          <!-- Offered while the Coach still answers, so a slow Coach never holds up the game. -->
+          <div class="action-bar choices">
+            {#if game.offer?.better && !game.offer.shown}<button type="button" onclick={showBetter}>Show me</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
@@ -933,6 +1005,7 @@
   fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
   .colours { align-self: end; }
   .strength { border-top: 1px solid var(--line); padding-top: var(--space); }
+  .colours h2 { margin: 0 0 8px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
   legend { float: left; width: 100%; padding: 0 0 12px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
   .options { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .strength .options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1002,6 +1075,12 @@
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
+  /* The three answers stay on one row on the narrowest phones. */
+  @media (max-width: 820px) { .choices button { flex: 1 1 auto; } }
+  @media (max-width: 380px) {
+    .choices { gap: 5px; }
+    .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
+  }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .log) { max-height: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }

@@ -11,6 +11,8 @@ async function inReach(control: Locator): Promise<void> {
   const box = (await control.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.width).toBeGreaterThanOrEqual(44);
+  // Its words fit in it.
+  expect(await control.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 }
 
 async function framed(p: Page, foot: Locator[]): Promise<void> {
@@ -95,9 +97,9 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       // The Engine has answered: move 2 is the Player's.
       await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
       await play(p, 'g2g4');
-      await framed(p, [button(p, 'Carry on'), button(p, 'Take the move back')]);
+      await framed(p, ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name)));
       // The whole reason, not its first lines.
-      await expect(log).toContainText('take it back');
+      await expect(log).toContainText('gives checkmate');
       await expect(log).toBeInViewport({ ratio: 1 });
       expect(await log.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     });

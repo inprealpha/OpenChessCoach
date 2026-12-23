@@ -217,6 +217,9 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
   position where play resumes. Keep **Learn**, **Play a game** and **Review your games** together.
   Follow them with **Import your games** and a sample for a new Player. Once the Player has
   their own games, show **Latest game** and keep **Import more** beside **Review your games**.
+- Games that arrive from the linked account take Latest game's place as "3 new games": the newest
+  three, each with the result and how many moments are worth another try. Never mention the fetching,
+  or a site that didn't answer: only what the Player asked for can fail in front of them.
 - On desktop put the import forms beside the game list. On phones put them below the list,
   or first when opening **Import more**. Show the date and opening under the opponent's name.
 - The standard header links to Board, Player Profile and Settings. On a desktop it also names the
@@ -334,8 +337,10 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
   game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
 - The Blunder pause asks **Take the move back, or carry on?** in large type, with the punishing move
-  drawn on the board and the Coach's reason whole under it on a phone. Its two answers take the
+  drawn on the board and the Coach's reason whole under it on a phone. Its answers take the
   step buttons' row until the Player chooses.
+- The pause says what the move allows, never what was better: **Take the move back** is a second try,
+  not a copy. **Show me** names and draws the better move; **Carry on** names it as the game goes on.
 - During play the step buttons and arrow keys show earlier positions while the game waits at its
   latest. A bar at the top of the panel says "Looking at 8. Bb3", where there is room what the
   Engine played meanwhile, and offers Back to the game; the board stays put when the Engine moves.

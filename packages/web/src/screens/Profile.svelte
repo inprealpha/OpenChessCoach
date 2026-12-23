@@ -165,7 +165,7 @@
             </p>
             <fieldset class="account">
               <legend>Your online account</legend>
-              <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Your username fills in when you import games.</p>
+              <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Games you finish there arrive when you open the app, starting with the last 30 days.</p>
               <div class="login">
                 <label>
                   Site

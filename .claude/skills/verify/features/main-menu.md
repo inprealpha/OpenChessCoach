@@ -21,6 +21,11 @@ Close an open question or description first.
 - With games of their own the Player gets `Import more` beside `Review your games`. Both import
   links open `#/games/import` with the `Username` box focused. `Latest game` names the opponent
   and result and links directly to the newest game's Review.
+- With games that [arrived by themselves](imported-game.md#new-games-from-the-linked-account), the
+  region `N new games` takes the place of `Latest game`: up to three rows with the opponent, the
+  result and side, the opening and, once the desktop has looked through the game, "N moments worth
+  another try", then `All your games` when there are more. A game leaves it once it has a Review, or
+  after a day.
 - The menu opens on the card `Continue`: an Engine Game in progress on this device (kept under
   `engineGame` in its store, no result yet) reads "Your Engine Game: move N, you play
   White|Black." with the link `Continue your game` (to `#/engine-game`); with none, a
@@ -76,7 +81,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
   `#/menu`, the region `Import your games` still offers `Try a sample Review`.
 - With `default`, check `Import more` and the `Latest game` link to `#/review/1?view=score` for
   ikatsca. Reopen the menu after making the Review. The link now says `Open Review`.
-- After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game (Beginner), the menu's region `Continue` shows `Continue your game` and
+- After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game, the menu's region `Continue` shows `Continue your game` and
   "Your Engine Game: move 3, you play White."; after `Resign` it names the next Lesson instead.
 - Check Board, Player Profile and Settings from the standard header and the Scoresheet.
 - `#/settings` ends with the region `About`: a `Source code` link to

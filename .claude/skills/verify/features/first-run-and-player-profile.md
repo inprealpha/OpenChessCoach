@@ -49,6 +49,7 @@ On the phone Scoresheet both are under `Review options`.
   show the Move Grade symbols ★ ✓ ?! ? ?? with a legend under the table, and keep the Move Grades'
   names as their accessible names, so every column fits a 320px phone), Coach notes with
   `Delete note: <text>`.
+- Profile: the region `Questions about your play` (`play-questions.md`).
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
 - On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
   provider discovery. Maia-3 downloads either way: rated opponents play by it. Check the account, usage and data-sharing

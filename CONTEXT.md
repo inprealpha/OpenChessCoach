@@ -104,6 +104,10 @@ _Avoid_: Survived, near miss
 A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.
 _Avoid_: Memory, weakness profile, player model
 
+**Play question**:
+Something a Player wonders about their own play across their games ("Am I worse with Black?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
+_Avoid_: Insight, statistic, weakness report
+
 **Goal**:
 Something the Player has said they want to achieve, such as learning a particular opening.
 _Avoid_: Objective, target

@@ -18,6 +18,7 @@ import type { AppContext } from './handlers/index.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
+import { keepTurns, turnsIn } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: two halves to compare (mistakeTrend). */
 export const SCAN_GAMES = 40;
@@ -69,7 +70,7 @@ function ownGames(db: Db) {
 }
 
 /** Games that are in the list twice, from two sources: all but the first copy, so none counts double. */
-function copiesOf(db: Db): Set<number> {
+export function copiesOf(db: Db): Set<number> {
   const copies = all<{ id: number }>(db, `SELECT g.id FROM games g JOIN (
       SELECT MIN(id) AS first, start_fen, moves, player_side, substr(played_at, 1, 10) AS day FROM games
       WHERE date_known = 1 AND source <> 'sample' GROUP BY start_fen, moves, player_side, day HAVING COUNT(DISTINCT source) > 1
@@ -171,6 +172,15 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
     games: games.size,
     answered: answered(known, games),
   };
+}
+
+/** Positions the Player could try now, from their newest game back. */
+export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
+  const games = ownGames(db).map((g) => g.id);
+  const known = entries(db, new Set(games));
+  const now = clock.now().getTime();
+  const due = known.filter((e) => (e.tries.length ? (schedule(e.tries).due ?? Infinity) <= now : e.inReach));
+  return games.flatMap((id) => due.flatMap((e) => e.rows.filter((r) => r.game_id === id).map((r) => ({ gameId: id, ply: r.ply, position: e.position }))));
 }
 
 /** How many of these games' mistakes the Engine answers with a check, or with a capture that isn't only taking back. */
@@ -364,6 +374,7 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(game.id);
     db.prepare('INSERT OR REPLACE INTO game_scans (game_id, scanned_at, decisions, mistakes, held) VALUES (?, ?, ?, ?, ?)').run(game.id, iso(clock), decisions, found.length, held?.length ?? null);
     for (const position of [...found, ...(held ?? [])]) save(db, game.id, position);
+    keepTurns(db, game.id, turnsIn(swept, game.playerSide));
   });
 }
 

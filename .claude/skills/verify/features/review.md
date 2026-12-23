@@ -18,9 +18,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 
 ## Making it and reading it
 
-- Key moments can teach [a move within reach](why-question.md) from the game's history and
-  the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
-  candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
+- A key moment says the one thing the Player missed, then the better move and how it deals with that,
+  in two or three short sentences. It asks the Coach once and gives no general advice
+  (`game-pitch.test.ts`).
 
 - At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
   With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit, the

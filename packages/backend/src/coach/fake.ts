@@ -153,10 +153,7 @@ function reviewReason(option: BriefCandidate): string {
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
   const best = brief.candidates[0];
-  const cue = brief.candidates.find((c) => c.withinReach);
-  const reason = cue?.does ? `it ${cue.does}` : cue?.result;
-  const bestMove = best?.withinReach && !best.asked ? `${best.san}: ${reason}` : best?.san;
-  const alt = cue ? undefined : brief.candidates.find(
+  const alt = brief.candidates.find(
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
   );
   const reply = brief.replies?.[0];
@@ -237,8 +234,8 @@ export function templateReply(brief: Brief): CoachRawReply {
     case 'why':
     default: {
       text = brief.move
-        ? `${brief.move.san} is graded ${brief.move.grade}.${chances(brief)} The best move was ${bestMove ?? 'another move'}.`
-        : `The best move here is ${bestMove ?? 'unclear'}.${chances(brief)}`;
+        ? `${brief.move.san} is graded ${brief.move.grade}.${chances(brief)} The best move was ${best?.san ?? 'another move'}.`
+        : `The best move here is ${best?.san ?? 'unclear'}.${chances(brief)}`;
       // A move the Player's question names takes the place of the other option, with the facts the brief gives for it.
       const asked = brief.candidates.find((c) => c.asked);
       if (asked) {
@@ -253,10 +250,6 @@ export function templateReply(brief: Brief): CoachRawReply {
       add(asked && asked.uci !== best?.uci ? asked : alt, 'blue');
       break;
     }
-  }
-  if (cue && cue !== best && !cue.asked) {
-    text += ` Another sound option is ${cue.san}: ${reason}.`;
-    add(cue, 'blue');
   }
   // The tempting moves (ADR 0011): the move itself, when many players reach for it, or the first
   // tempting move that fails, as a move many players would reach for here.

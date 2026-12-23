@@ -218,21 +218,6 @@ test('from an Engine Game the keyboard can reach the move list, try a variation 
   expect(await storedOnDevice(paired, 'engineGame')).toMatchObject({ moves: ['e2e4', 'd7d5'] });
 });
 
-test('a Review that takes no moves still lets the keyboard inspect the board and hear why', async ({ paired, app }) => {
-  await paired.setViewportSize({ width: 390, height: 844 });
-  await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByLabel('Switch sides first').check();
-  const review = board(paired, 'Review board');
-  await paired.getByRole('button', { name: 'Flip board' }).press('Tab');
-  await paired.keyboard.press('ArrowLeft');
-  await expect(square(paired, 'd2')).toBeFocused();
-  await paired.keyboard.press('Enter');
-  await expect(review.locator('..').getByRole('status')).toHaveText('Start the Review to practise your opponent’s reply.');
-  await expect(square(paired, 'd2')).toHaveAttribute('aria-pressed', 'false');
-  await expect(square(paired, 'd4')).toHaveAccessibleDescription('');
-  await expect(review).toHaveAttribute('data-fen', INITIAL_FEN);
-});
-
 test.describe('with a touch screen and keyboard', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 

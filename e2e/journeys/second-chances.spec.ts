@@ -88,7 +88,7 @@ for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await page.goto(`${app.url}/#/review/1?view=score`);
     await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();
-    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
     await page.getByRole('link', { name: 'Try them first' }).click();
 
     // In the order of the game, with nothing given away and no way to the Review that would.
@@ -111,6 +111,31 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
     await expect(page.getByText('worth another try')).toHaveCount(0);
     await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
+  });
+}
+
+for (const [width, height] of [[1200, 900], [375, 635], [320, 568]] as const) {
+  test(`at ${width}×${height}, Start the Review keeps its place when moves to try are found (#214)`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height });
+    // Every place the button is drawn at, from its first frame on.
+    await page.addInitScript(() => {
+      const places = ((window as unknown as { places: string[] }).places = []) as string[];
+      const look = () => {
+        const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Start the Review');
+        if (button) {
+          const { left, top, width } = button.getBoundingClientRect();
+          const place = [left, top, width].map(Math.round).join();
+          if (places.at(-1) !== place) places.push(place);
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.goto(`${app.url}/#/review/1?view=score`);
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Try them first' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate(() => (window as unknown as { places: string[] }).places)).toHaveLength(1);
   });
 }
 

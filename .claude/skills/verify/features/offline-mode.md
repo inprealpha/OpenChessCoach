@@ -26,6 +26,9 @@ browser's Engine grades Lesson moves.
 - An Engine Game finished offline: "Saved on this device." in the end-of-game card, in place of
   `Review this game` and beside `New game`, then synced when the desktop is back (see
   `engine-game.md`).
+- Second chances go on offline and are sent later (see `second-chances.md`).
+- With the desktop off, a tunnel or `tailscale serve` answers with its own 5xx page: the service
+  worker opens the cached app instead (`second-chances.spec.ts` › "a tunnel’s own error page…").
 - Offline, open `#/games` and follow `Open saved copy`. Try a Review opened directly from
   the menu before visiting the list. Check the board, grades and `Offline copy` notice. Restart
   the desktop and check that the notice clears. Change the side or delete the game online,

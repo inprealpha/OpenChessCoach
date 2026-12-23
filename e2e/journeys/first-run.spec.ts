@@ -164,7 +164,7 @@ test('the Player Profile can pitch each Review at the game’s rating, and the R
   // The seed's game: the Player had White, rated 1456 in it, so the Review speaks to a casual Player.
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
   const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
   expect(calls.length).toBeGreaterThan(0);
   for (const c of calls) expect(JSON.parse(c.brief)).toMatchObject({ level: 'casual', rating: 1456 });
@@ -333,7 +333,7 @@ test('the game list fills its import with the linked account once the Player Pro
 test('a Review adds Move Grade counts and a Coach note, and the Player can delete the note', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await expect(paired.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first()).toBeVisible({ timeout: 90_000 });
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
 
   await paired.goto(`${app.url}/#/profile`);
   const grades = paired.getByRole('region', { name: 'Move Grades by opening' });

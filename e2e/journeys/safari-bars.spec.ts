@@ -8,6 +8,7 @@ const BARS_SHOWING = 664;
 const FULL_HEIGHT = 844;
 
 test.use({ hasTouch: true, isMobile: true });
+test.skip(({ browserName }) => browserName === 'firefox', 'every browser on an iPhone is WebKit');
 
 /**
  * The whole board and every control beside it can be used where they are: the page itself doesn't

@@ -2,15 +2,26 @@
 // does. A tab left open across an update asks for the previous build's chunks; a 200 with the
 // HTML, cached as immutable, would break that tab and stay in caches for a year.
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
+import { createServer, get, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { serveStatic } from '../src/static.ts';
 
 let server: Server;
 let url = '';
+let changing = '';
+const ENGINE = Buffer.from('engine '.repeat(5000));
+
+/** What goes over the network, before a browser unpacks it. */
+async function raw(path: string, headers: Record<string, string>): Promise<{ res: IncomingMessage; body: Buffer }> {
+  const res = await new Promise<IncomingMessage>((done, fail) => get(`${url}${path}`, { headers }, done).on('error', fail));
+  const parts: Buffer[] = [];
+  for await (const part of res) parts.push(part as Buffer);
+  return { res, body: Buffer.concat(parts) };
+}
 
 beforeAll(async () => {
   const root = mkdtempSync(join(tmpdir(), 'web-root-'));
@@ -18,6 +29,9 @@ beforeAll(async () => {
   writeFileSync(join(root, 'index.html'), '<!doctype html><title>OpenChessCoach</title>');
   writeFileSync(join(root, 'assets', 'index-NEWHASH.js'), 'export {};');
   writeFileSync(join(root, 'sw.js'), '// the service worker');
+  writeFileSync(join(root, 'engine.wasm'), ENGINE);
+  writeFileSync(join(root, 'pieces.webp'), ENGINE);
+  changing = join(root, 'changing.txt');
   if (process.platform === 'linux') symlinkSync('/proc/self/mem', join(root, 'assets', 'unreadable.js'));
   server = createServer((req, res) => serveStatic(root, req, res));
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -85,5 +99,37 @@ describe('the web app’s files', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
     expect(await res.text()).toBe('');
+  });
+
+  it('compresses what shrinks, only for a browser that can unpack it', async () => {
+    const zipped = await raw('/engine.wasm', { 'accept-encoding': 'gzip, deflate, br' });
+    expect(zipped.res.headers['content-encoding']).toBe('gzip');
+    expect(zipped.res.headers['content-type']).toBe('application/wasm');
+    expect(zipped.res.headers.vary).toBe('accept-encoding');
+    expect(Number(zipped.res.headers['content-length'])).toBe(zipped.body.length);
+    expect(zipped.body.length).toBeLessThan(ENGINE.length / 10);
+    expect(gunzipSync(zipped.body).equals(ENGINE)).toBe(true);
+
+    for (const accepted of ['', 'br', 'gzip;q=0, br']) {
+      const plain = await raw('/engine.wasm', { 'accept-encoding': accepted });
+      expect(plain.res.headers['content-encoding']).toBeUndefined();
+      expect(plain.body.equals(ENGINE)).toBe(true);
+    }
+    // A picture is compressed already.
+    const picture = await raw('/pieces.webp', { 'accept-encoding': 'gzip' });
+    expect(picture.res.headers['content-encoding']).toBeUndefined();
+    expect(picture.res.headers['content-type']).toBe('image/webp');
+  });
+
+  it('sends a file again only once it has changed', async () => {
+    writeFileSync(changing, 'one');
+    const etag = (await raw('/changing.txt', {})).res.headers.etag!;
+    const again = await raw('/changing.txt', { 'if-none-match': etag });
+    expect(again.res.statusCode).toBe(304);
+    expect(again.body.length).toBe(0);
+    writeFileSync(changing, 'three');
+    const changed = await raw('/changing.txt', { 'if-none-match': etag });
+    expect(changed.res.statusCode).toBe(200);
+    expect(changed.body.toString()).toBe('three');
   });
 });

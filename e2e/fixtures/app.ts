@@ -106,13 +106,20 @@ export async function phoneLater(page: Page): Promise<void> {
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
 }
 
-/** The full saved notes, reached from the compact Review. */
-export async function openReviewNotes(page: Page): Promise<void> {
+/** Waits until the Review is made: it opens on its first key moment. */
+export async function reviewMade(page: Page): Promise<void> {
+  await expect(page.getByRole('button', { name: 'Next key moment' })).toBeVisible({ timeout: 90_000 });
+}
+
+/** Opens the summary of a finished Review: the overview, the key moments and, on a phone, every move. */
+export async function openSummary(page: Page): Promise<Locator> {
   const options = page.getByRole('button', { name: 'Review options' });
-  await expect(options).toBeVisible({ timeout: 90_000 });
-  await options.click();
-  await page.getByRole('menuitem', { name: 'Review notes' }).click();
-  await expect(page.getByRole('button', { name: 'Back to Review' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
+  await options.click({ timeout: 90_000 });
+  await page.getByRole('menuitem', { name: /^(Game summary|Summary and all moves)$/ }).click({ timeout: 90_000 });
+  const summary = page.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toBeVisible();
+  return summary;
 }
 
 export function board(page: Page, name?: string): Locator {

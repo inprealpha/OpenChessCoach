@@ -1,7 +1,7 @@
 // A visit to a tool belongs to the current Review. It must not require
 // knowing the name of the layout the Player was using.
 import type { Page } from '@playwright/test';
-import { board, expect, fenOf, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';
 
 function button(p: Page, name: string | RegExp) {
   return p.getByRole('button', { name, exact: true });
@@ -11,7 +11,7 @@ async function enter(p: Page, url: string) {
   await p.goto(url + '/#/games');
   await p.getByRole('link', { name: /^Review: ikatsca/ }).click();
   await button(p, 'Start the Review').click();
-  await expect(button(p, 'Review options')).toBeVisible({ timeout: 90_000 });
+  await reviewMade(p);
 }
 
 async function tool(p: Page, name: string) {
@@ -45,20 +45,25 @@ test('browser Back and the visible return lead to the same live decision without
     await expect(draft).toHaveValue('Can I save the knight?');
   }
 
-  for (const name of ['Game summary', 'Review notes', 'Full move list', 'Switch sides']) {
+  const summary = p.getByRole('region', { name: 'Game summary' });
+  const other = board(p, 'Switch sides board');
+  for (const [name, there, back] of [['Game summary', summary, 'Back to 12. Bg5'], ['Switch sides', other, 'Back to Review']] as const) {
     await tool(p, name);
-    await expect(p.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(there).toBeVisible();
     await p.goBack();
+    await expect(there).toHaveCount(0);
     await intact();
     await p.goForward();
-    await expect(p.getByRole('heading', { level: 1, name })).toBeVisible();
-    await button(p, 'Back to Review').click();
+    await expect(there).toBeVisible();
+    await button(p, back).click();
+    await expect(there).toHaveCount(0);
     await intact();
   }
 
-  await tool(p, 'Review notes');
-  await button(p, 'Switch sides').click();
-  await expect(board(p, 'Switch sides board')).toBeVisible();
+  // From the summary to Switch sides is still one step above the Review.
+  await tool(p, 'Game summary');
+  await summary.getByRole('button', { name: 'Switch sides', exact: true }).click();
+  await expect(other).toBeVisible();
   await button(p, 'Back to Review').click();
   await intact();
 
@@ -147,11 +152,11 @@ test.describe('on a phone', () => {
     await expect(draft).toHaveValue('Can I save the knight?');
   });
 
-  test('the same upper-left target in both orientations, including an intentional jump in the summary', async ({ paired: p, app }) => {
+  test('the same upper-left target in both orientations, and a move picked in the summary stays', async ({ paired: p, app }) => {
     await enter(p, app.url);
     for (const viewport of [{ width: 393, height: 659 }, { width: 812, height: 375 }, { width: 320, height: 568 }]) {
       await p.setViewportSize(viewport);
-      for (const name of ['Game summary', 'Full move list', 'Review notes', 'Switch sides', 'Why axb4 first?']) {
+      for (const name of ['Switch sides', 'Why axb4 first?']) {
         if (name.startsWith('Why')) await button(p, name).tap();
         else await tool(p, name);
         const back = await exitAtStart(p);
@@ -161,13 +166,13 @@ test.describe('on a phone', () => {
       }
     }
     await p.setViewportSize({ width: 393, height: 659 });
-    await tool(p, 'Game summary');
-    await button(p, /Go to move 12\. Bg5/).tap();
-    const chosen = await fenOf(p);
-    await (await exitAtStart(p)).tap();
+    // A move picked in the summary is the new place, and Back doesn't undo it.
+    await tool(p, 'Summary and all moves');
+    await button(p, /Go to move 9… d5/).tap();
     await expect(button(p, 'Review options')).toBeVisible();
-    expect(await fenOf(p)).toBe(chosen);
-    await expect(p.getByRole('navigation', { name: 'Game moves' }).locator('[aria-current="step"]')).toHaveText(/After\s+12\. Bg5/);
+    await expect(p.getByRole('navigation', { name: 'Game moves' }).locator('[aria-current="step"]')).toHaveText(/After\s+9… d5/);
+    await p.goBack();
+    await expect(p).toHaveURL(/#\/games$/);
   });
 
   test('a back gesture closes the question and retains the decision and draft', async ({ paired: p, app }) => {
@@ -203,22 +208,9 @@ test.describe('on a phone', () => {
     await expect(board(p, 'Timing board')).toBeVisible();
     await (await exitAtStart(p)).tap();
     await expect(button(p, 'Done')).toBeVisible();
-    await button(p, 'Review notes and practice').tap();
-    await (await exitAtStart(p)).tap();
-    await expect(button(p, 'Done')).toBeVisible();
     await button(p, 'Done').tap();
     await tool(p, 'Settings');
     await (await exitAtStart(p)).tap();
     await expect(board(p)).toHaveAttribute('data-fen', prior);
   });
-});
-
-test('a direct link to the full move list does not consume unrelated browser history', async ({ paired: p, app }) => {
-  await enter(p, app.url);
-  await p.goto(app.url + '/#/games');
-  await p.goto(app.url + '/#/review/1');
-  await button(p, 'Back to Review').click();
-  await expect(button(p, 'Review options')).toBeVisible();
-  await p.goBack();
-  await expect(p).toHaveURL(/#\/games$/);
 });

@@ -9,15 +9,16 @@
   import FlipButton from './FlipButton.svelte';
   import GradeBadge from './GradeBadge.svelte';
 
-  let { gameId, moments, moves, onplay, onback }: {
+  let { gameId, moments, moves, index = $bindable(0), onplay, onback }: {
     gameId: number;
     moments: KeyMoment[];
     moves: GradedMove[];
+    /** Which key moment is open: kept when the Player comes back from playing on. */
+    index?: number;
     onplay: (ply: number, uci: string) => void;
     onback: () => void;
   } = $props();
 
-  let index = $state(0);
   let flipped = $state(false);
   let attempt = $state<PlayedMove>();
   let result = $state<ResponseBody<'review.reply'>>();

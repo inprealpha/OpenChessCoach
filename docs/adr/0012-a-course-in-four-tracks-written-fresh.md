@@ -14,11 +14,19 @@ After the Lesson's move, the Coach's arrows show no other move for the Player, n
 
 ## The app speaks first, and the Coach adds to it
 
-What the app knows itself shows at once: the Lesson's note after its move, and after another move what that one does or allows, from the searches that graded it. The Coach's words come below when they are ready, and nobody has to wait for them: going on drops the call. The Coach is told what the screen already says, and adds to it. When the Player typed something with the move, the answer is about that. The brief then carries what the board shows about the pieces and squares they named (who attacks them, who guards them, and what the move changed), because the Coach otherwise agreed with wrong claims or said it could not check them.
+What the app knows itself shows at once: the Lesson's note after its move, and after another move what that one does or allows, from the searches that graded it. The Coach's words come below when they are ready, and nobody has to wait for them: going on drops the call. The Coach is told what the screen already says.
+
+When the Player typed something with the move, the answer is about that: what is true in it, what isn't, and what it left out. The brief then carries what the board shows about the pieces and squares they named (who attacks them, who guards them, and what the move changed), because the Coach otherwise agreed with wrong claims or said it could not check them. It also says who stands better and only the best reply, since a list of replies crowded out the answer.
 
 A Player who asks "why can't I just take the rook?" names a move, mostly not in SAN. The desktop reads it from their words and the Engine grades it, so the Coach can answer. Before, it said that it couldn't tell, or argued against the move even when it was the Lesson's own. Words that name the Lesson's move need no Coach: the Player found it, so the app sends them back to play it. A sound move that isn't the Lesson's goes into the brief as sound and no more.
 
-Both were measured with simulated learners on 261 positions from the Lessons (blind, with bars set first): the app's words alone were clearly less useful than with the Coach's added, after every kind of move and whether or not the learner typed something, so the Coach stays on every Lesson turn. Simulated learners show that an answer is wrong or beside the point, not that anyone learned.
+We tested this blind on 261 positions from the Lessons, with simulated learners and with bars set first (December 2026):
+
+- **The Coach stays on every Lesson turn.** The app's words alone were clearly less useful than with the Coach's below them, after every kind of move, typed or not, on Haiku and on Opus.
+- **Move alone, the Coach's instructions stay as they were.** A shorter answer to a move without words was less useful on Opus.
+- **On Opus the answers are about as useful as before.** What changes is that the first words come at once, that a typed thought is settled more often, and that a named move gets an answer.
+
+Simulated learners show that an answer is wrong or beside the point, not that anyone learned.
 
 ## Nothing is locked
 

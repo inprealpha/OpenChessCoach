@@ -70,8 +70,8 @@
   let tried = $state<GradedMove | null>(null);
   /** The Coach has said what `tried` missed: it is asked once per decision. */
   let triedExplained = $state(false);
-  /** "Why not …?" was asked: on a phone its answer comes first under the move. */
-  let comparing = $state(false);
+  /** The last of the Coach's words before the Lesson's move was shown: on a phone they leave with the Player's own move. */
+  let heard = $state(-1);
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   let grading = $state(false);
@@ -168,6 +168,11 @@
   const otherMove = $derived(phase === 'feedback' && result !== null && !lessonMove);
   /** Whether to offer "Why not …?": the Lesson's move is out, and the Player had played another first. */
   const offersWhyNot = $derived(tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
+  /** What the Player asked about this decision's move, over the Coach's answer to it. */
+  const question = $derived.by(() => {
+    const said = coach.entries.filter((e) => e.from === 'player').at(-1)?.text;
+    return result && said && !said.startsWith(result.san) ? said : undefined;
+  });
   const sound = $derived(result !== null && (result.grade === 'Best' || result.grade === 'Good'));
   /** How often players at the Player's level choose the move the Player chose, without the others, which would show the answer. */
   const mine = $derived(result ? popular.find((p) => p.uci === result?.uci) : undefined);
@@ -303,7 +308,7 @@
     result = null;
     tried = null;
     triedExplained = false;
-    comparing = false;
+    heard = -1;
     typed = '';
     hintLevel = 0;
     hintArrow = null;
@@ -404,6 +409,7 @@
     line.takeBack();
     line.play(node.main);
     coach.clearAnnotations();
+    heard = coach.entries.at(-1)?.id ?? -1;
     phase = 'shown';
     await tick();
     dock?.focusNext();
@@ -504,7 +510,6 @@
     if (!node || !tried || !offersWhyNot || coach.busy) return;
     const { uci, san } = tried;
     const at = step;
-    comparing = true;
     const reply = await coach.ask(
       {
         job: 'why',
@@ -656,7 +661,7 @@
     {/snippet}
     <!-- On a phone the Coach's words on the move are part of the page, whole, and the foot keeps the way on. -->
     {#snippet said()}
-      {#if narrow.on && !asking && (coach.busy || coach.entries.length)}<div class="said">{#if comparing && tried}<p class="asked">Why not {tried.san}?</p>{/if}<CoachPanel thread={coach} standalone /></div>{/if}
+      {#if narrow.on && !asking && (coach.busy || (coach.entries.at(-1)?.id ?? -1) > heard)}<div class="said">{#if question}<p class="asked">{question}</p>{/if}<CoachPanel thread={coach} standalone /></div>{/if}
     {/snippet}
     <!-- What the Player's own move missed, now that the Lesson's move is out. On a phone it takes Ask why's place in the bar. -->
     {#snippet whyNotButton()}
@@ -830,9 +835,8 @@
           {#if phase === 'shown' && node}
             <section class="card choice shown" aria-label="The Lesson’s move">
               <p class="lead">The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches. {#if ending}<strong>{ending}</strong>{/if}</p>
-              {#if comparing}{@render said()}{/if}
+              {@render said()}
               {#if node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {#if !comparing}{@render said()}{/if}
               {@render whyNotButton()}
               {#if popular.length}{@render popularity(node.main)}{/if}
               {#if lastOfPart}

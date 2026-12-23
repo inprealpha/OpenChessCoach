@@ -1,18 +1,31 @@
-// Which parts of a Review the Coach is asked for, and when (ADR 0021). Only this file decides it.
-import type { Review } from '@chess-coach/shared/protocol';
+// The way through a Review's key moments, and which parts the Coach is asked for along it (ADR 0021).
+// Only this file decides either.
+import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
 
 /** A key moment by its ply, or the overview of the whole game: no move has ply 0. */
 export const OVERVIEW = 0;
 
+/** Where a Review opens: the key moment that lost the most, the first of them when some are level. */
+export function costliestMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMoment | undefined {
+  const cost = (m: KeyMoment) => review.moves[m.ply - 1]?.winLoss ?? 0;
+  return review.moments.reduce<KeyMoment | undefined>((most, m) => (most && cost(most) >= cost(m) ? most : m), undefined);
+}
+
+/** Where Next goes from a move: on through the game to a key moment not opened yet, then back to any before it. */
+export function nextMoment(moments: readonly KeyMoment[], cursor: number, opened: ReadonlySet<number>): KeyMoment | undefined {
+  const left = moments.filter((m) => m.ply !== cursor && !opened.has(m.ply));
+  return left.find((m) => m.ply > cursor) ?? left[0];
+}
+
 /**
- * What the Player has open, then what they are likely to open next: the following key moment, and
+ * What the Player has open, then what they are likely to open next: the key moment Next goes to, and
  * after the last one the overview. Read ahead, a part is there by the time it is opened, and one the
  * Player never comes near is never paid for.
  */
-export function partsToAsk(review: Pick<Review, 'moments' | 'overviewPending'>, cursor: number, summary: boolean): { open?: number; ahead?: number } {
+export function partsToAsk(review: Pick<Review, 'moments' | 'overviewPending'>, cursor: number, summary: boolean, opened: ReadonlySet<number>): { open?: number; ahead?: number } {
   const missing = review.moments.filter((m) => !m.explanation).map((m) => m.ply);
   const overview = review.overviewPending ? OVERVIEW : undefined;
   const open = summary || !cursor ? overview : missing.find((ply) => ply === cursor);
-  const ahead = missing.find((ply) => ply > cursor) ?? overview;
+  const ahead = nextMoment(review.moments.filter((m) => !m.explanation), cursor, opened)?.ply ?? overview;
   return { ...(open !== undefined ? { open } : {}), ...(ahead !== undefined && ahead !== open ? { ahead } : {}) };
 }

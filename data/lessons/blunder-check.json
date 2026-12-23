@@ -4,60 +4,76 @@
  "kind": "thinking",
  "track": "thinking",
  "level": "beginner",
- "goal": "Before you play a move, you can look at what your opponent could take, check or attack after it, and pick a safer move when the answer is bad.",
+ "goal": "Before you play a move, you can find your opponent's best answer to it, captures first, and pick another move when that answer costs you something.",
  "priorKnowledge": [
-  "threats",
-  "pins"
+  "threats"
  ],
  "side": "white",
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "One careless move can throw away a whole game. A blunder check is a habit for the moment before you play: picture your move on the board, then look at every capture, check and attack your opponent would have after it. If one of them wins material from you (your pieces and pawns, counted in points) or lets your opponent mate, choose a different move."
+  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their captures first, then at their checks. If that answer wins material from you (your pieces and pawns, counted in points), choose a different move. If it costs you nothing, play your move. In this Lesson you play the best answer yourself before you choose."
  },
  "parts": [
   {
-   "title": "Which piece takes back?",
-   "fen": "r2qk2r/1pp3pp/3ppn2/p1b1p3/3nP3/P1NPBN2/1PP2PPP/R2Q1RK1 w kq - 3 10",
+   "title": "A pawn attacks a rook",
+   "fen": "2k2b1r/1pp1p1pp/p7/8/4r3/P1P1B2P/1P3PP1/3R1RK1 w - - 2 20",
    "side": "white",
-   "keyIdea": "Before you capture, look at what the piece that takes back would attack: a pawn that takes back can hit two pieces at once.",
-   "text": "From a game played on Lichess. You are White, and you can take Black's knight on d4 with your knight or with your bishop. For each capture, picture Black taking back and ask what that piece would attack.",
+   "keyIdea": "The piece you move may be guarding something: ask what loses its guard.",
+   "text": "You are White, and f3 looks natural: your pawn attacks the black rook on e4. Before you play a move like that, look at the board from Black's side.",
    "credit": {
-    "source": "Lichess games database, game l9oTgq0h",
-    "url": "https://lichess.org/l9oTgq0h#18",
+    "source": "Lichess puzzle database, puzzle DZzNQ",
+    "url": "https://lichess.org/training/DZzNQ",
     "licence": "CC0 1.0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "authors": "Lichess; the players of the game"
+    "authors": "Lichess; the position is from a game played there"
    },
-   "mainLine": [
-    "e3d4",
-    "c5d4",
-    "f3d4",
-    "e5d4",
-    "c3e2"
-   ],
-   "nodes": [
-    {
-     "ply": 0,
-     "fen": "r2qk2r/1pp3pp/3ppn2/p1b1p3/3nP3/P1NPBN2/1PP2PPP/R2Q1RK1 w kq - 3 10",
+   "tempting": {
+    "uci": "f2f3",
+    "san": "f3",
+    "answer": {
+     "ply": 1,
+     "fen": "2k2b1r/1pp1p1pp/p7/8/4r3/P1P1BP1P/1P4P1/3R1RK1 b - - 0 20",
      "decision": true,
-     "main": "e3d4",
-     "mainSan": "Bxd4",
+     "main": "e4e3",
+     "mainSan": "Rxe3",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "Taking with the knight, 10.Nxd4, looks natural, but after 10...exd4 (Black's e-pawn takes back on d4) the pawn attacks your knight on c3 and your bishop on e3 together, and one of them is lost. Taking with the bishop means there is no bishop left on e3 for that pawn to attack."
+      "text": "The pawn on f2 was the only guard of your bishop on e3. From f3 it no longer guards e3, so the rook takes the bishop and nothing takes back. The pawn move costs you 3 points."
+     }
+    }
+   },
+   "mainLine": [
+    "f1e1",
+    "g7g6",
+    "f2f3"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "2k2b1r/1pp1p1pp/p7/8/4r3/P1P1B2P/1P3PP1/3R1RK1 w - - 2 20",
+     "decision": true,
+     "main": "f1e1",
+     "mainSan": "Rfe1",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "The rook moves behind your bishop and guards it too. Now the bishop has two guards, the rook and the f2 pawn, so the pawn is free to move."
      }
     },
     {
      "ply": 1,
-     "fen": "r2qk2r/1pp3pp/3ppn2/p1b1p3/3BP3/P1NP1N2/1PP2PPP/R2Q1RK1 b kq - 0 10",
+     "fen": "2k2b1r/1pp1p1pp/p7/8/4r3/P1P1B2P/1P3PP1/3RR1K1 b - - 3 20",
      "decision": false,
-     "main": "c5d4",
-     "mainSan": "Bxd4",
+     "main": "g7g6",
+     "mainSan": "g6",
      "popular": {
       "beginner": [],
       "casual": [],
@@ -66,78 +82,152 @@
     },
     {
      "ply": 2,
-     "fen": "r2qk2r/1pp3pp/3ppn2/p3p3/3bP3/P1NP1N2/1PP2PPP/R2Q1RK1 w kq - 0 11",
+     "fen": "2k2b1r/1pp1p2p/p5p1/8/4r3/P1P1B2P/1P3PP1/3RR1K1 w - - 0 21",
      "decision": true,
-     "main": "f3d4",
-     "mainSan": "Nxd4",
+     "main": "f2f3",
+     "mainSan": "f3",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "Black took back with the bishop. This time the knight can take safely: after 11.Nxd4 exd4 the pawn attacks only your knight on c3, and the knight can simply move away."
-     }
-    },
-    {
-     "ply": 3,
-     "fen": "r2qk2r/1pp3pp/3ppn2/p3p3/3NP3/P1NP4/1PP2PPP/R2Q1RK1 b kq - 0 11",
-     "decision": false,
-     "main": "e5d4",
-     "mainSan": "exd4",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     }
-    },
-    {
-     "ply": 4,
-     "fen": "r2qk2r/1pp3pp/3ppn2/p7/3pP3/P1NP4/1PP2PPP/R2Q1RK1 w kq - 0 12",
-     "decision": true,
-     "main": "c3e2",
-     "mainSan": "Ne2",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     },
-     "notes": {
-      "text": "The pawn on d4 attacked your knight, so the knight steps to a safe square. On e2 no black piece attacks it, and your queen guards it."
+      "text": "The same pawn move, and now it works. If the rook takes the bishop, your rook on e1 takes back, so Black has to move the rook away."
      }
     }
    ]
   },
   {
-   "title": "Is the rook really free?",
-   "fen": "3q3k/5rpp/p7/P3pp2/1P6/5P2/Q5PP/2r2RK1 w - - 0 30",
+   "title": "The queen looks at your corner",
+   "fen": "rnb1kb1r/pp3ppp/4p3/2pq4/8/4P1P1/PP1P1P1P/R1BQKBNR w KQkq - 0 7",
    "side": "white",
-   "keyIdea": "A free piece is only free if your king is still safe afterwards: look at every enemy check before you grab it.",
-   "text": "From a game played on Lichess. You are White and a rook down, and you can take a black rook with 30.Qxf7 or with 30.Rxc1. Before you take one, look at every check Black would have afterwards.",
+   "keyIdea": "Before a piece lands on a square, ask who can take it there and who takes back.",
+   "text": "You are White. Black's queen on d5 attacks your rook on h1 along the diagonal. Bg2 looks natural: the bishop blocks the diagonal and attacks the queen.",
    "credit": {
-    "source": "Lichess games database, game cjDG0xIn",
-    "url": "https://lichess.org/cjDG0xIn#58",
+    "source": "Lichess puzzle database, puzzle AVV8r",
+    "url": "https://lichess.org/training/AVV8r",
     "licence": "CC0 1.0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "authors": "Lichess; the players of the game"
+    "authors": "Lichess; the position is from a game played there"
    },
-   "mainLine": [
-    "f1c1"
-   ],
-   "nodes": [
-    {
-     "ply": 0,
-     "fen": "3q3k/5rpp/p7/P3pp2/1P6/5P2/Q5PP/2r2RK1 w - - 0 30",
+   "tempting": {
+    "uci": "f1g2",
+    "san": "Bg2",
+    "answer": {
+     "ply": 1,
+     "fen": "rnb1kb1r/pp3ppp/4p3/2pq4/8/4P1P1/PP1P1PBP/R1BQK1NR b KQkq - 1 7",
      "decision": true,
-     "main": "f1c1",
-     "mainSan": "Rxc1",
+     "main": "d5g2",
+     "mainSan": "Qxg2",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "30.Qxf7 wins a rook but loses the game. After 30...Qd4+ your rook on f1 cannot block on f2, because Black's rook on c1 pins it to your king, so the king must go to h1, and then 31...Rxf1 is mate. 30.Rxc1 removes the rook that attacks your rook on f1 along your back rank (the row your king started on), and the material is level again."
+      "text": "Your bishop attacks the queen, but the queen attacks your bishop as well, and it is Black's turn. No white piece guards g2, so the queen takes the bishop for nothing."
+     }
+    }
+   },
+   "mainLine": [
+    "g1f3"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "rnb1kb1r/pp3ppp/4p3/2pq4/8/4P1P1/PP1P1P1P/R1BQKBNR w KQkq - 0 7",
+     "decision": true,
+     "main": "g1f3",
+     "mainSan": "Nf3",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "The knight blocks the same diagonal, and your queen on d1 guards it there. If Black's queen takes the knight, your queen takes back: 9 points for 3."
+     }
+    }
+   ]
+  },
+  {
+   "title": "A bishop with a guard",
+   "fen": "4r1k1/8/p4rp1/2p4p/2P1b3/1P2R2P/P5PK/4R3 w - - 0 33",
+   "side": "white",
+   "keyIdea": "An answer that takes your piece can still be fine: count what you take back.",
+   "text": "You are White and 2 points behind. Rxe4 takes the bishop with your rook, but Black's rook on e8 guards that bishop. Find Black's best answer, then count.",
+   "credit": {
+    "source": "Lichess puzzle database, puzzle 4UhtD",
+    "url": "https://lichess.org/training/4UhtD",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "authors": "Lichess; the position is from a game played there"
+   },
+   "tempting": {
+    "uci": "e3e4",
+    "san": "Rxe4",
+    "answer": {
+     "ply": 1,
+     "fen": "4r1k1/8/p4rp1/2p4p/2P1R3/1P5P/P5PK/4R3 b - - 0 33",
+     "decision": true,
+     "main": "e8e4",
+     "mainSan": "Rxe4",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "Black's rook takes your rook, and that looks bad. But don't stop there: your other rook on e1 stands behind it on the same file and can take back. Count the whole trade before you decide."
+     }
+    }
+   },
+   "mainLine": [
+    "e3e4",
+    "e8e4",
+    "e1e4"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "4r1k1/8/p4rp1/2p4p/2P1b3/1P2R2P/P5PK/4R3 w - - 0 33",
+     "decision": true,
+     "main": "e3e4",
+     "mainSan": "Rxe4",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "You checked the answer, and the move is good. You take a bishop, Black takes a rook, and then you take a rook."
+     }
+    },
+    {
+     "ply": 1,
+     "fen": "4r1k1/8/p4rp1/2p4p/2P1R3/1P5P/P5PK/4R3 b - - 0 33",
+     "decision": false,
+     "main": "e8e4",
+     "mainSan": "Rxe4",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 2,
+     "fen": "6k1/8/p4rp1/2p4p/2P1r3/1P5P/P5PK/4R3 w - - 0 34",
+     "decision": true,
+     "main": "e1e4",
+     "mainSan": "Rxe4",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "Your second rook takes back. You won a bishop and a rook, 8 points, and gave one rook, 5 points. You were 2 points behind, and now you are 1 point ahead."
      }
     }
    ]
@@ -146,8 +236,8 @@
    "title": "Is the bishop really free?",
    "fen": "2kr1b1r/ppp1pppp/2q5/1N1n4/5B2/8/PPP1QPPP/R4RK1 b - - 5 13",
    "side": "black",
-   "keyIdea": "Before you take, look at your opponent's checks: one check can attack your king and your queen together.",
-   "text": "From a game played on Lichess. You are Black, and your knight on d5 can take White's bishop on f4, which nothing defends. Before you take it, look for White's checks.",
+   "keyIdea": "Look at your opponent's checks too: one check can attack your king and your queen together.",
+   "text": "Nothing guards White's bishop on f4, so Nxf4 looks like a free piece. This time look at White's checks as well as the captures.",
    "credit": {
     "source": "Lichess games database, game gcuPg8Dd",
     "url": "https://lichess.org/gcuPg8Dd#25",
@@ -155,10 +245,27 @@
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the players of the game"
    },
+   "tempting": {
+    "uci": "d5f4",
+    "san": "Nxf4",
+    "answer": {
+     "ply": 1,
+     "fen": "2kr1b1r/ppp1pppp/2q5/1N6/5n2/8/PPP1QPPP/R4RK1 w - - 0 14",
+     "decision": true,
+     "main": "b5a7",
+     "mainSan": "Nxa7+",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "The knight takes a pawn and gives check, and from a7 it also attacks your queen on c6. Your king has to move, and then the knight takes the queen: 9 points for the bishop's 3."
+     }
+    }
+   },
    "mainLine": [
-    "c6e8",
-    "f4g3",
-    "a7a6"
+    "c6e8"
    ],
    "nodes": [
     {
@@ -173,15 +280,51 @@
       "club": []
      },
      "notes": {
-      "text": "13...Nxf4 wins a bishop, but 14.Nxa7+ is a check that also attacks your queen on c6, and after your king moves, the knight takes the queen. That knight check is possible right now too, so the queen steps off c6 first. On e8 it is safe, and your knight still attacks the bishop."
+      "text": "White could give that knight check right now, so the queen steps off c6 first. On e8 it is safe, and your knight on d5 still attacks the bishop."
+     }
+    }
+   ]
+  },
+  {
+   "title": "Now without help",
+   "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
+   "side": "white",
+   "keyIdea": "The piece you move may be standing in the way: ask which line it opens.",
+   "text": "Your knight on d4 can take the pawn on c6. This time the board shows no move for you: picture yours, and find Black's best answer before you play it.",
+   "credit": {
+    "source": "Lichess puzzle database, puzzle 904Xc",
+    "url": "https://lichess.org/training/904Xc",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "authors": "Lichess; the position is from a game played there"
+   },
+   "mainLine": [
+    "f1c4",
+    "g8h8",
+    "d4c6"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
+     "decision": true,
+     "main": "f1c4",
+     "mainSan": "Qc4+",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "Taking the pawn at once opens the diagonal from Black's queen on e5 to your knight on c3, and the queen takes that knight for nothing. This check comes first, because on c4 your queen guards the knight on c3."
      }
     },
     {
      "ply": 1,
-     "fen": "2krqb1r/ppp1pppp/8/1N1n4/5B2/8/PPP1QPPP/R4RK1 w - - 6 14",
+     "fen": "6k1/2b3p1/2p4p/2n1q3/2QNp1b1/2N1P1P1/6BP/6K1 b - - 1 25",
      "decision": false,
-     "main": "f4g3",
-     "mainSan": "Bg3",
+     "main": "g8h8",
+     "mainSan": "Kh8",
      "popular": {
       "beginner": [],
       "casual": [],
@@ -190,20 +333,21 @@
     },
     {
      "ply": 2,
-     "fen": "2krqb1r/ppp1pppp/8/1N1n4/8/6B1/PPP1QPPP/R4RK1 b - - 7 14",
+     "fen": "7k/2b3p1/2p4p/2n1q3/2QNp1b1/2N1P1P1/6BP/6K1 w - - 2 26",
      "decision": true,
-     "main": "a7a6",
-     "mainSan": "a6",
+     "main": "d4c6",
+     "mainSan": "Nxc6",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "White saved the bishop. Now your pawn and your queen both attack the knight on b5, the piece that made the check possible."
+      "text": "Now you can take the pawn. The diagonal is open again, but if Black's queen takes the knight on c3, your queen takes back."
      }
     }
    ]
   }
- ]
+ ],
+ "anySound": true
 }

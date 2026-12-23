@@ -8,7 +8,8 @@ From **Review your games** choose **Review** or **Open Review**. The game list, 
 **Try a sample Review** and **Review this game** after an Engine Game lead to `#/review/<gameId>`,
 with or without `?view=score`: there is one Review screen, the [Scoresheet](scoresheet.md), before,
 during and after the Review is made. Choose **Start the Review** for a game without one. Once made,
-it opens before the first key moment, or on its summary at the start of the game if none qualify.
+it opens before the key moment that lost the most, or on its summary at the start of the game if none
+qualify. **Next moment** goes on to those not opened yet, then back to any before it.
 
 **Review options** → **Game summary** (on a phone **Summary and all moves**) opens the region
 `Game summary`: the overview, the key moments and **Switch sides**, on a phone every move too. It
@@ -214,7 +215,7 @@ then `Next move`.
   "a Review being made …"). Offline, `#/review/1` shows the note and no "Loading the game…", and
   `Start the Review` once the desktop is back (`offline.spec.ts`).
 - Reloading mid-Review, with the desktop's Engine held, reopens on "Grading move N of 48…" (N above
-  0), never `Start the Review`; it finishes there with its first key moment open, two
+  0), never `Start the Review`; it finishes there with its costliest key moment open (or the one in `ply`), two
   `review.start` frames (the second joined the first), one `reviews` row, and one
   `review-overview` and four `review-moment` rows in `coach_calls` (`imported-game.spec.ts`,
   "a Review being made › goes on through a reload …"). A connection dropped with the desktop up

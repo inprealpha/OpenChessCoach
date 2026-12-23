@@ -381,6 +381,27 @@ export const MIGRATIONS: string[] = [
   ) HAVING count(*) > 0;
   DELETE FROM settings WHERE key IN ('models', 'thinkDeeper', 'reviewOverview') OR key LIKE 'models:%';
   `,
+  // Which second chances were on the board, so one opened and left without a move can be counted
+  // (counts.ts). Like a try, it outlives its game.
+  `
+  CREATE TABLE IF NOT EXISTS chance_opens (position TEXT NOT NULL, at TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS opens_position ON chance_opens (position);
+  `,
+  // The Blunders of an Engine Game after which the Player was asked for the opponent's best answer
+  // (ADR 0024). `reply_good` is null until this desktop's Engine has judged the answer.
+  `
+  CREATE TABLE IF NOT EXISTS game_looks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    position TEXT NOT NULL,
+    uci TEXT NOT NULL,
+    at TEXT NOT NULL,
+    reply TEXT,
+    reply_good INTEGER,
+    reply_ms INTEGER,
+    taken_back INTEGER NOT NULL
+  );
+  `,
   // What a Review asks about a choice the Player got right (ADR 0026). Null: the game has no such
   // choice. It goes with the Review it was found in.
   `
@@ -415,7 +436,9 @@ export const READABLE_TABLES = [
   'game_scans',
   'second_chances',
   'chance_tries',
+  'chance_opens',
   'game_turns',
+  'game_looks',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

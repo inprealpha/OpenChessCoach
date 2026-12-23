@@ -23,6 +23,9 @@ interface Search {
 
 export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
 let resume: (() => void) | undefined;
+/** After a start that failed, the next is this far off, then twice as far each time, up to a minute. */
+const RETRY_MS = 10_000;
+let failures = 0;
 
 /** Initial searches wait together. Reconnecting and pressing Retry at the same
  * time must start one worker and produce just one reply to the Player's move. */
@@ -45,11 +48,13 @@ export function keepEngineHere(): Promise<boolean> {
 
 /** Starts the Engine once its code is here: the time limit is for starting, never for a slow download. */
 async function startEngine(code: Blob, threads: number): Promise<BrowserEngine> {
-  const e = new BrowserEngine(code, { threads, deterministic: api.engine.singleThread, startTimeoutMs: 20_000 });
+  // Several threads can hang in some browsers, and one thread is next. One thread is only ever slow, on a busy device.
+  const e = new BrowserEngine(code, { threads, deterministic: api.engine.singleThread, startTimeoutMs: threads > 1 ? 20_000 : 60_000 });
   try {
     await e.whenReady();
     engineStatus.ready = true;
     engineStatus.error = null;
+    failures = 0;
     return e;
   } catch (err) {
     e.dispose();
@@ -59,7 +64,8 @@ async function startEngine(code: Blob, threads: number): Promise<BrowserEngine> 
 
 /**
  * The app's one Engine. The multi-threaded build is tried where the browser allows it; if it
- * can't start, the single-threaded build is tried once, and if that fails too the Player is told.
+ * can't start, the single-threaded build is tried once, and if that fails too the Player is told
+ * and the app tries again by itself: a desktop can be too busy to send the Engine in time.
  */
 export function engine(): Promise<BrowserEngine> {
   starting ??= (async () => {
@@ -83,7 +89,9 @@ export function engine(): Promise<BrowserEngine> {
       // dropped. Keep pending searches alive instead of caching rejections.
       if (api.reconnects === connection || api.state !== 'online') {
         engineStatus.error = 'The Engine couldn’t start. Check your connection.';
+        const timer = setTimeout(retryEngine, Math.min(60_000, RETRY_MS * 2 ** failures++));
         await new Promise<void>((resolve) => { resume = resolve; });
+        clearTimeout(timer);
       }
       engineStatus.error = null;
       starting = undefined;

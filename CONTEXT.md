@@ -49,7 +49,7 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. The Coach says it, or without a Coach the app does, from checked facts. Optional.
+A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. After a Blunder they first play the opponent's best answer themselves. The Coach says it, or without a Coach the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:
@@ -83,6 +83,9 @@ _Avoid_: Prerequisite, requirement
 **Key idea**:
 The one idea a part of a Lesson shows, in a line. It never names a move the Player has to find, in the opening Lessons too.
 _Avoid_: Takeaway, moral
+
+**Tempting move**:
+A natural-looking move that many players would reach for and that often goes wrong. The Coach can warn of one. A part of a Lesson can start with one on the board: the Player plays the opponent's best answer to it before choosing their own move.
 
 **Theme**:
 A recurring pattern that wins material, gives mate or saves a game, such as a fork, a pin, a back-rank mate or a perpetual check, taught in a Lesson and practised in Puzzles. The Themes Track starts with the basics every Theme builds on: attack and defence, check, and mate.

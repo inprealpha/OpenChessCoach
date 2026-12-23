@@ -25,7 +25,12 @@ const TYPES: Record<string, string> = {
 /** The files worth compressing; pictures and fonts already are. The Engine shrinks from 7.3 to 5.6 MB. */
 const COMPRESSED = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.wasm', '.txt']);
 
-const compress = promisify(gzip);
+/**
+ * In one piece. Node's default is 16 KB at a time, and each piece waits its turn behind everything else
+ * the desktop is doing: 350 turns for the Engine, which took seconds, and on a busy desktop longer than
+ * a phone waits.
+ */
+const compress = (body: Buffer) => promisify(gzip)(body, { chunkSize: Math.max(16_384, body.length) });
 
 interface Prepared {
   /** Names the content, so a device that has it already gets a short "not modified" instead. */

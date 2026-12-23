@@ -34,7 +34,7 @@
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
-  import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
+  import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
 
   let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent, from?: Visit<unknown>) => void; paused: boolean } = $props();
@@ -439,6 +439,22 @@
     opponent.respond(variation, answer, playHere);
   }
 
+  /** A line the Coach checked, tried from the position the question was asked in. */
+  function showChecked(fen: string, moves: string[]): void {
+    const tried = variation.active ? stepShowing(variation.line, fen) : undefined;
+    if (tried !== undefined) {
+      opponent.stop();
+      variation.line.goTo(tried);
+      for (const uci of moves) variation.play(uci, { cursor: shownIndex, fen: boardFen });
+      leavePosition();
+      return;
+    }
+    const at = stepShowing(line, fen);
+    if (at === undefined || at >= line.moves.length) return;
+    goto(at + 1);
+    tryLine(moves);
+  }
+
   function playHere(uci: string): void {
     if (!variation.active || !canPlayOn) return;
     if (variation.play(uci, { cursor: shownIndex, fen: boardFen })) leavePosition();
@@ -665,6 +681,7 @@
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={why}
+        online={showChecked}
         placeholder={askAbout(askedMove, narrow.on)}
         closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}

@@ -8,16 +8,19 @@ import { candidatesFrom, type Candidate } from '@chess-coach/shared/analysis';
 import { playUci, positionKey } from '@chess-coach/shared/chess';
 import {
   answerMoves,
+  checkedLine,
   engineAnswer,
   MAX_ENGINE_QUESTIONS,
   MAX_REFUSED_QUESTIONS,
   placeQuestion,
   QuestionError,
+  type CheckedLine,
   type EngineAnswer,
   type EngineMove,
   type EngineQuestion,
   type PlacedQuestion,
 } from '@chess-coach/shared/coach/engine-tool';
+import type { CoachJob } from '@chess-coach/shared/protocol';
 import type { EngineService } from '../engine/service.ts';
 import type { CoachEngine } from './port.ts';
 
@@ -50,8 +53,19 @@ export interface EngineToolOptions {
 /** A likely move must be at least this common to be worth telling, and an answer has at most this many. */
 const LIKELY_SHARE = 0.1;
 const LIKELY_COUNT = 2;
-export const ENGINE_TIME_MS = 20_000;
-export const ASK_WITHIN_MS = 45_000;
+/**
+ * A Player waits for a Why Question's answer, so its questions end early enough to leave time to
+ * write it. A Review's moments wait for each other's searches, within the Review's own time.
+ */
+const LIMITS = {
+  why: { engineMs: 15_000, askWithinMs: 20_000 },
+  review: { engineMs: 60_000, askWithinMs: 60_000 },
+};
+
+/** How long a Coach answer for `job` may keep the Engine busy, and keep asking. */
+export function engineLimits(job: CoachJob): { engineMs: number; askWithinMs: number } {
+  return job === 'why' ? LIMITS.why : LIMITS.review;
+}
 
 const ANSWER_NOW = "Answer now from the brief and the Engine's answers so far.";
 
@@ -84,13 +98,23 @@ export class EngineTool implements CoachEngine {
     return this.answered;
   }
 
+  get questionsLeft(): number {
+    return Math.max(0, this.maxQuestions - this.answered);
+  }
+
+  /** The lines the Engine looked at, once each, for the Player to play through on the board. */
+  get checked(): CheckedLine[] {
+    const lines = this.calls.flatMap((c) => (c.answer ? (checkedLine(this.fen, c.question, c.answer) ?? []) : []));
+    return lines.filter((l, i) => lines.findIndex((o) => o.text === l.text) === i);
+  }
+
   /** Whether every further question would be refused. */
   get exhausted(): boolean {
-    return this.answered >= this.maxQuestions || this.calls.length >= this.maxCalls || this.engineLeft <= 0 || Date.now() - this.started >= (this.options.askWithinMs ?? ASK_WITHIN_MS);
+    return this.answered >= this.maxQuestions || this.calls.length >= this.maxCalls || this.engineLeft <= 0 || Date.now() - this.started >= (this.options.askWithinMs ?? LIMITS.review.askWithinMs);
   }
 
   private get engineLeft(): number {
-    return (this.options.engineMs ?? ENGINE_TIME_MS) - this.engineMs;
+    return (this.options.engineMs ?? LIMITS.review.engineMs) - this.engineMs;
   }
 
   async ask(question: EngineQuestion): Promise<{ text: string; refused: boolean }> {
@@ -111,14 +135,14 @@ export class EngineTool implements CoachEngine {
     const key = `${positionKey(placed.fen)}|${placed.move?.uci ?? ''}|${question.deeper === true}|${placed.last?.uci ?? ''}`;
     const known = await this.known.get(key)?.catch(() => undefined);
     if (known) {
-      const again = { ...known, questionsLeft: this.maxQuestions - this.answered };
+      const again = { ...known, questionsLeft: this.questionsLeft };
       this.calls.push({ question, answer: again, ms: Date.now() - started });
-      return { text: `You asked this before. The answer is the same: ${JSON.stringify(again)}`, refused: false };
+      return { text: JSON.stringify({ note: 'You asked this before, and the answer is the same.', ...again }), refused: false };
     }
     // Counted before the search, so questions asked at once can't slip past the cap together.
     if (this.exhausted) return refuse(`You have asked the Engine all it may be asked for one answer. ${ANSWER_NOW}`);
     this.answered++;
-    const left = this.maxQuestions - this.answered;
+    const left = this.questionsLeft;
     this.options.onQuestion?.(this.answered);
     // A search past the Engine time this answer has left is stopped, not waited for.
     const late = AbortSignal.timeout(Math.max(1, this.engineLeft));
@@ -145,17 +169,18 @@ export class EngineTool implements CoachEngine {
     const [analysis, asked, people] = await Promise.all([
       deeper ? this.engine.analyseDeeper(placed.fen, signal) : this.engine.analyse(placed.fen, undefined, signal),
       placed.move ? this.engine.gradeAsked(placed.fen, placed.move.uci, signal) : undefined,
-      this.people(placed, signal),
+      this.peoplePlay(placed, signal),
     ]);
     const candidates = candidatesFrom(analysis);
     // A move the Engine listed is graded as it is, as a brief grades a candidate the Player asks about.
     const graded = async (uci: string): Promise<Candidate> => candidates.find((c) => c.uci === uci) ?? (await this.engine.gradeAsked(placed.fen, uci, signal)).move;
+    // Without the Engine's own moves there is nothing to grade a likely move against.
     const likely = candidates.length ? await Promise.all(people.map(async ({ uci, share }) => ({ move: await graded(uci), percent: Math.round(share * 100) }))) : [];
     return engineAnswer(placed, candidates, asked && placed.move && { move: candidates.find((c) => c.uci === placed.move?.uci) ?? asked.move, replies: asked.replies }, left, likely);
   }
 
   /** What people would play in the position. Without Maia-3, or when it fails, the Engine answers alone. */
-  private async people(placed: PlacedQuestion, signal: AbortSignal): Promise<{ uci: string; share: number }[]> {
+  private async peoplePlay(placed: PlacedQuestion, signal: AbortSignal): Promise<{ uci: string; share: number }[]> {
     const ask = this.options.people;
     if (!ask) return [];
     const guesses = await ask(placed.played.map((m) => m.uci), signal).catch(() => []);

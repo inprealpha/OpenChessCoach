@@ -122,7 +122,7 @@ describe('PiCoach', () => {
   it('wires Think deeper ask_engine custom tool and suppresses thinking-aloud before tool calls', async () => {
     const asked: EngineQuestion[] = [];
     const engine: CoachEngine = {
-      maxQuestions: 2,
+      maxQuestions: 2, questionsLeft: 2,
       maxCalls: 4,
       exhausted: false,
       async ask(q) {
@@ -167,7 +167,7 @@ describe('PiCoach', () => {
   it('enforces deadline and throws CoachDeadlineError when Engine tool call runs too long', async () => {
     let aborted = false;
     const engine: CoachEngine = {
-      maxQuestions: 2,
+      maxQuestions: 2, questionsLeft: 2,
       maxCalls: 4,
       exhausted: false,
       async ask() {

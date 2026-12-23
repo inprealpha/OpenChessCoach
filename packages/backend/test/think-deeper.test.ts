@@ -10,6 +10,7 @@ import { EngineTool } from '../src/coach/engine-tool.ts';
 import { engineToolPrompt } from '../src/coach/prompts.ts';
 import { checkingText, QUESTION_CLEANUP } from '../src/coach/service.ts';
 import type { EngineService } from '../src/engine/service.ts';
+import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { AppError } from '../src/errors.ts';
 import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/real.ts';
 import { client, instance, reviewed, rows } from './helpers.ts';
@@ -72,7 +73,8 @@ describe('Think deeper', () => {
   });
 
   it('counts an unlisted recapture without allowing it, then grades it on each board separately', async () => {
-    const app = await instance();
+    // Without what people play, which here is the recapture itself.
+    const app = await instance({ temptingMoves: new TemptingMovesService({}) });
     const c = await client(app);
     // Golden game wab4h6cl, 9. Bxf3. Black can take back with the queen. The three best replies don't.
     const fen = 'r3k1nr/ppp2ppp/2n5/3qp3/8/2BP1b2/PPP1BPPP/R2QK2R w KQkq - 0 9';
@@ -202,18 +204,19 @@ describe('Think deeper', () => {
   it(`lets a Review's key moment ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} questions, and only when the brief falls short (#32)`, async () => {
     const app = await instance();
     const c = await client(app);
-    // The overview first, which has no tool; then the first key moment asks about its position three times.
+    // The overview first, which has no tool; then the first key moment asks about its position again and again.
     app.coach.script({ kind: 'reply', reply: {} });
-    app.coach.script({ kind: 'reply', reply: {}, questions: [{}, {}, {}] });
+    app.coach.script({ kind: 'reply', reply: {}, questions: [{}, { deeper: true }, {}, {}, {}] });
     await reviewed(c, 1);
     const [first] = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment' ORDER BY id");
     if (!first) throw new Error('no key moment');
     const calls = engineCalls(app, first);
-    expect(calls.filter((x) => x.answer)).toHaveLength(MAX_REVIEW_MOMENT_QUESTIONS);
+    // A question asked again is answered from memory, until the calls run out too.
+    expect(new Set(calls.filter((x) => x.answer).map((x) => JSON.stringify(x.question))).size).toBe(MAX_REVIEW_MOMENT_QUESTIONS);
     expect(calls.at(-1)?.refused).toContain('Answer now from the brief');
     // A Why Question must ask; a key moment asks only when its facts don't show the main reason.
-    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, false, 'why')).toContain('ask the Engine at least once');
-    const moment = engineToolPrompt(MAX_REVIEW_MOMENT_QUESTIONS, false, 'review-moment');
+    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, { job: 'why' })).toContain('ask the Engine at least once');
+    const moment = engineToolPrompt(MAX_REVIEW_MOMENT_QUESTIONS, { job: 'review-moment' });
     expect(moment).not.toContain('at least once');
     expect(moment).toContain(`Ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} times`);
   });

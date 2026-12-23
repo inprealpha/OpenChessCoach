@@ -1,0 +1,162 @@
+// The Coach investigating a Why Question (ADR 0022): the app looks at the line the question names
+// before the Coach is asked, the Coach may ask a little more, and the code holds it to its limits
+// whatever it asks for.
+import { describe, expect, it, vi } from 'vitest';
+import { MAX_ENGINE_QUESTIONS, MAX_REFUSED_QUESTIONS, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
+import type { CoachRequest } from '@chess-coach/shared/coach/types';
+import { EngineTool, type EngineToolOptions } from '../src/coach/engine-tool.ts';
+import { CoachDeadlineError, type CoachCall } from '../src/coach/port.ts';
+import { systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
+import { EngineService } from '../src/engine/service.ts';
+import type { Engine } from '@chess-coach/shared/engine';
+import { client, instance } from './helpers.ts';
+
+const AFTER_E4_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+const ask = (question: string, rest: Partial<CoachRequest> = {}): CoachRequest => ({ job: 'why', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', question, ...rest });
+
+/** The call the Coach got, seen by a Coach that takes tools or one that doesn't. */
+async function callFor(request: CoachRequest, tools = true): Promise<{ call: CoachCall; reply: Awaited<ReturnType<Awaited<ReturnType<typeof client>>['request']>> }> {
+  const app = await instance();
+  const c = await client(app);
+  if (!tools) await c.request('settings.update', { coachProvider: 'codex' });
+  const spy = vi.spyOn(app.coach, 'ask');
+  const reply = await c.request('coach.ask', request);
+  return { call: spy.mock.calls[0]![0], reply };
+}
+
+describe('the first look at a Why Question', () => {
+  it('plays out the line the Player names before the Coach is asked, and leaves it two questions', async () => {
+    const { call, reply } = await callFor(ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
+    const looked = JSON.parse(call.looked!) as EngineAnswer;
+    expect(looked).toMatchObject({ after: 'exd5 Qxd5', taken: 'White has taken a pawn; Black has taken a pawn', move: { san: 'Nc3' } });
+    expect(looked).not.toHaveProperty('questionsLeft');
+    expect(call.engine?.maxQuestions).toBe(MAX_ENGINE_QUESTIONS);
+    expect(call.engine?.questionsLeft).toBe(MAX_ENGINE_QUESTIONS - 1);
+    // The line comes back for the Player to play through, with the Engine's reply at its end.
+    expect(reply).toMatchObject({ engineQuestions: 1, checked: [{ text: expect.stringMatching(/^2\. exd5 Qxd5 3\. Nc3 \S+$/), moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
+  });
+
+  it('says what people play after a move, and how the Engine grades it', async () => {
+    const { call } = await callFor(ask('If I play Nf3, what will my opponent play?'));
+    const looked = JSON.parse(call.looked!) as EngineAnswer;
+    expect(looked.after).toBe('Nf3');
+    expect(looked.likely?.[0]).toMatchObject({ san: 'dxe4', percent: 50, grade: 'Best' });
+    expect(systemPromptFor(call)).toContain('"likely"');
+  });
+
+  it('is left out when the question names no move, or only the one the brief explains', async () => {
+    expect((await callFor(ask('What should my plan be?'))).call.looked).toBeUndefined();
+    expect((await callFor(ask('Why is Nf3 bad?', { moveUci: 'g1f3' }))).call.looked).toBeUndefined();
+  });
+
+  it('reaches a Coach that takes no tool, which then has the line but nothing to ask', async () => {
+    const { call, reply } = await callFor(ask('What if I play exd5 and they answer Qxd5?'), false);
+    expect(call.engine).toBeUndefined();
+    expect(call.looked).toContain('"after":"exd5"');
+    expect(systemPromptFor(call)).toContain('After the brief comes "looked"');
+    expect(systemPromptFor(call)).not.toContain('ask_engine');
+    expect(userPrompt(call.brief, call.looked)).toContain(`looked:\n${call.looked}`);
+    expect(reply).toMatchObject({ engineQuestions: 1 });
+  });
+
+  it('is left out with Think deeper off', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await c.request('settings.update', { thinkDeeper: false });
+    const spy = vi.spyOn(app.coach, 'ask');
+    expect(await c.request('coach.ask', ask('What if I play exd5 and they answer Qxd5?'))).toMatchObject({ engineQuestions: 0 });
+    expect(spy.mock.calls[0]![0].looked).toBeUndefined();
+  });
+});
+
+describe('a Coach that can’t finish its answer', () => {
+  it.each([
+    ['runs out of time', new CoachDeadlineError(45_000)],
+    ['keeps asking until its turns are gone', new Error('The Coach stopped early (error_max_turns).')],
+  ])('still gives the Player what was checked when it %s', async (_, failure) => {
+    const app = await instance();
+    const c = await client(app);
+    vi.spyOn(app.coach, 'ask').mockRejectedValue(failure);
+    const reply = await c.request('coach.ask', ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
+    expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is graded Best\. The best reply is \S+/);
+    expect(reply).toMatchObject({ model: 'local', arrows: [], checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
+    // With nothing checked there is nothing to give, so the Player is told it failed.
+    await expect(c.request('coach.ask', ask('What should my plan be?'))).rejects.toThrow(/The Coach/);
+  });
+});
+
+/** The tool on an Engine that counts its searches and takes `ms` for each. */
+function toolOn(options: EngineToolOptions, ms = 0): { tool: EngineTool; searches: () => number; stopped: () => number } {
+  let searches = 0;
+  let stopped = 0;
+  const engine = {
+    analyse: async (fen: string, { signal }: { signal?: AbortSignal } = {}) => {
+      searches++;
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        signal?.addEventListener('abort', () => { clearTimeout(timer); stopped++; reject(new Error('stopped')); });
+      });
+      return { fen, depth: 10, lines: [] };
+    },
+    stop: () => {},
+    dispose: () => {},
+  } as unknown as Engine;
+  return { tool: new EngineTool(new EngineService(async () => engine, { depth: 10, multiPv: 5 }), AFTER_E4_D5, options), searches: () => searches, stopped: () => stopped };
+}
+
+describe('the Coach’s limits, whatever it asks for', () => {
+  const LINES: EngineQuestion[] = ['exd5', 'Nf3', 'Nc3', 'd4', 'e5', 'Bb5+', 'h3', 'a3', 'c4', 'g3'].map((san) => ({ line: [san] }));
+
+  it('stops at the cap when it asks one after another, and when it asks all at once', async () => {
+    const one = toolOn({});
+    for (const q of LINES) await one.tool.ask(q);
+    const all = toolOn({});
+    const out = await Promise.all(LINES.map((q) => all.tool.ask(q)));
+    for (const { tool, searches } of [one, all]) {
+      expect(tool.questions).toBe(MAX_ENGINE_QUESTIONS);
+      expect(searches()).toBe(MAX_ENGINE_QUESTIONS);
+      expect(tool.exhausted).toBe(true);
+    }
+    expect(out.filter((o) => o.refused)).toHaveLength(LINES.length - MAX_ENGINE_QUESTIONS);
+    expect(out.at(-1)?.text).toContain('Answer now');
+  });
+
+  it('answers a repeated question from memory: no search and no question spent, however it is written', async () => {
+    const { tool, searches } = toolOn({});
+    await tool.ask({ line: ['exd5'] });
+    const again = await tool.ask({ line: [' exd5 '], move: '' });
+    expect(JSON.parse(again.text)).toMatchObject({ note: expect.stringContaining('asked this before'), after: 'exd5', questionsLeft: MAX_ENGINE_QUESTIONS - 1 });
+    expect(tool.questions).toBe(1);
+    expect(searches()).toBe(1);
+    // Asking for the same thing for ever still ends.
+    for (let i = 0; i < 20; i++) await tool.ask({ line: ['exd5'] });
+    expect(tool.exhausted).toBe(true);
+    expect((await tool.ask({ line: ['exd5'] })).refused).toBe(true);
+  });
+
+  it('ends a run of illegal questions, and searches nothing for them', async () => {
+    const { tool, searches } = toolOn({});
+    const bad: EngineQuestion[] = [{ line: ['Ke7'] }, { line: ['rm -rf /'] }, { move: 'Qxf7#' }, { line: Array<string>(11).fill('Nf3') }, { line: 'exd5' as unknown as string[] }];
+    for (const q of [...bad, ...bad]) expect((await tool.ask(q)).refused).toBe(true);
+    expect(searches()).toBe(0);
+    expect(tool.exhausted).toBe(true);
+    expect(MAX_ENGINE_QUESTIONS + MAX_REFUSED_QUESTIONS).toBe(tool.maxCalls);
+  });
+
+  it('stops a search when the Engine’s time for the answer is used up, and takes no more questions', async () => {
+    const { tool, stopped } = toolOn({ engineMs: 40 }, 5_000);
+    const started = Date.now();
+    const out = await tool.ask({ line: ['exd5'] });
+    expect(out).toMatchObject({ refused: true, text: expect.stringContaining('time for this answer is used up') });
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(stopped()).toBe(1);
+    expect(tool.exhausted).toBe(true);
+    expect((await tool.ask({ line: ['Nf3'] })).refused).toBe(true);
+  });
+
+  it('takes no question once it is time to write the answer', async () => {
+    const { tool, searches } = toolOn({ askWithinMs: 0 });
+    expect((await tool.ask({ line: ['exd5'] })).text).toContain('Answer now');
+    expect(searches()).toBe(0);
+  });
+});

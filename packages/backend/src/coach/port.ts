@@ -12,6 +12,10 @@ export interface CoachCall {
   signal?: AbortSignal;
   /** With Think deeper on, the desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
   engine?: CoachEngine;
+  /** What the app already asked the Engine about the line the Player's question names, as JSON for the Coach to read (ADR 0022). */
+  looked?: string;
+  /** Whether the Engine's answers say what people at the Player's level mostly play. */
+  people?: boolean;
   /** With the Engine, how long the call may take: the Coach's own default, or less when a Review has less left. */
   deadlineMs?: number;
 }
@@ -19,6 +23,8 @@ export interface CoachCall {
 /** The one tool the Coach can be given: questions to the desktop's Engine, answered as text for the Coach to read. */
 export interface CoachEngine {
   readonly maxQuestions: number;
+  /** How many of them are left: fewer than `maxQuestions` once the app has asked the first. */
+  readonly questionsLeft: number;
   /** How many calls the tool takes in all, refused ones included: the turns the Coach needs for them. */
   readonly maxCalls: number;
   /** Whether every further question would be refused, so the Coach's next turn is its answer. */

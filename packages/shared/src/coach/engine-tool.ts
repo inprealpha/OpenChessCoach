@@ -4,7 +4,7 @@
 // them: Move Grades, lines and the explainability layer's facts, so the Coach still never works
 // the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
-import { legalMoves, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '../chess.ts';
+import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
 import { negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
@@ -31,6 +31,7 @@ export function maxEngineQuestions(job: CoachJob): number {
 export const MAX_REFUSED_QUESTIONS = 2;
 /** The longest line a question may play from the brief's position, in plies. */
 export const MAX_QUESTION_PLIES = 10;
+const THE_POSITION = 'the brief’s position';
 const ANSWER_CANDIDATES = 3;
 const ANSWER_REPLIES = 2;
 
@@ -192,7 +193,7 @@ export function engineAnswer(
 ): EngineAnswer {
   const { fen } = placed;
   const answer: EngineAnswer = {
-    after: placed.line.length ? placed.line.join(' ') : 'the brief’s position',
+    after: placed.line.length ? placed.line.join(' ') : THE_POSITION,
     fen,
     sideToMove: turnOf(fen),
     ...boardFacts(fen, placed.last?.uci),
@@ -251,4 +252,85 @@ export function answerMoves(answer: EngineAnswer): EngineMove[] {
     current = played.fenAfter;
   }
   return out;
+}
+
+/** Words that set two moves side by side, so the second isn't an answer to the first. */
+const INSTEAD = /\b(?:or|instead|rather|than|versus|vs|better|and not)\b/i;
+
+/** The moves `question` names, played one after another from `fen` for as long as they are legal. */
+function lineNamed(fen: string, question: string): string[] {
+  const line: string[] = [];
+  let current = fen;
+  let rest = question;
+  for (const san of sansIn(question, { pushes: true })) {
+    const at = rest.replaceAll('0', 'O').indexOf(san);
+    if (line.length && INSTEAD.test(rest.slice(0, at))) break;
+    const move = questionMove(current, san);
+    if (!move) break;
+    line.push(move.san);
+    current = move.fenAfter;
+    rest = rest.slice(at + san.length);
+  }
+  return line.slice(0, MAX_QUESTION_PLIES);
+}
+
+/**
+ * The first thing to ask the Engine for a Player's question, by plain code: the line of moves the
+ * question names, from the brief's position or from after the move it is about. The Coach reads
+ * the answer before it decides whether to ask more (ADR 0022). Undefined when the question names
+ * no move, only the move the brief already explains, or one either side could mean.
+ */
+export function firstLook(fen: string, question: string, moveUci?: string, playerSide?: Side): EngineQuestion | undefined {
+  const played = moveUci ? playUci(fen, moveUci) : undefined;
+  const from = lineNamed(fen, question);
+  const after = played ? lineNamed(played.fenAfter, question) : [];
+  // "Why not Nd4?" about the opponent's move can mean that move's place or the answer to it.
+  if (after.length && after.length === from.length && turnOf(fen) !== playerSide) return undefined;
+  const line = played && after.length > from.length ? [played.san, ...after] : from;
+  if (!line.length || (line.length === 1 && line[0] === played?.san)) return undefined;
+  return line.length === 1 ? { line } : { line: line.slice(0, -1), move: line.at(-1)! };
+}
+
+/** A line the Engine looked at for an answer, for the Player to read and to play through on the board. */
+export interface CheckedLine {
+  /** The line in SAN with its move numbers, such as "14. Ne2 Re8 15. Qxd6". */
+  text: string;
+  /** Its moves in UCI, from the position the question was asked in. */
+  moves: string[];
+}
+
+/** The line of moves a question named, then the Engine's best move after it, so it shows what the line leads to. */
+export function checkedLine(fen: string, question: EngineQuestion, answer: EngineAnswer): CheckedLine | undefined {
+  const best = answer.move ? answer.move.replies[0] : answer.candidates[0];
+  const sans = [...(question.line ?? []), ...(answer.move ? [answer.move.san] : []), ...(best ? [best.san] : [])];
+  const text: string[] = [];
+  const moves: string[] = [];
+  let current = fen;
+  for (const san of sans) {
+    const move = playSan(current, san);
+    if (!move) return undefined;
+    text.push(!moves.length || turnOf(current) === 'white' ? moveLabel(current, move.san) : move.san);
+    moves.push(move.uci);
+    current = move.fenAfter;
+  }
+  return moves.length ? { text: text.join(' '), moves } : undefined;
+}
+
+/**
+ * What an answer says, written by plain code: what the Player gets when the Coach runs out of time
+ * after the Engine has already looked at their line.
+ */
+export function plainAnswer(answer: EngineAnswer): { text: string; moves: string[] } {
+  const start = answer.after === THE_POSITION ? 'Here' : `After ${answer.after}`;
+  const says = (c: BriefCandidate) => (c.does ? `${c.san}. It ${c.does}` : c.san);
+  if (answer.over) return { text: `${start}, ${answer.over}.`, moves: [] };
+  if (answer.move) {
+    const reply = answer.move.replies[0];
+    return {
+      text: `${start}, ${answer.move.san} is graded ${answer.move.grade}.${reply ? ` The best reply is ${says(reply)}.` : ''}`,
+      moves: [answer.move.uci, ...(reply ? [reply.uci] : [])],
+    };
+  }
+  const best = answer.candidates[0];
+  return best ? { text: `${start}, the best move is ${says(best)}.`, moves: [best.uci] } : { text: '', moves: [] };
 }

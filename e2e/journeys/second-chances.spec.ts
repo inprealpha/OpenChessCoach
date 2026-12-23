@@ -151,6 +151,27 @@ test('a Player who nearly always finds the answer is asked only now and then', a
   await expect(page.getByText('You played this in the game too.')).toBeVisible();
 });
 
+test.describe('with a mate missed', () => {
+  test.use({ seed: 'empty' });
+  test('nothing is asked where the opponent has one legal answer, or none', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/games`);
+    await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. d3 Nxh5 0-1');
+    await page.getByRole('button', { name: 'Import PGN' }).click();
+    await page.getByRole('radio', { name: 'White' }).check();
+    await page.getByRole('button', { name: 'Import PGN' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Imported:' })).toBeVisible();
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    // Only 4... Ke7 is legal after this check.
+    await play(page, 'c4f7');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await play(page, 'h5f7');
+    await expect(page.getByText('Qxf7# works.')).toBeVisible();
+    expect(await app.rows('chance_tries')).toMatchObject([{ uci: 'c4f7', reply: null }, { uci: 'h5f7', reply: null }]);
+  });
+});
+
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the Player looks for better moves before the Review tells them`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });

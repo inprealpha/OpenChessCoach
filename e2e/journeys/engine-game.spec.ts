@@ -216,7 +216,8 @@ test('the game list and the Review name the Engine by the level the Player chose
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByTestId('review-summary')).toContainText('You had White · Lost 0-1 · vs Engine (about 1200)');
+  await expect(paired.getByTestId('review-summary')).toContainText('You lost with White');
+  await expect(paired.getByTestId('review-summary')).toContainText('vs Engine (about 1200)');
   await paired.goto(`${app.url}/#/games`);
   await expect(paired.getByRole('cell', { name: 'Engine (about 1200)', exact: true })).toBeVisible();
 });

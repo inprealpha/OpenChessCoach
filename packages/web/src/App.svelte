@@ -10,6 +10,7 @@
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
+  import Places from './components/Places.svelte';
   import Icon from './score/Icon.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
@@ -107,10 +108,10 @@
   }
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
-  const PLACES = [
-    { name: 'Learn', href: '#/learn', routes: ['learn', 'lessons', 'lesson', 'puzzles', 'second-chances', 'play-out'] },
-    { name: 'Play', href: '#/engine-game', routes: ['engine-game'] },
-    { name: 'Games', href: '#/games', routes: ['games', 'review'] },
+  const PLACES: { name: 'Learn' | 'Play' | 'Games'; routes: string[] }[] = [
+    { name: 'Learn', routes: ['learn', 'lessons', 'lesson', 'puzzles', 'second-chances', 'play-out'] },
+    { name: 'Play', routes: ['engine-game'] },
+    { name: 'Games', routes: ['games', 'review'] },
   ];
 
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
@@ -156,11 +157,7 @@
   {/if}
   {#if api.state !== 'unpaired'}
     <!-- On a desktop the app's places are always in sight. On a phone the main menu holds them. -->
-    <nav aria-label="Places">
-      {#each PLACES as p (p.href)}
-        <a href={p.href} aria-current={p.routes.includes(route.name) ? 'page' : undefined}>{p.name}</a>
-      {/each}
-    </nav>
+    <Places current={PLACES.find((p) => p.routes.includes(route.name))?.name} />
   {/if}
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
@@ -250,10 +247,6 @@
   .notice button { flex: none; min-height: var(--tap); }
   .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
   .brand span { width: 30px; height: 30px; flex: none; }
-  nav { display: flex; align-self: stretch; gap: clamp(1rem, 2.6vw, 2.4rem); margin-left: clamp(1.5rem, 5vw, 4.5rem); }
-  nav a { display: flex; align-items: center; color: var(--text); font-size: 15px; font-weight: 530; text-decoration: none; }
-  nav a:hover { box-shadow: inset 0 -3px var(--line); }
-  nav a[aria-current] { font-weight: 700; box-shadow: inset 0 -3px var(--text); }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
   .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: 8px; color: var(--text); }
   .icon:hover { background: var(--inset); }
@@ -265,7 +258,6 @@
   .conn.unpaired::before { background: #a12020; }
   /* On a phone the dot alone says it; the words stay for screen readers. */
   @media (max-width: 820px) {
-    nav { display: none; }
     .top { padding-inline: 12px 4px; }
     .conn { margin-right: 0; }
     .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

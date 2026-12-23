@@ -1623,25 +1623,24 @@ test('the Move Grade symbol sits in the middle of its circle on the board', { ta
   expect(offset).toBeLessThan(0.1);
 });
 
-test('at the Engine settings Players get, every move is graded', { tag: '@browsers' }, async ({ paired, app }) => {
-  // Verify mode keeps the Engine to one thread. A release tries the multi-threaded build first, which
-  // crashes in WebKit while it starts: the app must notice and go on with the single-threaded one.
-  const engine = { depth: 14, multiPv: 5, singleThread: false };
-  await paired.route('**/api/config', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...((await response.json()) as object), engine } });
+test.describe('at the Engine settings Players get', () => {
+  // Verify mode keeps the Engine to one thread. A release (start.ts) tries the multi-threaded build
+  // first, which crashes in WebKit while it starts: the app must notice and go on with the
+  // single-threaded one. No game to look through, so the desktop leaves the computer to the browser.
+  test.use({ seed: 'empty', appOptions: { engine: { depth: 14, multiPv: 5, singleThread: false } } });
+
+  test('every move is graded', { tag: '@browsers' }, async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    expect(await paired.evaluate(() => crossOriginIsolated)).toBe(true);
+    const current = paired.getByRole('list', { name: 'Moves' }).locator('li.current').getByRole('button');
+    for (const uci of ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']) {
+      await play(paired, uci);
+      await expect(current).toHaveAccessibleName(/, (Best|Good|Inaccuracy|Mistake|Blunder)$/, { timeout: 60_000 });
+    }
+    await paired.getByRole('tab', { name: 'Lines' }).click();
+    await expect(paired.getByRole('region', { name: 'Engine lines' }).getByText('Depth 14')).toBeAttached({ timeout: 60_000 });
+    await expect(paired.getByRole('alert')).toHaveCount(0);
   });
-  await paired.goto(`${app.url}/#/board`);
-  await paired.reload();
-  expect(await paired.evaluate(() => crossOriginIsolated)).toBe(true);
-  const current = paired.getByRole('list', { name: 'Moves' }).locator('li.current').getByRole('button');
-  for (const uci of ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']) {
-    await play(paired, uci);
-    await expect(current).toHaveAccessibleName(/, (Best|Good|Inaccuracy|Mistake|Blunder)$/);
-  }
-  await paired.getByRole('tab', { name: 'Lines' }).click();
-  await expect(paired.getByRole('region', { name: 'Engine lines' }).getByText('Depth 14')).toBeAttached({ timeout: 60_000 });
-  await expect(paired.getByRole('alert')).toHaveCount(0);
 });
 
 test('Board keeps the line, grades, cursor and unsent question across a visit, Back and reload', async ({ paired: page, app }) => {

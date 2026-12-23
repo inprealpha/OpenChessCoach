@@ -121,8 +121,15 @@ const OPEN = 0.7;
 const open = (t: Turn) => Math.abs(t.before) <= OPEN;
 /** Clearly worse. */
 const BEHIND = -0.35;
-/** Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes per 100 points, players' true spread. */
-const TAKEN: MovePrior = { at1500: -3.28, per100: -0.155, spread: 0.235, clumps: 1.24 };
+/**
+ * Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes
+ * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md).
+ */
+const TAKEN = { at1500: -3.29, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
+const typicallyTaken = (rating: number) => {
+  const r = Math.min(2200, Math.max(400, rating));
+  return Math.exp(TAKEN.at1500 + (TAKEN.per100 * (Math.max(1000, r) - 1500) + TAKEN.per100Below1000 * Math.min(0, r - 1000)) / 100);
+};
 
 /** Games in which the Player's winning chance reached this were won, as good as. */
 const WON = 0.7;
@@ -252,7 +259,7 @@ interface MoveQuestion extends MovePrior {
   words: Words;
 }
 
-/** The typical numbers were measured from 1000 to 2200. */
+/** What is typical for the other questions was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
 /** What is missing before a question about the moves can be answered. */
@@ -386,7 +393,7 @@ function taken(record: PlayRecord): PlayAnswer {
   const left = turns.filter(ABOUT.taken!).length;
   if (record.looked.length < 2 * MIN_GAMES) return few(waitingFor(record));
   const { clumps, spread } = TAKEN;
-  const typical = Math.exp(TAKEN.at1500 + (TAKEN.per100 * (clampRating(record.rating) - 1500)) / 100);
+  const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times);
   const inForty = (share: number) => (40 * share).toFixed(1);
   const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves. Players of your strength do it ${inForty(typical)} times.`;
@@ -395,7 +402,7 @@ function taken(record: PlayRecord): PlayAnswer {
   return {
     verdict,
     answer: { more: 'Yes, more than most.', less: 'No, less than most.', no: 'As often as others at your level.' }[verdict],
-    because: [numbers, { more: habit, less: 'Looking before you move is a strength: keep it.', no: `This is what changes most as players get better: at 1000 it happens more than three times as often as at 1800. ${habit}` }[verdict]],
+    because: [numbers, { more: habit, less: 'Looking before you move is a strength: keep it.', no: `It fades as players get better: at 1000 it happens twice as often as at 1800, and at 500 five times. ${habit}` }[verdict]],
   };
 }
 

@@ -9,7 +9,7 @@ describe('the opponents of an Engine Game', () => {
   });
 
   it('start from the one nearest to a rating, within the ratings on offer', () => {
-    expect([300, 899, 901, 1500, 1701, 2700].map(nearestOpponent)).toEqual([800, 800, 1000, 1400, 1800, 2000]);
+    expect([150, 499, 501, 899, 901, 1500, 1701, 2700].map(nearestOpponent)).toEqual([400, 400, 600, 800, 1000, 1400, 1800, 2000]);
   });
 
   it('each have a Stockfish setting, never weaker than the one below', () => {

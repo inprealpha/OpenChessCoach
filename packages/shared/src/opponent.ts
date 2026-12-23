@@ -1,11 +1,11 @@
 // The opponents of an Engine Game, by `EngineGameRecord.strength`: a rating on the Lichess blitz scale
-// (800 to 2000), or 4, the Engine at full strength. A rated opponent plays Maia-3's guesses at what
+// (400 to 2000), or 4, the Engine at full strength. A rated opponent plays Maia-3's guesses at what
 // people of that rating play; where neither this device nor the desktop has Maia-3, Stockfish plays at
 // the settings below.
 // How both were measured against real games: docs/research/human-opponent.md.
 import { ENGINE_LEVEL_NAMES } from './protocol.ts';
 
-export const OPPONENT_RATINGS = [800, 1000, 1200, 1400, 1600, 1800, 2000] as const;
+export const OPPONENT_RATINGS = [400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000] as const;
 export const FULL_STRENGTH = 4;
 
 /** How Stockfish plays an opponent. */
@@ -19,6 +19,8 @@ export interface StockfishLevel {
 
 /** The settings against which simulated players of each rating score about half. */
 const STOCKFISH_BY_RATING: Record<number, StockfishLevel> = {
+  400: { skill: 0, depth: 4, slip: 0.36 },
+  600: { skill: 0, depth: 4, slip: 0.135 },
   800: { skill: 0, depth: 4, slip: 0.06 },
   1000: { skill: 0, depth: 4, slip: 0.02 },
   1200: { skill: 0, depth: 4, slip: 0 },

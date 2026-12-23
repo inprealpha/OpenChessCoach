@@ -10,7 +10,7 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 - **Your mistakes come back as practice.** You look for a better move in a position from your own game, and the app says why the one you played failed.
 - **A game stops at a Mistake or Blunder.** The app says what the move allows, such as “Qxh7 puts the queen where Black’s knight can take it”, and you can take it back.
-- **Opponents play like people** rated 800 to 2000 on Lichess, with the same kinds of mistakes.
+- **Opponents play like people** rated 400 to 2000 on Lichess, with the same kinds of mistakes.
 - **64 Lessons and real Puzzles**, from your first moves to the end of intermediate level.
 
 A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.

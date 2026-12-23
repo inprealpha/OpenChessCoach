@@ -127,7 +127,12 @@ describe('answers from the moves', () => {
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: false })) })) }));
     expect(typical).toMatchObject({ verdict: 'less' });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', answer: 'Yes, more than most.' });
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves. Players of your strength do it 3.3 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves. Players of your strength do it 2.4 times.');
+    // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
+    const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
+    expect(beginner).toMatchObject({ verdict: 'less', answer: 'No, less than most.' });
+    expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
   });
   it('leaves decided positions out of the rates', () => {
     const decided = looked(3, 9, { before: -0.8, material: 20 });

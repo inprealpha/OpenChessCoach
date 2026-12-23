@@ -312,6 +312,12 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
   await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  // A beginner's rating gets one of the opponents below 800.
+  app.app.db.prepare('UPDATE profile SET rating = 250').run();
+  await paired.reload();
+  await expect(paired.getByRole('radio', { name: 'About 600' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 400' })).toBeVisible();
+  await expect(paired.getByText('You are about 525 there.')).toBeVisible();
   // The longest note still leaves the whole form within the screen's width.
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
     await paired.setViewportSize({ width, height });

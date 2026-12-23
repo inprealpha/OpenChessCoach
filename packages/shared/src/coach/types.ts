@@ -163,6 +163,8 @@ export interface CoachAsk {
      * A client that doesn't send it gets the brief as before.
      */
     isLessonMove?: boolean;
+    /** What the app has already said about a move that isn't the Lesson's, for the Coach not to repeat. */
+    shown?: string;
   };
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Hint, a Why Question): the Lesson's name,

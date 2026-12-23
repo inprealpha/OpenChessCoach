@@ -6,7 +6,7 @@ import { isLegalUci, isQueenOrRookEnding, moveLabel, otherSide, outcomeOf, playU
 import { describeFact, describeOutcome, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { gradeMove, isBadGrade, isSoundGrade, winningChances } from '@chess-coach/shared/grader';
+import { gradeMove, isBadGrade, isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, repliesTo, savedPoints, threatOutcome, winsLater, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
@@ -185,15 +185,6 @@ function toARest(fen: string, line: readonly string[]): number {
 function endlessChecks(replies: readonly { san: string }[], score: Score): boolean {
   const checks = replies.filter((_, i) => i % 2 === 0).slice(0, 3);
   return score.cp === 0 && checks.length === 3 && checks.every((r) => r.san.endsWith('+'));
-}
-
-type Standing = 'winning' | 'better' | 'level' | 'worse' | 'losing';
-
-/** Winning chances from -1 to 1: about a pawn up is better, about three is winning. */
-function standing(chances: number): Standing {
-  const size = Math.abs(chances);
-  if (size < 0.18) return 'level';
-  return chances > 0 ? (size < 0.5 ? 'better' : 'winning') : size < 0.5 ? 'worse' : 'losing';
 }
 
 function change(side: Side, before: number, after: number): string {

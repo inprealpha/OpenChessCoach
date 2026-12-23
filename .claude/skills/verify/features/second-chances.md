@@ -23,7 +23,12 @@ mistakes again`, or `#/second-chances`.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. It says `Fewer` or `More than before` only when 20 games against the 20 before
   differ by more than chance explains.
-- Offline the screen says it needs the desktop. With no games it links to the import.
+- **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every
+  position the Player has started on and a week of new ones, with the Engine's answers (`chances` in
+  IndexedDB). It chooses and answers as the desktop would; a move the desktop's Engine didn't list is
+  graded by the browser's. Tries wait in `chance-tries` and are sent when the desktop is back, which
+  grades them again and puts them in the order they were made. A device that never kept any says so.
+- With no games it links to the import.
 
 ## Drive
 
@@ -34,5 +39,5 @@ $C screenshot --route "#/second-chances" --width 390 --height 844
 $C db get second_chances
 ```
 
-`second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px. The clock in verify mode
+`second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px, with the desktop and without it. The clock in verify mode
 stands still: `packages/backend/test/second-chances.test.ts` moves it on to check the days.

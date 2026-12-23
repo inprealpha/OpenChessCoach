@@ -27,7 +27,7 @@
 
 <svg class="piece" aria-hidden="true" viewBox="0 0 100 100">
   <svg x={inset} y={inset} width={100 - 2 * inset} height={100 - 2 * inset} overflow="hidden" viewBox={`${x - size / 2} ${y - size / 2 + (ivory ? 356 : 0)} ${size} ${size}`}>
-    <image href="/pieces/ivory.webp" width="2172" height="724" />
+    <image href="{import.meta.env.BASE_URL}pieces/ivory.webp" width="2172" height="724" />
   </svg>
 </svg>
 

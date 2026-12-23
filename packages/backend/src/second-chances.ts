@@ -2,13 +2,13 @@
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
-import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
-import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
-import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
+import { positionKey } from '@chess-coach/shared/chess';
+import { answerTo, expecting, isForcing, isPlain, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
+import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
+import { confirmMistakes } from '@chess-coach/shared/look-through';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -189,20 +189,6 @@ function answered(known: readonly Entry[], games: ReadonlySet<number>): Answered
   return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(mistakeIn(r))).length };
 }
 
-/** Answered by mate, or by a capture or check that wins something: the kind of mistake players grow out of first (see `worth`). */
-function isPlain(m: KnownMistake): boolean {
-  const opponent = turnOf(m.fenAfter);
-  const { mate, gain } = lineOutcome(opponent, readLine(m.fenAfter, m.replies), negateScore(m.playedScore));
-  return mate?.by === opponent || (gain >= 1 && isForcing(m));
-}
-
-function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
-  const reply = replies[0] && playLine(fenAfter, [replies[0]])[0];
-  if (!reply) return false;
-  const takesBack = san.includes('x') && reply.uci.slice(2, 4) === uci.slice(2, 4);
-  return /[+#]/.test(reply.san) || (reply.san.includes('x') && !takesBack);
-}
-
 /**
  * The Player read in a game's Review what they should have played: finding it today would prove
  * nothing, so the position waits until tomorrow, like one they asked to be shown here.
@@ -358,11 +344,9 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
   const { db, clock, desktopEngine, stopping } = app;
   const swept = await desktopEngine.sweep(game.moves, game.startFen, stopping);
   const found: Found[] = [];
-  for (const m of suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss)) {
-    if (legalMoves(m.fenBefore).length < 2) continue;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping);
-    if (!isBadGrade(move.grade) || isDecided(move)) continue;
-    const mistake: Found = { move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
+  const grade = (fen: string, uci: string, ply: number) => desktopEngine.grade(fen, uci, ply, stopping);
+  for await (const { replies, ...move } of confirmMistakes(grade, swept, game.playerSide)) {
+    const mistake: Found = { move, replies, reach: await reachOf(app, game, move) };
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
   }

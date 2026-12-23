@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- What the page promises, held by the browser: it can talk to this site and to Lichess, and to nobody else. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob: https://lichess.org; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#efebe8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1b1a" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Type your Lichess username and try one of your own mistakes again. Nothing to install." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Try one of your own mistakes again · OpenChessCoach</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="../src/try/main.ts"></script>
+  </body>
+</html>

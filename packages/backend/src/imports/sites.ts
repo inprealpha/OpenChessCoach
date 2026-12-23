@@ -1,5 +1,6 @@
 // Lichess and chess.com public APIs, by username. Only finished games are ever imported, so the
 // app can never be used to look at a game that is still being played.
+import { readLichessGame } from '@chess-coach/shared/lichess';
 import { parseSinglePgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
@@ -228,10 +229,6 @@ function parseOne(pgn: string | undefined): ParsedGame | undefined {
   }
 }
 
-/** Lichess statuses of a game still being played. */
-const LICHESS_PLAYING = new Set(['created', 'started']);
-/** Lichess statuses of a game that never became one: it was aborted or never started. */
-const LICHESS_VOID = new Set(['aborted', 'noStart', 'unknownFinish']);
 /** Lichess hands over at most this many games per request by id. */
 const LICHESS_IDS_MAX = 300;
 
@@ -264,18 +261,15 @@ async function lichessGames(opts: SiteOptions, username: string, since: number, 
     };
     const line = (text: string) => {
       if (!text.trim()) return;
-      const g = JSON.parse(text) as { id: string; status?: string; variant?: string; pgn?: string; createdAt?: number };
-      if ((g.variant && g.variant !== 'standard') || LICHESS_VOID.has(g.status ?? '')) return;
-      const parsed = parseOne(g.pgn);
-      const ongoing = LICHESS_PLAYING.has(g.status ?? 'started');
-      // A game Lichess calls over must have moves that end in a result.
-      if (!parsed || (!ongoing && !parsed.finished)) {
+      const g = readLichessGame(text);
+      if (g === undefined) return;
+      if (g === null) {
         unreadable++;
         return;
       }
-      const time = g.createdAt ?? Date.parse(headerDate(parsed.headers) ?? '');
+      const time = g.createdAt ?? Date.parse(headerDate(g.game.headers) ?? '');
       handed.add(g.id);
-      batch.push({ site: 'lichess', sourceId: g.id, game: parsed, finished: !ongoing, time: Number.isFinite(time) ? time : 0 });
+      batch.push({ site: 'lichess', sourceId: g.id, game: g.game, finished: g.finished, time: Number.isFinite(time) ? time : 0 });
       // A recheck is handed over in one batch, so what it settles is saved together.
       if (!rechecked.length && batch.length >= LICHESS_BATCH) hand();
     };

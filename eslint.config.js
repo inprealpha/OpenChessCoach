@@ -5,7 +5,7 @@ import ts from 'typescript-eslint';
 
 export default ts.config(
   {
-    ignores: ['**/node_modules/', '**/dist/', 'packages/web/public/engine/', 'test-results/', 'playwright-report/', 'evidence/', '.verify/', 'data-prep/'],
+    ignores: ['**/node_modules/', '**/dist/', '**/dist-try/', 'packages/web/public/engine/', 'test-results/', 'playwright-report/', 'evidence/', '.verify/', 'data-prep/'],
   },
   js.configs.recommended,
   ...ts.configs.recommended,

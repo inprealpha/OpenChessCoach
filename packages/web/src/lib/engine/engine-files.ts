@@ -43,7 +43,7 @@ const keeping = new Set<string>();
 function engineFile(name: string): Promise<Blob> {
   let file = underWay.get(name);
   if (!file) {
-    file = kept(name).then((hit) => hit ?? download(`/engine/${name}`));
+    file = kept(name).then((hit) => hit ?? download(`${import.meta.env.BASE_URL}engine/${name}`));
     underWay.set(name, file);
     // Not held in memory afterwards, and a failed download can be tried again.
     const forget = () => underWay.delete(name);

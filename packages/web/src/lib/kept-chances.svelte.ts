@@ -2,13 +2,11 @@
 // positions and grades the moves. This device keeps the next positions with the Engine's answers, so
 // the Player can go on without it, and sends the tries once it is back. The desktop grades them again
 // and has the last word (ADR 0007).
-import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
-import { playUci } from '@chess-coach/shared/chess';
 import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { chooseToday, isFirst, isSameTry, settle } from '@chess-coach/shared/second-chance';
+import { answerHere } from './answer-here.ts';
 import { api, ApiError } from './api.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
-import { analyse } from './engine/engine.svelte.ts';
 import { CHANCE_TRIES, KEPT_CHANCES, store } from './storage.ts';
 
 /** What the desktop sent, with how far its clock is ahead of this device's. */
@@ -93,13 +91,7 @@ export async function answerChance(position: string, uci: string | null, look?: 
     return answer;
   }, async () => {
     if (!known) throw away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
-    const mistake = mistakeFor(known.mistakes, uci);
-    const tried = uci === null ? null : alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, await analyse(playUci(mistake.fenBefore, uci)!.fenAfter));
-    // The answer counts without its reasons, so a search that fails only leaves them out.
-    const search = (fen: string, multiPv?: number) => analyse(fen, undefined, multiPv);
-    const why = await reasonsFor(search, mistake, tried).catch(() => NO_REASONS);
-    const expected = tried && look && (await expecting(search, tried, look.reply).catch(() => undefined));
-    const { answer, logged } = answerTo(mistake, tried && { ...tried, ...(expected ? { expected } : {}) }, known.tries, here!.now, why, mistake.explained);
+    const { answer, logged } = await answerHere(known.mistakes, known.tries, here!.now, uci, look);
     await hold(logged.sound, logged.first, false);
     return answer;
   });

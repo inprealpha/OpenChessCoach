@@ -1368,6 +1368,25 @@ test.describe('when the Engine can’t start', () => {
     await page.getByRole('button', { name: 'Retry Engine' }).click();
     await expect(page.getByRole('button', { name: /^Move 1… e5, / })).toBeVisible();
   });
+
+  test('a download that stops is noticed, and starting again works', async ({ page, app }) => {
+    // A phone that loses its connection halfway: the request stays open and nothing more arrives.
+    let asked = 0;
+    await page.context().route('**/engine/*.wasm', (route) => (asked++ === 0 ? undefined : route.continue()));
+    await page.clock.install();
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await play(page, 'e2e4', 'Engine Game board');
+    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Loading the Engine');
+    await expect.poll(() => asked).toBe(1);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.clock.runFor('00:21');
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
+    await page.getByRole('button', { name: 'Retry Engine' }).click();
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+  });
 });
 
 test.describe('setting up a position', () => {

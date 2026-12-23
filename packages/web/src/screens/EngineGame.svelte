@@ -858,7 +858,7 @@
                 </div>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : 'The Engine is thinking…'}</strong>
+                  <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</strong>
                   {#if narrow.on}
                     <span class="setting">
                       <span class="visually-hidden">You play</span> {SIDE_NAMES[game.playerSide]} · <span class="visually-hidden">Engine strength</span> {strengthName}

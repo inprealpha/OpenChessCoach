@@ -6,7 +6,7 @@ import { isLegalUci, isQueenOrRookEnding, moveLabel, otherSide, outcomeOf, playU
 import { describeFact, describeOutcome, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { gradeMove, isBadGrade, isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
+import { GRADE_WORDS, gradeMove, isBadGrade, isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, repliesTo, savedPoints, threatOutcome, winsLater, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
@@ -341,7 +341,7 @@ export function whatItMisses(m: GradedMove, replies: readonly string[]): string 
 
 /** What to look at after a Mistake or a Blunder that nothing explains, when no Coach answers either: the chance it missed, or else the reply. */
 export function whatToLookAt(m: GradedMove, replies: readonly string[]): string {
-  return whatItMisses(m, replies) ?? bestReply(m, replies) ?? `${m.san} is graded ${m.grade}.`;
+  return whatItMisses(m, replies) ?? bestReply(m, replies) ?? `${m.san} was ${GRADE_WORDS[m.grade]}.`;
 }
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */

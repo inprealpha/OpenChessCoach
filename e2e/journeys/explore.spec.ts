@@ -63,7 +63,7 @@ test.describe('the Review board', () => {
     const callsBefore = (await app.rows('coach_calls')).length;
     await coachPanel(paired).getByRole('button', { name: 'Ask the Coach why' }).click();
     await coachIdle(paired);
-    await expect(coachPanel(paired)).toContainText(/You:\s*Why (is axb4 graded (Best|Good)|axb4)\?/);
+    await expect(coachPanel(paired)).toContainText(/You:\s*Why (is axb4 (the best|a good) move|axb4)\?/);
     const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
     expect(calls).toHaveLength(callsBefore + 1);
     expect(calls.at(-1)?.job).toBe('why');
@@ -122,8 +122,8 @@ test('a complete Lesson’s final board takes moves; during the Lesson a refused
 
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(paired.getByRole('region', { name: 'Lesson complete' })).toBeVisible();
-  // The reason went with the state that caused it.
-  await expect(said).toHaveText('');
+  // The reason went with the state that caused it. What the last move did stays for who hears the board.
+  await expect(said).not.toContainText('Press Continue');
   const final = await fenOf(paired, BOARD);
   // The Ask box names the move a Why Question asks about: none on the final position, then the variation's move.
   const ask = paired.getByLabel('Your Why Question');

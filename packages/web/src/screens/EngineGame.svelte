@@ -15,8 +15,8 @@
   import { expecting } from '@chess-coach/shared/chance-answer';
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
-  import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
@@ -126,7 +126,7 @@
     return () => (current = false);
   });
   $effect(() => {
-    const own = next?.strength ?? (ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating));
+    const own = opponentFor(next, ownRating, profile.player.level);
     if (!picked) strength = own;
   });
   const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
@@ -312,7 +312,7 @@
       } else if (g.offer) {
         // The Player had not answered the takeback offer: show it again and wait for their choice.
         awaitingChoice = true;
-        if (!g.offer.asks) coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
+        if (!g.offer.asks) coach.say(g.offer.comment ?? `${g.offer.san} was ${GRADE_WORDS[g.offer.grade]}.`);
         if (g.offer.shown) sayBetter(g.offer.better);
       } else {
         const last = line.moves.at(-1);
@@ -369,6 +369,8 @@
     notice = '';
     awaitingChoice = false;
     clearHint();
+    await tick();
+    boardAfterButton();
     await persist();
     if (side === 'black') await engineMove();
   }
@@ -442,8 +444,12 @@
   async function backFromBar(): Promise<void> {
     backToGame();
     await statusInView();
-    const focusLost = !document.activeElement || document.activeElement === document.body;
-    if (focusLost) screen?.querySelector<HTMLElement>('.board')?.focus({ preventScroll: true });
+    boardAfterButton();
+  }
+
+  /** The button just pressed went away: the keyboard goes to the board, not to the top of the page. */
+  function boardAfterButton(): void {
+    if (!document.activeElement || document.activeElement === document.body) screen?.querySelector<HTMLElement>('.board')?.focus({ preventScroll: true });
   }
 
   /**
@@ -695,6 +701,8 @@
     awaitingChoice = false;
     coach.drop();
     coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
+    await tick();
+    boardAfterButton();
     await persist();
   }
 
@@ -706,6 +714,8 @@
     awaitingChoice = false;
     coach.drop();
     sayBetter(missed);
+    await tick();
+    boardAfterButton();
     await persist();
     await engineMove();
   }
@@ -1098,7 +1108,8 @@
             <!-- On a phone the switch stands beside whose move it is, so the bar keeps room for a Hint's words. -->
             {#if switchByTurn}{@render liveSwitch()}{/if}
             <!-- On a phone the reason stands under the question, whole, over the two answers at the foot. -->
-            {#if awaitingChoice && !asking && narrow.on}<div class="said"><CoachPanel thread={coach} standalone /></div>{/if}
+            <!-- The region is there first: a screen reader misses words that arrive together with theirs. -->
+            <div class="said" aria-live="polite">{#if awaitingChoice && !asking && narrow.on}<CoachPanel thread={coach} standalone />{/if}</div>
             {#if saveFailed}
               <p class="error" role="alert">Not saved. Keep this tab open and check your device storage.</p>
               <button type="button" bind:this={retrySave} onclick={() => game?.result ? save() : persist()} disabled={saving}>Retry save</button>
@@ -1197,6 +1208,10 @@
   .strength .options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .strength label:has(input) { position: relative; justify-content: center; min-height: 48px; font-variant-numeric: tabular-nums; }
   .strength label:has(input):not(:nth-child(5n)) { border-right: 1px solid var(--line); }
+  /* Two to a row with large text: "Strong" would reach into 2000 (lib/large-text.ts). */
+  :global(html.page-scrolls) .strength .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global(html.page-scrolls) .strength label:has(input) { border-right: 0; }
+  :global(html.page-scrolls) .strength label:has(input):nth-child(odd) { border-right: 1px solid var(--line); }
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
@@ -1269,12 +1284,14 @@
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
-  /* The three answers stay on one row, each as wide as its words need. */
-  .choices button { flex: 1 1 auto; }
+  /* The three answers stay on one row beside a desktop's board and on the narrowest phones. */
+  .choices button { flex: 1 1 auto; padding-inline: 6px; }
   @media (max-width: 380px) {
     .choices { gap: 5px; }
     .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
   }
+  /* No row and no gap of its own while it has nothing to say. */
+  .said:empty { position: absolute; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .log) { max-height: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
@@ -1312,12 +1329,14 @@
     .engine-game .side :global(.coach:not(.reading) .entry) { line-height: 1.25rem; }
     .engine-game .opening :global(.coach:not(.reading) .log) { max-height: 5rem; }
     .opening :global(.empty) { font-size: 1rem; line-height: 1.3; color: var(--text); }
-    .playing .game-status { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44px; }
+    /* Side by side, until large text leaves the switch no room. */
+    .playing .game-status > .live { flex: 1 1 min-content; }
+    .playing .game-status { flex-flow: row wrap; align-items: center; justify-content: space-between; min-height: 44px; }
     .playing .toggle { flex: none; min-height: 44px; font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
     .playing .toggle i { font-style: normal; }
     .engine-game :global(.wc-bar) { height: 0.94rem; }
     .engine-game:has(.playing :global(.coach.unavailable .reason)) { --panel-room: 16.25rem; }
-    .engine-game:has(.said) { --panel-room: 15.25rem; }
+    .engine-game:has(.said > :global(.coach)) { --panel-room: 15.25rem; }
     .engine-game:has(.away-bar):has(:global(.variation)) { --panel-room: 15.75rem; }
     /* Looking back, the bar at the top says where the board is: whose move it is waits. */
     .engine-game .away-bar + .panel-body > .game-status:not(.ended) { display: none; }

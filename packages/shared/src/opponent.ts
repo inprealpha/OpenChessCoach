@@ -54,6 +54,10 @@ export function opponentName(strength: number): string | undefined {
 /** What stands in for the rating of a Player who has none, by the level they chose. */
 export const RATING_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
+/** The opponent to offer: the one the Player's games lead to, else the nearest to their rating, else by the level they chose. */
+export const opponentFor = (next: NextOpponent | null, rating: number | null, level: keyof typeof RATING_FOR_LEVEL): number =>
+  next?.strength ?? (rating === null ? RATING_FOR_LEVEL[level] : nearestOpponent(rating));
+
 /** The opponent nearest to a rating. */
 export function nearestOpponent(rating: number): number {
   return OPPONENT_RATINGS.reduce((best, r) => (Math.abs(r - rating) < Math.abs(best - rating) ? r : best));

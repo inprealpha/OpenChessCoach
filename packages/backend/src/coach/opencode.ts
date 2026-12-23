@@ -425,6 +425,7 @@ async function startOpenCodeServer(
   const ownGroup = process.platform !== 'win32';
 
   const proc = spawn(bin, ['serve', `--hostname=${hostname}`, `--port=${port}`], {
+    windowsHide: true,
     cwd: tmpdir(),
     detached: ownGroup,
     env: {

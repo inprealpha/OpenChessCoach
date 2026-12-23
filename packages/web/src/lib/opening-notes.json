@@ -1,15 +1,371 @@
 [
   {
+    "moves": "b2b3",
+    "text": "The Nimzo-Larsen Attack. The bishop will aim at e5 from b2."
+  },
+  {
+    "moves": "b2b4",
+    "text": "The Polish Opening. White takes space on the queenside and aims a bishop at e5 from b2."
+  },
+  {
+    "moves": "c2c4",
+    "text": "The English Opening. White fights for d5 from the side instead of taking the center first. Often a slow game."
+  },
+  {
+    "moves": "c2c4 e7e5",
+    "text": "Black takes the center. It’s the Sicilian with the colors switched, and White is a move ahead."
+  },
+  {
+    "moves": "d2d3",
+    "text": "A quiet first move. White lets Black take the center and sets up behind it."
+  },
+  {
+    "moves": "d2d4",
+    "text": "The second most common first move. The queen already guards d4. Games are often slower than after e4."
+  },
+  {
+    "moves": "d2d4 c7c5",
+    "text": "Black hits d4 from the side. White can take the pawn, or push d5 and get more space."
+  },
+  {
+    "moves": "d2d4 c7c6",
+    "text": "Black gets ready for d5. With e4 it becomes a Caro-Kann, with c4 a Slav."
+  },
+  {
+    "moves": "d2d4 c7c6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 d7d5",
+    "text": "Black stops White from getting e4 as well. These are closed games: slower, with a long fight over the center."
+  },
+  {
+    "moves": "d2d4 d7d5 b1c3",
+    "text": "The knight backs a push to e4, but it stands in the c-pawn’s way."
+  },
+  {
+    "moves": "d2d4 d7d5 b1c3 g8f6 c1f4",
+    "text": "The Jobava London. With a knight on c3 it can jump to b5 and attack c7, so it’s sharper than the usual London."
+  },
+  {
+    "moves": "d2d4 d7d5 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 d7d5 c1f4 g8f6 b1c3",
+    "text": "The Jobava London. With a knight on c3 it can jump to b5 and attack c7, so it’s sharper than the usual London."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4",
+    "text": "The Queen’s Gambit. White offers the c-pawn to pull Black’s pawn off d5, and can usually win it back."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 c7c6",
+    "text": "The Slav Defense. Solid and slow: Black holds d5 and keeps the c8 bishop’s way out open."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 e7e6",
+    "text": "The Semi-Slav. Very solid for now, and it can turn sharp once Black takes on c4."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 d5c4",
+    "text": "The Queen’s Gambit Accepted. Black can rarely keep the pawn. White gets more of the center."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 e7e5",
+    "text": "The Albin Countergambit. Black gives up a pawn to push the d-pawn deep into White’s side."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 e7e6",
+    "text": "The Queen’s Gambit Declined. Solid and slow: Black holds d5, but the c8 bishop is shut in for a while."
+  },
+  {
+    "moves": "d2d4 d7d5 c2c4 e7e6 g1f3 g8f6 g2g3",
+    "text": "The Catalan. The bishop goes to g2 and leans on d5 for a long time. Slow, with a little more space for White."
+  },
+  {
+    "moves": "d2d4 d7d5 e2e3",
+    "text": "A quiet setup. The pawn backs d4, but the c1 bishop is shut in for now."
+  },
+  {
+    "moves": "d2d4 d7d5 g1f3",
+    "text": "White keeps every plan open: the Queen’s Gambit with c4, or the London with Bf4."
+  },
+  {
+    "moves": "d2d4 d7d5 g1f3 b8c6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 d7d5 g1f3 e7e6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 d7d5 g1f3 g8f6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 d7d6",
+    "text": "Black holds back and covers e5. This can still become a Pirc or a King’s Indian."
+  },
+  {
+    "moves": "d2d4 e7e5",
+    "text": "The Englund Gambit. Black gives up a pawn and hopes for a quick trap. Without the trap, White is just a pawn up."
+  },
+  {
+    "moves": "d2d4 e7e6",
+    "text": "Black waits. This can still become a French, a Dutch or a Queen’s Gambit."
+  },
+  {
+    "moves": "d2d4 e7e6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 f7f5",
+    "text": "The Dutch Defense. Black grabs e4 and often plays for an attack on the king, but it weakens Black’s own king too."
+  },
+  {
+    "moves": "d2d4 g7g6",
+    "text": "Black lets White take the center and aims a bishop at it from g7."
+  },
+  {
+    "moves": "d2d4 g7g6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 g8f6",
+    "text": "Black stops e4 without choosing where the pawns go yet. Many defenses start this way."
+  },
+  {
+    "moves": "d2d4 g8f6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 g8f6 c1g5",
+    "text": "The Trompowsky Attack. The bishop may take the knight and double Black’s pawns."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4",
+    "text": "White takes more space and watches d5. Now Black picks the defense."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 c7c5",
+    "text": "The Benoni Defense. Black hits d4 from the side. If White pushes d5, each side plays on a different wing."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 c7c5 d4d5 b7b5",
+    "text": "The Benko Gambit. Black gives up a pawn for open lines on the queenside that last a long time."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e5",
+    "text": "The Budapest Gambit. Black gives up a pawn, then sends the knight after it to win it back."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6",
+    "text": "Black frees the f8 bishop and keeps the choice: the Nimzo-Indian, the Queen’s Indian or a Queen’s Gambit."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 b1c3",
+    "text": "Both knights contest e4, right beside White’s pawn on d4."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 b1c3 f8b4",
+    "text": "The Nimzo-Indian. Black pins the knight to keep White from e4, and may give up the bishop for it."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 g1f3",
+    "text": "White reinforces d4 without offering a knight to pin on c3."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 g1f3 b7b6",
+    "text": "The Queen’s Indian. Solid and slow: the bishop comes to b7 and watches e4."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 e7e6 g2g3",
+    "text": "The Catalan. The bishop goes to g2 and leans on d5 for a long time. Slow, with a little more space for White."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6",
+    "text": "The bishop will go to g7. Next Black chooses: the King’s Indian with d6 or the Grünfeld with d5."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6 b1c3 d7d5",
+    "text": "The Grünfeld Defense. Black lets White build a big center, then attacks it with the pieces."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6",
+    "text": "The King’s Indian Defense. Black lets White take the center, castles, then strikes back at it. Often a sharp fight."
+  },
+  {
+    "moves": "d2d4 g8f6 c2c4 g7g6 g1f3 f8g7 b1c3 d7d6",
+    "text": "The King’s Indian Defense. Black lets White take the center, castles, then strikes back at it. Often a sharp fight."
+  },
+  {
+    "moves": "d2d4 g8f6 g1f3 e7e6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "d2d4 g8f6 g1f3 g7g6 c1f4",
+    "text": "The London System, a calm setup against almost anything. The plan: e3, c3, Bd3, castle, and later push e4."
+  },
+  {
+    "moves": "e2e3",
+    "text": "A quiet first move. White lets the f1 bishop out and leaves the center to Black for now."
+  },
+  {
     "moves": "e2e4",
-    "text": "One pawn move opens diagonals for the queen and the f1 bishop."
+    "text": "The most common first move. It takes space in the center and lets the queen and the f1 bishop out."
+  },
+  {
+    "moves": "e2e4 b7b6",
+    "text": "The Owen Defense. The bishop will attack e4 from b7. White gets a free hand in the center."
+  },
+  {
+    "moves": "e2e4 b8c6",
+    "text": "The Nimzowitsch Defense, a less common answer. The knight watches d4 and e5 but blocks the c-pawn."
+  },
+  {
+    "moves": "e2e4 c7c5",
+    "text": "The Sicilian Defense, the most common answer to e4 after e5. The two sides get different pawns, so it often turns sharp."
+  },
+  {
+    "moves": "e2e4 c7c5 b1c3",
+    "text": "The Closed Sicilian. White leaves the center shut for now and often attacks on the kingside later."
+  },
+  {
+    "moves": "e2e4 c7c5 c2c3",
+    "text": "The Alapin. White gets ready to put a pawn on d4 and keep it there. A calmer way to meet the Sicilian."
+  },
+  {
+    "moves": "e2e4 c7c5 d2d4 c5d4 c2c3",
+    "text": "The Smith-Morra Gambit. White gives up a pawn to get pieces out fast and attack on open lines."
+  },
+  {
+    "moves": "e2e4 c7c5 f1c4",
+    "text": "The bishop aims at f7, but Black can shut it out with a pawn on e6."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3",
+    "text": "The most common way to meet the Sicilian. White gets ready for d4, which opens the center."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 b8c6",
+    "text": "The knight comes out and watches d4, the square White wants to use."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4",
+    "text": "The Open Sicilian. White has more space and gets pieces out fast. Black has an extra center pawn and the half-open c-file."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g7g6",
+    "text": "The Accelerated Dragon. Black’s bishop goes to g7 and aims down the long diagonal at White’s queenside."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6",
+    "text": "The d-pawn covers e5 and opens a diagonal for the c8 bishop."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4",
+    "text": "White offers the d-pawn for Black’s c-pawn. A knight backs d4."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4",
+    "text": "The c-file is half-open for Black. Only White has a pawn on it."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4",
+    "text": "The Open Sicilian. White has more space and gets pieces out fast. Black has an extra center pawn and the half-open c-file."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6",
+    "text": "Black’s knight attacks e4. White’s knight on d4 can’t guard it."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3",
+    "text": "The knight guards e4 and helps control d5."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6",
+    "text": "The Najdorf, one of the sharpest Sicilians. The a-pawn keeps White’s knights and bishop out of b5."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6",
+    "text": "The Dragon. The bishop will aim down the long diagonal. Often each side attacks the other’s king: a race."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 e7e6",
+    "text": "Black frees the f8 bishop and gets ready to push d5."
+  },
+  {
+    "moves": "e2e4 c7c5 g1f3 e7e6 d2d4 c5d4 f3d4",
+    "text": "The Open Sicilian. White has more space and gets pieces out fast. Black has an extra center pawn and the half-open c-file."
+  },
+  {
+    "moves": "e2e4 c7c6",
+    "text": "The Caro-Kann Defense. Solid: Black will push d5 next, and the c8 bishop isn’t shut in as it is in the French."
+  },
+  {
+    "moves": "e2e4 c7c6 d2d4",
+    "text": "White takes the whole center, and Black gets ready to hit it with d5."
+  },
+  {
+    "moves": "e2e4 c7c6 d2d4 d7d5",
+    "text": "The pawns meet. White has to choose: push past, trade, or guard e4."
+  },
+  {
+    "moves": "e2e4 c7c6 d2d4 d7d5 e4d5",
+    "text": "The Exchange Caro-Kann. After the trade White has the half-open e-file, Black the c-file. Usually calm."
+  },
+  {
+    "moves": "e2e4 c7c6 d2d4 d7d5 e4e5",
+    "text": "The Advance Caro-Kann. White gains space. Black usually brings the bishop to f5 before playing e6."
+  },
+  {
+    "moves": "e2e4 d7d5",
+    "text": "The Scandinavian Defense. Black opens the center right away. The queen often comes out early and gets chased."
+  },
+  {
+    "moves": "e2e4 d7d5 e4d5 d8d5",
+    "text": "Black has the pawn back, but the queen is out early and a knight can attack it."
+  },
+  {
+    "moves": "e2e4 d7d5 e4d5 d8d5 b1c3",
+    "text": "The knight comes out and attacks the queen, so Black has to spend a move on the queen again."
+  },
+  {
+    "moves": "e2e4 d7d5 e4d5 g8f6",
+    "text": "The Modern Scandinavian. Black leaves the pawn for now and wants to take it with the knight, not the queen."
+  },
+  {
+    "moves": "e2e4 d7d6",
+    "text": "Black lets White take the center and plans to attack it later. With Nf6 and g6 it becomes the Pirc Defense."
+  },
+  {
+    "moves": "e2e4 d7d6 d2d4 g8f6 b1c3 g7g6",
+    "text": "The Pirc Defense. White has the center. Black castles behind the bishop on g7 and chips at it from there."
   },
   {
     "moves": "e2e4 e7e5",
-    "text": "The e-pawns block each other. Black’s pawn also covers d4."
+    "text": "Black takes the same share of the center. These are called open games: pieces come out fast and attacks start early."
+  },
+  {
+    "moves": "e2e4 e7e5 b1c3",
+    "text": "The Vienna Game. White guards e4 first and keeps the f-pawn free, so an attack can start with f4."
+  },
+  {
+    "moves": "e2e4 e7e5 d1h5",
+    "text": "The queen attacks e5 and looks at f7. The threat is quick, but later the queen can be chased around."
+  },
+  {
+    "moves": "e2e4 e7e5 d2d4 e5d4 c2c3",
+    "text": "The Danish Gambit. White gives up a pawn or two to get both bishops out fast and attack."
+  },
+  {
+    "moves": "e2e4 e7e5 d2d4 e5d4 d1d4",
+    "text": "The Center Game. The queen looks strong in the middle, but a knight on c6 chases it away."
   },
   {
     "moves": "e2e4 e7e5 f1c4",
-    "text": "In the Bishop’s Opening, White attacks f7. Only the king guards it."
+    "text": "The Bishop’s Opening. The bishop aims at f7, which only the king guards. It can still turn into the Italian Game."
   },
   {
     "moves": "e2e4 e7e5 f1c4 b8c6",
@@ -17,11 +373,11 @@
   },
   {
     "moves": "e2e4 e7e5 f1c4 b8c6 g1f3",
-    "text": "The Italian Game. The knight attacks e5 and clears the way to castle."
+    "text": "The Italian Game, one of the most common openings. The knight attacks e5, and White is ready to castle."
   },
   {
     "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5",
-    "text": "In the Giuoco Piano, the bishops aim at f2 and f7."
+    "text": "The Giuoco Piano, Italian for “quiet game”. Both sides get their pieces out before the fight in the center."
   },
   {
     "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3",
@@ -80,28 +436,52 @@
     "text": "The pawn takes one knight and attacks the other on f3."
   },
   {
+    "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 d2d3",
+    "text": "The slow Italian. Nothing gets traded soon: d3 guards e4 and frees the c1 bishop, and the fight in the center comes later."
+  },
+  {
+    "moves": "e2e4 e7e5 f2f4",
+    "text": "The King’s Gambit. White offers a pawn to attack early down the f-file. Both kings can end up in danger."
+  },
+  {
+    "moves": "e2e4 e7e5 f2f4 e5f4",
+    "text": "The King’s Gambit Accepted. Black is a pawn up. White gets the center and a quick attack for it."
+  },
+  {
     "moves": "e2e4 e7e5 g1f3",
-    "text": "White attacks the e5 pawn and clears g1 for castling."
+    "text": "White attacks the e5 pawn and gets ready to castle. Black has to do something about the pawn."
   },
   {
     "moves": "e2e4 e7e5 g1f3 b8c6",
-    "text": "The knight guards e5 and leaves the f8 bishop’s diagonal open."
+    "text": "The knight guards e5. White’s next move decides which opening this becomes."
   },
   {
-    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4",
-    "text": "This is the Italian Game. The bishop takes aim at f7."
+    "moves": "e2e4 e7e5 g1f3 b8c6 b1c3",
+    "text": "The Three Knights. A calm start. If Black brings out the other knight too, it’s the Four Knights Game."
   },
   {
-    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6",
-    "text": "In the Two Knights Defense, the f6 knight attacks e4."
+    "moves": "e2e4 e7e5 g1f3 b8c6 b1c3 g8f6",
+    "text": "The Four Knights Game. A calm, balanced opening: every knight comes out before the fight starts."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 c2c3",
+    "text": "The Ponziani Opening. White gets ready for d4 and a big center, but the c3 pawn is in the knight’s way."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 d2d4",
+    "text": "The Scotch Game. White opens the center right away, so expect early trades and open lines."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f1c4",
+    "text": "The Scotch Gambit. White leaves the pawn on d4 for now and gets pieces out fast to attack f7."
   },
   {
     "moves": "e2e4 e7e5 g1f3 b8c6 f1b5",
-    "text": "This is the Ruy Lopez. The bishop attacks the knight guarding e5."
+    "text": "The Ruy Lopez, one of the oldest openings. A long, slow fight: the bishop leans on the knight that guards e5."
   },
   {
     "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6",
-    "text": "In the Morphy Defense, the a-pawn challenges the bishop on b5."
+    "text": "The Morphy Defense, Black’s most common answer. The bishop has to choose: take the knight or step back."
   },
   {
     "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4",
@@ -116,167 +496,107 @@
     "text": "Castling clears e1 for the rook. The e4 pawn is still undefended."
   },
   {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6",
+    "text": "The Exchange Variation. White damages Black’s pawns, and Black gets the two bishops in return."
+  },
+  {
     "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 g8f6",
-    "text": "In the Berlin Defense, Black counters with an attack on e4."
+    "text": "The Berlin Defense, known as very solid. Black attacks e4 instead of asking the bishop to move."
   },
   {
-    "moves": "e2e4 e7e5 g1f3 b8c6 d2d4",
-    "text": "In the Scotch Game, a pawn joins the knight in attacking e5."
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4",
+    "text": "The Italian Game, one of the most common openings. The bishop aims at f7, and White is ready to castle."
   },
   {
-    "moves": "e2e4 e7e5 g1f3 g8f6",
-    "text": "In Petrov’s Defense, each knight attacks the other side’s e-pawn."
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4",
+    "text": "The Evans Gambit. White gives up the b-pawn to win time, build a big center and attack."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6",
+    "text": "The Two Knights Defense. Black attacks e4 right away. It gets sharper than the quiet lines with the bishop on c5."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3",
+    "text": "The slow Italian. Nothing gets traded soon: d3 guards e4 and frees the c1 bishop, and the fight in the center comes later."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5",
+    "text": "The knight and the bishop both aim at f7. Black’s usual answer is d5, which blocks the bishop. The game gets sharp."
+  },
+  {
+    "moves": "e2e4 e7e5 g1f3 d7d5",
+    "text": "The Elephant Gambit. Black opens the center early and is ready to give up a pawn for it."
   },
   {
     "moves": "e2e4 e7e5 g1f3 d7d6",
-    "text": "In the Philidor Defense, a pawn guards e5. The f8 bishop loses d6."
+    "text": "The Philidor Defense. Solid but a little cramped: the pawn guards e5 and stands in the f8 bishop’s way."
   },
   {
-    "moves": "e2e4 e7e5 f2f4",
-    "text": "The King’s Gambit offers the f-pawn to draw Black’s pawn off e5."
+    "moves": "e2e4 e7e5 g1f3 g8f6",
+    "text": "Petrov’s Defense, a solid reply. Black attacks e4 instead of guarding e5."
   },
   {
-    "moves": "e2e4 e7e5 b1c3",
-    "text": "In the Vienna Game, White guards e4 and leaves the f-pawn free."
-  },
-  {
-    "moves": "e2e4 c7c5",
-    "text": "This is the Sicilian Defense. Black’s c-pawn contests d4."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3",
-    "text": "The knight supports d4, the square Black’s c-pawn covers."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6",
-    "text": "The d-pawn covers e5 and opens a diagonal for the c8 bishop."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4",
-    "text": "White offers the d-pawn for Black’s c-pawn. A knight backs d4."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4",
-    "text": "The c-file is half-open for Black. Only White has a pawn on it."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4",
-    "text": "White has a knight on d4. Black still has both central pawns."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6",
-    "text": "Black’s knight attacks e4. White’s knight on d4 can’t guard it."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3",
-    "text": "The knight guards e4 and helps control d5."
-  },
-  {
-    "moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6",
-    "text": "In the Najdorf, the a-pawn covers b5 against both knights."
+    "moves": "e2e4 e7e5 g1f3 g8f6 b1c3 b8c6",
+    "text": "The Four Knights Game. A calm, balanced opening: every knight comes out before the fight starts."
   },
   {
     "moves": "e2e4 e7e6",
-    "text": "In the French Defense, Black’s e-pawn backs a push to d5."
+    "text": "The French Defense. Solid: Black will push d5 next. The price is that the c8 bishop is shut in for a while."
   },
   {
     "moves": "e2e4 e7e6 d2d4",
-    "text": "The two central pawns cover four squares from c5 to f5."
+    "text": "White takes the whole center, and Black gets ready to hit it with d5."
   },
   {
     "moves": "e2e4 e7e6 d2d4 d7d5",
-    "text": "Black challenges e4 with a pawn already backed by e6."
+    "text": "The pawns meet. White has to choose: push past, trade, or guard e4."
   },
   {
     "moves": "e2e4 e7e6 d2d4 d7d5 b1c3 f8b4",
-    "text": "In the Winawer, a pin keeps the c3 knight from defending e4."
+    "text": "The Winawer. Black pins the knight that guards e4 and may give up the bishop for it. The game gets sharp."
   },
   {
-    "moves": "e2e4 c7c6",
-    "text": "The Caro-Kann Defense uses the c-pawn to support a push to d5."
+    "moves": "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6",
+    "text": "The Classical French. Black attacks e4 again, so White has to push it, trade it or guard it."
   },
   {
-    "moves": "e2e4 c7c6 d2d4 d7d5",
-    "text": "The d-pawn attacks e4 and opens the c8 bishop’s diagonal."
+    "moves": "e2e4 e7e6 d2d4 d7d5 b1d2",
+    "text": "The Tarrasch. The knight guards e4 from d2, so the c-pawn can still chase a bishop that comes to b4."
   },
   {
-    "moves": "e2e4 d7d5",
-    "text": "This is the Scandinavian Defense. Black challenges e4 at once."
+    "moves": "e2e4 e7e6 d2d4 d7d5 e4d5",
+    "text": "The Exchange French. Both sides get the same pawns and an open e-file. Usually a calm, even game."
   },
   {
-    "moves": "d2d4",
-    "text": "The queen guards d4 from home. The c1 bishop has a way out."
+    "moves": "e2e4 e7e6 d2d4 d7d5 e4e5",
+    "text": "The Advance French. White gains space and the center locks. Black usually attacks d4 with the c-pawn."
   },
   {
-    "moves": "d2d4 d7d5",
-    "text": "Black covers e4 and opens the c8 bishop’s diagonal."
+    "moves": "e2e4 g7g6",
+    "text": "The Modern Defense. Black lets White take the center and aims a bishop at it from g7."
   },
   {
-    "moves": "d2d4 d7d5 c2c4",
-    "text": "In the Queen’s Gambit, the c-pawn challenges Black’s hold on d5."
+    "moves": "e2e4 g8f6",
+    "text": "The Alekhine Defense. Black invites the e-pawn to chase the knight, then attacks the pawns that went too far."
   },
   {
-    "moves": "d2d4 d7d5 c2c4 e7e6",
-    "text": "In the Queen’s Gambit Declined, Black’s e-pawn reinforces d5."
-  },
-  {
-    "moves": "d2d4 d7d5 c2c4 c7c6",
-    "text": "In the Slav Defense, a pawn guards d5 and the c8 bishop stays free."
-  },
-  {
-    "moves": "d2d4 d7d5 c2c4 d5c4",
-    "text": "In the Queen’s Gambit Accepted, the d-pawn gives up control of e4."
-  },
-  {
-    "moves": "d2d4 d7d5 c1f4",
-    "text": "In the London System, the bishop comes out ahead of the e-pawn."
-  },
-  {
-    "moves": "d2d4 g8f6",
-    "text": "The knight covers e4. Black’s center pawns are still at home."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4",
-    "text": "Side by side, the two pawns control four squares from b5 to e5."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 e7e6",
-    "text": "The e-pawn supports a push to d5 and opens the f8 bishop’s diagonal."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 e7e6 b1c3",
-    "text": "Both knights contest e4, right beside White’s pawn on d4."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 e7e6 b1c3 f8b4",
-    "text": "This is the Nimzo-Indian. Black pins the c3 knight to the king."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 e7e6 g1f3",
-    "text": "White reinforces d4 without offering a knight to pin on c3."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 e7e6 g1f3 b7b6",
-    "text": "This is the Queen’s Indian. Black clears b7 for the bishop."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 g7g6",
-    "text": "Black clears g7 for the bishop. That diagonal runs to a1."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 g7g6 b1c3 d7d5",
-    "text": "This is the Grünfeld Defense. Black’s d-pawn attacks c4."
-  },
-  {
-    "moves": "d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6",
-    "text": "In the King’s Indian Defense, the d-pawn covers e5 and c5."
-  },
-  {
-    "moves": "c2c4",
-    "text": "This is the English Opening. White controls d5 from the flank."
+    "moves": "f2f4",
+    "text": "The Bird Opening. White holds e5 and often plays for an attack, but it weakens White’s own king a little."
   },
   {
     "moves": "g1f3",
-    "text": "The knight covers d4 and e5 without a single pawn move."
+    "text": "White stops e5 and keeps every plan open. This can still become most other openings."
+  },
+  {
+    "moves": "g1f3 d7d5 c2c4",
+    "text": "The Réti Opening. White attacks the center from the side before putting a pawn there."
+  },
+  {
+    "moves": "g1f3 d7d5 g2g3",
+    "text": "White’s bishop goes to g2, then White castles and only later fights for the center."
+  },
+  {
+    "moves": "g2g3",
+    "text": "The bishop goes to g2 and White castles first. The fight for the center comes later."
   }
 ]

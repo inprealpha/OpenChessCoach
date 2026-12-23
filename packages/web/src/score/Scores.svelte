@@ -145,4 +145,5 @@
   .plain { display: block; }
   .plain :is(header, .key) { display: none; }
   .plain .list { overflow: visible; }
+  :global(html.page-scrolls) .score-row { height: 44px; }
 </style>

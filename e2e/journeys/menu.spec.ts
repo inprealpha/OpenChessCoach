@@ -383,13 +383,13 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coa
   await expect(qualityCard).toContainText('Codex default');
   await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
   await expect(qualityCard.getByRole('radio', { name: /^Thrifty/ })).toHaveCount(0);
-  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('Codex does not support Think deeper Engine questions yet');
+  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('Codex can’t ask the Engine questions of its own yet');
 
   // Switch to OpenCode: presets update to OpenCode default/free Zen copy and Think deeper shows unsupported notice.
   await backendCard.getByRole('radio', { name: /^OpenCode/ }).check();
   await expect(qualityCard).toContainText('OpenCode default');
   await expect(qualityCard.getByRole('radio', { name: /^Default/ })).toBeChecked();
-  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('OpenCode does not support Think deeper Engine questions yet');
+  await expect(paired.getByTestId('think-deeper-unsupported')).toContainText('OpenCode can’t ask the Engine questions of its own yet');
 
   // Switch to Pi: Pi supports Think deeper, so the unsupported notice disappears and Pi default shows.
   await backendCard.getByRole('radio', { name: /^Pi/ }).check();

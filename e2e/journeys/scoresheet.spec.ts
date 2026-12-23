@@ -187,6 +187,20 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   expect(await app.rows('reviews')).toEqual(saved);
 });
 
+for (const phone of [false, true]) test(`a line the Coach checked opens beside the game${phone ? ' on a phone' : ''}, and Back returns to the move`, async ({ paired: page, app }) => {
+  if (phone) await page.setViewportSize({ width: 390, height: 844 });
+  await start(page, app);
+  if (phone) await btn(page, 'Ask why').click();
+  await page.getByLabel('Your Why Question').fill('What if I play axb4, they answer exf3 and I go Qxf3?');
+  await page.keyboard.press('Enter');
+  await coachIdle(page);
+  await page.getByRole('button', { name: /^11\. axb4 exf3 12\. Qxf3 \S+$/ }).click();
+  await expect(board(page)).toHaveAttribute('data-fen', /^\S+ w - - 0 13$/);
+  await expect(square(page, 'f3')).toHaveAccessibleName(/white queen/);
+  await page.goBack();
+  await expect(board(page)).toHaveAttribute('data-fen', first);
+});
+
 test('return from a comparison, change moments and explore another move without editing the Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);

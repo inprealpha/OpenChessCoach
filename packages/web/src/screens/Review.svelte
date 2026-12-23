@@ -353,6 +353,18 @@
   // the board shows the resulting position. Back retains both that position
   // and the player's choice of Before or After.
   function tryLine(path: string[], nextUci?: string): void {
+    const trial = lineFrom(path);
+    if (!trial) return;
+    leavePosition();
+    trialOpener = 'why';
+    branchOpen = false;
+    trials.takeOver(visits, trial);
+    // Only a new move on the Timing board can request a reply. Play from here just restores the position.
+    if (nextUci && variation === trial) trialMove(nextUci);
+  }
+
+  /** A line played out from before the selected move, with its moves graded. */
+  function lineFrom(path: string[]): Variation | undefined {
     const from = Math.max(0, line.cursor - 1);
     const fen = line.moves[from]?.fenBefore;
     if (!fen || variation.active) return;
@@ -361,13 +373,7 @@
     for (const uci of path) {
       if (!trial.play(uci, { cursor: from, fen, history })) return;
     }
-    if (!trial.active) return;
-    leavePosition();
-    trialOpener = 'why';
-    branchOpen = false;
-    trials.takeOver(visits, trial);
-    // Only a new move on the Timing board can request a reply. Play from here just restores the position.
-    if (nextUci && variation === trial) trialMove(nextUci);
+    return trial.active ? trial : undefined;
   }
 
   // Inspect a move in the Game row without overwriting Yours. Use the
@@ -451,8 +457,16 @@
     }
     const at = stepShowing(line, fen);
     if (at === undefined || at >= line.moves.length) return;
-    goto(at + 1);
-    tryLine(moves);
+    // Back then returns to the same view of the move, Before or After.
+    goto(at + 1, beforeMove && line.cursor === at + 1);
+    const trial = lineFrom(moves);
+    if (!trial) return;
+    leavePosition();
+    trialOpener = '';
+    branchOpen = false;
+    // A phone asks on a step of its own, which the line then takes: one Back returns to the game.
+    if (questionStep.shown) trials.takeOver(questionStep, trial);
+    else trials.open(trial);
   }
 
   function playHere(uci: string): void {

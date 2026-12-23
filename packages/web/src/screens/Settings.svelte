@@ -379,14 +379,14 @@
         </label>
         {#if activeProvider && !activeProvider.supportsEngineTool}
           <p id="deeper-help" class="small warning" data-testid="think-deeper-unsupported">
-            {activeProvider.label} does not support Think deeper Engine questions yet, so replies use only the initial Engine brief.
+            {activeProvider.label} can’t ask the Engine questions of its own yet, so only the moves your question names are checked.
           </p>
         {:else}
           <p id="deeper-help" class="muted small">
-            The Coach can ask the Engine about other moves. Answers take a little longer and use a little more of your {activeProviderLabel} limits. Turn it off for quicker answers.
+            The moves your question names are played out first, and the Coach can ask the Engine about others. Answers take a little longer and use a little more of your {activeProviderLabel} limits. Turn it off for quicker answers.
           </p>
           <p class="muted small limits">
-            The Coach can ask up to three times per Why Question and twice per key moment in a Review. Hints, Live Coaching and Lessons stay as they are.
+            At most three checks per Why Question and two per key moment in a Review. Hints, Live Coaching and Lessons stay as they are.
           </p>
         {/if}
         {#if haikuThinksDeeper}

@@ -101,4 +101,5 @@
   .link { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
   .link[aria-current] { font-weight: 650; }
   .switch { margin-right: 8px; }
+  @media (pointer: coarse) { .switch { min-height: 44px; } }
 </style>

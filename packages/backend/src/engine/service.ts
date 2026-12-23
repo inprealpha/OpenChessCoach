@@ -163,12 +163,17 @@ export class EngineService {
 
   /**
    * A quick look over a whole game: one line at depth 10 per position, about a tenth of the work of
-   * a Review's search. It finds where to look, never the grade that counts (ADR 0016).
+   * a Review's search. It finds where to look, never the grade that counts (ADR 0016). With `seen`,
+   * a position looked at before isn't searched again, for several moves from the same one.
    */
-  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal): Promise<GradedMove[]> {
+  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>): Promise<GradedMove[]> {
     const engine = await this.get();
     const quick: Engine = {
-      analyse: (fen, options) => engine.analyse(fen, { ...options, signal }),
+      analyse: async (fen, options) => {
+        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal });
+        seen?.set(fen, found);
+        return found;
+      },
       bestMove: () => Promise.reject(new Error('not used')),
       threat: () => Promise.reject(new Error('not used')),
       stop: () => undefined,

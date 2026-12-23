@@ -363,9 +363,15 @@
     }
     if (!trial.active) return;
     leavePosition();
-    trialOpener = 'why';
     branchOpen = false;
-    trials.takeOver(visits, trial);
+    // From a page over the Review, the line takes the page's place in the browser's history.
+    if (page === 'why') {
+      trialOpener = 'why';
+      trials.takeOver(visits, trial);
+    } else {
+      trialOpener = '';
+      trials.open(trial);
+    }
     // Only a new move on the Timing board can request a reply. Play from here just restores the position.
     if (nextUci && variation === trial) trialMove(nextUci);
   }

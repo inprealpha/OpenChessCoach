@@ -381,6 +381,14 @@ export const MIGRATIONS: string[] = [
   ) HAVING count(*) > 0;
   DELETE FROM settings WHERE key IN ('models', 'thinkDeeper', 'reviewOverview') OR key LIKE 'models:%';
   `,
+  // What a Review asks about a choice the Player got right (ADR 0024). Null: the game has no such
+  // choice. It goes with the Review it was found in.
+  `
+  CREATE TABLE IF NOT EXISTS testing_moves (
+    game_id INTEGER PRIMARY KEY REFERENCES reviews(game_id) ON DELETE CASCADE,
+    data TEXT
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -399,6 +407,7 @@ export const READABLE_TABLES = [
   'graded_moves',
   'reviews',
   'review_pending',
+  'testing_moves',
   'lesson_progress',
   'puzzle_attempts',
   'practice_turns',

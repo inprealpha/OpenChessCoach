@@ -2,6 +2,7 @@
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
+  import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments } from '@chess-coach/shared/overview';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
@@ -10,7 +11,7 @@
   import { chances, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin, writing, onwrite }: {
+  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin, testing, ontesting, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
@@ -19,6 +20,8 @@
     onskip?: () => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
+    /** The Player's own move the Review has a question about (ADR 0024), and opens it. */
+    testing?: GradedMove; ontesting: () => void;
     /** Whether the Coach is writing the overview, and asks for it again. */
     writing?: 'writing' | 'failed'; onwrite: () => void;
   } = $props();
@@ -79,6 +82,16 @@
     </ol>
   {:else if !onwin}
     <p>{none}</p>
+  {/if}
+  {#if testing}
+    <h3>A choice between good moves</h3>
+    <ol>
+      <li>
+        <button type="button" class="moment" aria-current={current === testing.ply ? 'step' : undefined} onclick={ontesting}>
+          <strong>{moveLabel(testing.fenBefore, testing.san)}</strong> Which would you least like to face?
+        </button>
+      </li>
+    </ol>
   {/if}
   {#if onskip}
     <button type="button" class="secondary switch" onclick={onskip}>Switch sides</button>

@@ -100,6 +100,10 @@ _Avoid_: Flashcard, mistake drill, second look
 The Player played a sound move in a position where players of their rating often go wrong.
 _Avoid_: Survived, near miss
 
+**Testing move**:
+Among moves that are equally sound, the one players of the opponent's level most often answer with a Mistake or a Blunder. A Review asks about one at most, on the Player's own move, and the Player picks before being told.
+_Avoid_: Trappy move, practical chance
+
 **Player Profile**:
 A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.
 _Avoid_: Memory, weakness profile, player model

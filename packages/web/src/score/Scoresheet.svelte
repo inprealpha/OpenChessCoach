@@ -28,6 +28,7 @@
   import Ribbon from './Ribbon.svelte';
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
+  import TestingMove from './TestingMove.svelte';
   import WhyFirst from './WhyFirst.svelte';
   import { chances, checkedPair, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
   import { boardNote, comparePrompt, recaptureMate, shortMate } from '../lib/review-words.ts';
@@ -37,6 +38,7 @@
   import CoachWriting from '../components/CoachWriting.svelte';
   import { OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
+  import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { explainMove } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
@@ -130,6 +132,11 @@
   const reason = $derived(later ? explained?.fails : moment?.explanation || explained?.fails);
   $effect(() => {
     if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
+  });
+  /** Asked once a game, on one of the Player's own sound moves (ADR 0024). */
+  const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
+  $effect(() => {
+    if (reviewingOwnSide && !starting && review.createdAt && api.state === 'online') void testingMovesStore.ask(review);
   });
   let compareButton = $state<HTMLButtonElement>();
   let trialButton = $state<HTMLButtonElement>();
@@ -337,6 +344,21 @@
     if (page === 'summary') onclose();
     onpick(ply, pre);
     if (details) details.scrollTop = 0;
+  }
+
+  /** The question is under the move it is about, with the board before that move, and comes into view. */
+  let toTesting = false;
+  function openTesting(): void {
+    if (!testing) return;
+    pick(testing.ply);
+    expanded = true;
+    toTesting = true;
+  }
+
+  function cameForTesting(): boolean {
+    const came = toTesting;
+    toTesting = false;
+    return came;
   }
 
   /** A move picked in the summary: on a phone the board and its choices come back with it. */
@@ -674,7 +696,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined}
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
@@ -706,6 +728,10 @@
       {/if}
       {#if !phone}{@render whyFirstButton()}{/if}
     </section>
+    {#if testing?.ply === current}
+      <TestingMove {testing} {side} picked={testingMovesStore.answered(review)} onpick={(uci) => testingMovesStore.answer(review, uci)} onshow={ontry}
+        arrived={cameForTesting} />
+    {/if}
     <Lines bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
     <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
     {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}

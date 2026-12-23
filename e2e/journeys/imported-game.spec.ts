@@ -824,7 +824,8 @@ test('from an open key moment, Next shows its move played and Previous the move 
 test.describe('the summary on a phone', () => {
   test.use({ viewport: { width: 375, height: 635 }, hasTouch: true, isMobile: true });
 
-  test('scrolls under the board, holds every move and takes the board to the one tapped', { tag: '@browsers' }, async ({ paired, app }) => {
+  test('scrolls under the board, holds every move and takes the board to the one tapped', { tag: '@browsers' }, async ({ paired, app, browserName }) => {
+    test.skip(browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the app has loaded');
     await paired.goto(`${app.url}/#/review/1`);
     await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 1 });
     await paired.getByRole('button', { name: 'Start the Review' }).tap();

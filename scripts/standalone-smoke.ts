@@ -141,7 +141,7 @@ async function pastedLine(): Promise<void> {
     ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '',
     CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
   };
-  const lines = [...readFileSync(new URL('../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\n(.+)\n```/g)].map((m) => m[1]!);
+  const lines = [...readFileSync(new URL('../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]!);
   assert.equal(lines.length, 2, 'INSTALL.md has one line for macOS and Linux and one for Windows');
   const line = lines[win ? 1 : 0]!.replace('https://github.com/inprealpha/OpenChessCoach/releases/latest/download', from);
   assert(line.includes(from), 'INSTALL.md points at the latest release');
@@ -181,7 +181,9 @@ async function pastedLine(): Promise<void> {
       mkdirSync(bin, { recursive: true });
       writeFileSync(join(bin, 'claude'), '#!/bin/sh\necho \'{"loggedIn":true}\'\n', { mode: 0o755 });
       const shell = mac ? (userInfo().shell ?? '/bin/zsh') : '/bin/bash';
-      appendFileSync(join(own, shell.endsWith('zsh') ? '.zprofile' : mac ? '.bash_profile' : '.profile'), `\nexport PATH="${bin}:$PATH"\n`);
+      // bash reads only the first of these that is there.
+      const login = shell.endsWith('zsh') ? '.zprofile' : (['.bash_profile', '.bash_login'].find((name) => existsSync(join(own, name))) ?? '.profile');
+      appendFileSync(join(own, login), `\nexport PATH="${bin}:$PATH"\n`);
     }
     start = Date.now();
     if (win) {
@@ -202,7 +204,8 @@ async function pastedLine(): Promise<void> {
       const client = await CoachClient.connect(second.url, await pairDevice(second.url, code, 'release check'));
       const { coachProviders } = await client.request('hello', { client: 'release check' });
       await client.close();
-      assert(coachProviders?.find((p) => p.provider === 'claude')?.available, 'The icon did not find a Claude Code that the terminal finds');
+      const claude = coachProviders?.find((p) => p.provider === 'claude');
+      assert(claude?.available, `The icon did not find a Claude Code that the terminal finds: ${claude?.reason}`);
       console.log('✓ From the icon it finds a Claude Code that only the terminal’s PATH has.');
     } else {
       const windows = execFileSync('powershell.exe', ['-NoProfile', '-Command', '@(Get-Process node, cmd, conhost -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count'], { encoding: 'utf8' }).trim();

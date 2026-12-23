@@ -1,5 +1,7 @@
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
-import type { AppFixture } from './app.ts';
+import type { Page } from '@playwright/test';
+import { legalMoves } from '../../packages/shared/src/chess.ts';
+import { expect, fenOf, play, type AppFixture } from './app.ts';
 
 export interface ChanceRow { ply: number; position: string; data: string }
 
@@ -7,4 +9,11 @@ export interface ChanceRow { ply: number; position: string; data: string }
 export async function answerTo(app: AppFixture, fen: string): Promise<GradedMove> {
   const row = (await app.rows<ChanceRow>('second_chances')).find((r) => fen.startsWith(r.position));
   return JSON.parse(row!.data) as GradedMove;
+}
+
+/** Plays a move in a second chance, then an answer for the opponent, which every try asks for (ADR 0022). */
+export async function tryMove(page: Page, uci: string, reply?: string): Promise<void> {
+  await play(page, uci);
+  await expect(page.getByText(/^Now play (White|Black)’s best answer\.$/)).toBeInViewport();
+  await play(page, reply ?? legalMoves(await fenOf(page))[0]!);
 }

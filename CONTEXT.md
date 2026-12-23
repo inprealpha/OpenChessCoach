@@ -45,7 +45,7 @@ The Coach's walk-through of a finished game: a short overview of the whole game,
 _Avoid_: Analysis, post-mortem, game report
 
 **Why Question**:
-The Player asking the Coach why a move or position is good or bad.
+The Player asking the Coach why a move or position is good or bad, or saying why they chose a move and hearing what that thought missed.
 _Avoid_: Explain request, query
 
 **Live Coaching**:
@@ -93,7 +93,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on later days and is fixed once solved at the first try on three of them. In the others they held, and the question doesn't say which it is.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on later days and is fixed once solved at the first try on three of them. In the others they held, and the question doesn't say which it is. After their move the Player plays the opponent's **best answer**, and hears the verdict after that.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:

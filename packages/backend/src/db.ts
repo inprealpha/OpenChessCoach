@@ -347,6 +347,16 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chance_tries ADD COLUMN held INTEGER;
   ALTER TABLE chance_tries ADD COLUMN rules INTEGER;
   `,
+  // What the Player did before the verdict (ADR 0022): what they played as the opponent's best answer,
+  // the moves they took back before it, and the time each took. Null where they weren't asked.
+  // Whether the answer was good is only kept to save the Engine a search: it follows from the rest.
+  `
+  ALTER TABLE chance_tries ADD COLUMN reply TEXT;
+  ALTER TABLE chance_tries ADD COLUMN reply_good INTEGER;
+  ALTER TABLE chance_tries ADD COLUMN taken_back TEXT;
+  ALTER TABLE chance_tries ADD COLUMN move_ms INTEGER;
+  ALTER TABLE chance_tries ADD COLUMN reply_ms INTEGER;
+  `,
   // What the Engine's quick look said about each of the Player's decisions in a game, so answering a
   // question about their play is only counting (ADR 0020). No answer is kept.
   `

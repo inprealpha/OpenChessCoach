@@ -602,9 +602,11 @@ test('Blunder check: the Player plays the opponent’s best answer to a tempting
   await expect(choice).toContainText(`That is safe too. The Lesson plays ${steps[1]!.node.mainSan}. ${steps[1]!.node.notes!.text}`);
   await coachIdle(paired);
   await next.click();
-  for (const { node } of steps.slice(2)) {
+  for (const { node, answers } of steps.slice(2)) {
     await play(paired, node.main, boardName);
     await expect(choice).toContainText(`You played ${node.mainSan}`);
+    // An answer for the opponent stands alone, without what the Player said about an earlier move.
+    if (answers) await expect(choice.locator('.asked')).toHaveCount(0);
     await coachIdle(paired);
     await next.click();
   }

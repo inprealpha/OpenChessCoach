@@ -85,6 +85,9 @@ describe('a Review pitched at the game’s rating', () => {
 
     const on = await c.request('profile.update', { levelFromGames: true });
     expect(on).toMatchObject({ level: 'club', levelFromGames: true });
+    // Black goes wrong at the end, 18… Kh8, so there is a key moment on that side too.
+    const { moves } = rows<{ moves: string }>(app, 'SELECT moves FROM games')[0]!;
+    app.app.db.prepare('UPDATE games SET moves = ?').run([...moves.split(' ').slice(0, 35), 'g8h8'].join(' '));
     await c.request('games.setSide', { gameId: 1, playerSide: 'black', dropReview: true });
     app.app.db.prepare('DELETE FROM coach_calls').run();
     requests.length = 0;
@@ -94,6 +97,7 @@ describe('a Review pitched at the game’s rating', () => {
     // Black's 1645 in this game: casual (1400 to 1799).
     for (const b of pitched) expect(b).toMatchObject({ level: 'casual', rating: 1645, playerSide: 'black' });
     // A classical game's rating doesn't convert soundly to Maia-3's blitz scale (ADR 0011): 1500.
+    expect(requests.length).toBeGreaterThan(0);
     expect(requests.every((r) => r.rating === 1500)).toBe(true);
   });
 
@@ -103,7 +107,7 @@ describe('a Review pitched at the game’s rating', () => {
     const c = await client(app);
     await c.request('profile.update', { levelFromGames: true });
     // A Lichess blitz game, as it is on Maia-3's scale.
-    const { game } = await c.request('games.importPgn', { pgn: lichessPgn('me', 'them', '1320', '1410', '180+2'), playerSide: 'white' });
+    const { game } = await c.request('games.importPgn', { pgn: lichessPgn('them', 'me', '1410', '1320', '180+2'), playerSide: 'black' });
     await reviewed(c, game.id);
     for (const b of briefs(app, 'review-moment')) expect(b).toMatchObject({ level: 'beginner', rating: 1320 });
     expect(requests.length).toBeGreaterThan(0);

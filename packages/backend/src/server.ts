@@ -296,7 +296,7 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
       const result = context.pairing.pair(String(body.code ?? ''), name);
       context.log(`Paired a new device (${name}).`);
       // A screen showing the QR code, such as first run's phone step, says when the phone has paired.
-      context.broadcast({ kind: 'device-paired', phone: phoneStatus(context.db, context.clock) });
+      context.broadcast({ kind: 'device-paired', phone: phoneStatus(context.db) });
       json(res, 200, result);
     } catch (err) {
       if (err instanceof PairingRefused) json(res, 401, { error: err.message });

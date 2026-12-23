@@ -1,9 +1,9 @@
 {
   "note": "Examples for verify mode and the tests. Review of game 1 at the fixed test depth, with White as the selected side. The overview uses the labels from its brief. Each moment starts with the position and uses only moves in its own brief. The live Coach receives no examples or game-specific text.",
   "replies": {
-    "review-overview|3r2k1/ppp2rpp/4b3/2B5/4p3/1P6/5PPP/3q1RK1 w - - 0 25|white|11. Bxf7+ c4f7 Mistake a3b4|12. Bg5 c1g5 Mistake f3g5|18. d5 d4d5 Inaccuracy d1e2|24. Bxc5 e3c5 Inaccuracy d1d5|9… d5 d7d5 Best only": {
-      "text": "Black had little room for error at 9… d5. The game turned on two choices, 11. Bxf7+ and 12. Bg5. Compare taking the bishop with axb4 on move 11 and moving the knight with Ng5 on move 12. There were two more chances to limit the damage, at 18. d5 and 24. Bxc5.",
-      "moves": ["d7d5", "c4f7", "c1g5", "a3b4", "f3g5", "d4d5", "e3c5"],
+    "review-overview|3r2k1/ppp2rpp/4b3/2B5/4p3/1P6/5PPP/3q1RK1 w - - 0 25|white|11. Bxf7+ c4f7 Mistake a3b4|12. Bg5 c1g5 Mistake f3g5|9… d5 d7d5 Best only": {
+      "text": "Black had little room for error at 9… d5. The game turned on two choices, 11. Bxf7+ and 12. Bg5. Compare taking the bishop with axb4 on move 11 and moving the knight with Ng5 on move 12.",
+      "moves": ["d7d5", "c4f7", "c1g5", "a3b4", "f3g5"],
       "arrows": [],
       "highlights": []
     },
@@ -22,24 +22,6 @@
       "arrows": [
         { "uci": "c1g5", "brush": "red" },
         { "uci": "f3g5", "brush": "green" }
-      ],
-      "highlights": []
-    },
-    "review-moment|r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 4 18|d4d5|white|Inaccuracy|d1e2": {
-      "text": "The pawn push d5 chases the knight but leaves it a good square on e5. Compare Qe2. If the knight takes the pawn with Nxd4, Qc4 attacks it.",
-      "moves": ["d4d5", "d1e2"],
-      "arrows": [
-        { "uci": "d4d5", "brush": "red" },
-        { "uci": "d1e2", "brush": "green" }
-      ],
-      "highlights": []
-    },
-    "review-moment|3r2k1/ppp2rpp/4b3/2nq4/4p3/1P2B3/5PPP/3Q1RK1 w - - 0 24|e3c5|white|Inaccuracy|d1d5": {
-      "text": "Bxc5 takes the knight while the queens are still facing each other. Black can take first with Qxd1. Trade queens with Qxd5. After Rxd5, Bxc5 still takes the knight.",
-      "moves": ["e3c5", "d1d5"],
-      "arrows": [
-        { "uci": "e3c5", "brush": "red" },
-        { "uci": "d1d5", "brush": "green" }
       ],
       "highlights": []
     }

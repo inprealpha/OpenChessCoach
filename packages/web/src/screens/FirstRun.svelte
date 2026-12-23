@@ -107,7 +107,7 @@
   });
 
   /** The phone is asked for after this, so the steps are numbered. */
-  const steps = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.remind === true));
+  const steps = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
   /** Where the Player goes once the phone has been asked for. */
   let destination = 'menu';
   let levels = $state<HTMLFieldSetElement>();
@@ -151,12 +151,6 @@
     void profile.load();
   }
 
-  async function putPhoneOff(): Promise<void> {
-    busy = true;
-    await phone.later();
-    leave();
-  }
-
   /**
    * Saves what the Player answered and goes on. The desktop counts them as set up before it asks for
    * the phone, so a phone that pairs opens the app rather than these questions again; this page
@@ -171,7 +165,7 @@
       profile.set(await answers());
       await api.request('profile.update', { onboarded: true });
       if (!onPhoneOrTablet) await phone.load();
-      if (onPhoneOrTablet || phone.info?.phone.remind !== true) return leave();
+      if (onPhoneOrTablet || phone.info?.phone.paired !== false) return leave();
       step = 'phone';
       await tick();
       scrollTo(0, 0);
@@ -270,7 +264,8 @@
           <p>Carry on there, or here.</p>
           <button type="button" bind:this={continueButton} onclick={leave} disabled={busy}>Continue here</button>
         {:else}
-          <button type="button" class="secondary" onclick={putPhoneOff} disabled={busy}>I’ll do it later</button>
+          <button type="button" class="secondary" onclick={leave}>I’ll do it later</button>
+          <p class="muted">The code is in Settings too.</p>
         {/if}
       </div>
     </section>

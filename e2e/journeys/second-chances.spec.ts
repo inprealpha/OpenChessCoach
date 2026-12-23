@@ -228,7 +228,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText(/^You found 1 of 2 at the first try\. The next one comes back tomorrow\./)).toBeVisible();
 
     // The Review was made while the Player was trying, with all the Coach has to say about it.
-    await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job.startsWith('review-')).length).toBe(5);
+    await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job.startsWith('review-')).length).toBe(3);
     await page.getByRole('link', { name: 'Open the Review' }).click();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
     await expect(page.getByText('worth another try')).toHaveCount(0);
@@ -426,6 +426,22 @@ for (const width of [1280, 390]) {
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 }
+
+test('how it works is said on the first five positions only', async ({ paired: page, app }) => {
+  const how = [page.getByText('You may have played it well, or gone wrong.', { exact: false }), page.getByText('Play your move first. Then you can see the answer.')];
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(page.getByText('What would you play for White?')).toBeVisible();
+  for (const line of how) await expect(line).toBeInViewport();
+  // Five positions of earlier games, long done.
+  const add = app.app.db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, ?, ?, 1, 0)');
+  for (let i = 1; i <= 5; i++) add.run(`8/8/8/8/8/k7/8/K6${'QRBNP'[i - 1]} w - -`, '2025-12-01T12:00:00.000Z', 'a1b1', 'Best');
+  await page.reload();
+  await expect(page.getByText('What would you play for White?')).toBeInViewport();
+  for (const line of how) await expect(line).toHaveCount(0);
+  // The game goes on as before.
+  await tryMove(page, (await answerTo(app, await fenOf(page))).uci);
+  await expect(page.getByRole('button', { name: 'Show me' })).toBeInViewport();
+});
 
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);

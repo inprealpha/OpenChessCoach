@@ -226,6 +226,8 @@ export interface SecondChances {
   rate: MistakeRate | null;
   /** How the Engine answers the Player's mistakes, over the games looked through. */
   answered: Answered;
+  /** How many different positions the Player has ever tried: the first few come with how it works. */
+  everTried: number;
 }
 
 export interface SecondChanceAnswer {
@@ -292,6 +294,8 @@ export interface KeptChances {
   /** How many of the Player's games there are to learn from. */
   games: number;
   answered: Answered;
+  /** How many different positions the Player has ever tried: the first few come with how it works. */
+  everTried: number;
 }
 
 /** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
@@ -402,12 +406,10 @@ export interface PairingInfo {
   systemPrompt: string | null;
 }
 
-/** Whether the Player has a phone or tablet paired, and whether a desktop browser should ask them to pair one. */
+/** Whether the Player has a phone or tablet paired. */
 export interface PhoneStatus {
   /** A phone or tablet is paired and not revoked. */
   paired: boolean;
-  /** No phone is paired, and the Player hasn't said "later" (or that time has passed) or "don't ask again". */
-  remind: boolean;
 }
 
 /** The Engine's named strengths in an Engine Game, by `EngineGameRecord.strength`; the others are ratings (opponent.ts). Only Strong is still offered. */
@@ -475,7 +477,6 @@ export interface RequestMap {
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
   /** The Player put off pairing a phone: ask again in a few days, or with `never`, not again. */
-  'pairing.remindLater': { req: { never?: boolean }; res: PhoneStatus };
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {

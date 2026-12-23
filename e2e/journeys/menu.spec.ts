@@ -53,7 +53,7 @@ test.describe('a Player with no games', () => {
     await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // The questions for the Player's own moves aren't asked of a game that isn't theirs.
     await expect(page.getByText('Questions to ask about this move', { exact: true })).toHaveCount(0);
-    await expect((await openSummary(page)).getByRole('listitem')).toHaveCount(4);
+    await expect((await openSummary(page)).getByRole('listitem')).toHaveCount(2);
     const games = await app.rows<{ id: number; player_side: string; source: string }>('games');
     expect(games).toEqual([expect.objectContaining({ player_side: 'white', source: 'sample' })]);
     // Not the Player's game, and its Review says so.

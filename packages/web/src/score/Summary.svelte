@@ -44,9 +44,9 @@
    * game was still open".
    */
   const none = $derived.by(() => {
-    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: none of your moves was graded Inaccuracy or worse while the game was still open.';
+    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no Mistake or Blunder while the game was still open.';
     if (review.moves.filter((m) => m.side === game.playerSide).length < SHORT_GAME) return 'A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.';
-    return 'None of your moves was graded Inaccuracy or worse while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
+    return 'You made no Mistake or Blunder while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
   });
 </script>
 

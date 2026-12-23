@@ -43,3 +43,7 @@ The Coach explains better with the Engine at hand, so Think deeper is now on by 
 Think deeper had a card in Settings with a switch, a note on its cost, its limits and a warning that it can add mistakes on Haiku. A Player can't weigh that, and the measurements above already answer it. So the Coach may ask the Engine on every model but Haiku: always on Balanced and Best, never on Thrifty. For a Player on Thrifty who had it on, answers get quicker and a little shorter, with fewer false claims in the comparison above.
 
 The model for each job went the same way: the Coach quality is the one choice, and the desktop stores it instead of five models. An update turns models picked by hand into the closest quality. Codex, Pi and OpenCode run on their own default model, which a Player sets there.
+
+## Amendment: in a Why Question, on every model
+
+ADR 0025 lets the Coach ask in a Why Question on Haiku too, after a first look the app takes itself, and gives the answers what people play. Measured on 122 new questions, that gave fuller answers with fewer false claims than the tool as it was here. "Every model but Haiku" above still holds for a Review's key moments.

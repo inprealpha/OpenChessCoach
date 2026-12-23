@@ -627,6 +627,8 @@ test('on a short phone the top Engine line sits whole above the Ask box, and eve
       // More lines open: each line's last move scrolls into reach, whole, and plays.
       await page.getByRole('button', { name: /^More lines/ }).tap();
       await expect(lines).toHaveCount(5);
+      // The lines are redrawn until the Engine is done.
+      await expect(page.getByRole('region', { name: 'Engine lines' }).getByText('Depth 10')).toBeAttached();
       for (let i = 0; i < 5; i++) {
         const last = lines.nth(i).getByRole('button').last();
         await last.scrollIntoViewIfNeeded();
@@ -1180,12 +1182,13 @@ test('a Why Question still on its way when the Player starts a New board is drop
       else ws.send(m);
     });
   });
-  const errors: Error[] = [];
-  paired.on('pageerror', (err) => errors.push(err));
   await paired.goto(`${app.url}/#/board`);
   // A fresh connection, through the route.
   await paired.reload();
   await expect(connection(paired)).toHaveText(/Desktop connected/);
+  // From here on: WebKit also reports the loads the reload cut short.
+  const errors: Error[] = [];
+  paired.on('pageerror', (err) => errors.push(err));
   await play(paired, 'e2e4');
   await paired.getByLabel('Your Why Question').fill('Why the centre pawn?');
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -1606,6 +1609,58 @@ async function recordSearches(page: Page): Promise<void> {
 async function searches(page: Page): Promise<string[]> {
   return page.evaluate(() => [...(window as unknown as { searched: string[] }).searched]);
 }
+
+test('the Move Grade symbol sits in the middle of its circle on the board', { tag: '@browsers' }, async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  await play(paired, 'e2e4');
+  const symbol = paired.getByRole('img', { name: 'Best on e4' });
+  await expect(symbol).toBeVisible();
+  // Read from the pixels: WebKit once drew the star half out of its circle while its box said it was centred.
+  const picture = `data:image/png;base64,${(await symbol.screenshot()).toString('base64')}`;
+  const offset = await paired.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    // The star's pale green, on the circle's dark green: how far its middle is from the circle's.
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const middle = (matches: (r: number, g: number, b: number) => boolean) => {
+      const rows: number[] = [];
+      for (let at = 0; at < data.length; at += 4) {
+        if (matches(data[at]!, data[at + 1]!, data[at + 2]!)) rows.push(Math.floor(at / 4 / canvas.width));
+      }
+      return rows.reduce((sum, y) => sum + y, 0) / rows.length;
+    };
+    const circle = middle((r, g, b) => g > r + 40 && g > b + 30 && g < 130);
+    const star = middle((r, g, b) => g > 200 && g > r + 10 && g > b + 10);
+    return Math.abs(star - circle) / canvas.height;
+  }, picture);
+  expect(offset).toBeLessThan(0.1);
+});
+
+test.describe('at the Engine settings Players get', () => {
+  // Verify mode keeps the Engine to one thread. A release (start.ts) tries the multi-threaded build
+  // first, which crashes in WebKit while it starts: the app must notice and go on with the
+  // single-threaded one. No game to look through, so the desktop leaves the computer to the browser.
+  test.use({ seed: 'empty', appOptions: { engine: { depth: 14, multiPv: 5, singleThread: false } } });
+
+  test('every move is graded', { tag: '@browsers' }, async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    expect(await paired.evaluate(() => crossOriginIsolated)).toBe(true);
+    const current = paired.getByRole('list', { name: 'Moves' }).locator('li.current').getByRole('button');
+    for (const uci of ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']) {
+      await play(paired, uci);
+      await expect(current).toHaveAccessibleName(/, (Best|Good|Inaccuracy|Mistake|Blunder)$/, { timeout: 60_000 });
+    }
+    await paired.getByRole('tab', { name: 'Lines' }).click();
+    await expect(paired.getByRole('region', { name: 'Engine lines' }).getByText('Depth 14')).toBeAttached({ timeout: 60_000 });
+    await expect(paired.getByRole('alert')).toHaveCount(0);
+  });
+});
 
 test('Board keeps the line, grades, cursor and unsent question across a visit, Back and reload', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/board`);

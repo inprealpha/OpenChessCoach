@@ -336,7 +336,7 @@ test('a play-out that loses the pawn says the pawn is gone, not that the game is
   await expect(status).toHaveText('Your pawn is gone, so it can no longer promote. Try again.');
 });
 
-test('on a phone, a Theme Lesson keeps the Move Grade and Continue under the board, with one box to type in', async ({ paired, app }) => {
+test('on a phone, a Theme Lesson keeps the Move Grade and Continue under the board, with one box to type in', { tag: '@browsers' }, async ({ paired, app }) => {
   const lesson = readLesson('pins');
   const { node: first, part } = decisions(lesson)[0]!;
   const boardName = `${lesson.name} Lesson board`;

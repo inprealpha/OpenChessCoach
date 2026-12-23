@@ -101,7 +101,7 @@ test('a Theme Lesson has its own Puzzles', async ({ paired, app }) => {
     .toEqual([[puzzle.id, 'forks']]);
 });
 
-test('on an iPhone, Next Puzzle shows under the board once the solution is shown', async ({ paired, app }) => {
+test('on an iPhone, Next Puzzle shows under the board once the solution is shown', { tag: '@browsers' }, async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
     await paired.setViewportSize({ width, height });

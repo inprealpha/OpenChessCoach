@@ -4,20 +4,14 @@ import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test } from '../fixtures/app.ts';
+import { answerTo, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
-interface Row { ply: number; position: string; data: string }
 const DAY = 86_400_000;
 
-/** What the desktop knows about the position on the board, which the screen keeps to itself. */
-async function answerTo(app: AppFixture, fen: string): Promise<GradedMove> {
-  const row = (await app.rows<Row>('second_chances')).find((r) => fen.startsWith(r.position));
-  return JSON.parse(row!.data) as GradedMove;
-}
-
 for (const width of [1280, 390, 320]) {
-  test(`at ${width}px, the main menu offers a position from the Player's own game, and it comes back until it is found`, async ({ paired: page, app }) => {
+  test(`at ${width}px, the main menu offers a position from the Player's own game, and it comes back until it is found`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     // The first visit starts the desktop on the Player's games; a position is there once it has one.
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
@@ -95,7 +89,7 @@ for (const width of [1280, 390, 320]) {
 }
 
 for (const width of [1280, 390, 320]) {
-  test(`at ${width}px, the Player looks for better moves before the Review tells them`, async ({ paired: page, app }) => {
+  test(`at ${width}px, the Player looks for better moves before the Review tells them`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await page.goto(`${app.url}/#/review/1?view=score`);
     await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();
@@ -276,7 +270,7 @@ test('a game that changes while its position is on the board makes way for the n
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();
   const start = await fenOf(page);
-  const { position } = (await app.rows<Row>('second_chances')).find((r) => start.startsWith(r.position))!;
+  const { position } = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
   app.app.db.prepare('DELETE FROM second_chances WHERE position = ?').run(position);
   await page.getByRole('button', { name: 'Show me' }).click();
   await expect(page.getByText('That game has changed, so here is another position.')).toBeVisible();
@@ -297,7 +291,7 @@ for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the Player goes on without the desktop, and it hears about it later`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await readyToLeave(page);
-    const known = await app.rows<Row>('second_chances');
+    const known = await app.rows<ChanceRow>('second_chances');
     const answerAt = (fen: string) => JSON.parse(known.find((r) => fen.startsWith(r.position))!.data) as GradedMove;
     const { port } = app.app;
     await app.stop({ keepData: true });

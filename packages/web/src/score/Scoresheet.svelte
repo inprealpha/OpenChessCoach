@@ -351,6 +351,13 @@
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
   });
 
+  /** What a look at the screen shows beside a move once it is on the board, for a Player who hears it: its grade and the reason. */
+  const spoken = $derived.by(() => {
+    if (warning) return warning;
+    if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
+    return moment && !choosing && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}` : '';
+  });
+
   function pick(ply: number, pre = true): void {
     playing = false;
     if (asking) questions.close();
@@ -466,8 +473,15 @@
   function closeQuestion(): void {
     if (asking) questions.close();
     ask?.querySelector('input')?.blur();
-    void tick().then(() => askButton?.focus({ preventScroll: true }));
   }
+
+  // The question closes with a step back in the history, which takes a moment, or by the browser's own Back.
+  let asked = false;
+  $effect(() => {
+    const closed = asked && !question;
+    asked = question;
+    if (closed && (!document.activeElement || document.activeElement === document.body)) askButton?.focus({ preventScroll: true });
+  });
 
   function escape(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.key !== 'Escape' || page === 'why' || document.querySelector('dialog[open], [role="menu"]')) return;
@@ -933,7 +947,7 @@
   {#if stored}
     <p class="readings">Choose a move in Yours to switch back. Playing here starts a new line.</p>
   {:else}
-  <p class="readings">{#if opponent.enabled}Turn off Auto reply to play both sides. {/if}Your saved game stays the same.</p>
+  <p class="readings">{opponent.enabled ? 'Turn off Auto reply to play both sides. ' : ''}Your saved game stays the same.</p>
   {/if}
 {/snippet}
 
@@ -1035,6 +1049,8 @@
         {/if}
       </div>
     </div>
+    <!-- After the board, which says the move first. -->
+    <p class="visually-hidden" role="status">{spoken}</p>
   </section>
 {/if}
 
@@ -1435,5 +1451,40 @@
     .moments span { font-size: 10px; }
     .moments b { font-size: 13px; }
     .name span { font-size: 10.75px; }
+  }
+
+  /* With large text (lib/large-text.ts) the board comes first and the words follow whole, on a page that
+     scrolls. Nothing here has a height of its own but the board, and the buttons stay at the foot. */
+  :global(html.page-scrolls) .folio:not(.question) {
+    height: auto; min-height: var(--viewport); --pair: auto;
+    --board-max: min(var(--usable-width), 500px, calc(var(--viewport) - 1rem));
+    .mast { height: auto; min-height: var(--head); display: flex; gap: 8px; }
+    .mast .title { flex: 1; margin: 0; }
+    .mast .state { display: none; }
+    .mast h1 { white-space: normal; }
+    .mast .title :is(h1, span) { white-space: normal; text-align: center; }
+    .commentary { flex: 1 0 auto; }
+    .pair { height: auto; grid-template-columns: 1fr; padding-block: 0; }
+    .choice { padding: 8px; }
+    .choice.best { padding-left: 8px; border-left: 0; border-top: 1px solid var(--line); }
+    .choice small { font-size: 12px; margin-block: 4px; }
+    .summary { flex-direction: column; align-items: stretch; }
+    .summary .compare { justify-content: center; border-left: 0; border-top: 1px solid var(--line); }
+    .caption { padding-block: 8px; }
+    .caption span { display: block; }
+    .detail > .light { display: block; margin-block: 8px; }
+    .detail { overflow: visible; mask-image: none; container-type: inline-size; }
+    .turn-bar { height: auto; min-height: 44px; }
+    .actions { position: sticky; bottom: 0; z-index: 4; flex-wrap: wrap; padding-block: 6px; background: var(--bg); }
+    .actions :is(button, a) { flex: 1 1 0; min-width: min-content; height: auto; min-height: 44px; max-height: none; padding-inline: 10px; }
+    .actions .jump { flex: 0 0 44px; padding: 0; }
+    .actions .moments { flex: 1 1 0; min-width: min-content; }
+    /* In a window this low they would cover half of it. */
+    @media (max-height: 400px) { .actions { position: static; } }
+  }
+  :global(html.page-scrolls) .question {
+    .mast { height: auto; min-height: var(--head); }
+    .mast h1 { white-space: normal; }
+    .mast .state { display: none; }
   }
 </style>

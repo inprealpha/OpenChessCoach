@@ -9,7 +9,7 @@ import type { EngineAnswer, EngineQuestion } from '@chess-coach/shared/coach/eng
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { otherSide, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
-import { isSoundGrade } from '@chess-coach/shared/grader';
+import { GRADE_WORDS, isSoundGrade } from '@chess-coach/shared/grader';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export type ScriptedReply =
@@ -222,8 +222,7 @@ export function templateReply(brief: Brief): CoachRawReply {
       const move = brief.move;
       // A direct Coach request can ask about a sound move, or only a position.
       if (move) {
-        const verdict = { Best: 'the best move', Good: 'a good move', Inaccuracy: 'an inaccuracy', Mistake: 'a mistake', Blunder: 'a blunder' };
-        text = `${who}${move.san} was ${verdict[move.grade]}.`;
+        text = `${who}${move.san} was ${GRADE_WORDS[move.grade]}.`;
         add(move, move.grade === 'Best' ? 'green' : move.grade === 'Good' ? 'blue' : 'red');
       } else text = best ? `${side} could play ${best.san}${reviewReason(best)}.` : `${side} to move.`;
       if (reply) {

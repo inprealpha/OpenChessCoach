@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { legalMoves, moveLabel, piecesOf, playUci, sanLine } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
-import { LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
+import { canSkip, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { BANDS, decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { LessonProgress } from '../../packages/shared/src/protocol.ts';
 import { coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, test } from '../fixtures/app.ts';
@@ -426,7 +426,9 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
   await expect(suggested).toContainText(`${TRACK_NAMES[first.track].name} · ${LEVEL_NAMES[first.level]}`);
   await expect(suggested).toContainText(first.goal);
-  await expect(suggested).toContainText('Start here.');
+  // The seed's Player is casual: the habits come first at every level.
+  expect(HABITS).toContain(first.id);
+  await expect(suggested).toContainText('Start here. This is most of what sets stronger players apart.');
   await expect(suggested).not.toContainText('so the beginner Lessons come first');
   await expect(suggested.getByRole('link', { name: `Start ${first.name}` })).toHaveAttribute('href', `#/lesson/${first.id}`);
 
@@ -482,7 +484,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: then.name })).toBeVisible();
   const why = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.why;
   expect(why === 'ready' || why === 'next').toBe(true);
-  await expect(suggested).toContainText(why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
+  await expect(suggested).toContainText(HABITS.has(then.id) ? 'This is most of what sets stronger players apart.' : why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
   await expect(paired.getByRole('link', { name: `${first.name}: Complete` })).toBeVisible();
   await expect(jumps.filter({ hasText: TRACK_NAMES[first.track].name })).toContainText(`1 of ${index.filter((l) => l.track === first.track).length} complete`);
 });
@@ -510,7 +512,7 @@ test('the Lesson intro says what the Player will learn and links the Lessons it 
   const item = builtOn.getByRole('listitem').filter({ has: paired.getByRole('link', { name: prior.name, exact: true }) });
   await expect(item.getByRole('link')).toHaveAttribute('href', `#/lesson/${prior.id}`);
   // The seed's Player is casual: a beginner Lesson counts as known for them (ADR 0012), so it is optional, not one to do first.
-  await expect(item).toContainText(prior.level === 'beginner' ? 'Optional at your level' : 'Not started');
+  await expect(item).toContainText(canSkip(prior, SEED_PLAYER.level) ? 'Optional at your level' : 'Not started');
   await expect(about).not.toContainText('do those first');
   // Never a gate: the Lesson starts whether or not the Player has done what it builds on.
   await expect(about.getByRole('button', { name: 'Start the Lesson' })).toBeEnabled();
@@ -1092,28 +1094,32 @@ for (const restoring of ['auto', 'manual'] as const) {
   });
 }
 
-test('Back to a Lesson the Player had started reopens its intro at the top, not at a place in the decisions', async ({ paired, app }) => {
-  const lesson = index.at(-1)!;
-  const heading = paired.getByRole('heading', { name: lesson.name, level: 1 });
-  await paired.setViewportSize({ width: 320, height: 400 });
-  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
-  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
-  await expect(paired.getByText(/^Decision 1 of/)).toBeVisible();
-  // Scrolled down the first decision, then off to the Lessons.
-  const y = await paired.locator('.panel-body').evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-    return el.scrollTop;
+// The words scroll beside a board that stays, and in the lowest window the whole page does.
+for (const [height, scrolls] of [[420, 'words'], [400, 'page']] as const) {
+  test(`Back to a Lesson the Player had started reopens its intro at the top, not at a place in the decisions, at 320×${height}`, async ({ paired, app }) => {
+    const lesson = index.at(-1)!;
+    const heading = paired.getByRole('heading', { name: lesson.name, level: 1 });
+    await paired.setViewportSize({ width: 320, height });
+    await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+    await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+    await expect(paired.getByText(/^Decision 1 of/)).toBeVisible();
+    // Scrolled down the first decision, then off to the Lessons.
+    const y = await paired.locator('.panel-body').evaluate((el, by) => {
+      const scroller = by === 'page' ? document.scrollingElement! : el;
+      scroller.scrollTop = scroller.scrollHeight;
+      return scroller.scrollTop;
+    }, scrolls);
+    expect(y).toBeGreaterThan(0);
+    if (scrolls === 'words') expect(await paired.evaluate(() => scrollY)).toBe(0);
+    await paired.evaluate(() => (location.hash = '#/lessons'));
+    await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
+    await paired.goBack();
+    await expect(heading).toBeVisible();
+    await expect(paired.getByRole('button', { name: 'Start the Lesson' })).toBeVisible();
+    await paired.evaluate(() => new Promise(requestAnimationFrame));
+    expect(await paired.evaluate(() => scrollY)).toBe(0);
   });
-  expect(y).toBeGreaterThan(0);
-  expect(await paired.evaluate(() => scrollY)).toBe(0);
-  await paired.evaluate(() => (location.hash = '#/lessons'));
-  await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
-  await paired.goBack();
-  await expect(heading).toBeVisible();
-  await expect(paired.getByRole('button', { name: 'Start the Lesson' })).toBeVisible();
-  await paired.evaluate(() => new Promise(requestAnimationFrame));
-  expect(await paired.evaluate(() => scrollY)).toBe(0);
-});
+}
 
 test('on a phone with Safari’s bars (390×664), the Hint and Continue need no scrolling, even with the popularity table', async ({ paired, app }) => {
   const lesson = readLesson('italian-game');

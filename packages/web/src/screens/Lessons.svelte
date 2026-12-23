@@ -3,7 +3,7 @@
   // the course order, with each Lesson's progress from the Player Profile. Nothing is locked: the
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
+  import { decisionsMade, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
   import { bandFor, BANDS, COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
@@ -49,6 +49,7 @@
       const p = progress.list.find((x) => x.lessonId === l.id);
       return `You started this Lesson and have made ${decisionsMade(p?.step ?? 0, l.decisions)} of its ${l.decisions} decisions.`;
     }
+    if (band !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This is most of what sets stronger players apart.`;
     if (s.why === 'first') return band !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
     if (s.why === 'ready') return 'You have done the Lessons it builds on.';
     return 'It comes next in the order of the Lessons.';
@@ -127,9 +128,9 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`}>
+              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal ? `goal-${l.id}` : undefined}>
                 <strong>{l.name}</strong>
-                {#if l.goal}<span class="goal">{l.goal}</span>{/if}
+                {#if l.goal}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
                 <span class="foot">
                   <span class="muted small about">{about(l)}</span>
                   {#if l.kind === 'opening'}<span class="muted small side" aria-hidden="true">{SIDE_NAMES[l.side]}</span>{/if}
@@ -155,7 +156,7 @@
   .small { font-size: 14px; }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
-  .top { display: grid; gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
   .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border-top: 2px solid var(--text); padding-top: 12px; }
   .next h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .next h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 750; line-height: 1.08; }
@@ -169,7 +170,7 @@
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
   .jump li { border-bottom: 1px solid var(--line); }
   .jump a {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 11px 0;
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: var(--tap); padding: 11px 0;
     color: var(--text); text-decoration: none; font-size: 16px; line-height: 1.3;
   }
   .jump strong { font-weight: 670; letter-spacing: -.02em; }

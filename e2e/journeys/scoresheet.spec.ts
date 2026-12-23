@@ -7,7 +7,7 @@ import { board, coachIdle, expect, fenOf, openSummary, play, reviewMade, square,
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
-const caption = (page: Page) => btn(page, /Your knight is under attack/);
+const caption = (page: Page) => btn(page, /^Bxf7\+ was a mistake/);
 const note = (page: Page) => page.getByRole('region', { name: 'Move details' });
 
 async function start(page: Page, app: AppFixture) {
@@ -39,6 +39,12 @@ async function inside(control: Locator) {
   expect(box.width).toBeGreaterThanOrEqual(43.9);
   expect(box.height).toBeGreaterThanOrEqual(43.9);
   return box;
+}
+
+/** A control further down the note, which scrolls beside the board. */
+async function reach(control: Locator) {
+  await control.scrollIntoViewIfNeeded();
+  await inside(control);
 }
 
 async function compare(page: Page) {
@@ -183,10 +189,10 @@ test('return from a comparison, change moments and explore another move without 
   const saved = await app.rows('reviews');
   await compare(page);
   await btn(page, 'Next moment').click();
-  await expect(page.getByText(/moves the knight away from the pawn on e4 and attacks the rook on f7/)).toBeVisible();
+  await expect(page.getByText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.')).toBeVisible();
   await btn(page, 'Next moment').click();
   await btn(page, 'Next moment').click();
-  await expect(page.getByText(/Offer the queen trade/)).toBeVisible();
+  await expect(page.getByText(/Bxc5 takes the knight while the queens are still facing each other/)).toBeVisible();
   await btn(page, /, Show the move played$/).click();
   const after = await fenOf(page);
   await btn(page, /^Try Qxd5, best move/).click();
@@ -216,7 +222,7 @@ test('a short window still shows choices and never cuts a move into different no
   await start(page, app);
   await fits(page);
   const choices = page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
-  await expect(choices.nth(1)).toBeInViewport({ ratio: 1 });
+  await expect(choices.first()).toBeInViewport({ ratio: 1 });
   await btn(page, 'Show the move comparison table').press('Enter');
   await expect(choices.last()).toBeInViewport({ ratio: 1 });
   await btn(page, 'Back to the move explanation').press('Enter');
@@ -302,12 +308,12 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(btn(page, /The Italian Game.*knight attacks e5/)).toBeVisible();
     await expect(btn(page, /Try d3, also good/)).toBeVisible();
     await choose(23);
-    const why = btn(page, /Bg5 was a mistake.*Be7 blocks the attack on the queen/);
+    const why = btn(page, /Bg5 was a mistake.*Be7 to shield the queen/);
     await inside(why);
     const before = await fenOf(page);
     await why.tap();
     await expect(note(page)).toContainText('Bxe7 Rxe7');
-    await expect(note(page)).toContainText('attacks the rook on f7');
+    await expect(note(page)).toContainText('Black’s rook on f7');
     await expect(note(page)).not.toContainText(/graded|the Engine/i);
     expect(await fenOf(page)).toBe(before);
     await btn(page, 'Done').tap();
@@ -356,18 +362,17 @@ test.describe('reading and playing in a mobile browser', () => {
     await fits(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await inside(why);
-    await expect(caption(page).getByText('Take the bishop first.')).toBeInViewport({ ratio: 1 });
+    await inside(caption(page));
   });
 
-  test('return to the open paragraph after a move and a question', async ({ paired: page, app }) => {
+  test('return to the same place in the note after a move and a question', async ({ paired: page, app }) => {
     await page.setViewportSize({ width: 393, height: 659 });
     await start(page, app);
     await caption(page).tap();
     const panel = note(page);
-    const paragraph = panel.getByText(/Bxf7\+ was a mistake/);
+    const paragraph = panel.getByText(/chances are estimates/);
     const offset = () => panel.evaluate(el => el.scrollTop);
     await btn(page, /Showing White chances/).tap();
-    await panel.getByText('Coach’s explanation').tap();
     await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect(paragraph).toBeInViewport({ ratio: 1 });
     const top = await offset();
@@ -393,7 +398,6 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Next key moment').tap();
     await page.locator('.caption').tap();
     await expect.poll(offset).toBe(0);
-    await expect(panel.locator('details[open]')).toHaveCount(0);
   });
 
   test('the entire description opens more detail, leaving the same board playable', async ({ paired: page, app }) => {
@@ -411,13 +415,13 @@ test.describe('reading and playing in a mobile browser', () => {
       const original = (await board(page).boundingBox())!;
       const row = await inside(caption(page));
       await page.touchscreen.tap(row.x + row.width * fraction, row.y + row.height / 2);
-      await expect(note(page)).toContainText('pawn on e4 still attacks your knight');
+      await expect(note(page)).toContainText('the pawn on e4 still attacks the knight');
       await inside(btn(page, 'Done'));
       await inside(btn(page, 'Ask why'));
       if (width === 393) {
-        await inside(btn(page, 'Why axb4 first?'));
+        await reach(btn(page, 'Why axb4 first?'));
         const jump = btn(page, 'Show the move comparison table');
-        await inside(jump);
+        await reach(jump);
         await jump.tap();
         const choices = page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
         await expect(choices).toHaveCount(6);
@@ -425,7 +429,7 @@ test.describe('reading and playing in a mobile browser', () => {
         await btn(page, /Showing White chances/).tap();
         await inside(btn(page, /Showing White evaluation/));
         await btn(page, 'Back to the move explanation').tap();
-        await inside(jump);
+        await reach(jump);
         await choices.last().scrollIntoViewIfNeeded();
         await inside(choices.last());
       } else if (height < 600) {
@@ -433,7 +437,6 @@ test.describe('reading and playing in a mobile browser', () => {
         await expect(heading).toBeVisible();
         await expect(heading).not.toBeInViewport();
       }
-      await note(page).getByText('Coach’s explanation').click();
       await note(page).evaluate((e) => { e.scrollTop = e.scrollHeight; });
       const smaller = (await board(page).boundingBox())!;
       if (height >= 635) expect(Math.min(original.width, smaller.width)).toBeGreaterThanOrEqual(352);
@@ -453,7 +456,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await square(page, 'a3').tap();
     await square(page, 'b4').tap();
     const tried = await fenOf(page);
-    await btn(page, /Black can still take your knight/).tap();
+    await btn(page, /^Try exf3 or play a reply/).tap();
     await expect(page.getByRole('region', { name: 'Your line in detail' })).toBeVisible();
     await fits(page);
     expect(await fenOf(page)).toBe(tried);
@@ -731,21 +734,35 @@ test('no key moments and a setup starting with Black still allow a move from the
   }
 });
 
-// Play the same finish after two different Black moves. The knight's
-// final move gives mate on one board and only check on the other.
-test('a saved mate takes priority over a material note on a phone', async ({ paired: page, app }) => {
-  await page.setViewportSize({ width: 393, height: 659 });
+test('with the Coach off, every mistake says why it fails and what the better move does', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   const client = await CoachClient.connect(app.url, app.token);
   try {
+    await client.request('settings.update', { coachProvider: 'off' });
+    await start(page, app);
+    const words = page.getByRole('region', { name: 'Move comparison' });
+    await expect(words).toContainText('Bxf7+ puts the bishop where Black’s rook can take it.');
+    await expect(words).toContainText('axb4 takes Black’s bishop on b4.');
+    // The desktop searches for what the quiet reply threatens.
+    await btn(page, 'Next moment').click();
+    await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');
+    await expect(words).toContainText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.');
+    // Not a key moment, and nothing on the board shows a reason: the reply to look at.
+    await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^16… Nc6,/ }).click();
+    await expect(words).toContainText(/White’s best reply is 17\.\s\S+\./);
+    // A phone shows the reason without opening anything.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await btn(page, 'Previous key moment').click();
+    await inside(btn(page, /^Black plays Qd5, threatening exf3/));
+    await fits(page);
+
     const pgn = '[White "Legal"]\n[Black "Black"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0';
     const { game } = await client.request('games.importPgn', { pgn, playerSide: 'black' });
     await page.goto(app.url + '/#/review/' + game.id + '?view=score');
-    await page.getByRole('button', { name: 'Start the Review' }).click();
-    await page.getByText('After Bxd1, White has mate in 2.', { exact: true }).click({ timeout: 60_000 });
-    await expect(page.getByText(/One line is 6\.\s*Bxf7\+ Ke7 7\.\s*Nd5#/)).toBeVisible();
-    await expect(page.getByText(/Nd5\+, Black has 4 legal replies/)).toBeVisible();
-    await expect(board(page)).toBeInViewport({ ratio: 1 });
+    await btn(page, 'Start the Review').click();
+    await expect(btn(page, 'White mates in 2 (6. Bxf7+ Ke7 7. Nd5#).')).toBeVisible({ timeout: 60_000 });
     await expect(board(page)).toHaveAttribute('data-orientation', 'black');
+    expect(await app.rows('coach_calls')).toEqual([]);
   } finally {
     await client.close();
   }

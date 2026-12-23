@@ -50,7 +50,7 @@ function facts(fen: string, uci: string, line: readonly string[], kinds: readonl
 }
 
 /** What the mistake itself did: a piece it left to be taken, or a square it stopped guarding. */
-function cause(m: GradedMove, replies: readonly string[]): string | undefined {
+function cause(m: GradedMove, replies: readonly string[], lost: readonly string[] = []): string | undefined {
   const found = moveFacts(m.fenBefore, m.uci, replies);
   const f = found.find((x) => x.kind === 'leaves' && x.unguarded) ?? found.find((x) => x.kind === 'leaves') ?? found.find((x) => x.kind === 'stops-guarding');
   if (f?.kind === 'stops-guarding') return `${m.san} stops guarding ${f.square}, where ${SIDE_NAMES[f.next.side]}'s ${f.next.role} goes next`;
@@ -58,7 +58,11 @@ function cause(m: GradedMove, replies: readonly string[]): string | undefined {
   const { piece, attacker, defended, guard } = f.loose;
   // The piece that takes it in the line, which needn't be the cheapest one that could; not one that
   // can only take it later, once something else has moved out of its way.
-  const take = readLine(m.fenAfter, replies).find((p) => p.capturedAt === piece.square);
+  const line = readLine(m.fenAfter, replies);
+  const at = line.findIndex((p) => p.capturedAt === piece.square);
+  // Taken later, and not what the line comes to: it isn't why the move fails.
+  if (at && !lost.includes(piece.role)) return undefined;
+  const take = line[at];
   const role = take && isLegalUci(m.fenAfter, take.uci) ? take.role : attacker.role;
   const taker = `${SIDE_NAMES[attacker.side]}'s ${role} can take it`;
   if (f.unguarded) return `${m.san} stops guarding the ${piece.role} on ${piece.square}, so ${taker}`;
@@ -82,13 +86,13 @@ function shown(o: LineOutcome, fen: string, line: readonly string[]): readonly s
   return at < 0 ? line : line.slice(0, at + 1);
 }
 
-/** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes. */
-function result(o: LineOutcome, fen: string, all: readonly string[]): string {
+/** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes; a single move is left out where the sentence before has `told` it. */
+function result(o: LineOutcome, fen: string, all: readonly string[], told = true): string {
   const words = capital(describeOutcome(o, false)).replace(' gives up ', ' loses ');
   const line = shown(o, fen, all);
   const moves = numberedMoves(fen, line).map((m) => m.label);
   if (line.length > READABLE_PLIES) return sentence(`${words}, starting with ${moves[0]}`);
-  return sentence(line.length > 1 ? `${words} (${moves.join(' ')})` : words);
+  return sentence(line.length > 1 || !told ? `${words} (${moves.join(' ')})` : words);
 }
 
 /** "Nxc4, which wins a bishop": a threat in `fen`, where the side to move would have to pass. */
@@ -195,8 +199,8 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   // What the reply does on the board, and what the mistake did to allow it.
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);
   const takes = point && facts(m.fenAfter, reply.uci, replies.slice(1), ['takes']);
-  const reason = point ? `${them} plays ${reply.san}, which ${takes ? `${takes} and ` : ''}${point}` : cause(m, replies);
-  if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)))], now, plies: Math.max(2, lost.line.length) };
+  const reason = point ? `${them} plays ${reply.san}, which ${takes ? `${takes} and ` : ''}${point}` : cause(m, replies, lost?.losses);
+  if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)], now, plies: Math.max(2, lost.line.length) };
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side);
@@ -229,10 +233,11 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   const won = outcome(fen, uci, line, score);
   if (won?.mate && won.gain > 0) return { why: [result(won, fen, [uci, ...line])], now: '', plies: line.length + 1 };
   // Taking what the move played took as well is no reason to prefer it.
-  const does = facts(fen, uci, line, played.slice(2, 4) === move.to ? GOOD.filter((k) => k !== 'takes') : GOOD);
+  const same = !!move.captured && played.slice(2, 4) === move.to;
+  const does = facts(fen, uci, line, same ? GOOD.filter((k) => k !== 'takes') : GOOD);
   const why = does ? [sentence(`${move.san} ${does}`)] : [];
   // What it gives up on the way to an equal game is in the line, not the reason to play it.
-  const tell = won && won.gain > 0 && (!does || won.line.length > 1);
+  const tell = won && won.gain > 0 && !same && (!does || won.line.length > 1);
   if (tell) why.push(result(won, fen, [uci, ...line].slice(0, won.line.length)));
   if (!tell) why.push(...whatElse(fen, move.san, [uci, ...line], move.side, does ? { ...further, threat: undefined } : further).slice(0, 2 - why.length));
   const to = standing(winningChances(score));
@@ -259,7 +264,7 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   if (!m || !best || best.uci === m.uci || isSoundGrade(m.grade)) return undefined;
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
-  const { why } = whyWrong(m, replies, best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), game, best.san);
+  const { why } = whyWrong(m, replies, m.san.includes('x') && best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), game, best.san);
   const [reply] = readLine(m.fenAfter, replies);
   if (!why.length && reply) why.push(`${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`);
   return { fails: why.join(' '), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };

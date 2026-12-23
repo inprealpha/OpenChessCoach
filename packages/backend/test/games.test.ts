@@ -614,6 +614,21 @@ describe('Reviews', () => {
     expect(saved()).toEqual(before);
   });
 
+  it('works out why a move fails with the Coach off, and only for a move that wasn\'t sound', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await c.request('settings.update', { coachProvider: 'off' });
+    const review = await c.request('review.start', { gameId: 1 });
+    expect(review.moments.map((m) => m.explanation)).toEqual(review.moments.map(() => ''));
+    // 12. Bg5 is met by the quiet 12… Qd5, which goes for the knight on f3.
+    const points = await c.request('review.points', { gameId: 1, ply: 23 });
+    expect(points.game.threat).toMatchObject({ at: 0, pv: expect.arrayContaining(['e4f3']) });
+    expect(await c.request('review.points', { gameId: 1, ply: 1 })).toEqual({ game: {}, best: {} });
+    await expect(c.request('review.points', { gameId: 1, ply: 999 })).rejects.toMatchObject({ code: 'not-found' });
+    await expect(c.request('review.points', { gameId: 1, ply: 1.5 })).rejects.toMatchObject({ code: 'bad-request' });
+    expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
+  });
+
   it('does not replay the seeded overview or its profile note for just the last two plies', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);

@@ -247,8 +247,11 @@
     const panel = details;
     if (!panel) return;
     const place = own || page === 'summary' ? undefined : bookmark;
-    panel.scrollTop = place ? untrack(() => place.top) : 0;
+    const top = place ? untrack(() => place.top) : 0;
+    panel.scrollTop = top;
     if (!place) return;
+    // The comparison table adds the space above it once it has been measured: go back down to the end.
+    if (panel.scrollTop < top) void tick().then(() => { panel.scrollTop = top; });
     const remember = () => { place.top = panel.scrollTop; };
     panel.addEventListener('scroll', remember);
     return () => panel.removeEventListener('scroll', remember);

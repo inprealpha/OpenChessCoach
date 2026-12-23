@@ -198,7 +198,7 @@ test.describe('on a phone', () => {
   test('the browser can leave a timing comparison without losing the explanation or the position', async ({ paired: p, app }) => {
     await enter(p, app.url);
     const prior = await fenOf(p);
-    await button(p, /Your knight is under attack/).tap();
+    await button(p, /^Bxf7\+ was a mistake/).tap();
     await button(p, 'Why axb4 first?').tap();
     await expect(board(p, 'Timing board')).toBeVisible();
     await p.goBack();

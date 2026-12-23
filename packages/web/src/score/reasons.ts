@@ -38,6 +38,12 @@ const ASK = {
 /** A line longer than this is for stepping through, not for reading in a sentence. */
 const READABLE_PLIES = 7;
 
+/**
+ * The longest mate given as a reason. A longer one says nothing to a Player who can't follow it: what
+ * is won on the way does (docs/research/mates-players-find.md).
+ */
+const LONGEST_MATE = 3;
+
 /** What a move threatens or wins, as opposed to what it merely is (a check, a developing move). */
 const POINT: readonly MoveFact['kind'][] = ['double-attack', 'skewer', 'attacks'];
 const GOOD: readonly MoveFact['kind'][] = ['promotes', 'takes', ...POINT, 'pinned-attackers'];
@@ -90,9 +96,16 @@ function cause(m: GradedMove, replies: readonly string[], lost: readonly string[
   return { says: `${m.san} leaves the ${piece.role} on ${piece.square} to ${SIDE_NAMES[attacker.side]}'s ${role}${defended || guard ? '' : ', and nothing defends it'}` };
 }
 
+/** What a line leads to for `side`: a mate short enough to follow, or the material that goes on the way to a longer one. */
+function leadsTo(side: Side, plies: readonly LinePly[], score: Score): LineOutcome {
+  const o = lineOutcome(side, plies, score);
+  if (!o.mate || o.mate.in <= LONGEST_MATE) return o;
+  return lineOutcome(side, plies.at(-1)?.san.endsWith('#') ? plies.slice(0, -1) : plies);
+}
+
 /** What the Engine's line wins or loses for the side that moves, when that is worth saying. */
 function outcome(fen: string, uci: string, line: readonly string[], score: Score): LineOutcome | undefined {
-  const o = lineOutcome(turnOf(fen), readLine(fen, [uci, ...line]), score);
+  const o = leadsTo(turnOf(fen), readLine(fen, [uci, ...line]), score);
   if (!worthSaying(o, fen, score)) return undefined;
   return o.mate ? { ...o, mate: { by: o.mate.by, in: o.mate.in } } : o;
 }
@@ -122,11 +135,15 @@ function threatens(fen: string, threat: ScoredLine, would = false): string | und
   const [move] = readLine(passed ?? fen, threat.pv);
   // Two like pieces facing each other: the other side can take first, so it is a trade on offer, not a threat.
   if (!o || !move || (move.captured === move.role && isLegalUci(fen, `${move.to}${move.from}`))) return undefined;
+  if (o.mate && o.mate.in > LONGEST_MATE) return undefined;
   if (o.mate) return o.mate.in === 1 ? `checkmate with ${move.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${move.san}`;
   if (o.promotions?.length && move.promotion) return `${move.san}, a new ${move.promotion}`;
   const what = winning(o, passed ?? fen, threat.pv);
-  return `${move.san}, which ${would ? `would ${what.replace(/\b(win|take|promote|come)s\b/g, '$1')}` : what}`;
+  return `${move.san}, which ${would ? `would ${plain(what)}` : what}`;
 }
+
+/** "win a knight" for "wins a knight". */
+const plain = (what: string) => what.replace(/\b(win|take|promote|come)s\b/g, '$1');
 
 /** "wins a knight", or for a capture whose exchange nets something else, "takes the queen and comes out a rook ahead". */
 function winning(o: LineOutcome, fen: string, line: readonly string[]): string {
@@ -195,26 +212,36 @@ function change(side: Side, before: number, after: number): string {
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;
 }
 
-/** "Nxe2+, which wins a queen": the best move `m` passed up and what it gives, at once or a few moves on, in the words of `whyRight`. */
-function gives(m: GradedMove): string | undefined {
+/** What the best move `m` passed up wins, at once or a few moves on (`later`), in the words of `whyRight`. */
+function passedUp(m: GradedMove): { won: LineOutcome; later?: true } | undefined {
   const best = m.candidates[0];
   if (!best) return undefined;
   const plies = readLine(m.fenBefore, best.pv);
-  const o = lineOutcome(m.side, plies, best.score);
-  const which = (won: LineOutcome) => `${best.san}, which ${describeOutcome(won, false).replace(`${SIDE_NAMES[m.side]} `, '')}`;
-  if (worthSaying(o, m.fenBefore, best.score)) {
-    if (o.mate) return o.mate.by !== m.side ? undefined : o.mate.in === 1 ? `checkmate with ${best.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${best.san}`;
-    if (o.gain > 0) return which(o);
-  }
+  const won = leadsTo(m.side, plies, best.score);
+  if (won.gain > 0 && worthSaying(won, m.fenBefore, best.score)) return { won };
   const wins = winsLater(m.fenBefore, best);
   const later = wins && lineOutcome(m.side, plies.slice(wins.from));
-  return later && later.gain > 0 ? `${which(later)} a few moves on` : undefined;
+  return later && later.gain > 0 ? { won: later, later: true } : undefined;
 }
 
-function whatItMissed(m: GradedMove, chance: 'mate' | 'material', answer: 'hidden' | 'named' | 'shown'): string {
+/**
+ * What `m` missed: "a chance to win a knight" while the better move stays back, "Nxe2+, which wins a
+ * queen" where it is `named`. Undefined for a mate too long to follow with nothing won on the way.
+ * A Second chance's `m` comes without the better moves, so only the kind of chance is known.
+ */
+function whatItMissed(m: GradedMove, chance: 'mate' | 'material', answer: 'hidden' | 'named' | 'shown'): string | undefined {
   if (answer === 'shown') return chance === 'mate' ? 'that mate' : 'that chance';
-  const vague = chance === 'mate' ? 'a forced mate' : 'a chance to win something';
-  return answer === 'hidden' ? vague : gives(m) ?? `${vague}${m.candidates[0] ? ` with ${m.candidates[0].san}` : ''}`;
+  if (!m.candidates.length) return chance === 'mate' ? 'a forced mate' : 'a chance to win something';
+  const passed = passedUp(m);
+  if (!passed) return undefined;
+  const { won, later } = passed;
+  const san = m.candidates[0]!.san;
+  if (won.mate) {
+    if (answer === 'hidden') return won.mate.in === 1 ? 'a checkmate' : `a mate in ${won.mate.in}`;
+    return won.mate.in === 1 ? `checkmate with ${san.replace('#', '')}` : `mate in ${won.mate.in}, starting with ${san}`;
+  }
+  const wins = describeOutcome(won, false).replace(`${SIDE_NAMES[m.side]} `, '');
+  return `${answer === 'hidden' ? `a chance to ${plain(wins)}` : `${san}, which ${wins}`}${later ? ' a few moves on' : ''}`;
 }
 
 /**
@@ -250,7 +277,8 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side, readLine(m.fenBefore, [m.uci]));
-  const missed = chance ? sentence(`${m.san} misses ${whatItMissed(m, chance, answer)}`) : undefined;
+  const passed = chance ? whatItMissed(m, chance, answer) : undefined;
+  const missed = passed ? sentence(`${m.san} misses ${passed}`) : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
@@ -306,13 +334,14 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
   return said.length && !said.some(names) ? said.join(' ') : undefined;
 }
 
-/**
- * What to look at after a Mistake or a Blunder that `whatItAllows` can't explain, when no Coach
- * answers either: the chance it missed, without the move that takes it, or else the reply.
- */
+/** The chance a Mistake or a Blunder missed, without the move that takes it: why it is one where `whatItAllows` shows nothing. */
+export function whatItMisses(m: GradedMove, replies: readonly string[]): string | undefined {
+  return whyWrong(m, replies, chanceMissed(m)).why.find((s) => onlyMisses(m, s));
+}
+
+/** What to look at after a Mistake or a Blunder that nothing explains, when no Coach answers either: the chance it missed, or else the reply. */
 export function whatToLookAt(m: GradedMove, replies: readonly string[]): string {
-  const missed = whyWrong(m, replies, chanceMissed(m)).why.find((s) => onlyMisses(m, s));
-  return missed ?? bestReply(m, replies) ?? `${m.san} was ${GRADE_WORDS[m.grade]}.`;
+  return whatItMisses(m, replies) ?? bestReply(m, replies) ?? `${m.san} was ${GRADE_WORDS[m.grade]}.`;
 }
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */

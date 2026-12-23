@@ -165,6 +165,14 @@ export class CoachService {
     return this.announce();
   }
 
+  /** Looks again for the Coaches installed and signed in on this desktop, and says when the chosen one can answer now. */
+  async lookAgain(): Promise<CoachProviderInfo[]> {
+    if (!(this.coach instanceof CoachRouter)) return [];
+    await this.coach.lookAgain();
+    await this.announce();
+    return this.coach.listProviders();
+  }
+
   /** Lists available Coach providers when backed by a `CoachRouter`. */
   listProviders(): CoachProviderInfo[] | undefined {
     if (this.coach instanceof CoachRouter) return this.coach.listProviders();

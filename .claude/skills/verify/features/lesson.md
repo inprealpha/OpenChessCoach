@@ -131,7 +131,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   move landed on (`Mistake on g4`, `Best on e4`; none for Good); `Try another move` and
   `Continue` clear it.
 - Without a Coach, try Ng4+ in Attack and defence. The card says that it misses a chance to win
-  something. Retry and tap `Hint`. The local hint suggests looking for checks without
+  a knight. Retry and tap `Hint`. The local hint suggests looking for checks without
   naming the move. Play Nxg8+ and check that the Lesson note now appears in the card.
 - Every Lesson but an opening shows the region `Position` with the part's title, its text,
   "Position from <credit>" (`Lichess puzzle database, puzzle …`, a Lichess game, `Wikibooks, …`)

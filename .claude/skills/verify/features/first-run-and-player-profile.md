@@ -51,6 +51,11 @@ On the phone Scoresheet both are under `Review options`.
   yet." until one is).
 - Profile: the region `Questions about your play` (`play-questions.md`).
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
+- With the Coach off and one signed in on the desktop, first run asks `Talk to a Coach` after the
+  level and before the phone: `Use Claude`, `Not now` (`coach-setup.spec.ts`). With none signed in it
+  isn't asked. Settings' `Check again` finds one signed in to since, without a restart.
+- A copy started with `--background`, from the installer or from its icon has `Stop the app` in
+  Settings on the desktop. Without that, Ctrl+C in its terminal stops it.
 - On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
   provider discovery. Maia-3 downloads either way: rated opponents play by it. Check the account, usage and data-sharing
   information before choosing a service. Verify mode uses a simulated Coach by default.

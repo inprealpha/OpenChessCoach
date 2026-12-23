@@ -16,7 +16,7 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
@@ -52,7 +52,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -126,7 +126,7 @@
     return () => (current = false);
   });
   $effect(() => {
-    const own = next?.strength ?? (ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating));
+    const own = opponentFor(next, ownRating, profile.player.level);
     if (!picked) strength = own;
   });
   const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
@@ -551,7 +551,7 @@
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
     // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
     const find = async () => {
-      const said = lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined));
+      const said = lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined)) ?? (await missedChance(g).catch(() => undefined));
       void whyBetter(offer, g).catch(() => undefined);
       return said ?? (api.coachReady ? undefined : toLookAt(g));
     };
@@ -642,6 +642,11 @@
   /** What is said where nothing shows why a move fails and no Coach answers. */
   async function toLookAt(g: GradedMove): Promise<string> {
     return whatToLookAt(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv);
+  }
+
+  /** The chance a Mistake missed, by name: the Coach's brief says only that there was one. */
+  async function missedChance(g: GradedMove): Promise<string | undefined> {
+    return engineStatus.ready || !api.coachReady ? whatItMisses(g, (await lineAfter(g)).pv) : undefined;
   }
 
   /** Why a Mistake fails, from the searches that graded it and a few of one line each: no Coach call. */

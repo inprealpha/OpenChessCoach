@@ -426,16 +426,15 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(lastHeading).toBeFocused();
   await expect(lastHeading).toBeInViewport();
   // A link with a track opens the catalogue there.
-  await paired.goto(`${app.url}/#/learn`);
+  await paired.goto(`${app.url}/#/`);
   await paired.goto(`${app.url}/#/lessons?track=endgames`);
   const endgames = paired.getByRole('heading', { name: TRACK_NAMES.endgames.name, level: 2, exact: true });
   await expect(endgames).toBeFocused();
   await expect(endgames).toBeInViewport();
 
-  // Learn offers the same Lesson, a click away.
-  await paired.goto(`${app.url}/#/learn`);
-  await expect(paired.getByText(/^Your next Lesson:/)).toContainText(first.name);
-  await expect(paired.getByRole('link', { name: first.name, exact: true })).toHaveAttribute('href', `#/lesson/${first.id}`);
+  // The main menu names the same Lesson.
+  await paired.goto(`${app.url}/#/`);
+  await expect(paired.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Lessons/ })).toContainText(`Next: ${first.name}.`);
 
   // Started on another device and one decision from the end: the suggestion says so and resumes it.
   const steps = decisions(readLesson(first.id));
@@ -898,7 +897,7 @@ test('after a part’s first decision, its text folds away as how the part began
   const turned = steps.findIndex((s) => s.partIndex > 0 && lesson.parts[s.partIndex - 1]!.side !== s.part.side && steps.find((x) => x.partIndex === s.partIndex) === s);
   if (turned >= 0) {
     saveProgress(app, lesson.id, turned, false);
-    await paired.goto(`${app.url}/#/learn`);
+    await paired.goto(`${app.url}/#/`);
     await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
     await paired.getByRole('button', { name: /^(Resume|Start) the Lesson$/ }).click();
     await expect(position).toContainText(`You play ${steps[turned]!.part.side === 'white' ? 'White' : 'Black'} in this part.`);

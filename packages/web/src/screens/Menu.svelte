@@ -1,7 +1,7 @@
 <script lang="ts">
   // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
   // from their own games worth another try, or their next Lesson; a game left for half a day comes
-  // after the position), then three equal choices, Learn, Play and Review your games, and a prompt to
+  // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
   // Player to pair one (PhoneReminder).
@@ -14,6 +14,7 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
+  import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -93,7 +94,7 @@
   let chance = $state.raw<SecondChance | null>(null);
   /** The first answer about a position is in: until then, a game left a while ago isn't offered, so the card never changes under the Player's finger. */
   let looked = $state(false);
-  let scan = $state.raw<SecondChances['scan']>();
+  let chances = $state.raw<SecondChances>();
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !chance)) ? inProgress : null);
   const undecided = $derived(Boolean(inProgress?.old) && !looked);
@@ -113,7 +114,7 @@
       if (left) return;
       chance = (keep ? chance : null) ?? r?.chance ?? null;
       looked = true;
-      scan = r?.scan;
+      chances = r ?? chances;
       keep = true;
       if (untrack(() => newGames.found.count)) await newGames.refresh();
       if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
@@ -130,10 +131,14 @@
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
-  /** What the card can't show yet, while the desktop looks for a position in their games. */
-  const searching = $derived(
-    !offline && scan?.running && !chance ? `Looking for moves worth another try: ${scan.done} of ${scan.total} games.` : '',
-  );
+  /** What Second chances holds today: the positions that came back, and what is left of the day's new ones. */
+  const waiting = $derived.by(() => {
+    if (!chances?.scan.total) return 'Your mistakes come back here.';
+    const today = chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday));
+    if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
+    if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
+    return `${chances.fresh ? 'Done for today.' : 'Nothing left for today.'}${chances.fixed ? ` ${chances.fixed} fixed so far.` : ''}`;
+  });
 
   let trying = $state(false);
   let sampleError = $state('');
@@ -152,14 +157,18 @@
     }
   }
 
-  const choices = [
-    { href: '#/learn', title: 'Learn', role: 'knight', text: 'Your own games, a course and Puzzles.', offline: true },
-    { href: '#/engine-game', title: 'Play a game', role: 'king', text: 'Play the Engine at your level.', offline: true },
-    { href: '#/games', title: 'Review your games', role: 'bishop', text: 'Study one move at a time.', offline: false },
-  ] as const;
-
   const progress = lessonProgress();
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
+  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again. */
+  const choices = $derived([
+    { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },
+    { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
+      text: nextLesson && (playing || chance) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+    { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
+    { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
+      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
+    { href: '#/games', title: 'Your games', role: 'bishop', text: 'One move at a time.', works: false },
+  ] as const);
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -190,10 +199,6 @@
     </div>
     {g.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
   </a>
-{/snippet}
-
-{#snippet sample()}
-  <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
 {/snippet}
 
 <section class="screen menu">
@@ -241,19 +246,17 @@
               <span class="piece"><Piece role={c.role} /></span>
               <div>
                 <h2>{c.title}</h2>
-                <span class="muted">{c.href === '#/engine-game' && inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : c.text}</span>
-                {#if offline}
-                  {@const works = c.offline && (cached || (c.href === '#/engine-game' && engineStatus.ready))}
-                  {#if c.href === '#/games' && readable}
-                    <p class="works">{readable} {readable === 1 ? 'Review' : 'Reviews'} available offline</p>
-                  {:else}
-                    <p class:works>{works ? 'Works without your desktop' : c.offline ? 'May need your desktop to load' : 'Needs your desktop'}</p>
-                  {/if}
+                {#if !offline || (c.works && c.href === '#/second-chances')}
+                  <span class="muted" class:one-line={c.text.startsWith('Next: ')}>{c.text}</span>
+                {:else if c.href === '#/games' && readable}
+                  <span class="muted works">{readable} {readable === 1 ? 'Review' : 'Reviews'} available offline</span>
+                {:else}
+                  <span class="muted" class:works={c.works}>{c.works ? 'Works without your desktop' : c.href === '#/games' || c.href === '#/second-chances' ? 'Needs your desktop' : 'May need your desktop to load'}</span>
                 {/if}
               </div>
               <Icon name="right" size={19} />
             </a>
-            {#if c.href === '#/games' && games === 'own'}
+            {#if c.href === '#/games' && games === 'own' && !site}
               <a class="more" {...importLink}>Import more</a>
             {/if}
           </li>
@@ -262,7 +265,7 @@
 
       {#if coming}
         <section class="latest" aria-labelledby="coming-heading">
-          <h2 id="coming-heading">Your games</h2>
+          <h2 id="coming-heading">New games</h2>
           <p class="muted">Bringing them in from {site}…</p>
         </section>
       {:else if games === 'none' || games === 'sample'}
@@ -272,22 +275,19 @@
           {#if offline}<p>Needs your desktop</p>{/if}
           <div class="buttons">
             <a class="button" {...importLink}>Import your games</a>
-            {@render sample()}
+            <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
           </div>
         </section>
       {:else if fresh?.count}
         <section class="latest" aria-labelledby="new-games">
           <h2 id="new-games">{news}</h2>
-          {#if searching}<p class="muted">{searching}</p>{/if}
           {#each fresh.games as g (g.id)}{@render game(g, g.moments)}{/each}
           {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
         </section>
       {:else if games === 'own' && latest}
         <section class="latest">
           <h2>Latest game</h2>
-          {#if searching}<p class="muted">{searching}</p>{/if}
           {@render game(latest)}
-          {@render sample()}
         </section>
       {/if}
       <!-- Always here, so a screen reader hears the games arrive. -->
@@ -326,9 +326,10 @@
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
   .piece { width: 45px; height: 45px; flex: none; }
   .main div, .latest div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-  .main p { color: var(--muted); font-size: 13px; }
-  .main .works { color: var(--text); }
   .main .muted, .import p, .latest .muted { font-size: 16px; line-height: 1.3; font-weight: 455; letter-spacing: -.015em; }
+  .main .one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main, .main div { min-width: 0; }
+  .main .works { color: var(--text); }
   .more { min-height: 44px; padding-left: 12px; margin-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-weight: 620; font-size: 14px; display: flex; align-items: center; }
   .more:hover, .latest a:hover { text-decoration: underline; }
   .import, .latest { display: grid; gap: 8px; padding: 20px 0; margin-top: 40px; border-top: 2px solid var(--text); }
@@ -340,7 +341,6 @@
   .latest .moments { color: var(--accent); font-size: 14px; }
   .latest a + a { border-top: 1px solid var(--line); }
   .latest a.all { min-height: var(--tap); padding: 0; color: var(--accent); }
-  .latest button { justify-self: start; min-height: var(--tap); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
   .buttons > * { flex: 1; padding-inline: 4px; }
 

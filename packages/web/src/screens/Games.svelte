@@ -496,7 +496,13 @@
 {/snippet}
 
 <section class="screen games" class:startImport>
-  <h1>Imported Games and Reviews</h1>
+  <div class="heading title">
+    <h1>Your games</h1>
+    {#if games.length > 3 && api.state === 'online'}
+      <button class="jump" type="button" onclick={() => usernameInput?.focus()}>Fetch</button>
+      <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
+    {/if}
+  </div>
 
   <div class="shelf">
     <div class="history" bind:this={history} tabindex="-1">
@@ -522,13 +528,6 @@
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
-      <div class="heading">
-        <h2>Your games</h2>
-        {#if games.length > 3 && api.state === 'online'}
-          <button class="jump" type="button" onclick={() => usernameInput?.focus()}>Fetch</button>
-          <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
-        {/if}
-      </div>
       {#if listFrom === 'device'}
         <p class="card muted" role="note">
           {#if api.state === 'online' || api.state === 'starting'}
@@ -647,9 +646,6 @@
       <form onsubmit={importUser} aria-label="Import by username">
         <div class="heading">
           <h2>Fetch your games</h2>
-          {#if api.state === 'online'}
-            <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
-          {/if}
         </div>
         <p class="muted small">
           {#if linked}New games by {linked.username} on {SITE_NAME[linked.site]} arrive when you open the app. Fetch here for the whole history, which can take a few minutes the first time.
@@ -780,7 +776,7 @@
   .left { margin: 0 0 12px; padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
   .narrow-only { display: none; }
   @media (min-width: 961px) {
-    .history .jump { display: none; }
+    .title .jump { display: none; }
   }
   @media (max-width: 960px) {
     .games { max-width: 760px; }

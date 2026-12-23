@@ -89,6 +89,7 @@ test.describe('the Review board', () => {
     await paired.goto(`${app.url}/#/review/1`);
     await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
     const board = paired.getByRole('group', { name: REVIEW });
+    await paired.keyboard.press('Home');
     await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
     await play(paired, 'd2d4', REVIEW);
     await expect(paired.getByRole('button', { name: /^Your line, 1\. d4/ })).toBeVisible();

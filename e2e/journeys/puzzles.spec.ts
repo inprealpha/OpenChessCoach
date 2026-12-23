@@ -184,7 +184,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   const again = await current(paired);
   expect(missed).toContain(again.id);
   // Tried again, they are no longer done, so not counted as missed either: the progress line and the choice agree.
-  await expect(paired.getByText(`Two Knights Defence: 0 of ${count} done.`)).toBeVisible();
+  await expect(paired.getByText(`Two Knights Defence: ${count} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
   await expect(sets.locator('[aria-current="page"]')).toHaveText(`Two Knights Defence ${count} Puzzles`);
@@ -207,7 +207,7 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await paired.goto(`${app.url}/#/puzzles`);
   const { choice, sets } = picker(paired);
   // Closed, so the Puzzle comes first; the progress line says how far the Player got.
-  await expect(paired.getByText(`Every Lesson: 0 of ${puzzles.length} done.`)).toBeVisible();
+  await expect(paired.getByText(`Every Lesson: ${puzzles.length} Puzzles.`)).toBeVisible();
   await expect(sets).toBeHidden();
   await choice.click();
   // Mixed is the default: every Lesson's Puzzles, near the Player's level.
@@ -313,7 +313,7 @@ test('the Mixed choice counts only the Puzzles in the data', async ({ paired, ap
   );
   await paired.reload();
   await current(paired);
-  await expect(paired.getByText(`Every Lesson: 0 of ${puzzles.length} done.`)).toBeVisible();
+  await expect(paired.getByText(`Every Lesson: ${puzzles.length} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
   await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText(`Mixed: every Lesson ${puzzles.length} Puzzles`);
@@ -329,7 +329,7 @@ test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Pu
     await expect(paired.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
     await expect(paired).toHaveTitle('Puzzles · OpenChessCoach');
     await current(paired);
-    await expect(paired.getByText(`Every Lesson: 0 of ${puzzles.length} done.`)).toBeVisible();
+    await expect(paired.getByText(`Every Lesson: ${puzzles.length} Puzzles.`)).toBeVisible();
     const { choice, sets } = picker(paired);
     await choice.click();
     await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed: every Lesson ${puzzles.length} Puzzles`);
@@ -435,7 +435,7 @@ test('on a phone the progress line shares the choice’s row, so the board start
         // The choice keeps its tap target.
         expect(c!.height, where).toBeGreaterThanOrEqual(44);
         // The count shows whole, and the page never scrolls sideways.
-        await expect(progress).toHaveText(/\d+ of \d+ done/);
+        await expect(progress).toHaveText(/\d+ (of \d+ done|Puzzles)/);
         expect(await progress.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight), where).toBe(true);
         // With headroom: each of its phrases leaves a fifth of the slot, so a longer count or a wider font still fits.
         const { slot, phrases } = await progress.evaluate((el) => ({ slot: el.clientWidth, phrases: [...el.querySelectorAll('.phrase')].map((s) => s.getBoundingClientRect().width) }));

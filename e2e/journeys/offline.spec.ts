@@ -51,8 +51,9 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
     // The main menu says which of its choices work without the desktop.
     const choice = (name: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
     await expect(choice('Play a game')).toContainText('Works without your desktop');
-    await expect(choice('Learn')).toContainText('Works without your desktop');
-    await expect(choice('Review your games')).toContainText('Needs your desktop');
+    await expect(choice('Lessons')).toContainText('Works without your desktop');
+    await expect(choice('Puzzles')).toContainText('Works without your desktop');
+    await expect(choice('Your games')).toContainText('Needs your desktop');
 
     // Coach features are greyed out while the board keeps working.
     await page.goto(`${app.url}/#/board`);
@@ -156,9 +157,9 @@ test('the game list says the desktop can’t be reached rather than "No games ye
 
     // On the menu, importing needs the desktop too: Import more is greyed out, not a link to a dead end.
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
-    const reviewYourGames = page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ hasText: 'Review your games' });
-    await expect(reviewYourGames.getByRole('link', { name: 'Import more', disabled: true })).toBeVisible();
-    await expect(reviewYourGames.getByRole('link', { name: 'Import more' })).not.toHaveAttribute('href');
+    const yourGames = page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ hasText: 'Your games' });
+    await expect(yourGames.getByRole('link', { name: 'Import more', disabled: true })).toBeVisible();
+    await expect(yourGames.getByRole('link', { name: 'Import more' })).not.toHaveAttribute('href');
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });

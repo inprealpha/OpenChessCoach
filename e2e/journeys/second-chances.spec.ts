@@ -55,6 +55,9 @@ for (const width of [1280, 390, 320]) {
     // Leaving after a wrong move doesn't lose the position.
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);
+    // Opened twice, counted once.
+    const opened = await app.rows<{ position: string }>('chance_opens');
+    expect(opened.map((r) => start.startsWith(r.position))).toEqual([true]);
 
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
@@ -396,10 +399,10 @@ for (const width of [1280, 390]) {
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);
   await page.getByRole('button', { name: 'Start the Review' }).click();
-  // It opens at the first key moment, which is the first mistake.
+  // It opens on the costliest key moment, 12. Bg5, so the earlier mistake is the one to try today.
   await expect.poll(async () => await app.rows('chance_tries')).toMatchObject([{ grade: null, first: 0 }]);
   await page.goto(`${app.url}/#/second-chances`);
-  await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
+  await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(21);
 });
 
 test('a game that changes while its position is on the board makes way for the next one', async ({ paired: page, app }) => {

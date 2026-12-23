@@ -196,7 +196,7 @@ function setup(key, scroll) {
   }
   get('steps').setAttribute('aria-labelledby', 'tab-' + key);
   get('terminal').textContent = `On ${name}, ${openFolder}. Run these commands one at a time.`;
-  get('commands').textContent = `${npm} ci\n${npm} run build\n${npm} start -- --coach off`;
+  get('commands').textContent = `${npm} ci\n${npm} run build\n${npm} start`;
   get('data-dir').textContent = dir;
   get('copied').textContent = '';
   get('link').hidden = !published;

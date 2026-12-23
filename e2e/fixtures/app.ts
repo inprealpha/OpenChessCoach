@@ -151,7 +151,7 @@ export async function finishedReview(app: AppFixture, gameId = 1): Promise<void>
   await desktop.close();
 }
 
-/** Waits until the Review is made: it opens on its first key moment. */
+/** Waits until the Review is made: it opens on its costliest key moment. */
 export async function reviewMade(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeVisible({ timeout: 90_000 });
 }

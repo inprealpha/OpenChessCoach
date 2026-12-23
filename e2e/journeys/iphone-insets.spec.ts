@@ -52,7 +52,7 @@ test('the Scoresheet clears the camera, home indicator and keyboard through rota
   await finishedReview(app);
   await page.goto(`${app.url}/#/games`);
   await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit\s*=\s*cover/);
-  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).tap();
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   await reviewMade(page);
 
   // Chromium can exercise the real env() declarations. Playwright WebKit has no cutout emulator.

@@ -565,6 +565,8 @@ export interface RequestMap {
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
    */
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
+  /** This second chance is on the board. The desktop only counts it, once a day. */
+  'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. */
   'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
   /**

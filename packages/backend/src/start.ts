@@ -25,6 +25,7 @@ import { startApp } from './server.ts';
 import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
+import { usageAddress } from './usage.ts';
 
 const COMMAND = startCommand();
 
@@ -127,6 +128,7 @@ async function main(): Promise<void> {
     version: appVersion(),
     engine: { depth: 14, multiPv: 5, singleThread: false },
     temptingMoves,
+    usageAddress: usageAddress(),
     log,
     onEvent: (event) => {
       if (event.kind === 'tunnel' && event.tunnel.status === 'running' && event.tunnel.url) {

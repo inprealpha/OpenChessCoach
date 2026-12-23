@@ -387,6 +387,16 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE IF NOT EXISTS chance_opens (position TEXT NOT NULL, at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS opens_position ON chance_opens (position);
   `,
+  // What a day of use shows that no other table does: screens opened and requests that failed (usage.ts).
+  `
+  CREATE TABLE IF NOT EXISTS day_counts (
+    day TEXT NOT NULL,
+    name TEXT NOT NULL,
+    times INTEGER NOT NULL,
+    last_at TEXT NOT NULL,
+    PRIMARY KEY (day, name)
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -413,6 +423,7 @@ export const READABLE_TABLES = [
   'second_chances',
   'chance_tries',
   'chance_opens',
+  'day_counts',
   'game_turns',
   'coach_calls',
   'coach_questions',

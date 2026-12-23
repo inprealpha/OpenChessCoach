@@ -10,6 +10,7 @@ import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { Answered, MistakeTrend, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
+import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
 export const PROTOCOL_VERSION = 9;
@@ -604,6 +605,10 @@ export interface RequestMap {
   'tempting.retry': { req: Record<string, never>; res: TemptingMovesStatus };
   'tempting.status': { req: Record<string, never>; res: TemptingMovesStatus };
   'settings.update': { req: SettingsPatch; res: Settings };
+  /** Sharing how much the app is used (ADR 0029): the Player's answer, and what a day of it says. */
+  'usage.get': { req: Record<string, never>; res: UsageSharing };
+  'usage.share': { req: { share: boolean }; res: UsageSharing };
+  'usage.opened': { req: { screen: Screen }; res: Record<string, never> };
 }
 
 

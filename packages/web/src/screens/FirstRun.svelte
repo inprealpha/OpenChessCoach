@@ -8,6 +8,7 @@
   import { suggestNext } from '@chess-coach/shared/content/course';
   import { BANDS, bandFor } from '@chess-coach/shared/content/lessons';
   import { PLAYER_LEVELS, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
+  import ShareUsage from '../components/ShareUsage.svelte';
   import PhonePairing from '../components/PhonePairing.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -234,6 +235,7 @@
 
 {#snippet privacy()}
   <p class="muted">Your games stay on your desktop.</p>
+  <ShareUsage />
 {/snippet}
 
 <section class="screen first-run">

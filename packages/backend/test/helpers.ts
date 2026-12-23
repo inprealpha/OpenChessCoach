@@ -82,5 +82,5 @@ export function rows<T = Record<string, unknown>>(i: VerifyInstance, sql: string
 
 /** Older migration fixtures must also undo the tables that later migrations add. */
 export function withoutLaterTables(db: VerifyInstance['app']['db']): void {
-  db.exec('DROP TABLE practice_offers; DROP TABLE practice_turns; DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries; DROP TABLE game_turns; DROP TABLE chance_opens;');
+  db.exec('DROP TABLE practice_offers; DROP TABLE practice_turns; DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries; DROP TABLE game_turns; DROP TABLE chance_opens; DROP TABLE day_counts;');
 }

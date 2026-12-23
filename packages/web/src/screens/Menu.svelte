@@ -14,6 +14,7 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
+  import ShareUsage from '../components/ShareUsage.svelte';
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -293,6 +294,7 @@
       <!-- Always here, so a screen reader hears the games arrive. -->
       <p class="visually-hidden" role="status">{news}</p>
       {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
+      <ShareUsage />
     </div>
   </nav>
   <PhoneReminder />

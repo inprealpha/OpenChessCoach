@@ -1,6 +1,6 @@
 // What was done with the app in the last weeks, in numbers: `npm start -- --counts`. For a Player who
 // wants to tell someone how much they use it. It holds no names, games, positions, moves or words,
-// only this terminal shows it, and nothing sends it.
+// and only this terminal shows it.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';

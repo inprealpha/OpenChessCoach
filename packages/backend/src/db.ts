@@ -387,6 +387,29 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE IF NOT EXISTS chance_opens (position TEXT NOT NULL, at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS opens_position ON chance_opens (position);
   `,
+  // The Blunders of an Engine Game after which the Player was asked for the opponent's best answer
+  // (ADR 0024). `reply_good` is null until this desktop's Engine has judged the answer.
+  `
+  CREATE TABLE IF NOT EXISTS game_looks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    position TEXT NOT NULL,
+    uci TEXT NOT NULL,
+    at TEXT NOT NULL,
+    reply TEXT,
+    reply_good INTEGER,
+    reply_ms INTEGER,
+    taken_back INTEGER NOT NULL
+  );
+  `,
+  // What a Review asks about a choice the Player got right (ADR 0026). Null: the game has no such
+  // choice. It goes with the Review it was found in.
+  `
+  CREATE TABLE IF NOT EXISTS testing_moves (
+    game_id INTEGER PRIMARY KEY REFERENCES reviews(game_id) ON DELETE CASCADE,
+    data TEXT
+  );
+  `,
   // What a day of use shows that no other table does: screens opened and requests that failed (usage.ts).
   `
   CREATE TABLE IF NOT EXISTS day_counts (
@@ -415,6 +438,7 @@ export const READABLE_TABLES = [
   'graded_moves',
   'reviews',
   'review_pending',
+  'testing_moves',
   'lesson_progress',
   'puzzle_attempts',
   'practice_turns',
@@ -425,6 +449,7 @@ export const READABLE_TABLES = [
   'chance_opens',
   'day_counts',
   'game_turns',
+  'game_looks',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

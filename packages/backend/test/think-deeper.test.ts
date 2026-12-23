@@ -10,6 +10,7 @@ import { EngineTool } from '../src/coach/engine-tool.ts';
 import { engineToolPrompt } from '../src/coach/prompts.ts';
 import { checkingText, QUESTION_CLEANUP } from '../src/coach/service.ts';
 import type { EngineService } from '../src/engine/service.ts';
+import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { AppError } from '../src/errors.ts';
 import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/real.ts';
 import { client, instance, reviewed, rows } from './helpers.ts';
@@ -38,13 +39,15 @@ function engineCalls(app: Awaited<ReturnType<typeof instance>>, row: CallRow | u
 const lastCall = (app: Awaited<ReturnType<typeof instance>>) => rows<CallRow>(app, 'SELECT id, job FROM coach_calls ORDER BY id DESC LIMIT 1')[0];
 
 describe('Think deeper', () => {
-  it('is off on Haiku, where it added false claims: on Thrifty, the Coach answers from the brief alone', async () => {
+  it('on Haiku is for Why Questions only: a Review asking added false claims there, so on Thrifty it keeps to the brief', async () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { quality: 'thrifty' });
-    const reply = await c.request('coach.ask', why);
-    expect(reply.engineQuestions).toBe(0);
-    expect(engineCalls(app, lastCall(app))).toEqual([]);
+    expect((await c.request('coach.ask', why)).engineQuestions).toBe(1);
+    await reviewed(c, 1);
+    const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
+    expect(moments.length).toBeGreaterThan(0);
+    for (const m of moments) expect(engineCalls(app, m)).toEqual([]);
   });
 
   it('lets a Why Question ask the desktop’s Engine, and keeps a move only the Engine’s answer has', async () => {
@@ -70,7 +73,8 @@ describe('Think deeper', () => {
   });
 
   it('counts an unlisted recapture without allowing it, then grades it on each board separately', async () => {
-    const app = await instance();
+    // Without what people play, which here is the recapture itself.
+    const app = await instance({ temptingMoves: new TemptingMovesService({}) });
     const c = await client(app);
     // Golden game wab4h6cl, 9. Bxf3. Black can take back with the queen. The three best replies don't.
     const fen = 'r3k1nr/ppp2ppp/2n5/3qp3/8/2BP1b2/PPP1BPPP/R2QK2R w KQkq - 0 9';
@@ -153,8 +157,7 @@ describe('Think deeper', () => {
   it('can’t be switched on, or given Engine answers, by a client (ADR 0007)', async () => {
     const app = await instance();
     const c = await client(app);
-    // Think deeper is off on Thrifty: a client claiming it, or sending answers of its own, changes nothing.
-    await c.request('settings.update', { quality: 'thrifty' });
+    // Live Coaching never asks the Engine: a client claiming it may, or sending answers of its own, changes nothing.
     const forged = {
       ...why,
       thinkDeeper: true,
@@ -163,12 +166,11 @@ describe('Think deeper', () => {
       engineCalls: [{ question: {}, answer: { fen: AFTER_E4_D5, candidates: [{ uci: 'e1e2' }] } }],
     } as CoachRequest;
     app.coach.script({ kind: 'reply', reply: { moves: ['e1e2'] }, questions: [{}] });
-    const off = await c.request('coach.ask', forged);
+    const off = await c.request('coach.ask', { ...forged, job: 'live' });
     expect(off.engineQuestions).toBe(0);
     expect(off.moves).not.toContain('e1e2');
     expect(engineCalls(app, lastCall(app))).toEqual([]);
-    // On, only the desktop's own answers count: the forged move is still stripped.
-    await c.request('settings.update', { quality: 'best' });
+    // In a Why Question only the desktop's own answers count: the forged move is still stripped.
     app.coach.script({ kind: 'reply', reply: { moves: ['e1e2'] }, questions: [{}] });
     const on = await c.request('coach.ask', forged);
     expect(on.engineQuestions).toBe(1);
@@ -195,18 +197,19 @@ describe('Think deeper', () => {
   it(`lets a Review's key moment ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} questions, and only when the brief falls short (#32)`, async () => {
     const app = await instance();
     const c = await client(app);
-    // The overview first, which has no tool; then the first key moment asks about its position three times.
+    // The overview first, which has no tool; then the first key moment asks about its position again and again.
     app.coach.script({ kind: 'reply', reply: {} });
-    app.coach.script({ kind: 'reply', reply: {}, questions: [{}, {}, {}] });
+    app.coach.script({ kind: 'reply', reply: {}, questions: [{}, { deeper: true }, {}, {}, {}] });
     await reviewed(c, 1);
     const [first] = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment' ORDER BY id");
     if (!first) throw new Error('no key moment');
     const calls = engineCalls(app, first);
-    expect(calls.filter((x) => x.answer)).toHaveLength(MAX_REVIEW_MOMENT_QUESTIONS);
+    // A question asked again is answered from memory, until the calls run out too.
+    expect(new Set(calls.filter((x) => x.answer).map((x) => JSON.stringify(x.question))).size).toBe(MAX_REVIEW_MOMENT_QUESTIONS);
     expect(calls.at(-1)?.refused).toContain('Answer now from the brief');
     // A Why Question must ask; a key moment asks only when its facts don't show the main reason.
-    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, false, 'why')).toContain('ask the Engine at least once');
-    const moment = engineToolPrompt(MAX_REVIEW_MOMENT_QUESTIONS, false, 'review-moment');
+    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, { job: 'why' })).toContain('ask the Engine at least once');
+    const moment = engineToolPrompt(MAX_REVIEW_MOMENT_QUESTIONS, { job: 'review-moment' });
     expect(moment).not.toContain('at least once');
     expect(moment).toContain(`Ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} times`);
   });

@@ -141,7 +141,12 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       // The Engine has answered: move 2 is the Player's.
       await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
       await play(p, 'g2g4');
-      await framed(p, ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name)));
+      // The question a Blunder brings first, and the reason once the Player asks for it: the same three buttons.
+      const choices = ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name));
+      await expect(p.getByText('What does Black play now?')).toBeInViewport({ ratio: 1 });
+      await framed(p, choices);
+      await button(p, 'Show me').tap();
+      await framed(p, choices);
       // The whole reason, not its first lines.
       await expect(log).toContainText('give checkmate');
       await expect(log).toBeInViewport({ ratio: 1 });

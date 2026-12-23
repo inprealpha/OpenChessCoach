@@ -210,7 +210,7 @@
                 {:else if p.provider === 'claude'}
                   <span class="muted small cost">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small cost">Uses your {p.label} default model. {p.supportsEngineTool ? '' : 'It can’t check its answers with the Engine.'}</span>
+                  <span class="muted small cost">Uses your {p.label} default model. {p.supportsEngineTool ? '' : 'Only the moves your question names are checked with the Engine.'}</span>
                 {/if}
               </span>
             </label>
@@ -245,7 +245,7 @@
             </label>
           {/each}
           {@render said('quality')}
-          <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. On Balanced and Best, the Coach can also check its longer answers with the Engine.</p>
+          <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. The Coach checks your Why Questions with the Engine, and on Balanced and Best its Reviews too.</p>
         </fieldset>
       {/if}
 

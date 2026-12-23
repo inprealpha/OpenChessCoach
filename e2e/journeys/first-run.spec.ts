@@ -198,7 +198,7 @@ test('the Player Profile can pitch each Review at the game’s rating, and the R
 test('the Player Profile links, changes and removes a Lichess or chess.com account', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/profile`);
   const card = paired.getByRole('region', { name: 'Level, account and Goals' });
-  await expect(card).toContainText('Rating: not linked');
+  await expect(card).toContainText('Account: not linked');
   await card.getByRole('button', { name: 'Link an account' }).click();
   const site = card.getByLabel('Site');
   const username = card.getByLabel('Username');
@@ -219,7 +219,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   await username.fill('CoachVerify');
   await expect(error).toHaveCount(0);
   await card.getByRole('button', { name: 'Save' }).click();
-  await expect(card).toContainText('Rating: 1612 (Lichess, CoachVerify)');
+  await expect(card).toContainText('Account: CoachVerify (Lichess)');
   expect((await app.rows<{ rating: number; rating_site: string; rating_username: string }>('profile'))[0]).toMatchObject({
     rating: 1612,
     rating_site: 'lichess',
@@ -238,7 +238,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   await site.selectOption('chesscom');
   await username.fill('coachverify');
   await card.getByRole('button', { name: 'Save' }).click();
-  await expect(card).toContainText('Rating: 1488 (chess.com, coachverify)');
+  await expect(card).toContainText('Account: coachverify (chess.com)');
   expect((await app.rows<{ rating: number; rating_site: string; rating_username: string }>('profile'))[0]).toMatchObject({
     rating: 1488,
     rating_site: 'chesscom',
@@ -250,7 +250,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   await site.selectOption('');
   await expect(username).toBeDisabled();
   await card.getByRole('button', { name: 'Save' }).click();
-  await expect(card).toContainText('Rating: not linked');
+  await expect(card).toContainText('Account: not linked');
   expect((await app.rows<{ rating: number | null; rating_site: string | null }>('profile'))[0]).toMatchObject({ rating: null, rating_site: null });
 });
 
@@ -311,7 +311,7 @@ test.describe('a site that is slow to answer', () => {
     // The desktop can't be called back once asked, so Cancel waits for the answer too.
     await expect(card.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     answer();
-    await expect(card).toContainText('Rating: 1488 (chess.com, coachverify)');
+    await expect(card).toContainText('Account: coachverify (chess.com)');
     expect(lookups).toBe(1);
   });
 });

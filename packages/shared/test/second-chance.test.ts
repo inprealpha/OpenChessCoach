@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseToday, freshFor, habit, mistakeTrend, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, habit, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -53,22 +53,14 @@ describe('the mistake rate', () => {
   /** Games of 30 decisions with these mistakes, repeated to fill twenty. */
   const twenty = (...mistakes: number[]): GameCount[] => Array.from({ length: 20 }, (_, i) => ({ decisions: 30, mistakes: mistakes[i % mistakes.length]! }));
   it('says nothing from a handful of games', () => {
-    expect(mistakeTrend(twenty(3).slice(0, 4))).toBeNull();
-    expect(mistakeTrend(twenty(3).slice(0, 5))).toMatchObject({ recent: { games: 5, per40: 4 }, before: null, change: null });
+    expect(mistakeRate(twenty(3).slice(0, 4))).toBeNull();
+    expect(mistakeRate(twenty(3).slice(0, 5))).toEqual({ games: 5, per40: 4 });
   });
-  it('makes no comparison until both halves have twenty games', () => {
-    expect(mistakeTrend([...twenty(3), ...twenty(1).slice(0, 19)])).toMatchObject({ before: null, change: null });
+  it('counts the newest forty games', () => {
+    expect(mistakeRate([...twenty(3), ...twenty(0), ...twenty(9)])).toEqual({ games: 40, per40: 2 });
   });
-  it('calls a difference chance could explain unclear', () => {
-    expect(mistakeTrend([...twenty(0, 2, 5, 3), ...twenty(1, 6, 4, 1)])?.change).toBe('unclear');
-  });
-  it('names a real difference either way', () => {
-    expect(mistakeTrend([...twenty(1, 2), ...twenty(4, 5)])?.change).toBe('fewer');
-    expect(mistakeTrend([...twenty(4, 5), ...twenty(1, 2)])?.change).toBe('more');
-  });
-  it('survives players who never vary and games with nothing to decide', () => {
-    expect(mistakeTrend([...twenty(2), ...twenty(2)])?.change).toBe('unclear');
-    expect(mistakeTrend(Array.from({ length: 10 }, () => ({ decisions: 0, mistakes: 0 })))).toBeNull();
+  it('survives games with nothing to decide', () => {
+    expect(mistakeRate(Array.from({ length: 10 }, () => ({ decisions: 0, mistakes: 0 })))).toBeNull();
   });
 });
 

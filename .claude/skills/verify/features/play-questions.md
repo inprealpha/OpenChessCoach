@@ -7,8 +7,8 @@ Reached from `Player Profile` (`#/profile`), the region `Questions about your pl
 ## Sub-features
 
 - **The list.** Four questions, then `More questions` for all of them. The desktop orders them
-  (`play.questions`): the ones this Player's games answer with a difference, `Am I getting better?`, the rest, and
-  last the ones that need more games. The order holds for the visit.
+  (`play.questions`): the ones this Player's games answer with a difference, the rest, and last the
+  ones that need more games. `Am I getting better?` is answered by [Your rating](rating.md). The order holds for the visit.
 - **An answer** opens under its question (`aria-expanded`) and is counted when it opens: what was found, the
   Player's numbers with what they would be for a player of their strength, and what that means. A gap that
   is more than luck but bigger than players ever differ reads "It looks that way so far, but it probably isn’t so."

@@ -2,7 +2,7 @@
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given
 // (ADR 0009), said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { isLegalUci, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { isLegalUci, isQueenOrRookEnding, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
@@ -14,6 +14,8 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 export interface Reasons {
   /** What happens on the board. Empty when neither the board nor the line shows anything worth saying. */
   why: string[];
+  /** What a move that fails costs, for a Player who found the reply themselves: `why` without the part they just showed, so it can be empty. */
+  cost?: string;
   /** How the position changed, by the Engine's score; empty when a mate says it all. */
   now: string;
   /** How many plies of the line, from the move itself, it takes to see it. */
@@ -249,15 +251,21 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const caused = point ? undefined : cause(m, replies, lost?.losses);
   const reason = point ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : caused?.says;
   const ask = caused?.ask ? { ask: caused.ask } : {};
-  if (lost && lost.gain < 0) return { ...ask, why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)], now, plies: Math.max(2, lost.line.length) };
+  if (lost && lost.gain < 0) {
+    const cost = result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason);
+    return { ...ask, why: [...(reason ? [sentence(reason)] : []), cost], cost, now, plies: Math.max(2, lost.line.length) };
+  }
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side, readLine(m.fenBefore, [m.uci]));
   const missed = chance ? sentence(`${m.san} misses ${whatItMissed(m, chance, answer)}`) : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
-  const why = [reason && sentence(reason), threat, later].filter((s) => s !== undefined);
-  return { ...ask, why: why.length || !missed ? why : [missed], now, plies: rest };
+  const more = [threat, later].filter((s) => s !== undefined);
+  const why = [...(reason ? [sentence(reason)] : []), ...more];
+  // Whoever took the piece themselves needn't hear that it could be taken.
+  const cost = reason?.startsWith(`${m.san} puts the `) ? { cost: more.join(' ') } : {};
+  return { ...ask, why: why.length || !missed ? why : [missed], ...cost, now, plies: rest };
 }
 
 /** What `m` missed, which another way to take the same piece did not. */
@@ -273,22 +281,30 @@ function bestReply(m: GradedMove, replies: readonly string[]): string | undefine
   return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
 }
 
+/** Why the wrong answer most players give fails. Where nothing shows it, the reply that proves it and what it changes. */
+export function whyAnswerFails(m: GradedMove, replies: readonly string[], further: LinePoint): string {
+  const { why, now } = whyWrong(m, replies, null, further);
+  return (why.length ? why : [bestReply(m, replies), now]).filter(Boolean).join(' ');
+}
+
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */
 const SOON = 2;
 
 /**
  * What a Mistake or a Blunder allows, for Live Coaching: undefined when the board and the line show
  * nothing worth saying, or only a chance it missed. The Player may take the move back, so a sound
- * move they could play in its place is never named, not even inside the line (ADR 0009).
+ * move they could play in its place is never named, not even inside the line (ADR 0009). Once they
+ * `found` the reply themselves, only what it costs is said, where that is known.
  */
-export function whatItAllows(m: GradedMove, replies: readonly string[], further: LinePoint): string | undefined {
+export function whatItAllows(m: GradedMove, replies: readonly string[], further: LinePoint, found = false): string | undefined {
   const { wins, ...rest } = further;
   const plies = readLine(m.fenAfter, replies);
   const soon = wins && plies.length >= wins.to && takenAt(plies, wins, lineOutcome(m.side, plies.slice(wins.from))) <= SOON;
   const best = m.candidates[0];
   if (!best) return undefined;
-  const { why } = whyWrong(m, replies, chanceMissed(m), soon ? further : rest);
-  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false }).grade));
+  const { why: all, cost } = whyWrong(m, replies, chanceMissed(m), soon ? further : rest);
+  const why = found && cost ? [cost] : all;
+  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(playUci(m.fenBefore, c.uci)?.fenAfter ?? m.fenBefore) }).grade));
   const bare = (s: string) => s.replace(/[+#]/g, '');
   // "The knight on f3" is where a piece stands, not the pawn move f3.
   const names = (s: string) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));
@@ -305,6 +321,17 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
 export function whatToLookAt(m: GradedMove, replies: readonly string[]): string {
   const missed = whyWrong(m, replies, chanceMissed(m)).why.find((s) => onlyMisses(m, s));
   return missed ?? bestReply(m, replies) ?? `${m.san} is graded ${m.grade}.`;
+}
+
+/** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
+export function whatWasExpected({ san, good }: { san: string; good: boolean }, best: string | undefined, them: string): string {
+  return san === best ? `You found ${them}’s best answer.` : good ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${best}.`;
+}
+
+/** Both sides can have a move of the same name, such as Nxd5: `words` about the Player's `san` then say whose it is, next to the `answers` named before them. */
+export function ownMove(san: string, answers: readonly (string | undefined)[], words: string): string {
+  const bare = (s: string) => s.replace(/[+#]/g, '');
+  return answers.some((a) => a && bare(a) === bare(san)) && words.startsWith(`${san} `) ? `Your own move ${words}` : words;
 }
 
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */

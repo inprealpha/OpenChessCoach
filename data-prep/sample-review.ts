@@ -7,10 +7,11 @@ import { parseSinglePgn } from '../packages/shared/src/pgn.ts';
 import { playLine } from '../packages/shared/src/chess.ts';
 import { SAMPLE_GAME_PGN } from '../packages/shared/src/sample-game.ts';
 import { createNodeEngine } from '../packages/backend/src/engine/node-engine.ts';
+import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
 
 const { startFen, moves } = parseSinglePgn(SAMPLE_GAME_PGN);
 const engine = await createNodeEngine(1);
-const options = { depth: 14, multiPv: 5 };
+const options = DESKTOP_ENGINE;
 const positions = [];
 for (const fen of [startFen, ...playLine(startFen, moves).map(m => m.fenAfter)]) {
   const result = await engine.analyse(fen, options);

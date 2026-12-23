@@ -5,21 +5,28 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { askYourself, explainMove, whatItAllows, whatToLookAt, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { askYourself, explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
   const move = playUci(fen, uci)!;
-  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false }) };
+  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
 }
 
 it('says what a check wins, not that it is a check', () => {
   const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
   expect(whyWrong(m, ['d5e5', 'g1e2', 'e5a1'])).toEqual({
     why: ['Black plays Qe5+, which attacks two pieces at once: White’s king on e1 and White’s rook on a1.', 'White loses a rook (5… Qe5+ 6. Ne2 Qxa1).'],
+    cost: 'White loses a rook (5… Qe5+ 6. Ne2 Qxa1).',
     now: 'White went from level to losing.',
     plies: 4,
   });
+});
+
+it('says why the usual wrong answer fails, and names the reply where nothing shows it', () => {
+  const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
+  expect(whyAnswerFails(m, ['d5e5', 'g1e2', 'e5a1'], {})).toMatch(/^Black plays Qe5\+/);
+  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. White went from better to level.');
 });
 
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
@@ -143,7 +150,7 @@ function reviewed(fen: string, uci: string, after: number, replies: string[], be
   const line = (pv: string[], cp: number, from: string) => [{ uci: pv[0]!, san: playUci(from, pv[0]!)!.san, pv, score: { cp } }];
   const m: GradedMove = {
     ...move!, ply: 1, side, candidates: line(best.pv, best.cp, fen), playedScore: { cp: after },
-    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false }),
+    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false, queenOrRookEnding: false }),
   };
   return [m, { ...reply!, ply: 2, side: otherSide(side), candidates: line(replies, -after, m.fenAfter), playedScore: { cp: -after }, winLoss: 0, grade: 'Best' }] satisfies GradedMove[];
 }
@@ -271,6 +278,30 @@ describe('what a Mistake allows, for Live Coaching', () => {
     const best: [string, string, number, string[]] = ['exd5', 'e4d5', 33, ['e4d5', 'd8d5']];
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words} (4… dxc4 5. Nxd4).`);
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {})).toBe(`${words}.`);
+    // To a Player who found the reply themselves, only what it costs, with the same move kept out.
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn (4… dxc4 5. Nxd4).');
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
+  });
+
+  it('says whose move it is where the opponent’s answer has the same name', () => {
+    const words = 'Nxd5 stops guarding the pawn on e4, so Black’s knight can take it.';
+    expect(ownMove('Nxd5', ['Nxd5', 'Nxe4'], words)).toBe(`Your own move ${words}`);
+    expect(ownMove('Nxd5', ['h6', 'Nxd5+'], words)).toBe(`Your own move ${words}`);
+    expect(ownMove('Nxd5', ['h6', 'Nxe4'], words)).toBe(words);
+    expect(ownMove('Nxd5', [undefined, 'Nxd5'], 'White loses a pawn.')).toBe('White loses a pawn.');
+  });
+
+  it('leaves nothing but the change to say where the Player took a piece that isn’t lost for good', () => {
+    const m = played('r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11', 'c4f7', { cp: -150 }, { cp: 0 });
+    const found = whyWrong(m, ['f8f7', 'f3g5', 'b4d6', 'g5f7', 'g8f7']);
+    expect(found.why).toEqual(['Bxf7+ puts the bishop where Black’s rook can take it.']);
+    expect(found.cost).toBe('');
+  });
+
+  it('says what the Player expected the opponent to answer, next to what the Engine answers', () => {
+    expect(whatWasExpected({ san: 'Nxa6', good: true }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
+    expect(whatWasExpected({ san: 'bxa6', good: true }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');
+    expect(whatWasExpected({ san: 'dxe4', good: false }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
   });
 
   it('names no sound move, on every Mistake and Blunder of the golden games', () => {
@@ -279,12 +310,12 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = whatItAllows(m, line, savedPoints(m, line).game);
+        const text = [false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []).join(' ');
         if (!text) continue;
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {
-          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false }).grade))) continue;
+          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade))) continue;
           expect(text.replace(/ on [a-h][1-8]/g, '').split(/[^\w-]+/), `${g.site} ply ${m.ply}`).not.toContain(c.san.replace(/[+#]$/, ''));
         }
       }

@@ -24,6 +24,12 @@ export default ts.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   {
+    files: ['packages/web/src/**'],
+    rules: {
+      'no-restricted-properties': ['error', { property: 'pushState', message: 'Set location.hash instead (router.push): after two pushState steps and one step Back, WebKit 26.0 crashes the page when it reloads.' }],
+    },
+  },
+  {
     files: ['packages/web/src/sw-template.js'],
     // The build replaces __FILES__ with the precache list.
     languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },

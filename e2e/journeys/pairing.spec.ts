@@ -89,18 +89,20 @@ test('Settings shows the pairing code, and a device without a camera pairs by ty
   await laptop.close();
 });
 
-test('away-from-home access starts a tunnel and shows its pairing address', async ({ paired, app }) => {
+test('away-from-home access starts a tunnel and shows its pairing address', async ({ paired, app, browserName }) => {
   await paired.goto(`${app.url}/#/settings`);
   await paired.getByRole('checkbox', { name: 'Make the app reachable away from home' }).check();
   await expect(paired.getByTestId('tunnel-url')).toHaveText(/verify-mode\.trycloudflare\.com/);
   // The link to send to a device with no camera, already paired.
   const link = `https://verify-mode.trycloudflare.com/#pair=${app.code}`;
   await expect(paired.getByTestId('tunnel-pairing-link')).toHaveText(link);
-  await paired.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Only Chromium lets a journey read the clipboard back.
+  const readable = browserName === 'chromium';
+  if (readable) await paired.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const card = paired.getByRole('region', { name: 'Away from home' });
   await card.getByRole('button', { name: 'Copy link' }).click();
   await expect(card.getByRole('status')).toHaveText('Pairing link copied.');
-  expect(await paired.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  if (readable) expect(await paired.evaluate(() => navigator.clipboard.readText())).toBe(link);
   await paired.getByRole('checkbox', { name: 'Make the app reachable away from home' }).uncheck();
   await expect(paired.getByTestId('tunnel-url')).toHaveCount(0);
 });

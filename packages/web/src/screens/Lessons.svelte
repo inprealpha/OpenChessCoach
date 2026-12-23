@@ -173,7 +173,7 @@
   }
   .jump strong { font-weight: 670; letter-spacing: -.02em; }
   .jump span { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .jump a:hover, .item:hover strong { color: var(--accent); }
+  @media (hover: hover) { .jump a:hover, .item:hover strong { color: var(--accent); } }
 
   .track { margin-top: 40px; }
   .track > h2 { font-size: 23px; padding-bottom: 9px; border-bottom: 2px solid var(--text); scroll-margin-top: calc(var(--app-head) + 12px); }

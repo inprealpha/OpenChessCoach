@@ -25,7 +25,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 - At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
   With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit, the
   phone says `Grades saved · Coach options`; after the limit clears, the open part is asked for by
-  itself. Parts already written stay saved. Check the original `grade_counts` and
+  itself. Parts already written stay saved. Check the original
   `graded_moves` rows again (`local-review.test.ts`, `review-words.spec.ts`).
 - `Start the Review` shows grading progress as the desktop reports each position analysed, in the
   card that held the button. The button is gone from the first click, and a second `review.start`
@@ -39,6 +39,13 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   opened or read ahead, none for a move stepped over (`review-words.spec.ts`,
   `packages/web/test/coach-parts.test.ts`). After **Try them first** the Coach writes every part
   meanwhile (`second-chances.spec.ts`). `coachctl review <gameId>` reads every part.
+- **Which would you least like to face?** Once a game at most, the summary has "A choice between good
+  moves" under the key moments (ADR 0026). It opens one of the Player's own sound moves with the
+  board before it and two to four sound moves to pick from. Before the pick nothing says which is
+  hardest, and the page leaves out the board's arrows, the best move, the grades and the comparison; after it, every move shows how many go wrong, then the usual mistake, why it fails, and
+  `Show it on the board`. The desktop works it out after the Review has opened, in 10 to 20 seconds
+  (`testing_moves`: one row, `data` null when the game has none). Verify mode has no Maia-3, so a
+  disposable copy never shows it: `testing-move.spec.ts` stands in for the model.
 - `Switch sides` is in Review options and in the summary. It opens at the key moment being read, or
   the first. Only moments with at least two graded replies qualify. In game 1, play
   Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
@@ -93,8 +100,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   guard lets it name only those moves and the key moments' better moves, and draw nothing. Each
   game move it names is a button `Go to move <N. SAN>, <Move Grade>`, inline in its text, that
   puts the board on the position after that move, or before it for a key moment, and closes the summary; a named move its text
-  doesn't write with its number is listed after the text. The overview may write the Review's one
-  Player Profile note, saved with it (`games.test.ts`). A game with no moves
+  doesn't write with its number is listed after the text. A game with no moves
   gets no overview and no Coach call. Saved with the Review
   (`reviews.overview`, JSON), it reopens with no Coach call; a Review saved before there were
   overviews, or made while Settings could turn them off, has none (`overview: null`).
@@ -131,14 +137,12 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 - Import a game continuing beyond threefold repetition or the 50-move rule. All moves must
   be graded on reopen. A Why answer describes the draw claim from that move’s history.
   See `packages/backend/test/recorded-games.test.ts`.
-- The Player Profile's Move Grade counts update, and the Coach may add one note.
 - Who the Review speaks to (#33): at the Player Profile's level, or, with `Pitch each Review at the
   game’s rating` on in the Player Profile, at the band of the rating the game gives the side the
   Review follows (the brief's `level` and `rating`; Maia-3 reads the game's ratings too). A game
   from the site the Player's linked account is on that names neither side by that username (a
   friend's games fetched by their username) is someone else's: its briefs have `ownGame: false`,
-  the Coach names the sides "White" and "Black", never "you", and it writes no Coach note and
-  counts no Move Grades (`reviews.counted` is 0, so deleting the game takes nothing back).
+  the Coach names the sides "White" and "Black", never "you", and `reviews.counted` is 0.
 - Except on Thrifty, each key moment's Coach call may ask the desktop's Engine up to
   two questions (see `why-question.md`). The fake Coach asks one each, logged in `coach_questions`
   (`think-deeper.test.ts`).
@@ -165,7 +169,7 @@ then `Next move`.
   `24. Bxc5 (Inaccuracy)`. Its `coach_calls` row comes first, job `review-overview`, model
   `opus`, its brief within the 3,500-character budget with `game.standouts` =
   `[9… d5, Black, Best, only]`, and `stripped: []` (`games.test.ts`, "opens with the Coach’s
-  overview …"). `coach_notes` has the overview's note, and no key moment's brief allows one.
+  overview …").
 - In the browser the summary has the overview; `Go to move 9… d5, Best` shows
   `Best on d5`; `Go to move 12. Bg5, Mistake` shows the position before it; after a reload the summary
   has the same text and five buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
@@ -177,9 +181,7 @@ then `Next move`.
   overview’s brief"); the inline links: `packages/shared/test/overview.test.ts`.
 - `reviews` has one row for the game; reopening adds no `review-overview` or `review-moment` rows to
   `coach_calls`.
-- After a double click on `Start the Review`: no alert, one `reviews` row, and `grade_counts`
-  counted once.
-- `grade_counts` has rows for Italian Game.
+- After a double click on `Start the Review`: no alert, one `reviews` row.
 - The moment 11. Bxf7+ shows `48% → 35%`, axb4 as best and, in `Compare moves`, Ng5 and Ne5 at 44%,
   before and after a reopen (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
   The fake Coach explains axb4 as a Mistake without recommending it. In `games.test.ts`, "only

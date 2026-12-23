@@ -53,6 +53,12 @@ export interface GradeInput {
    * to wait for.
    */
   givesMate: boolean;
+  /**
+   * Whether it leaves a queen or a rook against a lone king (`isQueenOrRookEnding`). That is won
+   * from everywhere, so while the Engine sees no mate yet and still scores it as winning, a
+   * slower way gives nothing away: a deeper search only starts to see the end after some moves.
+   */
+  queenOrRookEnding: boolean;
 }
 
 export interface GradeResult {
@@ -65,6 +71,7 @@ export function gradeMove(input: GradeInput): GradeResult {
   const winLoss = Math.max(0, winningChances(input.best) - winningChances(input.played));
   // A move that gives checkmate ends the game: nothing is better, whichever mate the Engine lists first.
   if (input.isTopMove || input.givesMate) return { grade: 'Best', winLoss: 0 };
+  if (input.queenOrRookEnding && input.best.mate === undefined && scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Good', winLoss: 0 };
   if (winLoss >= GRADE_THRESHOLDS.Blunder) return { grade: 'Blunder', winLoss };
   if (winLoss >= GRADE_THRESHOLDS.Mistake) return { grade: 'Mistake', winLoss };
   const stillMates = input.played.mate !== undefined && input.played.mate > 0;

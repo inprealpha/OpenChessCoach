@@ -1,7 +1,7 @@
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, test } from '../fixtures/app.ts';
 
-test('deleting asks again when a Review appeared on another device, including which notes to keep', async ({ paired: page, app }) => {
+test('deleting asks again when a Review appeared on another device', async ({ paired: page, app }) => {
   const c = await CoachClient.connect(app.url, app.token);
   try {
     const { game } = await c.request('games.importPgn', { pgn: '[Black "Pat"]\n\n1. e4 e6 2. d4 d5 1-0', playerSide: 'white' });
@@ -11,20 +11,14 @@ test('deleting asks again when a Review appeared on another device, including wh
     await row.getByRole('button', { name: 'Delete game' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('It leaves your game list.');
-    await app.script({ kind: 'reply', reply: { note: 'French Defense: watch the centre.' } });
     await c.request('review.start', { gameId: game.id });
     await c.request('review.explain', { gameId: game.id });
     await dialog.getByRole('button', { name: 'Yes, delete it' }).click();
     await expect(dialog).toContainText('Its Review goes too');
-    const note = dialog.getByRole('checkbox', { name: /Remove this Coach note.*French Defense/ });
-    await expect(note).toBeChecked();
     expect(await app.rows('reviews')).toHaveLength(1);
-    await note.uncheck();
     await dialog.getByRole('button', { name: 'Yes, delete it' }).click();
     await expect(row).toHaveCount(0);
     expect(await app.rows('reviews')).toHaveLength(0);
-    expect(await app.rows('coach_notes')).toHaveLength(1);
-    expect(await app.rows('review_notes')).toHaveLength(0);
   } finally {
     await c.close();
   }

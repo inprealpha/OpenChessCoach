@@ -1,11 +1,11 @@
 // The desktop's Engine (ADR 0007).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
-import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
+import { EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { explained } from '@chess-coach/shared/coach/brief';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { EngineService } from '../src/engine/service.ts';
+import { DESKTOP_ENGINE, EngineService } from '../src/engine/service.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 
@@ -81,8 +81,27 @@ describe('the desktop’s Engine', () => {
     expect(searches).toBe(2);
   });
 
-  it('keeps winning Lesson moves sound on the desktop build and still catches a drawing promotion', async () => {
-    const service = new EngineService(() => createNodeEngine(3), { depth: 14, multiPv: 5 });
+  it('searches a position for the Player at once when a whole game’s search of it can still be waiting', async () => {
+    const asked: { waiting: Waiting | undefined; done: () => void }[] = [];
+    const engine = {
+      analyse: (fen: string, { waiting }: AnalyseOptions) => new Promise<Analysis>((resolve) => asked.push({ waiting, done: () => resolve({ fen, depth: 1, lines: [] }) })),
+    } as unknown as Engine;
+    const service = new EngineService(() => Promise.resolve(engine), VERIFY_ENGINE);
+    const scan = service.analyse(INITIAL_FEN, undefined, undefined, 'nobody');
+    const review = service.analyse(INITIAL_FEN, undefined, undefined, 'review');
+    const player = [service.analyse(INITIAL_FEN), service.analyse(INITIAL_FEN)];
+    await vi.waitFor(() => expect(asked.map((a) => a.waiting)).toEqual(['nobody', 'player']));
+    asked[1]!.done();
+    await Promise.all(player);
+    asked[0]!.done();
+    await Promise.all([scan, review]);
+    // From then on it is known.
+    await service.analyse(INITIAL_FEN);
+    expect(asked).toHaveLength(2);
+  });
+
+  it('keeps winning Lesson moves sound at the desktop’s depth and still catches a drawing promotion', async () => {
+    const service = new EngineService(() => createNodeEngine(1), DESKTOP_ENGINE);
     for (const [fen, uci] of [
       ['8/8/3k1K2/8/8/4P3/8/8 w - - 5 4', 'e3e4'],
       ['8/8/8/3k4/8/3K4/8/R7 w - - 4 3', 'a1a4'],

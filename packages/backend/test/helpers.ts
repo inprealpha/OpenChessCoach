@@ -80,7 +80,13 @@ export function rows<T = Record<string, unknown>>(i: VerifyInstance, sql: string
   return i.app.db.prepare(sql).all(...params) as T[];
 }
 
-/** Older migration fixtures must also undo the tables that later migrations add. */
+/** The tables a later migration drops, as a desktop from before it has them. */
+export const DROPPED_TABLES = `
+  CREATE TABLE grade_counts (opening TEXT NOT NULL, grade TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (opening, grade));
+  CREATE TABLE coach_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, created_at TEXT NOT NULL);`;
+
+/** Older migration fixtures must also undo the tables that later migrations add, and bring back those they drop. */
 export function withoutLaterTables(db: VerifyInstance['app']['db']): void {
   db.exec('DROP TABLE practice_offers; DROP TABLE practice_turns; DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries; DROP TABLE game_turns; DROP TABLE chance_opens;');
+  db.exec(DROPPED_TABLES);
 }

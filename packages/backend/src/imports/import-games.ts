@@ -13,6 +13,8 @@ export interface ImportRun {
   username: string;
   /** The time (ms, as the site orders games) to fetch from; 0 for the whole history. */
   since: number;
+  /** Only games before this time, for a stretch of the past. */
+  until?: number;
   signal: AbortSignal;
   /** Counted up as batches are saved, so a run that fails halfway still says what it brought in. */
   counts: ImportCounts;
@@ -72,7 +74,7 @@ export async function importGames(app: AppContext, run: ImportRun): Promise<void
     fetched += batch.length + unread;
     run.progress?.(fetched, 0);
   };
-  await fetchGamesSince({ fetch: app.fetch, signal: run.signal }, site, username, since, onBatch, playingGames(db, site, username));
+  await fetchGamesSince({ fetch: app.fetch, signal: run.signal, ...(run.until === undefined ? {} : { until: run.until }) }, site, username, since, onBatch, playingGames(db, site, username));
 }
 
 function escapePgnTag(value: string): string {

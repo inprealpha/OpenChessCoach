@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { playLine } from '@chess-coach/shared/chess';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
+import { DESKTOP_ENGINE } from '../src/engine/service.ts';
 import { sampleGrades } from '../src/sample-review.ts';
-import { client, instance, reviewed, rows } from './helpers.ts';
+import { client, DROPPED_TABLES, instance, reviewed, rows } from './helpers.ts';
 import sample from '../../../data/sample-review.json' with { type: 'json' };
 import { getGame } from '../src/games.ts';
 import { MIGRATIONS, openDb } from '../src/db.ts';
@@ -22,12 +23,11 @@ async function seededGame() {
 }
 
 describe('Engine results survive missing commentary', () => {
-  it('resumes after a limit without regrading, replaying or double counting', async () => {
+  it('resumes after a limit without regrading or replaying', async () => {
     const { app, c, grade } = await seededGame();
     const graded = await c.request('review.start', { gameId: 1 });
     expect(graded.moves).toHaveLength(48);
     expect(rows(app, 'SELECT * FROM graded_moves')).toHaveLength(48);
-    const counts = rows(app, 'SELECT * FROM grade_counts');
     app.coach.script({ kind: 'reply', reply: {} });
     app.coach.script({ kind: 'reply', reply: {} });
     app.coach.script({ kind: 'limit' });
@@ -51,21 +51,20 @@ describe('Engine results survive missing commentary', () => {
     expect(a.moments.every(m => m.explanation)).toBe(true);
     expect(app.coach.briefs).toHaveLength(a.moments.length + 2);
     expect(grade).toHaveBeenCalledOnce();
-    expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
     expect(rows(app, 'SELECT * FROM review_pending')).toHaveLength(0);
   });
 
-  it('commits a full Review and counts atomically, including a failed database write', async () => {
+  it('commits a full Review at once or not at all, including a failed database write', async () => {
     const { app, c } = await seededGame();
-    app.app.db.exec("CREATE TRIGGER interrupted BEFORE INSERT ON grade_counts BEGIN SELECT RAISE(ABORT, 'full'); END;");
+    app.app.db.exec("CREATE TRIGGER interrupted BEFORE INSERT ON review_pending BEGIN SELECT RAISE(ABORT, 'full'); END;");
     await expect(c.request('review.start', { gameId: 1 })).rejects.toThrow();
-    for (const table of ['reviews', 'graded_moves', 'grade_counts', 'review_pending', 'coach_calls']) {
+    for (const table of ['reviews', 'graded_moves', 'review_pending', 'coach_calls']) {
       expect(rows(app, 'SELECT * FROM ' + table)).toHaveLength(0);
     }
     expect(getGame(app.app.db, 1).moves).toHaveLength(48);
   });
 
-  it('retires an old, truncated Review on upgrade, undoing only its counted grades', async () => {
+  it('retires an old, truncated Review on upgrade, and keeps nothing the Coach or the counts said about the Player', async () => {
     const { app, c, game } = await seededGame();
     const id = MIGRATIONS.findIndex(sql => sql.includes('TEMP TABLE incomplete_reviews'));
     const db = app.app.db;
@@ -74,13 +73,14 @@ describe('Engine results survive missing commentary', () => {
     for (const column of ['reply', 'reply_good', 'taken_back', 'move_ms', 'reply_ms']) db.exec(`ALTER TABLE chance_tries DROP COLUMN ${column}`);
     db.exec("INSERT INTO reviews (game_id, created_at, moments, counted) VALUES(1, '2025-01-01', '[]', 1)");
     db.exec("INSERT INTO graded_moves VALUES(1,1,'white','e2e4','e4','Best',0,'{}')");
+    db.exec(DROPPED_TABLES);
     db.prepare("INSERT INTO grade_counts VALUES(?, 'Best', 3)").run(game.opening);
+    db.exec("INSERT INTO coach_notes (text, created_at) VALUES ('Leaves pieces loose.', '2025-01-01')");
     const reopened = openDb(app.dataDir);
     reopened.close();
-    expect(rows(app, 'SELECT count FROM grade_counts')).toEqual([{ count: 2 }]);
+    expect(rows(app, "SELECT name FROM sqlite_master WHERE name IN ('grade_counts', 'coach_notes', 'review_notes')")).toEqual([]);
     expect(getGame(db, 1).hasReview).toBe(false);
     expect((await c.request('review.start', { gameId: 1 })).moves).toHaveLength(game.moves.length);
-    expect(rows(app, 'SELECT sum(count) AS total FROM grade_counts')).toEqual([{ total: 26 }]);
   });
 });
 
@@ -91,12 +91,12 @@ it('replays every line of the fixed sample at production depth and never uses it
   const detail = getGame(app.app.db, game.id);
   expect(sample.version).toBe(createRequire(import.meta.url)('stockfish/package.json').version);
   expect(detail.moves).toEqual(parseSinglePgn(SAMPLE_GAME_PGN).moves);
-  const options = { depth: 14, multiPv: 5 };
+  const options = DESKTOP_ENGINE;
   const grades = sampleGrades(detail, options)!;
   expect(grades).toHaveLength(48);
   expect(grades[20]?.san).toBe('Bxf7+');
   for (const position of sample.positions) {
-    expect(position.depth).toBe(14);
+    expect(position.depth).toBe(DESKTOP_ENGINE.depth);
     for (const line of position.lines) {
       expect(playLine(position.fen, line.pv)).toHaveLength(line.pv.length);
     }

@@ -253,6 +253,56 @@ test('a rated opponent plays the desktop’s person-like moves, and the Engine t
   await expect.poll(async () => (await app.rows<{ black: string }>('games')).map((g) => g.black)).toContain('Engine (about 1800)');
 });
 
+/** Stands in for Maia-3 on the desktop: these moves, one for each time the opponent is to answer. */
+function personLikeMoves(app: { app: { context: { temptingMoves: { status: () => unknown; suggestMaia: unknown } } } }, moves: string[]): void {
+  const service = app.app.context.temptingMoves;
+  const status = service.status.bind(service);
+  service.status = () => ({ ...(status() as object), source: 'maia' });
+  service.suggestMaia = async (req: { moves: readonly string[]; rating?: number }) => {
+    const move = req.rating === 1800 ? moves[(req.moves.length - 1) / 2] : undefined;
+    return move ? { moves: [move], probabilities: new Map([[move, 1]]) } : undefined;
+  };
+}
+
+test('the opponent answers without waiting for a search, unless the move may be offered back', async ({ paired, app }) => {
+  personLikeMoves(app, ['g8f6', 'b8c6', 'a7a6']);
+  await startGame(paired, app.url, 'White', 'About 1800');
+  const engine = await holdBrowserEngine(paired);
+  // The Engine's lines from the start already hold 1. e4, so its Move Grade needs no other search.
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await expect(paired.getByRole('button', { name: /^Move 1\. e4, (Best|Good)$/ })).toBeVisible();
+  await engine.release();
+  await expect(paired.getByRole('meter', { name: /winning chances: \d/ })).toBeVisible();
+
+  // 2. Qh5 loses the queen and is in none of the lines: Live Coaching looks first, and offers it back.
+  await play(paired, 'd1h5', BOARD);
+  await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+  await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(3);
+  await paired.getByRole('button', { name: 'Take the move back' }).click();
+
+  // With Live Coaching off nothing can be offered: the answer comes first, and the Move Grade is still given.
+  await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
+  const held = await holdBrowserEngine(paired);
+  await moveAndWaitForReply(paired, 'e1e2', 4);
+  await expect(paired.getByRole('button', { name: 'Move 2. Ke2', exact: true })).toBeVisible();
+  await held.release();
+  await expect(paired.getByRole('button', { name: /^Move 2\. Ke2, (Mistake|Blunder)$/ })).toBeVisible();
+  await expect.poll(async () => ((await storedOnDevice(paired, 'engineGame')) as { grades: unknown[] }).grades[2]).toMatch(/Mistake|Blunder/);
+});
+
+test('while the browser’s Engine is still downloading, the desktop grades the move and the game goes on', async ({ page, app }) => {
+  personLikeMoves(app, ['e7e5']);
+  await page.context().route('**/engine/*.wasm', () => undefined);
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(page.getByText(/Desktop connected/).first()).toBeVisible();
+  await startGame(page, app.url, 'White', 'About 1800');
+  await play(page, 'g2g4', BOARD);
+  await expect(page.getByRole('button', { name: 'Move 1. g4, Mistake' })).toBeVisible();
+  await page.getByRole('button', { name: 'Carry on' }).click();
+  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+});
+
 test('the opponent offered first follows the Player’s linked rating', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/engine-game`);
   await expect(paired.getByRole('radio', { name: 'About 1200' })).toBeChecked();

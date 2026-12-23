@@ -2,6 +2,7 @@
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
 import { recordedGameStatus } from '@chess-coach/shared/chess';
 import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
+import { noMistake } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { api } from '../api.svelte.ts';
 import { BrowserEngine, buildFor } from './browser-engine.ts';
@@ -11,7 +12,14 @@ import { engineCode, keepEngine } from './engine-files.ts';
 let starting: Promise<BrowserEngine> | undefined;
 // A plain cache, not state: nothing renders from it.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
-const cache = new Map<string, Promise<Analysis>>();
+const cache = new Map<string, Search>();
+
+interface Search {
+  result: Promise<Analysis>;
+  /** What it has found so far, and who hears about more. */
+  soFar?: Analysis;
+  following: ((a: Analysis) => void)[];
+}
 
 export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
 let resume: (() => void) | undefined;
@@ -90,17 +98,27 @@ export async function bestMove(fen: string, options: PlayOptions): Promise<strin
   return (await engine()).bestMove(fen, options);
 }
 
-/** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to `onProgress`. */
+/** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to every caller's `onProgress`, from what is known already. */
 export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv = api.engine.multiPv): Promise<Analysis> {
   const key = `${fen}|${api.engine.depth}|${multiPv}`;
   let hit = cache.get(key);
   if (!hit) {
-    if (recordedGameStatus(fen, 1) === 'ended') hit = Promise.resolve({ fen, depth: 0, lines: [] });
-    else hit = engine().then((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, onProgress));
+    const search: Search = { following: [], result: Promise.resolve({ fen, depth: 0, lines: [] }) };
+    if (recordedGameStatus(fen, 1) !== 'ended') {
+      search.result = engine().then((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, (soFar) => {
+        search.soFar = soFar;
+        for (const f of search.following) f(soFar);
+      }));
+    }
+    hit = search;
     cache.set(key, hit);
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);
   }
-  return hit;
+  const { soFar } = hit;
+  // Never at once: an effect that asks must not come to depend on what its callback reads.
+  if (onProgress && soFar) queueMicrotask(() => onProgress(soFar));
+  if (onProgress) hit.following.push(onProgress);
+  return hit.result;
 }
 
 /**
@@ -122,11 +140,26 @@ export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
 }
 
 /**
- * Grades a move the Engine way: the analyses before and after it, nothing else (ADR 0002). With
- * the game so far, a move that repeats a position a third time is graded as the draw it is.
+ * Grades a move the Engine way: the analyses before and after it, nothing else (ADR 0002). The one
+ * after is needed only for a move the one before didn't list. With the game so far, a move that
+ * repeats a position a third time is graded as the draw it is. `onFine` is called as soon as the
+ * move can't turn out a Mistake or Blunder any more.
  */
-export async function gradeMove(ply: number, fenBefore: string, uci: string, fenAfter: string, game?: GameSoFar): Promise<GradedMove> {
-  return (await analyseMove(ply, fenBefore, uci, fenAfter, game)).move;
+export async function gradeMove(ply: number, fenBefore: string, uci: string, fenAfter: string, game?: GameSoFar, onFine?: () => void): Promise<GradedMove> {
+  const before = await analyse(fenBefore, onFine && ((soFar) => { if (noMistake(uci, soFar, undefined, game)) onFine(); }));
+  const listed = before.lines.some((l) => l.pv[0] === uci);
+  const after = listed ? undefined : await analyse(fenAfter, onFine && ((soFar) => { if (noMistake(uci, before, soFar, game)) onFine(); }));
+  return gradeFromAnalyses(ply, uci, before, after, game);
+}
+
+/**
+ * Grades the Player's move in an Engine Game: in the browser, or on the desktop while the browser's
+ * Engine is still being downloaded, so the first move away from home doesn't wait for it (ADR 0007).
+ */
+export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: GameSoFar, onFine: () => void): Promise<GradedMove> {
+  const here = gradeMove(ply, fenBefore, uci, fenAfter, game, onFine);
+  if (engineStatus.ready || api.state !== 'online') return here;
+  return Promise.any([here, api.request('engine.grade', { fen: fenBefore, uci, ply }).then((r) => r.move)]);
 }
 
 /** A variation can explain the reply even if the move was outside the top

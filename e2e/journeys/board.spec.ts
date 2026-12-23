@@ -1289,15 +1289,16 @@ test('the Coach quotes the Winning Chances the bar shows either side of the move
   await play(paired, MOVES[5]!);
   await paired.getByRole('tab', { name: 'Moves' }).click();
   await expect(paired.getByRole('button', { name: /Move 3… Bc5, / })).toBeVisible();
-  await expect(bar).toHaveAccessibleName(/^Winning Chances bar: White’s winning chances: \d+%$/);
-  const after = Number(/(\d+)%$/.exec((await bar.getAttribute('aria-label')) ?? '')?.[1]);
   await paired.getByRole('button', { name: 'Previous move' }).click();
   await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
   await paired.getByRole('button', { name: 'Last position' }).click();
-  await expect(bar).toHaveAccessibleName(`Winning Chances bar: White’s winning chances: ${after}%`);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
-  await expect(paired.getByLabel('Coach conversation')).toContainText(new RegExp(`Bc5 is graded \\w+\\. Before it, White’s winning chances: 54%\\. After it, White’s winning chances: ${after}%\\.`));
+  const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 54%\. After it, White’s winning chances: (\d+)%\./;
+  await expect(paired.getByLabel('Coach conversation')).toContainText(said);
+  const after = said.exec(await paired.getByLabel('Coach conversation').innerText())?.[1];
+  // The bar moves while the Engine still searches, and settles on the number the Coach was given.
+  await expect(bar).toHaveAccessibleName(`Winning Chances bar: White’s winning chances: ${after}%`);
   await expect(paired.getByLabel('Coach conversation')).not.toContainText('Black’s winning chances');
 });
 
@@ -1382,7 +1383,11 @@ test.describe('when the Engine can’t start', () => {
     await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Loading the Engine');
     await expect.poll(() => asked).toBe(1);
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await page.clock.runFor('00:21');
+    // Second by second, so the desktop's answers keep up: a connection that comes back retries the Engine by itself.
+    for (let second = 0; second < 21; second++) {
+      await page.clock.runFor(1000);
+      await page.waitForTimeout(50);
+    }
     await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
     await page.getByRole('button', { name: 'Retry Engine' }).click();
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);

@@ -27,6 +27,12 @@ async function arrowTo(page: Page, sq: string): Promise<void> {
   await expect(square(page, sq)).toBeFocused();
 }
 
+/** The opponent has answered White's first move. "Your move" alone still stands for a moment after a move is played. */
+async function answered(page: Page): Promise<void> {
+  await expect(board(page)).toHaveAttribute('data-fen', / w \S+ \S+ \d+ 2$/);
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+}
+
 /** Plays a move from White's side with the keyboard alone, once the focus is on the board. */
 async function type(page: Page, uci: string): Promise<void> {
   await arrowTo(page, uci.slice(0, 2));
@@ -75,7 +81,7 @@ for (const look of [
     await page.getByRole('radio', { name: 'White' }).check();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'f2f3');
-    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+    await answered(page);
     await check('an Engine Game');
     await resign(page);
     await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
@@ -103,7 +109,7 @@ test('without a mouse or a look at the board, an Engine Game says every move and
   await page.keyboard.press('Tab');
   await type(page, 'f2f3');
   const status = page.getByRole('status', { name: 'Game status' });
-  await expect(status).toContainText('Your move');
+  await answered(page);
   await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
   const said = await heard();
   expect(said).toContain('White pawn to f3.');
@@ -146,7 +152,7 @@ test('on a phone, the reason for a Blunder is said when it comes', async ({ pair
   await page.getByRole('radio', { name: 'About 1200' }).check();
   await page.getByRole('button', { name: 'Start the Engine Game' }).click();
   await play(page, 'f2f3');
-  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+  await answered(page);
   await play(page, 'g2g4');
   await page.getByRole('button', { name: 'Show me' }).click({ timeout: 60_000 });
   await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
@@ -332,7 +338,7 @@ test.describe('with text at twice its size on a phone', () => {
     await page.getByRole('radio', { name: 'About 1200' }).check();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'f2f3');
-    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+    await answered(page);
     await play(page, 'g2g4');
     await expect(page.getByRole('button', { name: 'Carry on' })).toBeVisible({ timeout: 60_000 });
     await apart(page);

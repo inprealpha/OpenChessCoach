@@ -12,6 +12,7 @@ import { engineHandlers } from './engine.ts';
 import { gameHandlers } from './games.ts';
 import { lessonHandlers } from './lessons.ts';
 import { chanceHandlers } from './chances.ts';
+import { movePointHandlers } from './move-points.ts';
 import { profileHandlers } from './profile.ts';
 import { systemHandlers } from './system.ts';
 
@@ -68,6 +69,7 @@ export const handlers: HandlerMap = {
   ...profileHandlers,
   ...gameHandlers,
   ...chanceHandlers,
+  ...movePointHandlers,
   ...lessonHandlers,
   ...coachHandlers,
   ...engineHandlers,

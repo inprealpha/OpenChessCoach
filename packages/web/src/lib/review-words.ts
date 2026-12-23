@@ -2,8 +2,7 @@
 // at an earlier position. No game id, result, player profile or search is needed.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
-import { blockAndTrade, moveWithTempo } from '@chess-coach/shared/coach/review-idea';
-import { gradeMove, isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
+import { isSoundGrade } from '@chess-coach/shared/grader';
 import { moveTrace } from './move-trace.ts';
 import notes from './opening-notes.json' with { type: 'json' };
 
@@ -113,30 +112,4 @@ export function comparePrompt(move: GradedMove): string {
   const other = move.candidates.find(c => c.uci !== move.uci);
   if (other) return `What changes if ${SIDE_NAMES[move.side]} plays ${other.san} instead of ${move.san}?`;
   return `See the line after ${move.san}.`;
-}
-
-export function tradeNote(history: readonly GradedMove[], ply: number) {
-  const m = history[ply - 1], response = history[ply];
-  if (!m || !isBadGrade(m.grade) || response?.fenBefore !== m.fenAfter) return;
-  const best = m.candidates[0], top = response.candidates[0];
-  if (!best || best.uci === m.uci || best.pv[0] !== best.uci || !top || top.score.mate !== undefined) return;
-  if (best.score.mate !== undefined || m.playedScore.mate !== undefined) return;
-  const plan = moveWithTempo(m.fenBefore, best.pv);
-  if (!plan) return;
-  for (const c of response.candidates) {
-    if (c.uci !== c.pv[0] || c.score.mate !== undefined) continue;
-    const grade = gradeMove({ best: top.score, played: c.score, isTopMove: c.uci === top.uci, givesMate: false });
-    if (!isSoundGrade(grade.grade)) continue;
-    const example = blockAndTrade(m, c.pv);
-    if (!example) continue;
-    const { block, take, back, queen, danger } = example;
-    const reply = (block.side === 'black' ? '…' : '') + block.san;
-    return {
-      caption: `${reply} can shield the queen.`,
-      block: { ...block, fenBefore: m.fenAfter },
-      short: `${m.san} was a ${m.grade.toLowerCase()}. ${reply} blocks the attack on the queen and offers a ${block.role} trade.`,
-      played: `${SIDE_NAMES[block.side]} can play ${reply} to block the attack on the queen on ${queen}. The ${block.role} escapes the ${danger.role} on ${danger.square}. One possible trade is ${take.san} ${back.san}.`,
-      better: `${plan.first.san} ${plan.fact}.`,
-    };
-  }
 }

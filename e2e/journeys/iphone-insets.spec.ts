@@ -71,7 +71,7 @@ test('the Scoresheet clears the camera, home indicator and keyboard through rota
     return { left: sides, top, right: width - sides, bottom: height - bottom };
   }
 
-  const caption = button(/Your knight is under attack/);
+  const caption = button(/^Bxf7\+ was a mistake/);
   const ask = button('Ask why');
   const question = page.getByLabel('Your Why Question');
   const asking = [button('Close question'), question, button('Ask the Coach why')];

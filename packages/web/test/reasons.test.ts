@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { gradeMove } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { playUci, turnOf } from '@chess-coach/shared/chess';
+import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
-import { whyRight, whyWrong } from '../src/score/reasons.ts';
+import { explainMove, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -117,4 +117,47 @@ it('says which threat a sound move stops, and which one it makes', () => {
   const threat = { at: 0, pv: ['g6g7'], score: { mate: 1 } };
   expect(whyRight('r6k/pppR2b1/4Q3/8/2P2P2/nP6/P4qPP/2K4R w - - 1 26', 'e6g6', ['f2b2'], { cp: 156 }, { stops: { pv: ['f2c2'], score: { mate: 1 } }, threat }).why)
     .toEqual(['Qg6 stops Black’s threat of checkmate with Qc2.', 'It also threatens checkmate with Qxg7.']);
+});
+
+/** One graded move of a Review, with the Engine's line that answers it as the next position's best. */
+function reviewed(fen: string, uci: string, after: number, replies: string[], best: { pv: string[]; cp: number }) {
+  const [move, reply] = playLine(fen, [uci, replies[0]!]);
+  const side = turnOf(fen);
+  const line = (pv: string[], cp: number, from: string) => [{ uci: pv[0]!, san: playUci(from, pv[0]!)!.san, pv, score: { cp } }];
+  const m: GradedMove = {
+    ...move!, ply: 1, side, candidates: line(best.pv, best.cp, fen), playedScore: { cp: after },
+    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false }),
+  };
+  return [m, { ...reply!, ply: 2, side: otherSide(side), candidates: line(replies, -after, m.fenAfter), playedScore: { cp: -after }, winLoss: 0, grade: 'Best' }] satisfies GradedMove[];
+}
+
+// 25. Bg3 leaves the knight on c3; 25. Ne4 deals with …Nxf2+.
+const knight = reviewed('r5k1/1p2ppbp/2p3p1/8/6n1/PBN5/2P2B1P/3R3K w - - 5 25', 'f2g3', -355, ['g7c3', 'd1d7', 'c3f6', 'g3f4', 'a8a3', 'd7b7'],
+  { pv: ['c3e4', 'g4f2', 'e4f2', 'e7e6', 'd1d7', 'a8a3', 'f2e4'], cp: 51 });
+
+it('explains a mistake in a Review from the saved lines, and says more with the desktop\'s searches', () => {
+  // The pawn on a3 goes later in the line, but it isn't what the move costs.
+  expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: '' });
+  const stops = { pv: ['g4f2', 'h1g1', 'f2d1', 'c3d1', 'g7d4', 'g1h1'], score: { cp: 652 } };
+  expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 stops Black’s threat of Nxf2+, which would take the bishop and come out a rook ahead.');
+  // A sound move needs no reason.
+  expect(explainMove(knight, 2)).toBeUndefined();
+});
+
+it('names the reply to look at when nothing shows why a move fails', () => {
+  const pawns = reviewed('8/8/5k2/7p/6PP/5K2/8/8 w - - 0 48', 'g4h5', 0, ['f6g7', 'f3e4', 'g7h6', 'e4e3'], { pv: ['g4g5', 'f6f5', 'f3e2', 'f5e6'], cp: 605 });
+  expect(explainMove(pawns, 1)).toEqual({ fails: 'Black’s best reply is 48… Kg7.', works: '' });
+});
+
+it('does not prefer a move for taking what the move played took as well', () => {
+  const bishop = reviewed('r2qkb1r/pp3p1p/2np1pp1/2p5/2P4P/P4b2/1PQPPPP1/R1B1KB1R w KQkq - 0 9', 'e2f3', -152, ['f8g7', 'd2d3', 'c6d4', 'c2a4'],
+    { pv: ['g2f3', 'f8g7', 'f1g2', 'e8g8', 'f3f4', 'c6d4', 'c2d3'], cp: -17 });
+  expect(explainMove(bishop, 1)).toEqual({ fails: 'Black’s best reply is 9… Bg7.', works: '' });
+});
+
+it('does not call an offered trade a threat', () => {
+  // 14. Re1 Nxe4 15. Bxe4 Bb7: the bishops face each other, and White can take first.
+  const m = played('1r1q1rk1/p1p2ppp/bp2pn2/n7/3PN3/1PP1B1P1/P4PBP/R2Q1RK1 w - - 1 14', 'f1e1', { cp: -20 }, { cp: 90 });
+  const threat = { at: 2, pv: ['b7e4', 'd1c2', 'd8d5'], score: { cp: 300 } };
+  expect(whyWrong(m, ['f6e4', 'g2e4', 'a6b7', 'd1c2'], null, { threat }).why).toEqual([]);
 });

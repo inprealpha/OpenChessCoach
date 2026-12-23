@@ -60,7 +60,7 @@ test.describe('a fresh install', () => {
 
   test('a desktop asks for the phone once it knows the Player, says when it pairs, and the phone opens the app', async ({ page, app, browser }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await expect(page.getByRole('heading', { name: 'Welcome to your chess Coach' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to OpenChessCoach' })).toBeVisible();
     await expect(page.getByText('Step 1 of 2')).toBeVisible();
     const step = page.getByRole('region', { name: 'Play on your phone' });
     await expect(step).toHaveCount(0);

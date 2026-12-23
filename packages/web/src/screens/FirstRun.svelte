@@ -109,7 +109,7 @@
   /** The phone is asked for after this, so the steps are numbered. */
   const steps = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.remind === true));
   /** Where the Player goes once the phone has been asked for. */
-  let destination: 'lessons' | 'menu' = 'menu';
+  let destination = 'menu';
   let levels = $state<HTMLFieldSetElement>();
   let where = $state<HTMLFormElement>();
   let phoneHeading = $state<HTMLHeadingElement>();
@@ -219,7 +219,7 @@
     if (ratingError) error = '';
   }
 
-  async function finish(next: 'lessons' | 'menu'): Promise<void> {
+  async function finish(next: string): Promise<void> {
     destination = next;
     const account = siteBusy && site ? { rating: { site, username: username.trim(), later: true } } : {};
     await save(() => api.request('profile.update', { level, goals: goals.map((g) => g.trim()).filter(Boolean), ...account }));
@@ -233,15 +233,15 @@
 {/snippet}
 
 {#snippet privacy()}
-  <p class="muted">Games and goals are saved on your desktop. If you turn on the Coach, your chosen service can process positions, moves, Engine lines, questions, goals and profile notes. Its rates and privacy terms apply.</p>
+  <p class="muted">Your games stay on your desktop.</p>
 {/snippet}
 
 <section class="screen first-run">
   <header>
-    <h1>Welcome to your chess Coach</h1>
+    <h1>Welcome to OpenChessCoach</h1>
     <div class="lead">
       <p class="muted">
-        {#if step === 'where'}Your own games are the best place to start.
+        {#if step === 'where'}It works on its own, and gets a Coach you can talk to if you have Claude or Codex.
         {:else if step === 'level'}Pick a level. You can change it later.
         {:else}Most people play chess on their phone.{/if}
       </p>
@@ -341,7 +341,7 @@
       {@render connect()}
       <div class="actions">
         <button type="button" class="secondary" onclick={() => finish('menu')} disabled={busy || api.state !== 'online'}>Skip to the main menu</button>
-        <button type="button" onclick={() => finish('lessons')} disabled={busy || api.state !== 'online'}>Start with the Lessons</button>
+        <button type="button" onclick={() => finish(firstLesson ? `lesson/${firstLesson.id}` : 'lessons')} disabled={busy || api.state !== 'online'}>Start with this Lesson</button>
       </div>
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}

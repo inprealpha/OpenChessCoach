@@ -33,16 +33,16 @@ test.describe('a fresh install', () => {
     // The next question has the focus, rather than losing it with the button that led there.
     await expect(page.getByRole('radio', { name: /Beginner/ })).toBeChecked();
     await expect(page.getByRole('radio', { name: /Beginner/ })).toBeFocused();
-    await expect(page.getByRole('button', { name: 'Start with the Lessons' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Start with this Lesson' })).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 390, height: 664 });
-    await expect(page.getByRole('button', { name: 'Start with the Lessons' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Start with this Lesson' })).toBeInViewport({ ratio: 1 });
     // And back, for a Player who does.
     await page.getByRole('button', { name: 'I play on Lichess or chess.com' }).click();
     await expect(page.getByRole('radio', { name: 'Lichess' })).toBeFocused();
     await none.click();
-    await page.getByRole('button', { name: 'Start with the Lessons' }).click();
+    await page.getByRole('button', { name: 'Start with this Lesson' }).click();
     await phoneLater(page);
-    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: firstLesson('beginner')!, exact: true, level: 1 })).toBeInViewport();
     const [profile] = await app.rows('profile');
     expect(profile).toMatchObject({ onboarded: 1, level: 'beginner', rating: null });
   });
@@ -51,13 +51,13 @@ test.describe('a fresh install', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await expect(page.getByRole('heading', { name: 'Welcome to your chess Coach' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to OpenChessCoach' })).toBeVisible();
     await page.getByRole('button', { name: 'I don’t play online' }).click();
     // Where to begin names the first Lesson for the level chosen, from the Lessons the app has.
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('beginner')}.`)).toBeVisible();
     await page.getByRole('radio', { name: /Club/ }).check();
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('club')}.`)).toBeVisible();
-    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    const start = page.getByRole('button', { name: 'Start with this Lesson' });
     await expect(start).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 390, height: 480 });
     await page.getByLabel('Goal 1').fill('Learn the Caro-Kann');
@@ -66,8 +66,8 @@ test.describe('a fresh install', () => {
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
     await phoneLater(page);
-    // The suggested start opens the Lessons themselves, not the Learn screen above them, at their top.
-    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeInViewport();
+    // The Lesson the screen named opens, at its top: no list in between.
+    await expect(page.getByRole('heading', { name: firstLesson('club')!, exact: true, level: 1 })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
 
     const [profile] = await app.rows<{ onboarded: number; level: string; rating: number | null; goals: string }>('profile');

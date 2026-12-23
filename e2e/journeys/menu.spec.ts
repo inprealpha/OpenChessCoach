@@ -95,13 +95,6 @@ test.describe('a Player with no games', () => {
       await app.stop();
     }
   });
-
-  test('the first-run screen’s suggested start opens the Lessons', async ({ page, app }) => {
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await setUp(page, 'Start with the Lessons');
-    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeVisible();
-    await expect(page).toHaveURL(/#\/lessons$/);
-  });
 });
 
 test('with games, the import prompt is gone and Review your games has Import more', async ({ paired }) => {

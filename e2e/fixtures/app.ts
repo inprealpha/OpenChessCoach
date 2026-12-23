@@ -108,7 +108,7 @@ export async function phoneLater(page: Page): Promise<void> {
 }
 
 /** Answers first run's questions without an online account. A desktop with no phone then asks for one. */
-export async function answerFirstRun(page: Page, start: 'Skip to the main menu' | 'Start with the Lessons' = 'Skip to the main menu'): Promise<void> {
+export async function answerFirstRun(page: Page, start: 'Skip to the main menu' | 'Start with this Lesson' = 'Skip to the main menu'): Promise<void> {
   await page.getByRole('button', { name: 'I don’t play online' }).click();
   await page.getByRole('button', { name: start }).click();
 }

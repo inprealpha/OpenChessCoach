@@ -1,7 +1,8 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
   // person when the desktop is in reach, and is the browser's Engine otherwise. Live Coaching
-  // speaks up only on a Mistake or Blunder, and the Player may then take the move back. Hint gives
+  // speaks up only on a Mistake or Blunder: it says what the move allows, and the Player may take it
+  // back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
   // there starts the Player's own line, which shows no Move Grades or Winning Chances until they
@@ -43,8 +44,9 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { currentSlot, recordOf, type Saved } from '../lib/game-slot.ts';
+  import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
+  import { whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -187,6 +189,13 @@
     const reply = candidatesFrom(analysis)[0];
     return punishingArrow(reply?.uci, reply?.san, otherSide(game.playerSide));
   });
+  /** The better move the Player missed, once they press Show me. */
+  const shownBetter = $derived.by((): BoardArrow[] => {
+    const better = awaitingChoice && game?.offer?.shown ? game.offer.better : undefined;
+    return better ? [{ from: better.uci.slice(0, 2), to: better.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${better.san}` }] : [];
+  });
+  /** The Coach may draw the reply that punishes the move too: one arrow says it. */
+  const fromCoach = $derived(coach.arrows.filter((a) => !punishing.some((p) => p.from === a.from && p.to === a.to)));
   /** The Engine's best move on the Player's own line once it is analyzed, in green, from the search the bar shows. */
   const bestOnLine = $derived.by((): BoardArrow[] => {
     if (!variation.active || !variation.analyzed || analysis?.fen !== boardFen) return [];
@@ -195,7 +204,7 @@
   });
   // Hint, Coach and threat arrows are about the position to play from: away from it, and once the
   // game is over, the board shows none of them.
-  const arrows = $derived(away ? bestOnLine : finished ? [] : [...threatArrows(threats.threat), ...punishing, ...coach.arrows, ...(hintArrow ? [hintArrow] : [])]);
+  const arrows = $derived(away ? bestOnLine : finished ? [] : [...threatArrows(threats.threat), ...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
 
   $effect(() => {
     threats.follow(threatSetting.on && playerToMove && !away ? line.fen : null);
@@ -259,6 +268,7 @@
         // The Player had not answered the takeback offer: show it again and wait for their choice.
         awaitingChoice = true;
         coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
+        if (g.offer.shown) sayBetter(g.offer.better);
       } else {
         const last = line.moves.at(-1);
         // A reload while the Player's last move was being graded: grade it again, then the game ends there or the Engine replies.
@@ -451,7 +461,10 @@
     if (game !== playing || game.result) return;
     const offer = (g.grade === 'Mistake' || g.grade === 'Blunder') && game.live && api.coachReady;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
-    if (offer) game.offer = { san: m.san, grade: g.grade };
+    if (offer) {
+      const better = betterThan(g);
+      game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
+    }
     await persist();
     if (game !== playing || game.result) return;
     if (offer) {
@@ -478,8 +491,34 @@
     await engineMove();
   }
 
+  /** The move the Player missed, from the search that graded theirs, so it costs no other. */
+  function betterThan(g: GradedMove): BetterMove | undefined {
+    const best = g.candidates[0];
+    if (!best || best.uci === g.uci) return undefined;
+    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score).why.join(' ') };
+  }
+
+  function sayBetter(better: BetterMove | undefined): void {
+    if (!better) return;
+    // "exd5, which takes …" rather than the move's name twice.
+    const why = better.why.startsWith(`${better.san} `) ? `, which ${better.why.slice(better.san.length + 1)}` : `. ${better.why}`;
+    coach.say(`The better move was ${better.san}${better.why ? why : '.'}`);
+  }
+
+  /** Names and draws the better move, with no Coach call; the choice stays open. */
+  async function showBetter(): Promise<void> {
+    if (!game?.offer?.better || game.offer.shown) return;
+    game.offer.shown = true;
+    sayBetter(game.offer.better);
+    // The button goes once it is pressed: the keyboard goes on to the choice beside it.
+    await tick();
+    if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.game-status button')?.focus({ preventScroll: true });
+    await persist();
+  }
+
   async function takeBack(): Promise<void> {
     if (!game || !awaitingChoice) return;
+    const shown = game.offer?.shown ? game.offer.better : undefined;
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -488,15 +527,18 @@
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
-    coach.say('Move taken back. Have another look.');
+    coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
     await persist();
   }
 
   async function carryOn(): Promise<void> {
     if (!game || !awaitingChoice) return;
+    // The move is behind them, so what they missed no longer spoils a second try.
+    const missed = game.offer?.shown ? undefined : game.offer?.better;
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
+    sayBetter(missed);
     await persist();
     await engineMove();
   }
@@ -881,6 +923,7 @@
                 <div class="row">
                   <button type="button" onclick={takeBack}>Take the move back</button>
                   <button type="button" class="secondary" onclick={carryOn}>Carry on</button>
+                  {#if game.offer?.better && !game.offer.shown}<button type="button" class="secondary plain" onclick={showBetter}>Show me</button>{/if}
                 </div>
               {:else}
                 <p class="turn">
@@ -1031,6 +1074,12 @@
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .row .plain { background: transparent; color: var(--accent); border: 0; }
+  /* The three take-back choices stay on one row on the narrowest phones. */
+  @media (max-width: 380px) {
+    .game-status .row { gap: 0.25rem; flex-wrap: nowrap; }
+    .game-status .row button { padding-inline: 0.4rem; font-size: 0.82rem; white-space: nowrap; }
+  }
   /* The end-of-game card: a band in the colour of how it went, the colours of the Move Grades. */
   .game-status.ended { border-left: 6px solid var(--outcome); }
   .game-status.ended, .game-status.ended > .live { gap: 0.55rem; }

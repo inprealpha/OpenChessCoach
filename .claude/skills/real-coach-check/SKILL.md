@@ -47,6 +47,7 @@ unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek
      Lesson notes), and a Hint names no move at all;
    - a Lesson turn on a move that isn't the Lesson's (the Forks Lesson's first decision) neither
      names nor shows the Lesson's move, which its brief keeps back while the Player may try again;
+     nor does Live Coaching name or show the better move, for the same reason;
    - each reply stays within its word budget; up to 25% over is a warning, more fails;
    - no reply uses a term `CONTEXT.md` says to avoid; one that does is a warning, not a failure
      (the wording is the model's, and the Player has already read the streamed reply);

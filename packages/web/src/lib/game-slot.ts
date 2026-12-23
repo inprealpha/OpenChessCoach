@@ -8,6 +8,13 @@ import { positionAfter, type PlayedBefore } from './play-on.ts';
 import { randomId } from './random-id.ts';
 import { editStore, store } from './storage.ts';
 
+/** The browser Engine's best move where the Player went wrong, and why it works when that is confirmed. */
+export interface BetterMove {
+  uci: string;
+  san: string;
+  why: string;
+}
+
 export interface Saved {
   clientId: string;
   playerSide: Side;
@@ -17,7 +24,11 @@ export interface Saved {
   moves: string[];
   grades: (MoveGrade | undefined)[];
   live: boolean;
-  offer?: { san: string; grade: MoveGrade; comment?: string };
+  /**
+   * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.
+   * `better` is the move they missed, kept back until they press Show me (`shown`) or carry on.
+   */
+  offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true };
   startedAt: string;
   result?: EngineGameRecord['result'];
   termination?: string;

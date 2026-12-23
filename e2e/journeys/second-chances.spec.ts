@@ -209,7 +209,7 @@ for (const width of [1280, 390, 320]) {
 for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
   test.describe(`at ${width}px, with a game where the Player was winning`, () => {
     test.use({ seed: 'empty' });
-    test('a position solved while winning can be played on from, against an opponent of the Player’s level', async ({ paired: page, app }) => {
+    test('a position solved while winning can be played on from, against an opponent of the Player’s level', { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
       const asked: { startFen: string; moves: readonly string[]; rating?: number }[] = [];
       const service = app.app.context.temptingMoves;
       const status = service.status.bind(service);

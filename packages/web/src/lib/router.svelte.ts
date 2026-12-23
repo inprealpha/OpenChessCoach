@@ -47,6 +47,8 @@ class Router {
   route = $state<Route>(parseRoute(location.hash));
   /** The step showing now. */
   #key = $state('');
+  /** The address showing now. */
+  #address = location.hash;
   // Only links opened here have parents. Never infer a distance from
   // history.length, which also counts visits to other sites.
   #parent = new Map<string, string>();
@@ -92,8 +94,10 @@ class Router {
   #arrive(): void {
     const next = parseRoute(location.hash);
     const step = stepOf(history.state);
-    // `push` has already shown this step; its hashchange comes later.
-    if (step?.key === this.#key) return;
+    // `push` has already shown this step; its hashchange comes later. The address tells it from a step
+    // whose address was replaced: WebKit keeps the step's state then, other browsers drop it.
+    if (step?.key === this.#key && location.hash === this.#address) return;
+    this.#address = location.hash;
     // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
     // still be on its way (the browser sends them with the next frame), and that one would land on
     // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
@@ -168,6 +172,7 @@ class Router {
   /** Changes the address in place, with no new step in the history: a screen dropping a link it has opened. */
   replace(path: string): void {
     history.replaceState(history.state, '', `#/${path}`);
+    this.#address = location.hash;
     this.route = parseRoute(location.hash);
   }
 }

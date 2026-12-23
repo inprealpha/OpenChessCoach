@@ -47,7 +47,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whyRight } from '../score/reasons.ts';
+  import { whatItAllows, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -146,6 +146,7 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || (narrow.on && line.moves.length)) return undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
+    if (!api.coachReady) return 'After a Mistake or Blunder you can take the move back. Press Hint for a nudge.';
     return narrow.on
       ? 'The Coach flags Mistakes and Blunders. Press Hint for a nudge.'
       : 'The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.';
@@ -461,11 +462,10 @@
       if (game === playing) thinking = false;
       return;
     }
-    // Live Coaching only decides whether the Coach speaks.
-    const mayOffer = () => playing.live && api.coachReady;
-    const g = mayOffer() ? await Promise.race([grading, fine]) : undefined;
+    // Live Coaching needs no Coach: the board and the Engine's line give the reason then.
+    const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
-    if (g && isBadGrade(g.grade) && mayOffer()) return offerTakeback(ply, m, g);
+    if (g && isBadGrade(g.grade) && playing.live) return offerTakeback(ply, m, g);
     // A grade that comes after the opponent's move is kept too.
     void grading.then(() => (goesOn() ? persist() : undefined));
     await engineMove();
@@ -480,7 +480,10 @@
     return g;
   }
 
-  /** Live Coaching offers a Mistake or Blunder back, and the Coach says what is wrong with it. */
+  /**
+   * Live Coaching offers a Mistake or Blunder back, and says what is wrong with it: the Coach, or
+   * without one, or when it can't answer, what the board and the Engine's line confirm.
+   */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
     const playing = game;
@@ -496,18 +499,28 @@
     thinking = false;
     awaitingChoice = true;
     if (wasAway) void statusInView();
-    // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the facts (ADR 0007).
-    const reply = await coach.ask({
+    // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the Coach's facts (ADR 0007).
+    const offer = game.offer;
+    const reply = api.coachReady ? await coach.ask({
       job: 'live',
       fen: m.fenBefore,
       recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
       playerSide: game.playerSide,
       moveUci: g.uci,
-    });
-    if (reply && game === playing && game.offer) {
-      game.offer.comment = reply.text;
-      await persist();
-    }
+    }) : undefined;
+    const comment = reply?.text ?? await allowed(g);
+    // Answered by now, or asked about another move.
+    if (!comment || game !== playing || game.offer !== offer) return;
+    if (!reply) coach.say(comment);
+    offer.comment = comment;
+    await persist();
+  }
+
+  /** What a move allows, with no Coach: from the search that graded it, or one of the position after it. */
+  async function allowed(g: GradedMove): Promise<string> {
+    const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
+    const replies = listed ?? await analyse(g.fenAfter).then((a) => a.lines[0]?.pv ?? [], () => []);
+    return whatItAllows(g, replies) || `${g.san} is graded ${g.grade}.`;
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -785,13 +798,11 @@
 </script>
 
 {#snippet liveSwitch()}
-  {#if game && api.coachReady}
+  {#if game}
     <label class="toggle">
       <input type="checkbox" checked={game.live} onchange={toggleLive} aria-label="Live Coaching in this game" />
       {switchInBar ? 'Live Coaching' : 'Live Coaching in this game'}
     </label>
-  {:else if switchInBar}
-    <a class="toggle" href="#/settings">{api.coach.provider === 'off' ? 'Coach off' : 'Engine only'} · Settings</a>
   {/if}
 {/snippet}
 

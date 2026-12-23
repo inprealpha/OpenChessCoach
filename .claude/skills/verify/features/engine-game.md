@@ -17,8 +17,8 @@ own there, which `Analyze` grades.
   `About 2000`, and `Strong`), `Start the Engine Game`. The first choice is the strength nearest the
   Player's linked rating ("You are about 1620 there."), or 800, 1200 or 1600 by their level. The note
   says who plays: "Plays like a person rated about 1200 on Lichess…" with Maia-3, else "The Engine,
-  set to about 1200 on Lichess." and why. With no ready Coach, check that Live Coaching is unavailable and `Hint` gives a
-  local clue before revealing the move.
+  set to about 1200 on Lichess." and why. With no ready Coach, `Hint` gives the
+  app's own clue before revealing the move.
 - Playing on from a second chance (`#/engine-game?side=…&moves=…`, see `second-chances.md`): the form
   shows that position and asks only for the opponent, says when the game takes the place of one in
   progress, and `Play on` starts it. The game is saved with the position it started from.
@@ -33,13 +33,17 @@ own there, which `Analyze` grades.
   image named like `Mistake on g4`; none for Good), and keeps it through the Engine's reply
   unless the reply lands on that square. The symbol follows the browser's Move Grade.
 - The opponent answers as soon as it is known that the move won't be offered back: at once with
-  Live Coaching off or no Coach, and for a move the Engine's lines before it already hold; after a
+  Live Coaching off, and for a move the Engine's lines before it already hold; after a
   quick look otherwise. The Move Grade may then come after the answer. While the browser's Engine
   is still downloading, the desktop grades the move.
 - Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back`, `Carry on` or
   `Show me` in `Game status`, right under the board, so a phone down to 320×568 shows them in one
   row without scrolling. The offer is saved with the game: after a reload it is still showing and the
   Engine waits.
+- Without a ready Coach, Live Coaching works the same way with no call: the comment is what the board
+  and the Engine's line confirm ("Ba6 puts the bishop where Black’s knight can take it. …"), or else
+  "Black’s best reply is …". The same words follow the error when a Coach can't answer ("Live Coaching
+  › without a Coach …").
 - The better move is kept back. The Coach's comment and the board show the opponent's reply only, and
   the brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
   "The better move was exd5, which takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade." and draws it in orange, from the search

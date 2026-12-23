@@ -5,7 +5,7 @@ import { startVerifyInstance } from '../../packages/backend/src/verify/instance.
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, setUp, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { answerTo, tryMove, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
@@ -268,8 +268,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await page.reload();
       await expect.poll(() => fenOf(page)).toBe(replied);
       await page.goto(`${app.url}/#/`);
-      await phoneLater(page);
-      await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+      await setUp(page);
       await page.getByRole('link', { name: /Continue your game/ }).click();
       await expect.poll(() => fenOf(page)).toBe(replied);
 

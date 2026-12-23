@@ -238,10 +238,12 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 
 ### First run
 
-After the Player chooses a level, [name the suggested Lesson and show both ways to
-start](https://doop.design/c/vDAxpNHVfJ?frame=L2MYQOEV8m). Keep the optional account and
-Goals fields below those buttons. Either button saves any entries. On a [narrow phone](https://doop.design/c/vDAxpNHVfJ?frame=ngYYhPkiI1)
-let both labels wrap within the same row.
+Ask where the Player plays before anything else: their own games are the best thing the app has to
+show. The username gives the rating, and the rating gives the level, so a Player with an account
+answers one question. **I don’t play online** leads to the levels, with the first Lesson and both ways
+to start under them and the optional Goals below. A desktop with no phone paired asks for the phone
+last, and says there what came of the username. Both buttons of a question stay in the first screen
+of a phone in Safari, down to 320 × 568.
 
 ### Review
 

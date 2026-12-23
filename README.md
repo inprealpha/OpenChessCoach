@@ -38,7 +38,7 @@ The first line downloads several hundred MB and can take a few minutes. The app 
 
 ## Try your first Review
 
-1. If asked about phone setup, choose **I’ll do it later**. Pick your level and select **Skip to the main menu**. No username or goals are required.
+1. Choose **I don’t play online**, pick your level and select **Skip to the main menu**. If asked about phone setup, choose **I’ll do it later**.
 2. Choose **Try a sample Review**. On an empty library it’s under **Import your games**. It stays available after you add your games.
 3. Choose **Start the Review**. The Italian Game opens at **11. Bxf7+**. The sample uses saved Stockfish lines and stays out of your Player Profile.
 4. Step through the game, or play a different move on the board and let the Engine answer.

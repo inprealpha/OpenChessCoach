@@ -10,7 +10,7 @@ export type EngineBuild = 'stockfish-18-lite' | 'stockfish-18-lite-single';
 export const STALLED_MS = 20_000;
 
 /** Fetches a file however long it takes, as long as bytes keep arriving. */
-export async function download(url: string, stalledMs = STALLED_MS): Promise<Blob> {
+export async function download(url: string, stalledMs = STALLED_MS, headers: Record<string, string> = {}): Promise<Blob> {
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const alive = () => {
@@ -19,7 +19,7 @@ export async function download(url: string, stalledMs = STALLED_MS): Promise<Blo
   };
   alive();
   try {
-    const res = await fetch(url, { signal: abort.signal });
+    const res = await fetch(url, { signal: abort.signal, headers });
     if (!res.ok || !res.body) throw new Error(`The desktop answered ${res.status}.`);
     const chunks: Uint8Array<ArrayBuffer>[] = [];
     const reader = res.body.getReader();

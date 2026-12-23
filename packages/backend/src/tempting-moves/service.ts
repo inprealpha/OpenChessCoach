@@ -3,6 +3,7 @@
 import type { TemptingMovesStatus } from '@chess-coach/shared/protocol';
 import type { ModelDownloader } from './download.ts';
 import { FakeTemptingMoves } from './fake.ts';
+import { packWeights, weightsOfOnnx } from '@chess-coach/shared/maia/weights';
 import { MaiaTemptingMoves } from './maia.ts';
 import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './port.ts';
 
@@ -16,9 +17,8 @@ export interface TemptingMovesResult extends TemptingMoves {
 
 export interface LocalModel {
   downloader: ModelDownloader;
-  /** Loads the checked model file; by default Maia-3 on onnxruntime's WebAssembly build. */
-  load?: (model: Uint8Array) => Promise<TemptingMovesPort & { close?: () => Promise<void> }>;
-  threads?: number;
+  /** Loads the checked model file; by default Maia-3. */
+  load?: (model: Uint8Array) => Promise<TemptingMovesPort>;
 }
 
 export interface TemptingMovesOptions {
@@ -33,7 +33,7 @@ export class TemptingMovesService {
   private readonly local: LocalModel | undefined;
   private readonly model: TemptingMovesPort | undefined;
   private readonly log: (line: string) => void;
-  private maia: Promise<TemptingMovesPort & { close?: () => Promise<void> }> | undefined;
+  private maia: Promise<TemptingMovesPort> | undefined;
   private broken = false;
 
   constructor(options: TemptingMovesOptions) {
@@ -109,8 +109,12 @@ export class TemptingMovesService {
 
   async close(): Promise<void> {
     await this.local?.downloader.stop();
-    const maia = await this.maia?.catch(() => undefined);
-    await maia?.close?.();
+  }
+
+  /** The model packed for a phone, once it is downloaded (packages/shared/src/maia/weights.ts). */
+  packedModel(): Uint8Array | undefined {
+    if (this.status().source !== 'maia' || !this.local) return undefined;
+    return packWeights(weightsOfOnnx(this.local.downloader.readModel()));
   }
 
   /** Practice must never start a remote guess, even if the local model fails mid-request.
@@ -130,8 +134,8 @@ export class TemptingMovesService {
   /** Maia-3, loaded on first use once its model file is ready; undefined until then. */
   private ready(): Promise<TemptingMovesPort> | undefined {
     if (!this.local || this.broken || this.local.downloader.state().model !== 'ready') return undefined;
-    const { downloader, threads = 1 } = this.local;
-    const load = this.local.load ?? ((model: Uint8Array) => MaiaTemptingMoves.load(model, threads));
+    const { downloader } = this.local;
+    const load = this.local.load ?? (async (model: Uint8Array) => new MaiaTemptingMoves(model));
     this.maia ??= load(downloader.readModel()).then((model) => {
       if (model.name !== 'maia') throw new Error('Expected a local Maia-3 model');
       return model;
@@ -141,7 +145,6 @@ export class TemptingMovesService {
 
   private switchOff(err: unknown): void {
     this.broken = true;
-    void this.maia?.then((model) => model.close?.()).catch(() => {});
     this.maia = undefined;
     this.log(`Maia-3 failed. Continuing without move predictions. Retry in Settings. ${err instanceof Error ? err.message : String(err)}`);
   }

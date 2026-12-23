@@ -24,8 +24,9 @@ export const SWEEP_LOSS = 0.75 * GRADE_THRESHOLDS.Mistake;
  * compared as if they were alike. 2: held positions among the mistakes, Show me after a try (ADR 0019).
  * 3: a day's new positions come from different games.
  * 4: the Player plays the opponent's best answer before the verdict (ADR 0022).
+ * 5: plainly punished mistakes count double.
  */
-export const CHANCE_RULES = 4;
+export const CHANCE_RULES = 5;
 
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;
@@ -127,10 +128,12 @@ export function schedule(tries: readonly Try[], held = false): Schedule {
 /**
  * How much a new position is worth the Player's time: the winning chance the move cost, times how
  * often players at their rating find a sound move there (Maia-3; a half when it isn't on this
- * desktop). The size of a mistake says nothing about whether it is within reach (ADR 0016).
+ * desktop). The size of a mistake says nothing about whether it is within reach (ADR 0016). A mistake
+ * punished `plainly`, by a capture or a check that wins something, counts double: in 520 games those
+ * fell by three in four from players under 1200 to players over 1800, and the others by two in five.
  */
-export function worth(winLoss: number, reach: number | null): number {
-  return winLoss * (reach ?? 0.5);
+export function worth(winLoss: number, reach: number | null, plainly = false): number {
+  return winLoss * (reach ?? 0.5) * (plainly ? 2 : 1);
 }
 
 /** A position as the day's choice sees it. */

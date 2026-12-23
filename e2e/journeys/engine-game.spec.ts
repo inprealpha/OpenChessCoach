@@ -1376,48 +1376,6 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Move 1. g4, Mistake' })).toBeVisible();
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
-
-  test('the model chosen in Settings is the one the Coach receives', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/settings`);
-    await paired.getByText('Advanced', { exact: true }).click();
-    await paired.getByLabel('Model for Live Coaching').selectOption('opus');
-    await expect.poll(async () => JSON.stringify(await app.rows('settings'))).toContain('opus');
-    await startGame(paired, app.url);
-    await play(paired, 'g2g4', BOARD);
-    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
-    await coachIdle(paired);
-    const calls = await app.rows<{ job: string; model: string }>('coach_calls');
-    expect(calls.map((c) => [c.job, c.model])).toEqual([['live', 'opus']]);
-  });
-
-  test('two Coach-model changes in the same instant are both saved', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/settings`);
-    await paired.getByText('Advanced', { exact: true }).click();
-    const live = paired.getByLabel('Model for Live Coaching');
-    const why = paired.getByLabel('Model for Why Questions');
-    await expect(live).toHaveValue('haiku');
-    // Both changes happen in one task, so both leave before either answer comes back.
-    await paired.evaluate(() => {
-      const change = (label: string, value: string): void => {
-        const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`);
-        if (!select) throw new Error(`No ${label}`);
-        select.value = value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      };
-      change('Model for Live Coaching', 'opus');
-      change('Model for Why Questions', 'haiku');
-    });
-    await expect(paired.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
-    const savedModels = async (): Promise<unknown> => {
-      const row = (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'models');
-      return row ? JSON.parse(row.value) : {};
-    };
-    await expect.poll(savedModels).toMatchObject({ live: 'opus', why: 'haiku' });
-    await paired.reload();
-    await paired.getByText('Advanced', { exact: true }).click();
-    await expect(live).toHaveValue('opus');
-    await expect(why).toHaveValue('haiku');
-  });
 });
 
 test('the first Hint gives the idea with no move, the second shows the desktop Engine’s move', async ({ paired, app }) => {

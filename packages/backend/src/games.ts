@@ -369,6 +369,7 @@ export function setPlayerSide(db: Db, id: number, side: Side): GameSummary {
     // The other side's mistakes aren't the Player's: look through the game again for the new side.
     db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(id);
     db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(id);
+    db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(id);
   }
   db.prepare('UPDATE games SET player_side = ? WHERE id = ?').run(side, id);
   return toSummary(gameRow(db, id));

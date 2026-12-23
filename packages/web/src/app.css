@@ -158,7 +158,6 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
 .thumb-row form > input { background: var(--panel); }
 /* Steps alone: wide targets, the way back on the left and the way on on the right. */
 .thumb-row:not(:has(> form)) > button.step { flex: 1 1 0; }
-.thumb-bar { border-top: 1px solid var(--line); padding: 0.4rem 0.6rem 0.5rem; background: var(--bg); }
 /* While the Player tries their own line: the way back, at the top of the panel, never scrolled away. */
 .variation-bar {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem var(--panel-pad, 0.75rem);
@@ -183,7 +182,7 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
 .board-screen .side.panel > .panel-body > .card { background: none; border: 0; border-radius: 0; padding: 0.15rem 0 0.75rem; border-bottom: 1px solid var(--line); }
 .board-screen .side.panel > .panel-body > .card:last-child { border-bottom: 0; padding-bottom: 0; }
 /* The move list is part of the panel, which scrolls: not a box of its own inside it. */
-.board-screen .side.panel .panel-body ol.moves { max-height: none; overflow: visible; }
+.board-screen .side.panel .panel-body ol.moves:not(.strip) { max-height: none; overflow: visible; }
 /* Tabs sit flush with the card's top edge. */
 .board-screen .side.panel > .panel-body:has(> .tabs) { padding-top: 0; }
 .board-screen .side.panel > .coach { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); box-shadow: none; padding-inline: var(--panel-pad); }
@@ -194,7 +193,6 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
 }
 /* A collapsed section: its heading and a one-line summary, one tap from the rest. */
 .fold > summary { cursor: pointer; list-style-position: inside; }
-.fold > summary .summary-line { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
 
 @media (min-width: 821px) {
   /* One screen tall: the header line on one row, and the board sized to fit under it with its bar. */
@@ -212,7 +210,7 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
   /* Large text can leave less space for words than a phone does. Keep the
      buttons' names and the move stamp, and switch to the phone icons. */
   @container board-frame (max-width: 52rem) {
-    .frame-tools :is(.flip .words, .threat-button .words-long, .board-action .wide) { display: none; }
+    .frame-tools :is(.flip .words, .threat-button .words-long) { display: none; }
     .frame-tools .threat-button .t-icon { display: block; }
     .frame-tools :is(.flip, .threat-button) { min-width: var(--tap); padding-inline: 0.35rem; }
     .frame-head:not(.mast):has(.review-return) > h1 { font-size: min(1.15rem, 3.45cqw); }

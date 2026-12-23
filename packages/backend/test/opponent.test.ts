@@ -1,6 +1,6 @@
 // The opponent that plays like a person: Maia-3's chances, drawn as they come.
 import { describe, expect, it } from 'vitest';
-import { drawMove, opponentMove, temperature } from '../src/opponent.ts';
+import { opponentMove } from '../src/opponent.ts';
 import { updateProfile } from '../src/profile.ts';
 import type { TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
@@ -24,30 +24,6 @@ function withModel(chances: ReadonlyMap<string, number>, requests: TemptingMoves
     },
   });
 }
-
-describe('drawing a move', () => {
-  it('plays each move as often as people do, the bad ones included', () => {
-    const count: Record<string, number> = {};
-    for (let i = 0; i < 1000; i++) {
-      const uci = drawMove(CHANCES, 1, i / 1000)!;
-      count[uci] = (count[uci] ?? 0) + 1;
-    }
-    for (const [uci, p] of CHANCES) expect(count[uci]! / 1000).toBeCloseTo(p, 2);
-  });
-
-  it('keeps closer to the likelier moves at higher ratings', () => {
-    expect([800, 1300, 1600, 1900, 2000].map(temperature)).toEqual([1, 1, 0.9, 0.8, 0.8]);
-    // The bad move's share falls from 10% to 6.6%.
-    expect(drawMove(CHANCES, 1, 0.92)).toBe('g7g5');
-    expect(drawMove(CHANCES, 0.8, 0.92)).toBe('c7c5');
-  });
-
-  it('has a move for every number in range, and none without chances', () => {
-    expect(drawMove(CHANCES, 1, 0)).toBe('e7e5');
-    expect(drawMove(CHANCES, 1, 1 - Number.EPSILON)).toBe('g7g5');
-    expect(drawMove(new Map(), 1, 0.5)).toBeUndefined();
-  });
-});
 
 describe('the opponent on the desktop', () => {
   it('asks Maia-3 at the opponent’s rating, with the game so far', async () => {

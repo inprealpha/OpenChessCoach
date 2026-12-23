@@ -49,36 +49,32 @@ On the phone Scoresheet both are under `Review options`.
   show the Move Grade symbols ★ ✓ ?! ? ?? with a legend under the table, and keep the Move Grades'
   names as their accessible names, so every column fits a 320px phone), Coach notes with
   `Delete note: <text>`.
+- Profile: the region `Questions about your play` (`play-questions.md`).
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
 - On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
-  provider discovery and the Maia download. Check the account, usage and data-sharing
+  provider discovery. Maia-3 downloads either way: rated opponents play by it. Check the account, usage and data-sharing
   information before choosing a service. Verify mode uses a simulated Coach by default.
-- With Claude selected, `Coach quality` lists `Thrifty`, `Balanced` and `Best (recommended)` with
-  their relative usage. Open `Advanced` to see each preset’s models and cost in Claude limits.
-  `Best` is the default, and an install that saved
-  `sonnet` for Reviews, Why Questions or Lessons moved to `opus` once (0.5.0). The choice is not stored: it is read from the
-  per-job models, and when they match no preset a checked, disabled `Custom` radio shows. Choosing a
-  preset writes every job's model. `Advanced` (a disclosure) holds one select per job, `Model for
-  <Reviews | Why Questions | Lessons | Hints | Live Coaching>`, with options `Fastest, latest Haiku`,
-  `Balanced, latest Sonnet` and `Strongest, latest Opus` (values `haiku`, `sonnet`, `opus`). A
-  Review's overview has no select of its own: it runs on the model for Reviews in every preset.
-- Settings → the region `Reviews`: the checkbox `Open each Review with the Coach’s overview of the
-  whole game`, on by default (see `review.md`).
+- With Claude selected, `Coach quality` lists `Thrifty`, `Balanced` and `Best (recommended)`, the
+  default, with their relative usage and models. It is the one choice about models: Haiku for
+  everything on Thrifty; Sonnet or Opus for Reviews, Why Questions and Lessons on Balanced or Best,
+  where the Coach may also ask the Engine (`why-question.md`), and Haiku for Hints and Live Coaching.
+  The other Coaches run on their own default model, so they have no such card. An install from before
+  this, with a model for each job, gets the closest quality (`settings.test.ts`).
+- `Local move predictions` shows only when Maia-3 failed, with `Retry Maia-3`.
 
 ## Drive
 
 Browser on an `empty` run: open `pairUrl`, `I’ll do it later` on the phone step, pick a level, type `CoachVerify` (Lichess), add a Goal,
 `Start with the Lessons`. Then `$C db get profile`.
 
-Coach quality, on a `default` run: `#/settings`, check `Best`, then `$C db get settings`; open
-`Advanced`, change `Model for Hints`, and `Custom` is checked.
+Coach quality, on a `default` run: `#/settings`, pick `Balanced`, then `$C db get settings`.
 
 ## Proof
 
 - `profile` row: `onboarded: 1`, the chosen `level`, `rating: 1612` for Lichess `CoachVerify`
   (1488 for chess.com `coachverify`), and the Goals.
 - After a Review, `grade_counts` has rows for the opening and `coach_notes` may have one note (the
-  overview's, or with the overview off the last key moment's); at
+  overview's); at
   390px the Profile has no horizontal scroll.
 - After `NoSuchPlayer`, the `profile` row still has `onboarded: 0`; with Site set to None, Skip
   reaches the main menu.
@@ -92,10 +88,8 @@ Coach quality, on a `default` run: `#/settings`, check `Best`, then `$C db get s
 - With the game's rating on, the `profile` row has `level_from_games: 1`, and every Coach brief
   of game 1's Review has `level: "casual", rating: 1456` (White's rating in the seed's game) even
   with the level set to Club (`first-run.spec.ts`, `game-pitch.test.ts`).
-- After `Best`, the `settings` row `models` is `{"review-moment":"opus","why":"opus","lesson-turn":
-  "opus","hint":"haiku","live":"haiku"}` (Thrifty: all `haiku`; Balanced: `sonnet` for the first
-  three). No `quality` row is ever written. `settings.get` returns `quality: "custom"` for any other
-  mix (`packages/backend/test/settings.test.ts`, `first-run.spec.ts`).
+- After `Balanced`, the `settings` row `quality` is `"balanced"`, and no row is written for a setting the
+  Player never changed (`settings.test.ts`, `first-run.spec.ts`).
 
 ## Gotchas
 

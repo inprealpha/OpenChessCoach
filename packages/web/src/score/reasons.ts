@@ -8,7 +8,7 @@ import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { gradeMove, isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import { chanceIn, repliesTo, savedPoints, threatOutcome, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
+import { chanceIn, repliesTo, savedPoints, threatOutcome, winsLater, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
 
 export interface Reasons {
@@ -186,12 +186,35 @@ function change(side: Side, before: number, after: number): string {
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;
 }
 
+/** "Nxe2+, which wins a queen": the best move `m` passed up and what it gives, at once or a few moves on, in the words of `whyRight`. */
+function gives(m: GradedMove): string | undefined {
+  const best = m.candidates[0];
+  if (!best) return undefined;
+  const plies = readLine(m.fenBefore, best.pv);
+  const o = lineOutcome(m.side, plies, best.score);
+  const which = (won: LineOutcome) => `${best.san}, which ${describeOutcome(won, false).replace(`${SIDE_NAMES[m.side]} `, '')}`;
+  if (worthSaying(o, m.fenBefore, best.score)) {
+    if (o.mate) return o.mate.by !== m.side ? undefined : o.mate.in === 1 ? `checkmate with ${best.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${best.san}`;
+    if (o.gain > 0) return which(o);
+  }
+  const wins = winsLater(m.fenBefore, best);
+  const later = wins && lineOutcome(m.side, plies.slice(wins.from));
+  return later && later.gain > 0 ? `${which(later)} a few moves on` : undefined;
+}
+
+function whatItMissed(m: GradedMove, chance: 'mate' | 'material', answer: 'hidden' | 'named' | 'shown'): string {
+  if (answer === 'shown') return chance === 'mate' ? 'that mate' : 'that chance';
+  const vague = chance === 'mate' ? 'a forced mate' : 'a chance to win something';
+  return answer === 'hidden' ? vague : gives(m) ?? `${vague}${m.candidates[0] ? ` with ${m.candidates[0].san}` : ''}`;
+}
+
 /**
  * Why a Mistake or a Blunder is one. `replies` is the Engine's line after it, and `chance` what
- * could be won in the position: a move can fail because of what it misses, not what it loses. `best`
- * names the move that would have, where it may be told.
+ * could be won in the position: a move can fail because of what it misses, not what it loses. What the
+ * chance was stays back until the answer is out: then the better move is `named` with what it gives,
+ * or was just `shown` above.
  */
-export function whyWrong(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'] = null, further: LinePoint = {}, best = ''): Reasons {
+export function whyWrong(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'] = null, further: LinePoint = {}, answer: 'hidden' | 'named' | 'shown' = 'hidden'): Reasons {
   const after = winningChances(m.playedScore);
   const them = SIDE_NAMES[otherSide(m.side)];
   const now = change(m.side, Math.min(1, after + m.winLoss), after);
@@ -216,7 +239,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side);
-  const missed = chance ? `${m.san} misses a ${chance === 'mate' ? 'forced mate' : 'chance to win something'}${best && ` with ${best}`}.` : undefined;
+  const missed = chance ? sentence(`${m.san} misses ${whatItMissed(m, chance, answer)}`) : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
@@ -333,6 +356,6 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   if (!m || !best || best.uci === m.uci || isSoundGrade(m.grade)) return undefined;
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
-  const { why } = whyWrong(m, replies, chanceMissed(m), game, best.san);
+  const { why } = whyWrong(m, replies, chanceMissed(m), game, 'named');
   return { fails: why.join(' ') || (bestReply(m, replies) ?? ''), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
 }

@@ -361,67 +361,19 @@ test('a Review adds Move Grade counts and a Coach note, and the Player can delet
   expect(await app.rows('coach_notes')).toHaveLength(0);
 });
 
-test.describe('Settings: Coach quality', () => {
-  const BALANCED = { 'review-moment': 'sonnet', why: 'sonnet', 'lesson-turn': 'sonnet', hint: 'haiku', live: 'haiku' };
-  const savedModels = async (app: { rows: <T>(t: string) => Promise<T[]> }): Promise<unknown> => {
-    const row = (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'models');
-    return row ? JSON.parse(row.value) : undefined;
-  };
-
-  test('is Best by default; choosing Balanced sets every job’s model, shown under Advanced', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/settings`);
-    const quality = paired.getByRole('group', { name: 'Coach quality' });
-    await expect(quality.getByRole('radio', { name: /^Best \(recommended\)/ })).toBeChecked();
-    await expect(quality).toContainText('Haiku for every job. Uses the least of your Claude limits');
-    await expect(quality).toContainText('Uses your Claude limits fastest');
-    await expect(quality.getByRole('radio', { name: /^Custom/ })).toHaveCount(0);
-    // The per-job models are tucked away until the Player opens Advanced.
-    await expect(paired.getByLabel('Model for Reviews')).toBeHidden();
-
-    await quality.getByRole('radio', { name: /^Balanced/ }).check();
-    await expect.poll(() => savedModels(app)).toEqual(BALANCED);
-    // The confirmation shows beside the choice, not at the foot of a long page.
-    await expect(quality.getByRole('status')).toHaveText('Saved.');
-    await expect(quality.getByRole('status')).toBeInViewport();
-    await paired.getByText('Advanced', { exact: true }).click();
-    await expect(paired.getByLabel('Model for Reviews')).toHaveValue('sonnet');
-    await expect(paired.getByLabel('Model for Reviews').locator('option:checked')).toHaveText('Balanced, latest Sonnet');
-    await expect(paired.getByLabel('Model for Hints').locator('option:checked')).toHaveText('Fastest, latest Haiku');
-
-    // One job changed by hand: the choice reads Custom, and a preset puts every job back.
-    await paired.getByLabel('Model for Hints').selectOption('sonnet');
-    await expect(quality.getByRole('radio', { name: /^Custom/ })).toBeChecked();
-    await expect(paired.getByLabel('Model for Hints')).toBeVisible();
-    await quality.getByRole('radio', { name: /^Balanced/ }).check();
-    await expect(paired.getByLabel('Model for Hints')).toHaveValue('haiku');
-    await expect.poll(() => savedModels(app)).toEqual(BALANCED);
-  });
-
-  test('Think deeper warns that on Haiku it can add mistakes: shown for Thrifty, not for Balanced or Best', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/settings`);
-    const quality = paired.getByRole('group', { name: 'Coach quality' });
-    const warning = paired.getByRole('region', { name: 'Think deeper' }).getByTestId('think-deeper-haiku');
-    // Best, the default, runs Why Questions and Reviews on Opus.
-    await expect(quality.getByRole('radio', { name: /^Best/ })).toBeChecked();
-    await expect(warning).toHaveCount(0);
-    await quality.getByRole('radio', { name: /^Thrifty/ }).check();
-    await expect(warning).toContainText('On Haiku, Think deeper makes answers fuller but can add mistakes.');
-    await quality.getByRole('radio', { name: /^Balanced/ }).check();
-    await expect(warning).toHaveCount(0);
-  });
-
-  test('an install whose models match no preset shows Custom and keeps them', async ({ paired, app }) => {
-    const mine = { 'review-moment': 'opus', why: 'sonnet', 'lesson-turn': 'haiku', hint: 'sonnet', live: 'claude-haiku-4-5' };
-    app.app.db.prepare("INSERT INTO settings (key, value) VALUES ('models', ?)").run(JSON.stringify(mine));
-    await paired.goto(`${app.url}/#/settings`);
-    const quality = paired.getByRole('group', { name: 'Coach quality' });
-    await expect(quality.getByRole('radio', { name: /^Custom/ })).toBeChecked();
-    for (const name of ['Thrifty', 'Balanced', 'Best']) await expect(quality.getByRole('radio', { name: new RegExp(`^${name}`) })).not.toBeChecked();
-    await paired.getByText('Advanced', { exact: true }).click();
-    await expect(paired.getByLabel('Model for Reviews')).toHaveValue('opus');
-    await expect(paired.getByLabel('Model for Live Coaching')).toHaveValue('claude-haiku-4-5');
-    expect(await savedModels(app)).toEqual(mine);
-  });
+test('the Coach quality is Best by default, and another choice is saved', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/settings`);
+  const quality = paired.getByRole('group', { name: 'Coach quality' });
+  await expect(quality.getByRole('radio')).toHaveCount(3);
+  await expect(quality.getByRole('radio', { name: /^Best \(recommended\)/ })).toBeChecked();
+  await quality.scrollIntoViewIfNeeded();
+  await quality.getByRole('radio', { name: /^Balanced/ }).check();
+  // The confirmation shows beside the choice, not at the foot of a long page.
+  await expect(quality.getByRole('status')).toHaveText('Saved.');
+  await expect(quality.getByRole('status')).toBeInViewport();
+  expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'quality', value: '"balanced"' });
+  await paired.reload();
+  await expect(quality.getByRole('radio', { name: /^Balanced/ })).toBeChecked();
 });
 
 test('first-run level and draft Goal survive a browser reload before finishing', async ({ browser }) => {

@@ -1,8 +1,9 @@
 # Engine Game, with Hints and Live Coaching
 
 A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
-Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 on the desktop draws
-its moves; without it the browser's Stockfish plays at the matching strength (ADR 0018). Every move the
+Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 draws its
+moves, on this device once it keeps the model, or else on the desktop; without it the browser's
+Stockfish plays at the matching strength (ADR 0018, ADR 0023). Every move the
 Player makes gets its Move Grade in the move list, with Live Coaching on or off. Live Coaching
 speaks up only on a Mistake or Blunder, before the Engine replies: it says what the move allows, and
 the Player may take it back and look for a better one, which shows only when they ask or carry on. A Hint first asks the Coach for the idea; a second press shows the Engine's move. During
@@ -158,8 +159,6 @@ own there, which `Analyze` grades.
 - The game list, the Review and the PGN name the opponent by its strength: `Engine (about 1400)`,
   `Engine (Strong)`. Games saved with the four earlier levels keep their names (`Engine (Beginner)`),
   those saved as `Engine (level 1)` included.
-- Settings → Coach quality → Advanced chooses the Coach model per job; the chosen model is what the
-  Coach receives. Two model changes made at once are both saved (`engine-game.spec.ts`).
 
 ## Drive
 
@@ -246,15 +245,17 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 
 - The Move Grades shown during the game come from the browser's Engine, and so do the opponent's
   moves without Maia-3, so an Engine Game works with the desktop away. When a move of Maia-3's takes
-  over 5 seconds, the browser's Engine makes that one. `Show the move` asks the desktop's Engine first,
+  over 5 seconds on the desktop, or 20 on this device, the browser's Engine makes that one. `Show the move` asks the desktop's Engine first,
   like the facts behind the first Hint, and the browser's only when the desktop can't be reached. Live Coaching is
   triggered by the browser's Move Grade, but the facts in every Coach brief (Live Coaching, Hint)
   come from the desktop's Engine (ADR 0007).
 - A Review regrades the whole game on the desktop, so its Move Grades can differ slightly from the
   ones shown during the game; the Review's are the record that counts.
 - Verify mode never loads Maia-3: the browser's Engine plays at full skill at the strength's depth,
-  so its replies are repeatable. `engine-game.spec.ts` stands in for the model ("a rated opponent
-  plays the desktop’s person-like moves…").
+  so its replies are repeatable. Journeys stand in for the model: `engine-game.spec.ts` for the
+  desktop's ("a rated opponent plays the desktop’s person-like moves…"), `offline.spec.ts` for the
+  device's ("away from the desktop, a rated opponent plays like a person…"), where verify mode plays
+  the likeliest move instead of drawing one.
 - Live Coaching makes at most one Coach call per Mistake or Blunder, never per move, and none where
   the board and the Engine's line show why the move fails. A reload while the
   takeback offer shows makes no new call: the saved comment is shown again.

@@ -10,7 +10,7 @@ So we decided:
 4. **Nothing being read is swapped.** The checked reason shows at once. Coach's words that arrive while the Player reads it go below it. Opened again, the move leads with the Coach's words.
 5. **The prompts, the models and the facts are unchanged**, so an explanation is as good as before.
 
-The overview writes the Review's one Player Profile note, saved with it. With the overview off in Settings, the last key moment written may.
+The overview writes the Review's one Player Profile note, saved with it. It is no longer a setting.
 
 ## Considered options
 

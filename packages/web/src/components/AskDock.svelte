@@ -22,12 +22,14 @@
     onstep?: (to: Step) => void;
     /** A question the screen asks for the Player, in place of Ask why on a phone. */
     ask?: { text: string; go: () => void; disabled?: boolean };
-    /** The way on; `short` is what a phone's bar has room for. */
-    next: { text: string; short?: string; go: () => void; disabled?: boolean };
+    /** The way on, a link where it leaves the screen; `short` is what the bar shows of a long name. */
+    next: { text: string; short?: string; disabled?: boolean } & ({ go: () => void } | { href: string });
     /** The Coach has the panel: the screen hides its words. */
     asking?: boolean;
+    /** On a desktop the screen shows the conversation itself, under what the Player played. */
+    boxOnly?: boolean;
   }
-  let { thread, onwhy, about, placeholder, onstep, ask, next, asking = $bindable(false) }: Props = $props();
+  let { thread, onwhy, about, placeholder, onstep, ask, next, asking = $bindable(false), boxOnly = false }: Props = $props();
 
   let root = $state<HTMLElement>();
   let askButton = $state<HTMLButtonElement>();
@@ -61,10 +63,18 @@
   <StepButtons only={part} onfirst={() => onstep?.('first')} onprevious={() => onstep?.('previous')} onnext={() => onstep?.('next')} onlast={() => onstep?.('last')} />
 {/snippet}
 
+{#snippet wayOn(words: string)}
+  {#if 'href' in next}
+    <a class="button primary" href={next.href} aria-label={words === next.text ? undefined : next.text}>{words} <Icon name="arrow" /></a>
+  {:else}
+    <button type="button" class="primary" aria-label={words === next.text ? undefined : next.text} bind:this={nextButton} disabled={next.disabled} onclick={next.go}>{words} <Icon name="arrow" /></button>
+  {/if}
+{/snippet}
+
 <div class="dock" class:open={narrow.on && asking} bind:this={root}>
   {#if !narrow.on}
-    <div class="action-bar"><button type="button" class="primary" bind:this={nextButton} disabled={next.disabled} onclick={next.go}>{next.text} <Icon name="arrow" /></button></div>
-    <CoachPanel {thread} {onwhy} {placeholder} steps={onstep ? steps : undefined} />
+    <div class="action-bar">{@render wayOn('href' in next ? next.short ?? next.text : next.text)}</div>
+    <CoachPanel {thread} {onwhy} {placeholder} {boxOnly} steps={onstep ? steps : undefined} />
   {:else if asking}
     <header>
       <h2>Ask about {about}</h2>
@@ -79,7 +89,7 @@
         <button type="button" class="ask" bind:this={askButton} onclick={open}>Ask why</button>
       {/if}
       {#if onstep}{@render steps('back')}{@render steps('on')}{/if}
-      <button type="button" class="primary" aria-label={next.short ? next.text : undefined} bind:this={nextButton} disabled={next.disabled} onclick={next.go}>{next.short ?? next.text} <Icon name="arrow" /></button>
+      {@render wayOn(next.short ?? next.text)}
     </div>
   {/if}
 </div>

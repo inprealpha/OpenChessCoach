@@ -137,7 +137,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(`${best.san} works.`)).toBeInViewport();
     await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has `)).toBeInViewport();
     expect(await app.rows('chance_tries')).toMatchObject([
-      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 4 },
+      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 5 },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
     expect(await app.rows('coach_calls')).toEqual([]);

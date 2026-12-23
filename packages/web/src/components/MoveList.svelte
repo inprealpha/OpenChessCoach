@@ -6,6 +6,8 @@
   import { moveNumberOf, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import GradeBadge from './GradeBadge.svelte';
   import { reveal } from '../lib/reveal.ts';
+  import { notation } from '../score/score.ts';
+  import { arrangeStrip } from '../score/strip.ts';
 
   interface Props {
     moves: PlayedMove[];
@@ -16,8 +18,10 @@
     variation?: { from: number; moves: PlayedMove[]; grades: (MoveGrade | undefined)[]; cursor: number; ongoto: (cursor: number) => void } | undefined;
     /** The panel around the list scrolls to keep the current move in view (the default). */
     followInPanel?: boolean;
+    /** One line of moves that slides sideways, as under a Review's board: for a phone, where rows would hide the newest move. */
+    strip?: boolean;
   }
-  let { moves, grades = [], cursor, ongoto, variation, followInPanel = true }: Props = $props();
+  let { moves, grades = [], cursor, ongoto, variation, followInPanel = true, strip = false }: Props = $props();
   let list = $state<HTMLOListElement>();
 
   // Keep the current move in view: the list scrolls in its own box, never the page, and jumps
@@ -39,7 +43,7 @@
     if (panel && panel.scrollHeight > panel.clientHeight) reveal(panel, item, 'nearest');
   }
   $effect(() => {
-    if (!list || moves.length === 0) return;
+    if (!list || strip || moves.length === 0) return;
     void grades[cursor - 1];
     void variation?.cursor;
     void variation?.grades[variation.cursor - 1];
@@ -48,10 +52,16 @@
   // And when the list's box shrinks, as when the Coach's answer grows beside it.
   $effect(() => {
     const el = list;
-    if (!el) return;
+    if (!el || strip) return;
     const watch = new ResizeObserver(() => keepInView(el));
     watch.observe(el);
     return () => watch.disconnect();
+  });
+  $effect(() => {
+    if (!list || !strip) return;
+    void moves.length;
+    void grades[cursor - 1];
+    return arrangeStrip(list, `[data-ply="${cursor}"] button`);
   });
 
   /**
@@ -83,7 +93,7 @@
 {/snippet}
 
 {#if moves.length || variation}
-<ol class="moves" class:exploring={variation} aria-label="Moves" bind:this={list}>
+<ol class="moves" class:strip class:exploring={variation} aria-label="Moves" bind:this={list}>
   {#if anchor === 0 && variation}{@render branch(variation)}{/if}
   {#each moves as m, i (i)}
     {@const white = turnOf(m.fenBefore) === 'white'}
@@ -92,7 +102,7 @@
       <button type="button" onclick={() => ongoto?.(i + 1)} aria-label={`Move ${label(m)} ${m.san}${grades[i] ? `, ${grades[i]}` : ''}`}>
         <span class="no" aria-hidden="true">{label(m)}</span>
         <span class="san">{m.san}</span>
-        {#if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}
+        {#if grades[i] && strip}<span class="mark">{notation(grades[i])}</span>{:else if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}
       </button>
     </li>
     {#if variation && anchor === i + 1}{@render branch(variation)}{/if}
@@ -152,4 +162,16 @@
   /* The number shows once per row, before White's move; Black's keeps it for a screen reader only. */
   .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
   .san { font-weight: 600; }
+  /* One line, with the chosen move in the middle. A label cut by the edge could read as another move, so it waits. */
+  .strip { display: flex; position: relative; max-height: none; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
+  .strip > li { flex: none; border: 0; padding: 0; }
+  .strip > .white { padding: 0; }
+  .strip button { width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: 0.97rem; letter-spacing: -.027em; }
+  .strip .no { min-width: 0; margin-right: 3px; color: inherit; font-weight: 500; }
+  .strip .san { font-weight: 500; padding-block: 3px; }
+  .strip .mark { font-weight: 700; }
+  .strip .current button { background: none; font-weight: 700; }
+  .strip .current button .san { font-weight: 740; box-shadow: 0 2px var(--text); }
+  .strip button:focus-visible { outline-offset: -2px; }
+  .strip button:global([data-cut]):not(:focus-visible) { opacity: 0; pointer-events: none; }
 </style>

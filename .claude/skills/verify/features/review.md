@@ -93,14 +93,10 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   game move it names is a button `Go to move <N. SAN>, <Move Grade>`, inline in its text, that
   puts the board on the position after that move, or before it for a key moment, and closes the summary; a named move its text
   doesn't write with its number is listed after the text. The overview may write the Review's one
-  Player Profile note, saved with it; with the overview off, the last key moment written may
-  (`games.test.ts`). A game with no moves
+  Player Profile note, saved with it (`games.test.ts`). A game with no moves
   gets no overview and no Coach call. Saved with the Review
   (`reviews.overview`, JSON), it reopens with no Coach call; a Review saved before there were
-  overviews, or made with the overview off, has none (`overview: null`).
-- Settings → `Reviews` → `Open each Review with the Coach’s overview of the whole game` (on by
-  default). Off, a Review is its key moments only and makes no `review-overview` call; turning it
-  on later doesn't give a saved Review an overview.
+  overviews, or made while Settings could turn them off, has none (`overview: null`).
 - In the summary each key moment is one row: a button with the move, a Move Grade badge and the
   Player's Winning Chances before and after their move ("48% → 35%", a forced mate as a mate
   phrase), which opens the moment on the board. The open moment shows the move played, the
@@ -142,7 +138,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   friend's games fetched by their username) is someone else's: its briefs have `ownGame: false`,
   the Coach names the sides "White" and "Black", never "you", and it writes no Coach note and
   counts no Move Grades (`reviews.counted` is 0, so deleting the game takes nothing back).
-- With Think deeper on in Settings, each key moment's Coach call may ask the desktop's Engine up to
+- Except on Thrifty, each key moment's Coach call may ask the desktop's Engine up to
   two questions (see `why-question.md`). The fake Coach asks one each, logged in `coach_questions`
   (`think-deeper.test.ts`).
 
@@ -156,9 +152,7 @@ $C screenshot --route "#/review/1" --wait 3000
 ```
 
 Open the summary and choose `Go to move 9… d5, Best`. In `Game moves` pick `11. Bxf7+, Mistake`,
-then `Next move`. For a Review without the overview use a fresh
-instance. Run `$C settings --review-overview off` before `$C review --game 1` and check
-for a null overview and four Coach calls.
+then `Next move`.
 
 ## Proof
 
@@ -175,10 +169,6 @@ for a null overview and four Coach calls.
   `Best on d5`; `Go to move 12. Bg5, Mistake` shows the position before it; after a reload the summary
   has the same text and five buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
   "a Review’s overview › …").
-- With the overview off in Settings (`settings` row `reviewOverview: false`), `#/review/1` shows
-  four key moments and no overview in the summary, and `coach_calls` has four `review-moment` rows and
-  nothing else; ticked again, the saved Review still has none (`imported-game.spec.ts`,
-  "a Review’s overview › turned off in Settings, …"; `games.test.ts`).
 - A move the overview names that its brief doesn't list is stripped (`games.test.ts`, "strips any
   move the overview names …"); a client can't ask for the `review-overview` job (`coach.test.ts`).
 - Standout moves on real games, and their size budget with the most moves and longest names:

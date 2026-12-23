@@ -19,6 +19,7 @@
 - Screens follow the checklist in `docs/design/interface-guidelines.md`: the board stays in view and can be explored, the Ask box is docked beside it, and one idea shows once.
 - Lesson text is written fresh. New or changed Lessons are compared with the owner's private books before merging (ADR 0012).
 - Opponent strengths are set by measurement, and measured again when they change (ADR 0018, `docs/research/human-opponent.md`).
+- What is typical for a play question is measured with the app's own Engine, and measured again when the Engine, its depth or the Mistake threshold changes (ADR 0020, `docs/research/play-questions.md`).
 - Tests that call a real model use the latest Haiku. Coach changes are checked against the real Coach before a release (`.claude/skills/real-coach-check/`).
 - A review finding counts only when a run shows it. No rounds of agents reading the diff (ADR 0014).
 

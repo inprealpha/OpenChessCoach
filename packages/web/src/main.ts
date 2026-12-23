@@ -3,6 +3,7 @@ import './app.css';
 import App from './App.svelte';
 import { api } from './lib/api.svelte.ts';
 import { keepEngineHere } from './lib/engine/engine.svelte.ts';
+import { maiaOnDevice } from './lib/maia/on-device.svelte.ts';
 
 const started = api.init();
 mount(App, { target: document.getElementById('app') as HTMLElement });
@@ -14,6 +15,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   void started
     .then(keepEngineHere)
     .then((kept) => (kept ? navigator.serviceWorker.register('/sw.js') : undefined))
+    // Last, as the app plays without it: what makes a rated opponent play like a person.
+    .then(() => maiaOnDevice.keep())
     .catch(() => undefined);
 }
 

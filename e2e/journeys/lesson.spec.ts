@@ -118,7 +118,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
       // Once the part's last decision is played well, its key idea sums it up; not before.
       const lastOfPart = steps[i + 1]?.partIndex !== steps[i]!.partIndex;
       if (lastOfPart) await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText(`Key idea: ${part.keyIdea}`);
-      else await expect(paired.getByRole('region', { name: 'Your choice' })).not.toContainText('Key idea:');
+      else await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('Key idea:', { exact: true })).toHaveCount(0);
       await coachIdle(paired);
       expect(await lessonCalls()).toBe(i + 1);
       if (i === 0) {
@@ -142,7 +142,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
     for (const part of lesson.parts) await expect(done.getByRole('list', { name: 'What you learned' })).toContainText(part.keyIdea);
     // The next Lesson is the one the app suggests now this one is complete, not the next in its track.
     const next = suggestNext(index, [finished(id)], SEED_PLAYER)!.lesson;
-    await expect(done.getByRole('link', { name: `Your next Lesson: ${next.name}` })).toHaveAttribute('href', `#/lesson/${next.id}`);
+    await expect(paired.getByRole('link', { name: `Your next Lesson: ${next.name}` })).toHaveAttribute('href', `#/lesson/${next.id}`);
     // And the next Lesson in its own track, when that is another one.
     const inTrack = index.slice(index.findIndex((l) => l.id === id) + 1).find((l) => l.track === lesson.track);
     const trackLink = done.getByRole('link', { name: /^Next in / });
@@ -187,6 +187,8 @@ test('a poor choice can be retried, and the catalogue shows partial progress', a
   const symbols = board.getByRole('img', { name: /^(Best|Inaccuracy|Mistake|Blunder) on [a-h][1-8]$/ });
   await expect(symbols).toHaveCount(1);
   await expect(symbols).toHaveAccessibleName(/^(Inaccuracy|Mistake|Blunder) on g4$/);
+  // What the Coach says about it stands right under what the Player played.
+  await expect(paired.getByRole('region', { name: 'Your choice' }).getByRole('log', { name: 'Coach conversation' })).toBeInViewport({ ratio: 1 });
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(symbols).toHaveCount(0);
   await play(paired, 'e2e4', 'Italian Game Lesson board');
@@ -450,7 +452,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   // Finished: the Lesson complete region and the catalogue both move on to the same next Lesson.
   const then = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.lesson;
   expect(then.id).not.toBe(first.id);
-  await expect(paired.getByRole('region', { name: 'Lesson complete' }).getByRole('link', { name: `Your next Lesson: ${then.name}` })).toHaveAttribute(
+  await expect(paired.getByRole('link', { name: `Your next Lesson: ${then.name}` })).toHaveAttribute(
     'href',
     `#/lesson/${then.id}`,
   );
@@ -541,7 +543,7 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
     await expect(choice).toContainText(`You played ${node.mainSan}`);
     await expect(choice.getByTitle(/^Move Grade: (Best|Good)$/)).toBeVisible();
     await coachIdle(paired);
-    if (steps[i + 1]?.partIndex === steps[i]!.partIndex) await expect(choice).not.toContainText('Key idea:');
+    if (steps[i + 1]?.partIndex === steps[i]!.partIndex) await expect(choice.getByText('Key idea:', { exact: true })).toHaveCount(0);
     else await expect(choice).toContainText(`Key idea: ${part.keyIdea}`);
     await paired.getByRole('button', { name: /^Continue/ }).click();
   }
@@ -677,7 +679,7 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   await expect(paired.getByRole('group', { name: boardName }).getByRole('img', { name: /\(green\)$/ })).toHaveCount(0);
   if (node.notes) await expect(paired.getByText(node.notes.text)).toHaveCount(0);
   await expect(paired.getByLabel('Your Why Question')).toHaveCount(0);
-  await expect(choice).not.toContainText('Key idea:');
+  await expect(choice.getByText('Key idea:', { exact: true })).toHaveCount(0);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Try another move, or continue with the Lesson’s move.');
   // The page says the move isn't the Lesson's, and the desktop's brief keeps the answer back.
   expect(sent.filter((f) => f.job === 'lesson-turn').map((f) => f.lesson?.isLessonMove)).toEqual([false]);
@@ -1088,7 +1090,8 @@ test('a checkmate other than the Lesson’s move counts as correct and ends the 
   // comes into view with the focus, so the next Lesson needs no scrolling.
   const done = paired.getByRole('region', { name: 'Lesson complete' });
   await expect(done).toBeFocused();
-  await expect(done.getByRole('link', { name: /^Your next Lesson: / })).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('link', { name: /^Your next Lesson: / })).toBeInViewport({ ratio: 1 });
+  await expect(done.getByRole('heading', { name: 'What you learned' })).toBeInViewport({ ratio: 1 });
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', playUci(node.fen, mate)!.fenAfter);
   await expect(done).toContainText('Your first try at the one decision you played this time:');
   await expect.poll(async () => (await app.rows<{ completed: number }>('lesson_progress'))[0]?.completed).toBe(1);

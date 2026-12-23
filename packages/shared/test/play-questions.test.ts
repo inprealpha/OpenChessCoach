@@ -44,7 +44,9 @@ describe('answers from results', () => {
   it('doesn’t call a bad run as Black a weakness', () => {
     // Black: 3 points of 10; White: 6 of 10.
     const a = answerTopic('black', record({ games: games(20, (i) => ({ score: i % 2 ? (i < 6 ? 1 : 0) : i < 12 ? 1 : 0 })) }));
-    expect(a.verdict).toBe('no');
+    // The numbers beside it show a gap, so the answer says what it is.
+    expect(a).toMatchObject({ verdict: 'no', answer: 'Probably not: it looks like luck.' });
+    expect(answerTopic('black', record({ games: games(40) })).answer).toBe('No more than others are.');
     expect(a.because[0]).toBe('You scored 30% as Black (10 games). Going by the ratings and your other games, it would be 57%.');
     expect(a.because[1]).toMatch(/^Luck alone gives a gap that size about \d times? in 10\./);
   });

@@ -59,7 +59,6 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     typeof value.lessonId !== 'string' ||
     typeof value.opening !== 'string' ||
     typeof value.notes !== 'string' ||
-    typeof value.finalTurn !== 'boolean' ||
     (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
     !Array.isArray(value.popularity) ||
     !value.popularity.every(isEntry)
@@ -73,7 +72,6 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     opening: plainText(value.opening),
     notes: plainText(value.notes),
     popularity,
-    finalTurn: value.finalTurn,
     // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
     ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
   };

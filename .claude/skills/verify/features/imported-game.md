@@ -93,8 +93,6 @@ chess.com by username: the whole history the first time, then only games newer t
   device already deleted leaves the list when the Player changes or deletes it. Delete checks
   the game before asking and asks again if another device added a Review meanwhile.
   For a site game it explains that a future fetch skips it and a paste can restore it.
-  The Player can uncheck `Remove this Coach note` to keep any linked note on a correction or
-  deletion. Older unlinked notes stay in the Player Profile until removed there.
 - The message from the last import (what was imported, or the error) clears as soon as the Player
   changes the PGN, the site or the username, so an emptied box with its button disabled shows
   none; so does the side question, which a changed PGN asks again.
@@ -144,7 +142,7 @@ then `$C snapshot --route "#/games"` and, in the browser, `Show more`.
   `Show more`.
 - Seed `default`: game 1 reads `Lost with White`; `More` → `I played Black` makes it `Won with
   Black` (`games.player_side` `black`); after a Review, the same change drops the `reviews` and
-  `graded_moves` rows and the game's `grade_counts`. `Delete game` → `Yes, delete it` leaves no
+  `graded_moves` rows. `Delete game` → `Yes, delete it` leaves no
   `games` row.
 - Seed `empty`: fetch chess.com `coachverify`, delete the newest game, fetch again: it stays
   gone, with a `deleted_games` row `chesscom`, `00000000-0000-4000-8000-000000000002`.

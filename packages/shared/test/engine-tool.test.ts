@@ -18,7 +18,7 @@ import { guardReply } from '../src/coach/guard.ts';
 import type { CoachRawReply } from '../src/coach/types.ts';
 import { game } from './golden.ts';
 
-const profile = { level: 'casual' as const, rating: null, goals: [], notes: [] };
+const profile = { level: 'casual' as const, rating: null, goals: [] };
 const g = game('fzjtms6a');
 
 /** A move of the golden game and the Engine's lines after it, as the desktop's Engine grades them. */
@@ -169,7 +169,7 @@ describe('the move guard with the Engine tool’s answers', () => {
     ask: { job: 'why', fen: m.fenBefore, recentMoves: [], candidates: m.candidates, move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore }, replies },
     profile,
   });
-  const reply = (r: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], note: null, ...r });
+  const reply = (r: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], ...r });
   // The Coach asks about the position two moves into the game's line, and about the move in the brief's own position.
   const deepAnswer: EngineAnswer = engineAnswer(placeQuestion(m.fenBefore, { line: [m.san, next.san] }), deep.candidates, undefined, 2);
   const rootAnswer = engineAnswer(placeQuestion(m.fenBefore, { move: asked.san }), m.candidates, { move: asked, replies }, 1);

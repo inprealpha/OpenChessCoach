@@ -13,7 +13,6 @@ const BRIEF: Brief = {
   recentMoves: '1. e4',
   candidates: [],
   maxWords: 60,
-  allowNote: false,
   hideMoves: false,
 };
 
@@ -33,7 +32,7 @@ function stubPort(
     },
     async ask(_call: CoachCall, onText: (d: string) => void): Promise<CoachRawReply> {
       onText(replyText);
-      return { text: replyText, moves: [], arrows: [], highlights: [], note: null };
+      return { text: replyText, moves: [], arrows: [], highlights: [] };
     },
     watch(fn) {
       listener = fn;
@@ -63,7 +62,7 @@ describe('CoachRouter', () => {
         await new Promise<void>((resume) => { finish = resume; resolve(); });
         if (result === 'limit') throw new CoachLimitError('limited', new Date(app.clock.now().getTime() + 2_500));
         if (result === 'refused') throw new CoachUnavailableError('Please sign in.');
-        return { text: 'Old answer.', moves: [], arrows: [], highlights: [], note: null };
+        return { text: 'Old answer.', moves: [], arrows: [], highlights: [] };
       };
     });
     const old = c.request('coach.ask', question, (t) => deltas.push(t));
@@ -96,10 +95,10 @@ describe('CoachRouter', () => {
       calls.push(call);
       await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => resolve()));
       show('Late answer.');
-      return { text: 'Late answer.', moves: [], arrows: [], highlights: [], note: 'Late note' };
+      return { text: 'Late answer.', moves: [], arrows: [], highlights: [] };
     };
     const ask = (job: 'hint' | 'why') => service.ask({ ...question, job, candidates: [] }, (s) => deltas.push(s), { deadlineMs: 20 });
-    expect(await ask('hint')).toMatchObject({ model: 'local', moves: [], arrows: [], note: null });
+    expect(await ask('hint')).toMatchObject({ model: 'local', moves: [], arrows: [] });
     await expect(ask('why')).rejects.toMatchObject({ code: 'coach-error' });
     expect(calls.map((x) => x.signal?.aborted)).toEqual([true, true]);
     expect(deltas).toEqual([]);

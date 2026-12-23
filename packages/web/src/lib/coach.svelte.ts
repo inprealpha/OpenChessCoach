@@ -127,7 +127,16 @@ export class CoachThread {
    * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
    * that error until it is back.
    */
-  async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
+  ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
+    return this.answer(playerText, ask, () => Promise.resolve(undefined));
+  }
+
+  /** Says what `find` finds, with no Coach call, and asks the Coach only when it finds nothing. */
+  async sayOrAsk(find: () => Promise<string | undefined>, ask: CoachRequest): Promise<string | undefined> {
+    return (await this.answer(undefined, ask, find))?.text;
+  }
+
+  private async answer(playerText: string | undefined, ask: CoachRequest, find: () => Promise<string | undefined>): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
     if (said) this.entries = [...this.entries, said];
     const entry: Entry = { id: nextEntry++, from: 'coach', text: '', streaming: true };
@@ -149,7 +158,11 @@ export class CoachThread {
       status: ask.job === 'hint' ? 'Still waiting. A local Hint will appear shortly.' : 'Still waiting for the Coach. You can cancel and ask again.',
     })), 4_500);
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
+      const found = await find().catch(() => undefined);
+      if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
+      const reply: CoachReply = found
+        ? { text: found, moves: [], arrows: [], highlights: [], note: null, stripped: 0, model: '', engineQuestions: 0 }
+        : await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
         // Ignore all text deltas, including those sent by an older desktop before validation.
         if (status !== undefined) update((current) => ({ ...current, status }));
       }, undefined, controller.signal);

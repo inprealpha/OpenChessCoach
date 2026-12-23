@@ -2,7 +2,7 @@
 
 The Player's own Mistakes and Blunders, and positions they held where many go wrong (ADR 0019), to play
 again until they find a sound move (ADR 0016).
-Reached from the main menu's lead card, `Learn` → `Second chances`, `Player Profile` → `Try your
+Reached from the main menu's lead card or its row `Second chances`, `Player Profile` → `Try your
 mistakes again`, or `#/second-chances`.
 
 ## Sub-features

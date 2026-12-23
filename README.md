@@ -39,7 +39,7 @@ The first line downloads several hundred MB and can take a few minutes. The app 
 ## Try your first Review
 
 1. Choose **I don’t play online**, pick your level and select **Skip to the main menu**. If asked about phone setup, choose **I’ll do it later**.
-2. Choose **Try a sample Review**. On an empty library it’s under **Import your games**. It stays available after you add your games.
+2. Choose **Try a sample Review**. On an empty library it’s under **Import your games**. It goes once you have a game of your own.
 3. Choose **Start the Review**. The Italian Game opens at **11. Bxf7+**. The sample uses saved Stockfish lines and stays out of your Player Profile.
 4. Step through the game, or play a different move on the board and let the Engine answer.
 
@@ -50,7 +50,7 @@ Link your Lichess or Chess.com account in the first steps or in your Player Prof
 Before a Review, you can look for better moves yourself: choose **Try them first**, and the
 Review is made while you try.
 
-Your mistakes come back in **Second chances**, on the main menu and under **Learn**. While it is
+Your mistakes come back in **Second chances**, on the main menu. While it is
 idle, the desktop looks through your 40 newest games with its own Engine. It puts first the big
 mistakes that players at your level usually avoid. Any sound move solves a position, not only
 the best one. Solve it at the first try on three different days and it is fixed. This uses none

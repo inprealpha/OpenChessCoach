@@ -68,15 +68,14 @@ test('browser Back and the visible return lead to the same live decision without
   await button(p, 'Back to Review').click();
   await intact();
 
-  for (const name of ['Board', 'Settings', 'Learn', 'Player Profile']) {
+  for (const name of ['Board', 'Settings', 'Second chances', 'Puzzles', 'Player Profile']) {
     await p.getByRole('link', { name, exact: true }).click();
     await expect(board(p, 'Review board')).toHaveCount(0);
     await button(p, 'Back to Review').click();
     await intact();
   }
-  await p.getByRole('link', { name: 'Learn', exact: true }).click();
-  await p.locator('a[href="#/lessons"]').click();
-  await expect(p).toHaveURL(/#\/lessons$/);
+  await p.getByRole('link', { name: 'Lessons', exact: true }).click();
+  await expect(p).toHaveURL(/#\/lessons\?/);
   await button(p, 'Back to Review').click();
   await intact();
   await p.getByRole('link', { name: 'Settings', exact: true }).click();
@@ -120,7 +119,7 @@ test.describe('on a phone', () => {
     await expect(p.getByRole('region', { name: 'Game summary' })).toBeVisible();
   });
 
-  test('Practice keeps the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {
+  test('Lessons keep the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {
     await enter(p, app);
     await button(p, 'Next key moment').tap();
     await tool(p, 'Flip board');
@@ -129,35 +128,24 @@ test.describe('on a phone', () => {
     const draft = p.getByRole('textbox', { name: 'Your Why Question' });
     await draft.fill('Can I save the knight?');
     await button(p, 'Close question').tap();
-    const learn = p.getByRole('navigation', { name: 'Learn' });
 
-    await tool(p, 'Practice');
-    const chances = learn.getByRole('link', { name: /^Second chances/ });
-    await chances.scrollIntoViewIfNeeded();
-    await exitAtStart(p);
-    await chances.tap();
-    await expect(p.getByRole('heading', { level: 1, name: 'Second chances' })).toBeVisible();
-    await p.goBack();
-    await expect(chances).toBeInViewport();
-    await exitAtStart(p);
-    await p.goForward();
-    await expect(p.getByRole('heading', { level: 1, name: 'Second chances' })).toBeVisible();
-    await (await exitAtStart(p)).tap();
-
-    await tool(p, 'Practice');
-    await learn.getByRole('link', { name: /^Lessons/ }).tap();
+    await tool(p, 'Lessons');
     await p.getByRole('navigation', { name: 'Tracks' }).getByRole('link', { name: /^Openings/ }).tap();
     const heading = p.getByRole('heading', { name: 'Openings', exact: true });
     const exit = await exitAtStart(p);
     const target = (await exit.boundingBox())!;
     expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(target.y + target.height);
-    await exit.tap();
-
-    await tool(p, 'Practice');
-    await learn.getByRole('link', { name: /^Puzzles/ }).tap();
-    await expect(board(p, 'Puzzle board')).toBeVisible();
-    await p.getByText('Choose what to practise', { exact: true }).tap();
-    await p.getByRole('link', { name: /^Italian Game/ }).scrollIntoViewIfNeeded();
+    // On into a Lesson, back, and forward again: the way back to the Review stays.
+    const lesson = p.getByRole('link', { name: /^Italian Game/ });
+    await lesson.scrollIntoViewIfNeeded();
+    await lesson.tap();
+    const start = p.getByRole('button', { name: 'Start the Lesson' });
+    await expect(start).toBeVisible();
+    await p.goBack();
+    await expect(lesson).toBeInViewport();
+    await exitAtStart(p);
+    await p.goForward();
+    await expect(start).toBeVisible();
     await (await exitAtStart(p)).tap();
     await expect(board(p)).toHaveAttribute('data-fen', before);
     await expect(board(p)).toHaveAttribute('data-orientation', 'black');

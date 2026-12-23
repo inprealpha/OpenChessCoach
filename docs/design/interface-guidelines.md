@@ -219,19 +219,25 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 
 ## Navigation and the main menu
 
-- Lead with a preview of the unfinished Engine Game or next Lesson. The diagram links to the
-  position where play resumes. Keep **Learn**, **Play a game** and **Review your games** together.
-  Follow them with **Import your games** and a sample for a new Player. Once the Player has
-  their own games, show **Latest game** and keep **Import more** beside **Review your games**.
+- Lead with one position to play: the unfinished Engine Game, a second chance that is due, or the
+  next Lesson. The diagram links to where play resumes.
+- Under it, one ruled row for each thing to do: **Second chances**, **Lessons**, **Puzzles**, **Play a
+  game** and **Your games**. Never a row that only opens another list. Each says in one line what is
+  waiting there (how many positions today, the next Lesson's name), and doesn't repeat the card above: while
+  the card shows a second chance it carries the day's count ("1 of 2 today"), and that row is left out.
+  The card and the rows fit the first screen of a phone in Safari, down to 320 × 568.
+- Follow them with **Import your games** and a sample for a new Player. Once the Player has their own
+  games, **Latest game** takes that place and the sample goes. **Import more** stands beside **Your
+  games** until an account is linked: then games arrive by themselves.
 - Games that arrive from the linked account take Latest game's place as "3 new games": the newest
   three, each with the result and how many moments are worth another try. Never mention the fetching,
   or a site that didn't answer: only what the Player asked for can fail in front of them.
 - On desktop put the import forms beside the game list. On phones put them below the list,
   or first when opening **Import more**. Show the date and opening under the opponent's name.
 - The standard header links to Board, Player Profile and Settings. On a desktop it also names the
-  three places, **Learn**, **Play** and **Games**, with a line under the current one. The Scoresheet
+  same five places as the main menu, with a line under the current one. The Scoresheet
   has the same header, and puts the game's name over its moves. **Review options** holds the
-  summary, Switch sides and Auto reply on both layouts, plus Flip board, Show threat, Practice,
+  summary, Switch sides and Auto reply on both layouts, plus Flip board, Show threat, Lessons,
   Board, Settings, Player Profile and Main menu on a phone.
 
 - **Lists are ruled, not boxed.** A 2 px ink rule under a section's heading, hairlines between its
@@ -258,7 +264,8 @@ sample and the finished Engine Game link to it: `#/review/<gameId>`, the one scr
 before, during and after its Review. Once grading and the Coach's explanations are ready, open the
 first key moment. With no moments, start at the game's initial position, on its summary.
 
-- **Before the Review.** The same board, moves and controls, without grades. The card that starts the
+- **Before the Review.** The same board, moves and controls, without grades. The board opens on the
+  game's last position, which says which game this is. The card that starts the
   Review stands where the explanation will be, on a phone under the board, in the first screen. While the Review is made, that
   card says how far it is and streams what the Coach writes.
 - **Game summary.** The Coach's overview, then the key moments as one-line rows, the
@@ -296,7 +303,7 @@ first key moment. With no moments, start at the game's initial position, on its 
   [answer hidden until the Player asks for it](https://doop.design/c/vDAxpNHVfJ?frame=wbxJA1b63D).
   Before prompting a recapture, check what happens next. A forced mate takes priority.
   A choice from the Game row never replaces the Player's line.
-- **Leaving for Learn.** Keep **‹ Review** visible through long lists and restore the board, side and draft.
+- **Leaving to practise.** Keep **‹ Review** visible through long lists and restore the board, side and draft.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
   Show a possible continuation for each choice. Offer a comparison of move orders only when
   the legal moves support it. If the short note explains an exchange, place the question
@@ -328,8 +335,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   the bar above **Start the Review**, which stays at the bottom edge. Until the last
   one is done, nothing links to the Review: it would give the others away.
 - Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
-- Say in Learn how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
-  Then list where to go next in ruled rows, as Learn does.
+- Say on the main menu how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
+  Then list where to go next in ruled rows, as the main menu does.
 
 ### Lesson
 

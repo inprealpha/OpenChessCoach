@@ -197,7 +197,7 @@ export function coachPanel(page: Page): Locator {
 
 /** On a phone, an answered Puzzle or second chance keeps the Ask box behind Ask why. On a desktop it is always there. */
 export async function openQuestion(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Ask why', exact: true }).click();
+  await page.getByRole('button', { name: /^(Ask|Say) why$/, exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Your Why Question' })).toBeFocused();
 }
 

@@ -56,7 +56,7 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   does a game that isn't the Player's. What they type is an ordinary Why Question: one row in
   `coach_calls` with their words in `question`. Once they have asked about the move, the
   plain placeholder is back. Sending the box empty still asks why
-  (`own-thought.spec.ts`). The `why` instructions tell the Coach to answer that thought first, from
+  (`own-thought.spec.ts`). A second chance that is over asks the same (`second-chances.md`). The `why` instructions tell the Coach to answer that thought first, from
   the facts, and to end with one question to ask before such a move; only a real Coach shows that.
 
 ## Gotchas

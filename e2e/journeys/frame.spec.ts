@@ -77,9 +77,9 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await same();
       await button(p, 'Try again').tap();
       await tryMove(p, best.uci);
-      await framed(p, [button(p, 'Ask why'), button(p, 'Next position')]);
+      await framed(p, [button(p, 'Say why'), button(p, 'Next position')]);
       await same();
-      await button(p, 'Ask why').tap();
+      await button(p, 'Say why').tap();
       const ask = p.getByLabel('Your Why Question');
       await framed(p, [ask, button(p, 'Ask the Coach why'), button(p, 'Close question')]);
       await same();

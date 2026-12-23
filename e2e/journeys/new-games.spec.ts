@@ -1,5 +1,6 @@
 // Feature map: New games by themselves. A Player who linked an account finds the games they finished
 // there on the main menu, without a tap, with how many moments are worth another try (#192).
+import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
 import { expect, test, type AppFixture } from '../fixtures/app.ts';
@@ -28,9 +29,11 @@ class Site {
   games = [...GAMES];
   asked = 0;
   status = 200;
-  fetch: typeof fetch = async (input) => {
+  fetch: typeof fetch = async (input, init) => {
     this.asked++;
-    await new Promise((r) => setTimeout(r, 2000));
+    // Stops when told to, as a real request does: one left running by a desktop that has closed
+    // would hold up the next test, whose desktop shares this process.
+    await wait(2000, undefined, init?.signal ? { signal: init.signal } : {});
     if (this.status !== 200) return new Response('', { status: this.status });
     const since = Number(new URL(String(input)).searchParams.get('since') ?? 0);
     return new Response(this.games.filter((g) => g.at >= since).map((g) => JSON.stringify(line(g))).join('\n'));

@@ -1,4 +1,5 @@
 import { AppError } from '../errors.ts';
+import { stopLooking } from '../imports/new-games.ts';
 import { fetchRating } from '../imports/sites.ts';
 import { deleteCoachNote, getProfile, updateProfile, type ProfilePatch } from '../profile.ts';
 import type { HandlerMap } from './index.ts';
@@ -21,6 +22,8 @@ export const profileHandlers: HandlerMap<'profile.get' | 'profile.update' | 'pro
     if (req.rating === null) patch.rating = null;
     else if (req.rating) {
       if (req.rating.site !== 'lichess' && req.rating.site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
+      // What the Player asks for goes before the automatic look for new games.
+      await stopLooking(app);
       const { rating, pool, blitz } = await fetchRating(app.fetch, req.rating.site, req.rating.username, signal);
       patch.rating = { site: req.rating.site, username: req.rating.username.trim(), rating, pool, ...(blitz ? { blitz } : {}) };
     }

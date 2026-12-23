@@ -62,6 +62,11 @@ function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
 /** Sites with an import by username running; one at a time per site, as each limits parallel requests. */
 const importing = new Set<RatingSite>();
 
+/** Whether games are being fetched from `site` right now. */
+export function isImporting(site: RatingSite): boolean {
+  return importing.has(site);
+}
+
 function cleanUsername(username: string): string {
   const u = username.trim();
   if (!/^[A-Za-z0-9_-]{2,30}$/.test(u)) throw new AppError('bad-request', 'Usernames only use letters, numbers, - and _.');

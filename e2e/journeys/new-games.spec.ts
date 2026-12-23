@@ -1,0 +1,170 @@
+// Feature map: New games by themselves. A Player who linked an account finds the games they finished
+// there on the main menu, without a tap, with how many moments are worth another try (#192).
+import { setTimeout as wait } from 'node:timers/promises';
+import type { Page } from '@playwright/test';
+import { updateProfile } from '../../packages/backend/src/profile.ts';
+import { expect, test, type AppFixture } from '../fixtures/app.ts';
+
+const NOW = Date.parse('2026-01-01T12:00:00Z');
+const HOUR = 3_600_000;
+
+interface Played {
+  id: string;
+  at: number;
+  opponent: string;
+  black?: boolean;
+  moves: string;
+  result: string;
+}
+
+const GAMES: Played[] = [
+  // The queen goes where a pawn, then a queen, takes it: two moments worth another try.
+  { id: 'queen001', at: NOW - 5 * HOUR, opponent: 'marta_k', moves: '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5', result: '0-1' },
+  { id: 'quiet001', at: NOW - 4 * HOUR, opponent: 'an_opponent_with_a_long_name', black: true, moves: '1. c4 c5 2. Nc3 Nc6 3. Nf3 Nf6', result: '1/2-1/2' },
+];
+const LATER: Played = { id: 'later001', at: NOW - HOUR, opponent: 'newest_rival', moves: '1. d4 d5 2. c4 e6', result: '1-0' };
+
+/** A Lichess that takes two seconds to answer, as a slow evening does. */
+class Site {
+  games = [...GAMES];
+  asked = 0;
+  status = 200;
+  fetch: typeof fetch = async (input, init) => {
+    this.asked++;
+    // Stops when told to, as a real request does: one left running by a desktop that has closed
+    // would hold up the next test, whose desktop shares this process.
+    await wait(2000, undefined, init?.signal ? { signal: init.signal } : {});
+    if (this.status !== 200) return new Response('', { status: this.status });
+    const since = Number(new URL(String(input)).searchParams.get('since') ?? 0);
+    return new Response(this.games.filter((g) => g.at >= since).map((g) => JSON.stringify(line(g))).join('\n'));
+  };
+}
+
+function line({ id, at, opponent, black, moves, result }: Played) {
+  const [date, time] = new Date(at).toISOString().split('T') as [string, string];
+  const [white, dark] = black ? [opponent, 'Owner'] : ['Owner', opponent];
+  const pgn = `[Site "https://lichess.org/${id}"]\n[White "${white}"]\n[Black "${dark}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n\n${moves} ${result}\n`;
+  return { id, status: 'resign', variant: 'standard', createdAt: at, pgn };
+}
+
+let site: Site;
+test.beforeEach(() => void (site = new Site()));
+// The fixture reads its options before the hook above, so the site is looked up when asked.
+test.use({ appOptions: { fetch: ((input, init) => site.fetch(input, init)) as typeof fetch } });
+
+function link(app: AppFixture): void {
+  updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Owner', rating: 1500, pool: 'rapid' } });
+}
+
+async function open(page: Page, app: AppFixture): Promise<void> {
+  await page.goto(`${app.url}/#pair=${app.code}`);
+}
+
+/** Leaves the page for another app and comes back to it. */
+async function comeBack(page: Page): Promise<void> {
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
+for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`finished games are on the main menu without a tap (${size})`, async ({ page, app }) => {
+    await page.setViewportSize(viewport);
+    link(app);
+    const started = Date.now();
+    await open(page, app);
+    const fresh = page.getByRole('region', { name: '2 new games' });
+    await expect(fresh).toBeVisible({ timeout: 10_000 });
+    expect(Date.now() - started).toBeLessThan(10_000);
+    await expect(fresh.getByRole('link')).toHaveCount(2);
+    await expect(fresh).toBeInViewport();
+    await expect(fresh.getByRole('link', { name: /marta_k/ })).toContainText('Lost with White');
+    await expect(fresh.getByRole('link', { name: /long_name/ })).toContainText('Drew with Black');
+    // The desktop looks through them meanwhile, and the menu says what it found.
+    await expect(fresh.getByRole('link', { name: /marta_k/ })).toContainText(/[1-9] moments? worth another try/);
+    await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // One more is finished on the site, and the Player comes back to the app.
+    site.games.push(LATER);
+    app.clock.advance(60_000);
+    await comeBack(page);
+    const three = page.getByRole('region', { name: '3 new games' });
+    await expect(three.getByRole('link').first()).toContainText('newest_rival', { timeout: 10_000 });
+
+    // Once each, also after the app opens again.
+    app.clock.advance(60_000);
+    await page.reload();
+    await expect(three).toBeVisible();
+    await expect.poll(() => site.asked).toBe(3);
+    expect((await app.rows<{ source_id: string }>('games')).map((g) => g.source_id).filter((id) => /001$/.test(id)).sort()).toEqual(['later001', 'queen001', 'quiet001']);
+    await three.getByRole('link', { name: /marta_k/ }).click();
+    await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
+  });
+}
+
+test('an open game list takes in the games that arrive', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/games`);
+  const list = paired.getByRole('table', { name: 'Game list' }).getByRole('row');
+  await expect(list).toHaveCount(2);
+  link(app);
+  await paired.reload();
+  await expect(list).toHaveCount(4);
+  await expect(paired.getByRole('form', { name: 'Import by username' })).toContainText('New games by Owner on Lichess arrive when you open the app.');
+});
+
+test('a site that limits requests or is down goes unmentioned, and what the Player fetches still says so', async ({ paired, app }) => {
+  site.status = 429;
+  link(app);
+  await paired.reload();
+  await expect.poll(() => site.asked).toBe(1);
+  await expect(paired.getByRole('heading', { name: 'Latest game' })).toBeVisible();
+  await paired.waitForTimeout(2500);
+  await expect(paired.getByRole('alert')).toHaveCount(0);
+  await expect(paired.getByText(/limiting|new game/)).toHaveCount(0);
+  // Coming back doesn't ask it again so soon.
+  await comeBack(paired);
+  await paired.waitForTimeout(500);
+  expect(site.asked).toBe(1);
+  await paired.goto(`${app.url}/#/games`);
+  await paired.getByRole('button', { name: 'Fetch finished games' }).click();
+  await expect(paired.getByRole('alert')).toContainText('Lichess is limiting requests right now.');
+});
+
+test('with no linked account no site is asked, and linking one brings its games in', async ({ paired, app }) => {
+  await expect(paired.getByRole('heading', { name: 'Latest game' })).toBeVisible();
+  await comeBack(paired);
+  await paired.waitForTimeout(500);
+  expect(site.asked).toBe(0);
+  link(app);
+  await paired.reload();
+  await expect(paired.getByRole('region', { name: '2 new games' })).toBeVisible();
+});
+
+test('a desktop that is slow to wake still brings the games in: the copy of the Profile kept here doesn’t replace the fresh one', async ({ paired, app }) => {
+  // This device keeps a Profile with no account, then the account is linked from another one.
+  await expect(paired.getByRole('heading', { name: 'Latest game' })).toBeVisible();
+  link(app);
+  await paired.addInitScript(() => {
+    // Past the moment the app gives up waiting and opens what this device kept, which comes last of all.
+    const { fetch } = window;
+    window.fetch = async (...args) => {
+      if (args[0] === '/api/session') await new Promise((r) => setTimeout(r, 1000));
+      return fetch(...args);
+    };
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      const { transaction } = this;
+      if (key === 'profile') {
+        queueMicrotask(() => {
+          const done = transaction.oncomplete;
+          transaction.oncomplete = (e) => setTimeout(() => done?.call(transaction, e), 1500);
+        });
+      }
+      return get.call(this, key);
+    };
+  });
+  await paired.reload();
+  await expect(paired.getByRole('region', { name: '2 new games' })).toBeVisible();
+  await paired.waitForTimeout(2000);
+  await paired.getByRole('link', { name: /^Review your games/ }).click();
+  await expect(paired.getByRole('form', { name: 'Import by username' })).toContainText('New games by Owner on Lichess');
+});

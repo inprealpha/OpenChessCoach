@@ -4,6 +4,7 @@
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
   // Player to pair one (PhoneReminder).
+  import { untrack } from 'svelte';
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisions, type Decision } from '@chess-coach/shared/content/lessons';
   import Piece from '../components/Piece.svelte';
@@ -17,6 +18,8 @@
   import { Line } from '../lib/game.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
+  import { outcome } from '../lib/game-words.ts';
+  import { newGames } from '../lib/new-games.svelte.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -57,8 +60,18 @@
   $effect(() => {
     void api.reconnects;
     void api.state;
+    void newGames.arrived;
     void checkForGames();
   });
+
+  /** Games that came in from the linked account by themselves, until they have a Review. */
+  const fresh = $derived(api.state === 'online' ? newGames.found : undefined);
+  $effect(() => {
+    void api.reconnects;
+    if (api.state === 'online') void newGames.refresh().then(() => newGames.look());
+  });
+
+  const news = $derived(fresh?.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
 
   const offline = $derived(api.state === 'offline');
   // A plain Wi-Fi address has no service worker. The installed worker
@@ -77,10 +90,30 @@
 
   /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
   let chance = $state.raw<SecondChance | null>(null);
+  let arrived = newGames.arrived;
   $effect(() => {
     void api.reconnects;
     void sync.count;
-    if (api.state === 'online' || api.state === 'offline') void nextChance({}).then((r) => (chance = r.chance), () => (chance = null));
+    // The desktop looks through the games that just arrived. What it finds joins the menu as it
+    // goes, but never replaces the position the Player is about to tap.
+    let keep = newGames.arrived !== arrived;
+    arrived = newGames.arrived;
+    if (api.state !== 'online' && api.state !== 'offline') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let left = false;
+    const ask = async () => {
+      const r = await nextChance({}).catch(() => undefined);
+      if (left) return;
+      chance = (keep ? chance : null) ?? r?.chance ?? null;
+      keep = true;
+      if (untrack(() => newGames.found.count)) await newGames.refresh();
+      if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
+    };
+    void ask();
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
   });
   const chanceFen = $derived(chance ? new Line(chance.startFen, chance.moves).fen : undefined);
 
@@ -129,6 +162,17 @@
     return () => { stale = true; };
   });
 </script>
+
+{#snippet game(g: GameSummary, moments: number | null = null)}
+  <a href={`#/review/${g.id}?view=score`}>
+    <div>
+      <strong>{g.opponent}</strong>
+      <span class="muted">{outcome(g)}{g.opening ? ` · ${g.opening}` : ''}</span>
+      {#if moments}<span class="moments">{moments} {moments === 1 ? 'moment' : 'moments'} worth another try</span>{/if}
+    </div>
+    {g.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
+  </a>
+{/snippet}
 
 {#snippet sample()}
   <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
@@ -206,19 +250,21 @@
             {@render sample()}
           </div>
         </section>
+      {:else if fresh?.count}
+        <section class="latest" aria-labelledby="new-games">
+          <h2 id="new-games">{news}</h2>
+          {#each fresh.games as g (g.id)}{@render game(g, g.moments)}{/each}
+          {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
+        </section>
       {:else if games === 'own' && latest}
         <section class="latest">
           <h2>Latest game</h2>
-          <a href={`#/review/${latest.id}?view=score`}>
-            <div>
-              <strong>{latest.opponent}</strong>
-              <span class="muted">{latest.opening || SIDE_NAMES[latest.playerSide]} · {latest.result}</span>
-            </div>
-            {latest.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
-          </a>
+          {@render game(latest)}
           {@render sample()}
         </section>
       {/if}
+      <!-- Always here, so a screen reader hears the games arrive. -->
+      <p class="visually-hidden" role="status">{news}</p>
       {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
     </div>
   </nav>
@@ -260,6 +306,12 @@
   .import, .latest { display: grid; gap: 8px; padding: 20px 0; margin-top: 40px; border-top: 2px solid var(--text); }
   .latest a { min-height: 64px; gap: 6px; padding-top: 6px; font-weight: 630; }
   .latest div { overflow-wrap: anywhere; }
+  .latest { grid-template-columns: minmax(0, 1fr); }
+  .latest div { min-width: 0; }
+  .latest .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .latest .moments { color: var(--accent); font-size: 14px; }
+  .latest a + a { border-top: 1px solid var(--line); }
+  .latest a.all { min-height: var(--tap); padding: 0; color: var(--accent); }
   .latest button { justify-self: start; min-height: var(--tap); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
   .buttons > * { flex: 1; padding-inline: 4px; }

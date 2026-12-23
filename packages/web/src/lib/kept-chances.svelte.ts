@@ -1,0 +1,150 @@
+// Second chances with or without the desktop (ADR 0003). While the desktop is there, it chooses the
+// positions and grades the moves. This device keeps the next positions with the Engine's answers, so
+// the Player can go on without it, and sends the tries once it is back. The desktop grades them again
+// and has the last word (ADR 0007).
+import { alreadyGraded, answerTo, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
+import { playUci } from '@chess-coach/shared/chess';
+import type { KeptChance, KeptChances, LoggedTry, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+import { chooseToday, isFirst, isSameTry, settle } from '@chess-coach/shared/second-chance';
+import { api, ApiError } from './api.svelte.ts';
+import { desktopFirst } from './engine/desktop-first.ts';
+import { analyse } from './engine/engine.svelte.ts';
+import { CHANCE_TRIES, KEPT_CHANCES, store } from './storage.ts';
+
+/** What the desktop sent, with how far its clock is ahead of this device's. */
+interface Kept extends KeptChances {
+  ahead: number;
+}
+
+/** A try made since: it isn't in what the desktop sent yet. */
+interface HeldTry extends LoggedTry {
+  position: string;
+  /** Whether the desktop has it. */
+  sent: boolean;
+}
+
+/** At most this often while the desktop reports one change after another, as when it looks through games. */
+const REFRESH_MS = 15_000;
+
+/** Goes up when tries made away have reached the desktop, so a screen can ask it again. */
+export const sync = $state({ count: 0 });
+
+const held = async () => (await store.get<HeldTry[]>(CHANCE_TRIES)) ?? [];
+
+/** One change to the held tries at a time: each reads the list and writes it back. */
+let writing: Promise<unknown> = Promise.resolve();
+function change(edit: (tries: HeldTry[]) => HeldTry[]): Promise<void> {
+  const done = writing.then(async () => store.set(CHANCE_TRIES, edit(await held())));
+  writing = done.catch(() => undefined);
+  return done;
+}
+
+/** The positions this device keeps, each with the tries made since; null when it keeps none. */
+async function read(): Promise<{ kept: Kept; positions: KeptChance[]; now: number } | null> {
+  await writing;
+  const kept = await store.get<Kept>(KEPT_CHANCES);
+  if (!kept) return null;
+  const since = await held();
+  const positions = kept.positions.map((k) => ({
+    ...k,
+    tries: settle([...k.tries, ...since.filter((t) => t.position === k.chance.position && !k.tries.some((x) => isSameTry(x, t)))]),
+  }));
+  return { kept, positions, now: Date.now() + kept.ahead };
+}
+
+const away = (message: string) => new ApiError('offline', message);
+
+/** The next second chance, from the desktop, or from this device while the desktop can't be reached or is missing tries made here. */
+export async function nextChance(req: RequestBody<'chances.next'>): Promise<SecondChances> {
+  const waiting = !req.gameId && (await waitingTries()) > 0 && (await read()) !== null;
+  if (waiting) void syncChances();
+  return desktopFirst(api.state === 'online' && !waiting, () => api.request('chances.next', req), async () => {
+    const here = req.gameId ? null : await read();
+    if (!here) throw away('Your games are on the desktop. Reconnect to practise your own positions.');
+    const { kept, positions, now } = here;
+    const { next, fresh, fixed, ...today } = chooseToday(
+      positions.map((k) => ({ ...k, position: k.chance.position, times: k.chance.games, inReach: true })),
+      now,
+      { more: req.more ?? false, ...(req.position ? { asked: req.position } : {}) },
+    );
+    return {
+      ...today,
+      chance: next ? { ...next.chance, tried: next.tries.filter((t) => t.first).length } : null,
+      fresh: fresh.length,
+      fixed: kept.fixed + fixed,
+      scan: { done: kept.games, total: kept.games, running: false, failed: 0 },
+      rate: null,
+      answered: kept.answered,
+    };
+  });
+}
+
+/** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */
+export async function answerChance(position: string, uci: string | null): Promise<SecondChanceAnswer> {
+  const here = await read();
+  const known = here?.positions.find((k) => k.chance.position === position);
+  const hold = (sound: boolean, first: boolean, sent: boolean) =>
+    change((tries) => [...tries, { position, uci, at: here!.now, first, sound, shown: uci === null, sent }]);
+  return desktopFirst(api.state === 'online', async () => {
+    const answer = await api.request('chances.answer', { position, uci });
+    // Held here too, so leaving the desktop a moment later doesn't bring the position back.
+    if (known) await hold(answer.sound, isFirst(known.tries, here!.now), true);
+    return answer;
+  }, async () => {
+    if (!known) throw away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
+    const mistake = mistakeFor(known.mistakes, uci);
+    const tried = uci === null ? null : alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, await analyse(playUci(mistake.fenBefore, uci)!.fenAfter));
+    // The answer counts without its reasons, so a search that fails only leaves them out.
+    const why = await reasonsFor((fen, multiPv) => analyse(fen, undefined, multiPv), mistake, tried).catch(() => NO_REASONS);
+    const { answer, logged } = answerTo(mistake, tried, known.tries, here!.now, why, mistake.explained);
+    await hold(logged.sound, logged.first, false);
+    return answer;
+  });
+}
+
+/** How many tries wait on this device for the desktop. */
+export async function waitingTries(): Promise<number> {
+  await writing;
+  return (await held()).filter((t) => !t.sent).length;
+}
+
+let syncing: Promise<void> | undefined;
+
+/** Sends the tries made away, oldest first, then keeps the desktop's positions as they are now. */
+export function syncChances(): Promise<void> {
+  syncing ??= (async () => {
+    if (api.state !== 'online') return;
+    await writing;
+    let sent = 0;
+    for (const t of await held()) {
+      if (t.sent) continue;
+      try {
+        await api.request('chances.answer', { position: t.position, uci: t.uci, at: t.at });
+      } catch (err) {
+        // The game is gone, or isn't the Player's any more. Anything else waits for the next time.
+        if (!(err instanceof ApiError) || (err.code !== 'not-found' && err.code !== 'bad-request')) break;
+      }
+      await change((tries) => tries.map((x) => (x.at === t.at && x.position === t.position ? { ...x, sent: true } : x)));
+      sent++;
+    }
+    // What the desktop has now is in its answer; a try made while it answers isn't, and stays.
+    const included = (await held()).filter((t) => t.sent).map((t) => t.at);
+    const kept = await api.request('chances.keep', {});
+    await store.set(KEPT_CHANCES, { ...kept, ahead: kept.now - Date.now() } satisfies Kept);
+    await change((tries) => tries.filter((t) => !included.includes(t.at)));
+    if (sent) sync.count++;
+  })().catch(() => {
+    // kept for the next time the desktop is back
+  }).finally(() => (syncing = undefined));
+  return syncing;
+}
+
+let refresh: ReturnType<typeof setTimeout> | undefined;
+let refreshed = 0;
+api.onChances = () => {
+  refresh ??= setTimeout(() => {
+    refresh = undefined;
+    refreshed = Date.now();
+    void syncChances();
+  }, Math.max(1_000, refreshed + REFRESH_MS - Date.now()));
+};

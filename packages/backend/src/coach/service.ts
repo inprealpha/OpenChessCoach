@@ -4,13 +4,13 @@ import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } f
 import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
-import { modelJobOf, type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
+import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { addCoachNote, getProfile } from '../profile.ts';
 import type { EngineService } from '../engine/service.ts';
-import { defaultModelsFor, getSettings } from '../settings.ts';
+import { getSettings, modelFor } from '../settings.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { containsInternalText } from './parse.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
@@ -90,7 +90,7 @@ export class CoachService {
 
   settings(): Settings {
     const saved = getSettings(this.db);
-    return this.lockedOff ? { ...saved, coachProvider: 'off', models: defaultModelsFor('off'), quality: 'best' } : saved;
+    return this.lockedOff ? { ...saved, coachProvider: 'off' } : saved;
   }
 
   close(): void {
@@ -203,14 +203,14 @@ export class CoachService {
    * lines the Engine plays out first needs more time than one answered from its brief.
    */
   deadlineFor(job: CoachJob): number | undefined {
-    return job === 'why' && this.settings().thinkDeeper ? WHY_DEADLINE_MS : undefined;
+    return job === 'why' ? WHY_DEADLINE_MS : undefined;
   }
 
   private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {
     const coachName = this.coach.name;
     const brief = this.brief(ask);
     const settings = getSettings(this.db);
-    const model = settings.models[modelJobOf(ask.job)];
+    const model = modelFor(settings, ask.job);
     const { engine, signal } = options;
     // The tool's Engine searches end with the call: when the client cancels, and once the Coach is done or stopped.
     const stop = new AbortController();
@@ -218,9 +218,10 @@ export class CoachService {
     signal?.addEventListener('abort', cancel, { once: true });
     const why = ask.job === 'why';
     const canAsk = this.coach.supportsEngineTool !== false;
-    // A Coach that takes no tool still gets the first look at a Why Question's own line.
+    // A Why Question on every model and every Coach: one that takes no tool still gets the first look
+    // at the question's own line (ADR 0024). A Review moment not on Haiku, where asking added false claims (ADR 0010).
     const tool =
-      engine && !ask.move?.draw && settings.thinkDeeper && (canAsk || why) && ENGINE_TOOL_JOBS.includes(ask.job)
+      engine && !ask.move?.draw && (why || (canAsk && !model.includes('haiku'))) && ENGINE_TOOL_JOBS.includes(ask.job)
         ? new EngineTool(engine, brief.fen, {
             signal: stop.signal,
             onQuestion: (n) => options.onStatus?.(checkingText(n)),

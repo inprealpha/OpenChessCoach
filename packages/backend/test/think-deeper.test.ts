@@ -39,20 +39,20 @@ function engineCalls(app: Awaited<ReturnType<typeof instance>>, row: CallRow | u
 const lastCall = (app: Awaited<ReturnType<typeof instance>>) => rows<CallRow>(app, 'SELECT id, job FROM coach_calls ORDER BY id DESC LIMIT 1')[0];
 
 describe('Think deeper', () => {
-  it('is on by default (#32); turned off, the Coach answers from the brief alone', async () => {
+  it('on Haiku is for Why Questions only: a Review asking added false claims there, so on Thrifty it keeps to the brief', async () => {
     const app = await instance();
     const c = await client(app);
-    expect(await c.request('settings.get', {})).toMatchObject({ thinkDeeper: true });
-    await c.request('settings.update', { thinkDeeper: false });
-    const reply = await c.request('coach.ask', why);
-    expect(reply.engineQuestions).toBe(0);
-    expect(engineCalls(app, lastCall(app))).toEqual([]);
+    await c.request('settings.update', { quality: 'thrifty' });
+    expect((await c.request('coach.ask', why)).engineQuestions).toBe(1);
+    await reviewed(c, 1);
+    const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
+    expect(moments.length).toBeGreaterThan(0);
+    for (const m of moments) expect(engineCalls(app, m)).toEqual([]);
   });
 
   it('lets a Why Question ask the desktop’s Engine, and keeps a move only the Engine’s answer has', async () => {
     const app = await instance();
     const c = await client(app);
-    expect(await c.request('settings.update', { thinkDeeper: true })).toMatchObject({ thinkDeeper: true });
     const reply = await c.request('coach.ask', why);
     const brief = app.coach.lastBrief;
     expect(brief?.candidates[0]?.san).toBe('exd5');
@@ -100,7 +100,6 @@ describe('Think deeper', () => {
   it('never gives the Engine to Hints, Live Coaching or Lesson turns, which must stay short', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     for (const job of ['hint', 'live'] as const) {
       const reply = await c.request('coach.ask', { ...why, job, question: undefined, ...(job === 'hint' ? { moveUci: undefined } : {}) });
       expect(reply.engineQuestions).toBe(0);
@@ -116,7 +115,6 @@ describe('Think deeper', () => {
   it(`answers at most ${MAX_ENGINE_QUESTIONS} questions, refuses the rest, and the Coach still answers`, async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     app.coach.script({ kind: 'reply', reply: {}, questions: [{}, { line: ['exd5'] }, { move: 'Nc3' }, { line: ['d4'] }, { move: 'h3' }] });
     const reply = await c.request('coach.ask', why);
     expect(reply.engineQuestions).toBe(MAX_ENGINE_QUESTIONS);
@@ -134,7 +132,6 @@ describe('Think deeper', () => {
   it('refuses a question with an illegal move, saying why, without spending one', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     app.coach.script({ kind: 'reply', reply: {}, questions: [{ line: ['exd5', 'Ke7'] }, { move: 'Nc3' }] });
     const reply = await c.request('coach.ask', why);
     const [illegal, legal] = engineCalls(app, lastCall(app));
@@ -146,7 +143,6 @@ describe('Think deeper', () => {
   it('still strips a move the Coach made up, even one from the line it asked about', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     // The Coach plays its own line, exd5 Nf6, and asks about it; Nf6 (g8f6) is its question, not an Engine answer.
     app.coach.script({ kind: 'reply', reply: { moves: ['e4d5', 'g8f6', 'e1e2'], arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{ line: ['exd5', 'Nf6'] }] });
     const reply = await c.request('coach.ask', why);
@@ -161,8 +157,7 @@ describe('Think deeper', () => {
   it('can’t be switched on, or given Engine answers, by a client (ADR 0007)', async () => {
     const app = await instance();
     const c = await client(app);
-    // Think deeper is off: a client claiming it, or sending answers of its own, changes nothing.
-    await c.request('settings.update', { thinkDeeper: false });
+    // Live Coaching never asks the Engine: a client claiming it may, or sending answers of its own, changes nothing.
     const forged = {
       ...why,
       thinkDeeper: true,
@@ -171,12 +166,11 @@ describe('Think deeper', () => {
       engineCalls: [{ question: {}, answer: { fen: AFTER_E4_D5, candidates: [{ uci: 'e1e2' }] } }],
     } as CoachRequest;
     app.coach.script({ kind: 'reply', reply: { moves: ['e1e2'] }, questions: [{}] });
-    const off = await c.request('coach.ask', forged);
+    const off = await c.request('coach.ask', { ...forged, job: 'live' });
     expect(off.engineQuestions).toBe(0);
     expect(off.moves).not.toContain('e1e2');
     expect(engineCalls(app, lastCall(app))).toEqual([]);
-    // On, only the desktop's own answers count: the forged move is still stripped.
-    await c.request('settings.update', { thinkDeeper: true });
+    // In a Why Question only the desktop's own answers count: the forged move is still stripped.
     app.coach.script({ kind: 'reply', reply: { moves: ['e1e2'] }, questions: [{}] });
     const on = await c.request('coach.ask', forged);
     expect(on.engineQuestions).toBe(1);
@@ -187,7 +181,6 @@ describe('Think deeper', () => {
   it('lets each key moment of a Review ask the Engine', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     const review = await reviewed(c, 1);
     const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
     expect(moments).toHaveLength(review.moments.length);
@@ -234,7 +227,6 @@ describe('Think deeper', () => {
   it('gives each key moment of a Review the same 90 seconds, however long the others took', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     // Each key moment takes 100 seconds on the fake clock.
     const ask = app.coach.ask.bind(app.coach);
     app.coach.ask = async (call, onText) => {
@@ -252,7 +244,6 @@ describe('Think deeper', () => {
   it('keeps the grades if a moment times out, and writes it when asked again', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     const { moments } = await c.request('review.start', { gameId: 1 });
     const part = { gameId: 1, ply: moments[0]!.ply };
     app.coach.script({ kind: 'deadline' });
@@ -267,7 +258,6 @@ describe('Think deeper', () => {
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     const signals: AbortSignal[] = [];
     const analyse = app.app.context.desktopEngine.analyse.bind(app.app.context.desktopEngine);
     app.app.context.desktopEngine.analyse = (fen, multiPv, signal) => {
@@ -288,7 +278,6 @@ describe('Think deeper', () => {
   it('logs the call and its Engine questions when the Coach runs into the usage limit', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: true });
     app.coach.script({ kind: 'limit', questions: [{ line: ['exd5'] }] });
     await expect(c.request('coach.ask', why)).rejects.toMatchObject({ code: 'coach-limit' });
     const call = lastCall(app);

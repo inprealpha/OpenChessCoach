@@ -59,13 +59,13 @@ describe('the first look at a Why Question', () => {
     expect(reply).toMatchObject({ engineQuestions: 1 });
   });
 
-  it('is left out with Think deeper off', async () => {
+  it('is there on Thrifty too', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { thinkDeeper: false });
+    await c.request('settings.update', { quality: 'thrifty' });
     const spy = vi.spyOn(app.coach, 'ask');
-    expect(await c.request('coach.ask', ask('What if I play exd5 and they answer Qxd5?'))).toMatchObject({ engineQuestions: 0 });
-    expect(spy.mock.calls[0]![0].looked).toBeUndefined();
+    await c.request('coach.ask', ask('What if I play exd5 and they answer Qxd5?'));
+    expect(spy.mock.calls[0]![0]).toMatchObject({ model: 'haiku', looked: expect.stringContaining('"after":"exd5"') });
   });
 });
 

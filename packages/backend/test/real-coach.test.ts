@@ -84,7 +84,7 @@ describe('the real Coach', () => {
   it('stops a call with the Engine tool at its deadline and says why', async () => {
     const coach = new RealCoach({ query: fakeQuery([], 'never'), deadlineMs: 20 });
     await expect(coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {})).rejects.toThrow(
-      'thinking deeper took longer than 0 seconds, so it stopped. Ask again, or turn Think deeper off in Settings.',
+      'thinking deeper took longer than 0 seconds, so it stopped. Ask again.',
     );
   });
 

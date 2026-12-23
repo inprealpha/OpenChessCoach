@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { COACH_PROVIDERS, MODEL_JOBS, PROTOCOL_VERSION, type CoachSelection, type Settings } from '@chess-coach/shared/protocol';
+import { COACH_PROVIDERS, PROTOCOL_VERSION, type CoachSelection, type Settings } from '@chess-coach/shared/protocol';
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
 import { appVersion } from '../packages/backend/src/runtime.ts';
 
@@ -200,7 +200,6 @@ export async function checkRetainedReview(probe: Probe, gameId: number) {
 
 /** What a released desktop answers with. Fields it may not know yet are optional. */
 interface Answer { id?: string; ok?: boolean; code?: string; message?: string; data?: unknown }
-type ReleasedSettings = Pick<Settings, 'models'> & Partial<Settings>;
 
 /** Asks a released desktop, whose protocol number may be older than this build's: it names its own when refused. */
 async function askReleased(url: string, token: string): Promise<{ ask: <T>(type: string, body?: object) => Promise<T>; close: () => void }> {
@@ -240,7 +239,7 @@ async function askReleased(url: string, token: string): Promise<{ ask: <T>(type:
 /** Fill a data folder with a released version, then open it with this build: a device paired before stays paired, and nothing is lost. */
 export async function checkUpdate(released: Probe, probe: Probe) {
   let token = '';
-  let before: { from: string; game: { id: number; moves: string[] }; settings: ReleasedSettings } | undefined;
+  let before: { from: string; game: { id: number; moves: string[] }; settings: Partial<Settings> } | undefined;
   // Up to 0.5.2 the app didn't start without Claude Code and a login.
   const withClaude = { CHESS_COACH_CLAUDE: claudeStub(probe.work).claude, CHESS_COACH_SKIP_LOGIN_CHECK: '1' };
   await running(released, 'the released version', [], withClaude, async (url, code) => {
@@ -248,10 +247,10 @@ export async function checkUpdate(released: Probe, probe: Probe) {
     const { ask, close } = await askReleased(url, token);
     const { version: from } = await ask<{ version: string }>('hello', { client: 'release check' });
     await ask('profile.update', { onboarded: true, level: 'casual' });
-    await ask('settings.update', { models: Object.fromEntries(MODEL_JOBS.map((job) => [job, 'haiku'])), liveCoachingDefault: false });
+    await ask('settings.update', { quality: 'thrifty', liveCoachingDefault: false });
     const { game } = await ask<{ game: { id: number; moves: string[] } }>('games.importPgn', { pgn: PLAYED, playerSide: 'white' });
     await ask('lessons.update', { lessonId: 'forks', step: 1, completed: true });
-    before = { from, game, settings: await ask<ReleasedSettings>('settings.get') };
+    before = { from, game, settings: await ask<Partial<Settings>>('settings.get') };
     close();
   });
   assert(before);
@@ -261,7 +260,7 @@ export async function checkUpdate(released: Probe, probe: Probe) {
     try {
       assert.equal((await client.request('hello', { client: 'release check' })).version, version);
       const settings = await client.request('settings.get', {});
-      assert.deepEqual(settings.models, saved.models, 'The Coach models changed');
+      assert.equal(settings.quality, 'thrifty', 'The Coach quality changed');
       assert.equal(settings.liveCoachingDefault, false, 'The Live Coaching choice was lost');
       // Before 0.6 the only Coach was Claude, and the settings didn't name it.
       assert.equal(settings.coachProvider, saved.coachProvider ?? 'claude', 'The Coach changed');

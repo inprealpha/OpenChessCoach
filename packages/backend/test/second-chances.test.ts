@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { SecondChance } from '@chess-coach/shared/protocol';
-import { asksReply, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import { client, instance, rows, reviewed } from './helpers.ts';
@@ -89,6 +89,17 @@ it('leaves out positions almost nobody at the Player\'s rating solves, and ranks
   db.prepare('UPDATE second_chances SET reach = 0.2, win_loss = 0.6 WHERE ply = 23').run();
   expect(await c.request('chances.next', {})).toMatchObject({ chance: { ply: 21 } });
   expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
+});
+
+it('counts a mistake double when the opponent punishes it with a capture that wins something', async () => {
+  const { c, db } = await scanned();
+  db.prepare('UPDATE second_chances SET reach = 0.5, win_loss = 0.4').run();
+  const worths = async () => (await c.request('chances.keep', {})).positions.map((k) => k.worth);
+  // 12. Bg5 Qd5 is a quiet answer, and 11. Bxf7+ Rxf7 only takes back.
+  expect(await worths()).toEqual([0.2, 0.2]);
+  const { data } = db.prepare('SELECT data FROM second_chances WHERE ply = 23').get() as { data: string };
+  db.prepare('UPDATE second_chances SET data = ? WHERE ply = 23').run(JSON.stringify({ ...JSON.parse(data), replies: ['e4f3', 'd1f3', 'd8g5'] }));
+  expect((await worths()).sort()).toEqual([0.2, 0.4]);
 });
 
 it('stops at the day\'s share of new positions unless the Player asks for more, and starts again the next day', async () => {
@@ -199,7 +210,7 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
   const counted = rows(app, 'SELECT * FROM games');
   db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries;');
   // That build had every migration up to the one that makes these tables again.
-  db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.length - 3);
+  db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.findLastIndex((sql) => sql.includes('CREATE TABLE IF NOT EXISTS game_scans')));
   openDb(app.dataDir).close();
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
   expect(rows(app, 'SELECT * FROM games')).toEqual(counted);
@@ -554,7 +565,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, backIn: null, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
-  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: 4 }]);
+  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
 });
 
 it('finds none where players do as well as the Engine, and looks again once Maia-3 is here', async () => {

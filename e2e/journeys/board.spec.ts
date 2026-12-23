@@ -1242,19 +1242,16 @@ test('a Why Question names a tempting move that fails, graded by the Engine (ADR
   expect(logged?.source).toBe('fake');
 });
 
-test('Think deeper is on by default (#32): the Coach asks the Engine while it answers a Why Question, and the Player can turn it off', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/settings`);
-  const deeper = paired.getByRole('region', { name: 'Think deeper' });
-  const box = deeper.getByRole('checkbox', { name: 'Let the Coach check its explanations with the Engine' });
-  await expect(box).toBeChecked();
-  // The cost is said, and how to avoid it.
-  await expect(deeper).toContainText('use a little more of your Claude limits. Turn it off for quicker answers.');
-
-  await paired.goto(`${app.url}/#/board`);
-  for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
-  await expect(paired.getByRole('button', { name: /Move 2\. Qh5, / })).toBeVisible();
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
-  await coachIdle(paired);
+test('the Coach asks the Engine while it answers a Why Question, on Thrifty too', async ({ paired, app }) => {
+  const ask = async (): Promise<void> => {
+    await paired.goto(`${app.url}/#/board`);
+    for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
+    await expect(paired.getByRole('button', { name: /Move 2\. Qh5, / })).toBeVisible();
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await coachIdle(paired);
+  };
+  const model = async () => (await app.rows<{ model: string }>('coach_calls')).at(-1)?.model;
+  await ask();
   // The fake Coach asks what the Engine plays after its best move, and names the answer.
   const conversation = paired.getByLabel('Coach conversation');
   await expect(conversation).toContainText('I checked with the Engine: after');
@@ -1262,14 +1259,15 @@ test('Think deeper is on by default (#32): the Coach asks the Engine while it an
   const questions = await app.rows<{ question: string; answer: string }>('coach_questions');
   expect(questions).toHaveLength(1);
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });
+  expect(await model()).toBe('opus');
 
-  // Turned off, it stays off.
+  // On Haiku it asks as well (ADR 0024).
   await paired.goto(`${app.url}/#/settings`);
-  await box.uncheck();
-  await expect(deeper.getByRole('status')).toHaveText('Saved.');
-  expect((await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'thinkDeeper')?.value).toBe('false');
-  await paired.reload();
-  await expect(box).not.toBeChecked();
+  await paired.getByRole('radio', { name: /^Thrifty/ }).check();
+  await expect(paired.getByRole('group', { name: 'Coach quality' }).getByRole('status')).toHaveText('Saved.');
+  await ask();
+  await expect.poll(model).toBe('haiku');
+  expect(await app.rows('coach_questions')).toHaveLength(2);
 });
 
 test('a line the Player asks about is checked first, and a tap plays it out on the board', async ({ paired, app }) => {

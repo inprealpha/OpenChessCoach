@@ -2,9 +2,10 @@
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
+import { legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
+import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
-import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
+import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
@@ -17,6 +18,7 @@ import type { AppContext } from './handlers/index.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
+import { keepTurns, turnsIn } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: two halves to compare (mistakeTrend). */
 export const SCAN_GAMES = 40;
@@ -68,7 +70,7 @@ function ownGames(db: Db) {
 }
 
 /** Games that are in the list twice, from two sources: all but the first copy, so none counts double. */
-function copiesOf(db: Db): Set<number> {
+export function copiesOf(db: Db): Set<number> {
   const copies = all<{ id: number }>(db, `SELECT g.id FROM games g JOIN (
       SELECT MIN(id) AS first, start_fen, moves, player_side, substr(played_at, 1, 10) AS day FROM games
       WHERE date_known = 1 AND source <> 'sample' GROUP BY start_fen, moves, player_side, day HAVING COUNT(DISTINCT source) > 1
@@ -110,7 +112,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     held,
     tries: tries.get(position) ?? [],
     times: held ? 0 : new Set(rows.map((r) => r.same)).size,
-    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach))),
+    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && isPlain(mistakeIn(r))))),
     // Too hard for nearly every player of the Player's strength: the Review can explain it instead.
     inReach: rows.some((r) => (r.reach ?? 1) >= MIN_REACH),
   }));
@@ -172,10 +174,26 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
   };
 }
 
+/** Positions the Player could try now, from their newest game back. */
+export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
+  const games = ownGames(db).map((g) => g.id);
+  const known = entries(db, new Set(games));
+  const now = clock.now().getTime();
+  const due = known.filter((e) => (e.tries.length ? (schedule(e.tries).due ?? Infinity) <= now : e.inReach));
+  return games.flatMap((id) => due.flatMap((e) => e.rows.filter((r) => r.game_id === id).map((r) => ({ gameId: id, ply: r.ply, position: e.position }))));
+}
+
 /** How many of these games' mistakes the Engine answers with a check, or with a capture that isn't only taking back. */
 function answered(known: readonly Entry[], games: ReadonlySet<number>): Answered {
   const rows = known.flatMap((e) => (e.held ? [] : e.rows.filter((r) => games.has(r.game_id))));
   return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(mistakeIn(r))).length };
+}
+
+/** Answered by mate, or by a capture or check that wins something: the kind of mistake players grow out of first (see `worth`). */
+function isPlain(m: KnownMistake): boolean {
+  const opponent = turnOf(m.fenAfter);
+  const { mate, gain } = lineOutcome(opponent, readLine(m.fenAfter, m.replies), negateScore(m.playedScore));
+  return mate?.by === opponent || (gain >= 1 && isForcing(m));
 }
 
 function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
@@ -356,6 +374,7 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(game.id);
     db.prepare('INSERT OR REPLACE INTO game_scans (game_id, scanned_at, decisions, mistakes, held) VALUES (?, ?, ?, ?, ?)').run(game.id, iso(clock), decisions, found.length, held?.length ?? null);
     for (const position of [...found, ...(held ?? [])]) save(db, game.id, position);
+    keepTurns(db, game.id, turnsIn(swept, game.playerSide));
   });
 }
 

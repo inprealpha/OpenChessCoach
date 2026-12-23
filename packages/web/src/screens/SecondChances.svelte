@@ -3,15 +3,15 @@
   // The board never says what was played there until the Player asks or finds something better. A move
   // that fails shows the reply that refutes it, and the desktop brings the position back another day.
   import { onDestroy, tick } from 'svelte';
-  import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
+  import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { habit } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
-  import CoachPanel from '../components/CoachPanel.svelte';
-  import FlipButton from '../components/FlipButton.svelte';
+  import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
-  import StepButtons from '../components/StepButtons.svelte';
+  import Mast from '../components/Mast.svelte';
+  import MoveRow from '../components/MoveRow.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
@@ -21,6 +21,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
+  import Icon from '../score/Icon.svelte';
   import { whyRight, whyWrong } from '../score/reasons.ts';
 
   /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
@@ -46,6 +47,8 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
   let started = false;
+  /** On a phone the Ask box opens over the words, and the board stays. */
+  let asking = $state(false);
 
   /** The game up to the position, then whatever is shown from there. */
   const line = new Line();
@@ -73,8 +76,13 @@
     return [{ from: reply.slice(0, 2), to: reply.slice(2, 4), kind: 'reply', label: `Arrow ${reply.slice(0, 2)} to ${reply.slice(2, 4)} (reply)` }];
   });
   const where = $derived(chance ? moveNumberOf(rootFen) : '');
-  /** One row of moves on a phone, or as many as it takes to see what the words say. */
-  const plies = (needed = 0) => Math.min(10, Math.max(narrow.on ? 3 : 5, needed));
+  /** Enough of a line to fill its row, or as much as it takes to see what the words say. */
+  const plies = (needed = 0) => Math.min(10, Math.max(narrow.on ? 4 : 5, needed));
+  /** What led to the position: the moves everyone knows, with a gap where the Player's own move goes. */
+  const before = $derived(line.moves.slice(Math.max(0, root - 2), root));
+  /** The Player's own way of solving it and what the Engine does next. */
+  const ownLine = $derived(own && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(own.plies))) : []);
+  const phoneAsking = $derived(narrow.on && asking && status === 'over');
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
   const triedLine = $derived(status === 'wrong' && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(punished?.plies))) : []);
@@ -138,6 +146,7 @@
     flipped = false;
     coach.reset();
     explained = null;
+    asking = false;
     variation.leave();
     line.reset(next.startFen, next.moves);
     status = 'solving';
@@ -240,30 +249,17 @@
   }
 </script>
 
-{#snippet moves(played: typeof bestLine, ucis: readonly string[], name: string)}
-  <span class="line" role="group" aria-label={name}>
-    {#each played as m, i (i)}
-      {@const label = moveLabel(m.fenBefore, m.san)}
-      {@const here = !variation.active && line.cursor === root + i + 1 && line.moves.slice(root, root + i + 1).every((x, j) => x.uci === ucis[j])}
-      <button type="button" class:current={here} aria-current={here ? 'step' : undefined} aria-label={`Move ${label}`} onclick={() => show(ucis, i + 1)}>
-        {i === 0 || turnOf(m.fenBefore) === 'white' ? label : m.san}
-      </button>
-    {/each}
-  </span>
+{#snippet row(name: string, moves: typeof bestLine, ucis: readonly string[], label: string, isBest = false)}
+  <MoveRow {name} {label} {moves} best={isBest} onpick={(i) => show(ucis, i + 1)}
+    current={!variation.active && line.cursor > root && line.moves.slice(root, line.cursor).every((x, j) => x.uci === ucis[j]) ? line.cursor - root - 1 : undefined} />
 {/snippet}
 
 {#if chance}
   <section class="screen board-screen chances" bind:this={screen}>
-    <header class="frame-head">
-      <h1>Second chances</h1>
-      <p class="head-line">{chance.opponent}, move {where}</p>
-      <div class="frame-tools">
-        {#if status === 'solving' || status === 'wrong'}<button type="button" class="secondary plain" onclick={() => submit(null)}>Show me</button>{/if}
-        {#if status === 'over' && variation.active}<VariationBar place="header" back="Back to the position" onback={() => variation.leave()} />
-        {:else if status === 'over' && narrow.on}<button type="button" onclick={nextOne}>Next</button>{/if}
-        <FlipButton onflip={() => (flipped = !flipped)} />
-      </div>
-    </header>
+    <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/learn', text: 'Learn' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
+      {#snippet line()}<p class="head-line">{chance?.opponent} · move {where}</p>{/snippet}
+      {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
+    </Mast>
     <div class="board-layout">
       <div class="board-col">
         <div class="board-and-bar">
@@ -283,61 +279,71 @@
       </div>
       <div class="side panel">
         {#if status === 'over' && variation.active}<VariationBar place="panel" back="Back to the position" onback={() => variation.leave()} />{/if}
-        <div class="panel-body">
-          <section class="card" aria-label="Second chance">
-            {#if status === 'over' && solution}
-              <p class="lead" role="status">
-                {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
-              </p>
-              {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
-              <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
-              {#if !narrow.on}<div class="row"><button type="button" onclick={nextOne}>Next position</button></div>{/if}
-              <dl>
-                <dt>You played <GradeBadge grade={solution.game.move.grade} /></dt>
-                <dd>{@render moves(gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}
-                  {#if solution.explained}<p>{solution.explained}</p>
-                  {:else if inGame}<p>{[...inGame.why, inGame.now].join(' ')}</p>{/if}
-                </dd>
-                <dt>Best</dt>
-                <dd>{@render moves(bestLine, solution.best, 'The best line')}
-                  {#if best && !solution.explained}<p>{[...best.why, best.now].join(' ')}</p>{/if}
-                  {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                </dd>
-              </dl>
-              <!-- The Review would give away the moves still to try. -->
-              {#if !gameId}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
-            {:else}
-              {#if status !== 'wrong'}
-                <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong></p>
-              {/if}
-              {#if status === 'wrong' && answer?.move}
-                <p role="status">
-                  <b>{answer.move.san}</b> <GradeBadge grade={answer.move.grade} />
-                  {#if answer.repeated}You played this in the game too.{/if}
-                  {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
-                  {punished?.now}
-                </p>
-                <div class="row"><button type="button" onclick={again}>Try again</button></div>
-                {#if triedLine.length > 1}{@render moves(triedLine, [answer.move.uci, ...answer.replies], 'What happens next')}{/if}
-              {:else if status === 'checking'}
-                <p role="status">Checking your move…</p>
+        <div class="panel-body" hidden={phoneAsking}>
+          <section aria-label="Second chance">
+            <!-- One row per line of play, under the board: where the Player's move goes, then what it
+                 leads to, then their game's move over the best one. -->
+            <div class="rows">
+              {#if status === 'over' && solution}
+                {@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}
+                {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
+                {@render row('Best', bestLine, solution.best, 'The best line', true)}
+              {:else if status === 'wrong' && answer?.move}
+                {@render row('Yours', triedLine, [answer.move.uci, ...answer.replies], 'What happens next')}
               {:else}
-                {#if notice}<p role="status">{notice}</p>{/if}
-                <p class="muted">
-                  {#if chance.games > 1}You went wrong in this position in {chance.games} games.{:else if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                  More than one move may work.
-                </p>
+                <MoveRow name="Game" label="The moves before" moves={before}>
+                  <span class="gap" class:busy={status === 'checking'}><span class="visually-hidden">Your move goes here</span><span aria-hidden="true">{where}{side === 'white' ? '.' : '…'} ?</span></span>
+                </MoveRow>
               {/if}
-            {/if}
-            {#if error}<p class="error" role="alert">{error}</p>{/if}
+            </div>
+            <div class="words">
+              {#if status === 'over' && solution}
+                <p class="lead" role="status">
+                  {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
+                </p>
+                {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
+                {#if best && !solution.explained}<p>{#if own}<b class="san">{bestLine[0]?.san}</b> {/if}{[...best.why, best.now].join(' ')}</p>{/if}
+                <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game.</span></p>
+                <p>
+                  {solution.explained ?? (inGame ? [...inGame.why, inGame.now].join(' ') : '')}
+                </p>
+                {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
+                <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
+                <!-- The Review would give away the moves still to try. -->
+                {#if !gameId}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+              {:else if status === 'wrong' && answer?.move}
+                <div role="status">
+                  <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
+                  <p>
+                    {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
+                    {punished?.now}
+                    {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
+                  </p>
+                </div>
+              {:else}
+                <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]}.</strong></p>
+                {#if status === 'checking'}
+                  <p role="status">Checking your move…</p>
+                {:else}
+                  {#if notice}<p role="status">{notice}</p>{/if}
+                  <p class="muted">
+                    {#if chance.games > 1}You went wrong in this position in {chance.games} games.{:else if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    More than one move may work.
+                  </p>
+                {/if}
+              {/if}
+              {#if error}<p class="error" role="alert">{error}</p>{/if}
+            </div>
           </section>
         </div>
         {#if status === 'over'}
-          <CoachPanel thread={coach} onwhy={why} placeholder={askAbout(last, narrow.on)}>
-            {#snippet steps(part: 'back' | 'on')}
-              <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-            {/snippet}
-          </CoachPanel>
+          <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'} placeholder={askAbout(last, narrow.on)}
+            onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
+        {:else}
+          <div class="action-bar">
+            <button type="button" disabled={status === 'checking'} onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
+            {#if status === 'wrong'}<button type="button" class="primary" onclick={again}><Icon name="retry" /> Try again</button>{/if}
+          </div>
         {/if}
       </div>
     </div>
@@ -360,7 +366,7 @@
       <a class="button" href={`#/review/${gameId}?view=score`}>Open the Review</a>
     {:else if !found.scan.total}
       <p>Positions where you went wrong in your own games come back here until you get them right. Import a game or play one first.</p>
-      <div class="row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
+      <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>
       <button type="button" onclick={load}>Try again</button>
@@ -369,7 +375,7 @@
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
-      <div class="row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/learn">Back to Learn</a></div>
+      <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/learn">Back to Learn</a></div>
     {:else}
       {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
@@ -379,21 +385,39 @@
 {/if}
 
 <style>
-  .chances { --panel-room: 11.5rem; }
-  .chances .plain { background: transparent; color: var(--accent); border: 0; }
-  .card p { margin: 0 0 0.5rem; }
-  .lead { font-size: 1rem; letter-spacing: -.02em; }
-  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
-  dl { margin: 0.25rem 0 0.75rem; }
-  dt { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.25rem; }
-  dd { margin: 0 0 0.75rem; }
-  dd p { margin: 0.3rem 0 0; }
-  .line { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
-  .line button { border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 6px; padding: 0.15rem 0.4rem; font-size: 0.85rem; font-weight: 600; }
-  .line button.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  @media (pointer: coarse) {
-    .line button { min-width: 44px; }
-    .whole { display: inline-flex; align-items: center; min-height: 44px; }
-  }
+  /* The board keeps one size from the question to the answer. */
+  .chances { --panel-room: 14.5rem; }
+  .rows { border-bottom: 1px solid var(--text); }
+  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 760; }
+  .gap.busy { opacity: 0.55; }
+  .words { padding-top: 0.8rem; }
+  .words p { margin: 0 0 0.6rem; font-size: 0.97rem; line-height: 1.36; text-wrap: pretty; }
+  .words .lead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: clamp(1.3rem, 5.8vw, 1.7rem); line-height: 1.1; letter-spacing: -.05em; }
+  .lead strong { font-weight: 780; }
+  .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
+  .point b { font-size: 1.12rem; font-weight: 740; letter-spacing: -.04em; }
+  .point .muted { font-size: 0.9rem; }
+  .san { color: var(--accent); }
+  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--text); font-weight: 620; text-decoration: none; }
+  .whole:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .action-bar { border-top: 1px solid var(--line); }
+  .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
+  @media (min-width: 821px) {
+    .chances .side.panel > .panel-body { padding-block: 0; }
+    .rows { border-top: 1px solid var(--text); margin-top: 0; }
+    .words { padding-top: 1.4rem; }
+    .words .lead { font-size: 1.9rem; margin-bottom: 0.7rem; }
+    .words p { font-size: 1.03rem; margin-bottom: 0.9rem; }
+    .action-bar { padding-block: 10px; }
+  }
+  @media (max-width: 820px) {
+    .chances .side.panel > .panel-body { padding-block: 0; }
+    .chances .side.panel { border-top: 0; }
+    .rows { margin-inline: -0.75rem; padding-inline: 0.75rem; }
+    .words { padding-top: 0.65rem; }
+    /* The row under the board names the reply that the arrow shows. */
+    .chances :global(.legend) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .chances :global(.under:has(.legend):not(:has(.feedback))) { margin: 0; }
+  }
 </style>

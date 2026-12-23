@@ -31,6 +31,8 @@
   } from '@chess-coach/shared/content/lessons';
   import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import Board from '../components/Board.svelte';
+  import Icon from '../score/Icon.svelte';
+  import Mast from '../components/Mast.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import StepButtons from '../components/StepButtons.svelte';
@@ -622,24 +624,21 @@
         </table>
       </div>
     {/snippet}
-    <!-- The header line: the name, where the Player is in it, and the way back, on one line. -->
-    <header class="frame-head title stacked">
-      <h1>{lesson.name}</h1>
-      {#if phase !== 'intro' && part}
-        <p class="head-line" aria-live="polite">
-          {#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}
-        </p>
-      {/if}
-      {#if phase === 'decide' && part}
-        <!-- In the header line, so on a phone the Hint and the arrow Show the move draws are both in view. -->
-        <div class="frame-tools">
-          <button type="button" class="secondary hint" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
-        </div>
-      {:else if phase === 'done' && variation.active}
-        <div class="frame-tools"><VariationBar place="header" back="Back to the Lesson" onback={backToLesson} /></div>
-      {/if}
-      <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> <span class="long">Back to the</span> Lessons</a>
-    </header>
+    {#if phase === 'intro' || !part}
+      <header class="frame-head title">
+        <h1>{lesson.name}</h1>
+        <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> <span class="long">Back to the</span> Lessons</a>
+      </header>
+    {:else}
+      <Mast title={lesson.name} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }}>
+        {#snippet line()}
+          <p class="head-line" aria-live="polite">{#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}</p>
+        {/snippet}
+        {#snippet tools()}
+          {#if phase === 'done' && variation.active}<VariationBar place="header" back="Undo" label="Back to the Lesson" onback={backToLesson} />{/if}
+        {/snippet}
+      </Mast>
+    {/if}
     {#if phase === 'intro'}
       {@const firstPart = lesson.parts[0]}
       <section class="intro" aria-label="About this Lesson">
@@ -836,7 +835,11 @@
           {#snippet variationSteps(part: 'back' | 'on')}
             <StepButtons only={part} onfirst={() => stepVariation('first')} onprevious={() => stepVariation('previous')} onnext={() => stepVariation('next')} onlast={() => stepVariation('last')} />
           {/snippet}
-          {#if phase !== 'decide'}
+          {#if phase === 'decide'}
+            <div class="action-bar">
+              <button type="button" class="hint" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+            </div>
+          {:else}
             <CoachPanel thread={coach} onwhy={otherMove ? undefined : why} placeholder={askPlaceholder} steps={phase === 'done' && variation.active ? variationSteps : undefined} />
           {/if}
         </div>
@@ -850,12 +853,11 @@
   .title h1 { margin: 0; }
   .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: 580; text-decoration: none; }
   .back:hover { text-decoration: underline; }
-  .frame-tools + .back { margin-left: 0.3rem; }
-  .board-screen .frame-tools .hint { background: transparent; border: 0; color: var(--accent); }
+  .action-bar { border-top: 1px solid var(--line); }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
   .board-screen { --under-board: 2.5rem; --panel-room: 13.75rem; }
-  .board-screen:has(.deciding) { --panel-room: 12.25rem; }
+  .board-screen:has(.deciding) { --panel-room: 14.5rem; }
   /* Until a move has been made there's no Ask box. Lead with the Coach's prompt, then the
      position and optional explanation. Answers after a move stay docked beside the Ask box. */
   .board-screen .side.deciding > :global(.coach) {
@@ -933,13 +935,6 @@
     .overview .title h1 { flex: 1 1 min-content; }
     .intro { grid-template-columns: 1fr; }
     .intro .reading { padding-top: 16px; border-top: 1px solid var(--line); }
-    .board-screen .back .long { display: none; }
-    .board-screen .frame-head > h1 { white-space: normal; line-height: 1.15; }
-    .board-screen .title > .head-line {
-      flex: 0 4 auto; min-width: min-content; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.15;
-    }
-    .board-screen .title .frame-tools { margin-left: auto; }
-    .board-screen .frame-tools .hint { font-size: .9rem; max-width: 5.25rem; padding: 0 4px; line-height: 1.15; }
     .board-screen .side.deciding > :global(.coach) { font-size: .9375rem; padding-block: .45rem .7rem; }
     .board-screen .deciding :global(.coach:not(.reading) .log) { max-height: 4.1em; }
     .board-screen.composing {
@@ -977,8 +972,5 @@
   }
   @media (max-width: 440px) {
     .overview .back .long { display: none; }
-    .board-screen .title { column-gap: 6px; }
-    .board-screen .title .back { margin-left: 0; }
-    .board-screen .title h1 { font-size: 1rem; text-wrap: balance; }
   }
 </style>

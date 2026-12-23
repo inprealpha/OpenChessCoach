@@ -302,7 +302,7 @@
     }
     .read-all span {
       padding: 0 0.2rem 0 2.5rem; font-size: 0.85rem; line-height: 1.45; color: var(--muted); text-decoration: underline;
-      background: linear-gradient(to right, transparent, var(--panel) 2rem);
+      background: linear-gradient(to right, transparent, var(--bg) 2rem);
     }
     /* Its name and "Coach ready" cost a phone a line: said only while it works or can't. */
     header.idle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

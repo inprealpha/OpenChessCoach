@@ -17,15 +17,14 @@
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
-  import MenuButton from '../components/MenuButton.svelte';
   import GameEnd from '../components/GameEnd.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
   import ThreatButton from '../components/ThreatButton.svelte';
-  import FlipButton from '../components/FlipButton.svelte';
-  import ThumbBar from '../components/ThumbBar.svelte';
+  import Icon from '../score/Icon.svelte';
+  import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { api } from '../lib/api.svelte.ts';
@@ -118,7 +117,7 @@
   let confirmingResign = $state(false);
   let confirmingNewGame = $state(false);
   /** The ⋯ Game menu, which gets the focus back once a question its items asked is answered. */
-  let gameMenu = $state<ReturnType<typeof MenuButton>>();
+  let mast = $state<ReturnType<typeof Mast>>();
   let endActions = $state<HTMLDivElement>();
   let retrySave = $state<HTMLButtonElement>();
   let setupForm = $state<HTMLFormElement>();
@@ -566,7 +565,7 @@
   async function keepPlaying(): Promise<void> {
     confirmingResign = false;
     await tick();
-    gameMenu?.focus();
+    mast?.focus();
   }
 
   async function resign(): Promise<void> {
@@ -613,7 +612,7 @@
   async function cancelNewGame(): Promise<void> {
     confirmingNewGame = false;
     await tick();
-    gameMenu?.focus();
+    mast?.focus();
   }
 
   async function newGame(): Promise<void> {
@@ -714,40 +713,39 @@
   {/if}
 {/snippet}
 
+<!-- What ends or abandons the game sits behind the menu, away from Hint; each still asks first. -->
+{#snippet gameItems()}
+  <button type="button" role="menuitem" onclick={offerDraw} disabled={thinking || awaitingChoice}>Offer a draw</button>
+  <button type="button" role="menuitem" class="danger" onclick={askResign}>Resign</button>
+  <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
+{/snippet}
+
+{#snippet hintButton()}
+  <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy || hinting}
+    title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+{/snippet}
+
+{#snippet stepsOf(part: 'back' | 'on')}
+  <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+{/snippet}
+
 <section class="screen engine-game" class:board-screen={!!game} class:preparing={!game} bind:this={screen}>
-  <header class="frame-head">
-    <h1 aria-label="Engine Game">{narrow.on && game ? 'Game' : 'Engine Game'}</h1>
-    {#if game}
-      {#if !narrow.on}
-        <p class="head-line">You play {SIDE_NAMES[game.playerSide]} · <span>Engine strength: {strengthName}</span></p>
-      {:else if finished && !variation.active}
-        <p class="head-line">{SIDE_NAMES[game.playerSide]} · {strengthName}</p>
-      {/if}
-      <div class="frame-tools">
-        {#if finished && variation.active}<VariationBar place="header" back="Back to the game" onback={leaveLine} />{/if}
-        <!-- Hint and Show threat are about the position to play from, so they go while the Player looks away from it. -->
-        {#if !finished && !away}
-          <button
-            type="button"
-            class="secondary hint"
-            onclick={hint}
-            disabled={!playerToMove || coach.busy || hinting}
-            title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}>{hintLevel === 0 ? 'Hint' : 'Show the move'}</button
-          >
-          <ThreatButton view={threats} />
-        {/if}
-        <FlipButton onflip={() => (flipped = !flipped)} />
-        {#if !finished}
-          <!-- What ends or abandons the game sits behind a menu, away from Hint; each still asks first. -->
-          <MenuButton text={narrow.on ? '⋯' : '⋯ Game'} label="Game options" bind:this={gameMenu}>
-            <button type="button" role="menuitem" onclick={offerDraw} disabled={thinking || awaitingChoice}>Offer a draw</button>
-            <button type="button" role="menuitem" class="danger" onclick={askResign}>Resign</button>
-            <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
-          </MenuButton>
-        {/if}
-      </div>
-    {/if}
-  </header>
+  {#if !game}
+    <header class="frame-head"><h1>Engine Game</h1></header>
+  {:else}
+    <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
+      menu={{ label: 'Game options', text: '⋯ Game' }} items={finished ? undefined : gameItems} onflip={() => (flipped = !flipped)}>
+      {#snippet line()}
+        {#if narrow.on}<p class="head-line">Engine strength: {strengthName}</p>
+        {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>Engine strength: {strengthName}</span></p>{/if}
+      {/snippet}
+      {#snippet tools()}
+        {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
+        <!-- Show threat is about the position to play from, so it goes while the Player looks away from it. -->
+        {#if !finished && !away}<ThreatButton view={threats} />{/if}
+      {/snippet}
+    </Mast>
+  {/if}
   {#if !loaded}
     <p class="muted">Loading…</p>
   {:else if !game}
@@ -859,11 +857,6 @@
               {:else}
                 <p class="turn">
                   <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : 'The Engine is thinking…'}</strong>
-                  {#if narrow.on}
-                    <span class="setting">
-                      <span class="visually-hidden">You play</span> {SIDE_NAMES[game.playerSide]} · <span class="visually-hidden">Engine strength</span> {strengthName}
-                    </span>
-                  {/if}
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -911,18 +904,13 @@
              side. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
              Blunder pause takes the steps' row, so the choice and its reason stay in a phone's first
              screen. Once the game is over the Coach's lines are gone and the thumb bar keeps the steps. -->
-        {#snippet steps(part: 'back' | 'on')}
-          <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-        {/snippet}
-        {#if !finished}
-          <CoachPanel
-            thread={shownCoach}
-            empty={coachIntro}
-            steps={awaitingChoice || narrow.on ? undefined : steps}
-          />
-        {/if}
-        {#if finished || (narrow.on && !awaitingChoice)}
-          <ThumbBar {steps} children={switchInBar ? liveSwitch : undefined} />
+        {#if !finished}<CoachPanel thread={shownCoach} empty={coachIntro} />{/if}
+        {#if finished || !awaitingChoice}
+          <div class="action-bar">
+            {@render stepsOf('back')}
+            {#if !finished && !away}{@render hintButton()}{#if narrow.on}{@render liveSwitch()}{/if}{/if}
+            {@render stepsOf('on')}
+          </div>
         {/if}
       </div>
     </div>
@@ -988,11 +976,20 @@
     .setup label span { width: 23px; height: 23px; }
     legend { font-size: 1rem; }
   }
+  .action-bar { border-top: 1px solid var(--line); }
+  .action-bar .toggle { justify-content: center; min-height: 44px; font-size: 0.93rem; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
   .toggle { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-  .toggle input { margin: 0; accent-color: var(--primary); width: 1.1rem; height: 1.1rem; }
+  /* A switch, as the Review's Auto reply. */
+  .toggle input[type='checkbox'] {
+    appearance: none; flex: none; display: flex; align-items: center; width: 34px; height: 21px; margin: 0; padding: 2px;
+    border: 0; border-radius: 12px; background: var(--muted); cursor: pointer;
+  }
+  .toggle input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--bg); transition: transform 0.15s; }
+  .toggle input:checked { background: var(--primary); }
+  .toggle input:checked::before { background: var(--primary-text); transform: translateX(13px); }
+  @media (forced-colors: active) { .toggle input[type='checkbox'] { appearance: auto; } .toggle input::before { content: none; } }
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
   .turn strong { font-size: 1.25rem; letter-spacing: -0.045em; line-height: 1.2; }
-  .setting { font: 500 0.72rem/1.3 var(--mono); color: var(--muted); letter-spacing: 0.025em; text-transform: uppercase; }
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }
   @media (min-width: 821px) {
@@ -1031,16 +1028,10 @@
   .away-actions { display: flex; gap: 0.4rem; }
   @media (max-width: 820px) {
     .engine-game { --panel-room: 11.75rem; }
-    .engine-game .frame-head h1 { flex: none; font-size: 1.1rem; }
-    .engine-game .frame-head .frame-tools { margin-left: auto; }
-    .frame-tools .hint, .engine-game :global(.menu-button > button) {
-      background: transparent; border: 0; padding-inline: 0.3rem; font-size: 0.93rem;
-    }
-    .frame-tools .hint { color: var(--accent); }
     .engine-game .board-layout > .side.panel { --panel-pad: 1rem; border-radius: 0; box-shadow: none; }
     .engine-game .playing .panel-body > .card.game-status { padding-block: 0; border: 0; }
     .engine-game .side.playing > .panel-body { gap: 0.5rem; padding-block: 0.25rem 0.5rem; }
-    .engine-game .playing > :global(.coach) { padding-block: 0; border: 0; background: transparent; }
+    .engine-game .playing > :global(.coach) { padding-block: 0; border: 0; }
     .engine-game .side.opening > .panel-body { flex: none; }
     .engine-game .side.opening > :global(.coach) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     /* The folded conversation can show four whole lines before the first
@@ -1050,13 +1041,11 @@
     .engine-game .opening :global(.coach:not(.reading) .log) { max-height: 5rem; }
     .opening :global(.empty) { font-size: 1rem; line-height: 1.3; color: var(--text); }
     .playing .toggle { font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
-    .playing .toggle input { width: 1.1rem; height: 1.1rem; }
     .engine-game :global(.wc-bar) { height: 0.94rem; }
     .engine-game:has(.opening :global(.log > *)) { --panel-room: 13.75rem; }
     .engine-game:has(.playing:not(.opening) :global(.log > *)) { --panel-room: 15.25rem; }
     .engine-game:has(.playing :global(.coach.unavailable .reason)) { --panel-room: 16.25rem; }
     .engine-game:has(.away-bar) { --panel-room: 15.75rem; }
-    .engine-game .panel > :global(.thumb-bar) { flex: none; }
     /* One row on a phone: the words give way to the buttons, and what needs room waits for a wider screen. */
     .away-bar { flex-wrap: nowrap; padding: 0.3rem 0.5rem; }
     .away-bar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -1075,23 +1064,12 @@
     .opening .turn strong { font-size: 1.45rem; }
     .opening :global(.empty) { font-size: 1.075rem; line-height: 1.4; }
   }
-  @media (max-width: 445px) {
-    .frame-tools .hint { max-width: 4.85rem; line-height: 1.15; padding-block: 0; }
-    .engine-game :global(.threat-button) { max-width: 3.4rem; padding: 0; line-height: 1.15; }
-    .engine-game :global(.threat-button .t-icon) { margin: auto; }
-  }
   @media (max-width: 379px) {
-    .engine-game .frame-head:not(:has(.head-line)) { gap: 0.2rem; }
-    .engine-game .frame-head h1 { font-size: 0.97rem; }
-    .engine-game .frame-head .frame-tools { gap: 0; }
-    .frame-tools .hint, .engine-game :global(.menu-button > button), .engine-game :global(.threat-button) {
-      padding-inline: 0.1rem; font-size: 0.8rem; line-height: 1.15; max-width: 3.6rem;
-    }
-    .frame-tools .hint { max-width: 3.75rem; font-size: 0.76rem; }
-    .engine-game :global(.threat-button) { max-width: var(--tap); }
     .turn strong { font-size: 1.13rem; }
     .opening :global(.empty) { font-size: 0.925rem; }
     .engine-game :global(.moves button) { gap: 0.2rem; padding-inline: 0.2rem; }
+    .action-bar { gap: 5px; }
+    .action-bar :is(:global(.step), .hint) { flex-basis: 44px; padding-inline: 6px; }
   }
   @media (min-width: 540px) and (max-width: 820px) and (max-height: 559px) {
     .engine-game .board-layout {

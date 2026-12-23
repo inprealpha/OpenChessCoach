@@ -1,8 +1,8 @@
 // Imported Games and Engine Games, stored side by side in one table.
 import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
-import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
-import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameChange, type GameDetail, type GameSource, type GameSummary, type PgnResolution, type ResponseBody } from '@chess-coach/shared/protocol';
+import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
+import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameChange, type GameDetail, type GameSource, type GameSummary, type PgnResolution, type PgnsImported, type ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, type Db } from './db.ts';
@@ -233,7 +233,9 @@ export function correctResult(db: Db, gameId: number, result: string): GameSumma
   return toSummary(gameRow(db, gameId));
 }
 
-export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | undefined, resolution?: PgnResolution): ResponseBody<'games.importPgn'> {
+/** Reads one finished game, with errors written for the Player. */
+function readFinished(pgn: string): ParsedGame {
+  if (pgn.length > 200_000) throw new AppError('invalid-pgn', 'That PGN is too long for one game.');
   let game: ParsedGame;
   try {
     game = parseSinglePgn(pgn);
@@ -247,32 +249,112 @@ export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | 
       'That game has no result. Add it after the last move (1-0, 0-1 or 1/2-1/2), then import it again. Only finished games can be imported.',
     );
   }
+  return game;
+}
+
+export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | undefined, resolution?: PgnResolution): ResponseBody<'games.importPgn'> {
+  const game = readFinished(pgn);
   if (playerSide !== undefined && playerSide !== 'white' && playerSide !== 'black') throw new AppError('bad-request', 'Pick White or Black.');
   const match = matchingGame(db, game, playerSide);
   if (resolution && (!match || resolution.gameId !== match.game.id || resolution.previousResult !== match.game.result)) {
     throw new AppError('needs-confirm', 'The saved game changed. Check the PGN and import it again.');
   }
   if (match && !(match.conflict?.canSeparate && resolution?.action === 'separate')) return match;
-  const side = playerSide ?? playersSide(db, game.headers);
+  const side = playerSide ?? playersSide(playerNames(db), game.headers);
   if (!side) throw new AppError('needs-side', 'Which side did you play in this game?');
+  return insertPasted(db, clock, pgn, game, side);
+}
+
+/** How many games are read or saved before other requests get their turn. */
+const PASTED_AT_ONCE = 20;
+
+/**
+ * Imports the finished games of a PGN that holds several, each as if pasted alone. Nothing is
+ * imported while the Player still has to say which names are theirs. Pasting it again is safe: a
+ * game already saved counts as a duplicate, and one that needs a decision is left to the Player.
+ */
+export async function importPgns(db: Db, clock: Clock, pgn: string, names: string[] | undefined, progress: (done: number, total: number) => void): Promise<ResponseBody<'games.importPgns'>> {
+  const pgns = splitPgn(pgn);
+  const known = playerNames(db);
+  const done: PgnsImported = { imported: 0, duplicates: 0, notYours: 0, left: [] };
+  const leave = (index: number, headers: Record<string, string>, reason: string): void => {
+    done.left.push({ index, white: knownName(headers.White) ?? 'White', black: knownName(headers.Black) ?? 'Black', reason });
+  };
+  const readable: { index: number; pgn: string; game: ParsedGame; side: Side | undefined }[] = [];
+  for (const [index, one] of pgns.entries()) {
+    // A long PGN takes seconds to read, and the desktop serves every other request meanwhile.
+    if (index % PASTED_AT_ONCE === 0) await breathe();
+    try {
+      const game = readFinished(one);
+      readable.push({ index, pgn: one, game, side: (names && playersSide(names, game.headers)) ?? playersSide(known, game.headers) });
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      leave(index, pgnHeaders(one), err.message);
+    }
+  }
+  const unknown = readable.filter((g) => !g.side && !matchingGame(db, g.game, undefined));
+  if (!names && unknown.length) {
+    const asked = namesIn(unknown.map((g) => g.game.headers));
+    if (asked.length) return { ask: { names: asked, known: readable.length - unknown.length } };
+  }
+  for (const [i, { index, pgn: one, game, side }] of readable.entries()) {
+    if (i % PASTED_AT_ONCE === 0) {
+      progress(i, readable.length);
+      await breathe();
+    }
+    const match = matchingGame(db, game, undefined);
+    if (match?.conflict) leave(index, game.headers, 'A saved game has the same moves but other details. Import this one on its own to compare them.');
+    else if (match) done.duplicates++;
+    else if (side) {
+      insertPasted(db, clock, one, game, side);
+      done.imported++;
+    } else if ([...known, ...(names ?? [])].some((name) => sideOf(game.headers, name))) leave(index, game.headers, 'Both players have a name of yours. Import this one on its own to pick your side.');
+    else if (namesIn([game.headers]).length) done.notYours++;
+    else leave(index, game.headers, 'It doesn’t name the players. Import this one on its own to pick your side.');
+  }
+  done.left.sort((a, b) => a.index - b.index);
+  return done;
+}
+
+const breathe = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+/** The players named in these games, most often named first: the Player is in most of their own. */
+function namesIn(games: Record<string, string>[]): string[] {
+  const counts = new Map<string, { name: string; games: number }>();
+  for (const headers of games) {
+    for (const name of new Set([headers.White, headers.Black])) {
+      if (!name || !knownName(name)) continue;
+      const seen = counts.get(name.toLowerCase()) ?? { name, games: 0 };
+      seen.games++;
+      counts.set(name.toLowerCase(), seen);
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.games - a.games).map((c) => c.name);
+}
+
+function insertPasted(db: Db, clock: Clock, pgn: string, game: ParsedGame, playerSide: Side): { game: GameSummary; duplicate: boolean } {
   return insertGame(db, clock, {
     kind: 'imported',
     source: 'pgn',
     sourceId: randomUUID(),
     pgn,
     game,
-    playerSide: side,
+    playerSide,
     playedAt: headerDate(game.headers),
   });
 }
 
-/**
- * The Player's side in a game whose headers name them: by the Player Profile's username, or one
- * their games were fetched for. A game between two such names (a friend's games fetched too) is
- * the Player's to say.
- */
-function playersSide(db: Db, headers: Record<string, string>): Side | undefined {
+/** The names the app knows the Player by: the Player Profile's username and those their games were fetched for. */
+function playerNames(db: Db): string[] {
   const names = [getProfile(db).ratingSource?.username, ...all<{ username: string }>(db, 'SELECT DISTINCT username FROM site_imports').map((r) => r.username)];
+  return names.filter((name) => name !== undefined);
+}
+
+/**
+ * The Player's side in a game whose headers name them. A game between two of their names (a
+ * friend's games fetched too) is the Player's to say.
+ */
+function playersSide(names: readonly string[], headers: Record<string, string>): Side | undefined {
   const sides = new Set(names.map((name) => sideOf(headers, name)).filter((side) => side !== undefined));
   return sides.size === 1 ? [...sides][0] : undefined;
 }

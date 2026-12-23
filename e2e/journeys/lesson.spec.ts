@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { legalMoves, moveLabel, piecesOf, playUci, sanLine } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
-import { LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
+import { canSkip, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { BANDS, decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { LessonProgress } from '../../packages/shared/src/protocol.ts';
 import { coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, test } from '../fixtures/app.ts';
@@ -407,7 +407,9 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
   await expect(suggested).toContainText(`${TRACK_NAMES[first.track].name} · ${LEVEL_NAMES[first.level]}`);
   await expect(suggested).toContainText(first.goal);
-  await expect(suggested).toContainText('Start here.');
+  // The seed's Player is casual: the habits come first at every level.
+  expect(HABITS).toContain(first.id);
+  await expect(suggested).toContainText('Start here. This is most of what sets stronger players apart.');
   await expect(suggested).not.toContainText('so the beginner Lessons come first');
   await expect(suggested.getByRole('link', { name: `Start ${first.name}` })).toHaveAttribute('href', `#/lesson/${first.id}`);
 
@@ -426,16 +428,15 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(lastHeading).toBeFocused();
   await expect(lastHeading).toBeInViewport();
   // A link with a track opens the catalogue there.
-  await paired.goto(`${app.url}/#/learn`);
+  await paired.goto(`${app.url}/#/`);
   await paired.goto(`${app.url}/#/lessons?track=endgames`);
   const endgames = paired.getByRole('heading', { name: TRACK_NAMES.endgames.name, level: 2, exact: true });
   await expect(endgames).toBeFocused();
   await expect(endgames).toBeInViewport();
 
-  // Learn offers the same Lesson, a click away.
-  await paired.goto(`${app.url}/#/learn`);
-  await expect(paired.getByText(/^Your next Lesson:/)).toContainText(first.name);
-  await expect(paired.getByRole('link', { name: first.name, exact: true })).toHaveAttribute('href', `#/lesson/${first.id}`);
+  // The main menu names the same Lesson.
+  await paired.goto(`${app.url}/#/`);
+  await expect(paired.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Lessons/ })).toContainText(`Next: ${first.name}.`);
 
   // Started on another device and one decision from the end: the suggestion says so and resumes it.
   const steps = decisions(readLesson(first.id));
@@ -464,7 +465,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested.getByRole('heading', { name: then.name })).toBeVisible();
   const why = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.why;
   expect(why === 'ready' || why === 'next').toBe(true);
-  await expect(suggested).toContainText(why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
+  await expect(suggested).toContainText(HABITS.has(then.id) ? 'This is most of what sets stronger players apart.' : why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
   await expect(paired.getByRole('link', { name: `${first.name}: Complete` })).toBeVisible();
   await expect(jumps.filter({ hasText: TRACK_NAMES[first.track].name })).toContainText(`1 of ${index.filter((l) => l.track === first.track).length} complete`);
 });
@@ -492,7 +493,7 @@ test('the Lesson intro says what the Player will learn and links the Lessons it 
   const item = builtOn.getByRole('listitem').filter({ has: paired.getByRole('link', { name: prior.name, exact: true }) });
   await expect(item.getByRole('link')).toHaveAttribute('href', `#/lesson/${prior.id}`);
   // The seed's Player is casual: a beginner Lesson counts as known for them (ADR 0012), so it is optional, not one to do first.
-  await expect(item).toContainText(prior.level === 'beginner' ? 'Optional at your level' : 'Not started');
+  await expect(item).toContainText(canSkip(prior, SEED_PLAYER.level) ? 'Optional at your level' : 'Not started');
   await expect(about).not.toContainText('do those first');
   // Never a gate: the Lesson starts whether or not the Player has done what it builds on.
   await expect(about.getByRole('button', { name: 'Start the Lesson' })).toBeEnabled();
@@ -989,7 +990,7 @@ test('after a part’s first decision, its text folds away as how the part began
   const turned = steps.findIndex((s) => s.partIndex > 0 && lesson.parts[s.partIndex - 1]!.side !== s.part.side && steps.find((x) => x.partIndex === s.partIndex) === s);
   if (turned >= 0) {
     saveProgress(app, lesson.id, turned, false);
-    await paired.goto(`${app.url}/#/learn`);
+    await paired.goto(`${app.url}/#/`);
     await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
     await paired.getByRole('button', { name: /^(Resume|Start) the Lesson$/ }).click();
     await expect(position).toContainText(`You play ${steps[turned]!.part.side === 'white' ? 'White' : 'Black'} in this part.`);

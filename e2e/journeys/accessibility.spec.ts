@@ -9,8 +9,8 @@ import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 /** Every screen that opens from its address alone, and words on it once it has loaded. */
 const SCREENS = [
-  ['learn', 'Learn'], ['lessons', 'Your next Lesson'], ['lesson/italian-game', 'What you will learn'], ['puzzles', 'Find the best move for White.'],
-  ['games', 'Your games'], ['profile', 'Goals'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Learn'],
+  ['lessons', 'Your next Lesson'], ['lesson/italian-game', 'What you will learn'], ['puzzles', 'Find the best move for White.'],
+  ['games', 'Your games'], ['profile', 'Goals'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Play a game'],
 ] as const;
 
 /** How far the page reaches past the right of the screen. A phone's own `innerWidth` grows with it. */
@@ -332,7 +332,7 @@ test.describe('with text at twice its size on a phone', () => {
     expect(name.x + name.width).toBeLessThanOrEqual(next.x);
     // Each strength's words fit its own cell.
     const cells = page.getByRole('radio', { name: /^(About \d+|Strong)$/ }).locator('..');
-    await expect(cells).toHaveCount(8);
+    await expect(cells).toHaveCount(10);
     expect(await cells.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent.trim()))).toEqual([]);
     await page.getByRole('radio', { name: 'White' }).check();
     await page.getByRole('radio', { name: 'About 1200' }).check();

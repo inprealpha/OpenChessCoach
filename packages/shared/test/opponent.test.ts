@@ -9,7 +9,7 @@ describe('the opponents of an Engine Game', () => {
   });
 
   it('start from the one nearest to a rating, within the ratings on offer', () => {
-    expect([300, 899, 901, 1500, 1701, 2700].map(nearestOpponent)).toEqual([800, 800, 1000, 1400, 1800, 2000]);
+    expect([150, 499, 501, 899, 901, 1500, 1701, 2700].map(nearestOpponent)).toEqual([400, 400, 600, 800, 1000, 1400, 1800, 2000]);
   });
 
   it('each have a Stockfish setting, never weaker than the one below', () => {
@@ -46,7 +46,8 @@ describe('the opponent offered next', () => {
 
   it('stays within the ratings on offer, and full strength and the old levels change nothing', () => {
     expect(after('2000 +++')).toEqual({ strength: 2000, ahead: 0 });
-    expect(after('800 ---')).toEqual({ strength: 800, ahead: 0 });
+    expect(after('800 ---')).toEqual({ strength: 600, ahead: 0, from: 800 });
+    expect(after('400 ---')).toEqual({ strength: 400, ahead: 0 });
     expect(after('4 ---')).toBeNull();
     expect(after('1000 ++', '4 -', '2 -', '1000 +')).toMatchObject({ strength: 1200, from: 1000 });
   });

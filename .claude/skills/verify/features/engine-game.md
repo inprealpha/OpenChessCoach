@@ -1,6 +1,6 @@
 # Engine Game, with Hints and Live Coaching
 
-A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
+A game against an opponent of a chosen rating (400 to 2000, on the Lichess blitz scale) or the
 Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 draws its
 moves, on this device once it keeps the model, or else on the desktop; without it the browser's
 Stockfish plays at the matching strength (ADR 0018, ADR 0023). Every move the
@@ -14,7 +14,7 @@ own there, which `Analyze` grades.
 
 ## Sub-features
 
-- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 800` to
+- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 400` to
   `About 2000`, and `Strong`), `Start the Engine Game`. The first choice is the strength nearest the
   Player's linked rating ("You are about 1620 there."), or 800, 1200 or 1600 by their level; after a finished game, see the next point. The note
   says who plays: "Plays like a person rated about 1200 on Lichess…" with Maia-3, else "The Engine,

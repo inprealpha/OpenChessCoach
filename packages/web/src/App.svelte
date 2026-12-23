@@ -18,7 +18,6 @@
   import FirstRun from './screens/FirstRun.svelte';
   import Profile from './screens/Profile.svelte';
   import Settings from './screens/Settings.svelte';
-  import Learn from './screens/Learn.svelte';
   import Lessons from './screens/Lessons.svelte';
   import Lesson from './screens/Lesson.svelte';
   import Puzzles from './screens/Puzzles.svelte';
@@ -98,7 +97,7 @@
   function utility(e: MouseEvent, from?: Visit<unknown>): void {
     if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
     const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
-    if (!reviewId || !href || !/^#\/(board|settings|profile|learn)$/.test(href)) return;
+    if (!reviewId || !href || !/^#\/(board|settings|profile|second-chances|lessons|puzzles)$/.test(href)) return;
     e.preventDefault();
     if (from) {
       // A question already owns the step above the Review. Use that
@@ -120,19 +119,12 @@
   $effect(() => (main && reviewId && !away ? keepPlace(main) : undefined));
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
-  const PLACES: { name: 'Learn' | 'Play' | 'Games'; routes: string[] }[] = [
-    { name: 'Learn', routes: ['learn', 'lessons', 'lesson', 'puzzles', 'second-chances', 'play-out'] },
-    { name: 'Play', routes: ['engine-game'] },
-    { name: 'Games', routes: ['games', 'review'] },
-  ];
-
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
   const TITLES: Record<string, string> = {
     'first-run': 'Welcome',
     board: 'Board',
     profile: 'Player Profile',
     settings: 'Settings',
-    learn: 'Learn',
     lessons: 'Lessons',
     lesson: 'Lesson',
     'play-out': 'Play it out',
@@ -169,7 +161,7 @@
   {/if}
   {#if api.state !== 'unpaired'}
     <!-- On a desktop the app's places are always in sight. On a phone the main menu holds them. -->
-    <Places current={PLACES.find((p) => p.routes.includes(route.name))?.name} />
+    <Places route={route.name} />
   {/if}
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
@@ -213,8 +205,6 @@
     <Profile />
   {:else if route.name === 'settings'}
     <Settings />
-  {:else if route.name === 'learn'}
-    <Learn />
   {:else if route.name === 'lessons'}
     <Lessons />
   {:else if route.name === 'lesson'}
@@ -274,7 +264,6 @@
   @media (max-width: 820px) {
     .top { padding-inline: 12px 4px; }
     .conn { margin-right: 0; }
-    .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* A board screen has its own top line. The connection stays announced, and shows when it is lost. */
     :global(body:has(.mast.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
     :global(body:has(.mast.frame-head)) .top > :global(:not(.end)), :global(body:has(.mast.frame-head)) .icon { display: none; }
@@ -282,5 +271,7 @@
     :global(body:has(.mast.frame-head)) .conn::before { margin: 0; }
     :global(body:has(.mast.frame-head)) .conn.online::before { opacity: 0; }
   }
+  /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
+  @media (max-width: 1000px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
   @media (max-width: 360px) { .brand { font-size: 16px; gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

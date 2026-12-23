@@ -544,7 +544,7 @@
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
-      <a role="menuitem" href="#/learn" onclick={onutility}>Practice</a>
+      <a role="menuitem" href="#/lessons" onclick={onutility}>Lessons</a>
       <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
@@ -588,7 +588,7 @@
         <a href="#/games" class="games"><Icon name="left" /> Games</a>
       {/if}
       {#if phone}{@render title()}{:else}
-        <Places current="Games" onlearn={onutility} />
+        <Places route="review" onpractice={onutility} />
         <nav class="tools" aria-label="Tools">
           <a href="#/board" onclick={onutility} aria-label="Board" title="Board"><Icon name="board" size={21} /></a>
           <a href="#/profile" onclick={onutility} aria-label="Player Profile" title="Player Profile"><Icon name="person" size={22} /></a>

@@ -108,13 +108,17 @@ export function getSettings(db: Db): Settings {
 }
 
 /** On the real desktop, a fresh profile stays local until a Player chooses a Coach.
- * A saved model map from the original single-provider app belongs to Claude.
+ * Before 0.6 the only Coach was Claude and nothing said so in the settings. A saved model map or a
+ * past Coach call shows such an install, and it keeps Claude after the update.
  * --coach off is temporary. No startup fallback silently changes accounts or usage. */
 export function chooseStartupCoach(db: Db, requested?: CoachSelection): CoachSelection {
   if (requested === 'off') return 'off';
   if (requested) return updateSettings(db, { coachProvider: requested }).coachProvider;
   const saved = one(db, "SELECT 1 FROM settings WHERE key IN ('coachProvider', 'models')");
-  if (!saved) db.prepare("INSERT INTO settings (key, value) VALUES ('coachProvider', ?)").run(JSON.stringify('off'));
+  if (!saved) {
+    const choice: CoachSelection = one(db, 'SELECT 1 FROM coach_calls LIMIT 1') ? 'claude' : 'off';
+    db.prepare("INSERT INTO settings (key, value) VALUES ('coachProvider', ?)").run(JSON.stringify(choice));
+  }
   return getSettings(db).coachProvider;
 }
 

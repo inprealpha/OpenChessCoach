@@ -24,7 +24,7 @@ test('a wrong code is refused with a clear error', async ({ page, app }) => {
   expect(await app.rows('devices')).toHaveLength(2);
 });
 
-test('the QR link pairs the browser and it stays paired after a reload', async ({ page, app }) => {
+test('the QR link pairs the browser and it stays paired after a reload', { tag: '@browsers' }, async ({ page, app }) => {
   await page.goto(`${app.url}/#pair=${app.code}`);
   await expect(connection(page)).toHaveText(/Desktop connected/);
   await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();

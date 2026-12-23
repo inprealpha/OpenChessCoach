@@ -6,12 +6,13 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { COACH_PROVIDERS, type CoachSelection } from '@chess-coach/shared/protocol';
+import { COACH_PROVIDERS, MODEL_JOBS, PROTOCOL_VERSION, type CoachSelection, type Settings } from '@chess-coach/shared/protocol';
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
 import { appVersion } from '../packages/backend/src/runtime.ts';
 
 const win = process.platform === 'win32';
 const version = appVersion();
+const PLAYED = '[White "Player"]\n[Black "Friend"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0';
 
 interface Probe {
   work: string;
@@ -88,14 +89,11 @@ async function command(probe: Probe, args: string[], code: number, contains: str
   }
 }
 
-async function desktop(
-  probe: Probe, choice: CoachSelection | undefined, env: NodeJS.ProcessEnv,
-  check?: (client: CoachClient, url: string) => Promise<void>,
-) {
+/** Starts the desktop, waits for its pairing code, runs `body` against it and stops it. */
+async function running(probe: Probe, name: string, args: string[], env: NodeJS.ProcessEnv, body: (url: string, code: string) => Promise<void>) {
   const url = `http://127.0.0.1:${probe.port}`;
   const run = launch(probe, [
-    '--no-open', '--host', '127.0.0.1', '--port', String(probe.port), '--data-dir', probe.dataDir,
-    ...(choice ? ['--coach', choice] : []),
+    '--no-open', '--host', '127.0.0.1', '--port', String(probe.port), '--data-dir', probe.dataDir, ...args,
   ], env);
   async function exercise() {
     let exited = false;
@@ -107,7 +105,21 @@ async function desktop(
       if (code) break;
       await delay(200);
     }
-    assert(code, `Desktop did not start with ${choice ?? 'default settings'}`);
+    assert(code, `Desktop did not start: ${name}`);
+    await body(url, code);
+  }
+  try {
+    await bounded(exercise(), 150_000, name);
+  } finally {
+    await run.stop();
+  }
+}
+
+async function desktop(
+  probe: Probe, choice: CoachSelection | undefined, env: NodeJS.ProcessEnv,
+  check?: (client: CoachClient, url: string) => Promise<void>,
+) {
+  await running(probe, choice ?? 'Account-free Review', choice ? ['--coach', choice] : [], env, async (url, code) => {
     const page = await fetch(url);
     assert(page.ok && (await page.text()).includes('<div id="app"'), 'Desktop did not serve the web app');
     const token = await pairDevice(url, code, 'release check');
@@ -123,12 +135,16 @@ async function desktop(
     } finally {
       await client.close();
     }
-  }
-  try {
-    await bounded(exercise(), 150_000, choice ?? 'Account-free Review');
-  } finally {
-    await run.stop();
-  }
+  });
+}
+
+/** A Claude Code that says it is logged in and answers nothing else. */
+function claudeStub(work: string) {
+  const bin = join(work, 'provider stubs');
+  mkdirSync(bin, { recursive: true });
+  const claude = join(bin, win ? 'claude.cmd' : 'claude');
+  writeFileSync(claude, win ? '@echo {"loggedIn":true}\r\n' : '#!/bin/sh\necho \'{"loggedIn":true}\'\n', { mode: 0o755 });
+  return { bin, claude };
 }
 
 /** Both formats must offer the same commands and an account-free first Review. */
@@ -155,11 +171,8 @@ export async function checkPackage(probe: Probe, whileRunning?: (url: string) =>
     if (whileRunning) await whileRunning(url);
   });
 
-  const bin = join(probe.work, 'provider stubs');
-  mkdirSync(bin, { recursive: true });
-  const claude = join(bin, win ? 'claude.cmd' : 'claude');
+  const { bin, claude } = claudeStub(probe.work);
   const opencode = join(bin, win ? 'opencode.cmd' : 'opencode');
-  writeFileSync(claude, win ? '@echo {"loggedIn":true}\r\n' : '#!/bin/sh\necho \'{"loggedIn":true}\'\n', { mode: 0o755 });
   writeFileSync(opencode, win ? '@exit /b 1\r\n' : '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const credentials = {
     claude: { CHESS_COACH_CLAUDE: claude },
@@ -180,5 +193,88 @@ export async function checkRetainedReview(probe: Probe, gameId: number) {
     const { review } = await client.request('review.get', { gameId });
     assert(review && review.moves.length > 0 && review.moments.length > 0, 'Saved sample Review missing');
     console.log('✓ Reopened the saved Review with --coach off.');
+  });
+}
+
+/** What a released desktop answers with. Fields it may not know yet are optional. */
+interface Answer { id?: string; ok?: boolean; code?: string; message?: string; data?: unknown }
+type ReleasedSettings = Pick<Settings, 'models'> & Partial<Settings>;
+
+/** Asks a released desktop, whose protocol number may be older than this build's: it names its own when refused. */
+async function askReleased(url: string, token: string): Promise<{ ask: <T>(type: string, body?: object) => Promise<T>; close: () => void }> {
+  const ws = new WebSocket(`${url.replace(/^http/, 'ws')}/ws?token=${encodeURIComponent(token)}`);
+  await new Promise<void>((resolve, reject) => {
+    ws.onopen = () => resolve();
+    ws.onerror = () => reject(new Error('The released desktop refused the connection'));
+  });
+  let protocol = PROTOCOL_VERSION;
+  let last = 0;
+  const send = (type: string, body: object) => new Promise<Answer>((resolve) => {
+    const id = String(++last);
+    const receive = (event: MessageEvent) => {
+      const answer = JSON.parse(String(event.data)) as Answer;
+      if (answer.id !== id || answer.ok === undefined) return;
+      ws.removeEventListener('message', receive);
+      resolve(answer);
+    };
+    ws.addEventListener('message', receive);
+    ws.send(JSON.stringify({ v: protocol, id, type, ...body }));
+  });
+  return {
+    async ask<T>(type: string, body: object = {}) {
+      let answer = await send(type, body);
+      const own = answer.code === 'version-mismatch' ? answer.message?.match(/protocol (\d+)/)?.[1] : undefined;
+      if (own) {
+        protocol = Number(own);
+        answer = await send(type, body);
+      }
+      assert(answer.ok, `The released desktop refused ${type}: ${answer.message}`);
+      return answer.data as T;
+    },
+    close: () => ws.close(),
+  };
+}
+
+/** Fill a data folder with a released version, then open it with this build: a device paired before stays paired, and nothing is lost. */
+export async function checkUpdate(released: Probe, probe: Probe) {
+  let token = '';
+  let before: { from: string; game: { id: number; moves: string[] }; settings: ReleasedSettings } | undefined;
+  // Up to 0.5.2 the app didn't start without Claude Code and a login.
+  const withClaude = { CHESS_COACH_CLAUDE: claudeStub(probe.work).claude, CHESS_COACH_SKIP_LOGIN_CHECK: '1' };
+  await running(released, 'the released version', [], withClaude, async (url, code) => {
+    token = await pairDevice(url, code, 'phone from before');
+    const { ask, close } = await askReleased(url, token);
+    const { version: from } = await ask<{ version: string }>('hello', { client: 'release check' });
+    await ask('profile.update', { onboarded: true, level: 'casual' });
+    await ask('settings.update', { models: Object.fromEntries(MODEL_JOBS.map((job) => [job, 'haiku'])), liveCoachingDefault: false });
+    const { game } = await ask<{ game: { id: number; moves: string[] } }>('games.importPgn', { pgn: PLAYED, playerSide: 'white' });
+    await ask('lessons.update', { lessonId: 'forks', step: 1, completed: true });
+    before = { from, game, settings: await ask<ReleasedSettings>('settings.get') };
+    close();
+  });
+  assert(before);
+  const { from, game: played, settings: saved } = before;
+  await running(probe, 'this version on the released version’s data', [], {}, async (url) => {
+    const client = await CoachClient.connect(url, token);
+    try {
+      assert.equal((await client.request('hello', { client: 'release check' })).version, version);
+      const settings = await client.request('settings.get', {});
+      assert.deepEqual(settings.models, saved.models, 'The Coach models changed');
+      assert.equal(settings.liveCoachingDefault, false, 'The Live Coaching choice was lost');
+      // Before 0.6 the only Coach was Claude, and the settings didn't name it.
+      assert.equal(settings.coachProvider, saved.coachProvider ?? 'claude', 'The Coach changed');
+      const profile = await client.request('profile.get', {});
+      assert.equal(profile.onboarded, true, 'The Player is asked to start over');
+      assert.equal(profile.level, 'casual', 'The Player’s level was lost');
+      const game = await client.request('games.get', { gameId: played.id });
+      assert.deepEqual(game.moves, played.moves, 'The Imported Game changed');
+      const lesson = (await client.request('lessons.progress', {})).lessons.find((l) => l.lessonId === 'forks');
+      assert(lesson?.completed, 'The finished Lesson was lost');
+      const review = await client.request('review.start', { gameId: played.id });
+      assert.equal(review.moves.length, game.moves.length, 'The Imported Game could not be reviewed');
+      console.log(`✓ Updated from ${from}: same device, game, Lesson, profile and settings, and the game was reviewed.`);
+    } finally {
+      await client.close();
+    }
   });
 }

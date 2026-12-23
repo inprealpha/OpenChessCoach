@@ -24,6 +24,10 @@ its runtime. Run each check once per commit:
   npm run typecheck && npm run lint && npm test && npm run build -w @chess-coach/web && npm run test:journeys
   ```
 
+- **Safari and Firefox:** CI runs the journeys tagged `@browsers` in WebKit at iPhone size and in Firefox.
+  Run them yourself with `npm run test:browsers` when you change how a screen is drawn or what the browser's
+  Engine does (once: `npx playwright install --with-deps webkit firefox`). Look at a screenshot from WebKit too:
+  a drawing can be wrong there while every journey passes.
 - **Not again** after a change to docs or comments only, or on a commit a subagent already ran the
   gate on.
 - **Lesson data:** `node data-prep/lessons.ts`, then `node data-prep/engine-check.ts <ids you changed>`;

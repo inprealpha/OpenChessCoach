@@ -98,6 +98,39 @@ test('the Player picks their side for a pasted PGN, none is picked for them, and
   await expect(paired.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'Sig (PGN)' })).toContainText('Lost with Black');
 });
 
+test('a PGN with several games imports them all once the Player picks their names, and keeps the broken ones in the box', async ({ paired, app }) => {
+  const game = (white: string, black: string, moves: string) => `[White "${white}"]\n[Black "${black}"]\n\n${moves}`;
+  const broken = game('Robin', 'Alex', '1. e4 e5 2. Ke3 1-0');
+  await paired.goto(`${app.url}/#/games`);
+  const box = paired.getByLabel('PGN', { exact: true });
+  await box.fill([game('Alex', 'Sam', '1. d4 d5 2. c4 e6 1-0'), game('Robin', 'alex', '1. e4 c5 2. Nf3 d6 1-0'), game('Robin', 'Sam', '1. c4 e5 0-1'), broken].join('\n\n'));
+  await paired.getByRole('button', { name: 'Import 4 games' }).click();
+
+  const names = paired.getByRole('group', { name: 'Which names are yours?' });
+  await expect(names.getByRole('checkbox')).toHaveCount(3);
+  await expect(names.getByRole('checkbox', { name: 'Alex' })).toBeFocused();
+  await expect(paired.getByRole('button', { name: 'Import 4 games' })).toBeDisabled();
+  expect(await app.rows('games')).toHaveLength(1);
+  await names.getByRole('checkbox', { name: 'Alex' }).check();
+  await paired.getByRole('button', { name: 'Import 4 games' }).click();
+
+  await expect(paired.getByRole('status').filter({ hasText: 'Imported' })).toHaveText('Imported 2 games, 1 without your name. 1 game needs a look and stays in the PGN box:');
+  await expect(paired.getByRole('list', { name: 'Games not imported' })).toContainText('Robin vs Alex: Move 2. Ke3 is not legal in that position.');
+  await expect(box).toHaveValue(broken);
+  const table = paired.getByRole('table', { name: 'Game list' });
+  await expect(table.getByRole('row').filter({ hasText: 'Sam (PGN)' })).toContainText('Won with White');
+  await expect(table.getByRole('row').filter({ hasText: 'Robin (PGN)' })).toContainText('Lost with Black');
+
+  // Fixed in the box, the last one imports like any single game.
+  await box.fill(broken.replace('Ke3', 'Nf3'));
+  await expect(paired.getByRole('list', { name: 'Games not imported' })).toHaveCount(0);
+  await paired.getByRole('button', { name: 'Import PGN' }).click();
+  await paired.getByRole('radio', { name: 'Black' }).check();
+  await paired.getByRole('button', { name: 'Import PGN' }).click();
+  await expect(paired.getByRole('status').filter({ hasText: 'Imported' })).toContainText('Imported: Robin vs Alex.');
+  await expect(box).toHaveValue('');
+});
+
 test('a side picked for one pasted game is asked again for another', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   await paired.getByLabel('PGN', { exact: true }).fill(PGNS[1] as string);

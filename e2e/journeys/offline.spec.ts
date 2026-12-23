@@ -293,6 +293,28 @@ test('offline, a long game list shows the games this device was shown, with no S
   }
 });
 
+test('the device keeps only the Engine it uses, and downloads it once', async ({ page, app }) => {
+  const asked: string[] = [];
+  page.context().on('request', (r) => {
+    if (r.url().endsWith('.wasm') && r.url().startsWith('http')) asked.push(new URL(r.url()).pathname);
+  });
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+  // The Engine starts for the first move while the copy for playing offline is being made.
+  await page.goto(`${app.url}/#/board`);
+  await play(page, 'e2e4');
+  await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const kept = await page.evaluate(async () => {
+    const names = (await caches.keys()).filter((k) => k.startsWith('chess-coach-engine-'));
+    const files = await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)));
+    return { caches: names.length, engine: files.flat().filter((f) => f.startsWith('/engine/')).sort() };
+  });
+  // Verify mode runs the Engine on one thread.
+  expect(kept).toEqual({ caches: 1, engine: ['/engine/stockfish-18-lite-single.js', '/engine/stockfish-18-lite-single.wasm'] });
+  expect(asked).toEqual(['/engine/stockfish-18-lite-single.wasm']);
+});
+
 test('the multi-threaded Engine starts on a page the offline app shell controls', async ({ paired }) => {
   // The build's thread workers load the Engine script with a URL fragment that tells them they
   // are threads. A cached response must not lose it, or every thread starts a whole new Engine.

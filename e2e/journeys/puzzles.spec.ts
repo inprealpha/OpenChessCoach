@@ -404,7 +404,7 @@ test('a Puzzle of several moves offers a Hint again for each move to find', asyn
   await expect(paired.getByRole('button', { name: 'Show the solution' })).toHaveCount(0);
 });
 
-test('on a phone the progress line shares the choice’s row, so the board starts right under it', async ({ paired, app }) => {
+test('on a phone the progress line shares the choice’s row, so the board starts right under it', { tag: '@browsers' }, async ({ paired, app }) => {
   const board = paired.getByRole('group', { name: BOARD });
   const { choice } = picker(paired);
   const progress = paired.locator('#puzzle-progress');

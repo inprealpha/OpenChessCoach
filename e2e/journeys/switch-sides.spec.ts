@@ -37,7 +37,7 @@ test.describe('Switch sides on a short phone', () => {
 });
 
 for (const [width, height] of [[1280, 800], [390, 844]] as const) {
-  test(`switch sides without spoilers, then play on and ask why at ${width}px`, async ({ paired, app }) => {
+  test(`switch sides without spoilers, then play on and ask why at ${width}px`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
     await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1?ply=21`);

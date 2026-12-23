@@ -72,7 +72,7 @@
   let tried = $state<GradedMove | null>(null);
   /** The Coach has said what `tried` missed: it is asked once per decision. */
   let triedExplained = $state(false);
-  /** The last of the Coach's words before the Lesson's move was shown or the opponent's answer found: on a phone they leave with what they were about. */
+  /** The last of the Coach's words before the Lesson's move was shown or an answer for the opponent played: on a phone they leave with what they were about. */
   let heard = $state(-1);
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
@@ -174,7 +174,7 @@
   const offersWhyNot = $derived(!answers && tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
-    const said = coach.entries.filter((e) => e.from === 'player').at(-1)?.text;
+    const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
     return result && said && !said.startsWith(result.san) ? said : undefined;
   });
   const sound = $derived(result !== null && isSoundGrade(result.grade));
@@ -376,10 +376,9 @@
       : `Lesson clue · ${lessonClue(g, lastReply)}`);
     // The card has the note on the answer already, so only a wrong one needs words here.
     if (answers) {
-      if (isLessonMove) {
-        coach.settle();
-        heard = coach.entries.at(-1)?.id ?? -1;
-      } else coach.say(answerClue);
+      coach.settle();
+      heard = coach.entries.at(-1)?.id ?? -1;
+      if (!isLessonMove) coach.say(answerClue);
       return;
     }
     if (!api.coachReady) {

@@ -23,6 +23,8 @@ test('the Ask box starts the Player’s sentence on their own Mistake, and their
   await expect(page.getByLabel('Coach conversation')).toContainText(THOUGHT);
   expect(await whyCalls()).toMatchObject([{ question: THOUGHT, move: { san: 'Bg5', grade: 'Mistake' } }]);
 
+  // Said once is enough: the box goes back to the plain question for whatever comes next.
+  await expect(box(page)).toHaveAttribute('placeholder', 'Ask why about 12. Bg5');
   // It is only an invitation: sent empty, the box asks why, as on any move.
   await box(page).press('Enter');
   await coachIdle(page);
@@ -36,6 +38,9 @@ test('the Ask box starts the Player’s sentence on their own Mistake, and their
   await expect(box(page)).toHaveAttribute('placeholder', 'Ask why about 11… Rxf7');
   await listed(/^18\. d5,/).click();
   await expect(box(page)).toHaveAttribute('placeholder', 'Ask why about 18. d5');
+  // Another Mistake of theirs is a new invitation.
+  await listed(/^11\. Bxf7\+,/).click();
+  await expect(box(page)).toHaveAttribute('placeholder', 'I played 11. Bxf7+ because…');
 });
 
 test.describe('on a phone', () => {

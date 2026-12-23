@@ -514,9 +514,13 @@
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
   /** The move the Ask box asks about: the one on the board. */
   const askedMove = $derived(variation.active ? variation.line.lastMove : line.moves[line.cursor - 1]);
-  /** The Player's own Mistake or Blunder on the board: only they know why they chose it, so the Ask box invites that. */
+  /**
+   * The Player's own Mistake or Blunder on the board: only they know why they chose it, so the Ask box
+   * invites that, once. After they have asked anything about it, the box is for what they ask next.
+   */
   const ownMistake = $derived.by(() => {
-    const graded = variation.active || !reviewingOwnSide ? undefined : review?.moves[line.cursor - 1];
+    const asked = coach.entries.some((e) => e.from === 'player' && !e.putAway);
+    const graded = variation.active || !reviewingOwnSide || asked ? undefined : review?.moves[line.cursor - 1];
     return graded && graded.side === game?.playerSide && (graded.grade === 'Mistake' || graded.grade === 'Blunder') ? graded : undefined;
   });
   // The threat in the position on the board, from the desktop's Engine that graded the game (ADR 0007).

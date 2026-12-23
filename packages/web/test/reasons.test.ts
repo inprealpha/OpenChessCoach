@@ -154,7 +154,7 @@ const knight = reviewed('r5k1/1p2ppbp/2p3p1/8/6n1/PBN5/2P2B1P/3R3K w - - 5 25', 
 
 it('explains a mistake in a Review from the saved lines, and says more with the desktop\'s searches', () => {
   // The pawn on a3 goes later in the line, but it isn't what the move costs.
-  expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: '' });
+  expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: 'Ne4 takes the knight out of reach of Black’s bishop.' });
   const stops = { pv: ['g4f2', 'h1g1', 'f2d1', 'c3d1', 'g7d4', 'g1h1'], score: { cp: 652 } };
   expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 stops Black’s threat of Nxf2+, which would take the bishop and come out a rook ahead.');
   // A sound move needs no reason.

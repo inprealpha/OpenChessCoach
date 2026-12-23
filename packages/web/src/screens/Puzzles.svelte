@@ -225,7 +225,7 @@
     if (!api.coachReady) {
       // Use the Puzzle's own line. A local clue belongs to this decision
       // and disappears with it, leaving the solution's moves in view.
-      feedback = localHint(playUci(line.fen, puzzle.moves[index]!)!.san);
+      feedback = localHint(line.fen, playUci(line.fen, puzzle.moves[index]!)!.san);
       return;
     }
     await coach.ask(

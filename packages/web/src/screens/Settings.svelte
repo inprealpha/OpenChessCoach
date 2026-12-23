@@ -117,6 +117,11 @@
     if (api.state === 'online' && api.tunnel) void api.request('pairing.info', {}).then((p) => (pairing = p));
   });
 
+  /** The choice just made can be at the screen's edge, with what came of it still under it. */
+  function showOutcome(line: HTMLElement): void {
+    if (outcome) line.scrollIntoView({ block: 'nearest' });
+  }
+
   async function update(card: Card, patch: SettingsPatch): Promise<void> {
     try {
       settings = await api.request('settings.update', patch);
@@ -154,7 +159,7 @@
 
 {#snippet said(card: Card)}
   {#if outcome?.card === card}
-    <p class="small outcome" class:error={outcome.failed} role={outcome.failed ? 'alert' : 'status'}>{outcome.text}</p>
+    <p {@attach showOutcome} class="small outcome" class:error={outcome.failed} role={outcome.failed ? 'alert' : 'status'}>{outcome.text}</p>
   {/if}
 {/snippet}
 
@@ -364,7 +369,7 @@
   .option > span { flex: 1; }
   .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
   .cost { display: block; margin-top: 1px; }
-  .outcome { font-weight: 630; }
+  .outcome { font-weight: 630; scroll-margin-block: 1rem; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 7%, transparent);

@@ -1,0 +1,59 @@
+import { expect, it } from 'vitest';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
+import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
+import { judgeLooks } from '../src/looks.ts';
+import { client, instance, rows } from './helpers.ts';
+
+const position = playLine(INITIAL_FEN, ['e2e4', 'd7d5'])[1]!.fenAfter;
+const at = '2026-01-01T10:01:00.000Z';
+/** 2. Ba6 gives the bishop to the knight or the pawn. */
+const look = (more: Partial<BlunderLook> = {}): BlunderLook => ({ position, uci: 'f1a6', at, ...more });
+const game = (clientId: string, looks: unknown): EngineGameRecord => ({
+  clientId, playerSide: 'white', strength: 1200, moves: ['e2e4', 'd7d5', 'e4d5'], result: '0-1', termination: 'resignation',
+  startedAt: '2026-01-01T10:00:00.000Z', finishedAt: '2026-01-01T10:05:00.000Z', ...(looks === undefined ? {} : { looks: looks as BlunderLook[] }),
+});
+
+it('keeps what the Player played for the opponent after a Blunder, judged by the desktop’s Engine, once', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const looks = [look({ reply: 'b8a6', replyMs: 3200.4, takenBack: true }), look({ reply: 'h7h6', replyMs: 900 }), look({ takenBack: true })];
+  const saved = await c.request('games.saveEngineGame', { game: game('client-a', looks) });
+  await c.request('games.saveEngineGame', { game: game('client-a', looks) });
+  await judgeLooks(app.app.context);
+  expect(rows(app, 'SELECT game_id, position, uci, at, reply, reply_good, reply_ms, taken_back FROM game_looks ORDER BY id')).toEqual([
+    { game_id: saved.game.id, position, uci: 'f1a6', at, reply: 'b8a6', reply_good: 1, reply_ms: 3200, taken_back: 1 },
+    { game_id: saved.game.id, position, uci: 'f1a6', at, reply: 'h7h6', reply_good: 0, reply_ms: 900, taken_back: 0 },
+    { game_id: saved.game.id, position, uci: 'f1a6', at, reply: null, reply_good: null, reply_ms: null, taken_back: 1 },
+  ]);
+  await c.request('games.delete', { gameId: saved.game.id });
+  expect(rows(app, 'SELECT * FROM game_looks')).toEqual([]);
+});
+
+it('saves the game whatever its looks say', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const wrong = [null, look({ position: 'nonsense' }), look({ uci: 'e2e5' }), look({ at: 'soon' }), look({ reply: 'a2a3' })];
+  await c.request('games.saveEngineGame', { game: game('client-a', wrong) });
+  await c.request('games.saveEngineGame', { game: game('client-b', 'none') });
+  await c.request('games.saveEngineGame', { game: game('client-c', undefined) });
+  await judgeLooks(app.app.context);
+  expect(rows(app, 'SELECT * FROM games')).toHaveLength(3);
+  // An answer that isn't legal after the Blunder counts as none.
+  expect(rows(app, 'SELECT reply, reply_good FROM game_looks')).toEqual([{ reply: null, reply_good: null }]);
+});
+
+it('shares one record with Second chances: whoever nearly always finds the answer isn’t stopped for it', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const asks = async () => (await c.request('opponent.info', {})).asksReply;
+  await c.request('games.saveEngineGame', { game: game('client-a', Array.from({ length: 10 }, () => look({ reply: 'b8a6' }))) });
+  await judgeLooks(app.app.context);
+  expect(await asks()).toBe(true);
+  const add = app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES ('made up', '2026-01-02T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");
+  for (let i = 0; i < 10; i++) add.run();
+  expect(await asks()).toBe(false);
+  // The latest twenty count: three wrong ones, and it is asked again.
+  await c.request('games.saveEngineGame', { game: game('client-b', Array.from({ length: 3 }, () => look({ at: '2026-01-03T10:00:00.000Z', reply: 'h7h6' }))) });
+  await judgeLooks(app.app.context);
+  expect(await asks()).toBe(true);
+});

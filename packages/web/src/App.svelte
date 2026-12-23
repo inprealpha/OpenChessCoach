@@ -7,6 +7,7 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
+  import { focusScreen } from './lib/screen-focus.ts';
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
@@ -106,6 +107,15 @@
       router.replace(href.slice(2));
     } else trip.open(reviewId, href);
   }
+  let main = $state<HTMLElement>();
+  const address = $derived([route.name, ...route.params].join('/'));
+  let opened: string | undefined;
+  // The page's first screen keeps the browser's own start, and so does the same screen with another query.
+  $effect(() => {
+    const from = opened;
+    opened = address;
+    if (main && from !== undefined && from !== address) return focusScreen(main);
+  });
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
 
   const PLACES: { name: 'Learn' | 'Play' | 'Games'; routes: string[] }[] = [
@@ -183,7 +193,7 @@
   {/if}
 </div>
 
-<main style:--notice-height="{noticeHeight}px">
+<main bind:this={main} style:--notice-height="{noticeHeight}px">
   {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
       <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
@@ -245,8 +255,9 @@
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
   .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
   .notice button { flex: none; min-height: var(--tap); }
-  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
   .brand span { width: 30px; height: 30px; flex: none; }
+  .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
   .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: 8px; color: var(--text); }
   .icon:hover { background: var(--inset); }
@@ -254,8 +265,9 @@
   .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
   .conn.online::before { background: #2e9b47; }
-  .conn.offline::before { background: #c27c00; }
-  .conn.unpaired::before { background: #a12020; }
+  /* A ring, not only another colour: on a phone the mark stands alone. */
+  .conn.offline::before, .conn.unpaired::before { background: none; box-shadow: inset 0 0 0 2px #a86a00; }
+  .conn.unpaired::before { box-shadow: inset 0 0 0 2px #a12020; }
   /* On a phone the dot alone says it; the words stay for screen readers. */
   @media (max-width: 820px) {
     .top { padding-inline: 12px 4px; }

@@ -127,9 +127,9 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`}>
+              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal ? `goal-${l.id}` : undefined}>
                 <strong>{l.name}</strong>
-                {#if l.goal}<span class="goal">{l.goal}</span>{/if}
+                {#if l.goal}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
                 <span class="foot">
                   <span class="muted small">{about(l)}</span>
                   <span class="progress" class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>

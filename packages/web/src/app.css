@@ -119,6 +119,8 @@ input, select, textarea {
 a { color: var(--accent); }
 h1, h2, h3 { letter-spacing: -0.04em; line-height: 1.18; }
 h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
+/* A screen opens with the focus on its name (lib/screen-focus.ts), which nobody can press. */
+h1:focus { outline: none; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
 .visually-hidden {
@@ -310,12 +312,22 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
   }
   .board-screen .board-layout > .side.panel { margin-left: 0; }
 }
+/* Zoomed in or with large text (lib/large-text.ts), a board screen scrolls as a page: the board
+   first, as large as the window allows, then the words whole with the buttons under them. */
+html.page-scrolls .board-screen:has(> .board-layout) { height: auto; min-height: var(--usable-height); }
+html.page-scrolls .board-screen:has(> .board-layout) > .board-layout { container-type: inline-size; }
+html.page-scrolls .board-screen .board-col { --board-max: min(var(--board-cap), calc(var(--usable-height) - 1rem)); }
+html.page-scrolls .board-screen .board-layout > .side.panel { overflow: visible; }
+html.page-scrolls .board-screen .side.panel > .panel-body { flex: none; overflow-y: visible; mask-image: none; }
+html.page-scrolls .board-screen .frame-head.mast { height: auto; min-height: var(--app-head); }
+html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-index: 4; }
 /* The action bar at the foot of a board screen, where a thumb rests: at most one filled button, on the
    right, and the others beside it, as in the Review. */
-.action-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px var(--panel-pad, 0.75rem) 8px; background: var(--bg); }
+.action-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px var(--panel-pad, 0.75rem) 8px; background: var(--bg); }
 .action-bar :is(button, a.button) {
+  /* Large text wraps the bar onto a second row before one button's words reach into the next. */
   flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-width: var(--tap); min-height: 44px; padding: 0 10px; border: 0; border-radius: 13px;
+  min-width: min-content; min-height: 44px; padding: 0 10px; border: 0; border-radius: 13px;
   background: var(--inset); color: var(--text); font-size: 15px; font-weight: 660; letter-spacing: -.025em; white-space: nowrap;
 }
 .action-bar :is(button, a.button).primary { flex-grow: 1.6; background: var(--primary); color: var(--primary-text); }

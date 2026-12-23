@@ -284,8 +284,9 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
         ...(tempting.some((t) => t.uci === played.uci) ? { tempting: true as const } : {}),
       };
-      const missed = (live || (thought && !isSoundGrade(ask.move.grade) && !((ask.move.playedScore.mate ?? 0) > 0))) && !brief.move.result ? missedBy(ask) : undefined;
-      if (missed) brief.move.missed = missed;
+      const missed = (live || (thought && !isSoundGrade(ask.move.grade))) && !brief.move.result ? missedBy(ask) : undefined;
+      // A mate that only takes longer now isn't missed.
+      if (missed && !(thought && missed === 'a forced mate' && standing(winningChances(ask.move.playedScore)) === 'winning')) brief.move.missed = missed;
       // Kept back with no line to read, the Coach guessed who stands better from the Move Grade alone.
       if (thought) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
       // The replies say what they do; what the line leads to is the move's result.

@@ -3,7 +3,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, otherSide, piecesOf, playSan, SIDE_NAMES, turnOf, uciToSan, type PlayedMove } from '@chess-coach/shared/chess';
 import { describeFact, loosePieces, moveFacts, openingControl, VALUE, type MoveFact } from '@chess-coach/shared/coach/explain';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
-import { isSoundGrade } from '@chess-coach/shared/grader';
+import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { whatItAllows, whatToLookAt } from '../score/reasons.ts';
 
@@ -41,7 +41,8 @@ export function afterOtherMove(move: GradedMove, replies: readonly string[], fur
     const does = facts.join(' and ') || openingControl(move.fenBefore, move.uci);
     return `${does ? `${move.san} ${does}.`.replaceAll('\'', '’') + ' It' : move.san} is a sound move. This Lesson is after another one here.`;
   }
-  if ((move.playedScore.mate ?? 0) > 0) return `${move.san} still leads to checkmate, only more slowly than it has to.`;
+  // At the depth of a game the Engine often doesn't see the slower mate that is still there.
+  if ((move.candidates[0]?.score.mate ?? 0) > 0 && standing(winningChances(move.playedScore)) === 'winning') return `${move.san} is still winning, but there was a quicker way to checkmate.`;
   const allows = whatItAllows(move, replies, further);
   // The moves of the line, in brackets, go: the Player's own next one is often still the Lesson's move.
   if (allows) return allows.replace(/ \([^()]*\)/g, '');

@@ -62,14 +62,13 @@ test.describe('a Player with no games', () => {
     expect(await app.rows('games')).toHaveLength(1);
     await other.close();
 
-    // Return through the live Review. The menu still asks for the Player's own game,
-    // but no longer offers the sample.
+    // The sample stays easy to find alongside the invitation to import a game.
     await page.getByRole('button', { name: 'Back to Review' }).click();
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
     await expect(menu(page)).toBeVisible();
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });
     await expect(prompt.getByRole('link', { name: 'Import your games' })).toBeVisible();
-    await expect(menu(page).getByRole('button', { name: 'Try a sample Review' })).toHaveCount(0);
+    await expect(menu(page).getByRole('button', { name: 'Try a sample Review' })).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
     // Nor did the Player win or lose it.
     await choice(page, 'Review your games').getByRole('link', { name: /^Review your games/ }).click();
@@ -371,6 +370,8 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coa
   const backendCard = paired.getByRole('group', { name: 'Coach backend' });
   await expect(backendCard).toBeVisible();
   await expect(backendCard.getByRole('radio', { name: /^Claude/ })).toBeChecked();
+  await paired.getByRole('radio', { name: /^Thrifty/ }).check();
+  await expect(paired.getByTestId('think-deeper-haiku')).toBeVisible();
 
   // Switch to Codex: model presets update to a single Default option (no misleading Thrifty/Balanced) and Think deeper shows the unsupported notice.
   await backendCard.getByRole('radio', { name: /^Codex/ }).check();
@@ -399,4 +400,11 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode Coa
   expect(JSON.parse(providerRow?.value ?? 'null')).toBe('pi');
   await paired.reload();
   await expect(paired.getByRole('group', { name: 'Coach backend' }).getByRole('radio', { name: /^Pi/ })).toBeChecked();
+
+  await backendCard.getByRole('radio', { name: /^Coach off/ }).check();
+  await expect(qualityCard).toHaveCount(0);
+  await paired.goto(`${app.url}/#/board`);
+  await paired.getByRole('link', { name: 'Settings for the Coach' }).click();
+  await backendCard.getByRole('radio', { name: /^Claude/ }).check();
+  await expect(qualityCard.getByRole('radio', { name: /^Thrifty/ })).toBeChecked();
 });

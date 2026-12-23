@@ -43,9 +43,11 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
+  import { loadContent } from '../lib/load-content.svelte.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeCount, gradeMark } from '../lib/grades.ts';
+  import { lessonClue, localHint } from '../lib/lesson-clue.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -240,15 +242,7 @@
     return outcomeOf(move.fenAfter)?.reason === 'checkmate';
   }
 
-  /** What the Player hears about a move that isn't the Lesson's: its Move Grade, never the answer. */
-  function otherMoveText(san: string, grade: MoveGrade): string {
-    const verdict = grade === 'Best' || grade === 'Good' ? `${san} is graded ${grade}: a sound move, but not the one this Lesson is teaching.` : `${san} is graded ${grade}.`;
-    return `${verdict} Try another move, or continue with the Lesson’s move.`;
-  }
-
-  $effect(() => {
-    void load(lessonId);
-  });
+  const loading = loadContent(() => load(lessonId));
   // Back or Forward to the Lesson puts back the Player's place once the Lesson has rendered.
   const contentShown = router.loadsLater();
   $effect(() => {
@@ -345,12 +339,16 @@
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
     const popularity = popular.map((p) => ({ san: p.san, percent: p.percent }));
     const side = current?.part.side ?? lesson.side;
+    // A Lesson's notes explain its own move. Keep them back on a retry, including when the
+    // Coach becomes unavailable between the move and its explanation.
+    const local = () => coach.say(isLessonMove
+      ? notes ? `Lesson note · ${notes}` : `${played.san} is graded ${g.grade}.`
+      : `Lesson clue · ${lessonClue(g, lastReply)}`);
     if (!api.coachReady) {
-      // The Lesson's notes explain the Lesson's move; for another move they would give the answer away.
-      coach.say(isLessonMove ? `${played.san} is graded ${g.grade}. ${notes}`.trim() : otherMoveText(played.san, g.grade));
+      local();
       return;
     }
-    await coach.ask(
+    const answer = await coach.ask(
       {
         job: 'lesson-turn',
         fen: node.fen,
@@ -372,6 +370,7 @@
       },
       typed.trim() ? `${played.san}: ${typed.trim()}` : played.san,
     );
+    if (!answer && coach.failed) local();
   }
 
   /**
@@ -416,8 +415,8 @@
         const last = decisionList[from]?.part;
         // The Player's own checkmate stays on the board.
         if (last && !mated) line.reset(last.fen, last.mainLine);
-        // The finished board keeps no arrow or highlight from the last decision.
-        coach.clearAnnotations();
+        // Keep the last explanation in Earlier, leaving room for the summary.
+        coach.settle();
         hintArrow = null;
         phase = 'done';
         // Bring the card to the top of its panel, so the next Lesson shows without scrolling, and
@@ -460,7 +459,7 @@
           await tick();
           if (document.activeElement === document.body) hintButton?.focus();
         } else {
-          coach.say('Hints need the Coach, which is unavailable. Press Show the move to see the Lesson’s move.');
+          coach.say(localHint(node.mainSan));
         }
         return;
       }
@@ -602,7 +601,10 @@
 <section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part}
   class:composing={!!keyboard}
   style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
-  {#if missing}
+  {#if loading.failed}
+    <p role="alert">This Lesson couldn’t load. We’ll try again when your desktop reconnects.</p>
+    <button type="button" onclick={loading.retry}>Retry</button>
+  {:else if missing}
     <h1>Lesson not found</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
   {:else if !lesson}
@@ -787,7 +789,7 @@
               </p>
             </section>
           {/if}
-          {#if phase === 'decide'}
+          {#if phase === 'decide' && api.coachReady}
             <label class="typed">
               Explain your thinking (optional)
               <textarea bind:value={typed} rows="2" maxlength="300" placeholder={thinkingExample} aria-describedby="typed-note"></textarea>
@@ -910,9 +912,8 @@
   .deciding :global(.coach .entry) { line-height: 1.34; }
   .deciding :global(.coach .earlier) { font-weight: 450; }
   .deciding :global(.coach .read-all span) { background: var(--bg); }
-  /* Lesson complete, and the Lesson's move (its note and popularity table come before Continue):
-     the board gives the card room, so a short phone shows the next Lesson or Continue in any font. */
-  .board-screen:has(.done, .choice.shown) { --panel-room: 15.25rem; }
+  /* Leave room for the key idea, the Lesson's own move or the next Lesson on short phones. */
+  .board-screen:has(.done, .choice.shown, .key-idea) { --panel-room: 15.25rem; }
   .overview { max-width: 72rem; padding: clamp(16px, 4.1vw, 32px); }
   .overview .title { align-items: center; padding-bottom: 12px; margin: 0 0 22px; border-bottom: 2px solid var(--text); }
   .overview h1 { font-size: clamp(25px, 6.9vw, 32px); font-weight: 755; letter-spacing: -.049em; }
@@ -1015,6 +1016,9 @@
     /* Try another move and Continue with the Lesson’s move side by side, so both show at 390×664. */
     .choice > .row:has(> :nth-child(2)) { display: grid; grid-template-columns: 1fr 1fr; }
     .choice > .row:has(> :nth-child(2)) > button { padding: 0.4rem 0.5rem; line-height: 1.25; }
+    /* Let the grade and Continue share a row so the key idea fits above the note. */
+    .choice:not(.shown):has(.key-idea) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .choice > .key-idea, .choice > :global(.popular) { grid-column: 1 / -1; }
     .choice > :global(.popular) { order: 3; }
     .popular h2 { margin-top: 0; }
   }

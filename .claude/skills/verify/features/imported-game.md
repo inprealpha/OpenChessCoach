@@ -19,14 +19,21 @@ chess.com by username: the whole history the first time, then only games newer t
   (`site_imports`). When neither name matches, or both do (a friend's games fetched too), the
   group `Which side did you play?` appears (a question, not an error: no alert), with neither
   radio checked and `Import PGN` disabled until the Player picks one.
-  The same game twice says "You already imported that game."; a broken PGN shows an error.
+  A successful paste or duplicate links straight to the game’s Review, even below the loaded page.
+  Pasting it twice says "You already imported that game." A broken PGN stays editable and saves
+  nothing. Check two games separated by one newline, open comments and variations, and a result
+  that contradicts the final position. Scores in comments and variations are fine.
+  A site game ID matches in either import order. Games with the same moves and different
+  opponents or dates offer `Import as a separate game`. Correcting an existing result asks first,
+  keeps the game and Move Grades, and clears the old explanations.
   Pasting a game the Player deleted brings it back. An illegal move is named, whether it is a real move that can't be played ("Move 2. Ke3 is not
   legal in that position.") or a word that can't be a move ("Move 2. Ke9 is not a legal move."),
   and that error comes before any complaint about the game's result.
 - Moves pasted without a result (or with `*`) import when the last position ends the game:
   checkmate gives `1-0` or `0-1`, stalemate or too little material to mate (bare kings, a lone
-  knight or bishop) `1/2-1/2`. A draw by the fifty-move rule or by repetition has to be claimed,
-  so it needs its result. Any other game with no result is refused with "That game has no result.
+  knight or bishop), fivefold repetition and 75 moves without a pawn move or capture give
+  `1/2-1/2`. Checkmate takes precedence. A claim at 50 moves or threefold repetition is optional,
+  so the game can continue. Any other game with no result is refused with "That game has no result.
   Add it after the last move (1-0, 0-1 or 1/2-1/2), then import it again. …". A PGN with no
   `White`/`Black` names (PGN's `?`) names the sides `White` and `Black`. Movetext as other sites
   and books write it reads too: `1… e5`, `exf6e.p.`, `½-½`, and the novelty mark `N` after a move
@@ -53,7 +60,8 @@ chess.com by username: the whole history the first time, then only games newer t
   `Show more` button that appends the next page; once every game is shown it says "Showing all
   61 games." and the button is gone. A refresh (after an import, or a reconnect) rereads as many
   games as are shown, plus the one a pasted PGN added. `games.list` takes `offset` and `limit`
-  (at most 500) and returns that page and `total`. The device keeps only the games shown.
+  (at most 500) and returns that page, `total` and `revision`. If either changes during pagination,
+  the list reloads from the start. The device keeps only the games shown.
   A pasted PGN with no `Date` or `UTCDate` header (or `????.??.??`, or a day that doesn't exist
   such as `2020.02.30`) shows the date `Unknown` and the link `Review: <opponent>, date unknown`;
   `games.date_known` is 0 for it.
@@ -72,8 +80,11 @@ chess.com by username: the whole history the first time, then only games newer t
   asks: `Delete the game against <opponent>?` with `Keep the game` (focused; Escape does the
   same) and `Yes, delete it`. Protocol: `games.setSide` and `games.delete`, both refused while
   that game's Review is being made; a refused change says why under its row. A game another
-  device already deleted leaves the list when the Player changes or deletes it. Coach notes have
-  no link to the Review that wrote them, so a side change or a delete keeps them.
+  device already deleted leaves the list when the Player changes or deletes it. Delete checks
+  the game before asking and asks again if another device added a Review meanwhile.
+  For a site game it explains that a future fetch skips it and a paste can restore it.
+  The Player can uncheck `Remove this Coach note` to keep any linked note on a correction or
+  deletion. Older unlinked notes stay in the Player Profile until removed there.
 - The message from the last import (what was imported, or the error) clears as soon as the Player
   changes the PGN, the site or the username, so an emptied box with its button disabled shows
   none; so does the side question, which a changed PGN asks again.

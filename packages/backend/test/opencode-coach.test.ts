@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { AssistantMessage, Event, Part } from '@opencode-ai/sdk/v2';
@@ -62,7 +63,7 @@ describe('checkOpenCode', () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.code).toBe('missing-cli');
-      expect(res.message).toMatch(/opencode\.ai\/install/i);
+      expect(res.message).toMatch(/opencode\.ai\/docs/i);
     }
   });
 
@@ -134,7 +135,7 @@ describe('parseOpenCodeModel', () => {
 });
 
 describe('OpenCodeCoach', () => {
-  it('streams deltas, parses structured output, isolates tools/temp dir, and cleans up session', async () => {
+  it('buffers deltas, parses structured output, isolates tools/temp dir, and cleans up session', async () => {
     let createdDir: string | undefined;
     let passedConfig: unknown;
     let promptParams: Record<string, unknown> | undefined;
@@ -252,7 +253,7 @@ describe('OpenCodeCoach', () => {
     expect(createdDir).toBeDefined();
     expect(existsSync(createdDir!)).toBe(false);
 
-    coach.close();
+    await coach.close();
     expect(closeServer).toHaveBeenCalledTimes(1);
   });
 
@@ -403,7 +404,7 @@ describe('OpenCodeCoach', () => {
           return {
             data: {
               info: makeAssistantInfo({ sessionID: 'sess-2' }),
-              parts: [{ type: 'text', text: jsonText } as Part],
+              parts: [{ type: 'text', sessionID: 'sess-2', messageID: 'msg-1', id: 'part-1', text: jsonText } as Part],
             },
           };
         },
@@ -583,8 +584,9 @@ describe('OpenCodeCoach', () => {
     expect(st.state).toBe('unavailable');
     expect(st.provider).toBe('opencode');
 
-    // Once auth/CLI is repaired or the user switches models, status() clears the stale lockout instead of wedging forever.
+    // A repaired local login can be rechecked without a model call.
     authOk = true;
+    await authCoach.retry();
     const recovered = await authCoach.status();
     expect(recovered).toEqual({ state: 'ready', provider: 'opencode' });
 
@@ -841,5 +843,150 @@ describe('OpenCodeCoach', () => {
     expect(Number.isInteger(port)).toBe(true);
     expect(port).toBeGreaterThan(0);
     expect(port).toBeLessThanOrEqual(65_535);
+  });
+});
+
+describe('OpenCode answer boundaries and child process recovery', () => {
+  const request = { job: 'why' as const, model: 'default', brief: BRIEF };
+  const answer = { text: 'The bishop pressures the knight.', moves: [], arrows: [], highlights: [], note: null };
+  const assistant = makeAssistantInfo({ structured: answer });
+  const server = { url: 'local', close() {} };
+  const checkAuth = async () => ({ ok: true as const, path: 'opencode', authSource: 'opencode-cli' as const });
+
+  function v1(prompt: OpenCodeClientLike['session']['prompt']): OpenCodeClientLike {
+    return {
+      session: {
+        create: async () => ({ data: { id: 'sess-1' } }),
+        prompt, abort: async () => {}, delete: async () => {},
+      },
+      event: {
+        async subscribe() {
+          return { stream: (async function* () {
+            // A session-wide event feed includes the prompt and reasoning, even if the
+            // request ultimately times out or returns no message at all.
+            for (const [messageID, partID, delta] of [
+              ['user-1', 'p1', 'Brief: synthetic input'],
+              ['msg-1', 'p2', 'private reasoning'],
+              ['msg-2', 'p3', 'different message'],
+            ]) {
+              yield { type: 'message.part.delta', properties: { sessionID: 'sess-1', messageID, partID, field: 'text', delta } } as Event;
+            }
+            yield { type: 'message.part.updated', properties: { part: {
+              type: 'text', sessionID: 'sess-1', messageID: 'user-1', id: 'p1', text: 'Brief: synthetic input continued',
+            } } } as Event;
+          })() };
+        },
+      },
+    };
+  }
+
+  it.each(['success', 'auth', 'limit', 'cancel', 'wrong-role', 'empty', 'echo'])('v1 %s exposes no input, thoughts or transient text', async (outcome) => {
+    const controller = new AbortController();
+    const deltas: string[] = [];
+    const fake = v1(async () => {
+      await nextTurn();
+      if (outcome === 'auth') return { error: { status: 401 } };
+      if (outcome === 'limit') return { error: { status: 429 } };
+      if (outcome === 'cancel') controller.abort();
+      if (outcome === 'empty') return { data: { info: makeAssistantInfo(), parts: [] } };
+      if (outcome === 'echo') return { data: { info: makeAssistantInfo({ structured: { ...answer, text: 'Brief: synthetic input' } }), parts: [] } };
+      const info = outcome === 'wrong-role' ? { ...assistant, role: 'user' as never } : assistant;
+      return { data: { info, parts: [] } };
+    });
+    const coach = new OpenCodeCoach({ createInstance: async () => ({ client: fake, server }), checkAuth });
+    const result = coach.ask({ ...request, signal: controller.signal }, (s) => deltas.push(s));
+    if (outcome === 'success') {
+      expect(await result).toMatchObject(answer);
+      expect(deltas).toEqual([answer.text]);
+    } else {
+      await expect(result).rejects.toThrow();
+      expect(deltas).toEqual([]);
+    }
+  });
+
+  it('v1 accepts only text belonging to the final assistant message in the correct session', async () => {
+    const fake = v1(async () => ({ data: {
+      info: makeAssistantInfo(),
+      parts: [
+        { type: 'text', id: 'p1', messageID: 'user-1', sessionID: 'sess-1', text: 'not an answer' },
+        { type: 'text', id: 'p2', messageID: 'msg-1', sessionID: 'sess-2', text: 'another session' },
+        { type: 'text', id: 'p3', messageID: 'msg-1', sessionID: 'sess-1', synthetic: true, text: 'generated instruction' },
+        { type: 'text', id: 'p4', messageID: 'msg-1', sessionID: 'sess-1', text: answer.text },
+      ] as Part[],
+    } }));
+    const coach = new OpenCodeCoach({ createInstance: async () => ({ client: fake, server }), checkAuth });
+    const deltas: string[] = [];
+    expect(await coach.ask(request, (s) => deltas.push(s))).toMatchObject(answer);
+    expect(deltas).toEqual([answer.text]);
+  });
+
+  it.each(['success', 'limit', 'cancel', 'no-final', 'ambiguous'])('v2 %s waits for a completed assistant answer and a successful execution', async (outcome) => {
+    const controller = new AbortController();
+    const data = { sessionID: 's', role: 'assistant', messageID: 'm', partID: 'p' };
+    const v2Client: OpenCodeV2ClientLike = {
+      createSession: async () => ({ id: 's' }),
+      subscribeEvents: async () => (async function* () {
+        yield { type: 'session.step.started', data };
+        yield { type: 'session.text.delta', data: { ...data, delta: 'ignore this draft' } };
+        yield { type: 'session.text.ended', data: { ...data, sessionID: 'wrong', text: 'unrelated session here' } };
+        yield { type: 'session.text.ended', data: { ...data, role: 'user', text: 'Brief: input much longer than the actual reply' } };
+        if (outcome !== 'no-final') yield { type: 'session.text.ended', data: { ...data, text: answer.text } };
+        if (outcome === 'ambiguous') yield { type: 'session.text.ended', data: { ...data, partID: 'other', text: 'another part' } };
+        if (outcome === 'cancel') controller.abort();
+        if (outcome === 'limit') yield { type: 'session.execution.failed', data: { ...data, error: { status: 429 } } };
+        yield { type: 'session.execution.succeeded', data };
+      })(),
+      async prompt() {}, async interrupt() {}, async deleteSession() {},
+    };
+    const coach = new OpenCodeCoach({ createInstance: async () => ({ server, apiVersion: 'v2', v2Client }), checkAuth });
+    const deltas: string[] = [];
+    const result = coach.ask({ ...request, signal: controller.signal }, (s) => deltas.push(s));
+    if (outcome === 'success') {
+      expect(await result).toMatchObject(answer);
+      expect(deltas).toEqual([answer.text]);
+    } else {
+      await expect(result).rejects.toThrow();
+      expect(deltas).toEqual([]);
+    }
+  });
+
+  it.each([false, true])('invalidates a child on exit, notifies devices and allows a local restart without replay (during ask %s)', async (duringAsk) => {
+    const processes: AbortController[] = [];
+    const prompts = vi.fn();
+    const coach = new OpenCodeCoach({
+      checkAuth,
+      createInstance: async () => {
+        const child = new AbortController();
+        processes.push(child);
+        return {
+          server: { ...server, exited: child.signal },
+          client: v1(async () => {
+            prompts();
+            if (duringAsk && processes.length === 1) child.abort();
+            return { data: { info: assistant, parts: [] } };
+          }),
+        };
+      },
+    });
+    const observed: string[] = [];
+    coach.watch(() => { void coach.status().then((status) => observed.push(status.state)); });
+    const deltas: string[] = [];
+    const first = coach.ask(request, (s) => deltas.push(s));
+    if (duringAsk) {
+      await expect(first).rejects.toBeInstanceOf(CoachUnavailableError);
+      expect(deltas).toEqual([]);
+    } else {
+      expect(await first).toMatchObject(answer);
+      processes[0]!.abort();
+    }
+    expect(await coach.status()).toMatchObject({ provider: 'opencode', state: 'unavailable', retryable: true });
+    expect(observed).toContain('unavailable');
+    await Promise.all([coach.retry(), coach.retry()]);
+    expect(processes).toHaveLength(2);
+    expect(prompts).toHaveBeenCalledTimes(1);
+    expect(await coach.status()).toMatchObject({ state: 'ready' });
+    expect(await coach.ask(request, () => {})).toMatchObject(answer);
+    expect(prompts).toHaveBeenCalledTimes(2);
+    await coach.close();
   });
 });

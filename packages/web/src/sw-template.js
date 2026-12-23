@@ -42,9 +42,20 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(response);
 });
 
-// With the desktop off, a tunnel still answers, with an error page of its own: that isn't the app.
+// Prefer fresh HTML on upgrades, but a warm app must still open when the desktop doesn't answer: a
+// sleeping one can leave the request open for minutes, and with the desktop off a tunnel still
+// answers, with an error page of its own.
 async function openPage(request) {
-  const answer = await fetch(request).catch(() => undefined);
-  if (answer && answer.status < 500) return answer;
-  return (await caches.match('/', { cacheName: CACHE })) ?? answer ?? Response.error();
+  const kept = await caches.match('/', { cacheName: CACHE });
+  if (!kept) return fetch(request);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 600);
+  try {
+    const answer = await fetch(request, { signal: controller.signal });
+    return answer.status < 500 ? answer : kept;
+  } catch {
+    return kept;
+  } finally {
+    clearTimeout(timer);
+  }
 }

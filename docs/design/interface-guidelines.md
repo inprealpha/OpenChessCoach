@@ -49,7 +49,8 @@ bar" layout the owner picked from three mockups for 0.5.2).
 - The board column is sticky: it stays put while the panel scrolls.
 - The panel is as tall as the board column (the viewport less the header) and scrolls inside
   itself. The page itself doesn't scroll on a board screen at 1280 by 800.
-- The thumb bar is docked at the foot of the panel, never after the panel's content.
+- The thumb bar is docked at the foot of the panel. When the step buttons crowd the draft,
+  keep the Ask box and its button together on their own row.
 - The move list is in the panel, not under it: a "Moves" tab, or a section at the top of the panel
   on screens that have no tabs.
 
@@ -188,7 +189,7 @@ the Player asks (the moment's "Show all", Threat, a hovered Engine line).
   screen, Home and End go to either end of the row, Enter or Space selects and plays, and
   Escape cancels. Tab leaves the squares. Outside them, and after a click, tap or drag, ← →
   Home End step moves, including in a game in progress. Tabs and the graph keep their own keys.
-  F flips the board. Enter in the Ask box sends.
+  F flips the board while a square or the Flip board button has focus. Enter in the Ask box sends.
 - **Touch**: every target is at least 44 by 44 px; nothing depends on hover.
 
 ## Waiting and feedback

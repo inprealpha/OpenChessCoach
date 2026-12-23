@@ -13,7 +13,7 @@ describe('askAbout', () => {
     expect(askAbout(undefined)).toBe('Ask about this position');
   });
   it('is shorter on a phone', () => {
-    expect(askAbout(undefined, true)).toBe('Ask the Coach');
+    expect(askAbout(undefined, true)).toBe('Your question');
     expect(askAbout(e5, true)).toBe('Why 1… e5?');
   });
 });

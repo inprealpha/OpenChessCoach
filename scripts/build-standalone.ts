@@ -28,7 +28,8 @@ export const TARGETS: readonly Target[] = [
   { id: 'linux-arm64', platform: 'linux', arch: 'arm64', nodeExt: 'tar.gz', archiveExt: 'tar.gz' },
 ];
 
-export const DEFAULT_NODE_VERSION = '22.18.0';
+// Ship a patched LTS runtime. Separately check the minimum supported Node.js in release.yml.
+export const DEFAULT_NODE_VERSION = '24.22.3';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const CACHE_DIR = join(REPO, '.cache', 'node-dist');
@@ -337,6 +338,8 @@ async function main(): Promise<void> {
       const name = archiveName(target);
       const outFile = join(opts.outDir, name);
       createArchive(bundleParent, target, outFile);
+      // A full tree is over a gigabyte. Keep only one unpacked target at a time.
+      rmSync(bundleParent, { recursive: true, force: true });
       const hash = sha256File(outFile);
       sums.push(`${hash}  ${name}`);
       process.stdout.write(`Built ${outFile} (${hash.slice(0, 12)}...)\n`);

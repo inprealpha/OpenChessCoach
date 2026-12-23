@@ -99,6 +99,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await expect(best).toBeInViewport();
     await expect(paired.getByRole('listitem').filter({ hasText: 'Rxf7' })).toContainText(/Best.*65%/);
     await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/52%.*Your reply/);
+    await expect(paired.getByRole('listitem').nth(1)).toContainText('Engine’s second choice');
     await paired.getByRole('button', { name: 'Try again' }).click();
     await expect(best).toHaveCount(0);
     await play(paired, 'f8f7');
@@ -130,6 +131,10 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await expect(practice).not.toHaveAttribute('data-fen', start);
     await paired.getByRole('button', { name: 'Back to Review' }).click();
     await paired.getByRole('button', { name: 'Switch sides', exact: true }).click();
+    app.app.context.temptingMoves.suggestMaia = async () => ({ moves: ['f8f7', 'g8h8'] });
+    await play(paired, 'f8f7');
+    await expect(paired.getByRole('listitem').filter({ hasText: 'Kh8' })).toContainText('Maia’s second prediction');
+    await paired.getByRole('button', { name: 'Try again' }).click();
     app.app.context.temptingMoves.suggestMaia = async () => ({ moves: ['g8f7', 'f8f7'] });
     await play(paired, 'g8f7');
     await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/Mistake.*Maia’s prediction/);

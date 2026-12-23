@@ -12,14 +12,14 @@
   "hangingPiece"
  ],
  "intro": {
-  "text": "A piece is attacked when an enemy piece could capture it on the next move. It is guarded, or defended, when one of your own pieces could take back if it were captured. If nothing guards an attacked piece, or the attacker is worth less than it (a pawn attacking a knight, say), you will lose it unless you do something. In this Lesson you take pieces your opponent leaves undefended, and you save your own in four ways: move the piece away, guard it, block the attack, or take the attacker."
+  "text": "A piece is attacked when an enemy piece could capture it on the next move. It is guarded, or defended, when one of your own pieces could take back if it were captured. Be careful if nothing guards it or if the attacker is worth less, like a pawn attacking a knight. In this Lesson you take pieces your opponent leaves undefended and try four ways to save your own. You can move the piece away, guard it, block the attack or take the attacker."
  },
  "parts": [
   {
    "title": "A knight takes your rook",
    "fen": "6R1/pp2n2p/3p1N1k/8/8/2P4K/PP6/8 b - - 0 43",
    "side": "white",
-   "keyIdea": "A piece that is attacked and not defended can be taken for free.",
+   "keyIdea": "Before taking an undefended piece, look for the checks and captures your opponent could play next.",
    "text": "From a game played on Lichess. You are White. Black's knight has just taken your rook on g8. Look at that knight: is any black piece guarding it?",
    "credit": {
     "source": "Lichess games database, game kagmmo22",
@@ -189,7 +189,7 @@
    "title": "A knight attacks your knight",
    "fen": "8/1p6/p7/5N1p/2n2p2/1P3P2/P1P1K1k1/8 b - - 0 50",
    "side": "white",
-   "keyIdea": "The piece that attacks yours may be undefended itself; then the best defence is to take it.",
+   "keyIdea": "The piece attacking yours might be undefended. Can you take it safely?",
    "text": "From a game played on Lichess. You are White. Black's knight has just jumped to d6, where it attacks your knight on f5. Before you move your knight away, ask whether the attacker itself is safe.",
    "credit": {
     "source": "Lichess games database, game j2w2i4ov",

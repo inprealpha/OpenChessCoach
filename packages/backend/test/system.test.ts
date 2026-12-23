@@ -6,6 +6,8 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { PROTOCOL_VERSION } from '@chess-coach/shared/protocol';
 import { systemPromptWarning } from '../src/firewall.ts';
 import { checkClaude, installDirs, installFix, isWindowsShim, LOGIN_FIX, shimTarget } from '../src/claude-check.ts';
+import { defaultDataDir } from '../src/paths.ts';
+import { supportSummary } from '../src/support.ts';
 import { minNode, nodeTooOld, parseArgs, startOptions } from '../src/runtime.ts';
 import { client, instance } from './helpers.ts';
 
@@ -44,6 +46,20 @@ describe.skipIf(process.platform === 'win32')('the Claude Code check', () => {
 });
 
 describe('the start-up messages', () => {
+  it.skipIf(process.platform !== 'linux')('keeps saves in the home folder with empty or relative XDG settings', () => {
+    withEnv({ HOME: '/home/test', XDG_DATA_HOME: '', CHESS_COACH_DATA_DIR: undefined });
+    expect(defaultDataDir()).toBe('/home/test/.local/share/ai-chess-coach');
+    process.env.XDG_DATA_HOME = 'relative';
+    expect(defaultDataDir()).toBe('/home/test/.local/share/ai-chess-coach');
+  });
+
+  it('includes only the known provider and issue, never a private path or raw input, in a support summary', () => {
+    const line = supportSummary(['--coach', 'pi', '--data-dir', 'private', '--host', '192.168.1.1'], 'startup-failed');
+    expect(line).toContain('Coach requested: pi | Issue: startup-failed');
+    expect(line).not.toMatch(/private|192\.168/);
+    expect(supportSummary(['--coach=secret'])).toContain('Coach requested: unspecified');
+  });
+
   it("gives each system Claude Code's own install command", () => {
     expect(installFix('darwin')).toContain('curl -fsSL https://claude.ai/install.sh | bash');
     expect(installFix('linux')).toContain('curl -fsSL https://claude.ai/install.sh | bash');
@@ -68,10 +84,10 @@ describe('the start-up messages', () => {
   });
 
   it('names the Node.js to install when this one is too old', () => {
-    expect(minNode()).toBe('22.18');
-    expect(nodeTooOld('20.11.1')).toMatch(/needs Node\.js 22\.18 or later, and this terminal has Node\.js 20\.11\.1/);
-    expect(nodeTooOld('22.17.0')).toBeDefined();
-    expect(nodeTooOld('22.18.0')).toBeUndefined();
+    expect(minNode()).toBe('22.19');
+    expect(nodeTooOld('20.11.1')).toMatch(/needs Node\.js 22\.19 or later, and this terminal has Node\.js 20\.11\.1/);
+    expect(nodeTooOld('22.18.0')).toBeDefined();
+    expect(nodeTooOld('22.19.0')).toBeUndefined();
     expect(nodeTooOld('24.1.0')).toBeUndefined();
     expect(nodeTooOld('24.0.0', '24.0.1')).toBeDefined();
     expect(nodeTooOld('24.0.1', '24.0.1')).toBeUndefined();

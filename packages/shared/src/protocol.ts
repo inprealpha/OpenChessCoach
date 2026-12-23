@@ -7,13 +7,14 @@ import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
-import type { Answered, MistakeTrend, Try } from './second-chance.ts';
+import type { RatingStory } from './rating.ts';
+import type { Answered, MistakeRate, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 // ---------- Domain types ----------
 
@@ -234,7 +235,7 @@ export interface SecondChances {
   /** The desktop looking through recent games for mistakes, with no Coach call. */
   scan: { done: number; total: number; running: boolean; failed: number };
   /** How often the Player goes wrong; null while too few games were looked through. */
-  rate: MistakeTrend | null;
+  rate: MistakeRate | null;
   /** How the Engine answers the Player's mistakes, over the games looked through. */
   answered: Answered;
 }
@@ -499,6 +500,9 @@ export interface RequestMap {
   'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
   'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
 
+  /** Whether the Player is getting better, by their own ratings, the one to show first first (ADR 0025). `fetching`: their games of the past year are on their way. */
+  'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
+
   'games.importPgn': {
     req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
     res: {
@@ -676,7 +680,7 @@ export type ServerEvent =
   | { kind: 'pairing-reset' }
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
-  /** The Engine looked through more games, so answers about the Player's own play may have changed. */
+  /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
   | { kind: 'play-answers' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };

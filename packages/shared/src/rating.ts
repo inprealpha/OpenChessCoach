@@ -1,0 +1,98 @@
+// Am I getting better? Answered by the rating of the Player's own account, and by how far luck alone
+// moves such a rating (ADR 0025). A cleverer reading of the same games follows later results no better
+// than the site's own number, so that number is what is shown. docs/research/rating-progress.md has the
+// measurements behind every constant here.
+import type { RatingSite } from './protocol.ts';
+
+const DAY = 24 * 60 * 60_000;
+/** The stretch a rating is judged over: a shorter one is nearly all luck. */
+export const RATING_DAYS = 365;
+
+/** The Player's rating right after one rated game. */
+export interface RatedGame {
+  at: number;
+  rating: number;
+}
+
+export type RatingVerdict = 'up' | 'down' | 'same' | 'early';
+
+/** One rating of the Player's (a site and time control) over the year up to its last game. */
+export interface RatingStory {
+  site: RatingSite;
+  /** The site's name for the time control, such as "rapid" or "chess_blitz". */
+  pool: string;
+  verdict: RatingVerdict;
+  /** The rating moved so far past luck that the direction is hardly in doubt. */
+  sure: boolean;
+  now: number;
+  /** Where the comparison starts; the same as `now` while it is too early. */
+  then: number;
+  since: number;
+  /** Rated games since then; while it is too early, all there are, with how many it takes. */
+  games: number;
+  needs: number;
+  /** How far luck alone moves this rating over so many games, nine times in ten. */
+  luck: number;
+  /**
+   * How far the rating is below its recent best, when that is enough to feel like a bad
+   * spell, beside how far half of all players, and one in ten, fall somewhere in any 100 games.
+   */
+  fall: { by: number; best: number; at: number; half: number; tenth: number } | null;
+  /** The last rating of each day played, oldest first: [when, rating]. */
+  line: [number, number][];
+}
+
+/** How many times luck's reach a change is when it is said flatly: nearer to luck, one in six is back past its start 100 games later; from here, one in twelve. */
+const SURE = 1.5;
+/** Rated games it takes, after the start has settled, before anything is said. */
+export const RATING_GAMES = 50;
+/** A new account's rating is still finding its level: its first games are no progress. */
+const SETTLES_IN = 60;
+/** A recent best is one of the last 100 games, and of the last three months. */
+const RECENT = 100;
+const RECENT_DAYS = 90;
+
+const median = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+
+/** How far each game moved the rating; draws between equals move it by nothing and say nothing. */
+const steps = (games: readonly RatedGame[]): number[] => games.slice(1).map((g, i) => Math.abs(g.rating - games[i]!.rating)).filter((s) => s > 0);
+
+/**
+ * How far luck alone moves a rating over `games` games, nine times in ten: a player whose strength
+ * never changes stays inside, by simulation, 88 times in 100. `step` is how far one game usually moves it.
+ */
+export function luckIn(games: number, step: number): number {
+  return 1.645 * 18 * Math.sqrt(step * (1 - Math.exp(-0.00268 * step * games)));
+}
+
+/** The rating's story from its games, oldest first; null without any. */
+export function ratingStory(of: Pick<RatingStory, 'site' | 'pool'>, all: readonly RatedGame[]): RatingStory | null {
+  const last = all.at(-1);
+  if (!last) return null;
+  const year = all.filter((g) => last.at - g.at <= RATING_DAYS * DAY);
+  const step = median(steps(year.slice(-RECENT)));
+  const unsettled = median(steps(year.slice(0, 11))) > 1.5 * step;
+  const games = year.slice(unsettled ? SETTLES_IN : 0);
+  const first = games[0] ?? last;
+  const line = [...new Map(games.map((g): [number, [number, number]] => [Math.floor(g.at / DAY), [g.at, g.rating]])).values()];
+  const needs = RATING_GAMES + (unsettled ? SETTLES_IN : 0) + 1;
+  const story = { ...of, now: last.rating, then: first.rating, since: first.at, games: games.length - 1, needs, luck: Math.round(luckIn(games.length - 1, step)), line };
+  if (year.length < needs || !step) return { ...story, verdict: 'early', sure: false, then: last.rating, games: year.length, fall: null };
+  const change = last.rating - first.rating;
+  const verdict = change >= story.luck ? 'up' : change <= -story.luck ? 'down' : 'same';
+  return { ...story, verdict, sure: Math.abs(change) >= SURE * story.luck, fall: verdict === 'down' ? null : fallOf(games.slice(-RECENT - 1).filter((g) => last.at - g.at <= RECENT_DAYS * DAY), step) };
+}
+
+const toTen = (points: number): number => Math.round(points / 10) * 10;
+
+function fallOf(recent: readonly RatedGame[], step: number): RatingStory['fall'] {
+  const best = recent.reduce((a, b) => (b.rating > a.rating ? b : a));
+  const by = best.rating - recent.at(-1)!.rating;
+  return by < 6 * step ? null : { by, best: best.rating, at: best.at, half: toTen(10 * step), tenth: toTen(17 * step) };
+}
+
+/** Which rating to show first: one that says something, then the one played most lately. */
+export function inRatingOrder(stories: readonly RatingStory[]): RatingStory[] {
+  const lately = (s: RatingStory) => s.line.filter(([at]) => at >= Math.max(...stories.map((o) => o.line.at(-1)?.[0] ?? 0)) - 90 * DAY).length;
+  return [...stories].sort((a, b) => Number(a.verdict === 'early') - Number(b.verdict === 'early') || lately(b) - lately(a) || b.games - a.games);
+}

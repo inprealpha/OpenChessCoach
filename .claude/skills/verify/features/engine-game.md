@@ -4,8 +4,8 @@ A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz
 Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 on the desktop draws
 its moves; without it the browser's Stockfish plays at the matching strength (ADR 0018). Every move the
 Player makes gets its Move Grade in the move list, with Live Coaching on or off. Live Coaching
-speaks up only on a Mistake or Blunder, before the Engine replies, and offers to take the move
-back. A Hint first asks the Coach for the idea; a second press shows the Engine's move. During
+speaks up only on a Mistake or Blunder, before the Engine replies: it says what the move allows, and
+the Player may take it back and look for a better one, which shows only when they ask or carry on. A Hint first asks the Coach for the idea; a second press shows the Engine's move. During
 play the Player can look back at earlier positions while the game waits, and try a line of their
 own there, which `Analyze` grades.
 
@@ -32,9 +32,16 @@ own there, which `Analyze` grades.
 - The Player's last graded move carries its Move Grade symbol on the square it landed on (an
   image named like `Mistake on g4`; none for Good), and keeps it through the Engine's reply
   unless the reply lands on that square. The symbol follows the browser's Move Grade.
-- Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back` or `Carry on`
-  in `Game status`, right under the board, so a 390×844 phone shows them without scrolling. The
-  offer is saved with the game: after a reload it is still showing and the Engine waits.
+- Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back`, `Carry on` or
+  `Show me` in `Game status`, right under the board, so a phone down to 320×568 shows them in one
+  row without scrolling. The offer is saved with the game: after a reload it is still showing and the
+  Engine waits.
+- The better move is kept back. The Coach's comment and the board show the opponent's reply only, and
+  the brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
+  "The better move was exd5, which takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade." and draws it in orange, from the search
+  that graded the move, with no Coach call; `Carry on` says the same once, with no arrow. After
+  `Take the move back` it stays hidden unless the Player pressed `Show me` ("Live Coaching › after a
+  Mistake the better move shows only when the Player asks …").
 - On desktop the header names the side and Engine strength. On a phone check both beside
   `Your move`. Start as Black against 1600, flip the board and check it still says Black and
   about 1600. At the latest position the `Live Coaching` switch sits between the step buttons

@@ -317,11 +317,12 @@ describe('the Coach port', () => {
     const why = app.coach.lastBrief;
     expect(why?.move?.does).toContain("takes Black's pawn on e5");
     expect(why?.candidates.slice(1).some((x) => x.does)).toBe(true);
-    // Live Coaching must stay short: facts only on the move, the best move and the best reply.
+    // Live Coaching must stay short: facts only on the move and the best reply, and never the better move.
     await c.request('coach.ask', { job: 'live', ...ask });
     const live = app.coach.lastBrief;
     expect(live?.move?.does).toContain("takes Black's pawn on e5");
-    expect(live?.candidates.slice(1).every((x) => !x.does && !x.result)).toBe(true);
+    expect(live?.candidates).toEqual([]);
+    expect(live?.replies?.[0]?.does).toBeTruthy();
     expect(live?.replies?.slice(1).every((x) => !x.does)).toBe(true);
   });
 

@@ -10,7 +10,7 @@ A wrong fact is worse than none, because the Coach repeats it with confidence. E
 
 ## Consequences
 
-- The layer adds no Engine searches: it reads the lines the brief already has, in a few milliseconds. Live Coaching and Hints, which must stay short, get facts only on the move, the Engine's best move and its best reply.
+- The layer adds no Engine searches: it reads the lines the brief already has, in a few milliseconds. Live Coaching and Hints, which must stay short, get facts only on the move, the Engine's best move and its best reply (Live Coaching no longer gets the best move: see the last amendment).
 - A Why Question that names a move the Engine didn't list ("Why not Nxe5?") is the one place the desktop searches for the layer: it grades that move, at most two of them, so the brief has its line and facts beside the candidates, marked `asked`.
 - Each fact is typed and names its pieces and squares, so it can later be drawn on the board as well as said.
 - Facts are tested on real positions: the Lichess puzzles' own solutions and the golden games (`packages/shared/test/explain.test.ts`), including a check that quiet, sound moves in real games get no tactical claim at all, and every failure the adversarial reviews found.
@@ -36,3 +36,11 @@ Judged on real mistakes, about one Coach answer in four gave a wrong reason alth
 - **A danger the move didn't cause is said as such.** A piece the same taker could take before the move is something the move "does nothing about", not something it "leaves". When the better move leaves it to the same taker too, it isn't the difference and is left out. That nothing defends a piece is said only where a guard would have mattered.
 - **One board fact without the line's confirmation.** Rule one above has an exception: when the piece of the move the Coach recommends can be taken where it lands and the line declines, the brief says so ("lands on d5, where Black's pawn on c6 can take it"). It is what the board shows, and it says nothing about who would profit.
 - The prompt says the same in one rule: taking isn't winning, a trade is a trade, and a danger that was there before wasn't caused by the move.
+
+## Amendment: Live Coaching keeps the better move back (#190)
+
+In an Engine Game the Player may take a Mistake back. The Coach used to name the better move beside that button, and the board drew it, so taking the move back only meant copying it. Live Coaching now says what the move allows and leaves the better move for the Player to find, as Second chances do (ADR 0016) and as a Lesson does after a move that isn't its own (ADR 0012).
+
+- **The brief leaves it out**, rather than asking the Coach not to say it: no candidates, no moves in the move's `result`, and each reply's line stops before the Player would play a move graded Best or Good where they went wrong. The rest of the line stays, and so does what takes the reply back when that is not such a move, because without them the Coach called a trade a lost piece.
+- **A move can fail for what it misses.** When it loses nothing itself but the best move would have mated or won material, the brief says only that (`missed`), without the piece or the move.
+- **`Show me` and `Carry on` name the better move** from the browser Engine's search that graded the Player's move (ADR 0007), with a reason only when the board and the line confirm one. Neither calls the Coach.

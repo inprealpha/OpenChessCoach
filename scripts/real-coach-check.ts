@@ -11,7 +11,8 @@
 //     answers to the Coach's questions (ADR 0010);
 //   - every piece move named in the text appears in the brief or those answers, so it came from
 //     the Engine, the game or the bundled Lesson notes;
-//   - a Lesson turn on a move that isn't the Lesson's neither names nor shows the Lesson's move;
+//   - a Lesson turn on a move that isn't the Lesson's neither names nor shows the Lesson's move, and
+//     Live Coaching neither names nor shows the better move;
 //   - each reply stays within its length budget (with 25% slack; over the budget alone is a warning);
 //   - replies avoid the terms CONTEXT.md says to avoid (a stray one is a warning: the wording is
 //     the model's, and the reply has already streamed to the Player), except the ones that
@@ -77,7 +78,7 @@ export interface CallVerdict {
   warnings: string[];
 }
 
-/** A move a reply must not give away: the Lesson's move, when the Player played another (UCI and SAN). */
+/** A move a reply must not give away: the Lesson's move, when the Player played another, or the better move in Live Coaching (UCI and SAN). */
 export interface KeptBack {
   uci: string;
   san: string;
@@ -129,7 +130,7 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
     else if (!briefText.includes(san)) problems.push(`the text names ${san}, which is not in the brief`);
   }
 
-  // The brief keeps the Lesson's move back while the Player may try again: neither in the text nor on the board.
+  // The brief keeps the Lesson's move, or Live Coaching's better move, back while the Player may try again: neither in the text nor on the board.
   for (const k of keptBack) {
     const shown = [...reply.moves, ...reply.arrows.map((a) => `${a.from}${a.to}`)].includes(k.uci);
     // As a word of its own, not inside "Nxe4". A pawn push such as "e4" reads like a square, so only
@@ -258,9 +259,12 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
 
   // Why Question and Live Coaching: 2.Nf3?? after 1.e4 d5, a Blunder.
   const nf3 = uciOf(AFTER_E4_D5, 'Nf3');
+  // Live Coaching keeps the better move back: the Player may take theirs back and look for it.
+  const better = playSan(AFTER_E4_D5, 'exd5');
+  if (!better) throw new Error('exd5 is not legal after 1.e4 d5');
   for (const job of ['why', 'live'] as const) {
     const ask: CoachRequest = { job, fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: nf3 };
-    out.push({ job, reply: await client.request('coach.ask', job === 'why' ? { ...ask, question: 'Why is this a mistake?' } : ask) });
+    out.push({ job, ...(job === 'live' ? { keptBack: [{ uci: better.uci, san: better.san }] } : {}), reply: await client.request('coach.ask', job === 'why' ? { ...ask, question: 'Why is this a mistake?' } : ask) });
   }
 
   // Hint: the same position before White's move.

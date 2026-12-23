@@ -1,6 +1,6 @@
 // One Engine for the whole app, with a cache so each position is analysed once.
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
-import { recordedGameStatus } from '@chess-coach/shared/chess';
+import { positionKey, recordedGameStatus } from '@chess-coach/shared/chess';
 import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
 import { noMistake } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
@@ -155,10 +155,13 @@ export async function gradeMove(ply: number, fenBefore: string, uci: string, fen
 /**
  * Grades the Player's move in an Engine Game: in the browser, or on the desktop while the browser's
  * Engine is still being downloaded, so the first move away from home doesn't wait for it (ADR 0007).
+ * The desktop grades a position on its own, so a game that has repeated one already waits for the browser.
  */
 export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: GameSoFar, onFine: () => void): Promise<GradedMove> {
   const here = gradeMove(ply, fenBefore, uci, fenAfter, game, onFine);
-  if (engineStatus.ready || api.state !== 'online') return here;
+  const positions = [game.startFen, ...game.moves.map((m) => m.fenAfter)].map(positionKey);
+  const repeated = positions.some((p, i) => positions.indexOf(p) !== i);
+  if (engineStatus.ready || api.state !== 'online' || repeated) return here;
   return Promise.any([here, api.request('engine.grade', { fen: fenBefore, uci, ply }).then((r) => r.move)]);
 }
 

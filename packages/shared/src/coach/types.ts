@@ -156,7 +156,6 @@ export interface CoachAsk {
     opening: string;
     notes: string;
     popularity: { san: string; percent: number }[];
-    finalTurn: boolean;
     /**
      * Whether the move is the one the Lesson teaches at this decision. When it is not, the Player
      * may try again, so the brief keeps back the Lesson's move and the Engine's best move, as a
@@ -164,6 +163,8 @@ export interface CoachAsk {
      * A client that doesn't send it gets the brief as before.
      */
     isLessonMove?: boolean;
+    /** What the app has already said about a move that isn't the Lesson's, for the Coach not to repeat. */
+    shown?: string;
   };
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Hint, a Why Question): the Lesson's name,
@@ -173,8 +174,6 @@ export interface CoachAsk {
   lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string };
   /** Opening or theme, used to pick the relevant slice of the Player Profile. */
   opening?: string;
-  /** For Reviews: the overview, or the last moment without one, may carry a profile note. */
-  allowNote?: boolean;
   /** For a Review's overview: the whole game. */
   game?: GameFacts;
   /** For a Review, or a Why Question about a game in the game list: who to speak to, at what level (#33). */
@@ -191,7 +190,6 @@ export interface CoachRawReply {
   moves: string[];
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
-  note: string | null;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
 }
@@ -217,8 +215,6 @@ export interface CoachReply {
   moves: string[];
   arrows: Arrow[];
   highlights: string[];
-  /** The note saved to the Player Profile, if any (or, for a Review, the one it saves with itself). */
-  note: string | null;
   /** How many moves or arrows the guard removed. */
   stripped: number;
   model: string;

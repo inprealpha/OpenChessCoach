@@ -201,7 +201,6 @@
       {:else if entry.engineQuestions}
         <p class="note">Checked with the Engine: {entry.engineQuestions} {entry.engineQuestions === 1 ? 'question' : 'questions'}</p>
       {/if}
-      {#if entry.note}<p class="note">Added to your Player Profile: “{entry.note}”</p>{/if}
   {/snippet}
   {#if !boxOnly}
   <div class="log-wrap" class:blank={!fill && !thread.entries.length}>

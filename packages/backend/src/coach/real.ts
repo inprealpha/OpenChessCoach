@@ -8,7 +8,7 @@ import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
 import { z } from 'zod';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
-import { checkClaude, installFix, isWindowsShim, refusedLogin } from '../claude-check.ts';
+import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
 import { REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
 
@@ -26,6 +26,12 @@ export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
  */
 export const COACH_OUTPUT_TOKENS = 8000;
 export const THINK_DEEPER_DEADLINE_MS = 90_000;
+/**
+ * How much Claude thinks before a reply, the level the Coach's explanations were measured at. At the
+ * highest level, which the owner may export for their own coding, four of four explanations on Haiku
+ * were still unfinished at the deadline.
+ */
+export const COACH_EFFORT = 'medium';
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {
@@ -65,7 +71,7 @@ export class RealCoach implements CoachPort {
   private refused: string | undefined;
 
   constructor(options: RealCoachOptions = {}) {
-    this.claudePath = options.claudePath;
+    this.claudePath = options.claudePath ?? findClaude();
     this.deadlineMs = options.deadlineMs ?? THINK_DEEPER_DEADLINE_MS;
     this.query = options.query ?? query;
   }
@@ -98,19 +104,15 @@ export class RealCoach implements CoachPort {
         ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
         // A ceiling on each response, so an answer that runs away can't spend the owner's limits.
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
+        // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
+        CLAUDE_CODE_EFFORT_LEVEL: COACH_EFFORT,
       },
       abortController: abort,
-      // A claude.cmd that names no claude.exe can't be launched, so the SDK's own build runs on the same login.
-      ...(this.claudePath && !isWindowsShim(this.claudePath) ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
+      ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
     };
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
-    // The standalone app leaves the SDK's own build out: 300 MB for this one case (scripts/build-standalone.ts).
-    if (this.claudePath && isWindowsShim(this.claudePath) && process.env.OPENCHESSCOACH_STANDALONE === '1') {
-      this.refused = installFix('win32', 'OpenChessCoach can’t start this copy of Claude Code.');
-      throw new CoachUnavailableError(this.refused);
-    }
     const abort = new AbortController();
     call.signal?.addEventListener('abort', () => abort.abort());
     const engine = call.engine;
@@ -252,6 +254,5 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
     moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
-    note: typeof data.note === 'string' ? data.note : null,
   };
 }

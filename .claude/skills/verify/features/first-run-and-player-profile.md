@@ -1,8 +1,9 @@
 # First run and Player Profile
 
 A fresh install asks where the Player plays online. The rating there gives their level. A Player who
-doesn't play online picks a level and can add Goals. The Player Profile collects Move Grade counts by opening, Puzzle results and the
-Coach's notes, and the Player can edit or delete any of it.
+doesn't play online picks a level and can add Goals. The Player Profile shows how often they go wrong,
+answers questions about their play and keeps their Lesson and Puzzle results. Nothing the Coach
+concludes about them is kept.
 
 **Reached from:** the first visit after pairing on an empty install (`npm run verify -- --seed
 empty`). Later use the header's `Player Profile` icon (`#/profile`) and `Settings` cog (`#/settings`).
@@ -47,10 +48,7 @@ On the phone Scoresheet both are under `Review options`.
   Maia-3 given the game's ratings (see `review.md`).
 - Profile: the region `Lesson progress` (only the Lessons started, then "N
   more Lessons to try" or "No Lessons started yet." with `Browse the Lessons`; "No Puzzles tried
-  yet." until one is), the region `Move Grades by opening` (below 32rem wide its column headers
-  show the Move Grade symbols ★ ✓ ?! ? ?? with a legend under the table, and keep the Move Grades'
-  names as their accessible names, so every column fits a 320px phone), Coach notes with
-  `Delete note: <text>`.
+  yet." until one is).
 - Profile: the region `Questions about your play` (`play-questions.md`).
 - Settings shows what came of a change ("Saved.", an error) in the card where it was made.
 - On a clean production launch, confirm coaching starts off. Explicit `--coach off` skips
@@ -76,9 +74,8 @@ Coach quality, on a `default` run: `#/settings`, pick `Balanced`, then `$C db ge
 
 - `profile` row: `onboarded: 1`; `rating: 1612` for Lichess `CoachVerify` (1488 for chess.com
   `coachverify`) with `level: casual`, or the chosen level and the Goals.
-- After a Review, `grade_counts` has rows for the opening and `coach_notes` may have one note (the
-  overview's); at
-  390px the Profile has no horizontal scroll.
+- After a Review, the Profile's headings are Goals, Your mistakes, Questions about your play and
+  Lesson progress, and at 390px it has no horizontal scroll.
 - After `NoSuchPlayer`, the `profile` row still has `onboarded: 0`; after `I don’t play online`, Skip
   reaches the main menu.
 - From the Player Profile (`default` seed): linking Lichess `CoachVerify` writes `rating: 1612,

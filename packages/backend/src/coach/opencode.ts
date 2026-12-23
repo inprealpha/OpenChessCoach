@@ -656,7 +656,7 @@ export class OpenCodeCoach implements CoachPort {
         : await this.askV1(inst.client, call, ctx);
       controller.signal.throwIfAborted();
       // Nothing heard on the event stream is safe to display until the request succeeds.
-      if (!answer.text.trim() || containsInternalText(answer.text) || (answer.note && containsInternalText(answer.note))) {
+      if (!answer.text.trim() || containsInternalText(answer.text)) {
         throw new Error('OpenCode did not return a readable answer.');
       }
       if (!call.brief.hideMoves) onText(answer.text);

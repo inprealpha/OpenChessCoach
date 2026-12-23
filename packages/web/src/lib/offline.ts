@@ -1,8 +1,11 @@
 // Engine Games are queued in the same transaction that finishes them
 // (game-slot.ts). Only an acknowledgement or deletion can remove a record.
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { nextOpponent, scoreFor, type NextOpponent } from '@chess-coach/shared/opponent';
 import type { EngineGameRecord } from '@chess-coach/shared/protocol';
 import { api, ApiError } from './api.svelte.ts';
 import { pendingGames, settleGame } from './game-slot.ts';
+import { store } from './storage.ts';
 
 export { pendingGames };
 
@@ -44,4 +47,12 @@ export async function syncOfflineGames(): Promise<void> {
   // One acknowledgement at a time. An old, deleted or unreadable record
   // must never keep other games from reaching the desktop.
   for (const game of await pendingGames()) await saveFinishedEngineGame(game);
+}
+
+/** Away from the desktop: the opponent it last named, moved on by the games finished since. */
+export async function nextOpponentAway(): Promise<NextOpponent | null> {
+  const known = (await store.get<NextOpponent | null>('nextOpponent')) ?? null;
+  return (await pendingGames())
+    .filter((g) => (g.startFen ?? INITIAL_FEN) === INITIAL_FEN)
+    .reduce((now, g) => nextOpponent(now, { strength: g.strength, score: scoreFor(g.playerSide, g.result) }), known);
 }

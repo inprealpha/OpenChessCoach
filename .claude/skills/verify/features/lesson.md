@@ -75,8 +75,11 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   move." (see `puzzles.md`).
   A move played after Show the move counts apart in the summary ("1 after Show the move").
 - After each choice the region `Your choice` says "You played <move>" with its Move Grade
-  ("Checkmate!" or a stalemate when the move ends the game), and the Coach explains. What follows
-  depends on the move:
+  ("Checkmate!" or a stalemate when the move ends the game). Then come the app's own words, at once
+  and with no Coach call: the Lesson's note after its move, or what another move does or allows
+  (`lib/other-move.ts`; sent along as `lesson.shown`). The Coach's words come below them and add to
+  them. Nobody has to wait: `Continue`, `Try another move` and `Continue with the
+  Lesson’s move` work while the Coach answers, and drop its call. What follows depends on the move:
   - The Lesson's move: the table of how often players at the Player's level choose each move
     (openings, where the games database has enough games), `Continue`, and the key idea when the
     part ends. The Coach gets the Lesson's notes. A move that gives checkmate counts as the
@@ -86,16 +89,20 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     opponent's replies (`lessonArrows` in `lib/arrows.ts`, and a prompt rule): another move for
     the Player, even the Engine's top choice, may be the next decision's answer.
   - Another move: the answer is kept back while the Player may try again. A Move Grade of Best or
-    Good adds "A sound move, but not the one this Lesson is teaching." on the same line; only the move's own share
+    Good says "<What it does.> It is a sound move. This Lesson is after another one here.", a poorer one
+    what it allows ("Black plays Rf3+, which …"); only the move's own share
     shows ("24.3% of players rated 1400 to 1799 play d4 here."), never the table, no arrow giving away the move, no
     note, no key idea and no Why Question box. The buttons are `Try another move` and `Continue with
-    the Lesson’s move`, side by side on a phone, both disabled while the Coach answers; `Try another move` clears the arrows
+    the Lesson’s move`, side by side on a phone; `Try another move` clears the arrows
     and the typed reasoning. The Lesson turn sends `lesson.isLessonMove: false`, and the desktop's
-    brief then has no candidates, no notes, only the move's own popularity
+    brief then has no candidates but the moves the typed words name (`asked`; a sound one without its line), no notes, only the move's own popularity
     (`lesson: { …, isLessonMove: false }`), a `focus` with no `keyIdea`, and nothing of the Engine's lines past the replies: each
     reply's `line` and the threat's are empty, and `move.result` names no move; the prompt tells the
-    Coach to explain the move and what it allows, never another move for the Player. Without
-    the Coach, a local Lesson clue prompts a retry without revealing the Lesson's move.
+    Coach to explain the move and what it allows, never another move for the Player.
+  - Words typed with another move that name the Lesson's own ("why cant i just play rb8?", after Kxd3 in
+    Back-rank mate) say "You thought of Rb8+ yourself, and it is a sound move here. Take this move back
+    and try it.", with no Coach call. Any other move named goes to the Coach with the Engine's grade,
+    and `board` in the brief says who attacks and guards the squares and pieces named.
   - `Continue with the Lesson’s move` plays it on the board: the region `The Lesson’s move` says "The
     Lesson continues with X, the move it teaches.", with its note, the popularity table, the key
     idea when the part ends and `Continue` (focused). No Coach call; a Why Question asks about it.
@@ -122,11 +129,9 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
 - While the Player's choice is shown, the board carries its Move Grade symbol on the square the
   move landed on (`Mistake on g4`, `Best on e4`; none for Good); `Try another move` and
   `Continue` clear it.
-- Without a Coach, try Ng4+ in Attack and defence. A Lesson clue asks if the knight that took
-  the rook can escape. Retry and tap `Hint`. The local hint suggests looking for checks without
-  naming the move. Play Nxg8+ and check that the Lesson note now appears. After Ne7 the key idea
-  fits above the two-line note preview on a short phone. `Read all` expands the note. At Lesson
-  complete, the last note joins the others under `Earlier`.
+- Without a Coach, try Ng4+ in Attack and defence. The card says that it misses a chance to win
+  something. Retry and tap `Hint`. The local hint suggests looking for checks without
+  naming the move. Play Nxg8+ and check that the Lesson note now appears in the card.
 - Every Lesson but an opening shows the region `Position` with the part's title, its text,
   "Position from <credit>" (`Lichess puzzle database, puzzle …`, a Lichess game, `Wikibooks, …`)
   and, only when the text is kept from Wikibooks or Wikipedia, "Text adapted from <credit>" (one

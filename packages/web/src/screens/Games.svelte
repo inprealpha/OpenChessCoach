@@ -7,7 +7,7 @@
   // Imported Games and Engine Games in one list, with PGN paste and import by username.
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameDetail, type GameSummary, type PgnResolution, type PgnsImported, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
+  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameSummary, type PgnResolution, type PgnsImported, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
@@ -70,10 +70,7 @@
   /** The account just fetched from, while no account is linked: the Player may have its new games arrive by themselves. */
   let offered = $state<{ site: RatingSite; username: string } | null>(null);
   let linking = $state(false);
-  type NoteChoice = { id: number; text: string; remove: boolean };
-  const choices = (notes: GameDetail['reviewNotes']): NoteChoice[] => (notes ?? []).map((note) => ({ ...note, remove: true }));
-  const decisions = (notes: NoteChoice[]) => notes.map(({ id, remove }) => ({ id, keep: !remove }));
-  let match = $state<{ game: GameSummary; conflict: NonNullable<ResponseBody<'games.importPgn'>['conflict']>; notes: NoteChoice[] } | null>(null);
+  let match = $state<{ game: GameSummary; conflict: NonNullable<ResponseBody<'games.importPgn'>['conflict']> } | null>(null);
   let matchPanel = $state<HTMLDivElement>();
   let resolution = $state<PgnResolution>();
   let error = $state('');
@@ -87,7 +84,7 @@
   /** Whether the open menu opens upwards, as on a phone's last row with no room below it. */
   let menuUp = $state(false);
   /** A change to a game that asks first: deleting it, or a side change that removes a Review. */
-  let confirming = $state<{ game: GameSummary; action: 'delete' | 'side'; notes: NoteChoice[] } | null>(null);
+  let confirming = $state<{ game: GameSummary; action: 'delete' | 'side' } | null>(null);
   /** Why a change to a game was refused, shown by its row: the top of a long list is far off. */
   let refused = $state<{ gameId: number; text: string } | null>(null);
   let refusedLine = $state<HTMLParagraphElement | undefined>();
@@ -222,7 +219,7 @@
       const r = await api.request('games.importPgn', { pgn, resolution, ...(needsSide && side ? { playerSide: side } : {}) });
       resolution = undefined;
       if (r.conflict) {
-        match = { game: r.game, conflict: r.conflict, notes: choices(r.conflict.reviewNotes) };
+        match = { game: r.game, conflict: r.conflict };
         await tick();
         matchPanel?.focus();
         return;
@@ -295,7 +292,7 @@
 
   function resolveMatch(action: PgnResolution['action']): void {
     if (!match) return;
-    resolution = { action, gameId: match.game.id, previousResult: match.game.result, notes: decisions(match.notes) };
+    resolution = { action, gameId: match.game.id, previousResult: match.game.result };
     match = null;
     void importPgn();
   }
@@ -409,7 +406,7 @@
     receipt = null;
     if (!recheck && action === 'side' && !game.hasReview) return change(game, action);
     try {
-      const fresh = await api.request('games.get', { gameId: game.id, includeNotes: true });
+      const fresh = await api.request('games.get', { gameId: game.id });
       if (ticket !== confirmationRequest) return;
       const row = games.find((g) => g.id === game.id);
       if (!row) return;
@@ -422,7 +419,7 @@
         message = `This game already shows you played ${SIDE_NAMES[fresh.playerSide]}.`;
         return;
       }
-      confirming = { game: $state.snapshot(row), action, notes: choices(fresh.reviewNotes) };
+      confirming = { game: $state.snapshot(row), action };
       await tick();
       keepButton?.focus();
     } catch (err) {
@@ -437,10 +434,10 @@
     if (id !== undefined) moreButton(id)?.focus();
   }
 
-  async function change(game: GameSummary, action: 'side' | 'delete', confirmed?: NoteChoice[]): Promise<void> {
+  async function change(game: GameSummary, action: 'side' | 'delete', confirmed = false): Promise<void> {
     const options: GameChange = {
       gameId: game.id, expectedSide: game.playerSide,
-      ...(confirmed ? { dropReview: game.hasReview, notes: decisions(confirmed) } : {}),
+      ...(confirmed ? { dropReview: game.hasReview } : {}),
     };
     confirming = null;
     refused = null;
@@ -485,15 +482,6 @@
 </script>
 
 <svelte:window onpointerdown={closeMenuOutside} onkeydown={closeMenu} />
-
-{#snippet noteChoices(notes: NoteChoice[])}
-  {#each notes as note (note.id)}
-    <label class="note-choice">
-      <input type="checkbox" bind:checked={note.remove} />
-      <span><strong>Remove this Coach note</strong><br />{note.text}</span>
-    </label>
-  {/each}
-{/snippet}
 
 <section class="screen games" class:startImport>
   <div class="heading title">
@@ -587,7 +575,6 @@
               {/if}
               {#if confirming && confirming.game.id === g.id}
                 {@const current = confirming.game}
-                {@const notes = confirming.notes}
                 {@const to = otherSide(current.playerSide)}
                 <tr class="confirm-row">
                   <td colspan="5">
@@ -604,30 +591,26 @@
                       {#if confirming.action === 'delete'}
                         <p id="confirm-title"><strong>Delete the game against {current.opponent}?</strong></p>
                         <p id="confirm-detail" class="muted">
-                          {current.hasReview ? 'Its Review goes too, and its Move Grades leave your Player Profile.' : 'It leaves your game list.'}
+                          {current.hasReview ? 'Its Review goes too.' : 'It leaves your game list.'}
                           {#if current.source === 'lichess' || current.source === 'chesscom'}
                             Fetching by username won’t bring it back. You can paste its PGN to restore the game.
                           {/if}
                         </p>
-                        {@render noteChoices(notes)}
-                        {#if current.hasReview}<p class="muted small">Other Coach notes stay in your <a href="#/profile">Player Profile</a>.</p>{/if}
                         <div class="row">
                           <button type="button" onclick={cancel} bind:this={keepButton}>Keep the game</button>
-                          <button type="button" class="secondary" onclick={() => change(current, 'delete', notes)}>Yes, delete it</button>
+                          <button type="button" class="secondary" onclick={() => change(current, 'delete', true)}>Yes, delete it</button>
                         </div>
                       {:else}
                         <p id="confirm-title"><strong>Did you play {SIDE_NAMES[to]} against {opponentAs(current, to)}?</strong></p>
                         <p id="confirm-detail" class="muted">
                           {#if current.hasReview}
-                            Its Review is about {SIDE_NAMES[current.playerSide]}’s moves, so it goes, and its Move Grades leave your Player Profile. You can then
+                            Its Review is about {SIDE_NAMES[current.playerSide]}’s moves, so it goes. You can then
                             start a Review of {SIDE_NAMES[to]}’s moves.
                           {/if}
                         </p>
-                        {@render noteChoices(notes)}
-                        {#if current.hasReview}<p class="muted small">Other Coach notes stay in your <a href="#/profile">Player Profile</a>.</p>{/if}
                         <div class="row">
                           <button type="button" onclick={cancel} bind:this={keepButton}>Cancel</button>
-                          <button type="button" class="secondary" onclick={() => change(current, 'side', notes)}>Yes, I played {SIDE_NAMES[to]}</button>
+                          <button type="button" class="secondary" onclick={() => change(current, 'side', true)}>Yes, I played {SIDE_NAMES[to]}</button>
                         </div>
                       {/if}
                     </div>
@@ -696,7 +679,6 @@
                 This PGN says {match.conflict.result}.
                 {#if saved.hasReview}Correcting the result keeps the Move Grades and removes the old explanations.{/if}
               </p>
-              {@render noteChoices(match.notes)}
               <button type="button" disabled={busy || api.state !== 'online'} onclick={() => resolveMatch('correct')}>Correct result to {match.conflict.result}</button>
             {/if}
             {#if match.conflict.canSeparate}
@@ -722,8 +704,6 @@
   .status a { font-weight: 650; }
   .match { display: grid; gap: 10px; overflow-wrap: anywhere; }
   .match p { margin: 0; }
-  .note-choice { display: flex; align-items: start; gap: 8px; min-height: 44px; margin-bottom: 6px; }
-  .note-choice input { min-height: unset; width: 18px; height: 18px; flex: none; margin: 2px 0; }
   .imports, form { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
   form { gap: 10px; }
   .heading { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--text); min-height: 46px; }

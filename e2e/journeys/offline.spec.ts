@@ -4,6 +4,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { saveEngineGame } from '../../packages/backend/src/games.ts';
 import { startVerifyInstance, type VerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { Page } from '@playwright/test';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
@@ -81,6 +82,35 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('games finished away from the desktop count towards the next opponent too', async ({ page }) => {
+  const app: VerifyInstance = await startVerifyInstance();
+  try {
+    for (const i of [1, 2]) {
+      const at = `2026-01-0${i}T10:00:00.000Z`;
+      saveEngineGame(app.app.db, app.app.context.clock, { clientId: `lost-before-${i}`, playerSide: 'white', strength: 1000, moves: ['e2e4'], result: '0-1', termination: 'resignation', startedAt: at, finishedAt: at });
+    }
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.goto(`${app.url}/#/engine-game`);
+    const strength = (name: string) => page.getByRole('radio', { name });
+    await expect(strength('About 1000')).toBeChecked();
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+    await app.stop();
+    await page.reload();
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    await expect(strength('About 1000')).toBeChecked();
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await resign(page);
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(strength('About 800')).toBeChecked();
+    await expect(page.getByText('You lost three more than you won at 1000, so here is 800.')).toBeVisible();
+  } finally {
+    await app.stop();
   }
 });
 

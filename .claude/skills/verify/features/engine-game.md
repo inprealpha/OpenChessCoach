@@ -32,6 +32,10 @@ own there, which `Analyze` grades.
 - The Player's last graded move carries its Move Grade symbol on the square it landed on (an
   image named like `Mistake on g4`; none for Good), and keeps it through the Engine's reply
   unless the reply lands on that square. The symbol follows the browser's Move Grade.
+- The opponent answers as soon as it is known that the move won't be offered back: at once with
+  Live Coaching off or no Coach, and for a move the Engine's lines before it already hold; after a
+  quick look otherwise. The Move Grade may then come after the answer. While the browser's Engine
+  is still downloading, the desktop grades the move.
 - Live Coaching on a Mistake or Blunder: one Coach comment, and `Take the move back`, `Carry on` or
   `Show me` in `Game status`, right under the board, so a phone down to 320×568 shows them in one
   row without scrolling. The offer is saved with the game: after a reload it is still showing and the
@@ -155,6 +159,9 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 
 ## Proof
 
+- With the browser's Engine held, 1. e4 is graded and answered; with Live Coaching off, 2. Ke2 is
+  answered first and gets its Move Grade once the Engine goes on. With the Engine's file
+  never arriving, 1. g4 still reads `Move 1. g4, Mistake` and the game goes on (`engine-game.spec.ts`).
 - `board-keyboard.spec.ts` plays e4 from the keyboard. After the Engine's d5 the focus is still
   on e4. Tab reaches Live Coaching then the move list. Home and → there step to 1. e4. Playing
   1… e5 from the keyboard starts a variation. Tab reaches Analyze then Back to the game.

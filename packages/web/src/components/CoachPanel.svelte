@@ -34,13 +34,15 @@
     fill?: boolean;
     /** Scoresheet provides its own full conversation and Close question control. */
     standalone?: boolean;
+    /** Only the Ask box: the screen shows the conversation itself, where the Player is reading. */
+    boxOnly?: boolean;
     /**
      * A screen whose panel has a Coach tab (the Board): the id its tab controls, and while that tab is
      * picked, the tab's id. The Coach is then that tab's panel, so the tab leads to the conversation.
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, online, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, online, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -155,12 +157,12 @@
   class:unavailable={!available}
   class:fill
   class:reading={readingReply}
-  aria-label="Coach"
+  aria-label={boxOnly ? 'Ask' : 'Coach'}
   id={tab?.panel}
   role={tab?.selected ? 'tabpanel' : undefined}
   aria-labelledby={tab?.selected}
 >
-  {#if !off}
+  {#if !off && !boxOnly}
     <header class:idle={available && !thread.busy && !readingReply}>
       <h2>Coach</h2>
       {#if readingReply && !thread.busy}
@@ -201,6 +203,7 @@
       {/if}
       {#if entry.note}<p class="note">Added to your Player Profile: “{entry.note}”</p>{/if}
   {/snippet}
+  {#if !boxOnly}
   <div class="log-wrap" class:blank={!fill && !thread.entries.length}>
     <div class="log" class:docked={canExpand && !readingReply} bind:this={log} role="log" aria-live="polite" aria-label="Coach conversation">
       {#if earlier.length}
@@ -215,6 +218,7 @@
       <button type="button" class="read-all" onclick={() => (reading = lastId)}><span>Read all</span></button>
     {/if}
   </div>
+  {/if}
   {#if onwhy || steps}
     <div class="thumb-row">
       {@render steps?.('back')}

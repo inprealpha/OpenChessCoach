@@ -1,6 +1,7 @@
 <script lang="ts">
   // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
-  // from their own games worth another try, or their next Lesson), then three equal choices, Learn, Play and Review your games, and a prompt to
+  // from their own games worth another try, or their next Lesson; a game left for half a day comes
+  // after the position), then three equal choices, Learn, Play and Review your games, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
   // Player to pair one (PhoneReminder).
@@ -90,6 +91,11 @@
 
   /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
   let chance = $state.raw<SecondChance | null>(null);
+  /** The first answer about a position is in: until then, a game left a while ago isn't offered, so the card never changes under the Player's finger. */
+  let looked = $state(false);
+  /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !chance)) ? inProgress : null);
+  const undecided = $derived(Boolean(inProgress?.old) && !looked);
   let arrived = newGames.arrived;
   $effect(() => {
     void api.reconnects;
@@ -105,6 +111,7 @@
       const r = await nextChance({}).catch(() => undefined);
       if (left) return;
       chance = (keep ? chance : null) ?? r?.chance ?? null;
+      looked = true;
       keep = true;
       if (untrack(() => newGames.found.count)) await newGames.refresh();
       if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
@@ -186,22 +193,24 @@
     </p>
   {/if}
   <nav aria-label="Main menu">
-    {#if inProgress || chance || nextLesson}
+    {#if undecided}
+      <div class="next" aria-hidden="true"><div class="art"></div></div>
+    {:else if playing || chance || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = inProgress?.playerSide ?? chance?.playerSide ?? decision?.part.side ?? nextLesson!.lesson.side}
+      {@const side = playing?.playerSide ?? chance?.playerSide ?? decision?.part.side ?? nextLesson!.lesson.side}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{inProgress || (resume && !chance) ? 'Continue' : chance ? 'Second chance' : 'Your next Lesson'}</h2>
-        {#if !inProgress && chance}
+        <h2 id="continue-heading">{playing || (resume && !chance) ? 'Continue' : chance ? 'Second chance' : 'Your next Lesson'}</h2>
+        {#if !playing && chance}
           <span class="measure">{SIDE_NAMES[side]} to play</span>
-        {:else if !inProgress && lesson}
+        {:else if !playing && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
         {/if}
         <div class="art">
-          <Diagram fen={inProgress?.fen ?? chanceFen ?? decision?.node.fen} {side} />
+          <Diagram fen={playing?.fen ?? chanceFen ?? decision?.node.fen} {side} />
         </div>
-        {#if inProgress}
-          <p class="name game">Your Engine Game: move {inProgress.moveNumber}, you play {SIDE_NAMES[inProgress.playerSide]}.</p>
+        {#if playing}
+          <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
         {:else if chance}
           <p class="name">Your game against {chance.opponent}</p>
@@ -221,7 +230,7 @@
               <span class="piece"><Piece role={c.role} /></span>
               <div>
                 <h2>{c.title}</h2>
-                <span class="muted">{c.text}</span>
+                <span class="muted">{c.href === '#/engine-game' && inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : c.text}</span>
                 {#if offline}
                   {@const works = c.offline && (cached || (c.href === '#/engine-game' && engineStatus.ready))}
                   {#if c.href === '#/games' && readable}
@@ -285,11 +294,12 @@
   .next h2 { grid-area: 1 / 1 / 2 / -1; }
   .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 11px var(--mono); letter-spacing: .04em; }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
+  .art:empty { aspect-ratio: 1; }
   .name { font-size: clamp(21px, 2.2vw, 30px); font-weight: 730; line-height: 1.08; padding-right: 10px; letter-spacing: -.045em; }
   .name.game { font-size: 19px; line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; background: var(--primary); color: var(--primary-text); border-radius: 13px; font-weight: 645; line-height: 1.15; letter-spacing: -.02em; }
   .next .button::before { content: ''; position: absolute; inset: 0; }
-  .button:hover { background: var(--accent); color: var(--accent-text); }
+  .button:hover { opacity: .87; }
   .secondary { background: none; color: var(--text); }
   .secondary:hover { border-color: var(--text); }
   [aria-disabled=true] { opacity: .55; pointer-events: none; }

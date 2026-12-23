@@ -2,6 +2,7 @@
 // back. Each screen with a board has to work at both heights, and through the change.
 import type { Page } from '@playwright/test';
 import { board, coachIdle, coachPanel, expect, fenOf, square, test } from '../fixtures/app.ts';
+import { legalMoves } from '../../packages/shared/src/chess.ts';
 import { answerTo } from '../fixtures/second-chances.ts';
 
 const BARS_SHOWING = 664;
@@ -106,11 +107,19 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       await expect(board(page)).toHaveAccessibleName('Second chance board', { timeout: 60_000 });
       const mistake = await answerTo(app, await fenOf(page));
       await throughTheBars(page, height);
+      const answer = async () => {
+        await expect(page.getByText(/^Now play (White|Black)’s best answer\.$/)).toBeInViewport({ ratio: 1 });
+        await tapMove(page, legalMoves(await fenOf(page))[0]!);
+      };
       await tapMove(page, mistake.uci);
+      await expect(button(page, 'Take it back')).toBeInViewport({ ratio: 1 });
+      await throughTheBars(page, height);
+      await answer();
       await expect(button(page, 'Try again')).toBeInViewport({ ratio: 1 });
       await throughTheBars(page, height);
       await button(page, 'Try again').tap();
       await tapMove(page, mistake.candidates[0]!.uci);
+      await answer();
       await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
       await throughTheBars(page, height);
       const next = button(page, /^Next( position)?$/);

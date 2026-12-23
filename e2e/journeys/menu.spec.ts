@@ -152,25 +152,51 @@ test('an Engine Game in progress shows on the menu as Continue your game, until 
   await expect(paired.getByRole('link', { name: 'Continue your game' })).toHaveCount(0);
 });
 
+/** Puts an Engine Game on the device, as the Engine Game screen keeps it. */
+const keepGame = (page: Page, value: unknown) =>
+  page.evaluate(
+    (v) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('ai-chess-coach', 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(v, 'engineGame');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    value,
+  );
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a game left days ago comes after a position that is due, and waits under Play a game`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await expect.poll(async () => (await app.rows('second_chances')).length).toBeGreaterThan(0);
+    const kept = (hours: number) => ({ clientId: 'x', playerSide: 'white', strength: 2, moves: ['e2e4', 'e7e5'], grades: [], live: false, startedAt: '2026-10-25T00:00:00.000Z', playedAt: new Date(Date.now() - hours * 3_600_000).toISOString() });
+    const carryOn = paired.getByRole('link', { name: 'Continue your game' });
+    const due = paired.getByRole('link', { name: 'Choose your move' });
+
+    await keepGame(paired, kept(1));
+    await paired.reload();
+    await expect(carryOn).toBeVisible();
+    await expect(due).toHaveCount(0);
+
+    await keepGame(paired, kept(7 * 24));
+    await paired.reload();
+    await expect(due).toBeInViewport({ ratio: 1 });
+    await expect(carryOn).toHaveCount(0);
+    await expect(choice(paired, 'Play a game')).toContainText('Your game waits at move 2.');
+    await choice(paired, 'Play a game').getByRole('link').click();
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+  });
+}
+
 test('a saved Engine Game that is over on the board, or can’t be replayed, is not offered to continue', async ({ paired, app }) => {
   const errors: string[] = [];
   paired.on('pageerror', (e) => errors.push(e.message));
-  const keep = (value: unknown) =>
-    paired.evaluate(
-      (v) =>
-        new Promise<void>((resolve, reject) => {
-          const open = indexedDB.open('ai-chess-coach', 1);
-          open.onerror = () => reject(open.error);
-          open.onsuccess = () => {
-            const tx = open.result.transaction('kv', 'readwrite');
-            tx.objectStore('kv').put(v, 'engineGame');
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          };
-        }),
-      value,
-    );
-  const game = (over: Record<string, unknown>) => ({ clientId: 'x', playerSide: 'white', strength: 2, moves: ['e2e4'], grades: [], live: false, startedAt: '2026-10-25T00:00:00.000Z', ...over });
+  const keep = (value: unknown) => keepGame(paired, value);
+  const game = (over: Record<string, unknown>) => ({ clientId: 'x', playerSide: 'white', strength: 2, moves: ['e2e4'], grades: [], live: false, startedAt: '2026-10-25T00:00:00.000Z', playedAt: new Date().toISOString(), ...over });
   const card = paired.getByRole('region', { name: 'Continue' });
 
   // A game in progress, as the Engine Game screen keeps it: the menu offers it.

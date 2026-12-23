@@ -1166,6 +1166,9 @@
   .strength .options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .strength label:has(input) { position: relative; justify-content: center; min-height: 48px; font-variant-numeric: tabular-nums; }
   .strength label:has(input):not(:nth-child(4n)) { border-right: 1px solid var(--line); }
+  /* Two to a row with large text: "Strong" would reach into 2000 (lib/large-text.ts). */
+  :global(html.page-scrolls) .strength .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global(html.page-scrolls) .strength label:has(input):nth-child(2n) { border-right: 0; }
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }

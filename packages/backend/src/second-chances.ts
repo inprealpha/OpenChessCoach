@@ -203,6 +203,15 @@ function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
   return /[+#]/.test(reply.san) || (reply.san.includes('x') && !takesBack);
 }
 
+/** Only for counting what was opened and left (counts.ts): nothing about the practice follows from it. */
+export function chanceOpened({ db, clock }: AppContext, position: string): void {
+  if (typeof position !== 'string') throw new AppError('bad-request', 'That is not a position.');
+  const now = clock.now();
+  db.prepare(`INSERT INTO chance_opens (position, at) SELECT ?, ?
+    WHERE EXISTS (SELECT 1 FROM second_chances WHERE position = ?) AND NOT EXISTS (SELECT 1 FROM chance_opens WHERE position = ? AND at >= ?)`)
+    .run(position, now.toISOString(), position, position, new Date(practiceDay(now.getTime())).toISOString());
+}
+
 /**
  * The Player read in a game's Review what they should have played: finding it today would prove
  * nothing, so the position waits until tomorrow, like one they asked to be shown here.

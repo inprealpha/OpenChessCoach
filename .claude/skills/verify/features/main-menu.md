@@ -28,7 +28,9 @@ Close an open question or description first.
   after a day.
 - The menu opens on the card `Continue`: an Engine Game in progress on this device (kept under
   `engineGame` in its store, no result yet) reads "Your Engine Game: move N, you play
-  White|Black." with the link `Continue your game` (to `#/engine-game`); with none, a
+  White|Black." with the link `Continue your game` (to `#/engine-game`). A game not touched for 12
+  hours (`playedAt`) comes after a second chance: the card shows the position, and `Play a game`
+  says "Your game waits at move N." With no game, a
   [second chance](second-chances.md) that is ready, as `Find a better move`; with none of those either, the card names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
   Lesson` and `Start the Lesson` otherwise, see `lesson.md`). The preview skips a finished game,

@@ -2,9 +2,9 @@
 // positions and grades the moves. This device keeps the next positions with the Engine's answers, so
 // the Player can go on without it, and sends the tries once it is back. The desktop grades them again
 // and has the last word (ADR 0007).
-import { alreadyGraded, answerTo, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
+import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { playUci } from '@chess-coach/shared/chess';
-import type { KeptChance, KeptChances, LoggedTry, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { chooseToday, isFirst, isSameTry, settle } from '@chess-coach/shared/second-chance';
 import { api, ApiError } from './api.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
@@ -19,6 +19,7 @@ interface Kept extends KeptChances {
 /** A try made since: it isn't in what the desktop sent yet. */
 interface HeldTry extends LoggedTry {
   position: string;
+  look?: Look;
   /** Whether the desktop has it. */
   sent: boolean;
 }
@@ -80,13 +81,13 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
 }
 
 /** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */
-export async function answerChance(position: string, uci: string | null): Promise<SecondChanceAnswer> {
+export async function answerChance(position: string, uci: string | null, look?: Look): Promise<SecondChanceAnswer> {
   const here = await read();
   const known = here?.positions.find((k) => k.chance.position === position);
   const hold = (sound: boolean, first: boolean, sent: boolean) =>
-    change((tries) => [...tries, { position, uci, at: here!.now, first, sound, shown: uci === null, sent }]);
+    change((tries) => [...tries, { position, uci, at: here!.now, first, sound, shown: uci === null, ...(look ? { look } : {}), sent }]);
   return desktopFirst(api.state === 'online', async () => {
-    const answer = await api.request('chances.answer', { position, uci });
+    const answer = await api.request('chances.answer', { position, uci, ...(look ? { look } : {}) });
     // Held here too, so leaving the desktop a moment later doesn't bring the position back.
     if (known) await hold(answer.sound, isFirst(known.tries, here!.now), true);
     return answer;
@@ -95,8 +96,10 @@ export async function answerChance(position: string, uci: string | null): Promis
     const mistake = mistakeFor(known.mistakes, uci);
     const tried = uci === null ? null : alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, await analyse(playUci(mistake.fenBefore, uci)!.fenAfter));
     // The answer counts without its reasons, so a search that fails only leaves them out.
-    const why = await reasonsFor((fen, multiPv) => analyse(fen, undefined, multiPv), mistake, tried).catch(() => NO_REASONS);
-    const { answer, logged } = answerTo(mistake, tried, known.tries, here!.now, why, mistake.explained);
+    const search = (fen: string, multiPv?: number) => analyse(fen, undefined, multiPv);
+    const why = await reasonsFor(search, mistake, tried).catch(() => NO_REASONS);
+    const expected = tried && look && (await expecting(search, tried, look.reply).catch(() => undefined));
+    const { answer, logged } = answerTo(mistake, tried && { ...tried, ...(expected ? { expected } : {}) }, known.tries, here!.now, why, mistake.explained);
     await hold(logged.sound, logged.first, false);
     return answer;
   });
@@ -119,7 +122,7 @@ export function syncChances(): Promise<void> {
     for (const t of await held()) {
       if (t.sent) continue;
       try {
-        await api.request('chances.answer', { position: t.position, uci: t.uci, at: t.at });
+        await api.request('chances.answer', { position: t.position, uci: t.uci, at: t.at, ...(t.look ? { look: t.look } : {}) });
       } catch (err) {
         // The game is gone, or isn't the Player's any more. Anything else waits for the next time.
         if (!(err instanceof ApiError) || (err.code !== 'not-found' && err.code !== 'bad-request')) break;

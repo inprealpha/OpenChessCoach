@@ -2,7 +2,7 @@
 
 A second chance brings back the same position. That proves the Player remembers it, not that they do better anywhere else. We looked for practice that carries over to positions they have never seen, and tested it on public Lichess games before building anything (December 2026).
 
-- **No set of positions covers what comes next.** For 60 players rated 1200 to 2100 and their next 6,134 Mistakes and Blunders, we counted how many held a trap that practice would have shown: the same wrong move with the same best answer, whatever else is on the board. Their own last 200 mistakes covered 0.8%, 200 random mistakes at their level 0.4%, 200 Puzzles 0.2%, and the 200 commonest traps at their level 3.4%.
+- **No set of positions covers what comes next.** For 60 players rated 1000 to 2000 and their next 6,134 Mistakes and Blunders, we counted how many held a trap that practice would have shown: the same wrong move with the same best answer, whatever else is on the board. Their own last 200 mistakes covered 0.8%, 200 random mistakes at their level 0.4%, 200 Puzzles 0.2%, and the 200 commonest traps at their level 3.4%.
 - **One habit covers a lot.** In games of September 2026, mistakes answered by a plain capture make up about 60% of the difference between players under 1200 and players over 1800.
 - **They can see that capture.** With the wrong move on the board, Maia-3 at the Player's own rating picks it first 72 to 82% of the time. A quiet answer it finds 36 to 48% of the time.
 - **Looking helps a simulated player.** One that counts the likeliest answer before moving makes 7 to 10% fewer mistakes, knowing nothing else. A hundred rating points are worth 4% in the same simulation.

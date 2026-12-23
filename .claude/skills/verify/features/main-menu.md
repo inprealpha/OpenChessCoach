@@ -12,6 +12,11 @@ Close an open question or description first.
   games` or `Latest game`, and each says what waits there: "Next: …", "3 games to
   go over." While the card shows a second chance, it has the count ("1 of 2 today") and the row
   `Second chances` is left out; it is back when nothing is due or the card shows a game.
+- Once the day's second chances are done, or five new ones or eight in all were tried today, the card is `Your next game`: "Done for today", the strength the
+  start form will have chosen ("About 1200"), the starting position and `Play a game`. It shows only if a position was tried today
+  and no game was played since the day of practice began at four in the morning (`packages/web/src/lib/next-game.ts`: the newest game the desktop has,
+  or the last Engine Game on this device). `Play a game` is then left out of the rows and `Second chances` says
+  "New ones come from the games you play.", or "3 more, if you like." while positions still wait. After a game the card is the next Lesson (`second-chances.spec.ts`, "offers a game").
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game
   verify mode seeds) with `games.importSample`, as source `sample` with the Player as White, and
@@ -34,7 +39,7 @@ Close an open question or description first.
   White|Black." with the link `Continue your game` (to `#/engine-game`). A game not touched for 12
   hours (`playedAt`) comes after a second chance: the card shows the position, and `Play a game`
   says "Your game waits at move N." With no game, a
-  [second chance](second-chances.md) that is ready, as `Find a better move`; with none of those either, the card names
+  [second chance](second-chances.md) that is ready, as `Find a better move`; after the day's positions `Your next game` (above); with none of those either, the card names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
   Lesson` and `Start the Lesson` otherwise, see `lesson.md`). The preview skips a finished game,
   one whose moves cannot be replayed or one without a valid side. Check this also when the

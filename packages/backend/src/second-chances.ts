@@ -16,6 +16,7 @@ import { ownersGame } from './game-pitch.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { guessAt, howCommon, shareWrong } from './how-common.ts';
+import { goodAnswers } from './looks.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { keepTurns, turnsIn } from './turns.ts';
@@ -201,6 +202,15 @@ function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
   return /[+#]/.test(reply.san) || (reply.san.includes('x') && !takesBack);
 }
 
+/** Only for counting what was opened and left (counts.ts): nothing about the practice follows from it. */
+export function chanceOpened({ db, clock }: AppContext, position: string): void {
+  if (typeof position !== 'string') throw new AppError('bad-request', 'That is not a position.');
+  const now = clock.now();
+  db.prepare(`INSERT INTO chance_opens (position, at) SELECT ?, ?
+    WHERE EXISTS (SELECT 1 FROM second_chances WHERE position = ?) AND NOT EXISTS (SELECT 1 FROM chance_opens WHERE position = ? AND at >= ?)`)
+    .run(position, now.toISOString(), position, position, new Date(practiceDay(now.getTime())).toISOString());
+}
+
 /**
  * The Player read in a game's Review what they should have played: finding it today would prove
  * nothing, so the position waits until tomorrow, like one they asked to be shown here.
@@ -221,7 +231,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number,
 
 /** Whether the Player is asked for the opponent's best answer in the position after the next `ahead` ones. */
 function asking(db: Db): (ahead?: number) => boolean {
-  const good = all<{ reply_good: number }>(db, 'SELECT reply_good FROM chance_tries WHERE first = 1 AND reply_good IS NOT NULL ORDER BY at DESC, id DESC LIMIT 50').map((r) => r.reply_good === 1);
+  const good = goodAnswers(db);
   const turn = one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM chance_tries WHERE first = 1')!.n;
   return (ahead = 0) => asksReply(good, turn + ahead);
 }

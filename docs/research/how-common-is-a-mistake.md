@@ -41,15 +41,31 @@ On whole games it speaks at 28% of the mistakes, about one a game.
 | 21 to 30 | 0.72 | 62% | 242 |
 | from 31 | 0.69 | 70% | 122 |
 
+## Again, on positions nobody had looked at
+
+The same day, everything above was fixed and tested once more on fresh positions, with the app's own function doing the estimating: 16,436 more from November and 51,824 from October 2026 (41 million games read), 2 to 39 players each, from move 11. In 4,868 of them the estimate was 0.4 or more and the game not decided.
+
+| The app says | Estimate | The others went wrong | Positions |
+| --- | --- | --- | --- |
+| nothing (0.4 to 0.47) | 0.43 | 50% (46 to 53) | 727 |
+| About half | 0.53 | 52% (49 to 55) | 967 |
+| About 6 in 10 | 0.65 | 62% (59 to 65) | 786 |
+| About 7 in 10 | 0.76 | 72% (68 to 74) | 603 |
+| At least 8 in 10 | 0.92 | 85% (82 to 87) | 640 |
+
+By rating group, where 65% was said: 67% at 800 to 1000, 67% at 1100 to 1300, 70% at 1400 to 1600 and 63% at 1700 to 1900.
+
 ## Next to somebody who held
 
-ADR 0019's words for held positions came from 509 games. On 601 positions here, the others went wrong less often than the lowest group said.
+ADR 0019's words for held positions came from 509 games and were too high. A first try at better ones, "About 7 in 10" for the highest estimates, came from 105 positions and didn't survive the fresh ones either. On those, next to a player who made a move graded Best or Good:
 
-| Estimate | Was said | The others went wrong | Says now |
-| --- | --- | --- | --- |
-| 0.35 to 0.5 | Nearly half | 30% (26 to 34) | About 3 in 10 |
-| 0.5 to 0.7 | More than half | 52% and 55% (45 to 64) | About half the |
-| 0.7 and more | About three in four | 72% and 71% (58 to 87) | About 7 in 10 |
+| Estimate | Was said | The others went wrong | Positions | Says now |
+| --- | --- | --- | --- | --- |
+| 0.4 to 0.5 | Nearly half | 36% (33 to 38) | 1,084 | About a third |
+| 0.5 to 0.7 | More than half | 46% (43 to 48) | 1,241 | About half |
+| 0.7 and more | About three in four | 56% (52 to 60) | 605 | About half |
+
+Above 0.7 it stays between 55 and 56%, up to the very top. That somebody held there is a sign that the estimate was wrong. From 0.35 to 0.4 only the first batches can say: 34% (30 to 37) from 0.35 to 0.5.
 
 ## The words
 

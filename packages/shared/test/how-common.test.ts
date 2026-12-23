@@ -12,7 +12,8 @@ it('says a mistake is common only from about half the players on, in words that 
 });
 
 it('says less where the Player held: such positions are easier than the estimate', () => {
-  expect(goWrongWhereHeld(0.4)).toBe('About 3 in 10 players at your level go wrong here');
+  expect(goWrongWhereHeld(0.4)).toBe('About a third of the players at your level go wrong here');
   expect(goWrongWhereHeld(0.55)).toBe('About half the players at your level go wrong here');
-  expect(goWrongWhereHeld(0.8)).toBe('About 7 in 10 players at your level go wrong here');
+  // However sure the estimate is, somebody held: about half of the others did not.
+  expect(goWrongWhereHeld(0.95)).toBe('About half the players at your level go wrong here');
 });

@@ -251,6 +251,6 @@ elif [ "$NO_PATH" -eq 0 ]; then
     echo "PATH entry found in $SHELL_RC. Open a new terminal to use openchesscoach."
   fi
 fi
-printf 'Start without an account or Coach calls:\n  %q --coach off\n' "$LINK"
-echo "For optional explanations, restart without --coach off and choose Claude, Codex, Pi or OpenCode in Settings."
+printf 'Start it, with no account needed:\n  %q\n' "$LINK"
+echo "It works on its own. For a Coach you can talk to, choose Claude, Codex, Pi or OpenCode in Settings."
 echo "A provider may process your positions and questions remotely and charge for use."

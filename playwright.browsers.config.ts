@@ -12,6 +12,7 @@ export default defineConfig({
   ...base,
   // Both are slower than Chromium, above all at the Engine's work.
   timeout: 180_000,
+  expect: { timeout: 40_000 },
   use: { trace: base.use?.trace, screenshot: base.use?.screenshot },
   projects: [
     { name: 'iphone', use: { ...devices['iPhone 15'] }, grep: /@browsers/ },

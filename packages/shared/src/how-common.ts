@@ -18,7 +18,10 @@ export function wentWrongToo(estimate: number): string | undefined {
   return `${inTen <= 5 ? 'About half the' : inTen >= 8 ? 'At least 8 in 10' : `About ${inTen} in 10`} players at your level go wrong here too.`;
 }
 
-/** The same where the Player held: what the others did next to someone who got it right. */
+/**
+ * The same where the Player held. That they did is itself a sign that the position is easier than the
+ * estimate: from 0.5 on, about half of the others went wrong, however high it was.
+ */
 export function goWrongWhereHeld(estimate: number): string {
-  return `${estimate >= 0.7 ? 'About 7 in 10' : estimate >= 0.5 ? 'About half the' : 'About 3 in 10'} players at your level go wrong here`;
+  return `${estimate >= 0.5 ? 'About half the' : 'About a third of the'} players at your level go wrong here`;
 }

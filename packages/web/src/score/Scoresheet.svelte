@@ -36,9 +36,9 @@
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { OVERVIEW } from '../lib/coach-parts.ts';
+  import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
-  import { explainMove } from './reasons.ts';
+  import { askYourself, explainMove } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -48,7 +48,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
-    questionStep: questions, writing, onwrite,
+    questionStep: questions, writing, onwrite, opened,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
@@ -66,6 +66,8 @@
     questionStep: Visit<boolean>;
     /** Whether the Coach is writing about a key moment, by its ply, or the overview; and asks for it again. */
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
+    /** The key moments opened so far, by ply. */
+    opened: ReadonlySet<number>;
     bookmark: { ply: number; top: number; pawns: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
@@ -98,7 +100,7 @@
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const index = $derived(review.moments.findIndex((m) => m.ply === current));
   const prev = $derived(review.moments.findLast((m) => m.ply < current));
-  const next = $derived(review.moments.find((m) => m.ply > current));
+  const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
   const label = $derived(here ? moveLabel(here.fenBefore, here.san) : 'Start');
   const played = $derived(focus ? chances(review, current, side) : undefined);
   const previous = $derived(chances(review, current - 1, side));
@@ -131,6 +133,9 @@
   });
   const later = $derived(!openedWithWords && explained?.fails ? moment?.explanation : undefined);
   const reason = $derived(later ? explained?.fails : moment?.explanation || explained?.fails);
+  // Beside the checked reason only: the Coach's words may give another one.
+  const habit = $derived(reviewingOwnSide && reason && reason === explained?.fails
+    ? askYourself(review.moves, current, side, (ply) => movePointsStore.of(review, ply)) : undefined);
   $effect(() => {
     if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
   });
@@ -689,6 +694,7 @@
         </div>
       {/if}
       <p>{@render marked(reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
+      {#if habit}<p class="habit">Before a move like this, ask: <b>{habit}</b></p>{/if}
       {#if moment}
         <div class="coach-words" aria-live="polite">
           {#if later}<p>{@render marked(later)}</p>
@@ -726,10 +732,14 @@
 {#snippet walk(which: 'prev' | 'next')}
   {@const back = which === 'prev'}
   {@const dest = back ? prev : next}
-  <button type="button" class="tool jump" disabled={!dest} aria-label={back ? 'Previous key moment' : 'Next key moment'}
-    onclick={() => dest && pick(dest.ply)}>
-    <Icon name={phone ? 'skip' : back ? 'left' : 'right'} reverse={phone && back} size={phone ? 24 : 18} />
-  </button>
+  {#if phone && !back && !next}
+    <button type="button" class="tool jump" aria-label="Game summary" onclick={() => summarise()}><Icon name="book" size={24} /></button>
+  {:else}
+    <button type="button" class="tool jump" disabled={!dest} aria-label={back ? 'Previous key moment' : 'Next key moment'}
+      onclick={() => dest && pick(dest.ply)}>
+      <Icon name={phone ? 'skip' : back ? 'left' : 'right'} reverse={phone && back} size={phone ? 24 : 18} />
+    </button>
+  {/if}
 {/snippet}
 
 {#snippet actions()}
@@ -766,7 +776,7 @@
       {#if summarising && current}
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
-        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>First key moment <Icon name="arrow" /></button>
+        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{opened.size ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
       {:else if first && !best?.played}
         <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
@@ -799,7 +809,7 @@
       {#if waiting}{:else if page === 'summary'}
         <button type="button" onclick={onclose}>Back to {label}</button>
       {:else if next}
-        <button type="button" onclick={() => pick(next!.ply)}>{current ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
+        <button type="button" onclick={() => pick(next!.ply)}>{current || opened.size ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
       {:else if current}
         <button type="button" onclick={() => summarise()}>Game summary <Icon name="book" /></button>
       {/if}
@@ -1086,6 +1096,8 @@
   .words p { font-size: 15.75px; line-height: 1.32; font-weight: 475; text-wrap: pretty; }
   .words strong { font-weight: 680; }
   .point + p { padding-bottom: 18px; }
+  /* Belongs to the reason above it, not to the move below. */
+  .words p.habit { margin-top: -6px; padding-bottom: 16px; }
   .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
@@ -1281,6 +1293,7 @@
     }
     @container reading (max-height: 198px) {
       .words > p:first-child, .words .point + p { padding-bottom: 0; font-size: 14px; line-height: 1.15; }
+      .words p.habit { margin-top: 5px; padding-bottom: 6px; font-size: 14px; line-height: 1.2; }
     }
     p { line-height: 1.32; }
     .ready .lead { border-top: 1px solid var(--line); }

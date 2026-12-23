@@ -2,7 +2,7 @@
 
 A Player who goes wrong doesn't know whether they missed something others see or fell where most do. Books and coaches can't say either; Maia-3 and the Engine together can. We measured whether it is true before writing it anywhere (`docs/research/how-common-is-a-mistake.md`).
 
-It is, in positions several players of one rating reached in 9.9 million games on Lichess: where the app says 5, 6 or 7 in 10, 50, 58 and 71 in 100 of the others went wrong too.
+It is, in positions several players of one rating reached in 51 million games on Lichess: where the app says 5, 6 or 7 in 10, 52, 62 and 72 in 100 of the others went wrong too.
 
 So we decided:
 
@@ -13,7 +13,7 @@ So we decided:
 5. **"Your level" is the Player's rating**, from the game or their account, else the level they chose. No number of theirs is shown that they didn't give.
 6. **No Coach call.** Without Maia-3 on the desktop, nothing is said. The Coach isn't told either: it would repeat it.
 
-This changes ADR 0019, point 3. A held position is easier than its estimate says, and the lowest group there was a bigger overstatement than the 46% first measured: 30 in 100 went wrong, not "nearly half". It now says "About 3 in 10", "About half the" and "About 7 in 10".
+This changes ADR 0019, point 3. That the Player held is itself a sign that a position is easier than its estimate, so the words there were too high: next to somebody who held, about a third of the others went wrong where it said "nearly half", and about half where it said "more than half" or "about three in four", however high the estimate. It now says that.
 
 ## Considered options
 

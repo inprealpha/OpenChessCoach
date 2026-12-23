@@ -12,7 +12,7 @@ test('a Review keeps separate drafts for the game and alternative moves at the s
   const draft = page.getByRole('textbox', { name: 'Your Why Question' });
   const log = page.getByLabel('Coach conversation');
   await finishedReview(app);
-  await page.goto(`${app.url}/#/review/1`);
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   const choices = page.getByRole('region', { name: 'Compare moves' });
   const axb4 = choices.getByRole('button', { name: /^Try 11\. axb4/ });
   await expect(axb4).toBeVisible({ timeout: 90_000 });
@@ -47,7 +47,7 @@ test('a late failure in a Review restores the question at its original position'
   const draft = page.getByRole('textbox', { name: 'Your Why Question' });
   const log = page.getByLabel('Coach conversation');
   await finishedReview(app);
-  await page.goto(`${app.url}/#/review/1`);
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   await expect(page.getByRole('region', { name: 'Compare moves' })).toBeVisible({ timeout: 90_000 });
   await autoReplyOff(page);
   await page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try 11\. axb4/ }).click();
@@ -79,7 +79,7 @@ test('a question stays with its position, through the summary and on each side o
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const draft = page.getByRole('textbox', { name: 'Your Why Question' });
   await finishedReview(app);
-  await page.goto(`${app.url}/#/review/1?view=score`);
+  await page.goto(`${app.url}/#/review/1?view=score&ply=21`);
   await reviewMade(page);
   // The two sides of an ordinary move also have separate boards.
   await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /11… Rxf7,/ }).click();
@@ -108,7 +108,7 @@ test.describe('Scoresheet on a phone', () => {
     const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     const draft = page.getByRole('textbox', { name: 'Your Why Question' });
     await finishedReview(app);
-    await page.goto(`${app.url}/#/review/1?view=score`);
+    await page.goto(`${app.url}/#/review/1?view=score&ply=21`);
     await button('Next key moment').tap({ timeout: 90_000 });
     await button('Next key moment').tap();
     await button('Review options').tap();

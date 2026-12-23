@@ -7,9 +7,9 @@ import { all, getMeta, one, setMeta } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
-import { getProfile } from '../profile.ts';
+import { getProfile, updateProfile } from '../profile.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
-import { isImporting } from './sites.ts';
+import { fetchRating, isImporting } from './sites.ts';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -98,6 +98,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
         addNew(app, ids);
       },
     });
+    await lateRating(app, account, AbortSignal.any([app.stopping, stopped]));
     save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
@@ -109,6 +110,13 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     app.log(`New games from ${site}: ${err instanceof Error ? err.message : String(err)}`);
   }
   return counts.imported;
+}
+
+/** The rating of an account that was linked while its site couldn't be asked. */
+async function lateRating(app: AppContext, account: Account, signal: AbortSignal): Promise<void> {
+  if (getProfile(app.db).rating !== null) return;
+  const found = await fetchRating(app.fetch, account.site, account.username, signal);
+  updateProfile(app.db, { rating: { ...account, ...found } });
 }
 
 const NEW_KEY = 'newGames';

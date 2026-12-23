@@ -1121,15 +1121,13 @@ describe('Engine Games', () => {
     finishedAt: '2026-01-01T10:05:00.000Z',
   });
 
-  it('saves a finished game once, and syncs games played offline', async () => {
+  it('saves a finished game once', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
     const saved = await c.request('games.saveEngineGame', { game: record('client-a') });
     expect(saved.game).toMatchObject({ source: 'engine', opponent: 'Engine (Casual)', result: '1-0' });
-    const sync = await c.request('games.syncOffline', { games: [record('client-a'), record('client-b')] });
-    expect(sync).toMatchObject({ duplicates: 1 });
-    expect(sync.saved).toHaveLength(2);
-    expect(rows(app, "SELECT * FROM games WHERE kind = 'engine'")).toHaveLength(2);
+    expect(await c.request('games.saveEngineGame', { game: record('client-a') })).toMatchObject({ duplicate: true });
+    expect(rows(app, "SELECT * FROM games WHERE kind = 'engine'")).toHaveLength(1);
     const detail = await c.request('games.get', { gameId: saved.game.id });
     expect(detail.pgn).toContain('Qxf7#');
   });
@@ -1157,7 +1155,7 @@ describe('Engine Games', () => {
       await expect(c.request('games.saveEngineGame', { game: { ...game, ...diff } })).rejects.toMatchObject({ code: 'game-conflict' });
     }
     await c.request('games.delete', { gameId: saved.id });
-    await expect(c.request('games.syncOffline', { games: [game] })).rejects.toMatchObject({ code: 'not-found' });
+    await expect(c.request('games.saveEngineGame', { game })).rejects.toMatchObject({ code: 'not-found' });
     expect(rows(app, "SELECT * FROM games WHERE kind = 'engine'")).toHaveLength(0);
     expect(await c.request('games.saveEngineGame', { game: record('client-b') })).toMatchObject({ duplicate: false });
   });

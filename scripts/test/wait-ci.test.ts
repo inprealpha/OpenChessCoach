@@ -1,5 +1,5 @@
-// Waiting for CI never waits for the judges: a Verdict or real-Coach check someone asked for is advice
-// and can take hours. It never passes before CI has run on the commit
+// Waiting for CI never waits for a real-Coach check or a preview, which run only when someone asks and
+// can take long. It never passes before CI has run on the commit
 // that was pushed. And the Claude Code hook stops a session from running `gh pr checks --watch`.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -16,23 +16,18 @@ const label = job('Label for review', 'pass', 'PR labels', 'pull_request_target'
 // ci.yml skips its jobs on push for every branch but main: each PR head carries these.
 const pushSkipped = [job('Checks', 'skipping', 'CI', 'push'), job('Player journeys', 'skipping', 'CI', 'push')];
 const ciPassed = [job('Checks', 'pass'), job('Player journeys', 'pass'), label, ...pushSkipped];
-const judgesWaiting = [
-  status('Verdict', 'pending', 'Draft: mark the PR ready for review to start the judge'),
-  status('real Coach', 'pending'),
-  job('Gate', 'pending', 'Verdict', 'pull_request_target'),
-  job('Judge', 'pending', 'Verdict', 'pull_request_target'),
-];
+const askedFor = [status('real Coach', 'pending', 'Waiting for a machine with a login'), job('Preview', 'pending', 'Preview', 'pull_request_target')];
 
 describe('where CI stands', () => {
-  it('is done and passed when CI passed, while the judges are still pending', () => {
-    const p = progress([...ciPassed, ...judgesWaiting], required);
+  it('is done and passed when CI passed, while a real-Coach check and a preview are still pending', () => {
+    const p = progress([...ciPassed, ...askedFor], required);
     expect(p).toMatchObject({ done: true, passed: true, missing: [] });
-    expect(p.other.map((c) => c.name)).toEqual(['Verdict', 'real Coach', 'Gate', 'Judge']);
+    expect(p.other.map((c) => c.name)).toEqual(['real Coach', 'Preview']);
     expect(p.ci.some((c) => c.event === 'push')).toBe(false);
   });
 
   it('keeps waiting while a required check has only its skipped push copy, as after a push or with a merge conflict', () => {
-    const p = progress([label, ...pushSkipped, ...judgesWaiting], required);
+    const p = progress([label, ...pushSkipped, ...askedFor], required);
     expect(p).toMatchObject({ done: false, passed: false, missing: ['Checks', 'Player journeys'] });
     expect(progress([], required).done).toBe(false);
   });
@@ -52,8 +47,8 @@ describe('where CI stands', () => {
     expect(progress([...ciPassed, job('Preview', 'pending', 'Preview', 'pull_request_target')], required)).toMatchObject({ done: true, passed: true });
   });
 
-  it('counts a CI job that happens to share a judge status name as CI', () => {
-    expect(progress([...ciPassed, job('Verdict', 'pending', 'Something else')], required).done).toBe(false);
+  it('counts a CI job that happens to be named like the real-Coach status as CI', () => {
+    expect(progress([...ciPassed, job('real Coach', 'pending', 'Something else')], required).done).toBe(false);
   });
 });
 
@@ -101,12 +96,11 @@ describe('waitForCi', () => {
   };
   const opts = { timeoutMs: 600_000, intervalMs: 30_000 };
 
-  it('returns 0 once CI passes on a second look, never waiting for the Verdict', async () => {
-    const r = await waitForCi('69', { ...opts, ...clock(), run: fakeGh([judgesWaiting, [...ciPassed, ...judgesWaiting]]) });
+  it('returns 0 once CI passes on a second look, never waiting for the real-Coach check', async () => {
+    const r = await waitForCi('69', { ...opts, ...clock(), run: fakeGh([askedFor, [...ciPassed, ...askedFor]]) });
     expect(r.code).toBe(0);
     expect(r.text).toContain('CI passed');
-    expect(r.text).toContain('(not waited for) Verdict: pending, Draft: mark the PR ready for review to start the judge');
-    expect(r.text).not.toContain('Judge');
+    expect(r.text).toContain('(not waited for) real Coach: pending, Waiting for a machine with a login');
   });
 
   it('does not pass on a green look when a job appears just after it', async () => {
@@ -117,7 +111,7 @@ describe('waitForCi', () => {
   });
 
   it('returns 1 when a CI job fails', async () => {
-    const r = await waitForCi('69', { ...opts, ...clock(), run: fakeGh([[job('Checks', 'fail'), ...judgesWaiting]]) });
+    const r = await waitForCi('69', { ...opts, ...clock(), run: fakeGh([[job('Checks', 'fail'), ...askedFor]]) });
     expect(r.code).toBe(1);
     expect(r.text).toContain('failed: CI / Checks');
   });
@@ -143,7 +137,7 @@ describe('waitForCi', () => {
   });
 
   it('gives up with 3 when the time limit runs out', async () => {
-    const r = await waitForCi('69', { ...opts, timeoutMs: 120_000, ...clock(), run: fakeGh([[job('Checks', 'pending'), ...judgesWaiting]]) });
+    const r = await waitForCi('69', { ...opts, timeoutMs: 120_000, ...clock(), run: fakeGh([[job('Checks', 'pending'), ...askedFor]]) });
     expect(r.code).toBe(3);
     expect(r.text).toContain("hasn't finished after 2 minutes");
   });

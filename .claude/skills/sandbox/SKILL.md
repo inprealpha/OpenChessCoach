@@ -156,7 +156,7 @@ give the owner a link itself: it asks for a preview through the PR, as above. Wh
 - **Only `gh api` with REST paths works.** `gh pr` and `gh issue` are refused, so where a skill names
   one, make the same call with `gh api repos/{owner}/{repo}/...`; for a PR's ready and draft state,
   `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review` (or `convert_to_draft`).
-  `wait:ci`, `--may-merge` and the Verdict and real-Coach scripts work as they are.
+  `wait:ci`, `--may-merge` and the real-Coach script work as they are.
 - **The session is root,** so `preview.sh --sandbox` refuses to run; `npm run verify` is the way to
   run the app.
 

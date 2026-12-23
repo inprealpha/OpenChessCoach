@@ -81,6 +81,8 @@ for (const width of [1280, 390, 320]) {
 
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(() => fenOf(page)).not.toBe(start);
+    // The menu's position is behind the Player, in the address too.
+    await expect(page).toHaveURL(/#\/second-chances$/);
     await giveUp(page, app);
     await expect(page.getByText(/was the move\./)).toBeVisible();
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();

@@ -59,6 +59,26 @@ The settings the app uses, and what a simulated player of that rating scores aga
 
 The settings were picked from earlier rounds of 50 to 88 games each; the table is a fresh round. One setting was changed after it: 1200 had a 1% slip and scored 66%, so it was played again without.
 
+## Which strength to offer next
+
+Simulated on 23 December 2026: players of a fixed strength against opponents 200 points apart, who win as often as the rating formula says. No draws, and nobody improves.
+
+Without an account the first opponent comes from a rough level (300 points off on average). How often the opponent is within 150 points of the player, by rule:
+
+| Moves by 200 after | Games 6 to 10 | Games 11 to 20 |
+| --- | --- | --- |
+| nothing (stays) | 44% | 44% |
+| two wins or losses in a row | 65% | 66% |
+| three in a row | 69% | 75% |
+| **three more wins than losses, or losses than wins** | **71%** | **79%** |
+| four more | 67% | 80% |
+
+With an account the first opponent is right as far as the rating is. The rule and the rating are level when the player's strength in the app is 100 points off the rating (77% and 80% in games 11 to 20). At 150 off the rule is ahead (76% and 65%), and at 50 off it is behind (77% and 96%).
+
+**Every finished game counts, helped or not.** Live Coaching is on by default and take-backs are part of it. Leaving those games out would leave most Players where they started. With help worth 100 to 300 points in some or all of the games, counting everything gave an even game (30 to 70% expected) more often than counting only games without help, in all nine cases tried: 71% against 62% when half the games had help worth 100 points, 70% against 33% when nine in ten had help worth 200. What help is really worth wasn't measured.
+
+The rule only finds an opponent. It can't show progress: that takes about 200 games.
+
 ## Limits
 
 - The simulated players are Maia-3 too. The checks against real moves, whole games and real results between ratings are what ties them to people.

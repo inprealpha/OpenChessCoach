@@ -34,12 +34,13 @@ the AGPL asks, is at <https://github.com/inprealpha/OpenChessCoach>, and the app
 
 ## Chess pieces
 
-The chess pieces in the app, its knight icon, the welcome page and sample puzzle images use **cburnett** by
+The app's knight icon, the welcome page and sample puzzle images use the **cburnett** pieces by
 Colin M.L. Burnett, as distributed with Lichess (<https://github.com/lichess-org/lila>),
 licensed GPL-2.0-or-later.
 
-The Ivory board uses a new local chess piece atlas (`packages/web/public/pieces/ivory.png`),
-created for this project with OpenAI image generation. It requires no font or network access.
+The boards use a local chess piece atlas (`packages/web/public/pieces/ivory.webp`, made from
+`docs/design/images/ivory-pieces.png`), created for this project with OpenAI image generation. It
+requires no font or network access.
 
 ## Type
 

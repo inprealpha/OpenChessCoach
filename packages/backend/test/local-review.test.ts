@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { playLine } from '@chess-coach/shared/chess';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
+import { DESKTOP_ENGINE } from '../src/engine/service.ts';
 import { sampleGrades } from '../src/sample-review.ts';
 import { client, DROPPED_TABLES, instance, reviewed, rows } from './helpers.ts';
 import sample from '../../../data/sample-review.json' with { type: 'json' };
@@ -90,12 +91,12 @@ it('replays every line of the fixed sample at production depth and never uses it
   const detail = getGame(app.app.db, game.id);
   expect(sample.version).toBe(createRequire(import.meta.url)('stockfish/package.json').version);
   expect(detail.moves).toEqual(parseSinglePgn(SAMPLE_GAME_PGN).moves);
-  const options = { depth: 14, multiPv: 5 };
+  const options = DESKTOP_ENGINE;
   const grades = sampleGrades(detail, options)!;
   expect(grades).toHaveLength(48);
   expect(grades[20]?.san).toBe('Bxf7+');
   for (const position of sample.positions) {
-    expect(position.depth).toBe(14);
+    expect(position.depth).toBe(DESKTOP_ENGINE.depth);
     for (const line of position.lines) {
       expect(playLine(position.fen, line.pv)).toHaveLength(line.pv.length);
     }

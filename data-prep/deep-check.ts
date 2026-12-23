@@ -1,8 +1,8 @@
 // The deep Lesson check (#28): a stricter pass over the moves a Lesson asks for, run only in
 // data-prep and only on the moves a change adds, so it costs nothing in the app or at runtime.
 //
-// The Engine check (engine-check.ts, ADR 0008) grades each move at depths 10 and 14, the depths the
-// app grades at. That is enough to catch a move that loses material, but not one that is only a
+// The Engine check (engine-check.ts, ADR 0008) grades each move at depths 10, 14 and 16, the
+// depths the app grades at. That is enough to catch a move that loses material, but not one that is only a
 // little worse than the best move: in a quiet position the gap between Good and an Inaccuracy is
 // about half a pawn, and a shallow search's score moves by that much from one depth to the next.
 // The chess review found a move in Open files that passed at 10 and 14 and was an Inaccuracy deeper
@@ -19,7 +19,7 @@ import { decisions, type Decision, type LessonData } from '@chess-coach/shared/c
 import type { Engine, EngineLine } from '@chess-coach/shared/engine';
 import { formatScore, GRADE_THRESHOLDS } from '@chess-coach/shared/grader';
 
-/** The deep pass's depth: the app's deepest is 14. */
+/** The deep pass's depth: the app's deepest is 16. */
 export const DEEP_DEPTH = 22;
 
 /**

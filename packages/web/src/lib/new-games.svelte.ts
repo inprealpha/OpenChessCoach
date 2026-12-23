@@ -8,7 +8,9 @@ class NewGamesState {
   found = $state.raw<NewGames>({ count: 0, games: [] });
   /** How many games have arrived since the app opened here, so a screen that lists games rereads them. */
   arrived = $state(0);
-  private looking = false;
+  /** The desktop is asking the linked site at this moment. */
+  looking = $state(false);
+  private busy = false;
 
   /** Rereads what the desktop already has, without asking the site. */
   async refresh(): Promise<void> {
@@ -19,16 +21,18 @@ class NewGamesState {
 
   /** Has the desktop ask the linked site, while someone is looking at this page. */
   async look(): Promise<void> {
-    if (this.looking || api.state !== 'online' || !profile.profile?.ratingSource || document.visibilityState !== 'visible') return;
-    this.looking = true;
+    if (this.busy || api.state !== 'online' || !profile.profile?.ratingSource || document.visibilityState !== 'visible') return;
+    this.busy = this.looking = true;
     try {
       const { arrived, ...found } = await api.request('games.new', { look: true });
       this.found = found;
       this.arrived += arrived;
+      // An account linked while its site was busy gets its rating with the first games.
+      if (profile.profile.rating === null) await profile.load();
     } catch {
       // The connection dropped; the desktop carries on, and the next look here finds the games.
     } finally {
-      this.looking = false;
+      this.busy = this.looking = false;
     }
   }
 }

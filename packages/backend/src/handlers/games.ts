@@ -6,6 +6,7 @@ import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
+import { judgeLooks } from '../looks.ts';
 import type { HandlerMap } from './index.ts';
 
 /** About 500 games with their clock times, well within what one message may carry. */
@@ -22,7 +23,6 @@ export const gameHandlers: HandlerMap<
   | 'games.setSide'
   | 'games.delete'
   | 'games.saveEngineGame'
-  | 'games.syncOffline'
   | 'review.start'
   | 'review.explain'
   | 'review.get'
@@ -115,18 +115,10 @@ export const gameHandlers: HandlerMap<
     return { total: countGames(app.db) };
   },
 
-  'games.saveEngineGame': async (req, { app }) => saveEngineGame(app.db, app.clock, req.game),
-
-  'games.syncOffline': async (req, { app }) => {
-    if (!Array.isArray(req.games)) throw new AppError('bad-request', 'Expected a list of games.');
-    const saved: GameSummary[] = [];
-    let duplicates = 0;
-    for (const record of req.games) {
-      const result = saveEngineGame(app.db, app.clock, record);
-      if (result.duplicate) duplicates++;
-      saved.push(result.game);
-    }
-    return { saved, duplicates };
+  'games.saveEngineGame': async (req, { app }) => {
+    const saved = saveEngineGame(app.db, app.clock, req.game);
+    void judgeLooks(app);
+    return saved;
   },
 
   // A Review outlives the request that asked for it: a closed tab, a reload or a dropped

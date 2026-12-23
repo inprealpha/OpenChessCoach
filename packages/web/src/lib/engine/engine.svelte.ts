@@ -4,6 +4,7 @@ import { positionKey, recordedGameStatus } from '@chess-coach/shared/chess';
 import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
 import { noMistake } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
+import { EngineCrashed } from '@chess-coach/shared/uci-engine';
 import { api } from '../api.svelte.ts';
 import { BrowserEngine, buildFor } from './browser-engine.ts';
 import { desktopFirst } from './desktop-first.ts';
@@ -23,6 +24,14 @@ interface Search {
 
 export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
 let resume: (() => void) | undefined;
+/** After a start that failed, the next is this far off, then twice as far each time, up to a minute. */
+const RETRY_MS = 10_000;
+let failures = 0;
+/** The Engine that runs, and how often one crashed since the last search that ended. */
+let running: BrowserEngine | undefined;
+let crashes = 0;
+/** Several search threads don't work in this browser, so nothing tries them again until the page is opened anew. */
+let oneThread = false;
 
 /** Initial searches wait together. Reconnecting and pressing Retry at the same
  * time must start one worker and produce just one reply to the Player's move. */
@@ -35,7 +44,7 @@ export function retryEngine(): void {
 /** The search threads this browser can give the Engine: several only on an isolated page (https, or the desktop itself). */
 function engineThreads(): number {
   const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-  return !api.engine.singleThread && isolated ? Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  return !api.engine.singleThread && !oneThread && isolated ? Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 2) - 1)) : 1;
 }
 
 /** Keeps the Engine this browser uses on the device, for playing without the desktop. False when it couldn't be kept. */
@@ -45,11 +54,14 @@ export function keepEngineHere(): Promise<boolean> {
 
 /** Starts the Engine once its code is here: the time limit is for starting, never for a slow download. */
 async function startEngine(code: Blob, threads: number): Promise<BrowserEngine> {
-  const e = new BrowserEngine(code, { threads, deterministic: api.engine.singleThread, startTimeoutMs: 20_000 });
+  // Several threads can hang in some browsers, and one thread is next. One thread is only ever slow, on a busy device.
+  const e = new BrowserEngine(code, { threads, deterministic: api.engine.singleThread, startTimeoutMs: threads > 1 ? 20_000 : 60_000 });
   try {
     await e.whenReady();
+    running = e;
     engineStatus.ready = true;
     engineStatus.error = null;
+    failures = 0;
     return e;
   } catch (err) {
     e.dispose();
@@ -57,9 +69,57 @@ async function startEngine(code: Blob, threads: number): Promise<BrowserEngine> 
   }
 }
 
+/** Waits before the next start, or until the Player presses Retry. Searches stay alive meanwhile. */
+async function pause(message: string): Promise<void> {
+  engineStatus.error = message;
+  const timer = setTimeout(retryEngine, Math.min(60_000, RETRY_MS * 2 ** failures++));
+  await new Promise<void>((resolve) => { resume = resolve; });
+  clearTimeout(timer);
+  engineStatus.error = null;
+}
+
+/**
+ * A search, in a new Engine when the one it ran in crashed. Safari's compiler for WebAssembly now and
+ * then breaks a Stockfish that worked a second before, and the same search then works in a new one (#323).
+ */
+async function search<T>(ask: (e: BrowserEngine) => Promise<T>): Promise<T> {
+  for (;;) {
+    const e = await engine();
+    try {
+      const answer = await ask(e);
+      crashes = 0;
+      return answer;
+    } catch (err) {
+      if (!(err instanceof EngineCrashed)) throw err;
+      replace(e);
+    }
+  }
+}
+
+/** Every search in a crashed Engine comes here, and the first one replaces it. */
+function replace(crashed: BrowserEngine): void {
+  if (running !== crashed) return;
+  running = undefined;
+  engineStatus.ready = false;
+  if (crashed.threads > 1) {
+    oneThread = true;
+    void keepEngineHere().catch(() => undefined);
+  }
+  crashed.dispose();
+  starting = undefined;
+  // Once is bad luck. An Engine that keeps crashing would only use up the battery.
+  if (++crashes > 2) {
+    starting = pause('The Engine keeps stopping.').then(() => {
+      starting = undefined;
+      return engine();
+    });
+  }
+}
+
 /**
  * The app's one Engine. The multi-threaded build is tried where the browser allows it; if it
- * can't start, the single-threaded build is tried once, and if that fails too the Player is told.
+ * can't start, the single-threaded build is tried once, and if that fails too the Player is told
+ * and the app tries again by itself: a desktop can be too busy to send the Engine in time.
  */
 export function engine(): Promise<BrowserEngine> {
   starting ??= (async () => {
@@ -76,15 +136,13 @@ export function engine(): Promise<BrowserEngine> {
       }
       if (threads === 1) return await startEngine(code, 1);
       const single = await startEngine(await engineCode(buildFor(1)), 1);
+      oneThread = true;
       void keepEngine(buildFor(1)).catch(() => undefined);
       return single;
     } catch {
       // On plain HTTP the Engine files may not have loaded before the Wi-Fi
       // dropped. Keep pending searches alive instead of caching rejections.
-      if (api.reconnects === connection || api.state !== 'online') {
-        engineStatus.error = 'The Engine couldn’t start. Check your connection.';
-        await new Promise<void>((resolve) => { resume = resolve; });
-      }
+      if (api.reconnects === connection || api.state !== 'online') await pause('The Engine couldn’t start. Check your connection.');
       engineStatus.error = null;
       starting = undefined;
       return engine();
@@ -95,7 +153,7 @@ export function engine(): Promise<BrowserEngine> {
 
 /** The Engine's move in a position, for Engine Games. */
 export async function bestMove(fen: string, options: PlayOptions): Promise<string> {
-  return (await engine()).bestMove(fen, options);
+  return search((e) => e.bestMove(fen, options));
 }
 
 /** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to every caller's `onProgress`, from what is known already. */
@@ -103,14 +161,14 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   const key = `${fen}|${api.engine.depth}|${multiPv}`;
   let hit = cache.get(key);
   if (!hit) {
-    const search: Search = { following: [], result: Promise.resolve({ fen, depth: 0, lines: [] }) };
+    const asked: Search = { following: [], result: Promise.resolve({ fen, depth: 0, lines: [] }) };
     if (recordedGameStatus(fen, 1) !== 'ended') {
-      search.result = engine().then((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, (soFar) => {
-        search.soFar = soFar;
-        for (const f of search.following) f(soFar);
+      asked.result = search((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, (soFar) => {
+        asked.soFar = soFar;
+        for (const f of asked.following) f(soFar);
       }));
     }
-    hit = search;
+    hit = asked;
     cache.set(key, hit);
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);
   }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
-import { connection, expect, finishedReview, phoneLater, storedOnDevice, test } from '../fixtures/app.ts';
+import { connection, expect, finishedReview, phoneLater, setUp, storedOnDevice, test } from '../fixtures/app.ts';
 
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
@@ -12,52 +12,62 @@ const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lesso
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
 
-  test('a beginner can start on a short phone without an online account or Goals', { tag: '@browsers' }, async ({ page, app }) => {
-    await page.setViewportSize({ width: 393, height: 659 });
+  test('the first question fits a short phone, and a beginner without an online account gets past it', { tag: '@browsers' }, async ({ page, app }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await phoneLater(page);
-    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    const find = page.getByRole('button', { name: 'Find my games' });
+    const none = page.getByRole('button', { name: 'I don’t play online' });
+    for (const size of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
+      await page.setViewportSize(size);
+      await expect(page.getByRole('group', { name: 'Where do you play?' })).toBeInViewport({ ratio: 1 });
+      await expect(find).toBeInViewport({ ratio: 1 });
+      await expect(none).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+    }
+
+    await none.click();
+    // The next question has the focus, rather than losing it with the button that led there.
     await expect(page.getByRole('radio', { name: /Beginner/ })).toBeChecked();
-    await expect(start).toBeInViewport({ ratio: 1 });
-    const club = page.getByRole('radio', { name: /Club/ });
-    expect((await start.boundingBox())!.y).toBeGreaterThan((await club.boundingBox())!.y);
-    expect((await start.boundingBox())!.y).toBeLessThan((await page.getByLabel('Site').boundingBox())!.y);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await expect(start).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Skip to the main menu' })).toBeInViewport({ ratio: 1 });
-    await start.click();
-    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeInViewport();
+    await expect(page.getByRole('radio', { name: /Beginner/ })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Start with this Lesson' })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect(page.getByRole('button', { name: 'Start with this Lesson' })).toBeInViewport({ ratio: 1 });
+    // And back, for a Player who does.
+    await page.getByRole('button', { name: 'I play on Lichess or chess.com' }).click();
+    await expect(page.getByRole('radio', { name: 'Lichess' })).toBeFocused();
+    await none.click();
+    await page.getByRole('button', { name: 'Start with this Lesson' }).click();
+    await phoneLater(page);
+    await expect(page.getByRole('heading', { name: firstLesson('beginner')!, exact: true, level: 1 })).toBeInViewport();
     const [profile] = await app.rows('profile');
     expect(profile).toMatchObject({ onboarded: 1, level: 'beginner', rating: null });
   });
 
-  test('first run sets the level, reads the rating and saves Goals', async ({ page, app }) => {
+  test('without an online account, first run asks the level and saves Goals', async ({ page, app }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await expect(page.getByRole('heading', { name: 'Welcome to your chess Coach' })).toBeVisible();
-    // First the phone (phone.spec.ts), then the Player.
-    await phoneLater(page);
+    await expect(page.getByRole('heading', { name: 'Welcome to OpenChessCoach' })).toBeVisible();
+    await page.getByRole('button', { name: 'I don’t play online' }).click();
     // Where to begin names the first Lesson for the level chosen, from the Lessons the app has.
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('beginner')}.`)).toBeVisible();
     await page.getByRole('radio', { name: /Club/ }).check();
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('club')}.`)).toBeVisible();
-    const start = page.getByRole('button', { name: 'Start with the Lessons' });
+    const start = page.getByRole('button', { name: 'Start with this Lesson' });
     await expect(start).toBeInViewport({ ratio: 1 });
-    await page.setViewportSize({ width: 390, height: 659 });
-    await page.getByLabel('Site').selectOption('lichess');
-    await page.getByLabel('Username').fill('CoachVerify');
+    await page.setViewportSize({ width: 390, height: 480 });
     await page.getByLabel('Goal 1').fill('Learn the Caro-Kann');
     // Reaching optional fields still scrolls the form on a short phone.
     await page.getByLabel('Goal 1').scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
-    // The suggested start opens the Lessons themselves, not the Learn screen above them, at their top.
-    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeInViewport();
+    await phoneLater(page);
+    // The Lesson the screen named opens, at its top: no list in between.
+    await expect(page.getByRole('heading', { name: firstLesson('club')!, exact: true, level: 1 })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
 
-    const [profile] = await app.rows<{ onboarded: number; level: string; rating: number; rating_site: string; goals: string }>('profile');
-    expect(profile).toMatchObject({ onboarded: 1, level: 'club', rating: 1612, rating_site: 'lichess' });
+    const [profile] = await app.rows<{ onboarded: number; level: string; rating: number | null; goals: string }>('profile');
+    expect(profile).toMatchObject({ onboarded: 1, level: 'club', rating: null });
     expect(JSON.parse(profile?.goals ?? '[]')).toEqual(['Learn the Caro-Kann']);
 
     await page.goto(`${app.url}/#/profile`);
@@ -65,10 +75,23 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('list', { name: 'Goals' })).toContainText('Learn the Caro-Kann');
   });
 
+  test('a username gives the rating, and the rating gives the level', async ({ page, app }) => {
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await page.getByRole('radio', { name: 'Lichess' }).check();
+    await page.getByLabel('Your username there').fill('CoachVerify');
+    await page.getByLabel('Your username there').press('Enter');
+    // Said on the way, while a desktop asks for the phone.
+    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess.' })).toContainText('The app starts you at Casual.');
+    await phoneLater(page);
+    await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    const [profile] = await app.rows('profile');
+    expect(profile).toMatchObject({ onboarded: 1, level: 'casual', rating: 1612, rating_site: 'lichess', rating_username: 'CoachVerify' });
+  });
+
   test('a narrow phone offers all three suggested Goals and keeps the entered ones', async ({ page, app }) => {
     await page.setViewportSize({ width: 320, height: 659 });
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await phoneLater(page);
+    await page.getByRole('button', { name: 'I don’t play online' }).click();
     await page.getByLabel('Goal 1').fill('Improve my endgames');
     const more = page.getByRole('button', { name: '+ More ideas' });
     await expect(more).toHaveAttribute('aria-expanded', 'false');
@@ -90,36 +113,38 @@ test.describe('a fresh install', () => {
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
   ]) {
-    test(`an unknown username is shown beside the Username box, which takes the focus, and onboards nothing (${viewport.width}px)`, async ({ page, app }) => {
+    test(`an unknown username is shown under the Username box, which takes the focus, and onboards nothing (${viewport.width}px)`, async ({ page, app }) => {
       await page.setViewportSize(viewport);
       await page.goto(`${app.url}/#pair=${app.code}`);
-      await phoneLater(page);
-      await page.getByRole('radio', { name: /Beginner/ }).check();
-      await page.getByLabel('Site').selectOption('lichess');
-      await page.getByLabel('Username').fill('NoSuchPlayer');
-      await page.getByRole('button', { name: 'Skip to the main menu' }).click();
-      // Next to the field it is about, and on screen: not under the buttons, below the fold.
-      const account = page.getByRole('group', { name: 'Your online account (optional)' });
-      await expect(account.getByRole('alert')).toContainText('Lichess has no player called "NoSuchPlayer"');
-      await expect(account.getByRole('alert')).toContainText('set Site to None');
-      await expect(account.getByRole('alert')).toBeInViewport();
-      await expect(page.getByLabel('Username')).toBeFocused();
-      await expect(page.getByLabel('Username')).toHaveAttribute('aria-invalid', 'true');
+      const username = page.getByLabel('Your username there');
+      const find = page.getByRole('button', { name: 'Find my games' });
+      // What is missing is said, one thing at a time.
+      await find.click();
+      await expect(page.getByRole('alert')).toHaveText('Choose Lichess or chess.com first.');
+      await page.getByRole('radio', { name: 'Lichess' }).check();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await find.click();
+      await expect(page.getByRole('alert')).toHaveText('Type your username there.');
+
+      await username.fill('NoSuchPlayer');
+      await find.click();
+      await expect(page.getByRole('alert')).toHaveCount(1);
+      await expect(page.getByRole('alert')).toContainText('Lichess has no player called "NoSuchPlayer"');
+      await expect(page.getByRole('alert')).toBeInViewport();
+      await expect(username).toBeFocused();
+      await expect(username).toHaveAttribute('aria-invalid', 'true');
       const [profile] = await app.rows<{ onboarded: number }>('profile');
       expect(profile?.onboarded).toBe(0);
 
       // Without the account, the Player gets in.
-      await page.getByLabel('Site').selectOption('');
-      await expect(account.getByRole('alert')).toHaveCount(0);
-      await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+      await setUp(page);
       await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     });
   }
 
   test('a new Player Profile keeps its empty parts short', async ({ page, app }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await phoneLater(page);
-    await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+    await setUp(page);
     // Skip saves the Player Profile, then opens the menu: wait for it, or that late step would
     // take the page back to the menu from the Profile.
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
@@ -169,7 +194,7 @@ test('the Player Profile can pitch each Review at the game’s rating, and the R
 test('the Player Profile links, changes and removes a Lichess or chess.com account', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/profile`);
   const card = paired.getByRole('region', { name: 'Level, account and Goals' });
-  await expect(card).toContainText('Rating: not linked');
+  await expect(card).toContainText('Account: not linked');
   await card.getByRole('button', { name: 'Link an account' }).click();
   const site = card.getByLabel('Site');
   const username = card.getByLabel('Username');
@@ -190,7 +215,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   await username.fill('CoachVerify');
   await expect(error).toHaveCount(0);
   await card.getByRole('button', { name: 'Save' }).click();
-  await expect(card).toContainText('Rating: 1612 (Lichess, CoachVerify)');
+  await expect(card).toContainText('Account: CoachVerify (Lichess)');
   expect((await app.rows<{ rating: number; rating_site: string; rating_username: string }>('profile'))[0]).toMatchObject({
     rating: 1612,
     rating_site: 'lichess',
@@ -209,7 +234,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   await site.selectOption('chesscom');
   await username.fill('coachverify');
   await card.getByRole('button', { name: 'Save' }).click();
-  await expect(card).toContainText('Rating: 1488 (chess.com, coachverify)');
+  await expect(card).toContainText('Account: coachverify (chess.com)');
   expect((await app.rows<{ rating: number; rating_site: string; rating_username: string }>('profile'))[0]).toMatchObject({
     rating: 1488,
     rating_site: 'chesscom',
@@ -221,7 +246,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   await site.selectOption('');
   await expect(username).toBeDisabled();
   await card.getByRole('button', { name: 'Save' }).click();
-  await expect(card).toContainText('Rating: not linked');
+  await expect(card).toContainText('Account: not linked');
   expect((await app.rows<{ rating: number | null; rating_site: string | null }>('profile'))[0]).toMatchObject({ rating: null, rating_site: null });
 });
 
@@ -282,7 +307,7 @@ test.describe('a site that is slow to answer', () => {
     // The desktop can't be called back once asked, so Cancel waits for the answer too.
     await expect(card.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     answer();
-    await expect(card).toContainText('Rating: 1488 (chess.com, coachverify)');
+    await expect(card).toContainText('Account: coachverify (chess.com)');
     expect(lookups).toBe(1);
   });
 });
@@ -346,11 +371,12 @@ test('the Coach quality is Best by default, and another choice is saved', async 
   const quality = paired.getByRole('group', { name: 'Coach quality' });
   await expect(quality.getByRole('radio')).toHaveCount(3);
   await expect(quality.getByRole('radio', { name: /^Best \(recommended\)/ })).toBeChecked();
-  await quality.scrollIntoViewIfNeeded();
-  await quality.getByRole('radio', { name: /^Balanced/ }).check();
-  // The confirmation shows beside the choice, not at the foot of a long page.
+  // The confirmation shows beside the choice, not at the foot of a long page, even for a choice at the screen's edge.
+  const balanced = quality.getByRole('radio', { name: /^Balanced/ });
+  await balanced.evaluate((radio) => radio.scrollIntoView({ block: 'end' }));
+  await balanced.check();
   await expect(quality.getByRole('status')).toHaveText('Saved.');
-  await expect(quality.getByRole('status')).toBeInViewport();
+  await expect(quality.getByRole('status')).toBeInViewport({ ratio: 0.9 });
   expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'quality', value: '"balanced"' });
   await paired.reload();
   await expect(quality.getByRole('radio', { name: /^Balanced/ })).toBeChecked();
@@ -363,7 +389,7 @@ test('first-run level and draft Goal survive a browser reload before finishing',
   try {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await page.getByRole('button', { name: 'I’ll do it later' }).click();
+    await page.getByRole('button', { name: 'I don’t play online' }).click();
     await page.getByRole('radio', { name: /^Casual:/ }).check();
     await page.getByLabel('Goal 1').fill('Stop hanging pieces in rapid games');
     await page.reload();

@@ -27,7 +27,9 @@
 //   node scripts/real-coach-check.ts --fake                   drive the same calls with the fake Coach, to test this script
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { legalMoves, playSan, playUci, sanLine, sansIn } from '@chess-coach/shared/chess';
 import { allowedMoves, answeredMoves, askedLineMoves, guardReply } from '@chess-coach/shared/coach/guard';
 import { answerMoves, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
@@ -36,19 +38,10 @@ import type { CoachRequest, CoachRawReply, CoachReply } from '@chess-coach/share
 import type { LessonData, LessonPart } from '@chess-coach/shared/content/lessons';
 import { COACH_PROVIDERS, type CoachJob, type CoachProvider } from '@chess-coach/shared/protocol';
 import { CoachClient } from '../packages/backend/src/client.ts';
-import { CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from '../packages/backend/src/coach/port.ts';
+import { type CoachCall, type CoachEngine, type CoachPort } from '../packages/backend/src/coach/port.ts';
 import { avoidedTerms } from './glossary-lint.ts';
-import {
-  hasProviderCredentials,
-  isRetryableProviderFailure,
-  isFreeOpenCode,
-  isZdrFreeOpenCodeModel,
-  resolveProviderOrder,
-  resolveZdrFreeOpenCodeModels,
-  withOpenCodeEnv,
-} from './coach-providers.ts';
 
-export const STATUS_CONTEXT = 'real Coach';
+const STATUS_CONTEXT = 'real Coach';
 /** The model every call in the check uses: Claude Code resolves the alias to the latest Haiku. */
 export const CHECK_MODEL = 'haiku';
 const SLACK = 1.25;
@@ -60,7 +53,7 @@ export const ROLE_BREAK_TERMS: readonly string[] = ['ai', 'assistant', 'user'];
 /** GitHub's limit on a commit status description. */
 const MAX_DESCRIPTION = 140;
 
-export interface CoachCallRecord {
+interface CoachCallRecord {
   job: CoachJob;
   brief: Brief;
   raw: CoachRawReply;
@@ -77,7 +70,7 @@ export interface CallVerdict {
 }
 
 /** A move a reply must not give away: the Lesson's move, when the Player played another, or the better move in Live Coaching (UCI and SAN). */
-export interface KeptBack {
+interface KeptBack {
   uci: string;
   san: string;
 }
@@ -159,14 +152,12 @@ export class RecordingCoach implements CoachPort {
   readonly calls: CoachCallRecord[] = [];
   private readonly inner: CoachPort;
   private readonly model: string;
-  private readonly callTimeoutMs: number | undefined;
 
-  constructor(inner: CoachPort, model = CHECK_MODEL, callTimeoutMs?: number) {
+  constructor(inner: CoachPort, model = CHECK_MODEL) {
     this.inner = inner;
     this.name = inner.name;
     this.supportsEngineTool = inner.supportsEngineTool;
     this.model = model;
-    this.callTimeoutMs = callTimeoutMs;
   }
 
   status() {
@@ -174,52 +165,12 @@ export class RecordingCoach implements CoachPort {
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
-    const answers: EngineAnswer[] = [];
+    // What the app looked at first counts as an answer too (ADR 0028).
+    const answers: EngineAnswer[] = call.looked ? [JSON.parse(call.looked) as EngineAnswer] : [];
     const engine = call.engine && recordAnswers(call.engine, answers);
-    const askInner = (signal?: AbortSignal) =>
-      this.inner.ask({ ...call, model: this.model, ...(engine ? { engine } : {}), ...(signal ? { signal } : {}) }, onText);
-    const raw = this.callTimeoutMs
-      ? await this.askWithCallTimeout(call, askInner, this.callTimeoutMs)
-      : await askInner(call.signal);
-    this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine ? { answers } : {}) });
+    const raw = await this.inner.ask({ ...call, model: this.model, ...(engine ? { engine } : {}) }, onText);
+    this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine || call.looked ? { answers } : {}) });
     return raw;
-  }
-
-  private async askWithCallTimeout(
-    call: CoachCall,
-    askInner: (signal: AbortSignal) => Promise<CoachRawReply>,
-    timeoutMs: number,
-  ): Promise<CoachRawReply> {
-    const controller = new AbortController();
-    const onExternalAbort = () => controller.abort();
-    if (call.signal) {
-      if (call.signal.aborted) controller.abort();
-      else call.signal.addEventListener('abort', onExternalAbort, { once: true });
-    }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let timedOut = false;
-    const timeoutError = () =>
-      new CoachUnavailableError(`The Coach call (${call.job}) timed out after ${Math.round(timeoutMs / 1000)}s.`);
-    const innerPromise = askInner(controller.signal);
-    const timeoutPromise = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        timedOut = true;
-        reject(timeoutError());
-        controller.abort();
-      }, timeoutMs);
-      timer.unref?.();
-    });
-    // Avoid unhandled rejection if the aborted inner call rejects after timeoutPromise already settled.
-    innerPromise.catch(() => {});
-    try {
-      return await Promise.race([innerPromise, timeoutPromise]);
-    } catch (err) {
-      if (timedOut) throw timeoutError();
-      throw err;
-    } finally {
-      if (timer) clearTimeout(timer);
-      if (call.signal) call.signal.removeEventListener('abort', onExternalAbort);
-    }
   }
 }
 
@@ -228,6 +179,9 @@ function recordAnswers(engine: CoachEngine, answers: EngineAnswer[]): CoachEngin
   return {
     maxQuestions: engine.maxQuestions,
     maxCalls: engine.maxCalls,
+    get questionsLeft() {
+      return engine.questionsLeft;
+    },
     get exhausted() {
       return engine.exhausted;
     },
@@ -394,7 +348,6 @@ export interface Verdict {
   ok: boolean;
   sha: string;
   provider?: CoachProvider;
-  weakerFallback?: boolean;
   calls: CallVerdict[];
   description: string;
 }
@@ -410,50 +363,22 @@ export function summarize(calls: readonly CallVerdict[], providerTag?: string): 
   return { ok: true, description: `${passed}, ${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'}: ${warnings[0]}`.slice(0, MAX_DESCRIPTION - 1) };
 }
 
-export type RealCoachProviderArg = CoachProvider | 'auto';
-
-export interface RealCoachArgs {
+interface RealCoachArgs {
   fake: boolean;
   post: boolean;
-  provider: RealCoachProviderArg;
+  provider: CoachProvider;
   model: string;
 }
 
-export function parseRealCoachArgs(argv: readonly string[]): RealCoachArgs {
-  let fake = false;
-  let postResult = false;
-  let provider: RealCoachProviderArg = 'claude';
-  let model: string | undefined;
-  const validProviders: readonly string[] = [...COACH_PROVIDERS, 'auto'];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--fake') {
-      fake = true;
-    } else if (arg === '--post') {
-      postResult = true;
-    } else if (arg === '--provider') {
-      const next = argv[++i];
-      if (!next || next.startsWith('--')) {
-        throw new Error(`Missing value for --provider. Expected one of: ${validProviders.join(', ')}.`);
-      }
-      if (!validProviders.includes(next)) {
-        throw new Error(`Unknown provider "${next}". Expected one of: ${validProviders.join(', ')}.`);
-      }
-      provider = next as RealCoachProviderArg;
-    } else if (arg === '--model') {
-      const next = argv[++i];
-      if (!next || next.startsWith('--')) {
-        throw new Error('Missing value for --model.');
-      }
-      model = next;
-    }
-  }
-  return {
-    fake,
-    post: postResult,
-    provider,
-    model: model ?? (provider === 'claude' ? CHECK_MODEL : 'default'),
-  };
+export function parseRealCoachArgs(args: readonly string[]): RealCoachArgs {
+  const { values } = parseArgs({
+    args: [...args],
+    options: { fake: { type: 'boolean', default: false }, post: { type: 'boolean', default: false }, provider: { type: 'string', default: 'claude' }, model: { type: 'string' } },
+  });
+  const provider = COACH_PROVIDERS.find((p) => p === values.provider);
+  if (!provider) throw new Error(`Unknown provider "${values.provider}". Expected one of: ${COACH_PROVIDERS.join(', ')}.`);
+  if (values.fake && values.post) throw new Error('A run with the fake Coach is never posted as the real-Coach verdict.');
+  return { fake: values.fake, post: values.post, provider, model: values.model ?? (provider === 'claude' ? CHECK_MODEL : 'default') };
 }
 
 async function createProviderCoach(
@@ -485,112 +410,19 @@ async function createProviderCoach(
   return { coach: openCode, close: () => openCode.close() };
 }
 
-const DEFAULT_FREE_OPENCODE_TIMEOUT_MS = 480_000;
-const DEFAULT_PAID_PROVIDER_TIMEOUT_MS = 300_000;
+/** For the whole run. Free OpenCode models are the slowest. */
+const TIMEOUT_MS = 480_000;
 
-/**
- * Resolves the OpenCode model list to try for real-Coach checks. Unauthenticated free OpenCode
- * runs are strictly limited to Zero-Data-Retention (ZDR) free models so prompts never fall back
- * to non-ZDR free models such as `opencode/big-pickle`.
- */
-export function resolveOpenCodeModelsToTry(
-  requestedModel: string,
-  env: NodeJS.ProcessEnv = process.env,
-  homeDir?: string,
-  fileExists?: (path: string) => boolean,
-): string[] {
-  if (!isFreeOpenCode(env, homeDir, fileExists)) return [requestedModel];
-  const zdrModels = resolveZdrFreeOpenCodeModels(env);
-  if (requestedModel !== 'default') {
-    if (!isZdrFreeOpenCodeModel(requestedModel, env)) {
-      throw Object.assign(
-        new Error(
-          `Model "${requestedModel}" is not in the Zero-Data-Retention free OpenCode allowlist (${zdrModels.join(', ') || 'none'}).`,
-        ),
-        { code: 'coach-unavailable' },
-      );
-    }
-    return [requestedModel];
-  }
-  if (zdrModels.length === 0) {
-    throw Object.assign(new Error('No Zero-Data-Retention free OpenCode models are configured.'), {
-      code: 'coach-unavailable',
-    });
-  }
-  return zdrModels;
-}
-
-function providerTimeoutMs(provider: CoachProvider, env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.REAL_COACH_PROVIDER_TIMEOUT_MS?.trim();
-  if (raw) {
-    const parsed = Number(raw);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  }
-  return provider === 'opencode' && isFreeOpenCode(env)
-    ? DEFAULT_FREE_OPENCODE_TIMEOUT_MS
-    : DEFAULT_PAID_PROVIDER_TIMEOUT_MS;
-}
-
-/** Default per-call timeout for unauthenticated free OpenCode so a hung model fails fast and falls through to the next ZDR model. */
-export const DEFAULT_FREE_OPENCODE_CALL_TIMEOUT_MS = 45_000;
-
-export function providerCallTimeoutMs(provider: CoachProvider, env: NodeJS.ProcessEnv = process.env): number | undefined {
-  const raw = env.REAL_COACH_CALL_TIMEOUT_MS?.trim();
-  if (raw) {
-    const parsed = Number(raw);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  }
-  return provider === 'opencode' && isFreeOpenCode(env)
-    ? DEFAULT_FREE_OPENCODE_CALL_TIMEOUT_MS
-    : undefined;
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(Object.assign(new Error(message), { code: 'coach-unavailable' }));
-    }, ms);
-    timer.unref?.();
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (err) => {
-        clearTimeout(timer);
-        reject(err);
-      },
-    );
-  });
-}
-
-async function runSingleProvider(args: {
-  fake: boolean;
-  provider: CoachProvider;
-  model: string;
-  tagProvider?: boolean;
-  timeoutMs?: number;
-}): Promise<Verdict> {
+async function run(args: RealCoachArgs): Promise<Verdict> {
   const root = new URL('../', import.meta.url);
   const { FakeCoach } = await import('../packages/backend/src/coach/fake.ts');
   const { startVerifyInstance } = await import('../packages/backend/src/verify/instance.ts');
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const previousOpenCodeKey = process.env.OPENCODE_API_KEY;
-  const mappedOpenCodeKey =
-    !args.fake && args.provider === 'opencode'
-      ? withOpenCodeEnv(process.env).OPENCODE_API_KEY
-      : undefined;
-  if (mappedOpenCodeKey && !previousOpenCodeKey?.trim()) {
-    process.env.OPENCODE_API_KEY = mappedOpenCodeKey;
-  }
-  const timeoutMs = args.timeoutMs ?? (args.fake ? DEFAULT_PAID_PROVIDER_TIMEOUT_MS : providerTimeoutMs(args.provider));
-  const callTimeoutMs = args.fake ? undefined : providerCallTimeoutMs(args.provider);
-  let created: { coach: CoachPort; close?: () => void | Promise<void> } | undefined;
+  const created: { coach: CoachPort; close?: () => void | Promise<void> } = args.fake
+    ? { coach: new FakeCoach({ chunkDelayMs: 0 }) }
+    : await createProviderCoach(args.provider);
   try {
-    created = args.fake
-      ? { coach: new FakeCoach({ chunkDelayMs: 0 }) }
-      : await createProviderCoach(args.provider);
-    const coach = new RecordingCoach(created.coach, args.model, callTimeoutMs);
+    const coach = new RecordingCoach(created.coach, args.model);
     const status = await coach.status();
     if (status.state !== 'ready') {
       throw new Error(`The real Coach (${args.provider}) is not ready: ${'reason' in status ? status.reason : status.state}.`);
@@ -601,11 +433,10 @@ async function runSingleProvider(args: {
     try {
       const client = await CoachClient.connect(instance.url, instance.token);
       try {
-        received = await withTimeout(
+        received = await Promise.race([
           driveEveryJob(client, root),
-          timeoutMs,
-          `real Coach (${args.provider}) timed out after ${Math.round(timeoutMs / 1000)}s`,
-        );
+          sleep(TIMEOUT_MS, undefined, { ref: false }).then(() => { throw new Error(`The real Coach (${args.provider}) took longer than ${TIMEOUT_MS / 1000} seconds.`); }),
+        ]);
       } finally {
         await client.close();
       }
@@ -624,133 +455,11 @@ async function runSingleProvider(args: {
     const jobs = new Set(calls.map((c) => c.job));
     const missing = (Object.keys(MAX_WORDS) as CoachJob[]).filter((j) => !jobs.has(j));
     if (missing.length) calls.push({ job: missing[0] as CoachJob, words: 0, maxWords: 0, problems: [`no Coach call was made for ${missing.join(', ')}`], warnings: [] });
-    const weakerFallback = !args.fake && args.provider === 'opencode' && isFreeOpenCode();
-    const providerTag = args.tagProvider && !args.fake ? (weakerFallback ? 'opencode free' : args.provider) : undefined;
-    const { ok, description } = summarize(calls, providerTag);
-    return { ok, sha, ...(args.fake ? {} : { provider: args.provider, weakerFallback }), calls, description };
+    const { ok, description } = summarize(calls, args.fake ? undefined : args.provider);
+    return { ok, sha, ...(args.fake ? {} : { provider: args.provider }), calls, description };
   } finally {
-    await created?.close?.();
-    if (mappedOpenCodeKey && !previousOpenCodeKey?.trim()) {
-      if (previousOpenCodeKey === undefined) delete process.env.OPENCODE_API_KEY;
-      else process.env.OPENCODE_API_KEY = previousOpenCodeKey;
-    }
+    await created.close?.();
   }
-}
-
-const TRANSIENT_MODEL_FAILURE_RE =
-  /fetch failed|econnreset|econnrefused|enotfound|etimedout|socket hang up|network error|timed out|timeout|aborted|reply was empty|service unavailable|bad gateway|gateway timeout|internal server error|unexpected server error|\b(?:500|502|503|504)\b|is not ready|not logged in|not installed|providermodelnotfounderror|model[\s_-]*not[\s_-]*found|model.*not found|unknown model|not available/i;
-
-function isCoachUnavailableError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const record = err as { code?: unknown; cause?: unknown };
-  if (record.code === 'coach-unavailable' || record.code === 'coach-limit') return true;
-  if (record.cause && typeof record.cause === 'object') {
-    const causeCode = (record.cause as { code?: unknown }).code;
-    if (causeCode === 'coach-unavailable' || causeCode === 'coach-limit') return true;
-  }
-  return false;
-}
-
-export function isRetryableZdrModelFailure(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : String(err);
-  return (
-    isCoachUnavailableError(err) ||
-    isRetryableProviderFailure(message) ||
-    TRANSIENT_MODEL_FAILURE_RE.test(message)
-  );
-}
-
-export async function runWithFallback(
-  order: readonly CoachProvider[],
-  tryProvider: (provider: CoachProvider) => Promise<Verdict>,
-  isConfigured: (provider: CoachProvider) => boolean = (p) => hasProviderCredentials(p).configured,
-): Promise<Verdict> {
-  const errors: string[] = [];
-  for (const provider of order) {
-    if (!isConfigured(provider)) {
-      errors.push(`${provider}: skipped (no credentials configured)`);
-      continue;
-    }
-    try {
-      return await tryProvider(provider);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (isCoachUnavailableError(err) || isRetryableProviderFailure(message) || /is not ready|not logged in|not installed/i.test(message)) {
-        errors.push(`${provider}: ${message}`);
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw new Error(`No real-Coach provider succeeded (${errors.join('; ')}).`);
-}
-
-export async function runOpenCodeZdrModelLoop(
-  models: readonly string[],
-  budgetMs: number,
-  tryModel: (model: string, remainingMs: number) => Promise<Verdict>,
-  now: () => number = Date.now,
-): Promise<Verdict> {
-  const deadline = now() + budgetMs;
-  const errors: string[] = [];
-  for (const model of models) {
-    const remainingMs = deadline - now();
-    if (remainingMs <= 0) {
-      errors.push(`${model}: skipped (opencode provider timeout budget of ${Math.round(budgetMs / 1000)}s exhausted)`);
-      break;
-    }
-    try {
-      return await tryModel(model, remainingMs);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (models.length > 1 && isRetryableZdrModelFailure(err)) {
-        errors.push(`${model}: ${message}`);
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw Object.assign(new Error(`No ZDR free OpenCode model succeeded (${errors.join('; ')}).`), {
-    code: 'coach-unavailable',
-  });
-}
-
-async function runOpenCodeWithZdrModels(args: { model: string; tagProvider?: boolean }): Promise<Verdict> {
-  const models = resolveOpenCodeModelsToTry(args.model, process.env);
-  const budgetMs = providerTimeoutMs('opencode');
-  return runOpenCodeZdrModelLoop(models, budgetMs, (model, remainingMs) =>
-    runSingleProvider({
-      fake: false,
-      provider: 'opencode',
-      model,
-      timeoutMs: remainingMs,
-      ...(args.tagProvider ? { tagProvider: true } : {}),
-    }),
-  );
-}
-
-async function run(args: Pick<RealCoachArgs, 'fake' | 'provider' | 'model'>): Promise<Verdict> {
-  if (args.fake) {
-    return runSingleProvider({ fake: true, provider: 'claude', model: args.model });
-  }
-  if (args.provider !== 'auto') {
-    if (args.provider === 'opencode') {
-      return runOpenCodeWithZdrModels({ model: args.model });
-    }
-    return runSingleProvider({ fake: false, provider: args.provider, model: args.model });
-  }
-  const order = resolveProviderOrder();
-  return runWithFallback(order, (provider) => {
-    if (provider === 'opencode') {
-      return runOpenCodeWithZdrModels({ model: 'default', tagProvider: true });
-    }
-    return runSingleProvider({
-      fake: false,
-      provider,
-      model: provider === 'claude' ? CHECK_MODEL : 'default',
-      tagProvider: true,
-    });
-  });
 }
 
 function post(verdict: Verdict): void {
@@ -760,54 +469,17 @@ function post(verdict: Verdict): void {
   execFileSync('gh', ['api', `repos/{owner}/{repo}/statuses/${verdict.sha}`, '-f', `state=${verdict.ok ? 'success' : 'failure'}`, '-f', `context=${STATUS_CONTEXT}`, '-f', `description=${verdict.description}`], { stdio: 'inherit' });
 }
 
-function hasPassingRealCoachStatus(sha: string): boolean {
-  try {
-    const state = execFileSync(
-      'gh',
-      ['api', `repos/{owner}/{repo}/commits/${sha}/status`, '--jq', `[.statuses[] | select(.context == "${STATUS_CONTEXT}")][0].state // ""`],
-      { encoding: 'utf8' },
-    ).trim();
-    return state === 'success';
-  } catch {
-    return false;
-  }
-}
-
-function postErrorStatus(description: string): void {
-  if (execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()) return;
-  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  if (hasPassingRealCoachStatus(sha)) return;
-  const clipped = description.length <= MAX_DESCRIPTION ? description : `${description.slice(0, MAX_DESCRIPTION - 1)}…`;
-  execFileSync(
-    'gh',
-    ['api', `repos/{owner}/{repo}/statuses/${sha}`, '-f', 'state=error', '-f', `context=${STATUS_CONTEXT}`, '-f', `description=${clipped}`],
-    { stdio: 'inherit' },
-  );
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { quietSqliteWarning } = await import('../packages/backend/src/runtime.ts');
   quietSqliteWarning();
-  let parsedArgs: RealCoachArgs | undefined;
   try {
-    parsedArgs = parseRealCoachArgs(process.argv.slice(2));
-    const verdict = await run(parsedArgs);
+    const args = parseRealCoachArgs(process.argv.slice(2));
+    const verdict = await run(args);
     process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
-    if (parsedArgs.post) {
-      if (parsedArgs.fake) throw new Error('A run with the fake Coach is never posted as the real-Coach verdict.');
-      post(verdict);
-    }
+    if (args.post) post(verdict);
     process.exit(verdict.ok ? 0 : 1);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`${message}\n`);
-    if (parsedArgs?.post && !parsedArgs.fake) {
-      try {
-        postErrorStatus(message);
-      } catch {
-        // Best-effort status posting; preserve exit code 2.
-      }
-    }
+    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
     process.exit(2);
   }
 }

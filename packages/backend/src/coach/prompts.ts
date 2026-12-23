@@ -2,6 +2,7 @@
 // real-Coach check on the owner's desktop (ADR 0006).
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachJob } from '@chess-coach/shared/protocol';
+import type { CoachCall } from './port.ts';
 
 export const SYSTEM_PROMPT = `You are the Coach in a chess learning app. You teach one Player.
 
@@ -139,15 +140,56 @@ How to answer:
      Engine's best move, red for the move that went wrong, blue for alternatives, yellow for replies.
    - highlights: up to 3 squares that matter (for example a weak square), or none.`;
 
+/** What an answer says about people, when Maia-3 is on this desktop. */
+const likelyField = (people: boolean) => (people
+  ? `; and "likely", what people at this level mostly play there, how many in a hundred would
+("percent"), how the Engine grades it, and in its line how it is answered`
+  : '');
+const likelyRule = (people: boolean) => (people
+  ? `
+- "likely" is what people play, not what is good: its Move Grade says that. Say "most people here
+  play" or "a natural move", never a percentage, and never how it was found.`
+  : '');
+
+/** How to read what the app looked at before it asked the Coach (ADR 0028). */
+function lookedPrompt(people: boolean): string {
+  return `
+
+After the brief comes "looked": the position after the moves the Player's question names, which the
+app has already looked at. It reads like the brief: "after", the moves that lead there; the Engine's
+best moves there, each with its Move Grade, line, "does" and "result"; "move", the last move the
+Player named, with the Engine's replies to it; "lastMove", what the line's last move does; "taken",
+what each side has taken over the line${likelyField(people)}.
+- It is about the Player's own line. Its moves and facts count as part of the brief; never add one
+  you work out yourself.${likelyRule(people)}
+- Use only a move's own "does" and "result". Never borrow facts from another move or line. A best
+  line needn't be forced.
+- Draw arrows only for moves played in the brief's fen or right after the move. A move deeper in a
+  line you may name, and list in "moves", but not draw.
+- Keep to maxWords: use it to explain better, not to say more.`;
+}
+
+/**
+ * The Coach's instructions for a call: with what the app already looked at, and with the Engine as a
+ * tool for a Coach that can ask more.
+ */
+export function systemPromptFor(call: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
+  const { brief, looked, engine } = call;
+  return SYSTEM_PROMPT + (looked ? lookedPrompt(call.people ?? false) : '') + (engine ? engineToolPrompt(engine.questionsLeft, { job: brief.job, followUp: brief.summary !== undefined, looked: looked !== undefined, people: call.people ?? false }) : '');
+}
+
 /**
  * Added to the instructions when the Coach may ask the Engine (Think deeper, ADR 0010). The
  * answers are Engine facts like the brief's, so every rule above holds for them too.
  */
-export function engineToolPrompt(maxQuestions: number, followUp = false, job: CoachJob = 'why'): string {
+export function engineToolPrompt(maxQuestions: number, { job = 'why', followUp = false, looked = false, people = false }: { job?: CoachJob; followUp?: boolean; looked?: boolean; people?: boolean } = {}): string {
   // A follow-up may be answered by what the thread already covered, and a Review's key moment often
   // by its brief, which has the move's facts and the best reply's: asking is then the Coach's call,
   // so a Review on by default doesn't spend Engine searches and tokens it doesn't need (#32).
-  const ask = followUp
+  const ask = looked
+    ? `When "looked" answers the question, answer without asking. Ask only for what it leaves open, at
+  most ${maxQuestions} times. Good questions:`
+    : followUp
     ? `This is a follow-up (the brief has a summary): ask the Engine only if the brief and the summary
   don't already answer the new question, at most ${maxQuestions} times. When you ask, choose your questions first. Good questions:`
     : job === 'review-moment'
@@ -158,18 +200,22 @@ export function engineToolPrompt(maxQuestions: number, followUp = false, job: Co
   further than the brief's short lines. Choose your questions first. Good questions:`;
   return `
 
-Think deeper is on: the Player wants a deeper explanation than the brief alone gives, and has
-accepted that it takes longer. You can ask the Engine with the tool ask_engine. It takes "line",
-SAN moves played one after another from the brief's fen (leave it out for that position), and
-optionally "move", one SAN move in the position after the line. It answers like the brief: the
-Engine's best moves there, each with its Move Grade, line, "does" and "result"; for "move", its
-Move Grade against the Engine's best move there, its line and facts, and the Engine's replies to it;
-and for a line, "lastMove": what the line's last move does, as "move" says it for the brief's move.
+You can look further than the brief with the tool ask_engine. It takes "line", SAN moves played one
+after another from the brief's fen (leave it out for that position), optionally "move", one SAN move
+in the position after the line, and optionally "deeper": true for a longer search. It answers like
+the brief: the Engine's best moves there, each with its Move Grade, line, "does" and "result"; for
+"move", the same for that move, with the Engine's replies to it; for a line, "lastMove", what the
+line's last move does, and "taken", what each side has taken over the line${likelyField(people)}.
 - ${ask}
-  after a mistake, the position at the end of the Engine's best reply line, to see what it wins;
-  for the Engine's best move, the position after its line, to see why it holds;
-  for a move the Player asked about, the Engine's answer to it a move or two further on;
-  a natural-looking move the Player might try instead, to see why it fails.
+  a line the Player describes: play it move by move as "line", with their last move as "move";
+  what the other side will do: the position after the move${people ? ', where "likely" says what people play and\n  its line says how to answer it' : ''};
+  after a mistake the brief doesn't explain, compare: the position after the move and the Engine's
+  best reply, with "deeper", to see what the reply is for; then the same reply as "move" after the
+  better move, to see why it doesn't work there. The difference between the two is the reason;
+  for a plan: the position after the Engine's best move and its line, to see what it leads to.
+  Let each answer decide the next question, and stop as soon as you can answer the Player.
+- When the question isn't about a position on this board, such as how to practise endgames, don't ask:
+  answer it in a sentence or two, as any coach would, then name one thing worth doing here.${likelyRule(people)}
 - An answer with "questionsLeft": 0 is your last. A refused question says why; fix it or move on.
 - The Engine's answers count as part of the brief: you may use their moves and facts, and never a
   fact you work out yourself. A line you send is your question, not the Engine's line: never say
@@ -199,7 +245,7 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
   live: 'This is Live Coaching during an Engine Game. The Player\'s move was graded Mistake or Blunder. In one or two short sentences, say what it allows: the opponent\'s best reply, what that reply does, and what it wins when the move has a result. When the move has missed, say that it passes up that chance, and nothing about how. When the facts give no reason, name the reply and end with one short question about that reply, such as what it prepares, and leave it at that: no guess at a reason, and no word about what the Engine shows or doesn\'t. The Player is "you", and may still take the move back, so never talk about their next move. Draw at most the move and the best reply.',
 };
 
-export function userPrompt(brief: Brief): string {
+export function userPrompt(brief: Brief, looked?: string): string {
   const style = brief.job === 'why' || brief.job === 'review-moment'
     ? '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
     : '';
@@ -207,7 +253,7 @@ export function userPrompt(brief: Brief): string {
   const cue = move
     ? `\nIn answering, teach how to spot ${move.san} next time in one short sentence. Use its "does" or "result" to explain what to notice and why it works. ${move === brief.candidates[0] ? 'Weave this into the best move explanation.' : 'It is a sound option, not the best move.'} Never mention models, likelihood or points, or claim what anyone thinks.`
     : '';
-  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}\n\nBrief:\n${JSON.stringify(brief)}`;
+  return `${JOB_INSTRUCTIONS[brief.job]}${style}${cue}\n\nBrief:\n${JSON.stringify(brief)}${looked ? `\n\nlooked:\n${looked}` : ''}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */

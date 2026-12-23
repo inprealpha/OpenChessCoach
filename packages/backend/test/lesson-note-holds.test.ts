@@ -26,11 +26,11 @@ async function holdProblem(engine: Engine, claim: HoldClaim, depth: number): Pro
   const main = analysis.lines.find((l) => l.pv[0] === claim.uci);
   if (!top || !main) return `${claim.uci} is not among the Engine's lines`;
   const mates = (uci: string) => outcomeOf(playUci(claim.fen, uci)?.fenAfter as string)?.reason === 'checkmate';
-  const own = gradeMove({ best: top.score, played: main.score, isTopMove: main === top, givesMate: mates(claim.uci) }).grade;
+  const own = gradeMove({ best: top.score, played: main.score, isTopMove: main === top, givesMate: mates(claim.uci), queenOrRookEnding: false }).grade;
   if (isBadGrade(own)) return `the note's move is itself graded ${own}`;
   const alsoHold = analysis.lines.filter((l) => {
     const uci = l.pv[0] as string;
-    return uci !== claim.uci && !isBadGrade(gradeMove({ best: main.score, played: l.score, isTopMove: false, givesMate: mates(uci) }).grade);
+    return uci !== claim.uci && !isBadGrade(gradeMove({ best: main.score, played: l.score, isTopMove: false, givesMate: mates(uci), queenOrRookEnding: false }).grade);
   });
   return alsoHold.length ? `${alsoHold.map((l) => uciToSan(claim.fen, l.pv[0] as string)).join(', ')} also hold` : undefined;
 }

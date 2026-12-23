@@ -78,7 +78,7 @@
   ul { list-style: none; padding: 0; }
   li { border-bottom: 1px solid var(--line); }
   a { display: flex; align-items: center; gap: 14px; min-height: 88px; padding: 12px 0; color: var(--text); text-decoration: none; }
-  a:hover { color: var(--accent); }
+  @media (hover: hover) { a:not(.button):hover { color: var(--accent); } }
   .piece { width: 42px; flex: none; aspect-ratio: 1; }
   div { flex: 1; }
   div span { display: block; color: var(--muted); font-size: 15px; line-height: 1.3; }

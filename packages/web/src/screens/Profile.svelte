@@ -1,12 +1,13 @@
 <script lang="ts">
-  // The Player Profile: level, rating, how often they go wrong, Goals, questions about their play and Lesson progress.
+  // The Player Profile: level, account, rating (YourRating), how often they go wrong, Goals, questions about their play and Lesson progress.
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
-  import { habit, RATE_GAMES, type MistakeTrend } from '@chess-coach/shared/second-chance';
+  import { habit, RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import PlayQuestions from '../components/PlayQuestions.svelte';
+  import YourRating from '../components/YourRating.svelte';
   import { profile } from '../lib/profile.svelte.ts';
 
   let editing = $state(false);
@@ -47,18 +48,11 @@
   });
 
   /** How often the Player goes wrong; null until the desktop has looked through enough games. */
-  let rate = $state.raw<MistakeTrend | null>(null);
+  let rate = $state.raw<MistakeRate | null>(null);
   /** What to look for before a move, once there are enough mistakes to say so. */
   let look = $state<string | null>(null);
   const RATE_AFTER = `Shows once your desktop has looked through ${RATE_GAMES} of your games.`;
   const perForty = (n: number): string => (Math.abs(n - 1) < 0.05 ? '1 mistake' : `${n.toFixed(1)} mistakes`);
-  function trend({ before, change }: MistakeTrend): string {
-    if (!before) return 'With 40 games it can say whether that is changing.';
-    const then = `It was ${before.per40.toFixed(1)} over the ${before.games} games before.`;
-    if (change === 'fewer') return `Fewer than before. ${then}`;
-    if (change === 'more') return `More than before. ${then}`;
-    return `${then} That difference is small enough to be chance.`;
-  }
 
   /** Opens the form; from "Link an account" it starts at the Site, the part the Player came for. */
   async function startEdit(atAccount = false): Promise<void> {
@@ -207,8 +201,8 @@
             {#if p.levelFromGames}<span class="muted small">(Reviews follow the game’s rating when it has one)</span>{/if}
           </p>
           <p class="fact">
-            <strong>Rating:</strong>
-            {#if p.rating && p.ratingSource}{p.rating} ({SITE_NAME[p.ratingSource.site]}, {p.ratingSource.username}){:else}<span class="muted">not linked</span>
+            <strong>Account:</strong>
+            {#if p.ratingSource}{p.ratingSource.username} ({SITE_NAME[p.ratingSource.site]}){:else}<span class="muted">not linked</span>
               <button type="button" class="link" onclick={() => startEdit(true)} disabled={api.state !== 'online'}>Link an account</button>{/if}
           </p>
           <h2>Goals</h2>
@@ -219,13 +213,14 @@
         {/if}
       </section>
 
-      <!-- One number over many games, and a change only when chance doesn't explain it (ADR 0016). A
-           few games can't show in which opening, or against which kind of move, a Player is weak. -->
+      <YourRating account={p.ratingSource} rating={p.rating} />
+
+      <!-- One number over many games, and nothing about change: the rating above notices that sooner. A
+           few games can't show in which opening, or against which kind of move, a Player is weak (ADR 0016). -->
       <section class="card" aria-label="Your mistakes">
         <h2>Your mistakes</h2>
         {#if rate}
-          <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.recent.per40)}</strong> in every 40 moves, over your last {rate.recent.games} games.</p>
-          <p class="muted small">{trend(rate)}</p>
+          <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.per40)}</strong> in every 40 moves, over your last {rate.games} games.</p>
         {:else}
           <p class="muted">{RATE_AFTER}</p>
         {/if}

@@ -2,14 +2,15 @@
 import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, isValidFen, playLine, type Side } from '@chess-coach/shared/chess';
 import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
-import { opponentName } from '@chess-coach/shared/opponent';
+import { nextOpponent, OPPONENT_RATINGS, opponentName, scoreFor, type NextOpponent } from '@chess-coach/shared/opponent';
 import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnResolution, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
-import { all, one, type Db } from './db.ts';
+import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { pgnHeaders } from './game-pitch.ts';
 import { differentPlayersOrDate, siteIdentity } from './imports/identity.ts';
+import { saveLooks } from './looks.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 
@@ -504,13 +505,31 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
     ...(start === INITIAL_FEN ? {} : { SetUp: '1', FEN: start }),
   };
   const pgn = makeSimplePgn(headers, played.map((m) => m.san), record.result);
-  return insertGame(db, clock, {
-    kind: 'engine',
-    source: 'engine',
-    sourceId: record.clientId,
-    pgn,
-    game: { headers, startFen: start, moves: played.map((m) => m.uci), sans: played.map((m) => m.san), result: record.result, finished: true },
-    playerSide: record.playerSide,
-    playedAt: record.finishedAt,
+  return transaction(db, () => {
+    const inserted = insertGame(db, clock, {
+      kind: 'engine',
+      source: 'engine',
+      sourceId: record.clientId,
+      pgn,
+      game: { headers, startFen: start, moves: played.map((m) => m.uci), sans: played.map((m) => m.san), result: record.result, finished: true },
+      playerSide: record.playerSide,
+      playedAt: record.finishedAt,
+    });
+    saveLooks(db, clock, inserted.game.id, record.looks);
+    return inserted;
   });
+}
+
+/**
+ * The opponent the Player's finished Engine Games lead to, with or without Live Coaching: the aim is
+ * an even game for the way they play. Playing on from a position of their own game isn't one.
+ */
+export function opponentAfterGames(db: Db): NextOpponent | null {
+  const strengths = new Map(OPPONENT_RATINGS.map((r) => [ENGINE_NAME(r), r]));
+  const rows = all<Pick<GameRow, 'white' | 'black' | 'player_side' | 'result'>>(
+    db, "SELECT white, black, player_side, result FROM games WHERE source = 'engine' AND start_fen = ? ORDER BY played_at, id", INITIAL_FEN);
+  return rows.reduce<NextOpponent | null>((now, g) => {
+    const strength = strengths.get(g.player_side === 'white' ? g.black : g.white);
+    return strength ? nextOpponent(now, { strength, score: scoreFor(g.player_side, g.result) }) : now;
+  }, null);
 }

@@ -1,6 +1,7 @@
 // One conversation with the Coach on a board screen: checked replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
 import type { Arrow, CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
+import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
@@ -16,6 +17,8 @@ export interface Entry {
   offline?: boolean;
   /** How many questions the Coach asked the Engine for this reply, with Think deeper on. */
   engineQuestions?: number;
+  /** The lines the Engine looked at for this reply, from the position it was asked in. */
+  checked?: { fen: string; lines: CheckedLine[] };
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
   status?: string;
   /** Put away: the Coach panel folds it behind "Earlier". */
@@ -166,7 +169,7 @@ export class CoachThread {
         if (status !== undefined) update((current) => ({ ...current, status }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

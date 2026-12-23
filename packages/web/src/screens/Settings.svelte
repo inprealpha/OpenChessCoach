@@ -117,6 +117,11 @@
     if (api.state === 'online' && api.tunnel) void api.request('pairing.info', {}).then((p) => (pairing = p));
   });
 
+  /** The choice just made can be at the screen's edge, with what came of it still under it. */
+  function showOutcome(line: HTMLElement): void {
+    if (outcome) line.scrollIntoView({ block: 'nearest' });
+  }
+
   async function update(card: Card, patch: SettingsPatch): Promise<void> {
     try {
       settings = await api.request('settings.update', patch);
@@ -154,7 +159,7 @@
 
 {#snippet said(card: Card)}
   {#if outcome?.card === card}
-    <p class="small outcome" class:error={outcome.failed} role={outcome.failed ? 'alert' : 'status'}>{outcome.text}</p>
+    <p {@attach showOutcome} class="small outcome" class:error={outcome.failed} role={outcome.failed ? 'alert' : 'status'}>{outcome.text}</p>
   {/if}
 {/snippet}
 
@@ -194,7 +199,7 @@
                 {:else if p.provider === 'claude'}
                   <span class="muted small cost">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small cost">Uses your {p.label} default model. {p.supportsEngineTool ? '' : 'It can’t check its answers with the Engine.'}</span>
+                  <span class="muted small cost">Uses your {p.label} default model. {p.supportsEngineTool ? '' : 'Only the moves your question names are checked with the Engine.'}</span>
                 {/if}
               </span>
             </label>
@@ -229,7 +234,7 @@
             </label>
           {/each}
           {@render said('quality')}
-          <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. On Balanced and Best, the Coach can also check its longer answers with the Engine.</p>
+          <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. The Coach checks your Why Questions with the Engine, and on Balanced and Best its Reviews too.</p>
         </fieldset>
       {/if}
 
@@ -364,7 +369,7 @@
   .option > span { flex: 1; }
   .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
   .cost { display: block; margin-top: 1px; }
-  .outcome { font-weight: 630; }
+  .outcome { font-weight: 630; scroll-margin-block: 1rem; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 7%, transparent);

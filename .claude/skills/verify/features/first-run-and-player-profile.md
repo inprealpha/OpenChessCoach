@@ -27,7 +27,7 @@ On the phone Scoresheet both are under `Review options`.
   online account (optional)`, under the `Username` box, which takes the focus with
   `aria-invalid="true"`; the error says the Player can set Site to None instead. Onboarding waits.
 - Profile: the region `Level, account and Goals` with `Edit level, account and Goals`; while no
-  account is linked, "Rating: not linked" and `Link an account`, which opens the form at `Site`.
+  account is linked, "Account: not linked" and `Link an account`, which opens the form at `Site`.
   The form's group `Your online account` links, changes or removes (Site `None`) a Lichess or
   chess.com account in the same one update as the level and Goals: an unknown username, or one in a
   format no site allows ("Magnus Carlsen", an email address), shows its error under `Username`,

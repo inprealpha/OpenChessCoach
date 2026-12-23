@@ -281,8 +281,8 @@ try {
       Write-Warning 'Could not create the Start Menu shortcut. Use the command below.'
     }
   }
-  Write-Host "Start without an account or Coach calls:`n  & '$escapedCmdPath' --coach off"
-  Write-Host 'For optional explanations, restart without --coach off and choose Claude, Codex, Pi or OpenCode in Settings.'
+  Write-Host "Start it, with no account needed:`n  & '$escapedCmdPath'"
+  Write-Host 'It works on its own. For a Coach you can talk to, choose Claude, Codex, Pi or OpenCode in Settings.'
   Write-Host 'A provider may process your positions and questions remotely and charge for use.'
 } finally {
   # A locked staging folder must not mask the recovery instructions above.

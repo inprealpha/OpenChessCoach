@@ -149,8 +149,7 @@ test('offline, a Review says it needs the desktop, and opens once the desktop is
     await expect(page.getByText('Loading the game…')).toHaveCount(0);
 
     app = await startVerifyInstance({ dataDir, port });
-    await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('note')).toHaveCount(0);
   } finally {
     await app.stop({ keepData: true });
@@ -167,28 +166,24 @@ test('a connection that drops and comes back leaves a Review where the Player wa
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.goto(`${app.url}/#/review/1`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
-    const show = page.getByRole('button', { name: 'Show moment: move 12. Bg5, Mistake' });
-    await expect(show).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // Studying the moment 12. Bg5: the position before it.
-    await show.click();
-    await expect(show).toHaveAttribute('aria-pressed', 'true');
-    const current = page.getByRole('figure', { name: 'Winning Chances graph' }).getByRole('img', { name: /^Current position: / });
-    await expect(current).toHaveAccessibleName(/^Current position: 11… Rxf7: /);
+    await page.getByRole('button', { name: 'Next moment' }).click();
+    const move = page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^12\. Bg5,/ });
+    await expect(move).toHaveAttribute('aria-current', 'step');
     const fen = await fenOf(page, 'Review board');
 
     await app.stop({ keepData: true });
-    await expect(connection(page)).toHaveText(/Desktop offline/);
-    await expect(connection(page)).toBeInViewport({ ratio: 1 });
+    const offline = page.getByText(/^Offline copy/).first();
+    await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 320, height: 568 });
-    await expect(connection(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Back to Review' })).toBeInViewport({ ratio: 1 });
+    await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 1200, height: 900 });
     app = await startVerifyInstance({ dataDir, port });
-    await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
+    await expect(offline).toHaveCount(0, { timeout: 30_000 });
 
     // Still the same moment, open on the same position.
-    await expect(show).toHaveAttribute('aria-pressed', 'true');
-    await expect(current).toHaveAccessibleName(/^Current position: 11… Rxf7: /);
+    await expect(move).toHaveAttribute('aria-current', 'step');
     expect(await fenOf(page, 'Review board')).toBe(fen);
   } finally {
     await app.stop({ keepData: true });
@@ -213,9 +208,8 @@ test('a Review being made rides out a dropped connection and finishes when the d
 
     // Back: it finishes with no click, and opens its first key moment as a Review always does.
     app = await startVerifyInstance({ dataDir, port });
-    const first = page.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first();
-    await expect(first).toBeVisible({ timeout: 90_000 });
-    await expect(first.getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ })).toHaveAttribute('aria-current', 'step');
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(app.app.db.prepare('SELECT game_id FROM reviews').all()).toEqual([{ game_id: 1 }]);
   } finally {
@@ -253,9 +247,8 @@ test('a Review being made rides out a blip with the desktop still up, and the de
     await expect(page.getByRole('status').filter({ hasText: /Grading move [1-9]/ })).toBeVisible();
     engine.release();
 
-    const first = page.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first();
-    await expect(first).toBeVisible({ timeout: 90_000 });
-    await expect(first.getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ })).toHaveAttribute('aria-current', 'step');
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await app.rows('reviews')).toHaveLength(1);
     expect(await app.rows<{ job: string }>('coach_calls').then((r) => r.filter((c) => c.job === 'review-moment'))).toHaveLength(4);

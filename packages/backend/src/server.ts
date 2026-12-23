@@ -19,7 +19,8 @@ import { phoneStatus } from './phone.ts';
 import { serveStatic } from './static.ts';
 import { CoachService } from './coach/service.ts';
 import { createNodeEngine, desktopThreads } from './engine/node-engine.ts';
-import { EngineService } from './engine/service.ts';
+import { EnginePool } from './engine/pool.ts';
+import { DESKTOP_ENGINE, EngineService } from './engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
 import type { CoachPort } from './coach/port.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
@@ -27,7 +28,7 @@ import { TunnelManager, type TunnelStarter } from './tunnel.ts';
 import { verifyRoutes } from './verify/routes.ts';
 
 export interface EngineConfig {
-  /** Fixed search depth for analysis; verify mode keeps it low and fixed. */
+  /** Fixed search depth for analysis in the browser; verify mode keeps it low, and has the desktop use it too. */
   depth: number;
   multiPv: number;
   /** Force a single thread, for repeatable verify-mode results. */
@@ -81,8 +82,9 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   };
   const coach = new CoachService(db, options.clock, options.coach, (status) => broadcast({ kind: 'coach-status', status }));
   const desktopEngine = new EngineService(
-    options.engineStarter ?? (() => createNodeEngine(options.engine.singleThread ? 1 : desktopThreads())),
-    { depth: options.engine.depth, multiPv: options.engine.multiPv },
+    options.engineStarter ?? (() => (options.engine.singleThread ? createNodeEngine(1) : EnginePool.start(desktopThreads() + 1))),
+    // Verify mode searches the same everywhere.
+    options.engine.singleThread ? { depth: options.engine.depth, multiPv: options.engine.multiPv } : DESKTOP_ENGINE,
   );
   const log = options.log ?? (() => {});
 
@@ -177,6 +179,8 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       await context.temptingMoves.close();
       for (const s of sockets) s.terminate();
       stopping.abort();
+      // Verify mode's Engine is shared by every instance in the process.
+      if (!options.engineStarter && !options.engine.singleThread) desktopEngine.close();
       coach.close();
       wss.close();
       // Close open keep-alive connections at once, or close() waits for a browser that keeps polling.

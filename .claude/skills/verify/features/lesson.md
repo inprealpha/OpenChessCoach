@@ -221,7 +221,7 @@ decision (`data/lessons/<id>.json` lists them as `parts[].mainLine`) → `Contin
 - `npm test` checks every Lesson line is legal, every position is credited, any kept text keeps its
   credit, and no uncredited text keeps 8 words in a row from the earlier Wikibooks and Wikipedia
   texts in `data/open-texts.json` (`content.test.ts`). `node data-prep/engine-check.ts` checks every main-line move the Player is
-  asked for is Best or Good at depths 10 and 14 (pass the ids you changed: all of them take a few
+  asked for is Best or Good at depths 10, 14 and 16 (pass the ids you changed: all of them take a few
   minutes); `npm test` checks it at depth 10 on every Lesson (`lesson-engine-1.test.ts` and `lesson-engine-2.test.ts`). CI also runs
   the deep check on the moves a PR adds: depth 22 with headroom below an Inaccuracy, and the Lichess
   tablebase in endgames of 7 pieces or fewer (`data-prep/deep-check.ts`). The Lesson

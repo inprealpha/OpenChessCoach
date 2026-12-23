@@ -108,6 +108,7 @@ chess.com by username: the whole history the first time, then only games newer t
 - The `meta` row `look:<site>:<username>` holds how far it got (`through`), when it may ask again
   (`askAgain`) and the failures in a row. It is separate from `site_imports`, so `Fetch finished
   games` still brings the whole history. The row `newGames` lists what arrived in the last day.
+- The linked rating follows the newest rated games (`coachctl db get profile`, `rating_pools`), with no request of its own.
 - A failure shows nothing on any screen. The wait starts at 1 minute (5 after a 429 or 404) and
   doubles to 12 hours. A fetch by username or a new account stops a look that is running.
 - To drive it: `coachctl clock --set 2013-01-06T12:00:00Z`, link the Lichess account `CoachVerify`

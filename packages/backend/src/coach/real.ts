@@ -10,7 +10,7 @@ import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, installFix, isWindowsShim, refusedLogin } from '../claude-check.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
-import { engineToolPrompt, REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
 const BASE_TURNS = 3;
@@ -31,13 +31,14 @@ export const THINK_DEEPER_DEADLINE_MS = 90_000;
 function engineServer(engine: CoachEngine): McpServerConfig {
   const ask = tool(
     ENGINE_TOOL,
-    `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.maxQuestions} questions per answer.`,
+    `Look at the position after a line of moves from the brief's position: the Engine's best moves there, what people at this level mostly play there, and optionally one move you name. At most ${engine.questionsLeft} questions per answer.`,
     {
       line: z.array(z.string()).max(MAX_QUESTION_PLIES).optional().describe("SAN moves played one after another from the brief's fen. Leave out for the brief's position."),
       move: z.string().optional().describe('One SAN move in the position after the line, to grade and explain.'),
+      deeper: z.boolean().optional().describe('Search further ahead, for a position the first look leaves unexplained. Slower.'),
     },
     async (args) => {
-      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}) });
+      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}), ...(args.deeper ? { deeper: true } : {}) });
       return { content: [{ type: 'text', text }], ...(refused ? { isError: true } : {}) };
     },
     { alwaysLoad: true },
@@ -123,11 +124,11 @@ export class RealCoach implements CoachPort {
         }, deadlineMs)
       : undefined;
     const stream = this.query({
-      prompt: userPrompt(call.brief),
+      prompt: userPrompt(call.brief, call.looked),
       options: {
         ...this.callOptions(abort),
         model: call.model,
-        systemPrompt: engine ? SYSTEM_PROMPT + engineToolPrompt(engine.maxQuestions, call.brief.summary !== undefined, call.brief.job) : SYSTEM_PROMPT,
+        systemPrompt: systemPromptFor(call),
         // No built-in tools, and no MCP servers but the Engine's: the Engine tool is the only one allowed to run.
         allowedTools: engine ? [ENGINE_TOOL_NAME] : [],
         mcpServers: engine ? { [ENGINE_SERVER]: engineServer(engine) } : {},

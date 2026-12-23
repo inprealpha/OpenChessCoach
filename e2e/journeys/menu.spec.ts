@@ -420,7 +420,7 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await qualityCard.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
 
-  // The others run on their own default model, and only Pi can ask the Engine while it answers.
+  // The others run on their own default model, and only Pi can ask the Engine more while it answers.
   for (const [name, model, asks] of [['Codex', 'Uses your Codex default model.', false], ['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
     const choice = backendCard.getByRole('radio', { name: new RegExp(`^${name}`) });
     await choice.check();
@@ -428,8 +428,8 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
     await expect(qualityCard).toHaveCount(0);
     const option = backendCard.locator('label').filter({ hasText: model });
     await expect(option.getByRole('radio')).toBeChecked();
-    if (asks) await expect(option).not.toContainText('check its answers');
-    else await expect(option).toContainText('It can’t check its answers with the Engine.');
+    if (asks) await expect(option).not.toContainText('checked with the Engine');
+    else await expect(option).toContainText('Only the moves your question names are checked with the Engine.');
   }
 
   // Persisted in the desktop database and survives a reload.

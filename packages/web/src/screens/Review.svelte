@@ -30,12 +30,13 @@
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
-  import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
+  import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
 
   let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent, from?: Visit<unknown>) => void; paused: boolean } = $props();
@@ -363,6 +364,24 @@
   // the board shows the resulting position. Back retains both that position
   // and the player's choice of Before or After.
   function tryLine(path: string[], nextUci?: string): void {
+    const trial = lineFrom(path);
+    if (!trial) return;
+    leavePosition();
+    branchOpen = false;
+    // From a page over the Review, the line takes the page's place in the browser's history.
+    if (page === 'why') {
+      trialOpener = 'why';
+      trials.takeOver(visits, trial);
+    } else {
+      trialOpener = '';
+      trials.open(trial);
+    }
+    // Only a new move on the Timing board can request a reply. Play from here just restores the position.
+    if (nextUci && variation === trial) trialMove(nextUci);
+  }
+
+  /** A line played out from before the selected move, with its moves graded. */
+  function lineFrom(path: string[]): Variation | undefined {
     const from = Math.max(0, line.cursor - 1);
     const fen = line.moves[from]?.fenBefore;
     if (!fen || variation.active) return;
@@ -371,13 +390,7 @@
     for (const uci of path) {
       if (!trial.play(uci, { cursor: from, fen, history })) return;
     }
-    if (!trial.active) return;
-    leavePosition();
-    trialOpener = 'why';
-    branchOpen = false;
-    trials.takeOver(visits, trial);
-    // Only a new move on the Timing board can request a reply. Play from here just restores the position.
-    if (nextUci && variation === trial) trialMove(nextUci);
+    return trial.active ? trial : undefined;
   }
 
   // Inspect a move in the Game row without overwriting Yours. Use the
@@ -447,6 +460,30 @@
   function answerOnce(answer: Promise<string | undefined>): void {
     replyStep = router.step;
     opponent.respond(variation, answer, playHere);
+  }
+
+  /** A line the Coach checked, tried from the position the question was asked in. */
+  function showChecked(fen: string, moves: string[]): void {
+    const tried = variation.active ? stepShowing(variation.line, fen) : undefined;
+    if (tried !== undefined) {
+      opponent.stop();
+      variation.line.goTo(tried);
+      for (const uci of moves) variation.play(uci, { cursor: shownIndex, fen: boardFen });
+      leavePosition();
+      return;
+    }
+    const at = stepShowing(line, fen);
+    if (at === undefined || at >= line.moves.length) return;
+    // Back then returns to the same view of the move, Before or After.
+    goto(at + 1, beforeMove && line.cursor === at + 1);
+    const trial = lineFrom(moves);
+    if (!trial) return;
+    leavePosition();
+    trialOpener = '';
+    branchOpen = false;
+    // A phone asks on a step of its own, which the line then takes: one Back returns to the game.
+    if (questionStep.shown) trials.takeOver(questionStep, trial);
+    else trials.open(trial);
   }
 
   function playHere(uci: string): void {
@@ -574,7 +611,7 @@
   // Engine's best on a decision, with the threat when the Player asked for it.
   const arrows = $derived(
     coach.arrows.length ? coachArrows(coach.arrows, askedMove?.uci)
-      : [...threatArrows(threats.threat), ...momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : []],
+      : [...threatArrows(threats.threat), ...momentFen && !variation.active && !(review && testingMovesStore.waiting(review, line.cursor)) ? reviewArrows(review?.moves[line.cursor - 1]) : []],
   );
 
   $effect(() => {
@@ -684,6 +721,7 @@
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={why}
+        online={showChecked}
         placeholder={ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
         closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}

@@ -18,6 +18,33 @@ async function giveUp(page: Page, app: AppFixture, uci?: string) {
   await page.getByRole('button', { name: 'Show me' }).click();
 }
 
+test('while an answer takes a moment, the page says whether a move is checked or the answer is on its way', async ({ paired: page, app }) => {
+  // The desktop hears of a try when it is let through.
+  const held: (() => void)[] = [];
+  const letThrough = async () => {
+    await expect.poll(() => held.length).toBe(1);
+    held.shift()!();
+  };
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    ws.onMessage((message) => {
+      if (String(message).includes('chances.answer')) held.push(() => desktop.send(message));
+      else desktop.send(message);
+    });
+  });
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await page.goto(`${app.url}/#/second-chances`);
+  await page.reload();
+  await tryMove(page, (await answerTo(app, await fenOf(page))).uci);
+  await expect(page.getByText('Checking your move…')).toBeVisible();
+  await letThrough();
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText('Getting the answer…')).toBeVisible();
+  await expect(page.getByText('Checking your move…')).toHaveCount(0);
+  await letThrough();
+  await expect(page.getByText('Getting the answer…')).toHaveCount(0);
+});
+
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the main menu offers a position from the Player's own game, and it comes back until it is found`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });

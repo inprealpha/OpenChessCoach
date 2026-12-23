@@ -29,7 +29,7 @@ On the phone Scoresheet both are under `Review options`.
   `aria-invalid="true"`, and nothing is saved. When the site is limiting requests or down, `Carry on`
   leads to the levels, and the rating and games come later by themselves (`new-games.spec.ts`).
 - Profile: the region `Level, account and Goals` with `Edit level, account and Goals`; while no
-  account is linked, "Rating: not linked" and `Link an account`, which opens the form at `Site`.
+  account is linked, "Account: not linked" and `Link an account`, which opens the form at `Site`.
   The form's group `Your online account` links, changes or removes (Site `None`) a Lichess or
   chess.com account in the same one update as the level and Goals: an unknown username, or one in a
   format no site allows ("Magnus Carlsen", an email address), shows its error under `Username`,

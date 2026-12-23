@@ -17,11 +17,12 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Why Question | the Coach panel or the Ask button on the phone Scoresheet | `board.spec.ts`, `review-draft.spec.ts`, `own-thought.spec.ts` | [why-question.md](why-question.md) |
 | First run and Player Profile | first visit after pairing; the profile icon in the header | `first-run.spec.ts` | [first-run-and-player-profile.md](first-run-and-player-profile.md) |
 | Questions about your play | the Player Profile | `play-questions.spec.ts` | [play-questions.md](play-questions.md) |
+| Your rating (am I getting better?) | the Player Profile | `rating.spec.ts` | [rating.md](rating.md) |
 | Lesson (the four tracks, the Player's next Lesson) | Main menu → Lessons, or first run's `Start with this Lesson` | `lesson.spec.ts` | [lesson.md](lesson.md) |
 | Puzzle (Hint, then Show the solution) | Main menu → Puzzles, or the end of a Lesson | `puzzles.spec.ts` | [puzzles.md](puzzles.md) |
 | Imported Game | Main menu → Your games, Import your games or Import more | `imported-game.spec.ts` | [imported-game.md](imported-game.md) |
-| Second chances | the main menu's lead card or its Second chances | `second-chances.spec.ts` | [second-chances.md](second-chances.md) |
-| Scoresheet | Your games → Review or Open Review, Latest game, a sample Review or the end of an Engine Game | `scoresheet.spec.ts`, `review-draft.spec.ts` | [scoresheet.md](scoresheet.md) |
+| Second chances | the main menu's lead card or its Second chances | `second-chances.spec.ts`, `how-common.spec.ts` | [second-chances.md](second-chances.md) |
+| Scoresheet | Your games → Review or Open Review, Latest game, a sample Review or the end of an Engine Game | `scoresheet.spec.ts`, `review-draft.spec.ts`, `how-common.spec.ts` | [scoresheet.md](scoresheet.md) |
 | Review (grading, overview and key moments) | Start the Review; Review options → Game summary | `imported-game.spec.ts`, `first-run.spec.ts` | [review.md](review.md) |
 | Engine Game, with Hints, Live Coaching and looking back | Main menu → Play a game | `engine-game.spec.ts` | [engine-game.md](engine-game.md) |
 | Exploring a position (variations, Back to the game) | a move on the Review board, a complete Lesson's, a finished Puzzle's or Engine Game's, an Engine Game's earlier position during play, or the Board after stepping back or from an Engine line | `explore.spec.ts` | [explore.md](explore.md) |

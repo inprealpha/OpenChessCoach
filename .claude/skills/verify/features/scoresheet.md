@@ -63,6 +63,11 @@ the question comes once in a game for each kind of reason, at the mistake that c
 Blunders, and never under the Coach's words when a move opens with them. 12. Bg5 says that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
 reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
 
+After the reason, with the Coach on or off, a mistake that about half or more of the players at the Player's
+level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0027). On a phone it is in the
+open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
+(`how-common.spec.ts`).
+
 ## Play a turn
 
 - Choose **Try a move** on a phone or **Try this position** on desktop. The board is

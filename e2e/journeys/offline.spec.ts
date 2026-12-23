@@ -526,7 +526,7 @@ test.describe('a desktop that goes silent', () => {
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(note).toHaveCount(0);
     await expect(card.getByRole('button', { name: 'Edit level, account and Goals' })).toBeEnabled();
-    await expect(card).toContainText('Rating: not linked');
+    await expect(card).toContainText('Account: not linked');
     expect((await app.rows<{ rating: number | null }>('profile'))[0]?.rating).toBeNull();
   });
 });

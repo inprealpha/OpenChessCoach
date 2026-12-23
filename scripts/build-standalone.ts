@@ -100,6 +100,32 @@ export function windowsLauncher(): string {
   ].join('\r\n');
 }
 
+/** One PNG in the container Windows (.ico) or macOS (.icns) wants for an app's icon. */
+export function iconFile(platform: Target['platform']): { name: string; data: Buffer } {
+  const png = (size: number) => readFileSync(join(REPO, 'packages', 'web', 'public', `icon-${size}.png`));
+  if (platform === 'linux') return { name: 'icon.png', data: png(512) };
+  if (platform === 'darwin') {
+    const image = png(512);
+    const head = Buffer.alloc(16);
+    head.write('icns', 0);
+    head.writeUInt32BE(image.length + 16, 4);
+    head.write('ic09', 8);
+    head.writeUInt32BE(image.length + 8, 12);
+    return { name: 'icon.icns', data: Buffer.concat([head, image]) };
+  }
+  const image = png(192);
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(1, 4);
+  head.writeUInt8(192, 6);
+  head.writeUInt8(192, 7);
+  head.writeUInt16LE(1, 10);
+  head.writeUInt16LE(32, 12);
+  head.writeUInt32LE(image.length, 14);
+  head.writeUInt32LE(head.length, 18);
+  return { name: 'icon.ico', data: Buffer.concat([head, image]) };
+}
+
 function npmBin(): string {
   return process.platform === 'win32' ? 'npm.cmd' : 'npm';
 }
@@ -338,6 +364,9 @@ async function main(): Promise<void> {
         writeFileSync(launcher, posixLauncher());
         chmodSync(launcher, 0o755);
       }
+
+      const icon = iconFile(target.platform);
+      writeFileSync(join(bundleRoot, icon.name), icon.data);
 
       const name = archiveName(target);
       const outFile = join(opts.outDir, name);

@@ -36,7 +36,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    see **After 11. Bxf7+?**, the bishop on f7 and Black to play. Tap again to return.
    Tap the words “Bxf7+ was a mistake” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
-   opens **Move details** with 48% → 35% and the explanation about the pawn on e4.
+   opens **Move details** with 35% and the explanation about the pawn on e4.
    Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
    side by side. Tap **Compare moves** to see the table, switch units and scroll to the last
    move. On shorter screens scroll the explanation to reach both buttons.

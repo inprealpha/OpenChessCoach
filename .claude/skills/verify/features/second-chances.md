@@ -52,7 +52,8 @@ mistakes again`, or `#/second-chances`.
   too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
-  Five new positions a day; `Keep going` gives another.
+  One that came back and a new one take turns, the first that came back first, until the day's five new ones are done;
+  then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
 - **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every

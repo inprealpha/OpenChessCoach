@@ -106,7 +106,6 @@
   const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
   const label = $derived(here ? moveLabel(here.fenBefore, here.san) : 'Start');
   const played = $derived(focus ? chances(review, current, side) : undefined);
-  const previous = $derived(chances(review, current - 1, side));
   const choices = $derived(focus ? options(review, focus, side) : []);
   const best = $derived(choices.find((o) => o.best));
   const first = $derived(best?.moves[0]);
@@ -594,7 +593,7 @@
       {:else}
         <h1>{label}{choosing ? '' : notation(focus?.grade)}</h1>
         {#if focus && !choosing}<span class="state">{focus.grade}</span>{/if}
-        {#if previous && played && !choosing}<span class="change">{value(previous)} → {value(played)}</span>{/if}
+        {#if played && !choosing}<span class="change">{value(played)}</span>{/if}
       {/if}
       <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
     {:else}
@@ -753,7 +752,7 @@
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
             <small>{focus.grade}</small>
-            <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
+            <b>{value(played)}</b>
           </div>
         {/if}
         <p>{@render marked(praise ? ['You got this right.', boardChange, praise.usual, praise.why].filter(Boolean).join(' ') : reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
@@ -820,12 +819,9 @@
     {#if waiting && begin}
       {@render begin()}
     {:else}
-    {#if phone && !ready}
-      {#if api.coach.provider === 'off'}
-        <a href="#/settings" onclick={onutility} class="light ask" aria-label="Coach off, open Settings">Coach off</a>
-      {:else}
-        <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
-      {/if}
+    <!-- With the Coach off there is nobody to ask (the same rule as AskDock). -->
+    {#if phone && !ready && api.coach.provider !== 'off'}
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
     {/if}
     {#if stored}
       <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>

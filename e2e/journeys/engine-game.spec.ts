@@ -1221,6 +1221,19 @@ test.describe('Live Coaching', () => {
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 
+  test('a Mistake that only misses a chance is told what there was to win, with no Coach call and without the move', async ({ paired, app }) => {
+    // Black has put a knight where White's own can take it.
+    await paired.goto(`${app.url}/#/engine-game?side=white&moves=d2d4+g8f6+b1c3+f6e4`);
+    await paired.getByRole('button', { name: 'Play on' }).click();
+    await play(paired, 'e2e3', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('e3 misses a chance to win a knight.');
+    await expect(paired.getByText(/Nxe4/)).toHaveCount(0);
+    // The three answers fit their buttons, on a desktop too.
+    await paired.setViewportSize({ width: 1280, height: 800 });
+    for (const name of ['Show me', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);
+    expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
   test('when the Coach is asked and can’t answer, the reply to look at is still said', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await app.script({ kind: 'limit' });

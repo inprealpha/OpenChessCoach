@@ -18,9 +18,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 
 ## Making it and reading it
 
-- Key moments can teach [a move within reach](why-question.md) from the game's history and
-  the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
-  candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
+- A key moment says the one thing the Player missed, then the better move and how it deals with that,
+  in two or three short sentences. It asks the Coach once and gives no general advice
+  (`game-pitch.test.ts`).
 
 - At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
   With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit, the
@@ -106,7 +106,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   overviews, or made while Settings could turn them off, has none (`overview: null`).
 - In the summary each key moment is one row: a button with the move, a Move Grade badge and the
   Player's Winning Chances before and after their move ("48% → 35%", a forced mate as a mate
-  phrase), which opens the moment on the board. The open moment shows the move played, the
+  phrase), which opens the moment on the board. The open moment shows the move played with the
+  Winning Chances it leaves ("35%"), the
   explanation and the best move as a button ("Try axb4, best move"), which plays it as a variation
   from the position before the moment; the other choices are rows of `Compare moves`. Winning
   Chances come from the Review's own graded moves: no new data and no Engine run.
@@ -182,7 +183,7 @@ then `Next move`.
 - `reviews` has one row for the game; reopening adds no `review-overview` or `review-moment` rows to
   `coach_calls`.
 - After a double click on `Start the Review`: no alert, one `reviews` row.
-- The moment 11. Bxf7+ shows `48% → 35%`, axb4 as best and, in `Compare moves`, Ng5 and Ne5 at 44%,
+- The moment 11. Bxf7+ shows `48% → 35%` in the summary and `35%` once open, axb4 as best and, in `Compare moves`, Ng5 and Ne5 at 44%,
   before and after a reopen (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
   The fake Coach explains axb4 as a Mistake without recommending it. In `games.test.ts`, "only
   recommends sound moves …", the brief still has all five candidates, and an older Review saved
@@ -196,7 +197,7 @@ then `Next move`.
   `Move played: d4, Best, the Engine’s best`. A Why Question swaps them for the Coach's arrows. The
   browser sends no `engine.*` request for any of it.
 - One number per position: `12. Bg5` (the Engine's fourth line) reads 19% in the move list, the
-  comparison ("35% → 19%") and the Coach's answer (`imported-game.spec.ts`, "a Review lists key moments …").
+  comparison ("19%") and the Coach's answer (`imported-game.spec.ts`, "a Review lists key moments …").
 - With Threat on, after 9… d5 of game 1 the arrow names Black's dxc4 or dxe4, exactly what
   `engine.threat` answers for that position (`imported-game.spec.ts`).
 - From the open moment 11. Bxf7+, `Next move` shows `Mistake on f7`; from the open

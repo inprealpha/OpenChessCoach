@@ -11,9 +11,10 @@ import type { Side } from '@chess-coach/shared/chess';
 import type { Db } from '../db.ts';
 import type { HandlerMap } from './index.ts';
 
-export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.retry'> = {
+export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.retry' | 'coach.find'> = {
   'coach.cancel': async ({ requestId }, { cancelCoach }) => ({ cancelled: cancelCoach?.(requestId) ?? false }),
   'coach.retry': async ({ provider }, { app }) => app.coach.retry(provider),
+  'coach.find': async (_req, { app }) => app.coach.lookAgain(),
   'coach.ask': (req, { app, delta, signal: client }) => {
     const started = Date.now();
     const deadlineMs = app.coach.deadlineFor(req.job);
@@ -40,7 +41,6 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
         fen: req.fen,
         playerSide,
         ...maia,
-        practice: req.lessonFocus !== undefined || req.hideWinningChances === true,
         history,
         signal,
       });

@@ -10,8 +10,16 @@ export const PROVIDER_LABELS: Record<CoachProvider, string> = {
   opencode: 'OpenCode',
 };
 
+export interface FoundCoaches {
+  providers: Partial<Record<CoachProvider, CoachPort>>;
+  /** What each provider that can't answer needs first. */
+  unavailableReasons: Partial<Record<CoachProvider, string>>;
+}
+
 export interface CoachRouterOptions {
   providers: Partial<Record<CoachProvider, CoachPort>>;
+  /** Looks again for what the owner has installed and signed in to since the app started. */
+  find?: () => Promise<FoundCoaches>;
   initial: CoachSelection;
   /** --coach off is limited to this session and leaves the saved preference untouched. */
   lockedOff?: boolean;
@@ -21,22 +29,43 @@ export interface CoachRouterOptions {
 
 export class CoachRouter implements CoachPort {
   private readonly providers: Partial<Record<CoachProvider, CoachPort>>;
-  private readonly unavailableReasons: Partial<Record<CoachProvider, string>>;
+  private unavailableReasons: Partial<Record<CoachProvider, string>>;
   private active: CoachSelection;
   readonly lockedOff: boolean;
   private listener?: () => void;
+  private readonly find: (() => Promise<FoundCoaches>) | undefined;
 
   constructor(options: CoachRouterOptions) {
-    this.providers = { ...options.providers };
+    this.find = options.find;
+    this.providers = {};
     this.unavailableReasons = { ...options.unavailableReasons };
     this.lockedOff = options.lockedOff === true;
     this.active = this.lockedOff ? 'off' : options.initial;
+    this.add(options.providers);
+  }
+
+  /** Those already in use stay as they are: one may be answering. */
+  private add(found: Partial<Record<CoachProvider, CoachPort>>): void {
     for (const provider of COACH_PROVIDERS) {
-      const port = this.providers[provider];
-      port?.watch?.(() => {
+      const port = found[provider];
+      if (!port || this.providers[provider]) continue;
+      this.providers[provider] = port;
+      port.watch?.(() => {
         if (this.active === provider) this.listener?.();
       });
     }
+  }
+
+  /** Looks again, so that signing in to a Coach doesn't take a restart of the app. */
+  async lookAgain(): Promise<void> {
+    if (!this.find || this.lockedOff) return;
+    const { providers, unavailableReasons } = await this.find();
+    this.add(providers);
+    this.unavailableReasons = unavailableReasons;
+  }
+
+  port(provider: CoachProvider): CoachPort | undefined {
+    return this.providers[provider];
   }
 
   private get current(): CoachPort | undefined {

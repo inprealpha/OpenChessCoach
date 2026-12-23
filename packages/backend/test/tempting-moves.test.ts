@@ -20,7 +20,7 @@ import { MaiaTemptingMoves } from '../src/tempting-moves/maia.ts';
 import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
-import { maiaRating, playerMaiaRating } from '../src/tempting-moves/rating.ts';
+import { knownPlayerMaiaRating, maiaRating } from '../src/tempting-moves/rating.ts';
 import { client, instance, rows } from './helpers.ts';
 
 const dirs: string[] = [];
@@ -464,13 +464,13 @@ describe('the rating Maia-3 is given', () => {
     // The recorded Lichess player has played rapid, not blitz; the chess.com one has both.
     await c.request('profile.update', { rating: { site: 'lichess', username: 'CoachVerify' } });
     expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'rapid', blitz: null }]);
-    expect(playerMaiaRating(app.app.db)).toBe(1612);
+    expect(knownPlayerMaiaRating(app.app.db)).toBe(1612);
     const profile = await c.request('profile.update', { rating: { site: 'chesscom', username: 'coachverify' } });
     expect(profile.rating).toBe(1488);
     expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'chess_rapid', blitz: 1390 }]);
-    expect(playerMaiaRating(app.app.db)).toBe(1681);
+    expect(knownPlayerMaiaRating(app.app.db)).toBe(1681);
     await c.request('profile.update', { rating: null });
-    expect(playerMaiaRating(app.app.db)).toBe(1500);
+    expect(knownPlayerMaiaRating(app.app.db)).toBeUndefined();
   });
 });
 

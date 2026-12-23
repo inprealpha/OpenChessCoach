@@ -55,6 +55,9 @@ for (const width of [1280, 390, 320]) {
     // Leaving after a wrong move doesn't lose the position.
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);
+    // Opened twice, counted once.
+    const opened = await app.rows<{ position: string }>('chance_opens');
+    expect(opened.map((r) => start.startsWith(r.position))).toEqual([true]);
 
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();

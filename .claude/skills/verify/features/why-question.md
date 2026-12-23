@@ -66,7 +66,7 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
 - When the Coach is unavailable (`$C coach status --unavailable "Claude Code is logged out"`), the
   panel says why and `Ask the Coach why` is disabled; the board keeps working.
 - `$C coach script --limit` makes the next call fail as if the Claude limit were used up. Check again should re-enable the Coach without resending the question.
-- Only checked replies appear. Cancel ends a pending request. A slow Hint falls back to a local clue within ten seconds and a Why Question times out at thirty seconds.
+- Only checked replies appear. Cancel ends a pending request. A slow Hint falls back to a local clue within ten seconds and a Why Question ends by 45 seconds: with what the Engine checked when it checked something, otherwise with an error.
 - Changing Coach code needs the real-Coach check from the desktop as well: see
   `.claude/skills/real-coach-check/SKILL.md`.
 
@@ -86,13 +86,28 @@ $C db get coach_questions                      # each question, the Engine's ans
 
 - The fake Coach asks one question, what the Engine plays after its best move, and adds "I checked
   with the Engine: after exd5, its best move is …" with that move in `moves`: the guard keeps it
-  although the brief doesn't have it. The Coach panel adds "Checked with the Engine: 1 question"
-  (`board.spec.ts`).
+  although the brief doesn't have it. The Coach panel adds "Checked with the Engine:" and the line,
+  "2. exd5 Qxd5" (`board.spec.ts`).
 - `coach_questions` has one row per question, with its `call_id` in `coach_calls`. A question past
   the third is refused ("Answer now from the brief…"), and the Coach still answers; a question with
   an illegal move is refused with the reason and doesn't count (`think-deeper.test.ts`).
 - A move the Coach made up, or one it only played in its own question's line, is still stripped. A
   client can neither turn the tool on for one request nor send Engine answers (`think-deeper.test.ts`).
+
+- **The first look (ADR 0024).** When the question names moves, the app plays them out on the
+  desktop's Engine before it asks the Coach, and the answer counts as the first of the three. Ask
+  `$C ask-why --fen "<same fen>" --question "What if I play exd5, they take Qxd5 and I go Nc3?"`:
+  `checked` has "2. exd5 Qxd5 3. Nc3 …", and `coach_questions` has `{"line":["exd5","Qxd5"],"move":"Nc3"}`
+  whatever the Coach then does. The answer has `taken` over the line and `likely`, what people play
+  there (in verify mode the fake's captures and checks). Codex and OpenCode, which can't ask for
+  themselves, get it too (`investigate.test.ts`).
+- **A checked line opens on the board.** On the Board and in a Review the line under the answer is a
+  button: it starts where the question was asked, plays out as a variation and leaves the game as it
+  was (`board.spec.ts`, `scoresheet.spec.ts`). Elsewhere it is there to read.
+- **The limits hold in code**, not in the prompt: `investigate.test.ts` drives a Coach that asks ten
+  questions one after another and at once, repeats itself for ever, sends illegal lines, or meets a
+  slow Engine. A Coach that runs out of time or turns still leaves the Player what was checked
+  ("The Coach couldn’t finish its answer, but this much was checked…").
 
 - While the Coach asks the Engine, the Coach panel shows "The Coach is checking with the Engine
   (question 1)…" (a `coach.delta` with `status`), until the checked answer arrives (`think-deeper.test.ts`).

@@ -78,7 +78,7 @@
   });
 </script>
 
-<section class="screen">
+<section class="screen lessons">
   <h1>Lessons</h1>
   <p class="muted intro">
     From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the Coach
@@ -86,7 +86,7 @@
   </p>
 
   <div class="top">
-    <section class="card next" aria-labelledby="next-heading">
+    <section class="next" aria-labelledby="next-heading">
       <h2 id="next-heading">Your next Lesson</h2>
       {#if suggestion}
         {@const s = suggestion.lesson}
@@ -127,7 +127,7 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="card item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`}>
+              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`}>
                 <strong>{l.name}</strong>
                 {#if l.goal}<span class="goal">{l.goal}</span>{/if}
                 <span class="foot">
@@ -146,49 +146,55 @@
 </section>
 
 <style>
-  .intro { max-width: 46rem; margin-top: -0.5rem; }
-  .small { font-size: 0.85rem; }
-  h2 { font-size: 1.15rem; margin: 0 0 0.3rem; }
-  h3 { font-size: 1rem; margin: 0.9rem 0 0.5rem; }
+  .lessons { max-width: 1140px; }
+  h1, h2, h3, p, ul { margin: 0; }
+  h1, h2, h3 { letter-spacing: -.04em; line-height: 1.15; font-weight: 720; }
+  h1 { font-size: clamp(25px, 6.1vw, 32px); }
+  .intro { max-width: 46rem; margin-top: 6px; line-height: 1.4; }
+  .small { font-size: 14px; }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
-  .top { display: grid; gap: 0.75rem; margin: 1rem 0 0.5rem; }
-  @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 46rem) minmax(12rem, 1fr); } }
-  .next { border: 2px solid var(--accent); display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
-  .next h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0; }
-  .next h3 { font-size: 1.25rem; margin: 0; }
-  .next p { margin: 0; }
-  .next .why { font-weight: 600; }
+  .top { display: grid; gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
+  .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border-top: 2px solid var(--text); padding-top: 12px; }
+  .next h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .next h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 750; line-height: 1.08; }
+  .next .why { font-weight: 620; }
   .button {
-    display: inline-block; background: var(--accent); color: var(--accent-text); border-radius: 8px; margin-top: 0.4rem;
-    padding: 0.6rem 1.1rem; text-decoration: none; font-weight: 600; text-align: center;
+    display: flex; align-items: center; min-height: var(--tap); margin-top: 6px; padding: 6px 18px;
+    background: var(--primary); color: var(--primary-text); border-radius: 13px; text-decoration: none; font-weight: 645; line-height: 1.15; letter-spacing: -.02em;
   }
-  .button:hover { filter: brightness(1.08); }
+  .button:hover { background: var(--accent); color: var(--accent-text); }
 
-  .jump ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @media (max-width: 760px) { .jump ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 900px) { .jump ul { grid-template-columns: 1fr; grid-auto-rows: 1fr; height: 100%; } }
+  .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
+  .jump li { border-bottom: 1px solid var(--line); }
   .jump a {
-    display: flex; flex-direction: column; gap: 0.1rem; height: 100%; padding: 0.5rem 0.7rem;
-    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 11px 0;
+    color: var(--text); text-decoration: none; font-size: 16px; line-height: 1.3;
   }
-  .jump a:hover { border-color: var(--accent); }
+  .jump strong { font-weight: 670; letter-spacing: -.02em; }
+  .jump span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .jump a:hover, .item:hover strong { color: var(--accent); }
 
-  .track { margin-top: 1.5rem; scroll-margin-top: 0.5rem; }
-  .track > h2 { font-size: 1.25rem; scroll-margin-top: 0.75rem; }
+  .track { margin-top: 40px; }
+  .track > h2 { font-size: 23px; padding-bottom: 9px; border-bottom: 2px solid var(--text); scroll-margin-top: calc(var(--app-head) + 12px); }
   /* Focused by a jump link so the keyboard carries on from the track: a quiet ring, none after a click. */
   .track > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .track > h2:focus:not(:focus-visible) { outline: none; }
-  .track > p { margin: 0 0 0.3rem; }
-  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .item { display: flex; flex-direction: column; gap: 0.25rem; height: 100%; text-decoration: none; color: var(--text); }
-  .item:hover { border-color: var(--accent); }
+  .track > p { margin-top: 9px; line-height: 1.4; }
+  .track > h3 { margin-top: 22px; padding-bottom: 7px; font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .list { list-style: none; padding: 0; display: grid; }
+  .list li { border-bottom: 1px solid var(--line); }
+  .item { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 12px 0; text-decoration: none; color: var(--text); }
+  .item strong { font-size: 17px; font-weight: 690; letter-spacing: -.025em; line-height: 1.2; }
   /* The goal in short: the Lesson's intro shows it whole. */
-  .goal { font-size: 0.9rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .goal { font-size: 15px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   /* How long the Lesson is and how far the Player got, on one line under the goal. */
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.6rem; margin-top: auto; padding-top: 0.15rem; }
-  .progress { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; margin-top: auto; padding-top: 2px; }
+  .progress { font-size: 14px; font-weight: 600; color: var(--muted); }
   .progress.started { color: var(--text); }
   .progress.complete { color: var(--accent); }
   .progress.complete::before { content: '✓ '; }
+
+  @media (min-width: 700px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 60px); } }
+  @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 1fr) minmax(330px, 38%); } }
 </style>

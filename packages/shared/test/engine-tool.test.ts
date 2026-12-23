@@ -79,7 +79,8 @@ describe('the Engine tool’s answers', () => {
     const answer = engineAnswer(placed, [move], { move, replies: [] }, 2);
     expect(answer.legal).toEqual({ total: 8, king: 7, takeLast: 2, kingTakeLast: 1 });
     expect(answer.move?.legal).toEqual({ total: 6, king: 3, takeLast: 1, kingTakeLast: 0 });
-    const after = engineAnswer(placeQuestion(fen, { line: ['d5+', 'exd6'] }), [], undefined, 1);
+    const back = { uci: 'c7d6', san: 'cxd6', pv: ['c7d6'], score: { cp: 0 } };
+    const after = engineAnswer(placeQuestion(fen, { line: ['d5+', 'exd6'] }), [back], undefined, 1);
     expect(after.legal).toEqual(answer.move?.legal);
     expect(after.lastMove?.does).toBe(answer.move?.does);
     expect(after.lastMove?.does).toContain('pawn on d5 en passant, landing on d6');

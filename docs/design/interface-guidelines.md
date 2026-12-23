@@ -27,20 +27,24 @@ Why Question, Engine Game.
 
 ## The board frame
 
-The Board, Engine Game, Lesson and Puzzle use the frame below. A Review is the
+The Board, Engine Game, Lesson, Puzzle and Second chances use the frame below. A Review is the
 [Scoresheet](#scoresheet): it puts moves and explanations on opposite sides of the board on
 desktop. On a phone it keeps the board playable above the expanded description.
 
 | Slot | What goes in it | Always visible |
 | --- | --- | --- |
-| **Header line** | What this is, in words: "Lesson · Forks · 2 of 5"; at its end the board's tools: Flip board and the screen's one or two others (Show threat, Hint, the "⋯ Game" menu, Next Puzzle) | Yes |
+| **Header line** (`Mast.svelte`) | The way back, the screen's name and, with it, where the Player is ("Decision 2 of 8"). At its end, on a desktop, the board's tools: Flip board and the screen's one or two others (Show threat, the "⋯ Game" menu). On a phone, one **⋯** menu | Yes |
 | **Board** | The board, with the Winning Chances bar beside it on desktop and above it on a phone | Yes |
 | **Panel** | The screen's content: the Coach, the moves, the Lesson text; **Back to the …** at its top while the Player tries their own line | Its top and its thumb bar |
-| **Thumb bar** | The panel's foot: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
+| **Foot** | What to do now. While the Player is to answer: one bar with Hint or Show me, and Try again after a miss. Once answered: Ask why, ◀, ▶ and Next. On the Board: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
 
 Nothing stands between the board and the panel: the tools sit on the header line, out of the way
-of the squares, and the step buttons at the foot of the screen, where a thumb rests (the "Thumb
-bar" layout the owner picked from three mockups for 0.5.2).
+of the squares, and the buttons at the foot of the screen, where a thumb rests.
+
+**Rows of moves** (`MoveRow.svelte`) say what was played: **Game**, **Yours** and **Best**, each one
+line that scrolls sideways, with the move on the board filled in. Use the red fill for the Engine's
+move and ink for the rest. While a move is still to find, the Game row ends in a gap ("11. ?").
+Under the rows, one large line says how it stands, then one paragraph says why.
 
 ### Desktop (from 821 px wide)
 
@@ -58,7 +62,7 @@ bar" layout the owner picked from three mockups for 0.5.2).
 
 | The Board on a 375 px phone | After asking why |
 | --- | --- |
-| Navigation · Board · Show threat · Flip board | Same tools |
+| ‹ Menu · Board, White to move · Show threat · ⋯ | Same line |
 | Winning Chances | Winning Chances |
 | Playable board | Same size, still playable |
 | Lines · Moves · Coach | The Coach tab |
@@ -73,9 +77,16 @@ bar" layout the owner picked from three mockups for 0.5.2).
 - The board runs edge to edge, as wide as the screen; on a short screen (Safari's 393 by 659) it
   gives up a little so the panel keeps its tabs and first row. The Winning Chances bar lies flat
   above it as a thin band, its two numbers small inside it.
-- The header line keeps the screen's name whole, cuts its context short, and shows Flip board and
-  Show threat as icons (their names stay). Every tool is at least 44 px square.
-- The thumb bar sits at the bottom of the screen: ◀ Ask box ▶, above the keyboard while typing,
+- The header line is the only one: the app's own header leaves the board screens. The way back is on
+  the left, the name in the middle with its context under it, and **⋯** on the right, with Flip
+  board, the screen's other actions, Main menu, Board, Player Profile and Settings. The app says
+  there whether the desktop is connected, and shows a dot on the line when it isn't. A long Lesson
+  name is cut short. Every tool is at least 44 px square.
+- **Design for Safari with its bars showing** (390 by 664), not the bare screen: the board, the
+  first lines about it and the foot fit without scrolling. Check it in WebKit.
+- **Ask why** opens the question over the panel, with the move it asks about at the top and the
+  answer above the Ask box. Its ✕ or Escape brings the panel back. The board doesn't move.
+- On the Board the thumb bar sits at the bottom of the screen: ◀ Ask box ▶, above the keyboard while typing,
   and the answer appears right above it, not in a log further down. ⏮ and ⏭ step aside on a phone
   (Home and End still jump).
 - Type is smaller on a phone's board screens (14 px; the Ask box keeps 16 px so iOS doesn't zoom),
@@ -211,10 +222,14 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
   or a site that didn't answer: only what the Player asked for can fail in front of them.
 - On desktop put the import forms beside the game list. On phones put them below the list,
   or first when opening **Import more**. Show the date and opening under the opponent's name.
-- The standard header links to Board, Player Profile and Settings. On the Scoresheet, **Games**
+- The standard header links to Board, Player Profile and Settings. On a desktop it also names the
+  three places, **Learn**, **Play** and **Games**, with a line under the current one. On the Scoresheet, **Games**
   leads back to the list. Desktop adds **Practice** (Learn), **Board** and **Settings**.
   **Review options** holds the summary, Switch sides, Auto reply and Player Profile on both layouts,
   plus Flip board, Show threat, Practice, Board, Settings and Main menu on a phone.
+
+- **Lists are ruled, not boxed.** A 2 px ink rule under a section's heading, hairlines between its
+  rows, no cards around them. Small capitals in `--mono` name a group.
 
 ## Screen recipes
 
@@ -297,8 +312,10 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 - The board and the prompt: whose move it is, against whom, and "Find a better move". Never say
   what was played or how much it cost before the Player has answered.
-- Under it, in the same place each time: the reply that punishes a miss, or why the move is sound.
-  Then **Next** and the Ask box. The answer appears only when found or asked for with **Show me**.
+- Between the board and the prompt, the **Game** row up to the gap. After a miss, the **Yours** row
+  replaces it with the reply that punishes the move, and **Try again** is the main button. Once
+  found, **Game** and **Best** stand under each other.
+- The board keeps its size through all of it. The answer appears only when found or asked for with **Show me**.
 - Before a game's Review, offer its positions first, beside **Start the Review**. Until the last
   one is done, nothing links to the Review: it would give the others away.
 - Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
@@ -315,10 +332,10 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ### Engine Game
 
-- On a phone, show the Player's side and Engine strength alongside the turn. At the current
-  position put Live Coaching between the step buttons until a take-back choice is needed.
-- The header holds Hint, Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
-  game), which opens downwards. The step buttons in the thumb bar, during play and after.
+- On a phone, the header line says which side the Player has and the Engine's strength. At the
+  current position put Hint and Live Coaching between the step buttons until a take-back choice is needed.
+- The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
+  game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
 - The Blunder pause appears in the panel's first screen on a phone, with the punishing move drawn on
   the board; it takes the step buttons' row until the Player chooses.
 - During play the step buttons and arrow keys show earlier positions while the game waits at its
@@ -360,7 +377,7 @@ work adds tokens there instead of literal colours:
 
 ## Checking a screen against these guidelines
 
-A PR that changes what a Player sees checks these, at 1280 by 800 and 390 by 844, in its evidence:
+A PR that changes what a Player sees checks these, at 1280 by 800, 390 by 844 and 390 by 664, in its evidence:
 
 - [ ] The board is fully visible in the first screen and stays visible while the Player reads the
       panel, opens a section or types a question.

@@ -1,11 +1,15 @@
 // The Engine's download: a slow one is waited for, one that has stopped isn't. On a slow phone
 // connection the 7 MB take a minute or more, and the app used to give up after 20 seconds.
+import { createHash } from 'node:crypto';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('virtual:engine-files', () => ({ ENGINE_CACHE: 'chess-coach-engine-test', ENGINE_FILES: {} }));
-const { download, engineCode } = await import('../src/lib/engine/engine-files.ts');
+vi.mock('virtual:engine-files', () => {
+  const hash = createHash('sha256').update('engine').digest('hex');
+  return { ENGINE_CACHE: 'chess-coach-engine-test', ENGINE_FILES: { 'stockfish-18-lite.js': hash, 'stockfish-18-lite.wasm': hash } };
+});
+const { download, engineCode, keepEngine } = await import('../src/lib/engine/engine-files.ts');
 
 const STALLED = 400;
 const PIECE = Buffer.alloc(1000, 7);
@@ -70,6 +74,23 @@ describe('downloading the Engine', () => {
     const [a, b] = await Promise.all([engineCode('stockfish-18-lite'), engineCode('stockfish-18-lite')]);
     expect(await a.text()).toBe('engine');
     expect(b).toBe(a);
+    expect(asked).toHaveBeenCalledTimes(2);
+  });
+
+  it('doesn’t download again for a first move that comes while the file is being kept', async () => {
+    const asked = vi.fn(() => Promise.resolve(new Response('engine')));
+    vi.stubGlobal('fetch', asked);
+    // A slow phone: writing the Engine down takes a while, and until then this device has no copy.
+    let written: () => void = () => undefined;
+    const writing = new Promise<void>((done) => (written = done));
+    const put = vi.fn((name: string) => (name.endsWith('.wasm') ? writing : Promise.resolve()));
+    const none = () => Promise.resolve(undefined);
+    vi.stubGlobal('caches', { match: none, open: () => Promise.resolve({ match: none, put }) });
+    const keeping = keepEngine('stockfish-18-lite');
+    await vi.waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(await (await engineCode('stockfish-18-lite')).text()).toBe('engine');
+    written();
+    expect(await keeping).toBe(true);
     expect(asked).toHaveBeenCalledTimes(2);
   });
 });

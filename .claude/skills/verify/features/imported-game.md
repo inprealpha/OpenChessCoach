@@ -29,6 +29,14 @@ chess.com by username: the whole history the first time, then only games newer t
   Pasting a game the Player deleted brings it back. An illegal move is named, whether it is a real move that can't be played ("Move 2. Ke3 is not
   legal in that position.") or a word that can't be a move ("Move 2. Ke9 is not a legal move."),
   and that error comes before any complaint about the game's result.
+- A PGN with several games (`games.importPgns`, up to 2 MB): the button counts them (`Import 3 games`)
+  and one press imports them all. Names the app knows (as above) pick the Player's side. If some
+  games have none of them, or both, the group `Which names are yours?` lists the players' names as
+  checkboxes; the button waits only when no game has a known name. Games without the Player's name are
+  skipped and counted. The status says "Imported 2 games, 1 already in your list." Games that can't be
+  read, or that need a decision, stay in the box, with the reason for the first ten in
+  `Games not imported`; fix the text and press again. A long import shows "Importing games… N so
+  far.", and other pages keep answering. `coachctl import-pgn --file games.pgn --names a,b` does the same.
 - Moves pasted without a result (or with `*`) import when the last position ends the game:
   checkmate gives `1-0` or `0-1`, stalemate or too little material to mate (bare kings, a lone
   knight or bishop), fivefold repetition and 75 moves without a pawn move or capture give

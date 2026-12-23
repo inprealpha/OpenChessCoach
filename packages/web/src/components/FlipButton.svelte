@@ -20,7 +20,6 @@
 <button type="button" class="secondary flip" onclick={onflip} aria-label="Flip board" aria-keyshortcuts="F" title="Flip board (F)"
   ><span aria-hidden="true" class="icon">⇅</span><span aria-hidden="true" class="words">Flip board</span></button
 >
-
 {/if}
 
 <style>

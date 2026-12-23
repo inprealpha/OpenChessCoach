@@ -75,7 +75,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
 
 - `empty`: the snapshot shows the region `Import your games` and exactly five links in `Main menu`.
 - With `empty`, `Try a sample Review` opens `#/review/<id>?view=score` for bijean vs ikatsca.
-  Start the Review and check all four key moments in Review notes.
+  Start the Review and check all four key moments in Review options → Game summary.
   `coachctl db get games` then has exactly one row (`source: sample`,
   `player_side: white`), however many times it is tried, and `grade_counts` stays empty. Back on
   `#/menu`, the region `Import your games` still offers `Try a sample Review`.

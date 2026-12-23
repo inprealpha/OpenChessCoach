@@ -266,6 +266,8 @@ export interface LoosePiece {
   defended: boolean;
   /** One piece that covers the square but cannot legally recapture there. */
   guard?: PieceAt;
+  /** Nothing defended it before the move this one answers either, so that move didn't take a guard away. */
+  neverDefended?: true;
 }
 
 /** Every piece in `fen` that the other side could take now and come out ahead, counting only legal captures. */
@@ -346,7 +348,11 @@ function takesOn(line: readonly LinePly[], square: string, limit: number): strin
 
 /** One fact about a move, naming the pieces and squares involved. */
 export type MoveFact =
-  | { kind: 'takes'; piece: PieceAt; enPassantTo?: string }
+  /**
+   * `trade` says what the capture comes to when the line takes back: a capture alone reads as a piece
+   * won. `retakes` is what the taken piece had itself just taken on that square.
+   */
+  | { kind: 'takes'; piece: PieceAt; enPassantTo?: string; trade?: Trade; retakes?: Role }
   | { kind: 'castles'; wing: 'king' | 'queen' }
   | { kind: 'promotes'; role: Role }
   | { kind: 'check' | 'checkmate'; discovery?: Discovery }
@@ -363,10 +369,13 @@ export type MoveFact =
   | { kind: 'attacks'; targets: LoosePiece[] }
   /**
    * One of the mover's pieces that can be taken after the move, and the line takes; `moved` when it
-   * is the moved piece, `wasLoose` when it could be taken before too, and `unguarded` when the moved
+   * is the moved piece, `wasLoose` when it could be taken before too, `already` when that was by the
+   * same piece and for the same reason, so the move didn't cause it, and `unguarded` when the moved
    * piece guarded it before the move and no longer does: the cause, not only the result.
    */
-  | { kind: 'leaves'; loose: LoosePiece; moved: boolean; wasLoose: boolean; unguarded?: true }
+  | { kind: 'leaves'; loose: LoosePiece; moved: boolean; wasLoose: boolean; unguarded?: true; already?: true }
+  /** The moved piece can be taken where it lands, though the line doesn't: only for a move the Coach recommends (see `landsOpen`). */
+  | { kind: 'lands-open'; loose: LoosePiece }
   /** A check along a line with `behind` beyond the king on it, which the checking piece goes on to take. */
   | { kind: 'skewer'; king: PieceAt; behind: PieceAt }
   /** The moved piece guarded `square` and no longer does, and the reply goes there and uses it. */
@@ -379,24 +388,65 @@ export type MoveFact =
   /** The king's move leaves these of its own pieces no squares to go to. */
   | { kind: 'blocks'; pieces: PieceAt[] };
 
+/** What a capture comes to when the line answers it with another. */
+export interface Trade {
+  /** The piece that takes back on the same square next, and what it takes there: the piece that just captured. */
+  back?: { by: PieceAt; taken: Role };
+  /** Both sides take equal value over the forcing moves, and the line a little further on agrees. */
+  even: boolean;
+}
+
+/** The move `fen` came from, and the position it was played in. */
+export interface Previous {
+  fen: string;
+  uci: string;
+}
+
 /**
  * What a move does on the board. `line` is the Engine's line after the move, starting with the
  * reply: a piece that can be taken is mentioned only when that line soon takes it where it stands.
+ * `previous` is the move this one answers: a trade it began is counted from there.
  */
-export function moveFacts(fen: string, uci: string, line: readonly string[]): MoveFact[] {
+export function moveFacts(fen: string, uci: string, line: readonly string[], previous?: Previous): MoveFact[] {
   const [move] = readLine(fen, [uci]);
   if (!move) return [];
   const after = move.fenAfter;
   const rest = readLine(after, line);
   const taken = (square: string) => takenThere(rest, square, CONFIRM_PLIES);
-  const loose = { before: loosePieces(fen), after: loosePieces(after) };
-  return [...ownFacts(fen, move), ...attackFacts(fen, move, rest, loose, taken), ...exposureFacts(fen, move, rest, loose, taken)];
+  const loose = { before: loosePieces(fen), after: loosePieces(after).map((l) => (previous && l.piece.side !== move.side && !guarded(previous.fen, l.piece) ? { ...l, neverDefended: true as const } : l)) };
+  const own = ownFacts(fen, move).map((f) => (f.kind === 'takes' ? { ...f, ...tradeOf(move, rest, previous) } : f));
+  return [...own, ...attackFacts(fen, move, rest, loose, taken), ...exposureFacts(fen, move, rest, loose, taken)];
+}
+
+/** What a capture comes to with the line after it, counted from the capture it answers, if it answers one. */
+function tradeOf(move: LinePly, rest: readonly LinePly[], previous?: Previous): { trade?: Trade; retakes?: Role } {
+  const before = previous ? readLine(previous.fen, [previous.uci]).filter((p) => p.captured) : [];
+  const retakes = before[0]?.captured && before[0].to === move.capturedAt ? { retakes: before[0].captured } : {};
+  const line = [...before, move, ...rest];
+  const o = lineOutcome(move.side, line);
+  const answered = line.slice(0, o.line.length).some((p) => p.captured && p.side !== move.side);
+  const reply = rest[0];
+  const back = reply?.capturedAt === move.to ? { back: { by: { side: reply.side, role: reply.role, square: reply.from }, taken: move.promotion ?? move.role } } : {};
+  const even = answered && o.settled && !o.mate && !o.promotions && o.gain === 0;
+  return back.back || even ? { ...retakes, trade: { ...back, even } } : retakes;
 }
 
 /** The pieces that can be taken before the move and after it. */
 interface Loose {
   before: LoosePiece[];
   after: LoosePiece[];
+}
+
+/**
+ * Whether the piece a move puts on a square can be taken there at a profit, by the board alone. The
+ * line that declines it has a better move, not a safe piece to look at, so a Coach that recommends
+ * the move must not call the piece safe. Not for a capture, whose trade the line shows.
+ */
+export function landsOpen(fen: string, uci: string): Extract<MoveFact, { kind: 'lands-open' }> | undefined {
+  const [move] = readLine(fen, [uci]);
+  if (!move || move.captured) return undefined;
+  const loose = loosePieces(move.fenAfter).find((l) => l.piece.square === move.to);
+  return loose && { kind: 'lands-open', loose };
 }
 
 /** What the move itself is: the only move, a capture, castling, a promotion, a check, development, a king walk. */
@@ -470,11 +520,13 @@ function exposureFacts(fen: string, move: LinePly, rest: readonly LinePly[], loo
     // Taking a piece worth as much or more is a trade, even when the taker can be taken back.
     if (moved && move.captured && VALUE[move.captured] >= VALUE[move.role]) continue;
     const square = moved ? move.from : l.piece.square;
-    const wasLoose = before.some((b) => b.piece.square === square && b.piece.side === move.side && b.piece.role === l.piece.role);
+    const was = before.find((b) => b.piece.square === square && b.piece.side === move.side && b.piece.role === l.piece.role);
+    const wasLoose = was !== undefined;
+    const already = !moved && was?.attacker.square === l.attacker.square && was.defended === l.defended;
     // The moved piece was what kept it safe: it guarded the piece before the move and doesn't after.
     const at = parseSquare(l.piece.square) as number;
     const unguarded = !moved && !wasLoose && guards(fen, move.from).has(at) && !guards(after, move.to).has(at);
-    facts.push({ kind: 'leaves', loose: l, moved, wasLoose, ...(unguarded ? { unguarded: true as const } : {}) });
+    facts.push({ kind: 'leaves', loose: l, moved, wasLoose, ...(unguarded ? { unguarded: true as const } : {}), ...(already ? { already: true as const } : {}) });
   }
   // A square the moved piece guarded and no longer does, which the reply goes to and uses: it takes
   // or checks there, or takes from there later in the line. Not when a king steps in, nor when
@@ -532,8 +584,13 @@ export function openingControl(fen: string, uci: string): string | undefined {
 /** A move fact in plain words, as the brief gives it to the Coach. Every piece but the moved one is named with its side. */
 export function describeFact(f: MoveFact): string {
   switch (f.kind) {
-    case 'takes':
-      return `takes ${named(f.piece)}${f.enPassantTo ? ` en passant, landing on ${f.enPassantTo}` : ''}`;
+    case 'takes': {
+      const takes = `${f.retakes ? 'takes back' : 'takes'} ${named(f.piece)}${f.enPassantTo ? ` en passant, landing on ${f.enPassantTo}` : ''}`;
+      const after = f.retakes ? `, which had just taken a ${f.retakes} there` : '';
+      const { back, even } = f.trade ?? { even: false };
+      const returned = back ? `, and ${named(back.by)} takes back the ${back.taken}` : '';
+      return `${takes}${after}${returned}${even ? (back ? ': an even trade' : ', as part of an even trade') : ''}`;
+    }
     case 'castles':
       return f.wing === 'king' ? 'castles' : 'castles on the queen side';
     case 'promotes':
@@ -558,9 +615,13 @@ export function describeFact(f: MoveFact): string {
       // Whether taking it pays is the line's result to say: a piece can be offered on purpose.
       const takes = `where ${named(attacker)} can take it${defence(f.loose, ' and nothing defends it')}`;
       if (f.unguarded) return `stops guarding ${named(piece)}, ${takes.replace(/^where/, 'leaving it where')}`;
+      // It could be taken before too: the move didn't cause that, it only did nothing about it.
+      if (f.already) return `does nothing about ${named(attacker)}, which could already take ${named(piece)}${defence(f.loose, ' with nothing defending it')}`;
       if (!f.moved) return `leaves ${named(piece)} ${takes}`;
       return f.wasLoose ? `moves the attacked ${piece.role} to ${piece.square}, ${takes}` : `puts the ${piece.role} on ${piece.square}, ${takes}`;
     }
+    case 'lands-open':
+      return `lands on ${f.loose.piece.square}, where ${named(f.loose.attacker)} can take it${defence(f.loose, ' and nothing takes back')}`;
     case 'skewer':
       return `once ${named(f.king)} steps out of the check, ${named(f.behind)} behind it on the same line can be taken`;
     case 'stops-guarding':
@@ -577,7 +638,8 @@ export function describeFact(f: MoveFact): string {
 }
 
 function defence(loose: LoosePiece, unguarded: string): string {
-  if (loose.defended) return '';
+  // A cheaper piece attacks it: a guard would not help, so a missing one is not the reason.
+  if (loose.defended || loose.neverDefended || rank(loose.attacker.role) < rank(loose.piece.role)) return '';
   return loose.guard ? `. ${named(loose.guard)} guards ${loose.piece.square} but could not take back after that capture` : unguarded;
 }
 
@@ -715,6 +777,15 @@ function guards(fen: string, square: string): SquareSet {
   const sq = parseSquare(square) as number;
   const piece = board.get(sq);
   return piece ? attacks(piece, sq, board.occupied) : SquareSet.empty();
+}
+
+/** Whether a piece of its own side covers `piece` in `fen`; true when it wasn't standing there yet. */
+function guarded(fen: string, piece: PieceAt): boolean {
+  const { board } = positionFromFen(fen);
+  const sq = parseSquare(piece.square) as number;
+  const was = board.get(sq);
+  if (was?.color !== piece.side || was.role !== piece.role) return true;
+  return positionFromFen(fen).kingAttackers(sq, piece.side, board.occupied).nonEmpty();
 }
 
 /** The wings the move costs the mover castling on, which it still had. */

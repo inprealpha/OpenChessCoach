@@ -44,7 +44,9 @@ function say(f: MoveFact, to: string): string {
 }
 
 function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][]): string {
-  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  // A capture that is taken back ends in what the other side does, so nothing can follow it.
+  const traded = (f: MoveFact) => Number(f.kind === 'takes' && !!f.trade);
+  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).sort((a, b) => traded(a) - traded(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
 }
 
 /** What the mistake itself did: a piece it left to be taken, or a square it stopped guarding. */
@@ -175,8 +177,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
 
   // What the reply does on the board, and what the mistake did to allow it.
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);
-  const takes = point && facts(m.fenAfter, reply.uci, replies.slice(1), ['takes']);
-  const reason = point ? `${them} plays ${reply.san}, which ${takes ? `${takes} and ` : ''}${point}` : cause(m, replies);
+  const reason = point ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : cause(m, replies);
   if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)))], now, plies: Math.max(2, lost.line.length) };
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.

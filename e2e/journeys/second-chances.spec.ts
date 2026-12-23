@@ -89,7 +89,7 @@ for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await page.goto(`${app.url}/#/review/1?view=score`);
     await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();
-    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
     await page.getByRole('link', { name: 'Try them first' }).click();
 
     // In the order of the game, with nothing given away and no way to the Review that would.

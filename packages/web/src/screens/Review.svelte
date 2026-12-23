@@ -666,6 +666,8 @@
 <style>
   .starting { display: grid; gap: 0.75rem; padding-block: 0.75rem; }
   .starting p { margin: 0; line-height: 1.4; }
+  /* On a short phone the buttons come first: whose game it was reads below them. */
+  @media (max-width: 760px) and (max-height: 640px) { .starting [data-testid='review-summary'] { order: 1; } }
   .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
   .choices button { flex: 1 1 auto; min-height: var(--tap); }
   .stream { white-space: pre-wrap; }

@@ -31,8 +31,8 @@ _Avoid_: External game, online game
 ### Judging moves
 
 **Move Grade**:
-The Engine's verdict on a single move, based on how much it gives away compared with the best move, not on its rank among the Engine's choices.
-_Avoid_: Accuracy, rating, score
+The Engine's verdict on a single move, based on how much it gives away compared with the best move, not on its rank among the Engine's choices. A sentence says it plainly: "Bg5 was a mistake".
+_Avoid_: Accuracy, rating, score, is graded
 
 **Winning Chances**:
 The Engine's estimate, as a percentage, of how the game is going for a side, from the same evaluation the Move Grades use.

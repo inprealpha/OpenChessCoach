@@ -84,4 +84,9 @@
     .pieces { max-width: 20%; }
   }
   @container (max-width: 251px) { .pieces, .rating { display: none; } }
+  /* Large text needs the line for the names. The rating is in the Games list too. */
+  :global(html.page-scrolls) .player {
+    height: auto; min-height: var(--bar); padding-block: 4px; flex-wrap: wrap;
+    .rating, .pieces { display: none; }
+  }
 </style>

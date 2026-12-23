@@ -386,6 +386,24 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - The Puzzle's Theme in the header line, a Hint before "Show the solution", and the solved position
   free to explore.
 
+## Without a mouse, without seeing the board, with large text
+
+- **The keyboard keeps its place.** A screen opens with the focus on its name. When a button goes
+  away or is switched off once it is pressed (Start, Try a move, the last key moment), the focus goes to
+  the board or to the next button, never back to the top of the page. `lib/screen-focus.ts` does the
+  first for every screen and the second for the Review; other board screens place the focus themselves.
+- **The board speaks for itself.** `Board.svelte` says each move in words as the position changes,
+  whoever made it, and holds a list of where the pieces stand. A screen doesn't repeat the move.
+- **Words that arrive are announced from a region that was already there.** Put `aria-live` or
+  `role="status"` on the part of the screen that stays and change the words inside it. Most screen
+  readers miss a region that arrives together with its words.
+- **Never colour alone.** A Move Grade has its symbol and word, an arrow its shape and label, the
+  connection mark its ring when the desktop is off.
+- **Large text needs room.** On a phone with text at 140% or more, and in a small window zoomed in to
+  400%, a board screen scrolls as a page (`html.page-scrolls`, `lib/large-text.ts`): the board first,
+  then the words whole. Buttons at the foot wrap onto a second row before one runs into the next. A
+  height that holds words is a `min-height`, so the words can grow.
+
 ## Tokens
 
 The existing tokens in `packages/web/src/app.css` stay: `--bg`, `--panel`, `--text`, `--muted`,
@@ -422,6 +440,8 @@ A PR that changes what a Player sees checks these, at 1280 by 800, 390 by 844 an
 - [ ] One primary button per view; destructive actions are behind a menu and a confirmation.
 - [ ] Every collapsed section shows a heading and a one-line summary.
 - [ ] Touch targets are at least 44 px on a phone.
+- [ ] With the keyboard alone, every step can be reached and pressing a button never sends the focus
+      back to the top of the page. New words are in a region that was there before them.
 
 ## How these guidelines were made
 

@@ -15,9 +15,11 @@
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet } from '../lib/this-device.ts';
+  import UsageShared from '../components/UsageShared.svelte';
+  import { usage } from '../lib/usage.svelte.ts';
 
   /** A card on this screen, where the outcome of a change made in it is shown. */
-  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality';
+  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality' | 'usage';
 
   let settings = $state<Settings | null>(null);
   let predictions = $state<TemptingMovesStatus | null>(null);
@@ -149,6 +151,15 @@
     }
   }
 
+  async function shareUsage(yes: boolean): Promise<void> {
+    try {
+      await usage.share(yes);
+      outcome = { card: 'usage', text: yes ? 'Saved. Thank you.' : 'Saved. What you sent is being deleted.', failed: false };
+    } catch (err) {
+      outcome = { card: 'usage', text: err instanceof ApiError ? err.message : 'Could not save.', failed: true };
+    }
+  }
+
   async function resetPairing(): Promise<void> {
     try {
       const { token } = await api.request('pairing.reset', {});
@@ -270,6 +281,22 @@
         <p class="muted small">After a Mistake or Blunder you can take the move back.{settings.coachProvider === 'off' ? ' With the Coach off, the Engine says what it allows.' : ''}</p>
         {@render said('live')}
       </section>
+      {#if usage.sharing?.available}
+        <section class="card" aria-label="Help make the app better">
+          <h2>Help make the app better</h2>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={usage.sharing.share === true}
+              onchange={(e) => shareUsage((e.currentTarget as HTMLInputElement).checked)}
+            />
+            Tell the people who make it how much I use each part
+          </label>
+          <p class="muted small">In numbers. Your games, your username and what you write are never sent.</p>
+          <UsageShared />
+          {@render said('usage')}
+        </section>
+      {/if}
       {#if predictions?.model === 'failed'}
         <section class="card" aria-label="Local move predictions">
           <h2>Local move predictions</h2>

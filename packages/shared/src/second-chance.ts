@@ -25,8 +25,10 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 3: a day's new positions come from different games.
  * 4: the Player plays the opponent's best answer before the verdict (ADR 0022).
  * 5: plainly punished mistakes count double.
+ * 6: so do missed chances to win something.
+ * 7: what came back and what is new take turns.
  */
-export const CHANCE_RULES = 5;
+export const CHANCE_RULES = 7;
 
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;
@@ -128,12 +130,13 @@ export function schedule(tries: readonly Try[], held = false): Schedule {
 /**
  * How much a new position is worth the Player's time: the winning chance the move cost, times how
  * often players at their rating find a sound move there (Maia-3; a half when it isn't on this
- * desktop). The size of a mistake says nothing about whether it is within reach (ADR 0016). A mistake
- * punished `plainly`, by a capture or a check that wins something, counts double: in 520 games those
- * fell by three in four from players under 1200 to players over 1800, and the others by two in five.
+ * desktop). The size of a mistake says nothing about whether it is within reach (ADR 0016). Two `plain`
+ * kinds count double: what the opponent punishes with a capture or a check that wins something, and a
+ * missed chance to win something. Players 300 points stronger make those a quarter to a third less
+ * often, and quiet mistakes a tenth.
  */
-export function worth(winLoss: number, reach: number | null, plainly = false): number {
-  return winLoss * (reach ?? 0.5) * (plainly ? 2 : 1);
+export function worth(winLoss: number, reach: number | null, plain = false): number {
+  return winLoss * (reach ?? 0.5) * (plain ? 2 : 1);
 }
 
 /** A position as the day's choice sees it. */
@@ -197,8 +200,10 @@ export interface Today<T> {
 }
 
 /**
- * The next position: the one left after a wrong move, then one that has come back, then a new one
- * within the day's share (or any, with `more`). `asked` comes first while it is still to be tried.
+ * The next position: the one left after a wrong move, then one that has come back and a new one in
+ * turns, until the day's share of new ones is done (or on, with `more`). With all that came back
+ * first, a Player who stops after ten minutes met nothing new from the second week on (ADR 0016).
+ * `asked` comes first while it is still to be tried.
  * With `inOrder`, new ones keep the order they are in and have no daily share.
  */
 export function chooseToday<T extends Waiting>(known: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string; inOrder?: boolean } = {}): Today<T> {
@@ -211,15 +216,18 @@ export function chooseToday<T extends Waiting>(known: readonly T[], now: number,
   const start = practiceDay(now);
   const triedToday = (e: T) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
+  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
   const untried = known.filter((e) => !e.tries.length && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   const fresh = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
     .sort((a, b) => b.times - a.times || b.worth - a.worth), now).filter((e) => !e.tries.length);
   // Left after a wrong move: still the Player's to put right, today.
   const open = known.find((e) => isOpen(e.tries, now));
+  const back = inOrder ? undefined : due[0];
+  const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
+  const backsTurn = today.length - newToday <= newToday;
   const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked))
-    ?? open ?? (inOrder ? fresh[0] : due[0] ?? (more || newToday < NEW_PER_DAY ? fresh[0] : undefined));
-  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
+    ?? open ?? (backsTurn ? back ?? unseen : unseen ?? back);
   const waiting = known.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,

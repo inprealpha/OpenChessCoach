@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
+import { CHANCE_RULES } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -167,7 +168,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(`${best.san} works.`)).toBeInViewport();
     await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has `)).toBeInViewport();
     expect(await app.rows('chance_tries')).toMatchObject([
-      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 5 },
+      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: CHANCE_RULES },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
     expect(await app.rows('coach_calls')).toEqual([]);
@@ -529,6 +530,37 @@ for (const width of [1280, 390, 320]) {
   });
 }
 
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a new position follows one that came back, and the menu names no large number`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    // Once the game is looked through: until then its positions are written anew.
+    await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
+    // Nine more of this game's positions, tried two days ago and due since yesterday.
+    const { db } = app.app;
+    const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
+    const tried = db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 1, 0)');
+    const now = app.clock.now().getTime();
+    for (let i = 0; i < 9; i++) {
+      add.run(3 + 2 * i, `made up ${i}`);
+      tried.run(`made up ${i}`, new Date(now - 2 * DAY + i * 60_000).toISOString());
+    }
+    await page.goto(`${app.url}/#/`);
+    await page.reload();
+    const card = page.getByRole('region', { name: 'Second chance' });
+    await expect(card).toContainText('White to play');
+    await expect(card).not.toContainText('today');
+    await card.getByRole('link', { name: 'Choose your move' }).click();
+    await expect(page.getByText('You have tried this one before.')).toBeVisible();
+
+    tried.run('made up 0', new Date(now).toISOString());
+    await page.goto(`${app.url}/#/`);
+    // With ten left, the day's count is back.
+    await expect(card).toContainText('1 of 10 today');
+    await card.getByRole('link', { name: 'Choose your move' }).click();
+    await expect(page.getByText(/^From your game against/)).toBeVisible();
+  });
+}
+
 test('away for days, a position still comes back when it is due', async ({ paired: page, app }) => {
   await readyToLeave(page);
   const known = await app.rows<ChanceRow>('second_chances');
@@ -617,3 +649,64 @@ test.describe('with no games', () => {
     await expect(page.getByRole('link', { name: 'Play a game' })).toBeVisible();
   });
 });
+
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, once the day's positions are done the menu offers a game, until one is played today`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    const card = page.getByRole('navigation', { name: 'Main menu' }).getByRole('region', { name: 'Your next game' });
+    const row = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
+
+    await page.goto(`${app.url}/#/second-chances`);
+    await page.reload();
+    const start = await fenOf(page);
+    await giveUp(page, app);
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+    await expect.poll(() => fenOf(page)).not.toBe(start);
+    await giveUp(page, app);
+    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+    await expect(page.getByText(/Nothing left for today/)).toBeVisible();
+    await page.goto(`${app.url}/#/`);
+    await expect(card).toContainText('Done for today');
+    await expect(card).toContainText('About 1200');
+    await expect(card.getByRole('link', { name: 'Play a game' })).toBeInViewport({ ratio: 1 });
+    await expect(row('Play a game')).toHaveCount(0);
+    await expect(row('Lessons')).toContainText('Next: ');
+    await expect(row('Second chances')).toContainText('New ones come from the games you play.');
+
+    await card.getByRole('link', { name: 'Play a game' }).click();
+    await expect(page.getByRole('radio', { name: 'About 1200' })).toBeChecked();
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await play(page, 'e2e4', 'Engine Game board');
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+    await resign(page);
+    await page.goto(`${app.url}/#/`);
+    await expect(page.getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(row('Play a game')).toBeVisible();
+  });
+}
+
+for (const [due, more] of [[3, '3'], [30, 'Plenty']] as const) {
+  test(`with ${due} positions still waiting after the day’s new ones, the menu offers a game first and leaves them in their row`, async ({ paired: page, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    // As if five new positions had been tried today.
+    await page.routeWebSocket(/\/ws\b/, (ws) => {
+      const desktop = ws.connectToServer();
+      desktop.onMessage((message) => {
+        const m = JSON.parse(String(message));
+        const day = m.data?.today && 'newToday' in m.data ? m.data : undefined;
+        if (day) Object.assign(day, { newToday: 5, due, today: { tried: 5, found: 4 } });
+        ws.send(JSON.stringify(m));
+      });
+    });
+    await page.goto(`${app.url}/#/`);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Your next game' })).toContainText('Done for today');
+    await expect(page.getByRole('link', { name: 'Choose your move' })).toHaveCount(0);
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
+    await expect(row).toContainText(`${more} more, if you like.`);
+    await row.getByRole('link').click();
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+  });
+}

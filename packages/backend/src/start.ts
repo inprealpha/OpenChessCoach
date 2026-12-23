@@ -23,6 +23,7 @@ import { startApp } from './server.ts';
 import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
+import { usageAddress } from './usage.ts';
 
 const COMMAND = startCommand();
 const inBackground = process.env[IN_BACKGROUND] === '1';
@@ -129,6 +130,7 @@ async function main(): Promise<void> {
     version: appVersion(),
     engine: { depth: 14, multiPv: 5, singleThread: false },
     temptingMoves,
+    usageAddress: usageAddress(),
     log,
     onEvent: (event) => {
       // Printed where only the owner looks, never into the file a copy without a terminal writes.

@@ -10,7 +10,7 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 - **Your mistakes come back as practice.** You look for a better move in a position from your own game, and the app says why the one you played failed.
 - **A game stops at a Mistake or Blunder.** The app says what the move allows, such as “Qxh7 puts the queen where Black’s knight can take it”, and you can take it back.
-- **Opponents play like people** rated 800 to 2000 on Lichess, with the same kinds of mistakes.
+- **Opponents play like people** rated 400 to 2000 on Lichess, with the same kinds of mistakes.
 - **64 Lessons and real Puzzles**, from your first moves to the end of intermediate level.
 
 A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.
@@ -98,11 +98,14 @@ A new install starts with the Coach off, and no moves go to a Coach provider unt
 
 Your choice applies to paired devices. The app remembers the selected provider. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before you choose it. To keep the Coach off for one session, start with `npm start -- --coach off`.
 
+**What Claude costs.** A month with the Coach (12 games, 4 Lessons and 10 questions) comes to about $4 to $6 at Anthropic’s list prices on the **Best** quality, or about 20 cents on **Thrifty**. That is our own measurement from December 2026, and it is what you pay with an API key. When Claude Code is signed in with your Claude plan, you pay nothing on top of the plan: the Coach [counts towards your plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan), and only usage credits you turned on yourself are charged beyond them. If `ANTHROPIC_API_KEY` is set on your computer, Claude Code uses that key instead of your plan. We haven’t measured the other Coaches.
+
 Stockfish judges the moves. Coach explanations may contain mistakes. Try the line on the board to check the advice.
 
 ## Your data and phone
 
 - The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines, questions and goals. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
+- The app can ask whether you want to share how much you use it with the people who make it. It sends nothing unless you say yes. What it sends is one list of numbers for each day of use, with a random number in place of your name: Lessons finished, screens opened, requests that failed and so on, with the app’s version, your operating system and which Coach is on. Your games, username and words are never in it, and the app shows you the whole list. Turn it off in **Settings**, and what you sent is deleted. This version has nowhere to send it yet, so it doesn’t ask.
 - On a trusted Wi-Fi network, scan the QR code shown on your desktop. Keep the desktop running. Anyone with the pairing code or private link can access your games and use an enabled Coach. **Settings → Reset pairing** signs other devices out.
 - If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. A stable HTTPS address such as Tailscale Serve also works.
 - Offline reopening requires a previously cached app on localhost or HTTPS. Plain Wi-Fi addresses need the desktop to load the page. Recent Reviews, progress and offline games can live in browser storage. Reconnect to the same address to finish syncing before clearing browser data. The browser also keeps the next week of your second chances, so you can practise them while the desktop is off.
@@ -112,7 +115,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 **The browser didn’t open.** Start the app again: it opens the copy that is running. If port 8737 is busy, the app takes the next free one. Phones then have to scan again, so you can choose a fixed one with `npm start -- --port 8750`. For this desktop alone, add `--host 127.0.0.1`.
 
-**Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and it stays in your terminal unless you copy it to someone.
+**Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and this command sends it nowhere.
 
 **Need to report a bug?** Run `npm start -- --support` and review the one-line summary. In your [public bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose), use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words. Leave out terminal screenshots, QR codes, pairing codes, private addresses, links, account details and games.
 

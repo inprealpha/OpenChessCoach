@@ -41,7 +41,6 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
         fen: req.fen,
         playerSide,
         ...maia,
-        practice: req.lessonFocus !== undefined || req.hideWinningChances === true,
         history,
         signal,
       });

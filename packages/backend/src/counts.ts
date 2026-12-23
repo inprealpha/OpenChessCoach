@@ -1,10 +1,12 @@
 // What was done with the app in the last weeks, in numbers: `npm start -- --counts`. For a Player who
 // wants to tell someone how much they use it. It holds no names, games, positions, moves or words,
-// and only this terminal shows it.
+// and only this terminal shows it. A day of the same numbers is what usage.ts sends for a Player who
+// agreed to that.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { practiceDay } from '@chess-coach/shared/second-chance';
+import { COUNT_NAMES, COUNTS, type CountName } from '@chess-coach/shared/usage';
 import { systemClock, type Clock } from './clock.ts';
 import { MAX_LOGGED_CALLS } from './coach/service.ts';
 import { all, DB_FILE, MIGRATIONS, one, type Db } from './db.ts';
@@ -13,30 +15,16 @@ import { copiesOf } from './second-chances.ts';
 
 const WEEKS = 4;
 
-export interface WeekCounts {
-  days: number;
-  /** By the day they were played, or brought in where the game doesn't say. */
-  games: number;
-  reviews: number;
-  engineGames: number;
-  /** Positions on the board in Second chances, each once a day. */
-  chances: number;
-  /** Those left without a move. */
-  left: number;
-  firstTries: number;
-  found: number;
-  lessonsFinished: number;
-  /** Lessons last worked on this week and not finished. */
-  lessonsPartWay: number;
-  puzzles: number;
-  questions: number;
-  /** Why Questions about the Player's own Mistakes and Blunders. */
-  aboutMistakes: number;
-}
+/**
+ * Games are counted on the day they were played, or brought in where the game doesn't say; a second
+ * chance once a day; a Lesson on the day it was last worked on; `aboutMistakes` are Why Questions
+ * about the Player's own.
+ */
+export type WeekCounts = { days: number } & Record<CountName, number>;
 
 const between = (at: string) => `${at} >= ? AND ${at} < ?`;
 
-function countsFrom(db: Db, from: string, to: string): WeekCounts {
+export function countsBetween(db: Db, from: string, to: string): WeekCounts {
   const n = (sql: string) => one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${sql}`, from, to)!.n;
   const day = (at: string) => practiceDay(Date.parse(at));
   const chanceDays = (sql: string) => all<{ position: string; at: string }>(db, sql, from, to).map((r) => `${day(r.at)} ${r.position}`);
@@ -71,7 +59,7 @@ function countsFrom(db: Db, from: string, to: string): WeekCounts {
 export function weekCounts(db: Db, clock: Clock): WeekCounts[] {
   const now = clock.now().getTime();
   const start = (weeks: number) => new Date(practiceDay(now, 1 - 7 * weeks)).toISOString();
-  return Array.from({ length: WEEKS }, (_, i) => countsFrom(db, start(i + 1), start(i)));
+  return Array.from({ length: WEEKS }, (_, i) => countsBetween(db, start(i + 1), start(i)));
 }
 
 export function countsText(db: Db, clock: Clock): string {
@@ -85,18 +73,7 @@ export function countsText(db: Db, clock: Clock): string {
   return [
     `OpenChessCoach ${appVersion()}: the last 7 days on this desktop, and the ${WEEKS - 1} weeks before, newest first`,
     line('Days used', (w) => w.days),
-    line('Games played elsewhere and brought in', (w) => w.games),
-    line('Reviews', (w) => w.reviews),
-    line('Engine Games', (w) => w.engineGames),
-    line('Second chances opened', (w) => w.chances),
-    line('  left without a move', (w) => w.left),
-    line('  first tries', (w) => w.firstTries),
-    line('  found at the first try', (w) => w.found),
-    line('Lessons finished', (w) => w.lessonsFinished),
-    line('Lessons stopped partway', (w) => w.lessonsPartWay),
-    line('New Puzzles tried', (w) => w.puzzles),
-    line('Questions to the Coach', (w) => w.questions),
-    line('  about your own Mistakes and Blunders', (w) => w.aboutMistakes),
+    ...COUNT_NAMES.map((name) => line(COUNTS[name], (w) => w[name])),
     ...(full ? ['Older questions to the Coach may be missing: only the newest Coach calls are kept.'] : []),
     '',
   ].join('\n');

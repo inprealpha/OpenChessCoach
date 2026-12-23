@@ -57,10 +57,33 @@ Live Coaching made a Coach call on every Mistake and Blunder and took about 7 to
 
 ## Amendment: the Coach answers the Player's own thought
 
-The Engine's facts say what a move does. They can't say why the Player chose it, and only the Player knows. So on their own Mistake or Blunder in a Review the Ask box starts their sentence, "I played 12. Bg5 because…", and the `why` instructions tell the Coach to answer that thought first: which part of it is true, or which fact it had wrong, then what the reply does that it left out, and last one short question to ask before such a move.
+The Engine's facts say what a move does. They can't say why the Player chose it, and only the Player knows. So on their own Mistake or Blunder in a Review the Ask box starts their sentence, "I played 12. Bg5 because…", and the `why` instructions tell the Coach to answer that thought first: which part of it is true, or which fact it had wrong, then what the reply does that it left out, and last one short question to ask before such a move (since replaced by the better move, see the last amendment).
 
 Measured on 60 mistakes from real games with two simulated thoughts each, Haiku as the Coach and as a blind judge. The Coach settled the thought in 64% of answers when it was told it, 19% when it wasn't and 12% in the Review's own explanation. Today's Why Question already managed 62%; what the new instruction added is usefulness, from 1.97 to 2.56 out of 3, nearly all of it from the closing question. False claims stayed within noise (9% and 11% of answers flagged; 5 really wrong in each, read by hand).
 
 - **The same Why Question, not a new job.** A separate short prompt was just as good at the thought but made more false claims, so it was dropped.
 - **Nothing is stored beyond the conversation and no profile is made of it.** Simulated thoughts can't show whether what a Player says repeats from game to game.
 - **It stays an invitation.** Whether Players will answer, and whether they learn more when they do, is not known. Without a Coach the Review is unchanged.
+
+## Amendment: the one thing the Player missed, then the better move
+
+The Coach had more to say than a Player can use. Its Review moments ran to about 50 words and named three or four moves, and both they and Why Questions ended on a question or habit to remember. In a blind comparison of real answers the owner chose the ending on the better move over the habit in 3 of 3 pairs, and asked for a short reason plus the better move. One person and few pairs: a direction, not proof.
+
+- **A Review moment** says the one thing on the board the Player did not see, as something that happens, then which move was better and how it deals with exactly that. 40 words at most, and at most one other move named.
+- **An answer to the Player's own thought** still settles the thought first, and ends on the better move instead of a question to ask before such a move. The question had raised a Haiku judge's usefulness score (1.97 to 2.56 above). That judge agreed with the owner on 10 of 17 clear pairs, about a coin toss, so it is now used to find faults and not to choose between two sensible versions.
+- **No separate cue to "spot next time".** The brief marked a sound move that Maia-3 thought players 300 points stronger would choose more often, and the Coach taught how to spot it. It was a second habit in the same answer and a second Maia-3 run for each question, so both are gone.
+- **More facts didn't help.** Adding the opponent's last move and threat, or the same reply played after the better move, told the main reason no more often (78% and 81% of 36 mistakes, against 79%). What the Coach is told to leave out changed more than what it is given.
+
+Measured on fresh mistakes from real games, with the reason for each written down before any answer was read and false claims read by hand. Before and after:
+
+| | Opus 5.6, low effort (28 mistakes) | Haiku 5.5 (53 mistakes) |
+| --- | --- | --- |
+| Review moment: words | 57, 37 | 46, 34 |
+| tells the main reason | 25, 22 | 35, 42 |
+| explains the better move | 27, 26 | 35, 39 |
+| really false claims | 0, 0 | 3, 3 |
+| Answer to a (simulated) thought: words | 97, 77 | 77, 60 |
+| settles the thought | 25, 27 | 36, 36 |
+| explains the better move | 26, 27 | 31, 40 |
+
+Beyond chance are the words, Haiku's main reason in a Review moment and its better move in a Why Question; the rest is not. An earlier round of 53 mistakes on Opus 5.6 told the main reason in 87% before and 84% after. So the answers are a fifth to a third shorter and say about as much of what matters. Whether Players learn more from them is not known.

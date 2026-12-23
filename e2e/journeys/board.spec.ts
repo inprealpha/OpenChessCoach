@@ -1372,6 +1372,19 @@ test.describe('when the Engine can’t start', () => {
     await expect(page.getByRole('button', { name: /^Move 1… e5, / })).toBeVisible();
   });
 
+  test('the app tries again by itself', async ({ page, app }) => {
+    let failing = true;
+    await page.context().route('**/engine/**', (route) => (failing ? route.abort() : route.continue()));
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/board`);
+    await play(page, 'e2e4');
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
+    failing = false;
+    await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
   test('a download that stops is noticed, and starting again works', async ({ page, app }) => {
     // A phone that loses its connection halfway: the request stays open and nothing more arrives.
     let asked = 0;

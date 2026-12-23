@@ -724,11 +724,15 @@
 
 {#snippet walk(which: 'prev' | 'next')}
   {@const back = which === 'prev'}
-  {@const dest = back ? prev : next ?? review.moments.find((m) => m.ply > current)}
-  <button type="button" class="tool jump" disabled={!dest} aria-label={back ? 'Previous key moment' : 'Next key moment'}
-    onclick={() => dest && pick(dest.ply)}>
-    <Icon name={phone ? 'skip' : back ? 'left' : 'right'} reverse={phone && back} size={phone ? 24 : 18} />
-  </button>
+  {@const dest = back ? prev : next}
+  {#if phone && !back && !next}
+    <button type="button" class="tool jump" aria-label="Game summary" onclick={() => summarise()}><Icon name="book" size={24} /></button>
+  {:else}
+    <button type="button" class="tool jump" disabled={!dest} aria-label={back ? 'Previous key moment' : 'Next key moment'}
+      onclick={() => dest && pick(dest.ply)}>
+      <Icon name={phone ? 'skip' : back ? 'left' : 'right'} reverse={phone && back} size={phone ? 24 : 18} />
+    </button>
+  {/if}
 {/snippet}
 
 {#snippet actions()}

@@ -1189,9 +1189,9 @@
   /* The black king needs a light edge on a dark page, as the captured pieces have beside a Review. */
   @media (prefers-color-scheme: dark) { .setup label span { filter: drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 .8px #eee); } }
   /* The strengths are one ruled scale: the chosen one is inked in, as the move on show is in a list of moves. */
-  .strength .options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .strength .options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .strength label:has(input) { position: relative; justify-content: center; min-height: 48px; font-variant-numeric: tabular-nums; }
-  .strength label:has(input):not(:nth-child(4n)) { border-right: 1px solid var(--line); }
+  .strength label:has(input):not(:nth-child(5n)) { border-right: 1px solid var(--line); }
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
@@ -1220,8 +1220,8 @@
     .setup { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); grid-template-rows: auto; }
     .preview { align-self: start; }
     .setup label:has(input) { min-height: var(--tap); }
-    .strength .options { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-    .strength label:has(input):nth-child(4) { border-right: 1px solid var(--line); }
+    .strength .options { grid-template-columns: repeat(10, minmax(0, 1fr)); font-size: .875rem; }
+    .strength label:has(input):nth-child(5) { border-right: 1px solid var(--line); }
   }
   @media (max-width: 820px) and (max-height: 700px) {
     .engine-game.preparing { --space: 14px; }

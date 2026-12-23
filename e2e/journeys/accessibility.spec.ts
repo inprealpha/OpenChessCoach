@@ -7,6 +7,17 @@ import { board, connection, expect, fenOf, finishedReview, openSummary, play, re
 import { listen } from '../fixtures/ear.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
+/** Every screen that opens from its address alone, and words on it once it has loaded. */
+const SCREENS = [
+  ['learn', 'Learn'], ['lessons', 'Your next Lesson'], ['lesson/italian-game', 'What you will learn'], ['puzzles', 'Find the best move for White.'],
+  ['games', 'Your games'], ['profile', 'Goals'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Learn'],
+] as const;
+
+/** How far the page reaches past the right of the screen. A phone's own `innerWidth` grows with it. */
+async function tooWide(page: Page): Promise<number> {
+  return (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width;
+}
+
 /** Moves the focus to a square with the arrow keys, from the square it is on. */
 async function arrowTo(page: Page, sq: string): Promise<void> {
   const at = (await page.evaluate(() => (document.activeElement as HTMLElement).dataset.square))!;
@@ -46,10 +57,7 @@ for (const look of [
       await check(hash);
     }
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-    for (const [hash, ready] of [
-      ['learn', 'Learn'], ['lessons', 'Your next Lesson'], ['lesson/italian-game', 'What you will learn'], ['puzzles', 'Find the best move for White.'],
-      ['games', 'Your games'], ['profile', 'Goals'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Learn'],
-    ] as const) await open(hash, ready);
+    for (const [hash, ready] of SCREENS) await open(hash, ready);
 
     await page.getByRole('link', { name: 'Choose your move' }).click();
     await expect(board(page)).toBeVisible();
@@ -247,6 +255,7 @@ async function apart(page: Page, foot = '.action-bar'): Promise<void> {
 async function squeezed(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const words: { text: string; box: DOMRect }[] = [];
+    const width = document.documentElement.clientWidth;
     const walk = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
       const [text, holder] = [node.textContent!.trim(), node.parentElement!];
@@ -259,7 +268,7 @@ async function squeezed(page: Page): Promise<string[]> {
     const over = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 3;
     return words.flatMap((a, i) => [
-      ...a.box.right > innerWidth + 1 || a.box.left < -1 ? [`${a.text}: off the screen`] : [],
+      ...a.box.right > width + 1 || a.box.left < -1 ? [`${a.text}: off the screen`] : [],
       ...words.slice(i + 1).filter((b) => b.text !== a.text && over(a.box, b.box)).map((b) => `${a.text} | ${b.text}`),
     ]);
   });
@@ -283,7 +292,7 @@ test.describe('with text at twice its size on a phone', () => {
     async function check(what: string): Promise<void> {
       await apart(page, '.folio .actions');
       expect(await squeezed(page), what).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), what).toBeLessThanOrEqual(0);
+      expect(await tooWide(page), what).toBeLessThanOrEqual(0);
     }
     await check('a key moment');
     await page.getByRole('button', { name: /^Bg5 was a mistake/ }).click();
@@ -297,6 +306,16 @@ test.describe('with text at twice its size on a phone', () => {
     await play(page, 'f3g5');
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
     await check("the Player's own line");
+  });
+
+  test('no screen is wider than the phone', async ({ paired: page, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await page.reload();
+    for (const [hash, ready] of SCREENS) {
+      await page.goto(`${app.url}/#/${hash}`);
+      await expect(page.getByText(ready, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      expect.soft(await tooWide(page), hash).toBeLessThanOrEqual(0);
+    }
   });
 
   test('the page scrolls, no button runs into the next, and the words are whole', async ({ paired: page, app }) => {
@@ -325,7 +344,7 @@ test.describe('with text at twice its size on a phone', () => {
     await said.scrollIntoViewIfNeeded();
     await expect(said).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await tooWide(page)).toBeLessThanOrEqual(0);
   });
 });
 

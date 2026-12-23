@@ -154,7 +154,7 @@
   .small { font-size: 14px; }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
-  .top { display: grid; gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
   .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border-top: 2px solid var(--text); padding-top: 12px; }
   .next h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .next h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 750; line-height: 1.08; }
@@ -168,7 +168,7 @@
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
   .jump li { border-bottom: 1px solid var(--line); }
   .jump a {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 11px 0;
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: var(--tap); padding: 11px 0;
     color: var(--text); text-decoration: none; font-size: 16px; line-height: 1.3;
   }
   .jump strong { font-weight: 670; letter-spacing: -.02em; }

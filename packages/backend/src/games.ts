@@ -2,7 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
 import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
-import { ENGINE_LEVEL_NAMES, type EngineGameRecord, type GameChange, type GameDetail, type GameSource, type GameSummary, type PgnResolution, type PgnsImported, type ResponseBody } from '@chess-coach/shared/protocol';
+import { opponentName } from '@chess-coach/shared/opponent';
+import type { EngineGameRecord, GameChange, GameDetail, GameSource, GameSummary, PgnResolution, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, type Db } from './db.ts';
@@ -478,7 +479,7 @@ export function setPlaying(db: Db, site: 'lichess' | 'chesscom', username: strin
   else db.prepare('DELETE FROM site_import_playing WHERE site = ? AND username = ? AND game_id = ?').run(site, usernameKey(username), gameId);
 }
 
-export const ENGINE_NAME = (strength: number) => `Engine (${ENGINE_LEVEL_NAMES[strength] ?? `level ${strength}`})`;
+export const ENGINE_NAME = (strength: number) => `Engine (${opponentName(strength) ?? `level ${strength}`})`;
 
 export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): { game: GameSummary; duplicate: boolean } {
   if (!/^[\w-]{6,64}$/.test(record.clientId)) throw new AppError('bad-request', 'Engine Game id is not valid.');

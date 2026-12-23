@@ -254,7 +254,7 @@ test('an Engine Game’s board takes moves once the game is over', async ({ pair
   const BOARD = 'Engine Game board';
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'White' }).check();
-  await paired.getByRole('radio', { name: 'Beginner' }).check();
+  await paired.getByRole('radio', { name: 'About 1200' }).check();
   await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
   await play(paired, 'e2e4', BOARD);
   const moves = paired.getByRole('list', { name: 'Moves' });

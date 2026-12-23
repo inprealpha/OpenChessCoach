@@ -1010,7 +1010,7 @@ test.describe('Live Coaching', () => {
         const button = paired.getByRole('button', { name });
         await expect(button).toBeInViewport({ ratio: 1 });
         const box = (await button.boundingBox())!;
-        expect(box.y + box.height).toBeLessThanOrEqual(coach.y);
+        expect(box.y + box.height <= coach.y || box.y >= coach.y + coach.height).toBe(true);
         if (width < 500) expect(box.height).toBeGreaterThanOrEqual(44);
         tops.add(Math.round(box.y));
       }
@@ -1050,8 +1050,8 @@ test.describe('Live Coaching', () => {
       const status = paired.getByRole('status', { name: 'Game status' });
       await expect(status).toContainText('Take the move back, or carry on?');
       await coachIdle(paired);
-      await expect(status.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
-      await expect(status.getByRole('button', { name: 'Carry on' })).toBeInViewport({ ratio: 1 });
+      await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
+      await expect(paired.getByRole('button', { name: 'Carry on' })).toBeInViewport({ ratio: 1 });
       expect(await paired.evaluate(() => window.scrollY)).toBe(0);
     });
   }
@@ -1082,8 +1082,8 @@ test.describe('Live Coaching', () => {
     await play(paired, 'e7e5', BOARD);
     await expect(awayBar(paired)).toHaveCount(0);
     await expect(board).toHaveAttribute('data-fen', afterBa6);
-    await expect(status.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
-    await expect(status.getByRole('button', { name: 'Carry on' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Carry on' })).toBeInViewport({ ratio: 1 });
   });
 
   test('on a phone, the choice to take a Mistake back is on screen without scrolling', async ({ paired, app }) => {
@@ -1092,8 +1092,8 @@ test.describe('Live Coaching', () => {
     await play(paired, 'g2g4', BOARD);
     const status = paired.getByRole('status', { name: 'Game status' });
     await expect(status).toContainText('Take the move back, or carry on?');
-    await expect(status.getByRole('button', { name: 'Take the move back' })).toBeInViewport();
-    await expect(status.getByRole('button', { name: 'Carry on' })).toBeInViewport();
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeInViewport();
+    await expect(paired.getByRole('button', { name: 'Carry on' })).toBeInViewport();
     expect(await paired.evaluate(() => window.scrollY)).toBe(0);
     // The Coach's comment is docked at the foot of the screen, with at least its first line on
     // screen however long the reply is, and the board stays in view above it.
@@ -1139,7 +1139,7 @@ test.describe('Live Coaching', () => {
     await play(paired, 'g2g4', BOARD);
     await expect(status).toContainText('Take the move back, or carry on?');
     await expect(answering).toHaveText('Answering…');
-    await status.getByRole('button', { name: 'Take the move back' }).click();
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', INITIAL_FEN);
     await expect(status).toContainText('Your move');
     await expect(answering).toHaveText('Coach ready');
@@ -1150,7 +1150,7 @@ test.describe('Live Coaching', () => {
     desktop.hold();
     await play(paired, 'g2g4', BOARD);
     await expect(answering).toHaveText('Answering…');
-    await status.getByRole('button', { name: 'Carry on' }).click();
+    await paired.getByRole('button', { name: 'Carry on' }).click();
     // The Engine replies while the Coach's answer is still held up.
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     await expect(status).toContainText('Your move');

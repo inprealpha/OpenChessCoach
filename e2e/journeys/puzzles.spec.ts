@@ -570,10 +570,13 @@ test('on a phone the Ask box fits the longest move it can name, in Puzzles and i
       const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       return { size: parseFloat(style.fontSize), cut: all.filter((t) => ctx.measureText(t).width > room) };
     }, texts);
+  let last: string | undefined;
   for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] as const) {
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/puzzles/italian-game`);
-    const puzzle = await current(paired);
+    // Next Puzzle leaves the solved one up for a moment: wait for the new one.
+    const puzzle = await current(paired, last);
+    last = puzzle.id;
     await showSolution(paired);
     const answer = playLine(puzzle.fen, puzzle.moves)[1]!;
     await openQuestion(paired);
@@ -589,6 +592,7 @@ test('on a phone the Ask box fits the longest move it can name, in Puzzles and i
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();
   await play(paired, 'e2e4', 'Italian Game Lesson board');
   await coachIdle(paired);
+  await openQuestion(paired);
   await expect(paired.getByLabel('Your Why Question')).toHaveAttribute('placeholder', 'Why 1. e4?');
   expect(await rooms(labels)).toEqual({ size: 16, cut: [] });
 });

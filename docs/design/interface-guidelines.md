@@ -36,7 +36,7 @@ desktop. On a phone it keeps the board playable above the expanded description.
 | **Header line** (`Mast.svelte`) | The way back, the screen's name and, with it, where the Player is ("Decision 2 of 8"). At its end, on a desktop, the board's tools: Flip board and the screen's one or two others (Show threat, the "⋯ Game" menu). On a phone, one **⋯** menu | Yes |
 | **Board** | The board, with the Winning Chances bar beside it on desktop and above it on a phone | Yes |
 | **Panel** | The screen's content: the Coach, the moves, the Lesson text; **Back to the …** at its top while the Player tries their own line | Its top and its thumb bar |
-| **Foot** | What to do now. While the Player is to answer: one bar with Hint or Show me, and Try again after a miss. Once answered: Ask why, ◀, ▶ and Next. On the Board: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
+| **Foot** | What to do now. While the Player is to answer: one bar with Hint or Show me, and Try again after a miss. Once answered: Ask why, ◀, ▶ and Next. Where there are two ways on, both: Lesson’s move and Try another move, Carry on and Take the move back; the one to try first is filled. On the Board: ◀ and ▶ either side of the Ask box (⏮ ◀ … ▶ ⏭ on a desktop), the Ask box naming the move it asks about; the step buttons alone where the screen takes no Why Question | Yes, where the screen has steps or a Why Question |
 
 Nothing stands between the board and the panel: the tools sit on the header line, out of the way
 of the squares, and the buttons at the foot of the screen, where a thumb rests.
@@ -336,8 +336,9 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   current position put Hint and Live Coaching between the step buttons until a take-back choice is needed.
 - The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
   game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
-- The Blunder pause appears in the panel's first screen on a phone, with the punishing move drawn on
-  the board; it takes the step buttons' row until the Player chooses.
+- The Blunder pause asks **Take the move back, or carry on?** in large type, with the punishing move
+  drawn on the board and the Coach's reason whole under it on a phone. Its answers take the
+  step buttons' row until the Player chooses.
 - The pause says what the move allows, never what was better: **Take the move back** is a second try,
   not a copy. **Show me** names and draws the better move; **Carry on** names it as the game goes on.
 - During play the step buttons and arrow keys show earlier positions while the game waits at its

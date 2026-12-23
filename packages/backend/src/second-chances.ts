@@ -13,7 +13,7 @@ import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameT
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { ownersGame } from './game-pitch.ts';
+import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { guessAt, howCommon, shareWrong } from './how-common.ts';

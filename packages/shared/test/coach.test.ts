@@ -11,7 +11,6 @@ import {
   buildBrief,
   MAX_KEY_IDEA,
   MAX_LEARNING_GOAL,
-  profileSlice,
   TRIM_STEPS,
   type Brief,
 } from '../src/coach/brief.ts';
@@ -30,7 +29,6 @@ import { game, golden } from './golden.ts';
 const profile = {
   level: 'casual' as const,
   rating: 1450,
-  goals: ['Learn the Italian Game properly', 'Blunder less in the endgame'],
 };
 
 /** A Review moment late in a long real game, the largest brief the app builds. */
@@ -47,7 +45,6 @@ function longGameAsk(at = 60, id = 'fzjtms6a'): CoachAsk {
     candidates: m.candidates,
     replies: g.moves[at + 1]?.candidates ?? [],
     question: 'x'.repeat(2000),
-    opening: 'Italian Game',
   };
 }
 
@@ -75,18 +72,16 @@ function someThreat(fen: string): Threat {
 }
 
 describe('the Coach brief', () => {
-  it("pitches a game's Review at the game's rating, and names a game the owner didn't play (#33)", () => {
+  it("speaks at the Player Profile's level and rating, and names a game the owner didn't play (#33)", () => {
     const ask = longGameAsk();
     const own = buildBrief({ ask, profile });
     expect(own).toMatchObject({ level: 'casual', rating: 1450 });
     expect(own).not.toHaveProperty('ownGame');
-    const pitched = buildBrief({ ask: { ...ask, pitch: { level: 'club', rating: 1950 } }, profile });
-    expect(pitched).toMatchObject({ level: 'club', rating: 1950 });
-    // Someone else's game, at the Player Profile's level: only the side named by colour changes.
-    const theirs = buildBrief({ ask: { ...ask, pitch: { ownGame: false } }, profile: { ...profile, rating: null } });
+    // Someone else's game: only the side named by colour changes.
+    const theirs = buildBrief({ ask: { ...ask, ownGame: false }, profile: { ...profile, rating: null } });
     expect(theirs).toMatchObject({ level: 'casual', ownGame: false });
     expect(theirs).not.toHaveProperty('rating');
-    expect(briefSize(buildBrief({ ask: { ...ask, pitch: { level: 'club', rating: 1950, ownGame: false } }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
+    expect(briefSize(buildBrief({ ask: { ...ask, ownGame: false }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
   it('stays within its budget for a long game, with a huge question and summary', () => {
@@ -268,9 +263,6 @@ describe('the Coach brief', () => {
    * all but tied with the largest, for a Why Question in the position).
    */
   function largestLessonBriefs(lessonFocus: NonNullable<CoachAsk['lessonFocus']>, isLessonMove?: boolean): { where: string; brief: Brief }[] {
-    // Every profile item matches the Lesson, each longer than the brief keeps.
-    const matching = (kind: string) => [1, 2, 3].map((i) => `Italian Game ${kind} ${i} ${'x'.repeat(150)}`);
-    const fullProfile = { ...profile, goals: matching('goal') };
     const lesson = {
       lessonId: 'italian-game',
       opening: 'Italian Game',
@@ -294,7 +286,7 @@ describe('the Coach brief', () => {
         for (const job of ['lesson-turn', 'hint', 'why'] as const) {
           // A Hint keeps only the tempting moves the Engine lists; a Lesson turn gets none.
           const extra = job === 'lesson-turn' ? { lesson } : job === 'hint' ? { tempting: base.candidates.slice(0, 3) } : { asked, tempting: unlisted.slice(2) };
-          const brief = buildBrief({ ask: { ...ask, job, ...extra }, profile: fullProfile, summary: 'y'.repeat(5000) });
+          const brief = buildBrief({ ask: { ...ask, job, ...extra }, profile: profile, summary: 'y'.repeat(5000) });
           out.push({ where: `${job} ${base.fen}${ask.move ? '' : ' (position)'}`, brief });
         }
       }
@@ -510,13 +502,6 @@ describe('the Coach brief', () => {
     expect(brief.winningChances).toEqual({ side: turnOf(rest.fen), before: winningChancesFor(best.score, turnOf(rest.fen)).short });
   });
 
-  it('includes only the slice of the Player Profile that matches the topic', () => {
-    expect(profileSlice(profile, 'Italian Game')).toEqual({
-      goals: ['Learn the Italian Game properly'],
-    });
-    expect(profileSlice(profile, 'London System')).toBeUndefined();
-  });
-
   it('keeps the recent moves numbered from the current position', () => {
     const g = game('i425hmuv');
     const m = g.moves[6] as (typeof g.moves)[number];
@@ -641,7 +626,6 @@ function overviewAsk(id: string, playerSide: 'white' | 'black' = 'white', game: 
     recentMoves: g.moves.map((m) => m.san),
     playerSide,
     candidates: [],
-    opening: 'Italian Game',
     game: game ?? gameFacts({ opening: g.opening, result: '1-0' }, g.moves, pickKeyMoments(g.moves, playerSide)),
   };
 }

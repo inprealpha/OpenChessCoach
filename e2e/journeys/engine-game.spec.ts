@@ -1450,12 +1450,14 @@ test.describe('Live Coaching', () => {
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
-  test('switched off by default in Settings, new games start without it', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/settings`);
-    await paired.getByRole('checkbox', { name: 'Live Coaching on by default in Engine Games' }).uncheck();
-    await expect.poll(async () => (await app.rows<{ value: string }>('settings')).map((r) => r.value).join()).toContain('false');
+  test('switched off in one game, the next one starts without it', async ({ paired, app }) => {
+    const live = paired.getByRole('checkbox', { name: 'Live Coaching in this game' });
     await startGame(paired, app.url);
-    await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).not.toBeChecked();
+    await live.uncheck();
+    await expect.poll(async () => (await app.rows<{ value: string }>('settings')).map((r) => r.value).join()).toContain('false');
+    await gameMenu(paired, 'New game');
+    await startGame(paired, app.url);
+    await expect(live).not.toBeChecked();
     await moveAndWaitForReply(paired, 'g2g4', 2);
     await expect(paired.getByRole('button', { name: 'Move 1. g4, Mistake' })).toBeVisible();
     expect(await app.rows('coach_calls')).toHaveLength(0);

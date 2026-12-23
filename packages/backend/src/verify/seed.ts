@@ -38,7 +38,7 @@ export function manyGamesPgns(count = MANY_GAMES_EXTRA): string[] {
 
 export function seed(db: Db, clock: FakeClock, which: Seed): void {
   if (which === 'empty') return;
-  updateProfile(db, { level: 'casual', goals: ['Learn a solid opening as White', 'Blunder less'], onboarded: true });
+  updateProfile(db, { level: 'casual', onboarded: true });
   importPgn(db, clock, SEED_GAME_PGN, 'white');
   // Nobody holds this phone's token: it only marks a phone as paired.
   if (which !== 'no-phone') {

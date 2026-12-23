@@ -176,9 +176,8 @@ test.describe('phone trials', () => {
     await play(p, 'f7f3', 'Review board');
     await expect(button(p, 'Your line, 13… Rxf3')).toHaveAttribute('aria-current', 'step');
     await expect(p.getByText('White to play', { exact: true })).toBeVisible();
+    await auto(p).tap();
     await button(p, 'Back to Review').tap();
-    await button(p, 'Review options').tap();
-    await p.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
     await button(p, 'Why axb4 first?').tap();
     await play(p, 'f7f3', 'Timing board');
     await play(p, 'g2f3', 'Timing board');
@@ -234,8 +233,9 @@ test.describe('phone trials', () => {
 
   test('the manual switch survives a reload, resuming and interrupted Ask each allow one response', async ({ paired: p, app }) => {
     await start(p, app);
-    await button(p, 'Review options').tap();
-    await p.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
+    // Before any move, so the first one gets no reply.
+    await button(p, 'Try a move').tap();
+    await auto(p).tap();
     await p.reload();
     await at(p, first);
     await play(p, 'a3b4');

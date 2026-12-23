@@ -63,18 +63,15 @@ describe('the Coach port', () => {
     expect(JSON.parse(call?.stripped ?? '[]')).toHaveLength(2);
   });
 
-  it('records the brief the backend sent, within budget, with only the matching profile slice', async () => {
+  it('records the brief the backend sent, within budget', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('profile.update', { goals: ['Learn the Italian Game', 'Play the London System'] });
-    const ask = { ...(whyAsk()), opening: 'Italian Game' };
-    await c.request('coach.ask', ask);
+    await c.request('coach.ask', whyAsk());
     const [call] = rows<{ brief: string; job: string; model: string; coach: string }>(app, 'SELECT * FROM coach_calls');
     expect(call).toMatchObject({ job: 'why', model: 'opus', coach: 'fake' });
     expect(call?.brief.length).toBeLessThanOrEqual(BRIEF_BUDGET);
     const brief = JSON.parse(call?.brief ?? '{}');
     expect(brief).toMatchObject({ job: 'why', level: 'casual', fen: START, question: 'Why e4?', move: { san: 'e4' } });
-    expect(brief.profile.goals).toEqual(['Learn the Italian Game']);
     expect(brief).not.toHaveProperty('evaluation');
     expect(app.coach.lastBrief).toEqual(brief);
   });
@@ -672,12 +669,10 @@ describe('the Coach port', () => {
       learningGoal: `${'g'.repeat(MAX_LEARNING_GOAL - 1)}…`,
       keyIdea: `${'k'.repeat(MAX_KEY_IDEA - 1)}…`,
     });
-    // The prompt keeps the Coach on the key idea, never calls the learning goal the Player's Goal, and
-    // the Engine's facts still decide what is true (ADR 0002, ADR 0009).
+    // The prompt keeps the Coach on the key idea, and the Engine's facts still decide what is true (ADR 0002, ADR 0009).
     const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has focus')) ?? '';
     expect(rule).toContain('focus.learningGoal');
     expect(rule).toContain('focus.keyIdea');
-    expect(rule).toMatch(/not one of the Player's Goals/);
     expect(rule).toMatch(/the Engine's facts still decide what is true/);
   });
 

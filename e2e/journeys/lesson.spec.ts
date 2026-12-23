@@ -19,7 +19,7 @@ import { coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, t
 const index = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 const readLesson = (id: string) => JSON.parse(readFileSync(new URL(`../../data/lessons/${id}.json`, import.meta.url), 'utf8')) as LessonData;
 /** The seed's Player is at casual level, with no rating linked. */
-const SEED_PLAYER = { level: 'casual', rating: null } as const;
+const SEED_LEVEL = 'casual';
 const finished = (lessonId: string): LessonProgress => ({ lessonId, step: 1, completed: true, updatedAt: '2026-10-01T10:00:00.000Z' });
 
 /** Saves a Lesson's progress straight into the desktop's database, as if played on another device. */
@@ -141,7 +141,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
     // What the Lesson taught, part by part, once it is over.
     for (const part of lesson.parts) await expect(done.getByRole('list', { name: 'What you learned' })).toContainText(part.keyIdea);
     // The next Lesson is the one the app suggests now this one is complete, not the next in its track.
-    const next = suggestNext(index, [finished(id)], SEED_PLAYER)!.lesson;
+    const next = suggestNext(index, [finished(id)], SEED_LEVEL)!.lesson;
     await expect(paired.getByRole('link', { name: `Your next Lesson: ${next.name}` })).toHaveAttribute('href', `#/lesson/${next.id}`);
     // And the next Lesson in its own track, when that is another one.
     const inTrack = index.slice(index.findIndex((l) => l.id === id) + 1).find((l) => l.track === lesson.track);
@@ -401,7 +401,7 @@ test('on a 375px phone, each Lesson’s example in the thinking box shows whole'
 });
 
 test('the catalogue shows the four tracks and the Player’s next Lesson; finishing it moves the next Lesson on', async ({ paired, app }) => {
-  const first = suggestNext(index, [], SEED_PLAYER)!.lesson;
+  const first = suggestNext(index, [], SEED_LEVEL)!.lesson;
   await paired.goto(`${app.url}/#/lessons`);
   const suggested = paired.getByRole('region', { name: 'Your next Lesson' });
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
@@ -451,7 +451,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await paired.getByRole('button', { name: /^Continue/ }).click();
 
   // Finished: the Lesson complete region and the catalogue both move on to the same next Lesson.
-  const then = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.lesson;
+  const then = suggestNext(index, [finished(first.id)], SEED_LEVEL)!.lesson;
   expect(then.id).not.toBe(first.id);
   await expect(paired.getByRole('link', { name: `Your next Lesson: ${then.name}` })).toHaveAttribute(
     'href',
@@ -463,7 +463,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
     .toBe(1);
   await paired.goto(`${app.url}/#/lessons`);
   await expect(suggested.getByRole('heading', { name: then.name })).toBeVisible();
-  const why = suggestNext(index, [finished(first.id)], SEED_PLAYER)!.why;
+  const why = suggestNext(index, [finished(first.id)], SEED_LEVEL)!.why;
   expect(why === 'ready' || why === 'next').toBe(true);
   await expect(suggested).toContainText(HABITS.has(then.id) ? 'This is most of what sets stronger players apart.' : why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
   await expect(paired.getByRole('link', { name: `${first.name}: Complete` })).toBeVisible();
@@ -493,7 +493,7 @@ test('the Lesson intro says what the Player will learn and links the Lessons it 
   const item = builtOn.getByRole('listitem').filter({ has: paired.getByRole('link', { name: prior.name, exact: true }) });
   await expect(item.getByRole('link')).toHaveAttribute('href', `#/lesson/${prior.id}`);
   // The seed's Player is casual: a beginner Lesson counts as known for them (ADR 0012), so it is optional, not one to do first.
-  await expect(item).toContainText(canSkip(prior, SEED_PLAYER.level) ? 'Optional at your level' : 'Not started');
+  await expect(item).toContainText(canSkip(prior, SEED_LEVEL) ? 'Optional at your level' : 'Not started');
   await expect(about).not.toContainText('do those first');
   // Never a gate: the Lesson starts whether or not the Player has done what it builds on.
   await expect(about.getByRole('button', { name: 'Start the Lesson' })).toBeEnabled();
@@ -647,7 +647,7 @@ test('on a phone, the catalogue and a Lesson intro fit the screen, with the next
   await expect(cards).toHaveCount(index.length);
   expect(await cards.evaluateAll((links) => links.filter((a) => a.getBoundingClientRect().right > innerWidth).length)).toBe(0);
 
-  const first = suggestNext(index, [], SEED_PLAYER)!.lesson;
+  const first = suggestNext(index, [], SEED_LEVEL)!.lesson;
   await suggested.getByRole('link', { name: `Start ${first.name}` }).click();
   await expect(paired.getByRole('region', { name: 'About this Lesson' })).toBeVisible();
   expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -1142,9 +1142,9 @@ test('on a phone with Safari’s bars (390×664), the Hint and Continue need no 
   expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('a casual Player whose linked rating is under 1400 is suggested the beginner Lessons first', async ({ paired, app }) => {
+test('a Player who chose Casual and whose linked rating is under 1400 is suggested the beginner Lessons first', async ({ paired, app }) => {
   app.app.db.prepare(`UPDATE profile SET rating = 1250, rating_site = 'lichess', rating_username = 'CoachVerify' WHERE id = 1`).run();
-  const first = suggestNext(index, [], { level: 'casual', rating: 1250 })!.lesson;
+  const first = suggestNext(index, [], 'beginner')!.lesson;
   expect(first.level).toBe('beginner');
   await paired.goto(`${app.url}/#/lessons`);
   // The page read the Player Profile when it paired, before the rating was linked.
@@ -1153,8 +1153,8 @@ test('a casual Player whose linked rating is under 1400 is suggested the beginne
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
   await expect(suggested).toContainText('Start here.');
   await expect(suggested).not.toContainText('skip the beginner Lessons');
-  // It says why, as the Player Profile still says Casual.
-  await expect(suggested).toContainText(`Your rating on Lichess is ${BANDS.beginner.label}, so the beginner Lessons come first.`);
+  await paired.goto(`${app.url}/#/profile`);
+  await expect(paired.getByTestId('profile-level')).toHaveText('Beginner');
 });
 
 test('a checkmate other than the Lesson’s move counts as correct and ends the part; on a phone, the next Lesson then shows without scrolling', async ({ paired, app }) => {

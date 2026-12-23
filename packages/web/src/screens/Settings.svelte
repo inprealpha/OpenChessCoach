@@ -15,7 +15,7 @@
   import { router } from '../lib/router.svelte.ts';
 
   /** A card on this screen, where the outcome of a change made in it is shown. */
-  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality';
+  type Card = 'pairing' | 'tunnel' | 'provider' | 'quality';
 
   let settings = $state<Settings | null>(null);
   let predictions = $state<TemptingMovesStatus | null>(null);
@@ -238,19 +238,6 @@
         </fieldset>
       {/if}
 
-      <section class="card" aria-label="Live Coaching">
-        <h2>Live Coaching</h2>
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={settings.liveCoachingDefault}
-            onchange={(e) => update('live', { liveCoachingDefault: (e.currentTarget as HTMLInputElement).checked })}
-          />
-          Live Coaching on by default in Engine Games
-        </label>
-        <p class="muted small">After a Mistake or Blunder you can take the move back.{settings.coachProvider === 'off' ? ' With the Coach off, the Engine says what it allows.' : ''}</p>
-        {@render said('live')}
-      </section>
       {#if predictions?.model === 'failed'}
         <section class="card" aria-label="Local move predictions">
           <h2>Local move predictions</h2>

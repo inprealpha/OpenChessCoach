@@ -180,7 +180,7 @@
   }
 
   const progress = lessonProgress();
-  const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
+  const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance or a new game there leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },

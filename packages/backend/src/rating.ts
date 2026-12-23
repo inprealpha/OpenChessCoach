@@ -4,7 +4,7 @@ import { inRatingOrder, RATING_DAYS, ratingStory, type RatedGame, type RatingSto
 import type { GameSource } from '@chess-coach/shared/protocol';
 import type { Side } from '@chess-coach/shared/chess';
 import { all, one, type Db } from './db.ts';
-import { gameRatings, ownersGame, pgnHeaders } from './game-pitch.ts';
+import { gameRatings, ownersGame, pgnHeaders } from './game-record.ts';
 import { getProfile, updateProfile } from './profile.ts';
 import { copiesOf } from './second-chances.ts';
 

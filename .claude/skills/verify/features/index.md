@@ -28,7 +28,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Exploring a position (variations, Back to the game) | a move on the Review board, a complete Lesson's, a finished Puzzle's or Engine Game's, an Engine Game's earlier position during play, or the Board after stepping back or from an Engine line | `explore.spec.ts` | [explore.md](explore.md) |
 | Offline mode | any screen while the desktop is unreachable | `offline.spec.ts` | [offline-mode.md](offline-mode.md) |
 
-The seed (`packages/backend/src/verify/seed.ts`): `default` is a casual-level Player with Goals, a
+The seed (`packages/backend/src/verify/seed.ts`): `default` is a casual-level Player with a
 paired phone and one Imported Game (game 1, an Italian Game, the Player as White, with four key moments for White:
 11. Bxf7+ and 12. Bg5 graded Mistake, 18. d5 and 24. Bxc5 graded Inaccuracy, and one other standout move, Black's
 9… d5, the only good move there; the fake Coach has a recorded overview of the game). `empty` is a fresh

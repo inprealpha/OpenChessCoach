@@ -66,7 +66,7 @@ What verify mode gives you:
   Reviews and works out every Coach brief's facts, ADR 0007) and in coachctl alike.
 - **A fake clock** (`coachctl clock --set` / `--advance`).
 - **A fresh data folder** in the system temp folder, seeded: `default` is a Player who finished
-  first run (level casual, Goals set, a phone paired) with one Imported Game (an Italian Game, game
+  first run (level casual, a phone paired) with one Imported Game (an Italian Game, game
   id 1, the Player as White); `empty` is a fresh install; `many-games` is `default` plus 60 newer
   games, more than one page of the game list; `no-phone` is `default` with no phone paired, so the
   main menu asks for one.

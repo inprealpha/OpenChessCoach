@@ -151,6 +151,12 @@ export async function finishedReview(app: AppFixture, gameId = 1): Promise<void>
   await desktop.close();
 }
 
+/** As when the Player turned Auto reply off before: they move for both sides of a Review. Reloads the page. */
+export async function bothSides(page: Page): Promise<void> {
+  await page.evaluate(() => localStorage.setItem('choice:review-replies', 'manual'));
+  await page.reload();
+}
+
 /** Waits until the Review is made: it opens on its costliest key moment. */
 export async function reviewMade(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeVisible({ timeout: 90_000 });

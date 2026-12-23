@@ -43,8 +43,6 @@ The first line downloads several hundred MB and can take a few minutes. The app 
 3. Choose **Start the Review**. The Italian Game opens at **11. Bxf7+**. The sample uses saved Stockfish lines and stays out of your Player Profile.
 4. Step through the game, or play a different move on the board and let the Engine answer.
 
-To show a friend the same position, choose **⋯ → Save sample puzzle**. Preview the board and download the image. It includes no names, notes or private links.
-
 Link your Lichess or Chess.com account in the first steps or in your Player Profile, and the games you finish there arrive when you open the app, starting with the last 30 days. For your whole history, or for games you have as text, use **Import your games** or **Import more**. Select Lichess or Chess.com and enter a public username, or paste a PGN with one game or many. Check the side and result before starting. A Review saves the grades first. If a Coach stops halfway through, you can read the grades and choose **Finish explanations** when it’s available again.
 
 Before a Review, you can look for better moves yourself: choose **Try them first**, and the
@@ -76,7 +74,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 ## Your data and phone
 
-- The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines, questions and goals. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
+- The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines and questions. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
 - On a trusted Wi-Fi network, scan the QR code shown on your desktop. Keep the desktop running. Anyone with the pairing code or private link can access your games and use an enabled Coach. **Settings → Reset pairing** signs other devices out.
 - If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. A stable HTTPS address such as Tailscale Serve also works.
 - Offline reopening requires a previously cached app on localhost or HTTPS. Plain Wi-Fi addresses need the desktop to load the page. Recent Reviews, progress and offline games can live in browser storage. Reconnect to the same address to finish syncing before clearing browser data. The browser also keeps the next week of your second chances, so you can practise them while the desktop is off.

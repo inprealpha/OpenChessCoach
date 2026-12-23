@@ -35,6 +35,7 @@
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
+  import { wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
@@ -122,7 +123,9 @@
   const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
   // Why a move that wasn't sound fails: the Coach's words where it wrote some, else what the board and
   // the Engine's lines show.
-  const explained = $derived(focus && explainMove(review.moves, current, movePointsStore.of(review, current)));
+  const points = $derived(movePointsStore.of(review, current));
+  const explained = $derived(focus && explainMove(review.moves, current, points));
+  const common = $derived(points?.common === undefined ? undefined : wentWrongToo(points.common));
   // Words that arrive while the Player reads the checked reason go below it: nothing being read is
   // swapped for something else. Opened again, the move leads with them.
   let openedWithWords = $state(false);
@@ -720,7 +723,7 @@
             <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
           </div>
         {/if}
-        <p>{@render marked(reason ?? openNote)}</p>
+        <p>{@render marked(reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
         {#if habit}<p class="habit">Before a move like this, ask: <b>{habit}</b></p>{/if}
         {#if moment}
           <div class="coach-words" aria-live="polite">

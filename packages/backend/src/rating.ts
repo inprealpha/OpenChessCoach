@@ -1,0 +1,71 @@
+// The Player's ratings as the measure of whether they are getting better (ADR 0025), read from the
+// games already on the desktop. Counted each time it is asked for, like a play question (ADR 0020).
+import { inRatingOrder, RATING_DAYS, ratingStory, type RatedGame, type RatingStory } from '@chess-coach/shared/rating';
+import type { GameSource } from '@chess-coach/shared/protocol';
+import type { Side } from '@chess-coach/shared/chess';
+import { all, one, type Db } from './db.ts';
+import { gameRatings, ownersGame, pgnHeaders } from './game-pitch.ts';
+import { getProfile, updateProfile } from './profile.ts';
+import { copiesOf } from './second-chances.ts';
+
+interface Row {
+  id: number;
+  source: GameSource;
+  /** The PGN's start, which holds its headers: a year can be thousands of games. */
+  pgn: string;
+  white: string;
+  black: string;
+  player_side: Side;
+  played_at: string;
+}
+
+/** One player's rated games at one time control of one site, oldest first. */
+interface Rated {
+  of: Pick<RatingStory, 'site' | 'pool'>;
+  name: string;
+  games: RatedGame[];
+}
+
+export function ratingStories(db: Db): RatingStory[] {
+  return inRatingOrder(ratedGames(db).flatMap(({ of, games }) => ratingStory(of, games) ?? []));
+}
+
+/**
+ * Keeps the linked account's rating what it is after its newest games. The site was only asked for it when
+ * the account was linked, and Maia-3, the next Lesson and the opponent's strength go by it.
+ */
+export function followRating(db: Db): void {
+  const { ratingSource: account } = getProfile(db);
+  const linked = one<{ pool: string | null; blitz: number | null }>(db, 'SELECT pool, blitz FROM rating_pools WHERE id = 1');
+  if (!account || !linked?.pool) return;
+  const own = ratedGames(db).filter((r) => r.of.site === account.site && r.name === account.username.trim().toLowerCase());
+  const now = (pool: string) => own.find((r) => r.of.pool === pool)?.games.at(-1)?.rating;
+  const rating = now(linked.pool) ?? getProfile(db).rating;
+  const blitz = now(account.site === 'lichess' ? 'blitz' : 'chess_blitz') ?? linked.blitz;
+  if (rating) updateProfile(db, { rating: { ...account, rating, pool: linked.pool, ...(blitz ? { blitz } : {}) } });
+}
+
+function ratedGames(db: Db): Rated[] {
+  const profile = getProfile(db);
+  const copies = copiesOf(db);
+  const rows = all<Row>(db, `SELECT id, source, substr(pgn, 1, 2000) AS pgn, white, black, player_side, played_at FROM games
+    WHERE source NOT IN ('sample', 'engine') AND date_known = 1
+      AND julianday(played_at) >= julianday((SELECT MAX(played_at) FROM games WHERE source NOT IN ('sample', 'engine'))) - ?
+    ORDER BY played_at, id`, 2 * RATING_DAYS);
+  const ratings = new Map<string, Rated>();
+  for (const g of rows) {
+    if (copies.has(g.id) || !ownersGame(profile, g)) continue;
+    const { site, pool, [g.player_side]: rating } = gameRatings(g);
+    const headers = pgnHeaders(g.pgn);
+    if (!site || !pool || !rating || /^casual/i.test(headers.Event ?? '')) continue;
+    // Lichess writes the rating before the game and how far the game moved it; chess.com the one after.
+    const moved = Number(headers[g.player_side === 'white' ? 'WhiteRatingDiff' : 'BlackRatingDiff']) || 0;
+    // By name too: a friend's games fetched from the other site are not one rating with the Player's.
+    const name = g[g.player_side].toLowerCase();
+    const key = `${site} ${pool} ${name}`;
+    const kept = ratings.get(key) ?? { of: { site, pool }, name, games: [] };
+    kept.games.push({ at: Date.parse(g.played_at), rating: rating + moved });
+    ratings.set(key, kept);
+  }
+  return [...ratings.values()];
+}

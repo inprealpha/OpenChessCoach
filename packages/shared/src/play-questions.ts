@@ -72,7 +72,6 @@ export const QUESTIONS = {
   'opening-moves': 'Do I go wrong early in the game?',
   black: 'Am I worse with Black?',
   'long-games': 'Do I do worse in long games?',
-  improving: 'Am I getting better?',
   when: 'When do my mistakes happen?',
   openings: 'Which openings suit me?',
   endgames: 'Am I bad at endgames?',
@@ -334,32 +333,6 @@ function openings(games: readonly PlayedGame[]): PlayAnswer {
   };
 }
 
-/** How far ratings move over 80 to 150 games, up or down, one standard deviation (6,008 players). */
-const RATING_DRIFT = 70;
-/** How many games each end of a rating's story is averaged over. */
-const RATING_GAMES = 10;
-const YEAR = 365 * 24 * HOUR;
-
-function improving(games: readonly PlayedGame[]): PlayAnswer {
-  const pools = new Map<string, PlayedGame[]>();
-  for (const g of games) pools.set(g.pool, [...(pools.get(g.pool) ?? []), g]);
-  const played = [...pools.values()].sort((a, b) => b.length - a.length)[0] ?? [];
-  const last = played.at(-1)?.at;
-  const recent = last == null ? played : played.filter((g) => g.at === null || last - g.at <= YEAR);
-  if (recent.length < 4 * RATING_GAMES) return few(`It takes ${4 * RATING_GAMES} rated games at one time control. You have ${recent.length}.`);
-  const then = Math.round(mean(recent.slice(0, RATING_GAMES).map((g) => g.rating)));
-  const now = Math.round(mean(recent.slice(-RATING_GAMES).map((g) => g.rating)));
-  const up = now - then;
-  const first = recent[0]?.at;
-  const since = first == null ? '' : ` since ${new Date(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
-  const numbers = `Your rating went from about ${then} to about ${now} over ${count(recent.length, 'game')}${since}.`;
-  const drift = `Over 100 games, one rating in three moves by more than ${RATING_DRIFT}, up or down.`;
-  if (up >= 2 * RATING_DRIFT) return { verdict: 'less', answer: 'Yes, you are.', because: [numbers, 'Only one player in twenty moves that far in 100 games.'] };
-  if (up <= -2 * RATING_DRIFT) return { verdict: 'more', answer: 'Not at the moment.', because: [numbers, 'Only one player in twenty moves that far in 100 games.'] };
-  if (up >= RATING_DRIFT) return { verdict: 'unsure', answer: 'Perhaps.', because: [numbers, drift] };
-  return { verdict: 'no', answer: up <= -RATING_DRIFT ? 'It doesn’t look like it yet.' : 'About the same so far.', because: [numbers, drift] };
-}
-
 function when(record: PlayRecord): PlayAnswer {
   const wrong = record.looked.flatMap((g) => g.turns).filter((t) => open(t) && isMistake(t));
   if (wrong.length < MIN_MISTAKES) return few(waitingFor(record));
@@ -451,7 +424,6 @@ export function answerTopic(topic: PlayTopic, record: PlayRecord): PlayAnswer {
         words: { more: ['Yes, worse than in short ones.', ''], less: ['No, long games suit you.', ''], no: ['No, about the same.', ''] },
       });
     case 'openings': return openings(games);
-    case 'improving': return improving(games);
     case 'won-games': return wonGames(record);
     case 'when': return when(record);
     case 'taken': return taken(record);
@@ -488,14 +460,13 @@ export const FIRST_QUESTIONS = 4;
 
 /**
  * The questions in the order this Player is offered them: first the ones their games answer with a
- * difference, then whether they are improving, then the rest as they stand in QUESTIONS, and last
- * the ones that wait for more games.
+ * difference, then the rest as they stand in QUESTIONS, and last the ones that wait for more games.
  */
 export function inOrder(record: PlayRecord): PlayTopic[] {
   const rank = (topic: PlayTopic) => {
     const { verdict } = answerTopic(topic, record);
-    if (verdict === 'few') return 3;
-    return verdict === 'more' || verdict === 'less' ? 0 : topic === 'improving' ? 1 : 2;
+    if (verdict === 'few') return 2;
+    return verdict === 'more' || verdict === 'less' ? 0 : 1;
   };
   const ranks = new Map(PLAY_TOPICS.map((t) => [t, rank(t)]));
   return [...PLAY_TOPICS].sort((a, b) => ranks.get(a)! - ranks.get(b)!);

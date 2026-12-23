@@ -65,15 +65,6 @@ describe('answers from results', () => {
     // Without a time of day the record can't say.
     expect(answerTopic('after-loss', record({ games: evening.map((g) => ({ ...g, at: null })) })).verdict).toBe('few');
   });
-  it('compares ratings of one time control only, and calls a small rise what it is', () => {
-    const rise = (by: number) => games(60, (i) => ({ rating: 1500 + (by * i) / 60, pool: 'lichess blitz' }));
-    expect(answerTopic('improving', record({ games: rise(40) })).answer).toBe('About the same so far.');
-    expect(answerTopic('improving', record({ games: rise(240) })).answer).toBe('Yes, you are.');
-    expect(answerTopic('improving', record({ games: rise(-240) })).answer).toBe('Not at the moment.');
-    // Two sites' numbers aren't one rating going up.
-    const two = games(60, (i) => (i < 30 ? { rating: 1200, pool: 'chesscom blitz' } : { rating: 1600 }));
-    expect(answerTopic('improving', record({ games: two })).verdict).toBe('few');
-  });
   it('names no opening from ten lucky games', () => {
     const a = answerTopic('openings', record({ games: games(40, (i) => (i < 20 ? { opening: 'London System: Main Line', white: true, score: i < 16 ? 1 : 0 } : {})) }));
     expect(a).toMatchObject({ verdict: 'no', answer: 'None of them makes a real difference.' });
@@ -154,10 +145,10 @@ it('answers every question in short, whole sentences', () => {
   }
 });
 
-it('offers first what the games answer with a difference, then whether the Player is improving', () => {
+it('offers first what the games answer with a difference', () => {
   const unlucky = record({ games: games(300, (i) => ({ white: i % 4 < 2, ...(i % 2 ? { moves: 60, score: i % 10 === 1 ? 1 : 0 } : { score: i % 10 ? 1 : 0 }) })) });
   const order = inOrder(unlucky);
-  expect(order.slice(0, 2)).toEqual(['long-games', 'improving']);
+  expect(order[0]).toBe('long-games');
   // Questions about the moves wait for the Engine, so they come last, in their usual order.
   expect(order.indexOf('won-games')).toBeGreaterThan(order.indexOf('openings'));
   expect([...order].sort()).toEqual([...PLAY_TOPICS].sort());

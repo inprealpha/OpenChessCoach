@@ -629,6 +629,48 @@ describe('Reviews', () => {
     expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   });
 
+  it('says how common the Player\'s own mistake is at their level, only where about half or more go wrong', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await c.request('settings.update', { coachProvider: 'off' });
+    const { moves } = await c.request('review.start', { gameId: 1 });
+    const move = moves[22]!;
+    expect(move).toMatchObject({ side: 'white', grade: 'Mistake' });
+    const best = move.candidates[0]!.uci;
+    const common = async (ply = 23) => (await c.request('review.points', { gameId: 1, ply })).common;
+    // Without Maia-3 nobody knows.
+    expect(await common()).toBeUndefined();
+    const maia = vi.spyOn(app.app.context.temptingMoves, 'suggestMaia');
+    const likely = (chances: Record<string, number>) => maia.mockResolvedValue({ moves: [], probabilities: new Map(Object.entries(chances)) });
+    likely({ [move.uci]: 0.6, [best]: 0.38, a1b1: 0.02 });
+    expect(await common()).toBeCloseTo(0.6 / 0.98);
+    expect(maia).toHaveBeenLastCalledWith(expect.objectContaining({ rating: 1456, moves: moves.slice(0, 22).map((m) => m.uci) }));
+    // Without a rating, the level they chose stands in for it.
+    app.app.db.prepare("UPDATE games SET pgn = replace(pgn, 'Elo \"1', 'Elo \"?') WHERE id = 1").run();
+    expect(await common()).toBeCloseTo(0.6 / 0.98);
+    expect(maia).toHaveBeenLastCalledWith(expect.objectContaining({ rating: 1200 }));
+    // Another wrong move counts as much as theirs: the queen given away for a pawn.
+    likely({ [best]: 0.4, d1d3: 0.55, [move.uci]: 0.05 });
+    expect(await common()).toBeCloseTo(0.6);
+    // Rarer than half: nothing, and no search once it can't be reached.
+    const sweep = vi.spyOn(app.app.context.desktopEngine, 'sweep');
+    likely({ [best]: 0.7, [move.uci]: 0.1, d1d3: 0.2 });
+    expect(await common()).toBeUndefined();
+    expect(sweep).not.toHaveBeenCalled();
+    // The opponent's mistakes, sound moves and other people's games aren't "your level".
+    likely({ [move.uci]: 1 });
+    expect(await common()).toBe(1);
+    const asked = maia.mock.calls.length;
+    expect(await common(1)).toBeUndefined();
+    app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE id = 1").run();
+    expect(await common()).toBeUndefined();
+    app.app.db.prepare("UPDATE games SET player_side = 'white', source = 'lichess', white = 'SomeoneElse' WHERE id = 1").run();
+    app.app.db.prepare("UPDATE profile SET rating_site = 'lichess', rating_username = 'CoachVerify'").run();
+    expect(await common()).toBeUndefined();
+    expect(maia).toHaveBeenCalledTimes(asked);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
+  });
+
   it('does not replay the seeded overview or its profile note for just the last two plies', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);

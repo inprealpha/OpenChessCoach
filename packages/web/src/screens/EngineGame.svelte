@@ -16,7 +16,7 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
+  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { whyFails } from '@chess-coach/shared/second-chance-why';
@@ -59,8 +59,6 @@
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from }: { from?: PlayOnFrom | undefined } = $props();
 
-  /** The opponent for a Player with no rating the app knows, by the level they gave. */
-  const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
   const slot = currentSlot();
   let closed = false;
@@ -108,11 +106,11 @@
       () => (opponents = null),
     );
   });
-  let strength = $state<number>(OPPONENT_FOR_LEVEL.casual);
+  let strength = $state<number>(RATING_FOR_LEVEL.casual);
   /** Whether the Player picked an opponent; until then it follows their rating, or their level without one. */
   let strengthPicked = false;
   $effect(() => {
-    const own = ownRating === null ? OPPONENT_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
+    const own = ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
     if (!strengthPicked) strength = own;
   });
   // In memory only while there is an opponent to play.

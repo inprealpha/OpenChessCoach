@@ -50,6 +50,9 @@ export function opponentName(strength: number): string | undefined {
   return isRatedOpponent(strength) ? `about ${strength}` : ENGINE_LEVEL_NAMES[strength];
 }
 
+/** What stands in for the rating of a Player who has none, by the level they chose. */
+export const RATING_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
+
 /** The opponent nearest to a rating. */
 export function nearestOpponent(rating: number): number {
   return OPPONENT_RATINGS.reduce((best, r) => (Math.abs(r - rating) < Math.abs(best - rating) ? r : best));

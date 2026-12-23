@@ -187,12 +187,12 @@ export class EngineService {
    * a Review's search. It finds where to look, never the grade that counts (ADR 0016). With `seen`,
    * a position looked at before isn't searched again, for several moves from the same one.
    */
-  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>): Promise<GradedMove[]> {
+  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>, waiting: Waiting = 'nobody'): Promise<GradedMove[]> {
     const engine = await this.get();
     const quick: Engine = {
       lanes: engine.lanes ?? 1,
       analyse: async (fen, options) => {
-        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting: 'nobody' });
+        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting });
         seen?.set(fen, found);
         return found;
       },

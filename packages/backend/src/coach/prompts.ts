@@ -160,18 +160,25 @@ export function engineToolPrompt(maxQuestions: number, followUp = false, job: Co
   further than the brief's short lines. Choose your questions first. Good questions:`;
   return `
 
-Think deeper is on: the Player wants a deeper explanation than the brief alone gives, and has
-accepted that it takes longer. You can ask the Engine with the tool ask_engine. It takes "line",
-SAN moves played one after another from the brief's fen (leave it out for that position), and
-optionally "move", one SAN move in the position after the line. It answers like the brief: the
-Engine's best moves there, each with its Move Grade, line, "does" and "result"; for "move", its
-Move Grade against the Engine's best move there, its line and facts, and the Engine's replies to it;
-and for a line, "lastMove": what the line's last move does, as "move" says it for the brief's move.
+You can look further than the brief with the tool ask_engine. It takes "line", SAN moves played one
+after another from the brief's fen (leave it out for that position), optionally "move", one SAN move
+in the position after the line, and optionally "deeper": true for a longer search. It answers like
+the brief: the Engine's best moves there, each with its Move Grade, line, "does" and "result"; for
+"move", the same for that move, with the Engine's replies to it; for a line, "lastMove", what the
+line's last move does, and "taken", what each side has taken over the line; and "likely", what people
+at this level mostly play there, how many in a hundred would ("percent"), how the Engine grades it,
+and in its line how it is answered.
 - ${ask}
-  after a mistake, the position at the end of the Engine's best reply line, to see what it wins;
-  for the Engine's best move, the position after its line, to see why it holds;
-  for a move the Player asked about, the Engine's answer to it a move or two further on;
-  a natural-looking move the Player might try instead, to see why it fails.
+  a line the Player describes: play it move by move as "line", with their last move as "move";
+  what the other side will do: the position after the move, where "likely" says what people play and
+  its line says how to answer it;
+  after a mistake the brief doesn't explain, compare: the position after the move and the Engine's
+  best reply, with "deeper", to see what the reply is for; then the same reply as "move" after the
+  better move, to see why it doesn't work there. The difference between the two is the reason;
+  for a plan: the position after the Engine's best move and its line, to see what it leads to.
+  Let each answer decide the next question, and stop as soon as you can answer the Player.
+- "likely" is what people play, not what is good: its Move Grade says that. Say "most people here
+  play" or "a natural move", never a percentage, and never how it was found.
 - An answer with "questionsLeft": 0 is your last. A refused question says why; fix it or move on.
 - The Engine's answers count as part of the brief: you may use their moves and facts, and never a
   fact you work out yourself. A line you send is your question, not the Engine's line: never say

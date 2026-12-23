@@ -17,6 +17,9 @@ export interface EngineSettings {
 const CACHE_SIZE = 2000;
 /** Deep enough to find as many mistakes as depth 14, at a tenth of the time (ADR 0016). */
 const SWEEP_DEPTH = 10;
+/** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
+const DEEPER_BY = 4;
+const DEEPER_LINES = 2;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -123,6 +126,17 @@ export class EngineService {
     analysis.catch(() => this.cache.delete(key));
     if (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
     return analysis;
+  }
+
+  /**
+   * A longer look at one position, for a Coach question the usual depth leaves unexplained: fewer
+   * lines, so it stays within a few seconds. Kept apart from the usual analyses, which grade moves.
+   */
+  async analyseDeeper(fen: string, signal?: AbortSignal): Promise<Analysis> {
+    if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
+    if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
+    const engine = await this.get();
+    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, ...(signal ? { signal } : {}) });
   }
 
   /**

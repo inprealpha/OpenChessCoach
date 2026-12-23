@@ -31,13 +31,14 @@ export const THINK_DEEPER_DEADLINE_MS = 90_000;
 function engineServer(engine: CoachEngine): McpServerConfig {
   const ask = tool(
     ENGINE_TOOL,
-    `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.maxQuestions} questions per answer.`,
+    `Look at the position after a line of moves from the brief's position: the Engine's best moves there, what people at this level mostly play there, and optionally one move you name. At most ${engine.maxQuestions} questions per answer.`,
     {
       line: z.array(z.string()).max(MAX_QUESTION_PLIES).optional().describe("SAN moves played one after another from the brief's fen. Leave out for the brief's position."),
       move: z.string().optional().describe('One SAN move in the position after the line, to grade and explain.'),
+      deeper: z.boolean().optional().describe('Search further ahead, for a position the first look leaves unexplained. Slower.'),
     },
     async (args) => {
-      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}) });
+      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}), ...(args.deeper ? { deeper: true } : {}) });
       return { content: [{ type: 'text', text }], ...(refused ? { isError: true } : {}) };
     },
     { alwaysLoad: true },

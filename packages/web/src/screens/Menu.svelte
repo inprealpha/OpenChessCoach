@@ -147,13 +147,16 @@
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** The positions to try today: those that came back, and what is left of the day's new ones. */
   const today = $derived(chances?.scan.total ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
+  /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
+  const PLENTY = 2 * NEW_PER_DAY;
   let opponent = $state<number>();
   $effect(() => {
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
   });
   const waiting = $derived.by(() => {
     if (!chances?.scan.total) return 'Your mistakes come back here.';
-    if (playNext && today) return `${today} more, if you like.`;
+    if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
+    if (today > PLENTY) return 'Plenty to try today.';
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
     if (playNext) return 'New ones come from the games you play.';
@@ -239,7 +242,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 ? ` · 1 of ${today} today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY ? ` · 1 of ${today} today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && lesson}

@@ -1,6 +1,6 @@
 // Imported Games and Engine Games, stored side by side in one table.
 import { randomUUID } from 'node:crypto';
-import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, playLine, type Side } from '@chess-coach/shared/chess';
 import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
 import { opponentName } from '@chess-coach/shared/opponent';
 import type { EngineGameRecord, GameChange, GameDetail, GameSource, GameSummary, PgnResolution, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
@@ -490,7 +490,8 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
   if (!['1-0', '0-1', '1/2-1/2'].includes(record.result)) {
     throw new AppError('bad-request', 'Only finished Engine Games are saved.');
   }
-  const start = INITIAL_FEN;
+  const start = record.startFen ?? INITIAL_FEN;
+  if (typeof start !== 'string' || !isValidFen(start)) throw new AppError('bad-request', 'The position that Engine Game started from is not valid.');
   const played = playLine(start, record.moves);
   if (played.length !== record.moves.length) throw new AppError('bad-request', `Move ${played.length + 1} of that Engine Game is not legal.`);
   const engine = ENGINE_NAME(record.strength);
@@ -499,7 +500,7 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
   const existing = findBySource(db, 'engine', record.clientId);
   if (existing) {
     const row = gameRow(db, existing.id);
-    if (row.moves !== played.map((m) => m.uci).join(' ') || existing.opponent !== engine ||
+    if (row.start_fen !== start || row.moves !== played.map((m) => m.uci).join(' ') || existing.opponent !== engine ||
         existing.playerSide !== record.playerSide || existing.result !== record.result ||
         pgnHeaders(row.pgn).Termination !== record.termination) {
       throw new AppError('game-conflict', 'Another game was saved with this id. Keep this one separately.');
@@ -517,6 +518,7 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
     Black: black,
     Result: record.result,
     Termination: record.termination,
+    ...(start === INITIAL_FEN ? {} : { SetUp: '1', FEN: start }),
   };
   const pgn = makeSimplePgn(headers, played.map((m) => m.san), record.result);
   return insertGame(db, clock, {

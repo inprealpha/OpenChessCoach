@@ -13,6 +13,12 @@ describe('a saved Engine Game to continue', () => {
     expect(continuable(saved({ moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] }))).toEqual({ fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3', playerSide: 'white', moveNumber: 3 });
   });
 
+  it('continues a game played on from another position there', () => {
+    const from = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5'] };
+    expect(continuable(saved({ from, moves: ['b8c6'] }))).toEqual({ fen: 'r1b1kbnr/pppp1ppp/2n5/4p1Q1/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 1 4', playerSide: 'white', moveNumber: 4 });
+    expect(continuable(saved({ from: { startFen: INITIAL_FEN, moves: ['e2e5'] }, moves: [] }))).toBeNull();
+  });
+
   it.each([
     ['a game with its result', saved({ moves: scholarsMate, result: '1-0', termination: 'checkmate' })],
     // The app closed after the last move was saved but before the result was.

@@ -56,6 +56,14 @@ describe('the opponent on the desktop', () => {
     expect(requests).toMatchObject([{ moves: ['e2e4'], rating: 1400 }]);
   });
 
+  it('plays on from a position that is not the usual start', async () => {
+    const requests: TemptingMovesRequest[] = [];
+    const startFen = '4k3/4p3/8/8/8/8/4P3/4K2R w K - 0 40';
+    const replies = new Map([['e7e5', 1]]);
+    expect(await opponentMove(withModel(replies, requests), { startFen, moves: ['e2e4'], rating: 1400 })).toBe('e7e5');
+    expect(requests).toMatchObject([{ startFen, moves: ['e2e4'] }]);
+  });
+
   it('gives no move without the model, so the browser’s Engine plays, and never uses another picker', async () => {
     const model = { name: 'fake' as const, suggest: () => Promise.reject(new Error('asked')) };
     expect(await opponentMove(new TemptingMovesService({ model }), { moves: ['e2e4'], rating: 1400 })).toBeNull();
@@ -65,6 +73,7 @@ describe('the opponent on the desktop', () => {
     ['a rating no opponent has', { moves: [], rating: 4 }],
     ['an illegal move', { moves: ['e2e5'], rating: 1400 }],
     ['moves that are not moves', { moves: [1], rating: 1400 }],
+    ['a start that is not a position', { startFen: 'nonsense', moves: [], rating: 1400 }],
     ['a game that is over', { moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], rating: 1400 }],
   ])('refuses %s', async (_, req) => {
     await expect(opponentMove(withModel(CHANCES), req)).rejects.toMatchObject({ code: 'bad-request' });

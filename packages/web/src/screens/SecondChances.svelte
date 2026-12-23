@@ -22,6 +22,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
   import { whyRight, whyWrong } from '../score/reasons.ts';
@@ -75,6 +76,12 @@
   const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further) : undefined);
   /** The move that failed is on the board, not one further into the line after it. */
   const onTry = $derived(line.cursor === root + 1);
+  /** Found while winning: the rest of the game is practice too, against an opponent of the Player's level. */
+  const playOn = $derived.by(() => {
+    if (!chance || !answer?.sound || !answer.move || !worthPlayingOn(answer.move.playedScore)) return undefined;
+    const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci] };
+    return positionAfter(game) && playOnLink(game, side);
+  });
   const arrows = $derived.by((): BoardArrow[] => {
     if (status !== 'wrong' || !reply || !onTry) return [];
     return [{ from: reply.slice(0, 2), to: reply.slice(2, 4), kind: 'reply', label: `Arrow ${reply.slice(0, 2)} to ${reply.slice(2, 4)} (reply)` }];
@@ -317,6 +324,7 @@
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}
                   {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
+                {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
                 {#if !gameId && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}

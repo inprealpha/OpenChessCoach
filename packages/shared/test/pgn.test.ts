@@ -145,6 +145,14 @@ describe('PGN import', () => {
     expect(g.sans).toHaveLength(7);
     expect(g.headers.White).toBe('You');
   });
+
+  it('writes a game from a set position with its own move numbers, and reads it back', () => {
+    const FEN = '8/8/8/4k3/8/8/4P3/4K2R b K - 0 40';
+    const pgn = makeSimplePgn({ White: 'You', SetUp: '1', FEN }, ['Ke4', 'O-O', 'Ke5'], '1-0');
+    expect(pgn).toContain('40... Ke4 41. O-O Ke5 1-0');
+    expect(parseSinglePgn(pgn)).toMatchObject({ startFen: FEN, sans: ['Ke4', 'O-O', 'Ke5'] });
+    expect(makeSimplePgn({ FEN: FEN.replace(' b ', ' w ') }, ['O-O', 'Ke4'], '*')).toContain('40. O-O Ke4 *');
+  });
 });
 
 describe('splitPgn', () => {

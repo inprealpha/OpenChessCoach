@@ -4,6 +4,7 @@
 import type { Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+import { positionAfter, type PlayedBefore } from './play-on.ts';
 import { randomId } from './random-id.ts';
 import { editStore, store } from './storage.ts';
 
@@ -11,6 +12,8 @@ export interface Saved {
   clientId: string;
   playerSide: Side;
   strength: number;
+  /** The game up to the position this one started from, when it isn't the usual start. */
+  from?: PlayedBefore;
   moves: string[];
   grades: (MoveGrade | undefined)[];
   live: boolean;
@@ -27,6 +30,7 @@ export function recordOf(g: Saved): EngineGameRecord {
   if (!g.result || !g.termination) throw new Error('The game is still being played.');
   return {
     clientId: g.clientId, playerSide: g.playerSide, strength: g.strength, moves: [...g.moves],
+    ...(g.from ? { startFen: positionAfter(g.from)! } : {}),
     result: g.result, termination: g.termination, startedAt: g.startedAt,
     // Older clients did not keep the finish time.
     finishedAt: g.finishedAt ?? g.startedAt,

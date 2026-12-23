@@ -414,6 +414,8 @@ export interface EngineGameRecord {
   playerSide: Side;
   /** The opponent's rating, or a key of `ENGINE_LEVEL_NAMES`. */
   strength: number;
+  /** The position it was played from, when not the usual start: playing on from the Player's own game. */
+  startFen?: string;
   moves: string[];
   result: '1-0' | '0-1' | '1/2-1/2';
   /** How it ended: checkmate, resignation, draw agreed, stalemate, ... */
@@ -569,8 +571,8 @@ export interface RequestMap {
 
   /** Whether rated opponents play like people on this desktop, and the Player's rating on their scale (Lichess blitz), when known. */
   'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null } };
-  /** A rated opponent's move after these moves (UCI, from the usual start), or null when the desktop can't give one yet. */
-  'opponent.move': { req: { moves: string[]; rating: number }; res: { move: string | null } };
+  /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
+  'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
 
   'settings.get': { req: Record<string, never>; res: Settings };
   'tempting.retry': { req: Record<string, never>; res: TemptingMovesStatus };

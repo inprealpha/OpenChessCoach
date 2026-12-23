@@ -2,8 +2,8 @@
 // are simulated. The real desktop, database, pairing, Stockfish and Review are exercised.
 // Never forward stdout or stderr to Actions: both may contain private pairing information.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { COACH_PROVIDERS, PROTOCOL_VERSION, type CoachSelection, type Settings } from '@chess-coach/shared/protocol';
@@ -138,12 +138,19 @@ async function desktop(
   });
 }
 
-/** A Claude Code that says it is logged in and answers nothing else. */
+/** A Claude Code that says it is logged in and answers nothing else. On Windows it is a program of its own, as the real one is. */
 function claudeStub(work: string) {
   const bin = join(work, 'provider stubs');
   mkdirSync(bin, { recursive: true });
-  const claude = join(bin, win ? 'claude.cmd' : 'claude');
-  writeFileSync(claude, win ? '@echo {"loggedIn":true}\r\n' : '#!/bin/sh\necho \'{"loggedIn":true}\'\n', { mode: 0o755 });
+  const claude = join(bin, win ? 'claude.exe' : 'claude');
+  if (win) {
+    const source = 'class Claude { static void Main() { System.Console.WriteLine("{\\"loggedIn\\":true}"); } }';
+    const make = `Add-Type -TypeDefinition '${source}' -OutputType ConsoleApplication -OutputAssembly '${claude.replaceAll("'", "''")}'`;
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(make, 'utf16le').toString('base64')]);
+    assert(existsSync(claude), 'PowerShell did not make the stand-in for Claude Code');
+  } else {
+    writeFileSync(claude, '#!/bin/sh\necho \'{"loggedIn":true}\'\n', { mode: 0o755 });
+  }
   return { bin, claude };
 }
 

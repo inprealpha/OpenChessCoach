@@ -123,11 +123,24 @@ function buildPart(
   return { mainLine, nodes };
 }
 
+/** The tempting move of a part, with the position its answer is played in. */
+function buildTempting(id: string, fen: string, { san, answer, text }: NonNullable<Source['parts'][number]['tempting']>): NonNullable<LessonPart['tempting']> {
+  const played = playSan(fen, san);
+  const reply = played && playSan(played.fenAfter, answer);
+  if (!reply) throw new Error(`${id}: illegal ${played ? answer : san}`);
+  return {
+    uci: played.uci,
+    san: played.san,
+    answer: { ply: 1, fen: played.fenAfter, decision: true, main: reply.uci, mainSan: reply.san, popular: NO_POPULARITY(), notes: { text } },
+  };
+}
+
 /** A Lesson from its source. */
 function build(src: Source): LessonData {
   const parts: LessonPart[] = src.parts.map((p, i) => {
     const fen = p.fen === 'start' ? INITIAL_FEN : p.fen;
     const popularity = src.kind === 'opening' ? (f: string): LessonNode['popular'] => ({ beginner: popular(f, 'beginner'), casual: popular(f, 'casual'), club: popular(f, 'club') }) : NO_POPULARITY;
+    const id = src.parts.length > 1 ? `${src.id} part ${i + 1}` : src.id;
     return {
       title: p.title,
       fen,
@@ -136,7 +149,8 @@ function build(src: Source): LessonData {
       ...(p.text ? { text: p.text } : {}),
       ...(p.textUrl ? { textCredit: credit(p.textUrl) } : {}),
       credit: credit(p.url),
-      ...buildPart(src.parts.length > 1 ? `${src.id} part ${i + 1}` : src.id, fen, p.side, p.line, p.notes ?? [], popularity),
+      ...(p.tempting ? { tempting: buildTempting(id, fen, p.tempting) } : {}),
+      ...buildPart(id, fen, p.side, p.line, p.notes ?? [], popularity),
     };
   });
   return {
@@ -153,6 +167,7 @@ function build(src: Source): LessonData {
     puzzleThemes: src.puzzleThemes ?? [],
     intro: { text: src.intro, ...(src.introUrl ? { credit: credit(src.introUrl) } : {}) },
     parts,
+    ...(src.anySound ? { anySound: true as const } : {}),
     ...(src.playOut ? { playOut: src.playOut } : {}),
     ...(src.kind === 'opening' ? { statsSource: `Lichess games database (CC0): ${stats.games.toLocaleString('en')} rated games from ${months(stats.source)}` } : {}),
   };

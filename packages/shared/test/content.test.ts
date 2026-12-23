@@ -167,6 +167,24 @@ describe('Lesson data', () => {
     expect(problems).toMatch(/forks part 3: the key idea is longer than 140 characters/);
   });
 
+  it('asks for the best answer to a tempting move before the part’s own decisions, and checks both', () => {
+    const lesson = byId('blunder-check');
+    const at = lesson.parts.findIndex((p) => p.tempting);
+    const mine = decisions(lesson).filter((d) => d.partIndex === at);
+    expect(mine[0]).toMatchObject({ answers: lesson.parts[at]!.tempting, node: { decision: true } });
+    expect(mine[0]!.node.fen.split(' ')[1]).not.toBe(lesson.parts[at]!.side[0]);
+    expect(mine.slice(1).map((d) => [d.answers, d.node.fen.split(' ')[1]])).toEqual(mine.slice(1).map(() => [undefined, lesson.parts[at]!.side[0]]));
+    const check = (change: (part: LessonData['parts'][number]) => void) => {
+      const broken = copy(lesson);
+      change(broken.parts[at]!);
+      return validateLesson(broken, ids).join('\n');
+    };
+    expect(check((p) => (p.tempting!.uci = 'a1a8'))).toMatch(/the tempting move \S+ is not legal/);
+    expect(check((p) => (p.tempting!.answer.main = 'a1a8'))).toMatch(/the answer \S+ to \S+ is not legal/);
+    expect(check((p) => delete p.tempting!.answer.notes)).toMatch(/the answer to \S+ has no note/);
+    expect(check((p) => ((p as { keyIdea: string }).keyIdea = `Look for ${p.tempting!.answer.mainSan} here.`))).toMatch(/the key idea names a move the Player has to find/);
+  });
+
   it('fails on an unknown track or level, a kind in a track it does not belong to, or a Lesson that builds on itself', () => {
     const check = (id: string, change: (l: LessonData) => void) => {
       const broken = copy(byId(id));

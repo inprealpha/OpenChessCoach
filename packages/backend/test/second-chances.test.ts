@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { SecondChance } from '@chess-coach/shared/protocol';
-import { CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import { client, instance, rows, reviewed } from './helpers.ts';
@@ -29,7 +29,7 @@ it('finds the Player\'s Mistakes and Blunders with the Engine alone, and gives n
   expect(next.chance!.moves).toHaveLength(next.chance!.ply - 1);
   expect(positionKey(fenOf(next.chance!))).toBe(next.chance!.position);
   // Nothing in the message names the game's move or a better one.
-  expect(Object.keys(next.chance!).sort()).toEqual(['date', 'gameId', 'games', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
+  expect(Object.keys(next.chance!).sort()).toEqual(['asksReply', 'date', 'gameId', 'games', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
   expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   expect(rows(app, 'SELECT * FROM reviews')).toEqual([]);
 });
@@ -210,7 +210,7 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
   const counted = rows(app, 'SELECT * FROM games');
   db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries;');
   // That build had every migration up to the one that makes these tables again.
-  db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.length - 2);
+  db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.length - 3);
   openDb(app.dataDir).close();
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
   expect(rows(app, 'SELECT * FROM games')).toEqual(counted);
@@ -450,6 +450,51 @@ it('takes in tries made away in the order they were made, once each, and grades 
   await c.request('chances.answer', { position: b!.position, uci: b!.best, at: at(9999) });
   expect(rows(app, 'SELECT at FROM chance_tries WHERE position = ?', b!.position)).toEqual([{ at: app.clock.now().toISOString() }]);
   await expect(c.request('chances.answer', { position: b!.position, uci: b!.best, at: Number.NaN })).rejects.toThrow('not a time');
+});
+
+it('keeps what the Player expected the opponent to answer, and says no to a good answer only when it isn\'t one', async () => {
+  const { app, c, db } = await scanned();
+  const { chance } = await c.request('chances.next', {});
+  expect(chance!.asksReply).toBe(true);
+  const { position } = chance!;
+  const known = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data);
+  const graded = [];
+  for (const reply of legalMoves(known.fenAfter)) graded.push((await c.request('engine.grade', { fen: known.fenAfter, uci: reply, ply: known.ply + 1 })).move);
+  const best = graded.find((m) => m.uci === known.replies[0])!;
+  const good = graded.find((m) => m.grade === 'Good');
+  const bad = graded.find((m) => m.grade === 'Blunder')!;
+  const look = { takenBack: ['a2a3', 'h2h3'], moveMs: 4000.4, replyMs: 2500 };
+  for (const [m, isGood] of [[best, true], [good, true], [bad, false]] as const) {
+    if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, good: isGood } });
+  }
+  expect(await c.request('chances.answer', { position, uci: null })).not.toHaveProperty('expected');
+  const stored = rows(app, 'SELECT uci, reply, reply_good, taken_back, move_ms, reply_ms FROM chance_tries ORDER BY id');
+  expect(stored[0]).toEqual({ uci: known.uci, reply: best.uci, reply_good: 1, taken_back: 'a2a3 h2h3', move_ms: 4000, reply_ms: 2500 });
+  expect(stored.at(-2)).toMatchObject({ reply: bad.uci, reply_good: 0 });
+  expect(stored.at(-1)).toEqual({ uci: null, reply: null, reply_good: null, taken_back: null, move_ms: null, reply_ms: null });
+  for (const wrong of [{ ...look, reply: 'the best one' }, { ...look, reply: best.uci, moveMs: -1 }, { ...look, reply: best.uci, takenBack: null }]) {
+    await expect(c.request('chances.answer', { position, uci: known.uci, look: wrong as never })).rejects.toMatchObject({ code: 'bad-request' });
+  }
+  // An answer that isn't legal after the move, from a device that got them mixed up, leaves the try as it is.
+  expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: 'a2a3' } })).not.toHaveProperty('expected');
+
+  // Twenty good answers in a row: from now on it is asked in one position out of four, here and away.
+  db.exec('DELETE FROM chance_tries');
+  const add = db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES (?, '2025-12-01T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");
+  for (let i = 0; i < 21; i++) add.run(`made up ${i}`);
+  expect((await c.request('chances.next', {})).chance!.asksReply).toBe(false);
+  expect((await c.request('chances.keep', {})).positions.map((k) => k.chance.asksReply)).toEqual([false, false]);
+  for (let i = 0; i < 2; i++) add.run(`made up again ${i}`);
+  expect((await c.request('chances.keep', {})).positions.map((k) => k.chance.asksReply)).toEqual([false, true]);
+});
+
+it('asks everyone at first, and goes back to always asking once answers go wrong again', () => {
+  const answers = (good: number, bad: number) => [...Array<boolean>(bad).fill(false), ...Array<boolean>(good).fill(true)];
+  const turns = [1, 2, 3, 4, 5, 6, 7, 8];
+  expect(turns.every((t) => asksReply([], t))).toBe(true);
+  expect(turns.every((t) => asksReply(answers(19, 0), t))).toBe(true);
+  expect(turns.filter((t) => asksReply(answers(18, 2), t))).toEqual([4, 8]);
+  expect(turns.every((t) => asksReply(answers(40, 3), t))).toBe(true);
 });
 
 it('tells every device when the second chances changed', async () => {

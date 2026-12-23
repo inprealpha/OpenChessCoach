@@ -1,7 +1,8 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
   // person when the desktop is in reach, and is the browser's Engine otherwise. Live Coaching
-  // speaks up only on a Mistake or Blunder: it says what the move allows, and the Player may take it
+  // speaks up only on a Mistake or Blunder: it says what the move allows, at once where the board and
+  // the Engine's line show it and from the Coach where they don't, and the Player may take it
   // back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
@@ -16,6 +17,7 @@
   import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
+  import { whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -47,7 +49,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whatItAllows, whyRight } from '../score/reasons.ts';
+  import { whatItAllows, whatToLookAt, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -481,8 +483,8 @@
   }
 
   /**
-   * Live Coaching offers a Mistake or Blunder back, and says what is wrong with it: the Coach, or
-   * without one, or when it can't answer, what the board and the Engine's line confirm.
+   * Live Coaching offers a Mistake or Blunder back, and says what is wrong with it: what the board
+   * and the Engine's line confirm, or else the Coach. Without one, or when it can't answer, the reply to look at.
    */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
@@ -499,28 +501,49 @@
     thinking = false;
     awaitingChoice = true;
     if (wasAway) void statusInView();
-    // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the Coach's facts (ADR 0007).
+    // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
+    // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
     const offer = game.offer;
-    const reply = api.coachReady ? await coach.ask({
+    const find = async () => (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
+    let comment = await coach.sayOrAsk(find, {
       job: 'live',
       fen: m.fenBefore,
       recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
       playerSide: game.playerSide,
       moveUci: g.uci,
-    }) : undefined;
-    const comment = reply?.text ?? await allowed(g);
+    });
     // Answered by now, or asked about another move.
-    if (!comment || game !== playing || game.offer !== offer) return;
-    if (!reply) coach.say(comment);
+    if (game !== playing || game.offer !== offer) return;
+    if (!comment) {
+      comment = await toLookAt(g);
+      if (game !== playing || game.offer !== offer) return;
+      coach.say(comment);
+    }
     offer.comment = comment;
     await persist();
   }
 
-  /** What a move allows, with no Coach: from the search that graded it, or one of the position after it. */
-  async function allowed(g: GradedMove): Promise<string> {
+  /** The Engine's line after a graded move: from the search before it where that listed it, or one of the position after it. */
+  async function lineAfter(g: GradedMove): Promise<{ pv: string[]; score?: Score }> {
     const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
-    const replies = listed ?? await analyse(g.fenAfter).then((a) => a.lines[0]?.pv ?? [], () => []);
-    return whatItAllows(g, replies) || `${g.san} is graded ${g.grade}.`;
+    return listed ? { pv: listed } : (await analyse(g.fenAfter)).lines[0] ?? { pv: [] };
+  }
+
+  /** What is said where nothing shows why a move fails and no Coach answers. */
+  async function toLookAt(g: GradedMove): Promise<string> {
+    return whatToLookAt(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv);
+  }
+
+  /** Why a Mistake fails, from the searches that graded it and a few of one line each: no Coach call. */
+  async function whatAllowed(g: GradedMove): Promise<string | undefined> {
+    const best = g.candidates[0];
+    // Before the browser's Engine is here the Coach answers sooner than it would.
+    if (!best || (!engineStatus.ready && api.coachReady)) return undefined;
+    const score = negateScore(g.playedScore);
+    const { pv, score: after } = await lineAfter(g);
+    // Scored otherwise than its line: a draw by the game's moves so far, which the line doesn't show.
+    if (!pv.length || (after && scoreToCp(after) !== scoreToCp(score))) return undefined;
+    return whatItAllows(g, pv, await whyFails((fen, multiPv) => analyse(fen, undefined, multiPv), g.fenBefore, g.uci, { pv, score }, best));
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */

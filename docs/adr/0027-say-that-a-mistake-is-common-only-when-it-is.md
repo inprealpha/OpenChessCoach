@@ -19,12 +19,12 @@ This changes ADR 0019, point 3. That the Player held is itself a sign that a pos
 
 A Review only pointed at what went wrong. The same two models find the opposite too: a sound move where many others go wrong. So a Review names the hardest one: "You got this right. About half the players at your level go wrong here, most often with Qd2.", and why that move fails.
 
-1. **One a Review, and only from an estimate of 0.5 on.** That is 0.6 times a game for one player, in 4 games out of 10. In the others the Review says nothing.
+1. **One a Review, and only from an estimate of 0.5 on**, where the Engine's full search confirms the usual mistake. One game in three has one. In the others the Review says nothing.
 2. **"About half" is all it can say**, in the words second chances use. A higher number would be false however sure the estimate is.
 3. **It is a position second chances found.** Nothing is worked out twice, the Review doesn't wait for it, and there is no Coach call. Having read it, the Player isn't asked for that position as new that day.
 4. **Only in the Player's own games**, from move 6 on, while the game wasn't decided, and where the Review's own grade agrees that the move was sound.
 
-The Engine alone can't do this: the moves it would pick, by the gap to the second best move, are ones that 4 in 100 miss. Shown 60 pairs of good moves from one game, a language model that didn't know which was which called the praised one harder in 43.
+The Engine alone can't do this: the moves it would pick, by the gap to the second best move, are ones that 4 in 100 miss. Shown 60 pairs of good moves from one game, a language model that didn't know which was which called the praised one harder in 43. Of the 44 that the app would name after its own checks, it was 29.
 
 ## Considered options
 

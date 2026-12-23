@@ -152,7 +152,7 @@
   /** Said once a game, about the hardest move the Player got right (ADR 0027). */
   const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
   const praise = $derived(held?.ply === current && !reason ? {
-    says: `You got this right. ${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
+    usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
     why: whyAnswerFails(held.trap.move, held.trap.replies, held.trap.further),
     line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
   } : undefined);
@@ -353,7 +353,7 @@
     }
     if (end && !before) return end;
     if (reason) return reason;
-    if (praise) return praise.says;
+    if (praise) return `You got this right. ${praise.usual}`;
     if (boardChange) return boardChange;
     if (focus) return comparePrompt(focus);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
@@ -742,7 +742,7 @@
             <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
           </div>
         {/if}
-        <p>{@render marked(praise ? `${praise.says} ${praise.why}` : reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
+        <p>{@render marked(praise ? ['You got this right.', boardChange, praise.usual, praise.why].filter(Boolean).join(' ') : reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
         {#if praise}
           <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
         {/if}

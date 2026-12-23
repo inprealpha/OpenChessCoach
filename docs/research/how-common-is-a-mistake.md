@@ -69,8 +69,9 @@ Above 0.7 it stays between 55 and 56%, up to the very top. That somebody held th
 
 **Where a Review says it.** A Review names one such move, the hardest with an estimate of 0.5 or more. The rules it had to pass were fixed first:
 
-- **How often:** 0.62 such moves for one player in a game, and 42% of games have one (1,000 whole games).
-- **Is it the harder move?** Opus 5.6 saw that move and another sound move of the same player from the same game, in random order, and wasn't told which was which. It called the named one harder in 43 of 60 pairs (72%, 60 to 83).
+- **Is "about half" true there?** Yes: 53% of the others went wrong (50 to 56, 1,468 of the fresh positions). By rating group: 54, 59, 50 and 47%. Those are the ones the app speaks at: its quick look has to call the played move sound as well, and its full search has to confirm the usual mistake. Without these two checks it was 49%.
+- **How often:** 33% of games have one (1,000 whole games, one player each), 0.44 such moves a game. The rule was at least 0.5 a game. The estimate alone passed it, with 0.62; the two checks leave out three in ten. They stay, because what is left is truer.
+- **Is it the harder move?** Opus 5.6 saw that move and another sound move of the same player from the same game, in random order, and wasn't told which was which. It called the named one harder in 43 of 60 pairs (72%, 60 to 83), and in 29 of the 44 that pass the two checks (66%).
 - **Would the Engine alone do?** No. Speaking equally often, it would name moves that 4% of the others miss, by the gap to the second best move, or 21%, by a model fitted on what the board and the Engine show. The estimate's are missed by 50 to 58%.
 
 ## The words

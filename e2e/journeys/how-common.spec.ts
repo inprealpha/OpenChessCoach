@@ -100,8 +100,9 @@ for (const width of [1280, 390]) {
     await row.click();
     // The board is where it could go wrong, and the words are on the screen with it.
     await expect(board(page)).toHaveAttribute('data-fen', move.fenBefore);
-    const said = page.getByText(`You got this right. About half the players at your level go wrong here, most often with ${trap}.`);
+    const said = page.getByText(`About half the players at your level go wrong here, most often with ${trap}.`);
     await expect(said).toBeInViewport({ ratio: 1 });
+    await expect(said).toContainText('You got this right.');
     if (width === 390) await said.click();
     await expect(page.getByText(/queen/).first()).toBeInViewport();
     // The Review opened on a mistake, which was read too.

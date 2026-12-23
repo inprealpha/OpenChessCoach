@@ -11,6 +11,9 @@
   // out, "Why not …?" asks what the Player's own move missed: only then can the Coach compare the two
   // without giving the answer away. The Coach's arrows show
   // no move for the Player but the one on the board: another may be the next decision's answer.
+  // Where a part has a tempting move, the board shows it played and the Player first plays the
+  // opponent's best answer to it, as in a second chance (ADR 0022). That needs no Coach: the answer's
+  // note says what it does. Where the Lesson takes any sound move, one that isn't its own is right too.
   // "How moves are written" explains the move notation the Lesson's texts use, for a beginner.
   // Once the Lesson is complete its final board is free: a move on it starts a variation, which Back
   // to the Lesson drops. Not before: the next decision's answer stays kept back (ADR 0012).
@@ -31,7 +34,7 @@
     type LessonNode,
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
-  import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import { isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
   import Icon from '../score/Icon.svelte';
@@ -69,7 +72,7 @@
   let tried = $state<GradedMove | null>(null);
   /** The Coach has said what `tried` missed: it is asked once per decision. */
   let triedExplained = $state(false);
-  /** The last of the Coach's words before the Lesson's move was shown: on a phone they leave with the Player's own move. */
+  /** The last of the Coach's words before the Lesson's move was shown or an answer for the opponent played: on a phone they leave with what they were about. */
   let heard = $state(-1);
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
@@ -156,23 +159,25 @@
   const current = $derived<Decision | undefined>(decisionList[step]);
   const node = $derived<LessonNode | undefined>(current?.node);
   const part = $derived(current?.part ?? lesson?.parts[0]);
+  /** The tempting move on the board, while the Player looks for the opponent's best answer to it. */
+  const answers = $derived(current?.answers);
   const isOpening = $derived(lesson?.kind === 'opening');
   /** Popularity at the Player's band, when the games database has enough games for this position. */
   const popular = $derived(node ? node.popular[band] : []);
   /** Whether the Player's move gives checkmate: like the Lesson's move, it is correct, and it ends its part. */
-  const mates = $derived(result !== null && givesMate(result));
-  /** Whether the Player's move is the one the Lesson teaches here, or a checkmate, which is as good. */
-  const lessonMove = $derived(result !== null && node !== undefined && (result.uci === node.main || mates));
+  const mates = $derived(result !== null && !answers && givesMate(result));
+  /** Whether the Player's move is right here: see `accepts`. */
+  const lessonMove = $derived(result !== null && accepts(result));
   /** A move that isn't the Lesson's: the answer stays hidden while the Player may try again. */
   const otherMove = $derived(phase === 'feedback' && result !== null && !lessonMove);
   /** Whether to offer "Why not …?": the Lesson's move is out, and the Player had played another first. */
-  const offersWhyNot = $derived(tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
+  const offersWhyNot = $derived(!answers && tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
-    const said = coach.entries.filter((e) => e.from === 'player').at(-1)?.text;
+    const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
     return result && said && !said.startsWith(result.san) ? said : undefined;
   });
-  const sound = $derived(result !== null && (result.grade === 'Best' || result.grade === 'Good'));
+  const sound = $derived(result !== null && isSoundGrade(result.grade));
   /** How often players at the Player's level choose the move the Player chose, without the others, which would show the answer. */
   const mine = $derived(result ? popular.find((p) => p.uci === result?.uci) : undefined);
   /** "Checkmate!" or a stalemate, when the move on the board ends the game. */
@@ -249,6 +254,15 @@
     return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea } };
   }
 
+  /**
+   * Whether a move is right at this decision: the one the Lesson teaches, a checkmate, which is as good,
+   * or any sound move where the Lesson takes them all. An answer for the opponent that is about as good
+   * as the best one is always right (ADR 0022).
+   */
+  function accepts(move: GradedMove): boolean {
+    return move.uci === node?.main || (!answers && givesMate(move)) || ((!!answers || !!lesson?.anySound) && isSoundGrade(move.grade));
+  }
+
   function givesMate(move: Pick<GradedMove, 'fenAfter'>): boolean {
     return outcomeOf(move.fenAfter)?.reason === 'checkmate';
   }
@@ -303,7 +317,7 @@
     const d = decisionList[s];
     if (!d) return;
     const n = d.node;
-    line.reset(d.part.fen, d.part.mainLine.slice(0, n.ply));
+    line.reset(d.part.fen, d.answers ? [d.answers.uci] : d.part.mainLine.slice(0, n.ply));
     result = null;
     tried = null;
     triedExplained = false;
@@ -314,7 +328,10 @@
     // The previous answer belongs in Earlier, leaving just this decision's prompt in view.
     coach.settle();
     phase = 'decide';
-    if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. What are your options here? Play the move you would choose.`);
+    const looked = decisionList[s - 1]?.answers;
+    if (d.answers) coach.say(`You play ${d.answers.san}. Now play ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer.`);
+    else if (looked) coach.say(`You know ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer to ${looked.san}. What do you play?`);
+    else if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. What are your options here? Play the move you would choose.`);
     else coach.say(`${SIDE_NAMES[d.part.side]} to move. What are your options here? Play the move you would choose.`);
   }
 
@@ -346,8 +363,8 @@
     if (!(step in firstGrades)) firstGrades[step] = g.grade;
     phase = 'feedback';
     // Any checkmate is as good as the Lesson's move. The notes explain the Lesson's own move only.
-    const mated = givesMate(g);
-    const isLessonMove = g.uci === node.main || mated;
+    const mated = !answers && givesMate(g);
+    const isLessonMove = accepts(g);
     if (!isLessonMove) tried = g;
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
     const popularity = popular.map((p) => ({ san: p.san, percent: p.percent }));
@@ -357,6 +374,13 @@
     const local = () => coach.say(isLessonMove
       ? notes ? `Lesson note · ${notes}` : `${played.san} is graded ${g.grade}.`
       : `Lesson clue · ${lessonClue(g, lastReply)}`);
+    // The card has the note on the answer already, so only a wrong one needs words here.
+    if (answers) {
+      coach.settle();
+      heard = coach.entries.at(-1)?.id ?? -1;
+      if (!isLessonMove) coach.say(answerClue);
+      return;
+    }
     if (!api.coachReady) {
       local();
       return;
@@ -467,7 +491,8 @@
     hintLevel++;
     try {
       if (hintLevel === 1) {
-        if (api.coachReady) {
+        if (answers) coach.say(answerClue);
+        else if (api.coachReady) {
           await coach.ask({ job: 'hint', fen: node.fen, recentMoves: line.sansUntilCursor(), ...(part ? { playerSide: part.side } : {}), ...lessonFocus() }, 'Hint, please.');
           // The button was disabled while the Coach answered, which drops the focus: it is Show the move now.
           await tick();
@@ -482,7 +507,7 @@
       hintArrow = { from: node.main.slice(0, 2), to: node.main.slice(2, 4), brush: 'green' };
       shownMove = { fen: node.fen, arrow: hintArrow };
       if (!(step in firstGrades)) shownFirst[step] = true;
-      coach.say(`The Lesson’s move here is ${node.mainSan}.`);
+      coach.say(answers ? `${them}’s best answer is ${node.mainSan}.` : `The Lesson’s move here is ${node.mainSan}.`);
     } finally {
       hinting = false;
     }
@@ -549,7 +574,8 @@
   /** Why a board that takes no move refuses one, in one line beside it. */
   const refusal = $derived.by(() => {
     if (phase === 'decide') return grading ? 'The Engine is grading your move.' : coach.busy ? 'One moment: the Coach is answering.' : '';
-    if (phase === 'feedback' && otherMove) return 'Try another move, or continue with the Lesson’s move.';
+    if (phase === 'feedback' && otherMove) return answers ? 'Try another move, or show the best answer.' : 'Try another move, or continue with the Lesson’s move.';
+    if (answers && (phase === 'feedback' || phase === 'shown')) return 'Press Continue to choose your own move.';
     if (phase === 'feedback' || phase === 'shown') return 'Press Continue for the Lesson’s next move.';
     return '';
   });
@@ -596,6 +622,11 @@
 
   /** The side the Player plays in this part. */
   const playerSide = $derived(part?.side ?? lesson?.side ?? 'white');
+  /** The opponent's side, and its name. */
+  const theirSide = $derived(otherSide(playerSide));
+  const them = $derived(SIDE_NAMES[theirSide]);
+  /** What to look for when the opponent's best answer isn't found, without naming it. */
+  const answerClue = $derived(`Look at each capture and each check ${them} has. Which one costs you the most?`);
   /** The position on the board: the Lesson's, or the Player's variation once the Lesson is complete. */
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
@@ -757,7 +788,7 @@
             bind:this={board}
             fen={boardFen}
             orientation={part.side}
-            movable={phase === 'done' ? 'both' : phase === 'decide' && !grading && !coach.busy ? part.side : 'none'}
+            movable={phase === 'done' ? 'both' : phase === 'decide' && !grading && !coach.busy ? (answers ? theirSide : part.side) : 'none'}
             lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
             {arrows}
             {highlights}
@@ -779,7 +810,7 @@
                 {#if sideChanged}<p><strong>You play {SIDE_NAMES[part.side]} in this part.</strong></p>{/if}
                 {#if part.text}<p>{part.text}</p>{/if}
                 <!-- A part whose line starts with the opponent's move: the board already shows it. -->
-                {#if lastReply}
+                {#if lastReply && !answers}
                   <p>{SIDE_NAMES[otherSide(part.side)]} played {lastReply.san}. {#if node && isCheck(node.fen)}Your king is in check.{/if}</p>
                 {/if}
               {:else}
@@ -804,7 +835,7 @@
               </p>
             </section>
           {/if}
-          {#if phase === 'decide' && api.coachReady}
+          {#if phase === 'decide' && api.coachReady && !answers}
             <label class="typed">
               Explain your thinking (optional)
               <textarea bind:value={typed} rows="2" maxlength="300" placeholder={thinkingExample} aria-describedby="typed-note"></textarea>
@@ -817,6 +848,16 @@
               <p class="lead">
                 You played <strong>{result.san}</strong> <GradeBadge grade={result.grade} /> {#if ending}<strong>{ending}</strong>{/if}
               </p>
+              {#if answers}
+                {#if lessonMove}
+                  <p>{result.uci === node.main ? `You found ${them}’s best answer.` : `Your ${result.san} is a good answer too. The best one is ${node.mainSan}.`}</p>
+                  <p>{node.notes?.text}</p>
+                {:else}
+                  <p>{them} has a better answer.</p>
+                {/if}
+              {:else if lessonMove && !mates && result.uci !== node.main}
+                <p>That is safe too. The Lesson plays <strong>{node.mainSan}</strong>. {node.notes?.text}</p>
+              {/if}
               {#if sound && !lessonMove}<p>A sound move, but not the one this Lesson is teaching.</p>{/if}
               {@render said()}
               {#if lessonMove}{@render whyNotButton()}{/if}
@@ -833,7 +874,7 @@
           {/if}
           {#if phase === 'shown' && node}
             <section class="card choice shown" aria-label="The Lesson’s move">
-              <p class="lead">The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches. {#if ending}<strong>{ending}</strong>{/if}</p>
+              <p class="lead">{#if answers}{them}’s best answer is <strong>{node.mainSan}</strong>.{:else}The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches.{/if} {#if ending}<strong>{ending}</strong>{/if}</p>
               {@render said()}
               {#if node.notes?.text}<p>{node.notes.text}</p>{/if}
               {@render whyNotButton()}
@@ -889,7 +930,7 @@
             </div>
           {:else if otherMove}
             <div class="action-bar">
-              <button type="button" onclick={showLessonMove} disabled={coach.busy} aria-label="Continue with the Lesson’s move">Lesson’s move</button>
+              <button type="button" onclick={showLessonMove} disabled={coach.busy} aria-label={answers ? 'Show the best answer' : 'Continue with the Lesson’s move'}>{answers ? 'Best answer' : 'Lesson’s move'}</button>
               <button type="button" class="primary" onclick={retry} disabled={coach.busy}><Icon name="retry" /> Try another move</button>
             </div>
           {:else if phase !== 'done'}

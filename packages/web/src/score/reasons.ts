@@ -10,6 +10,7 @@ import { gradeMove, isBadGrade, isSoundGrade, winningChances } from '@chess-coac
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, repliesTo, savedPoints, threatOutcome, winsLater, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
+import { prevents, type Failed } from './prevents.ts';
 
 export interface Reasons {
   /** What happens on the board. Empty when neither the board nor the line shows anything worth saying. */
@@ -348,15 +349,15 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   ];
 }
 
-/** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `played` the move it is compared with. */
-export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, further: SoundPoint = {}, played = ''): Reasons {
+/** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `failed` the move it is compared with. */
+export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, further: SoundPoint = {}, failed?: Failed): Reasons {
   const [move] = readLine(fen, [uci]);
   if (!move) return { why: [], now: '', plies: 1 };
   if (move.san.endsWith('#')) return { why: [`${move.san} is checkmate.`], now: '', plies: 1 };
   const won = outcome(fen, uci, line, score);
   if (won?.mate && won.gain > 0) return { why: [result(won, fen, [uci, ...line])], now: '', plies: line.length + 1 };
   // Taking what the move played took as well is no reason to prefer it.
-  const same = !!move.captured && played.slice(2, 4) === move.to;
+  const same = !!move.captured && failed?.uci.slice(2, 4) === move.to;
   // Nor is one that is taken back at a loss: what it is for comes later in the line.
   const [back] = readLine(move.fenAfter, line);
   const gives = !!move.captured && back?.capturedAt === move.to && PAWNS[move.promotion ?? move.role] - PAWNS[move.captured] > 1;
@@ -366,6 +367,9 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   const tell = won && won.gain > 0 && !same && (!does || won.line.length > 1);
   if (tell) why.push(result(won, fen, [uci, ...line].slice(0, won.line.length)));
   if (!tell) why.push(...whatElse(fen, move.san, [uci, ...line], move.side, does ? { ...further, threat: undefined } : further).slice(0, 2 - why.length));
+  // It wins nothing itself: what it does about the reply to the other move.
+  const instead = failed && !why.length ? prevents(fen, [uci, ...line], failed) : undefined;
+  if (instead) why.push(sentence(`${move.san} ${instead}`));
   const to = standing(winningChances(score));
   const name = SIDE_NAMES[move.side];
   const now = to === 'level' ? 'The game stays level.' : to === 'winning' || to === 'better' ? `${name} is still ${to}.` : `${name} is still ${to}, but loses no more ground.`;
@@ -393,7 +397,7 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
   const { why, ask } = whyWrong(m, replies, chanceMissed(m), game, 'named');
-  return { ...(ask && isBadGrade(m.grade) ? { ask } : {}), fails: why.join(' ') || (bestReply(m, replies) ?? ''), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
+  return { ...(ask && isBadGrade(m.grade) ? { ask } : {}), fails: why.join(' ') || (bestReply(m, replies) ?? ''), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why.join(' ') };
 }
 
 /**

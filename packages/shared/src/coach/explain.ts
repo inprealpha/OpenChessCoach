@@ -787,6 +787,16 @@ function guards(fen: string, square: string): SquareSet {
   return piece ? attacks(piece, sq, board.occupied) : SquareSet.empty();
 }
 
+/** The pieces that guard the one on `square`, or with `side`, that side's pieces that can take on it; a pinned one is left out where that side is to move. */
+export function guardsOf(fen: string, square: string, side?: Side): PieceAt[] {
+  const pos = positionFromFen(fen);
+  const sq = parseSquare(square) as number;
+  const of = side ?? pos.board.get(sq)?.color;
+  if (!of) return [];
+  const from = of === pos.turn && side ? legalTakers(pos, sq) : [...pos.kingAttackers(sq, of, pos.board.occupied)];
+  return from.map((f) => ({ side: of, role: pos.board.get(f)?.role as Role, square: makeSquare(f) }));
+}
+
 /** Whether a piece of its own side covers `piece` in `fen`; true when it wasn't standing there yet. */
 function guarded(fen: string, piece: PieceAt): boolean {
   const { board } = positionFromFen(fen);

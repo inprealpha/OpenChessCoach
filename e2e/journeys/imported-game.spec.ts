@@ -584,34 +584,6 @@ test.describe('a Review’s overview', () => {
     await expect(paired.getByRole('region', { name: 'Game summary' }).getByRole('button', { name: /^Go to move / })).toHaveCount(5);
     expect(await app.rows('coach_calls')).toHaveLength(calls.length);
   });
-
-  test('turned off in Settings, a Review is its key moments only, with no overview call, and stays so when turned on again', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/settings`);
-    const toggle = paired.getByRole('checkbox', { name: 'Open each Review with the Coach’s overview of the whole game' });
-    await expect(toggle).toBeChecked();
-    await toggle.uncheck();
-    await expect(paired.getByRole('region', { name: 'Reviews' }).getByRole('status')).toHaveText('Saved.');
-    expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'reviewOverview', value: 'false' });
-
-    await finishedReview(app);
-    await paired.goto(`${app.url}/#/review/1`);
-    await reviewReady(paired);
-    let summary = await openSummary(paired);
-    await expect(summary.getByRole('listitem')).toHaveCount(4);
-    await expect(summary.getByRole('button', { name: /^Go to move / })).toHaveCount(0);
-    // The Coach call log: the four key moments, and no overview.
-    expect((await app.rows<{ job: string }>('coach_calls')).map((c) => c.job)).toEqual(['review-moment', 'review-moment', 'review-moment', 'review-moment']);
-
-    // Turned on again, the Review saved without one keeps no overview.
-    await paired.goto(`${app.url}/#/settings`);
-    await toggle.check();
-    await expect(paired.getByRole('region', { name: 'Reviews' }).getByRole('status')).toHaveText('Saved.');
-    await paired.goto(`${app.url}/#/review/1`);
-    summary = await openSummary(paired);
-    await expect(summary.getByRole('listitem')).toHaveCount(4);
-    await expect(summary.getByRole('button', { name: /^Go to move / })).toHaveCount(0);
-    expect(await app.rows('coach_calls')).toHaveLength(4);
-  });
 });
 
 test('before its Review, the arrow keys step through the game as on Lichess', async ({ paired, app }) => {

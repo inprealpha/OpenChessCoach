@@ -66,6 +66,8 @@ class Api {
 
   /** Hears that the Player's second chances changed on the desktop (kept-chances.svelte.ts). */
   onChances: (() => void) | null = null;
+  /** The Engine looked through more games, so answers about the Player's own play may have changed. */
+  onPlayAnswers: (() => void) | null = null;
 
   private token: string | null = null;
   private ws: WebSocket | null = null;
@@ -330,6 +332,7 @@ class Api {
       if (e.kind === 'device-paired') this.onDevicePaired?.(e.phone);
       if (e.kind === 'pairing-reset') this.pairingResets++;
       if (e.kind === 'chances') this.onChances?.();
+      if (e.kind === 'play-answers') this.onPlayAnswers?.();
       return;
     }
     const p = this.pending.get(msg.id);

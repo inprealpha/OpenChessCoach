@@ -7,6 +7,7 @@
   import { habit, RATE_GAMES, type MistakeTrend } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
+  import PlayQuestions from '../components/PlayQuestions.svelte';
   import { GRADE_LOOK } from '../lib/grades.ts';
   import { profile } from '../lib/profile.svelte.ts';
 
@@ -244,6 +245,7 @@
     </div>
 
     <div class="column">
+      <PlayQuestions />
       <section class="card" aria-label="Lesson progress">
         <h2>Lesson progress</h2>
         {#if begun.length}

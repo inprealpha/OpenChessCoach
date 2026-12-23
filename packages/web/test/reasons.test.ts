@@ -70,6 +70,21 @@ it('leaves an even trade alone, and says a chance was missed when one was', () =
   expect(whyWrong(m, line, 'mate').why).toEqual(['Bg5 misses a forced mate.']);
 });
 
+it('says what the missed chance was, where the better move may be named', () => {
+  const why = (fen: string, uci: string, reply: string, pv: string[], score: { cp: number } | { mate: number }, answer: 'named' | 'shown' = 'named') => {
+    const m = played(fen, uci, { cp: 0 }, score);
+    const best = playLine(fen, pv)[0]!;
+    return whyWrong({ ...m, candidates: [{ uci: best.uci, san: best.san, pv, score }] }, [reply], 'mate' in score ? 'mate' : 'material', {}, answer).why;
+  };
+  expect(why('6k1/5ppp/8/8/3n4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 'd4e6', ['d1d4', 'h7h6', 'h2h3'], { cp: 900 })).toEqual(['h3 misses Rxd4, which wins a knight.']);
+  expect(why('6k1/5ppp/8/8/8/n7/5PPP/3R2K1 w - - 0 1', 'h2h3', 'h7h6', ['d1d8'], { mate: 1 })).toEqual(['h3 misses checkmate with Rd8.']);
+  // Won a few moves on, after quiet ones.
+  expect(why('r1b1k2r/2p2pp1/p3qn1p/npb5/4P3/3B1N1P/PPPPQ1P1/RNB1K2R b KQkq - 2 13', 'c5a7', 'e4e5', ['f6h5', 'f3d4', 'e6e5', 'd4f3', 'e5e7', 'e1d1', 'h5g3', 'e2e1', 'g3h1', 'e1h1', 'e8g8', 'h1e1', 'a5c4'], { cp: 233 })).toEqual(['Ba7 misses Nh5, which wins a rook for a knight a few moves on.']);
+  // The screen has just said what the best move gives.
+  expect(why('6k1/5ppp/8/8/3n4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 'd4e6', ['d1d4', 'h7h6', 'h2h3'], { cp: 900 }, 'shown')).toEqual(['h3 misses that chance.']);
+  expect(why('6k1/5ppp/8/8/8/n7/5PPP/3R2K1 w - - 0 1', 'h2h3', 'h7h6', ['d1d8'], { mate: 1 }, 'shown')).toEqual(['h3 misses that mate.']);
+});
+
 it('says who takes back after a capture, so a trade never reads as a piece won', () => {
   const rooks = whyRight('r3r1k1/bp3ppp/p5n1/3n1N2/PP6/5N1P/3B1PP1/R3R1K1 b - - 0 23', 'e8e1', ['a1e1', 'a8d8', 'h3h4', 'f7f6'], { cp: 0 });
   expect(rooks.why).toEqual(['Rxe1+ takes White’s rook on e1, and White’s rook on a1 takes back the rook: an even trade.']);

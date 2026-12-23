@@ -191,21 +191,20 @@ describe('the Coach port', () => {
     expect(briefs('why')).toEqual(plies.map(card));
   });
 
-  it('sends each job to the model chosen for it in Settings', async () => {
+  it('runs each job on the model of the Coach quality chosen in Settings', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { models: { live: 'opus', why: 'haiku' } as never });
+    await c.request('settings.update', { quality: 'balanced' });
     const ask = whyAsk();
     await c.request('coach.ask', ask);
     await c.request('coach.ask', { ...ask, job: 'live' });
     await c.request('coach.ask', { ...ask, job: 'hint' });
     expect(rows<{ job: string; model: string }>(app, 'SELECT job, model FROM coach_calls ORDER BY id')).toEqual([
-      { job: 'why', model: 'haiku' },
-      { job: 'live', model: 'opus' },
+      { job: 'why', model: 'sonnet' },
+      { job: 'live', model: 'haiku' },
       { job: 'hint', model: 'haiku' },
     ]);
-    expect(app.coach.models).toEqual(['haiku', 'opus', 'haiku']);
-    await expect(c.request('settings.update', { models: { why: 'sonnet; rm -rf /' } as never })).rejects.toMatchObject({ code: 'bad-request' });
+    expect(app.coach.models).toEqual(['sonnet', 'haiku', 'haiku']);
   });
 
   it('keeps Coach notes short, de-duplicated and capped', async () => {

@@ -57,3 +57,11 @@ it('says material goes later only when it stays gone', () => {
   expect(winsLater(fen, { pv: line.slice(0, 4), score: { cp: 201 } })).toBeUndefined();
   expect(winsLater(fen, { pv: line, score: { cp: -300 } })).toBeUndefined();
 });
+
+it('counts what a line wins from before the move it answers, so taking back wins nothing', () => {
+  // 6… Bxf3 7. Qxf3: a bishop for a knight, not a bishop lost.
+  const fen = 'rn1qk1nr/ppp3pp/3p1p2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq - 2 6';
+  const [bxf3] = readLine(fen, ['g4f3']);
+  const line = { pv: ['d1f3', 'b8c6', 'f3h5', 'g7g6', 'h5g4', 'c6d4'], score: { cp: 220 } };
+  expect(winsLater(bxf3!.fenAfter, line, { fen, san: bxf3!.san })).toBeUndefined();
+});

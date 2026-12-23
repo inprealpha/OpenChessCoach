@@ -155,7 +155,7 @@
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
   }
 
-  /** How often players really went wrong where the estimate was this high, in 509 games (ADR 0018). */
+  /** How often players really went wrong where the estimate was this high, in 509 games (ADR 0019). */
   function howMany(danger: number): string {
     return danger >= 0.7 ? 'About three in four' : danger >= 0.5 ? 'More than half the' : 'Nearly half the';
   }

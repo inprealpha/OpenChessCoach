@@ -7,7 +7,7 @@ import { answerTo, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMist
 import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { chooseToday, DANGER, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { CHANCE_RULES, chooseToday, DANGER, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -197,7 +197,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number,
   const now = clock.now().getTime();
   // Already waiting for another day, or no longer coming back: reading it again changes nothing.
   if (plan.fixed || (plan.due !== null && plan.due > now && !isOpen(tries, now))) return;
-  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, iso(clock));
+  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, NULL, NULL, 0, 0, 0, ?)').run(position, iso(clock), CHANCE_RULES);
   broadcast({ kind: 'chances' });
 }
 
@@ -247,8 +247,8 @@ export async function answerChance(app: AppContext, { position, uci, at }: Reque
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
-    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0);
+    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES);
     app.broadcast({ kind: 'chances' });
   }
   return answer;
@@ -359,7 +359,7 @@ function sideUnchanged(db: Db, game: GameDetail): boolean {
 }
 
 /**
- * The Player's sound moves where players of their rating often go wrong (ADR 0018): the moves Maia-3
+ * The Player's sound moves where players of their rating often go wrong (ADR 0019): the moves Maia-3
  * expects of them, graded by the Engine. A quick search says where to look, as for mistakes, and only
  * the most dangerous get the search that counts. Null without Maia-3 on this desktop.
  */

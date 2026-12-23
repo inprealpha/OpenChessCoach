@@ -19,6 +19,12 @@ export const MIN_REACH = 0.1;
 /** The first, quick look keeps anything this close to a Mistake for a proper search. */
 export const SWEEP_LOSS = 0.75 * GRADE_THRESHOLDS.Mistake;
 
+/**
+ * Goes up whenever second chances teach differently, so answers from before and after are never
+ * compared as if they were alike. 2: held positions among the mistakes, Show me after a try (ADR 0019).
+ */
+export const CHANCE_RULES = 2;
+
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {
   at: number;
@@ -114,11 +120,11 @@ export interface Waiting {
   worth: number;
   /** Not too hard for nearly every player of the Player's strength (MIN_REACH). */
   inReach: boolean;
-  /** The Player played a sound move here, where many at their rating don't (ADR 0018). */
+  /** The Player played a sound move here, where many at their rating don't (ADR 0019). */
   held?: boolean;
 }
 
-/** Players at the Player's rating go wrong here at least this often: a position worth holding (ADR 0018). */
+/** Players at the Player's rating go wrong here at least this often: a position worth holding (ADR 0019). */
 export const DANGER = 0.35;
 /** One new position in this many is one the Player held, so none says there is a mistake to find. */
 const HELD_EVERY = 3;

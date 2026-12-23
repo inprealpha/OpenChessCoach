@@ -509,6 +509,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, backIn: null, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
+  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: 2 }]);
 });
 
 it('finds none where players do as well as the Engine, and looks again once Maia-3 is here', async () => {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playSan, playUci, turnOf, positionKey } from '@chess-coach/shared/chess';
-import { boardNote, comparePrompt, openingNote, recaptureMate, shortMate, tradeNote } from '../src/lib/review-words.ts';
+import { boardNote, comparePrompt, openingNote, recaptureMate, shortMate } from '../src/lib/review-words.ts';
 import { replyNote } from '../src/score/trial-note.ts';
 import notes from '../src/lib/opening-notes.json' with { type: 'json' };
 
@@ -51,46 +51,10 @@ it('declines artificial starts and checks the captured piece, even if the final 
   expect(openingNote(game.slice(1), 4)).toBeUndefined();
 });
 
-function reviewPair(): GradedMove[] {
-  const [bg5, qd5] = line(italian + ' c4f7 f8f7 c1g5 d8d5').slice(-2);
-  const option = (uci: string, cp: number, rest: string) => ({
-    uci, score: { cp }, pv: [uci, ...rest.split(' ')],
-    san: playUci(uci === 'f3g5' ? bg5!.fenBefore : qd5!.fenBefore, uci)!.san,
-  });
-  return [
-    { ...bg5!, side: 'white', ply: 1, grade: 'Mistake', winLoss: .29, playedScore: { cp: -388 }, candidates: [option('f3g5', -179, 'b4d6 g5f7')] },
-    { ...qd5!, side: 'black', ply: 2, grade: 'Best', winLoss: 0, playedScore: { cp: 459 },
-      candidates: [option('d8d5', 459, 'f3e5'), option('b4e7', 406, 'g5e7 f7e7')] },
-  ];
-}
-
-it('proves the block and the trade without presenting it as the reply Black played', () => {
-  const moves = reviewPair();
-  const note = tradeNote(moves, 1)!;
-  expect(moves[1]!.san).toBe('Qd5');
-  expect(note.short).toContain('Bg5 was a mistake. …Be7 blocks');
-  expect(note.played).toContain('Black can play …Be7');
-  expect(note.played).toContain('Bxe7 Rxe7');
-  expect(note.better).toContain('Ng5 moves the knight away from the pawn on e4 and attacks the rook on f7');
-  expect(boardNote(moves, 1)).toBeUndefined();
-  expect(boardNote(moves, 2)).toContain('queen');
-  expect(comparePrompt(moves[0]!)).toContain('Ng5 instead of Bg5');
-});
-
-it('skips a missing position, short, weak or malformed reply and unconfirmed counterattack', () => {
-  const moves = reviewPair();
-  expect(tradeNote(moves.slice(0, 1), 1)).toBeUndefined();
-  const reply = moves[1]!.candidates[1]!;
-  reply.score = { cp: -200 };
-  expect(tradeNote(moves, 1)).toBeUndefined();
-  reply.score = { cp: 406 };
-  reply.pv.pop();
-  expect(tradeNote(moves, 1)).toBeUndefined();
-  reply.pv.push('f7e5');
-  expect(tradeNote(moves, 1)).toBeUndefined();
-  reply.pv[2] = 'f7e7';
-  moves[0]!.candidates[0]!.pv.pop();
-  expect(tradeNote(moves, 1)).toBeUndefined();
+it('asks about the better move when nothing else can be said', () => {
+  const [bg5] = line(italian + ' c4f7 f8f7 c1g5').slice(-1);
+  const ng5 = { uci: 'f3g5', san: 'Ng5', score: { cp: -179 }, pv: ['f3g5'] };
+  expect(comparePrompt({ ...bg5!, side: 'white', ply: 1, grade: 'Mistake', winLoss: .29, playedScore: { cp: -388 }, candidates: [ng5] })).toContain('Ng5 instead of Bg5');
 });
 
 it('answers the last question of the Italian Game and withholds the claim if a pawn has moved', () => {

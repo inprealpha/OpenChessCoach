@@ -1,6 +1,6 @@
 # Second chances
 
-The Player's own Mistakes and Blunders, and positions they held where many go wrong (ADR 0018), to play
+The Player's own Mistakes and Blunders, and positions they held where many go wrong (ADR 0019), to play
 again until they find a sound move (ADR 0016).
 Reached from the main menu's lead card, `Learn` → `Second chances`, `Player Profile` → `Try your
 mistakes again`, or `#/second-chances`.
@@ -10,7 +10,7 @@ mistakes again`, or `#/second-chances`.
 - **Finding them.** The desktop looks through the 40 newest games when it is idle: no Coach call
   (`coach_calls` stays as it was), one Engine search at a time, taking turns with what the Player asks.
   A game the Engine can't get through is skipped and tried again after ten minutes; when none works, the screen says so. The sample game and games the Player didn't play are left out. The screen shows how far it has got.
-- **Held positions** (ADR 0018). One new position in three is one the Player played well where players of their
+- **Held positions** (ADR 0019). One new position in three is one the Player played well where players of their
   rating often don't, by Maia-3 and the Engine. `game_scans.held` counts them (null without Maia-3, so in
   verify mode), and their row in `second_chances` has `held` in its `data`. The question is the same. Afterwards
   the screen says how many go wrong there and shows the usual mistake. Held again, it doesn't return.

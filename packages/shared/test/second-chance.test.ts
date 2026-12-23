@@ -77,7 +77,7 @@ it('says what to look for only from enough mistakes, when they show it', () => {
   expect(habit({ mistakes: 12, forcing: 6 })).toContain('In 6 of your last 12 mistakes');
 });
 
-describe('positions the Player held (ADR 0018)', () => {
+describe('positions the Player held (ADR 0019)', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
   const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });

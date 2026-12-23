@@ -2,13 +2,13 @@
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given
 // (ADR 0009), said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { isLegalUci, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type LineOutcome, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { winningChances } from '@chess-coach/shared/grader';
+import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import { threatOutcome, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
+import { chanceIn, repliesTo, savedPoints, threatOutcome, type LinePoint, type MovePoints, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
 
 export interface Reasons {
@@ -27,6 +27,8 @@ const READABLE_PLIES = 7;
 const POINT: readonly MoveFact['kind'][] = ['double-attack', 'skewer', 'attacks'];
 const GOOD: readonly MoveFact['kind'][] = ['promotes', 'takes', ...POINT, 'pinned-attackers'];
 
+const PAWNS: Record<PieceAt['role'], number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
+
 const sentence = (s: string) => `${s}.`.replaceAll('\'', '’');
 const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 const named = (p: PieceAt) => `${SIDE_NAMES[p.side]}'s ${p.role} on ${p.square}`;
@@ -36,6 +38,8 @@ function say(f: MoveFact, to: string): string {
   if (f.kind === 'skewer') return `checks the king with ${named(f.behind)} behind it`;
   // "Two pieces at once" isn't how a chess player counts a pawn: just name them.
   if (f.kind === 'double-attack' && f.targets.some((t) => t.role === 'pawn')) return describeFact(f).replace(/ \w+ pieces at once:/, '');
+  // Shorter than the Coach's brief needs: the line beside it shows the rest of the trade.
+  if (f.kind === 'takes') return describeFact(f).replace(', as part of an even trade', ', an even trade');
   if (f.kind !== 'attacks') return describeFact(f);
   return f.targets.map(({ piece, attacker, defended, guard }) => {
     const target = `${SIDE_NAMES[piece.side]}'s ${defended || guard ? '' : 'undefended '}${piece.role} on ${piece.square}`;
@@ -50,14 +54,20 @@ function facts(fen: string, uci: string, line: readonly string[], kinds: readonl
 }
 
 /** What the mistake itself did: a piece it left to be taken, or a square it stopped guarding. */
-function cause(m: GradedMove, replies: readonly string[]): string | undefined {
+function cause(m: GradedMove, replies: readonly string[], lost: readonly string[] = []): string | undefined {
   const found = moveFacts(m.fenBefore, m.uci, replies);
   const f = found.find((x) => x.kind === 'leaves' && x.unguarded) ?? found.find((x) => x.kind === 'leaves') ?? found.find((x) => x.kind === 'stops-guarding');
   if (f?.kind === 'stops-guarding') return `${m.san} stops guarding ${f.square}, where ${SIDE_NAMES[f.next.side]}'s ${f.next.role} goes next`;
   if (f?.kind !== 'leaves') return undefined;
   const { piece, attacker, defended, guard } = f.loose;
-  // The piece that takes it in the line, which needn't be the cheapest one that could.
-  const role = readLine(m.fenAfter, replies).find((p) => p.capturedAt === piece.square)?.role ?? attacker.role;
+  // The piece that takes it in the line, which needn't be the cheapest one that could; not one that
+  // can only take it later, once something else has moved out of its way.
+  const line = readLine(m.fenAfter, replies);
+  const at = line.findIndex((p) => p.capturedAt === piece.square);
+  // Taken later, and not what the line comes to: it isn't why the move fails.
+  if (at && !lost.includes(piece.role)) return undefined;
+  const take = line[at];
+  const role = take && isLegalUci(m.fenAfter, take.uci) ? take.role : attacker.role;
   const taker = `${SIDE_NAMES[attacker.side]}'s ${role} can take it`;
   if (f.unguarded) return `${m.san} stops guarding the ${piece.role} on ${piece.square}, so ${taker}`;
   if (f.moved) return `${m.san} puts the ${piece.role} where ${taker}`;
@@ -80,24 +90,38 @@ function shown(o: LineOutcome, fen: string, line: readonly string[]): readonly s
   return at < 0 ? line : line.slice(0, at + 1);
 }
 
-/** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes. */
-function result(o: LineOutcome, fen: string, all: readonly string[]): string {
+/** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes; a single move is left out where the sentence before has `told` it. */
+function result(o: LineOutcome, fen: string, all: readonly string[], told = true): string {
   const words = capital(describeOutcome(o, false)).replace(' gives up ', ' loses ');
   const line = shown(o, fen, all);
   const moves = numberedMoves(fen, line).map((m) => m.label);
   if (line.length > READABLE_PLIES) return sentence(`${words}, starting with ${moves[0]}`);
-  return sentence(line.length > 1 ? `${words} (${moves.join(' ')})` : words);
+  return sentence(line.length > 1 || !told ? `${words} (${moves.join(' ')})` : words);
 }
 
 /** "Nxc4, which wins a bishop": a threat in `fen`, where the side to move would have to pass. */
 function threatens(fen: string, threat: ScoredLine, would = false): string | undefined {
   const o = threatOutcome(fen, threat);
-  const [move] = readLine(nullMoveFen(fen) ?? fen, threat.pv);
-  if (!o || !move) return undefined;
+  const passed = nullMoveFen(fen);
+  const [move] = readLine(passed ?? fen, threat.pv);
+  // Two like pieces facing each other: the other side can take first, so it is a trade on offer, not a threat.
+  if (!o || !move || (move.captured === move.role && isLegalUci(fen, `${move.to}${move.from}`))) return undefined;
   if (o.mate) return o.mate.in === 1 ? `checkmate with ${move.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${move.san}`;
   if (o.promotions?.length && move.promotion) return `${move.san}, a new ${move.promotion}`;
-  const what = describeOutcome(o, false).replace(`${SIDE_NAMES[o.side]} `, '');
-  return `${move.san}, which ${would ? `would ${what.replace(/^wins/, 'win').replace(/^promotes/, 'promote').replace(/ and promotes/, ' and promote')}` : what}`;
+  const what = winning(o, passed ?? fen, threat.pv);
+  return `${move.san}, which ${would ? `would ${what.replace(/\b(win|take|promote|come)s\b/g, '$1')}` : what}`;
+}
+
+/** "wins a knight", or for a capture whose exchange nets something else, "takes the queen and comes out a rook ahead". */
+function winning(o: LineOutcome, fen: string, line: readonly string[]): string {
+  const net = describeOutcome(o, false).replace(`${SIDE_NAMES[o.side]} `, '');
+  const [take, back] = readLine(fen, line);
+  if (!take?.captured || take.promotion || o.promotions?.length) return net;
+  const swap = back?.capturedAt === take.to ? take.role : undefined;
+  // What the first exchange comes to is what the count comes to: say the pieces the Player will see go.
+  if (Math.abs(PAWNS[take.captured] - (swap ? PAWNS[swap] : 0) - o.gain) < 2) return `wins a ${take.captured}${swap ? ` for a ${swap}` : ''}`;
+  if (o.gains.includes(take.captured)) return net;
+  return `takes the ${take.captured} and comes out ${o.losses.length ? 'ahead' : `${net.replace(/^wins /, '')} ahead`}`;
 }
 
 /** "Black plays Nb6, threatening Nxc4, which wins a bishop", for the move of `line` that makes the threat. */
@@ -158,9 +182,10 @@ function change(side: Side, before: number, after: number): string {
 
 /**
  * Why a Mistake or a Blunder is one. `replies` is the Engine's line after it, and `chance` what
- * could be won in the position: a move can fail because of what it misses, not what it loses.
+ * could be won in the position: a move can fail because of what it misses, not what it loses. `best`
+ * names the move that would have, where it may be told.
  */
-export function whyWrong(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'] = null, further: LinePoint = {}): Reasons {
+export function whyWrong(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'] = null, further: LinePoint = {}, best = ''): Reasons {
   const after = winningChances(m.playedScore);
   const them = SIDE_NAMES[otherSide(m.side)];
   const now = change(m.side, Math.min(1, after + m.winLoss), after);
@@ -177,12 +202,12 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
 
   // What the reply does on the board, and what the mistake did to allow it.
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);
-  const reason = point ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : cause(m, replies);
-  if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)))], now, plies: Math.max(2, lost.line.length) };
+  const reason = point ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : cause(m, replies, lost?.losses);
+  if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)], now, plies: Math.max(2, lost.line.length) };
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side);
-  const missed = chance ? `${m.san} misses a ${chance === 'mate' ? 'forced mate' : 'chance to win something'}.` : undefined;
+  const missed = chance ? `${m.san} misses a ${chance === 'mate' ? 'forced mate' : 'chance to win something'}${best && ` with ${best}`}.` : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
   const why = [reason && sentence(reason), threat, later].filter((s) => s !== undefined);
@@ -194,7 +219,8 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   const stopped = further.stops && threatens(fen, further.stops, true);
   const [move] = readLine(fen, line);
   const made = move && further.threat && threatens(move.fenAfter, further.threat);
-  const later = laterSentence(fen, line, further, side);
+  // Won with the move itself, it has been said.
+  const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
   return [
     ...(stopped ? [sentence(`${san} stops ${SIDE_NAMES[otherSide(side)]}'s threat of ${stopped}`)] : []),
     ...(made ? [sentence(`${stopped ? 'It also' : san} threatens ${made}`)] : []),
@@ -202,21 +228,47 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   ];
 }
 
-/** What a sound move does. `line` is the Engine's line after it, and `score` the Engine's score of it for its side. */
-export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, further: SoundPoint = {}): Reasons {
+/** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `played` the move it is compared with. */
+export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, further: SoundPoint = {}, played = ''): Reasons {
   const [move] = readLine(fen, [uci]);
   if (!move) return { why: [], now: '', plies: 1 };
   if (move.san.endsWith('#')) return { why: [`${move.san} is checkmate.`], now: '', plies: 1 };
   const won = outcome(fen, uci, line, score);
   if (won?.mate && won.gain > 0) return { why: [result(won, fen, [uci, ...line])], now: '', plies: line.length + 1 };
-  const does = facts(fen, uci, line, GOOD);
+  // Taking what the move played took as well is no reason to prefer it.
+  const same = !!move.captured && played.slice(2, 4) === move.to;
+  const does = facts(fen, uci, line, same ? GOOD.filter((k) => k !== 'takes') : GOOD);
   const why = does ? [sentence(`${move.san} ${does}`)] : [];
   // What it gives up on the way to an equal game is in the line, not the reason to play it.
-  const tell = won && won.gain > 0 && (!does || won.line.length > 1);
+  const tell = won && won.gain > 0 && !same && (!does || won.line.length > 1);
   if (tell) why.push(result(won, fen, [uci, ...line].slice(0, won.line.length)));
   if (!tell) why.push(...whatElse(fen, move.san, [uci, ...line], move.side, does ? { ...further, threat: undefined } : further).slice(0, 2 - why.length));
   const to = standing(winningChances(score));
   const name = SIDE_NAMES[move.side];
   const now = to === 'level' ? 'The game stays level.' : to === 'winning' || to === 'better' ? `${name} is still ${to}.` : `${name} is still ${to}, but loses no more ground.`;
   return { why, now, plies: tell ? won.line.length : Math.max(toARest(fen, [uci, ...line]), further.wins?.to ?? 0) };
+}
+
+/** A move of a Review that wasn't sound, explained with no Coach call. */
+export interface Explained {
+  /** Why it fails, or when the board shows no reason, the reply to look at. */
+  fails: string;
+  /** What the better move does; empty when the board shows nothing worth saying. */
+  works: string;
+}
+
+/**
+ * Why the move at `ply` (1-based) of a graded game fails, and what the best move does. `points` are the
+ * desktop's searches; without them, what the saved lines show. Undefined for a sound move.
+ */
+export function explainMove(moves: readonly GradedMove[], ply: number, points?: MovePoints): Explained | undefined {
+  const m = moves[ply - 1];
+  const best = m?.candidates[0];
+  if (!m || !best || best.uci === m.uci || isSoundGrade(m.grade)) return undefined;
+  const replies = points?.replies ?? repliesTo(moves, ply);
+  const { game, best: sound } = points ?? savedPoints(m, replies);
+  const { why } = whyWrong(m, replies, m.san.includes('x') && best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), game, best.san);
+  const [reply] = readLine(m.fenAfter, replies);
+  if (!why.length && reply) why.push(`${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`);
+  return { fails: why.join(' '), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
 }

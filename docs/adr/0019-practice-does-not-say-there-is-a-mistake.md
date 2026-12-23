@@ -24,7 +24,7 @@ Before one game's Review the Player still gets only that game's mistakes: the of
 
 ## Consequences
 
-- That mixing held positions in makes anyone stronger is an assumption. The first try on one is an honest look at the Player's own judgement: every try is logged, and the danger is kept with the position.
+- That mixing held positions in makes anyone stronger is an assumption. The first try on one is an honest look at the Player's own judgement. Each try records whether the position was held and which rules of practice were in force, so later comparisons are fair.
 - For `Show me` we lean on a trial of about 200 chess club students, of which we read only summaries: help on request gave less than half the gain of help the system timed (30% against 64% over twelve weeks).
 - From the board alone, a model tells held positions from mistakes a little better than chance (0.63, where 0.5 is a coin toss). A Player who tries to guess will sometimes be right.
 - The scan takes about a tenth longer. Games looked through before are looked through once more.

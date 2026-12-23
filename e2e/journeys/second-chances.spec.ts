@@ -17,7 +17,7 @@ async function answerTo(app: AppFixture, fen: string): Promise<GradedMove> {
   return JSON.parse(row!.data) as GradedMove;
 }
 
-/** Gives up: the answer is there only after a move of the Player's own (ADR 0018). */
+/** Gives up: the answer is there only after a move of the Player's own (ADR 0019). */
 async function giveUp(page: Page, app: AppFixture, uci?: string) {
   await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
   await play(page, uci ?? (await answerTo(app, await fenOf(page))).uci);

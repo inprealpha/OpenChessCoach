@@ -20,7 +20,9 @@
     if (!viewport || !title || !section) return;
     const text = section.previousElementSibling;
     const update = () => {
-      raised = title.getBoundingClientRect().top <= viewport.getBoundingClientRect().top + 1 ||
+      // A finger can leave the heading a few pixels short of the top. Bringing it up from there
+      // would look like nothing happened, so the button goes back instead.
+      raised = title.getBoundingClientRect().top <= viewport.getBoundingClientRect().top + title.offsetHeight / 2 ||
         viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
     };
     // On a short phone, let a wrapped explanation push a partial heading

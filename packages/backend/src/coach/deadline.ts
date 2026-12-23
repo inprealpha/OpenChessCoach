@@ -30,7 +30,7 @@ export async function withCoachDeadline(
       const hint = isCheck(request.fen)
         ? 'Your king is in check. Can you block the check, capture the attacker or move your king to safety?'
         : HINT_FALLBACK;
-      return { text: `Local Hint while the Coach is slow. ${hint}`, model: 'local', moves: [], arrows: [], highlights: [], note: null, stripped: 0, engineQuestions: 0 };
+      return { text: `The Coach is slow, so here is a first Hint. ${hint}`, model: 'local', moves: [], arrows: [], highlights: [], note: null, stripped: 0, engineQuestions: 0 };
     }
     throw new AppError('coach-error', `The Coach did not answer within ${Math.ceil(ms / 1000)} seconds. Try again when you’re ready.`);
   } finally {

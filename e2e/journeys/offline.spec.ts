@@ -291,7 +291,6 @@ test('a Review being made rides out a blip with the desktop still up, and the de
     await expect(page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ })).toHaveAttribute('aria-current', 'step');
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await app.rows('reviews')).toHaveLength(1);
-    expect(await app.rows<{ job: string }>('coach_calls').then((r) => r.filter((c) => c.job === 'review-moment'))).toHaveLength(4);
   } finally {
     engine.release();
   }

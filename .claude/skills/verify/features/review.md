@@ -22,16 +22,22 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
 
 - At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
-  With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit,
-  open `Grades saved · Coach options` on the phone. After the limit clears, choose
-  `Finish explanations`. Completed calls stay saved. Check the original `grade_counts` and
-  `graded_moves` rows again (`local-review.test.ts`, `imported-game.spec.ts`).
-- With the Coach ready, `Start the Review` shows grading progress as the desktop reports each position analysed, then the
-  overview streams ("The Coach is writing an overview of the game…", from the moment the desktop
-  starts on it), then the key moments ("The Coach is explaining the key moments…", from the moment
-  it starts on the first one), all in the card that held the button. The button is gone from the
-  first click, and a second `review.start` for a game whose Review is being made waits for that
-  one, so a double click makes one Review with no error.
+  With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit, the
+  phone says `Grades saved · Coach options`; after the limit clears, the open part is asked for by
+  itself. Parts already written stay saved. Check the original `grade_counts` and
+  `graded_moves` rows again (`local-review.test.ts`, `review-words.spec.ts`).
+- `Start the Review` shows grading progress as the desktop reports each position analysed, in the
+  card that held the button. The button is gone from the first click, and a second `review.start`
+  for a game whose Review is being made waits for that one, so a double click makes one Review
+  with no error. The Review opens once it is graded, with no Coach call made yet (ADR 0021).
+- The Coach's words come one part at a time (`review.explain`): the open key moment and the next
+  one ahead, and after the last one, or when the summary is open, the overview. Meanwhile the
+  moment shows its checked reason and the line "The Coach is writing about this move…". Words that
+  arrive then go below the reason; opened again, the move leads with them. A part that fails says
+  so with `Ask again`, and isn't asked for again by itself. Check `coach_calls`: one row per part
+  opened or read ahead, none for a move stepped over (`review-words.spec.ts`,
+  `packages/web/test/coach-parts.test.ts`). After **Try them first** the Coach writes every part
+  meanwhile (`second-chances.spec.ts`). `coachctl review <gameId>` reads every part.
 - `Switch sides` is in Review options and in the summary. It opens at the key moment being read, or
   the first. Only moments with at least two graded replies qualify. In game 1, play
   Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
@@ -87,8 +93,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   game move it names is a button `Go to move <N. SAN>, <Move Grade>`, inline in its text, that
   puts the board on the position after that move, or before it for a key moment, and closes the summary; a named move its text
   doesn't write with its number is listed after the text. The overview may write the Review's one
-  Player Profile note; when it writes none, or one the Profile already has, the last key moment
-  still may. The note is saved with the Review, so a Review that fails part way leaves none
+  Player Profile note, saved with it; with the overview off, the last key moment written may
   (`games.test.ts`). A game with no moves
   gets no overview and no Coach call. Saved with the Review
   (`reviews.overview`, JSON), it reopens with no Coach call; a Review saved before there were
@@ -166,10 +171,10 @@ for a null overview and four Coach calls.
   `opus`, its brief within the 3,500-character budget with `game.standouts` =
   `[9… d5, Black, Best, only]`, and `stripped: []` (`games.test.ts`, "opens with the Coach’s
   overview …"). `coach_notes` has the overview's note, and no key moment's brief allows one.
-- In the browser the overview streams before the key moments; `Go to move 9… d5, Best` shows
+- In the browser the summary has the overview; `Go to move 9… d5, Best` shows
   `Best on d5`; `Go to move 12. Bg5, Mistake` shows the position before it; after a reload the summary
   has the same text and five buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
-  "a Review’s overview › is streamed before the key moments, …").
+  "a Review’s overview › …").
 - With the overview off in Settings (`settings` row `reviewOverview: false`), `#/review/1` shows
   four key moments and no overview in the summary, and `coach_calls` has four `review-moment` rows and
   nothing else; ticked again, the saved Review still has none (`imported-game.spec.ts`,

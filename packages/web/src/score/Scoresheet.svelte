@@ -34,6 +34,8 @@
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
+  import CoachWriting from '../components/CoachWriting.svelte';
+  import { OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { explainMove } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
@@ -45,7 +47,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
-    questionStep: questions,
+    questionStep: questions, writing, onwrite,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
@@ -61,6 +63,8 @@
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
     questionStep: Visit<boolean>;
+    /** Whether the Coach is writing about a key moment, by its ply, or the overview; and asks for it again. */
+    writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
     bookmark: { ply: number; top: number; pawns: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
@@ -81,8 +85,8 @@
   const moves = $derived(scoreMoves(line.moves, review));
   /** The selected move of the game, graded or not. */
   const here = $derived(line.moves[current - 1]);
-  /** The grades are saved, and the Coach can still add its explanations. */
-  const unexplained = $derived(review.commentaryPending && api.state !== 'offline' && api.coach.provider !== 'off');
+  /** The grades are saved, and the Coach can't add its explanations for now. */
+  const unexplained = $derived(review.commentaryPending && api.state !== 'offline' && api.coach.provider !== 'off' && !api.coachReady);
   const focus = $derived(review.moves[current - 1]);
   const before = $derived(current > shownIndex);
   const win = $derived(!review.moments.length && game.result === (side === 'white' ? '1-0' : '0-1')
@@ -115,7 +119,15 @@
   // Why a move that wasn't sound fails: the Coach's words where it wrote some, else what the board and
   // the Engine's lines show.
   const explained = $derived(focus && explainMove(review.moves, current, movePointsStore.of(review, current)));
-  const reason = $derived(moment?.explanation || explained?.fails);
+  // Words that arrive while the Player reads the checked reason go below it: nothing being read is
+  // swapped for something else. Opened again, the move leads with them.
+  let openedWithWords = $state(false);
+  $effect.pre(() => {
+    void current;
+    untrack(() => { openedWithWords = !!moment?.explanation; });
+  });
+  const later = $derived(!openedWithWords && explained?.fails ? moment?.explanation : undefined);
+  const reason = $derived(later ? explained?.fails : moment?.explanation || explained?.fails);
   $effect(() => {
     if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
   });
@@ -561,7 +573,7 @@
             {:else if unexplained}
               <button class="tool saved" type="button" onclick={read}>Grades saved · Coach options</button>
             {:else}
-              <span>{waiting ? `${game.white} · ${game.black}` : review.commentaryPending ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+              <span>{waiting ? `${game.white} · ${game.black}` : review.commentaryPending && api.coach.provider === 'off' ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
             {/if}
           {:else}
             <span>{[info.code, info.clock, info.date].filter(Boolean).join(' · ')}</span>
@@ -662,7 +674,8 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} />
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined}
+      writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
       {#if !phone}
@@ -673,6 +686,12 @@
         </div>
       {/if}
       <p>{@render marked(reason ?? openNote)}</p>
+      {#if moment}
+        <div class="coach-words" aria-live="polite">
+          {#if later}<p>{@render marked(later)}</p>
+          {:else}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
+        </div>
+      {/if}
 
       {#if best && first && !best.played}
         <div class="point best">
@@ -1064,6 +1083,8 @@
   .words p { font-size: 15.75px; line-height: 1.32; font-weight: 475; text-wrap: pretty; }
   .words strong { font-weight: 680; }
   .point + p { padding-bottom: 18px; }
+  .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
+  .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
   .compare { justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }
   .compare :global(svg:last-child) { margin-left: auto; }

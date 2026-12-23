@@ -13,6 +13,7 @@ It includes or is built from the following work.
 | [ws](https://github.com/websockets/ws) | The WebSocket server | MIT |
 | [qrcode](https://github.com/soldair/node-qrcode) | Pairing QR codes | MIT |
 | [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript) | The Coach, through your own Claude Code login | Anthropic's terms (see the package) |
+| [Codex SDK](https://github.com/openai/codex/tree/main/sdk/typescript), bundled in `dist/start.js` | The Coach, through your own Codex | Apache-2.0 (`dist/codex-sdk-LICENSE.txt`), Copyright 2025 OpenAI |
 | [cloudflared](https://github.com/cloudflare/cloudflared) | Away-from-home access; downloaded on first use, not bundled | Apache-2.0 |
 
 The Stockfish source code is available at <https://github.com/official-stockfish/Stockfish>, and

@@ -8,19 +8,19 @@ import WebSocket from 'ws';
 import { gradeGame } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, type Brief } from '@chess-coach/shared/coach/brief';
-import { GAMES_PAGE_SIZE, PROTOCOL_VERSION, type EngineGameRecord, type ReviewPart } from '@chess-coach/shared/protocol';
+import { GAMES_PAGE_SIZE, PROTOCOL_VERSION, type EngineGameRecord } from '@chess-coach/shared/protocol';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { FakeClock } from '../src/clock.ts';
 import { recordingKey } from '../src/coach/fake.ts';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { listGames } from '../src/games.ts';
-import { getReview, reviewInProgress } from '../src/reviews.ts';
+import { coachWriting, dropReview, getReview, reviewInProgress } from '../src/reviews.ts';
 import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';
-import { REAL_ENGINE, withoutLaterTables, client, instance, rows } from './helpers.ts';
+import { REAL_ENGINE, withoutLaterTables, client, instance, reviewed, rows } from './helpers.ts';
 
 /** A finished client frame (1 text, 8 close), masked as clients must, with a zero key so the payload reads as sent. */
 function clientFrame(opcode: number, payload: Buffer): Buffer {
@@ -579,7 +579,7 @@ describe('Reviews', () => {
   it('only recommends sound moves, including when opening a saved Review that listed mistakes', async () => {
     const app = await instance();
     const c = await client(app);
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     const [bxf7, bg5] = review.moments;
     expect(bxf7!.betterOptions.map((o) => o.san)).toEqual(['axb4', 'Ng5', 'Ne5']);
     expect(bg5!.betterOptions.map((o) => o.san)).toEqual(['Ng5']);
@@ -634,7 +634,7 @@ describe('Reviews', () => {
     const c = await client(app);
     const pgn = '[SetUp "1"]\n[FEN "3r2k1/ppp2rpp/4b3/2nq4/4p3/1P2B3/5PPP/3Q1RK1 w - - 0 24"]\n\n24. Bxc5 Qxd1 0-1';
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     expect(review.overview?.moves.map((m) => m.label)).toEqual(['24. Bxc5']);
     expect(review.overview?.text).toContain('24. Bxc5');
     expect(review.overview?.text).not.toMatch(/Bxf7|Bg5|axb4|Ng5/);
@@ -648,7 +648,7 @@ describe('Reviews', () => {
     // The same diagram as the sample's 18. d5, but different counters. Here f3 is best and Qe2 is absent.
     const pgn = '[SetUp "1"]\n[FEN "r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 0 1"]\n\n1. d5 Ne5 0-1';
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     const brief = app.coach.briefs.find((b) => b.job === 'review-moment')!;
     expect(brief.candidates[0]?.san).toBe('f3');
     expect(review.moments[0]?.explanation).toContain('Instead, White could play f3');
@@ -666,7 +666,7 @@ describe('Reviews', () => {
     // Lichess xd9vkd47. After dxe5 the e-pawn is gone, so exd4 cannot be the next move.
     const pgn = '[SetUp "1"]\n[FEN "r2q1rk1/ppp1bppp/2n2n2/2Pppb2/3P4/P1N1PN1P/1P3PP1/R1BQKB1R b KQ - 2 8"]\n\n8... Qd7 9. dxe5 1-0';
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4, and White's pawn on e3 takes back the pawn.");
     expect(review.moments[0]?.explanation).not.toMatch(/graded|I checked/);
   });
@@ -685,37 +685,107 @@ describe('Reviews', () => {
     expect(good.arrows[0]).toEqual({ from: 'd2', to: 'd4', brush: 'blue' });
   });
 
-  it('saves the Review, then rereads it with no Coach call', async () => {
+  it('saves the Review as soon as it is graded, with no Coach call, and asks for each part once', async () => {
     const app = await instance();
     const c = await client(app);
     const game = await c.request('games.get', { gameId: 1 });
-    const parts = new Set<ReviewPart>();
     const progress: number[] = [];
-    const review = await c.request('review.start', { gameId: 1 }, (_t, part) => parts.add(part ?? -1), (done) => progress.push(done));
+    const graded = await c.request('review.start', { gameId: 1 }, undefined, (done) => progress.push(done));
     // The desktop's Engine graded every position, and reported each one.
     expect(progress).toEqual(Array.from({ length: game.moves.length + 1 }, (_, i) => i + 1));
-    expect(review.moments.map((m) => `${m.ply}:${m.san}:${m.grade}`)).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake', '35:d5:Inaccuracy', '47:Bxc5:Inaccuracy']);
-    // The overview streamed first, then each key moment.
-    expect([...parts]).toEqual(['overview', 0, 1, 2, 3]);
-    for (const m of review.moments) expect(m.explanation).toContain(m.san);
-    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(4);
-    const calls = rows(app, 'SELECT * FROM coach_calls').length;
-    expect(calls).toBe(5);
-
-    const again = await c.request('review.start', { gameId: 1 });
-    const reread = await c.request('review.get', { gameId: 1 });
-    expect(again).toEqual(review);
-    expect(reread.review).toEqual(review);
-    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(calls);
+    expect(graded.moments.map((m) => `${m.ply}:${m.san}:${m.grade}`)).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake', '35:d5:Inaccuracy', '47:Bxc5:Inaccuracy']);
+    expect(graded).toMatchObject({ overview: null, commentaryPending: true, overviewPending: true });
+    expect((await c.request('review.get', { gameId: 1 })).review).toEqual(graded);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
     // The Move Grade counts went into the Player Profile.
     const profile = await c.request('profile.get', {});
     expect(Object.values(profile.gradeCounts)[0]).toMatchObject({ Mistake: 2, Inaccuracy: 2 });
+
+    // The Player goes to the second key moment first: one call, for that one alone.
+    const words = await c.request('review.explain', { gameId: 1, ply: 23 });
+    expect(words.moments.map((m) => m.explanation !== '')).toEqual([false, true, false, false]);
+    expect(words).toMatchObject({ overview: null, commentaryPending: true, overviewPending: true });
+    expect(app.coach.briefs.map((b) => b.move?.san)).toEqual(['Bg5']);
+    // Asked again, it is the saved one.
+    expect(await c.request('review.explain', { gameId: 1, ply: 23 })).toEqual(words);
+
+    const review = await reviewed(c, 1);
+    expect(review.commentaryPending).toBeUndefined();
+    expect(review.moves).toEqual(graded.moves);
+    for (const m of review.moments) expect(m.explanation).toContain(m.san);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(4);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(5);
+    // Read again, a finished Review costs nothing.
+    expect(await reviewed(c, 1)).toEqual(review);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(5);
   });
 
-  it('opens with the Coach’s overview of the whole game, from the fake Coach’s recorded reply, saved with the Review', async () => {
+  it('writes two parts at once and keeps both, and two devices asking for the same one cost one call', async () => {
     const app = await instance();
     const c = await client(app);
-    const review = await c.request('review.start', { gameId: 1 });
+    const other = await client(app);
+    await c.request('review.start', { gameId: 1 });
+    // Every reply waits until all three calls are in, so none is saved before another starts.
+    const ask = app.coach.ask.bind(app.coach);
+    let asked = 0;
+    let release = () => {};
+    const together = new Promise<void>((resolve) => (release = resolve));
+    app.coach.ask = async (call, onText) => {
+      if (++asked === 3) release();
+      await together;
+      return ask(call, onText);
+    };
+    const parts = await Promise.all([
+      c.request('review.explain', { gameId: 1, ply: 21 }),
+      other.request('review.explain', { gameId: 1, ply: 21 }),
+      c.request('review.explain', { gameId: 1, ply: 23 }),
+      c.request('review.explain', { gameId: 1 }),
+    ]);
+    expect(parts[1]).toEqual(parts[0]);
+    expect(asked).toBe(3);
+    const saved = (await c.request('review.get', { gameId: 1 })).review!;
+    expect(saved.moments.map((m) => m.explanation !== '')).toEqual([true, true, false, false]);
+    expect(saved.overview?.text).toBeTruthy();
+    expect(rows(app, 'SELECT * FROM coach_notes')).toHaveLength(1);
+  });
+
+  it('explains only the key moments of a saved Review', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await expect(c.request('review.explain', { gameId: 1 })).rejects.toMatchObject({ code: 'not-found' });
+    await c.request('review.start', { gameId: 1 });
+    await expect(c.request('review.explain', { gameId: 1, ply: 1 })).rejects.toMatchObject({ code: 'bad-request' });
+    await expect(c.request('review.explain', { gameId: 1, ply: '21' as unknown as number })).rejects.toMatchObject({ code: 'bad-request' });
+    expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
+  });
+
+  it('keeps the side of a game while the Coach writes about it, and drops words about a Review that is gone', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await c.request('review.start', { gameId: 1 });
+    const ask = app.coach.ask.bind(app.coach);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    app.coach.ask = async (call, onText) => {
+      await held;
+      return ask(call, onText);
+    };
+    const writing = c.request('review.explain', { gameId: 1, ply: 21 });
+    const lost = expect(writing).rejects.toMatchObject({ code: 'cancelled' });
+    await expect.poll(() => coachWriting(app.app.db, 1)).toBe(true);
+    await expect(c.request('games.setSide', { gameId: 1, playerSide: 'black', dropReview: true })).rejects.toMatchObject({ code: 'bad-request', message: expect.stringContaining('Review') });
+    // Whatever else takes the Review away meanwhile, the old words don't land in a new one.
+    dropReview(app.app.db, 1);
+    release();
+    await lost;
+    expect(rows(app, 'SELECT * FROM reviews')).toEqual([]);
+    expect(coachWriting(app.app.db, 1)).toBe(false);
+  });
+
+  it('has the Coach’s overview of the whole game, from the fake Coach’s recorded reply, saved with the Review', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const review = await reviewed(c, 1);
     // The recorded reply for game 1 (verify/recordings/coach.json), and the game's moves it names, in game order.
     expect(review.overview?.text).toMatch(/^Black had little room for error at 9… d5/);
     expect(review.overview?.moves.map((m) => `${m.label} ${m.side} ${m.grade}`)).toEqual([
@@ -727,7 +797,7 @@ describe('Reviews', () => {
     ]);
     expect(review.overview?.moves.map((m) => m.ply)).toEqual([18, 21, 23, 35, 47]);
 
-    // One overview call, on the Review moments' model, before any key moment.
+    // One overview call, on the Review moments' model.
     const calls = rows<{ job: string; model: string; brief: string; stripped: string }>(app, 'SELECT job, model, brief, stripped FROM coach_calls ORDER BY id');
     expect(calls.map((r) => r.job)).toEqual(['review-overview', 'review-moment', 'review-moment', 'review-moment', 'review-moment']);
     expect(calls[0]?.model).toBe('opus');
@@ -756,7 +826,7 @@ describe('Reviews', () => {
     const app = await instance();
     const c = await client(app);
     await c.request('games.setSide', { gameId: 1, playerSide: 'black' });
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     // The fake Coach's template, from the brief for Black: Black's Move Grades are the Player's.
     expect(review.overview?.text).toMatch(/^Your Move Grades: Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0\./);
     expect(review.overview?.moves.map((m) => m.label)).toEqual(['9… d5', '11. Bxf7+', '12. Bg5', '16… Nc6']);
@@ -764,22 +834,22 @@ describe('Reviews', () => {
     expect(JSON.parse(call?.stripped as string)).toEqual([]);
   });
 
-  it('keeps an overview and commits its one note only after the missing explanations arrive', async () => {
+  it('keeps every part that was written when another fails, and the overview’s note with the overview', async () => {
     const app = await instance();
     const c = await client(app);
+    const graded = await c.request('review.start', { gameId: 1 });
     app.coach.script({ kind: 'reply', reply: { note: 'Loses the thread after the opening.' } });
     app.coach.script({ kind: 'unavailable' });
-    const partial = await c.request('review.start', { gameId: 1 });
-    expect(partial.commentaryPending).toBe(true);
-    expect(partial.overview?.text).toBeTruthy();
-    expect(partial.moments[0]?.explanation).toBe('');
-    expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(1);
-    expect(rows(app, 'SELECT * FROM coach_notes')).toEqual([]);
-    const resumed = await c.request('review.start', { gameId: 1, retryCommentary: true });
-    expect(resumed.commentaryPending).toBeUndefined();
-    expect(resumed.overview).toEqual(partial.overview);
-    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-overview'")).toHaveLength(1);
+    const overview = await c.request('review.explain', { gameId: 1 });
+    await expect(c.request('review.explain', { gameId: 1, ply: 21 })).rejects.toMatchObject({ code: 'coach-unavailable' });
     expect(rows(app, 'SELECT text FROM coach_notes')).toEqual([{ text: 'Loses the thread after the opening.' }]);
+    const { overviewPending, ...rest } = graded;
+    expect(overviewPending).toBe(true);
+    expect((await c.request('review.get', { gameId: 1 })).review).toEqual({ ...rest, ...overview });
+    const words = await c.request('review.explain', { gameId: 1, ply: 21 });
+    expect(words.moments[0]?.explanation).toContain('Bxf7+');
+    expect(words.overview).toEqual(overview.overview);
+    expect(rows(app, 'SELECT * FROM coach_notes')).toHaveLength(1);
   });
 
   it('keeps the recorded overview brief of a long game within its budget (ADR 0004)', async () => {
@@ -788,7 +858,7 @@ describe('Reviews', () => {
     // The longest golden game: 67 plies of a real Lichess game.
     const pgn = PGNS.find((p) => p.includes('lichess.org/fzjtms6a')) as string;
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     expect(review.moves).toHaveLength(67);
     const [call] = rows<{ brief: string }>(app, "SELECT brief FROM coach_calls WHERE job = 'review-overview'");
     expect(call?.brief.length).toBeLessThanOrEqual(BRIEF_BUDGET);
@@ -797,31 +867,13 @@ describe('Reviews', () => {
     expect(brief.game?.standouts.length).toBeGreaterThan(0);
   });
 
-  it('lets the last key moment write the note when the overview’s note is one the Player Profile has', async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('review.start', { gameId: 1 });
-    // A second game, whose overview repeats the note game 1's overview wrote.
-    const pgn = PGNS.find((p) => p.includes('lichess.org/fzjtms6a')) as string;
-    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    app.coach.script({ kind: 'reply', reply: { note: 'In this game, White made mistakes on moves 11 and 12.' } });
-    await c.request('review.start', { gameId: game.id });
-    const lastMoment = rows<{ allowNote: number }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls WHERE job = 'review-moment' ORDER BY id DESC LIMIT 1");
-    expect(lastMoment[0]?.allowNote).toBe(1);
-    // The fake Coach's key moment writes "Worked on a Review." when it may.
-    expect(rows<{ text: string }>(app, 'SELECT text FROM coach_notes ORDER BY id').map((n) => n.text)).toEqual([
-      'In this game, White made mistakes on moves 11 and 12.',
-      'Worked on a Review.',
-    ]);
-  });
-
   it('makes no overview of a game with no moves', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
     const { game } = await c.request('games.saveEngineGame', {
       game: { clientId: 'resigned-at-once', playerSide: 'white', strength: 2, moves: [], result: '0-1', termination: 'resignation', startedAt: '2026-01-01T10:00:00.000Z', finishedAt: '2026-01-01T10:00:05.000Z' },
     });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     expect(review).toMatchObject({ overview: null, moments: [] });
     expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   });
@@ -830,7 +882,7 @@ describe('Reviews', () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { models: { 'review-moment': 'opus' } });
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     expect(rows<{ job: string; model: string }>(app, 'SELECT DISTINCT job, model FROM coach_calls')).toEqual([
       { job: 'review-overview', model: 'opus' },
       { job: 'review-moment', model: 'opus' },
@@ -844,12 +896,10 @@ describe('Reviews', () => {
       kind: 'reply',
       reply: { text: 'It went wrong with 11. Bxf7+, not 1. e4.', moves: ['c4f7', 'e2e4'], arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'], note: null },
     });
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     expect(review.overview?.moves.map((m) => m.label)).toEqual(['11. Bxf7+']);
     const [call] = rows<{ stripped: string }>(app, "SELECT stripped FROM coach_calls WHERE job = 'review-overview'");
     expect(JSON.parse(call?.stripped as string)).toEqual(["move e2e4 is not in the Engine's output", 'arrow c4f7: an overview draws no arrows']);
-    // With no note from the overview, the last key moment may still add the Review's one note.
-    expect(rows<{ allowNote: number }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls WHERE job = 'review-moment'").map((r) => r.allowNote)).toEqual([0, 0, 0, 1]);
   });
 
   it('with the overview turned off in Settings, makes the key moments only, with no overview call', async () => {
@@ -857,17 +907,23 @@ describe('Reviews', () => {
     const c = await client(app);
     expect(await c.request('settings.get', {})).toMatchObject({ reviewOverview: true });
     expect(await c.request('settings.update', { reviewOverview: false })).toMatchObject({ reviewOverview: false });
-    const parts = new Set<ReviewPart>();
-    const review = await c.request('review.start', { gameId: 1 }, (_t, part) => parts.add(part ?? -1));
+    expect(await c.request('review.start', { gameId: 1 })).not.toHaveProperty('overviewPending');
+    // Every reply offers a note.
+    for (let i = 0; i < 4; i++) app.coach.script({ kind: 'reply', reply: { note: 'Trades when ahead in space.' } });
+    const review = await reviewed(c, 1);
     expect(review.overview).toBeNull();
+    expect(review.commentaryPending).toBeUndefined();
     expect(review.moments).toHaveLength(4);
-    expect([...parts]).toEqual([0, 1, 2, 3]);
+    // With no overview, the last key moment may write the Review's one note.
+    expect(rows<{ allowNote: number }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls").map((r) => r.allowNote)).toEqual([0, 0, 0, 1]);
+    expect(rows(app, 'SELECT text FROM coach_notes')).toEqual([{ text: 'Trades when ahead in space.' }]);
     // The Coach call log has the four key moments and nothing else.
     expect(rows<{ job: string }>(app, 'SELECT job FROM coach_calls').map((r) => r.job)).toEqual(['review-moment', 'review-moment', 'review-moment', 'review-moment']);
     // Turned on again, a Review saved without an overview stays that way.
     await c.request('settings.update', { reviewOverview: true });
     expect((await c.request('review.get', { gameId: 1 })).review?.overview).toBeNull();
     expect((await c.request('review.start', { gameId: 1 })).overview).toBeNull();
+    expect((await c.request('review.explain', { gameId: 1 })).overview).toBeNull();
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(4);
   });
 
@@ -901,7 +957,7 @@ describe('Reviews', () => {
 
     // Every Coach reply offers a note, as a real Coach might: the overview's and each key moment's.
     for (let i = 0; i < 5; i++) app.coach.script({ kind: 'reply', reply: { note: 'Gives up the bishop for a pawn too early.' } });
-    const review = await c.request('review.start', { gameId: game.id });
+    const review = await reviewed(c, game.id);
     expect(review.moments.map((m) => `${m.ply}:${m.san}:${m.grade}`)).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake', '35:d5:Inaccuracy', '47:Bxc5:Inaccuracy']);
     // The Review works, but the sample is not the Player's game: no Move Grade counts, no Coach note.
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual([]);
@@ -913,15 +969,15 @@ describe('Reviews', () => {
     // The seeded game 1 is the Player's, in the sample's opening, so their counts share a row.
     const app = await instance();
     const c = await client(app);
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     const counts = rows(app, 'SELECT * FROM grade_counts');
     expect(counts.length).toBeGreaterThan(0);
     const { game: sample } = await c.request('games.importSample', {});
-    await c.request('review.start', { gameId: sample.id });
+    await reviewed(c, sample.id);
 
     await c.request('games.setSide', { gameId: sample.id, playerSide: 'black', dropReview: true });
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
-    await c.request('review.start', { gameId: sample.id });
+    await reviewed(c, sample.id);
     await c.request('games.delete', { gameId: sample.id, dropReview: true });
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
   });
@@ -941,7 +997,6 @@ describe('Reviews', () => {
     const [first, second] = await Promise.all([c.request('review.start', { gameId: 1 }), c.request('review.start', { gameId: 1 })]);
     expect(second).toEqual(first);
     expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(1);
-    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(first.moments.length);
     // The Move Grades were counted into the Player Profile once.
     const profile = await c.request('profile.get', {});
     expect(Object.values(profile.gradeCounts)[0]).toMatchObject({ Mistake: 2, Inaccuracy: 2 });
@@ -958,11 +1013,12 @@ describe('Reviews', () => {
     expect(first.moments[0]?.betterOptions[0]?.san).toBe('axb4');
     const counts = rows(app, 'SELECT * FROM grade_counts');
     expect(counts.length).toBeGreaterThan(0);
-    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
+    await expect(c.request('review.explain', { gameId: 1, ply: 21 })).rejects.toMatchObject({ code: 'coach-unavailable' });
+    await expect(c.request('review.explain', { gameId: 1 })).rejects.toMatchObject({ code: 'coach-unavailable' });
     app.app.coach.setUnavailable(undefined);
     expect(await c.request('review.start', { gameId: 1 })).toEqual(first);
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
-    expect((await c.request('review.start', { gameId: 1, retryCommentary: true })).commentaryPending).toBeUndefined();
+    expect((await reviewed(c, 1)).commentaryPending).toBeUndefined();
     expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
   });
 
@@ -982,15 +1038,12 @@ describe('Reviews', () => {
     // Right away, as the app's retry after a blip does: the Review is still being made.
     const again = await client(app);
     const progress: number[] = [];
-    const parts = new Set<ReviewPart>();
-    const review = await again.request('review.start', { gameId: 1 }, (_t, part) => parts.add(part ?? -1), (done) => progress.push(done));
+    const review = await again.request('review.start', { gameId: 1 }, undefined, (done) => progress.push(done));
     expect(review.moments).toHaveLength(4);
-    // It joined: where the Review had got to first, then the rest, and the overview and every explanation the Coach wrote.
+    // It joined: where the Review had got to first, then the rest.
     expect(progress[0]).toBeGreaterThan(2);
     expect(progress.at(-1)).toBe(49);
-    expect([...parts]).toEqual(['overview', 0, 1, 2, 3]);
     expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(1);
-    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(4);
   });
 
   it('finishes and saves a Review nobody is waiting for any more, and says it is being made meanwhile', async () => {
@@ -999,7 +1052,7 @@ describe('Reviews', () => {
     await dropMidReview(app);
     const c = await client(app);
     expect(await c.request('review.get', { gameId: 1 })).toEqual({ review: null, beingMade: true });
-    await expect.poll(async () => (await c.request('review.get', { gameId: 1 })).review?.moments.filter(m => m.explanation).length, { timeout: 60_000 }).toBe(4);
+    await expect.poll(async () => (await c.request('review.get', { gameId: 1 })).review?.moments.length, { timeout: 60_000 }).toBe(4);
     expect(await c.request('review.get', { gameId: 1 })).toMatchObject({ beingMade: false });
     expect(rows(app, 'SELECT * FROM reviews')).toHaveLength(1);
   });
@@ -1105,7 +1158,7 @@ describe('fixing the side of a game and deleting a game', () => {
   it('changes the side of an Imported Game, and drops its Review and the Move Grades it counted', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     expect(await gradeCounts(c)).toEqual([expect.objectContaining({ Mistake: 2, Inaccuracy: 2 })]);
     const { reviewNotes } = await c.request('games.get', { gameId: 1, includeNotes: true });
     expect(reviewNotes).toHaveLength(1);

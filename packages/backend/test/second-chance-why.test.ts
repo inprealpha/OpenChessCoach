@@ -37,6 +37,15 @@ it('leaves out a threat the best move allows as well', async () => {
   expect(fails.threat).toBeUndefined();
 });
 
+it('leaves out a threat the move that failed makes as well', async () => {
+  // The rook gives check, and the queen mates on g7 next wherever the king goes.
+  const fen = '6k1/5p1p/5B1Q/8/8/8/5PPP/2r1K3 w - - 0 30';
+  const line = { pv: ['e1e2'], score: { cp: 100 } };
+  expect(await whyWorks(analyse, fen, line)).toMatchObject({ threat: { at: 0, pv: ['h6g7'] } });
+  const [failed] = readLine(fen, ['e1d2']);
+  expect((await whyWorks(analyse, fen, line, failed!.fenAfter)).threat).toBeUndefined();
+});
+
 it('finds what a sound move stops, but not when it only gives a check first', async () => {
   const rook = await look('r1r3k1/5ppp/4p3/1RN5/3n1P2/8/6PP/2R3K1 w - - 1 28', 'b5b7');
   expect(rook.best.san).toBe('Rb2');

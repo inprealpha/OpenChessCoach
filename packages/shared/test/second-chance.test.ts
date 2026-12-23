@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseToday, habit, mistakeTrend, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, habit, mistakeTrend, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -77,10 +77,52 @@ it('says what to look for only from enough mistakes, when they show it', () => {
   expect(habit({ mistakes: 12, forcing: 6 })).toContain('In 6 of your last 12 mistakes');
 });
 
+describe('the new positions of a day', () => {
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 23, 12);
+  const at = (game: number, ply: number, worth: number, held = false) => ({ position: `${game}/${ply}`, game, ply, held, tries: [] as Try[], times: 1, worth, inReach: true });
+  const names = (list: readonly { position: string }[]) => list.map((e) => e.position);
+  const many = [at(1, 33, 0.9), at(1, 31, 0.8), at(1, 21, 0.7), at(2, 40, 0.6), at(3, 12, 0.5), at(4, 12, 0.4), at(5, 12, 0.3), at(6, 12, 0.2), at(7, 12, 0.1)];
+
+  it('come from different games, the best of each first', () => {
+    expect(names(chooseToday(many, now).fresh).slice(0, 7)).toEqual(['1/33', '2/40', '3/12', '4/12', '5/12', '6/12', '7/12']);
+  });
+
+  it('take a held position from another game where they can', () => {
+    const { fresh } = chooseToday([...many, at(1, 25, 0.9, true), at(8, 25, 0.1, true)], now);
+    expect(names(fresh.filter((e) => e.held))[0]).toBe('8/25');
+  });
+
+  it('ask about the earlier move first where one game must give more than one', () => {
+    expect(names(chooseToday([at(1, 33, 0.9), at(1, 31, 0.8), at(2, 12, 0.7), at(1, 21, 0.1)], now).fresh)).toEqual(['1/21', '2/12', '1/31', '1/33']);
+  });
+
+  it('don’t change order as the day goes on', () => {
+    let known = many;
+    for (const position of names(chooseToday(many, now).fresh).slice(0, 5)) {
+      expect(chooseToday(known, now).next!.position).toBe(position);
+      known = known.map((e) => (e.position === position ? { ...e, tries: [{ at: now, first: true, sound: true }] } : e));
+    }
+    expect(chooseToday(known, now).next).toBeUndefined();
+  });
+
+  it('come back in the order they were tried', () => {
+    const tried = [at(1, 33, 0.9), at(1, 31, 0.1)].map((e, i) => ({ ...e, tries: [{ at: now - i * 60_000, first: true, sound: false }] }));
+    expect(chooseToday(tried, now + day).next!.position).toBe('1/31');
+  });
+
+  it('are planned ahead as each day would choose them', () => {
+    const kept = freshFor(many, now, 2);
+    expect(names(kept)).toEqual(['1/33', '2/40', '3/12', '4/12', '5/12', '1/21', '6/12', '7/12', '1/31']);
+    expect(names(kept.slice(0, 5))).toEqual(names(chooseToday(many, now).fresh.slice(0, 5)));
+    expect(names(kept.slice(5))).toEqual(names(chooseToday(many.filter((e) => !kept.slice(0, 5).includes(e)), now + day).fresh.slice(0, 5)));
+  });
+});
+
 describe('positions the Player held (ADR 0019)', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
-  const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });
+  const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, game: Number(position.split(' ')[1]) + (held ? 100 : 0), ply: 20, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });
   const known = [...Array.from({ length: 6 }, (_, i) => at(`wrong ${i}`, false)), ...Array.from({ length: 6 }, (_, i) => at(`held ${i}`, true))];
 
   it('come up once in every three new positions, not always in the same place', () => {

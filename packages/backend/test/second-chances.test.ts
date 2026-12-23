@@ -374,7 +374,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
   expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered });
-  const waiting = positions.map((k) => ({ ...k, position: k.chance.position, times: k.chance.games, inReach: true }));
+  const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
   let searched = 0;
@@ -509,7 +509,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, backIn: null, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
-  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: 2 }]);
+  expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: 3 }]);
 });
 
 it('finds none where players do as well as the Engine, and looks again once Maia-3 is here', async () => {

@@ -2,7 +2,7 @@
 
 The Player Profile answered "am I getting better?" from mistakes: 20 games against the 20 before, and "fewer" or "more" only when chance didn't explain it (ADR 0016). That is honest and almost never says anything. It notices a player who has really cut their mistakes by a fifth one time in five. A linked account already carries a better measure, the rating, which players look at anyway and read wrongly: a week of ups and downs looks like progress or collapse.
 
-We measured what a rating can say before building a screen for it (`docs/research/rating-progress.md`): 18 million Lichess games of 2015, and the last two years of 60 players of today.
+We measured what a rating can say before building a screen for it (`docs/research/rating-progress.md`): 18 million Lichess games of 2015, and the last one to two years of 93 Lichess and 58 chess.com players of today.
 
 - **Luck moves a rating a long way.** A player whose strength never changes drifts up to 70 points either way over a few hundred games, one time in ten more. Most of what a rating does in a month is luck. Of a clear change over a year, about a third is.
 - **Nothing cleverer reads it better.** Averages, fading weights and the results themselves followed later results no better than the site's own number.
@@ -12,8 +12,8 @@ We measured what a rating can say before building a screen for it (`docs/researc
 So we decided:
 
 1. **The Player Profile shows the rating over a year,** with the site's own number, a line, and in grey how far luck alone would have moved it. There is one sentence of verdict: getting better, slipped, no clear change, or too early to say.
-2. **A change counts only once it is past what luck does nine times in ten,** and then "probably". It is said flatly from one and a half times that. After a first call about one in five is back past its start 100 games later, after a flat one about one in sixteen.
-3. **It says what usually comes next.** A change picked out for being big holds some luck: about a third of it goes again. That is said to those who rose and to those who fell.
+2. **A change counts only once it is past what luck does nine times in ten,** and then "probably". It is said flatly from one and a half times that. After a "probably" about one in six is back past its start 100 games later, after a flat one about one in twelve.
+3. **Players who slipped read that a third or more usually comes back,** because it does on both sites. Those who rose read no forecast: on Lichess they give about a third back, on chess.com nothing.
 4. **A dip is set beside everyone's dips.** A Player 40 or so points below a recent best reads how far, since when, and how far half of all players fall. A fall is never called a slip because of a bad week.
 5. **One home for the question.** "Am I getting better?" leaves the Play questions, and "Your mistakes" keeps how often without saying which way.
 6. **No past year, no question.** The desktop fetches the linked account's games of the past year when the Player first looks at their rating, once, behind any game the Player is waiting for.
@@ -30,6 +30,6 @@ So we decided:
 ## Consequences
 
 - A Player with no linked account, or fewer than 50 rated games at one time control in a year, gets no answer. Results against rated opponents inside the app could give one; that isn't built.
-- The numbers come from Lichess. chess.com moves a rating by its own rule, so the band there follows how far that Player's games move it, but it hasn't been checked on chess.com histories.
-- 60 players of today is a small sample for "about a third" and for how often a call is reversed. The 2015 games, with a rating system that moved faster, were less kind to falls: over a third of "slipped" was luck.
+- On chess.com "getting better" comes up on 45% of days, against 21% on Lichess. That is mostly newer accounts still climbing: those over a year and a half old hardly rose. Whether they learned or were first rated too low, their rating can't say.
+- 151 players is a small sample for how often a call is reversed. A called slip is the less certain one: on chess.com nearly one flat "slipped" in five was undone within 100 games.
 - It says nothing about why. A rising rating doesn't show that the app helped.

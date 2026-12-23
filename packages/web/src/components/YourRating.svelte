@@ -29,15 +29,13 @@
     down: sure ? 'You’ve slipped.' : 'You’ve probably slipped a little.',
     same: 'No clear change.', early: 'Too early to say.',
   })[verdict];
-  /** What usually follows: a change this big holds some luck too, and that part goes again. */
-  const NEXT = { up: ' Expect to give back about a third.', down: ' Players usually win back about a third.', same: '', early: '' };
   const month = (at: number) => new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
-  function because({ verdict, now, then, since, games, needs, luck, fall }: RatingStory): string {
+  function because({ verdict, now, then, since, games, needs, luck }: RatingStory): string {
     if (verdict === 'early') return `It takes ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
     const moved = now === then ? 'The same after' : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in`;
-    return `${moved} ${games.toLocaleString()} games since ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${fall ? '' : NEXT[verdict]}`;
+    return `${moved} ${games.toLocaleString()} games since ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' Players usually win back a third or more.' : ''}`;
   }
 
   // ---------- The line ----------

@@ -42,7 +42,7 @@ export interface RatingStory {
   line: [number, number][];
 }
 
-/** How many times luck's reach a change is when it is said flatly: nearer to luck, one in five is back past its start 100 games later; from here, one in sixteen. */
+/** How many times luck's reach a change is when it is said flatly: nearer to luck, one in six is back past its start 100 games later; from here, one in twelve. */
 const SURE = 1.5;
 /** Rated games it takes, after the start has settled, before anything is said. */
 export const RATING_GAMES = 50;

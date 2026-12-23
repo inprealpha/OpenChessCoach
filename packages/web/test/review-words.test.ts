@@ -18,7 +18,7 @@ it('reaches each note on the correct board, without repeating a grade or a recom
     expect(seen.has(id)).toBe(false);
     seen.add(id);
     expect(openingNote(history, history.length)).toBe(text);
-    expect(text.length).toBeLessThanOrEqual(72);
+    expect(text.length).toBeLessThanOrEqual(125);
     expect(text).not.toMatch(/graded|best move|engine/i);
   }
   const game = line(italian);
@@ -34,9 +34,11 @@ it('names the opening when it appears, preserving the last move through a transp
   const other = line(start + ' f1c4');
   expect(openingNote(spanish, 4)).toEqual(openingNote(other, 4));
   expect(openingNote(spanish, 4)).not.toMatch(/Ruy|Italian/);
-  expect(openingNote(spanish, 5)).toMatch(/Ruy Lopez.*knight.*e5/);
+  expect(openingNote(spanish, 5)).toMatch(/Ruy Lopez.*long, slow fight.*knight/);
   expect(openingNote(other, 5)).toMatch(/Italian Game.*bishop/i);
   expect(openingNote(line(italian), 5)).toMatch(/Italian Game.*knight.*e5/i);
+  // The kind of game, not only what the move touches, however the moves came.
+  expect(openingNote(line('d2d4 g8f6 g1f3 d7d5 c1f4'), 5)).toMatch(/London System.*calm setup.*The plan: /);
   expect(openingNote(line('g1f3 b8c6 e2e4 e7e5 f1b5'), 5)).toBe(openingNote(spanish, 5));
   expect(openingNote(line('g1f3 g8f6 f3g1 f6g8 g1f3'), 5)).toBeUndefined();
 });

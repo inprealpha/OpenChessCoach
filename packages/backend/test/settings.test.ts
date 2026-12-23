@@ -49,6 +49,21 @@ describe('Coach quality', () => {
     expect(updateSettings(again, { coachProvider: 'opencode' }).models.why).toBe('free-example');
   });
 
+  it('keeps Claude after an update from before 0.6 for a Player who used the Coach and never opened Settings', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chess-coach-settings-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const db = openDb(dir);
+    db.exec("INSERT INTO coach_calls (coach, job, model, brief, at) VALUES ('claude', 'why', 'opus', 'brief', '2026-11-01T10:00:00.000Z')");
+    expect(chooseStartupCoach(db)).toBe('claude');
+    expect(getSettings(db)).toMatchObject({ coachProvider: 'claude', quality: 'best', models: BEST });
+    // The choice is saved, so it outlives the record of past calls.
+    db.exec('DELETE FROM coach_calls');
+    db.close();
+    const again = openDb(dir);
+    onTestFinished(() => again.close());
+    expect(chooseStartupCoach(again)).toBe('claude');
+  });
+
   it('defaults Claude to Best, with Opus for the explaining jobs and Haiku for the quick ones', async () => {
     const c = await client(await instance({ seed: 'empty' }));
     expect(await c.request('settings.get', {})).toMatchObject({ quality: 'best', models: BEST });

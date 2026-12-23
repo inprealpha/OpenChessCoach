@@ -1,4 +1,4 @@
-// Feature map: how many players at the Player's level go wrong too, in a Review and a second chance (ADR 0026).
+// Feature map: how many players at the Player's level go wrong too, in a Review and a second chance (ADR 0027).
 import type { AppFixture } from '../fixtures/app.ts';
 import { board, connection, expect, fenOf, finishedReview, reviewMade, test } from '../fixtures/app.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';

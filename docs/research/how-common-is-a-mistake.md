@@ -1,6 +1,6 @@
 # How common is a mistake?
 
-A one-off measurement, 23 December 2026, before the app said how many players at the Player's level go wrong too (#305, ADR 0026). Scripts and results are kept outside the repository, with the project's evidence (`how-common`). The bars were written down before looking.
+A one-off measurement, 23 December 2026, before the app said how many players at the Player's level go wrong too (#305, ADR 0027). Scripts and results are kept outside the repository, with the project's evidence (`how-common`). The bars were written down before looking.
 
 ## The question
 

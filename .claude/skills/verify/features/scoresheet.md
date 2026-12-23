@@ -60,7 +60,7 @@ bishop, and 12. Bg5 that Black plays Qd5, threatening exf3, which wins a knight.
 reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
 
 After the reason, with the Coach on or off, a mistake that about half or more of the players at the Player's
-level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0026). On a phone it is in the
+level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0027). On a phone it is in the
 open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
 (`how-common.spec.ts`).
 

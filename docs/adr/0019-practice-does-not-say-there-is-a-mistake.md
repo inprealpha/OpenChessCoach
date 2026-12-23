@@ -9,7 +9,7 @@ So we decided:
 
 1. **One new second chance in three is a position the Player held**: they played a sound move where danger is 0.35 or more. The question, the screen and the counts are the same for both. Its place among the others changes from day to day.
 2. **Afterwards the app says what went right**: that the Player held it, how many players at their level don't, the move that catches most of them, and why it fails. It is the only place the app points at something the Player did well that others don't.
-3. **How many is said in words that were checked.** Where the estimate was 0.35 to 0.5, players went wrong 46% of the time ("nearly half"); from 0.5 to 0.7, 57% ("more than half"); above that, 75% ("about three in four"). *Measured again on more positions in ADR 0026: about 3 in 10, about half and about 7 in 10.*
+3. **How many is said in words that were checked.** Where the estimate was 0.35 to 0.5, players went wrong 46% of the time ("nearly half"); from 0.5 to 0.7, 57% ("more than half"); above that, 75% ("about three in four"). *Measured again on more positions in ADR 0027: about 3 in 10, about half and about 7 in 10.*
 4. **A held position answered well doesn't return.** Missed, it comes back like a mistake.
 5. **The answer comes after a move, not instead of one.** `Show me` appears once the Player has tried. Any move will do, so giving up costs one move.
 6. **Without Maia-3 on the desktop there are none**, and Second chances asks about mistakes only, in the same words.

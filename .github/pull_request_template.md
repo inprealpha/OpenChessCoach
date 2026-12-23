@@ -27,7 +27,7 @@ Made with
 Tested with:
 - [ ] Automated tests: `npm test` and the Player journeys
 - [ ] Verify mode with the fake Coach, driven by the agent (`coachctl`, Playwright)
-- [ ] The real Coach (optional; run locally with OpenCode, Claude Code, Codex, or Pi via `node scripts/real-coach-check.ts --provider auto --post`)
+- [ ] The real Coach (optional; run locally with OpenCode, Claude Code, Codex, or Pi via `node scripts/real-coach-check.ts --post`)
 - [ ] Used by hand in the running app (where: desktop browser, phone, InstaBox preview)
 
 Not tested:

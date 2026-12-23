@@ -12,9 +12,9 @@ path in `.github/coach-paths.txt`) gets the `touches-coach` label. The check is 
 - **On a PR**, run it when you have a login for it. An agent may merge a Coach PR only with a passing
   one (ADR 0014); the owner can merge without.
 
-Each run makes 15 small Coach calls; on Claude it uses the latest Haiku (`haiku` alias), and on
-unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek-v4.1-flash-free`,
-`opencode/hy4-flash-free`, `opencode/longcat-2.5-free`).
+Each run makes 15 small Coach calls: on Claude with the latest Haiku (`haiku` alias), on another
+Coach with its own default model or the one `--model` names. OpenCode without a login uses a free
+model, which may keep what it is sent; the check sends only the seeded game and Lessons, which are public.
 
 ## Steps
 
@@ -26,11 +26,11 @@ unauthenticated free OpenCode it uses only the ZDR allowlist (`opencode/deepseek
    npm ci
    ```
 
-2. Run the check with `--provider auto` (or pick a specific provider: `opencode`, `claude`, `codex`,
-   or `pi`) and post the verdict on the head commit:
+2. Run the check with Claude, or with the Coach you have a login for (`--provider codex`, `pi` or
+   `opencode`), and post the verdict on the head commit:
 
    ```bash
-   node scripts/real-coach-check.ts --provider auto --post
+   node scripts/real-coach-check.ts --post
    ```
 
    It starts a verify-mode instance with the real Coach in place of the fake one, makes one call of

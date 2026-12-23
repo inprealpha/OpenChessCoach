@@ -14,7 +14,7 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 export interface Reasons {
   /** What happens on the board. Empty when neither the board nor the line shows anything worth saying. */
   why: string[];
-  /** What a move that fails costs, for a Player who found the reply themselves: `why` without the part they just showed. */
+  /** What a move that fails costs, for a Player who found the reply themselves: `why` without the part they just showed, so it can be empty. */
   cost?: string;
   /** How the position changed, by the Engine's score; empty when a mate says it all. */
   now: string;
@@ -219,8 +219,11 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const missed = chance ? `${m.san} misses a ${chance === 'mate' ? 'forced mate' : 'chance to win something'}${best && ` with ${best}`}.` : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
-  const why = [reason && sentence(reason), threat, later].filter((s) => s !== undefined);
-  return { why: why.length || !missed ? why : [missed], now, plies: rest };
+  const more = [threat, later].filter((s) => s !== undefined);
+  const why = [...(reason ? [sentence(reason)] : []), ...more];
+  // Whoever took the piece themselves needn't hear that it could be taken.
+  const cost = reason?.startsWith(`${m.san} puts the `) ? { cost: more.join(' ') } : {};
+  return { why: why.length || !missed ? why : [missed], ...cost, now, plies: rest };
 }
 
 /** What `m` missed, which another way to take the same piece did not. */

@@ -216,6 +216,13 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
   });
 
+  it('leaves nothing but the change to say where the Player took a piece that isn’t lost for good', () => {
+    const m = played('r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11', 'c4f7', { cp: -150 }, { cp: 0 });
+    const found = whyWrong(m, ['f8f7', 'f3g5', 'b4d6', 'g5f7', 'g8f7']);
+    expect(found.why).toEqual(['Bxf7+ puts the bishop where Black’s rook can take it.']);
+    expect(found.cost).toBe('');
+  });
+
   it('says what the Player expected the opponent to answer, next to what the Engine answers', () => {
     expect(whatWasExpected({ san: 'Nxa6', good: true }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
     expect(whatWasExpected({ san: 'bxa6', good: true }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');

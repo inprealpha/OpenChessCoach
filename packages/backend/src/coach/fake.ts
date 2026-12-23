@@ -139,9 +139,12 @@ function withAnswer(reply: CoachRawReply, answer: EngineAnswer): CoachRawReply {
   return { ...reply, text, moves: reply.moves.includes(shown.uci) ? reply.moves : [...reply.moves, shown.uci] };
 }
 
+/** Facts that say what a move doesn't do, or what it risks: true, but no reason to play it. */
+const NO_REASON = /^(?:lands on|does nothing about) /;
+
 /** Give one reason for a possible reply or alternative. Some facts already have a subject. */
 function reviewReason(option: BriefCandidate): string {
-  const fact = option.san.endsWith('#') ? 'gives checkmate' : option.does?.split('; ')[0];
+  const fact = option.san.endsWith('#') ? 'gives checkmate' : option.does?.split('; ').find((f) => !NO_REASON.test(f));
   if (!fact) return '';
   return fact.startsWith('now ') ? `. Now ${fact.slice(4)}` : `, which ${fact}`;
 }

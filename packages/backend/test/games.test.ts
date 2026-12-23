@@ -667,7 +667,7 @@ describe('Reviews', () => {
     const pgn = '[SetUp "1"]\n[FEN "r2q1rk1/ppp1bppp/2n2n2/2Pppb2/3P4/P1N1PN1P/1P3PP1/R1BQKB1R b KQ - 2 8"]\n\n8... Qd7 9. dxe5 1-0';
     const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
     const review = await c.request('review.start', { gameId: game.id });
-    expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4.");
+    expect(review.moments[0]?.explanation).toContain("White can reply with dxe5, which takes Black's pawn on e5. Instead, Black could play exd4, which takes White's pawn on d4, and White's pawn on e3 takes back the pawn.");
     expect(review.moments[0]?.explanation).not.toMatch(/graded|I checked/);
   });
 

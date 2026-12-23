@@ -9,6 +9,7 @@
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
   import Piece from './components/Piece.svelte';
+  import Icon from './score/Icon.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
   import FirstRun from './screens/FirstRun.svelte';
@@ -22,6 +23,7 @@
   import Review from './screens/Review.svelte';
   import ReviewReturn from './components/ReviewReturn.svelte';
   import { Visit } from './lib/visit.svelte.ts';
+  import { away as visit } from './lib/away.svelte.ts';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
   import { syncOfflineGames } from './lib/offline.ts';
@@ -52,29 +54,6 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
-  let menuOpen = $state(false);
-  let navigation: HTMLElement;
-  let menuButton: HTMLButtonElement;
-  function closeMenu(): void {
-    menuOpen = false;
-  }
-
-  $effect(() => {
-    void router.route;
-    closeMenu();
-  });
-
-  function outside(event: Event): void {
-    if (menuOpen && !navigation.contains(event.target as Node) && !menuButton.contains(event.target as Node)) menuOpen = false;
-  }
-
-  function escape(event: KeyboardEvent): void {
-    if (menuOpen && event.key === 'Escape') {
-      menuOpen = false;
-      menuButton.focus();
-    }
-  }
-
   // Safari resizes the visual viewport, not dvh, when the keyboard opens.
   $effect(() => {
     const viewport = window.visualViewport;
@@ -96,6 +75,9 @@
   const trip = new Visit<string>('away', true);
   const exit = $derived(route.name === '' || route.name === 'games' || route.name === 'review' || api.state === 'unpaired');
   const away = $derived(exit ? undefined : trip.shown);
+  $effect(() => {
+    visit.back = away && api.state !== 'unpaired' ? () => trip.close() : undefined;
+  });
   const reviewId = $derived(route.name === 'review' ? route.params[0] : away);
   $effect(() => {
     if (exit && trip.shown) trip.forget();
@@ -114,6 +96,12 @@
     } else trip.open(reviewId, href);
   }
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
+
+  const PLACES = [
+    { name: 'Learn', href: '#/learn', routes: ['learn', 'lessons', 'lesson', 'puzzles', 'second-chances', 'play-out'] },
+    { name: 'Play', href: '#/engine-game', routes: ['engine-game'] },
+    { name: 'Games', href: '#/games', routes: ['games', 'review'] },
+  ];
 
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
   const TITLES: Record<string, string> = {
@@ -147,47 +135,28 @@
   });
 </script>
 
-<svelte:window onpointerdown={outside} onfocusin={outside} onkeydown={escape} />
-<button class="navigation" type="button" aria-label="Navigation" aria-expanded={menuOpen} aria-controls="navigation"
-  bind:this={menuButton} onclick={() => (menuOpen = !menuOpen)}>
-  <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-    <path d={menuOpen ? 'M5 5l14 14M19 5L5 19' : 'M3 5h18M3 12h18M3 19h18'} />
-  </svg>
-</button>
-<header id="navigation" class="top" class:visiting={!!away} class:open={menuOpen} bind:this={navigation}>
+<header class="top" class:visiting={!!away}>
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />
   {:else}
-    <a href="#/" class="brand" onclick={closeMenu}><span><Piece role="rook" /></span>OpenChessCoach</a>
+    <a href="#/" class="brand"><span><Piece role="knight" /></span>OpenChessCoach</a>
+  {/if}
+  {#if api.state !== 'unpaired'}
+    <!-- On a desktop the app's places are always in sight. On a phone the main menu holds them. -->
+    <nav aria-label="Places">
+      {#each PLACES as p (p.href)}
+        <a href={p.href} aria-current={p.routes.includes(route.name) ? 'page' : undefined}>{p.name}</a>
+      {/each}
+    </nav>
   {/if}
   <div class="end">
     <span class="conn {api.state}" role="status" aria-label="Connection">
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
     </span>
     {#if api.state !== 'unpaired'}
-      <!-- The Board, Settings and the Player Profile, on every screen once the device is paired. -->
-      <a href="#/board" class="icon board-link" onclick={closeMenu} aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-          <rect x="3.5" y="3.5" width="17" height="17" rx="1.5" />
-          <path d="M3.5 12h17M12 3.5v17" />
-          <path d="M3.5 3.5h8.5v8.5H3.5zM12 12h8.5v8.5H12z" fill="currentColor" stroke="none" opacity="0.35" />
-        </svg>
-        Board
-      </a>
-      <a href="#/profile" class="icon" onclick={closeMenu} aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5" />
-        </svg>
-        <span class="destination">Player Profile</span>
-      </a>
-      <a href="#/settings" class="icon" onclick={closeMenu} aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-        <span class="destination">Settings</span>
-      </a>
+      <a href="#/board" class="icon" aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}><Icon name="board" size={21} /></a>
+      <a href="#/profile" class="icon" aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}><Icon name="person" size={22} /></a>
+      <a href="#/settings" class="icon" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}><Icon name="sliders" size={21} /></a>
     {/if}
   </div>
 </header>
@@ -246,15 +215,13 @@
 </main>
 
 <style>
-  /* Hide the app header only once the screen's own navigation is available. */
-  :global(body:has(.folio, .timing, .board-screen .review-return)) .top { display: none; }
+  /* Hide the app's header only once the screen's own navigation is available. */
+  :global(body:has(.folio, .timing, .frame-head:not(.mast) .review-return)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 0.5rem 0.9rem;
-    gap: 0.5rem;
+    padding: 0 clamp(0.75rem, 2vw, 1.5rem);
     border-bottom: 1px solid var(--text);
     background: var(--bg);
   }
@@ -268,71 +235,33 @@
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
   .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
   .notice button { flex: none; min-height: var(--tap); }
-  .brand { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 760; letter-spacing: -.055em; text-decoration: none; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .brand span { width: 29px; height: 29px; flex: none; }
-  .end { display: flex; flex-shrink: 0; align-items: center; gap: 0.35rem; }
-  .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.4rem; white-space: nowrap; }
-  /* On a phone the dot alone says it; the words stay for screen readers. With the words, the three
-     icons no longer fit beside the name below about 440 px, and the page would pan sideways. */
-  @media (max-width: 560px) {
-    .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  }
-  .brand, .icon { min-height: var(--tap); }
-  .icon { display: inline-flex; min-width: var(--tap); align-items: center; justify-content: center; padding: 6px; border-radius: 7px; color: var(--text); }
-  .board-link { gap: 5px; font-weight: 600; text-decoration: none; font-size: .9rem; }
-  @media (max-width: 455px) {
-    .board-link { flex-direction: column; font-size: 11px; padding: 0; gap: 0; }
-    .board-link svg { width: 19px; height: 19px; }
-  }
-  /* Three 44 px icons still fit a 320 px phone beside the name. */
-  @media (max-width: 360px) { .top { padding-inline: 0.5rem; } .end { gap: 0; } .conn { margin-right: 0; } .brand { font-size: 15px; gap: 2px; } .brand span { width: 20px; height: 20px; } }
-  @media (min-width: 361px) and (max-width: 455px) {
-    .top { padding-inline: 12px 6px; gap: 5px; }
-    .brand { font-size: 18px; }
-    .brand span { width: 25px; height: 25px; }
-    .end { gap: 2px; }
-  }
-  .icon:hover, .icon[aria-current='page'] { color: var(--accent); background: var(--bg); }
-  .conn.online::before { content: '● '; color: #2e9b47; }
-  .conn.offline::before { content: '● '; color: #c27c00; }
-  .conn.unpaired::before { content: '● '; color: #a12020; }
-  .navigation, .destination { display: none; }
+  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
+  .brand span { width: 30px; height: 30px; flex: none; }
+  nav { display: flex; align-self: stretch; gap: clamp(1rem, 2.6vw, 2.4rem); margin-left: clamp(1.5rem, 5vw, 4.5rem); }
+  nav a { display: flex; align-items: center; color: var(--text); font-size: 15px; font-weight: 530; text-decoration: none; }
+  nav a:hover { box-shadow: inset 0 -3px var(--line); }
+  nav a[aria-current] { font-weight: 700; box-shadow: inset 0 -3px var(--text); }
+  .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
+  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: 8px; color: var(--text); }
+  .icon:hover { background: var(--inset); }
+  .icon[aria-current='page'] { color: var(--accent); }
+  .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
+  .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
+  .conn.online::before { background: #2e9b47; }
+  .conn.offline::before { background: #c27c00; }
+  .conn.unpaired::before { background: #a12020; }
+  /* On a phone the dot alone says it; the words stay for screen readers. */
   @media (max-width: 820px) {
-    .brand { display: flex; align-items: center; min-height: var(--tap); }
-    :global(body:has(.board-screen > .board-layout):not(:has(.board-screen .review-return))) .navigation {
-      display: grid; place-items: center; width: var(--tap); height: var(--app-head);
-      position: absolute; inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left); z-index: 10;
-      background: transparent; color: var(--text); padding: 0;
-    }
-    :global(body:has(.board-screen > .board-layout)) .top {
-      position: absolute; inset: calc(var(--app-head) + env(safe-area-inset-top)) env(safe-area-inset-right) auto env(safe-area-inset-left); z-index: 30;
-      box-shadow: 0 6px 12px rgb(0 0 0 / 12%);
-    }
-    :global(body:has(.board-screen > .board-layout)) .top.open {
-      height: auto; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem;
-      padding-block: 0.25rem 0.75rem; border-radius: 0 0 14px 14px;
-    }
-    .navigation:has(+ .top.visiting) { margin-left: var(--tap); }
-    .top.visiting ~ :global(main .board-free .frame-head) { padding-left: calc(2 * var(--tap)); }
-    /* A trip from Review keeps its return target on the left. */
-    :global(body:has(.board-screen > .board-layout)) .top.visiting :global(.review-return) {
-      position: absolute; left: 0; bottom: 100%; visibility: visible;
-      width: var(--tap); justify-content: center; padding: 0; font-size: 0;
-    }
-    .top.open .end { display: contents; }
-    .top.open .conn { grid-area: 1 / 2; margin: 0; }
-    .top.open .conn-text { position: static; clip: auto; }
-    .top.open .icon { grid-column: 1 / -1; justify-content: flex-start; gap: 0.8rem; text-decoration: none; color: var(--text); }
-    .top.open .destination { display: inline; }
-    .top.open .board-link { flex-direction: row; font-size: inherit; font-weight: inherit; padding: 6px; }
-    .top.open .board-link svg { width: 22px; height: 22px; }
-    :global(body:has(.board-screen > .board-layout)) .top:not(.open) { visibility: hidden; }
-    :global(body:has(.board-screen > .board-layout)) .top:not(.open):not(.visiting) .conn {
-      position: absolute; visibility: visible; pointer-events: none;
-      left: 1.85rem; bottom: calc(100% + 1.6rem); font-size: 0.65rem;
-    }
-    :global(body:has(.board-screen > .board-layout)) .top:not(.open) .conn-text {
-      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
-    }
+    nav { display: none; }
+    .top { padding-inline: 12px 4px; }
+    .conn { margin-right: 0; }
+    .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* A board screen has its own top line. The connection stays announced, and shows when it is lost. */
+    :global(body:has(.mast.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
+    :global(body:has(.mast.frame-head)) .top > :global(:not(.end)), :global(body:has(.mast.frame-head)) .icon { display: none; }
+    :global(body:has(.mast.frame-head)) .conn { position: absolute; top: 6px; right: 6px; margin: 0; pointer-events: none; }
+    :global(body:has(.mast.frame-head)) .conn::before { margin: 0; }
+    :global(body:has(.mast.frame-head)) .conn.online::before { opacity: 0; }
   }
+  @media (max-width: 360px) { .brand { font-size: 16px; gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

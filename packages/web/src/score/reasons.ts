@@ -38,6 +38,8 @@ function say(f: MoveFact, to: string): string {
   if (f.kind === 'skewer') return `checks the king with ${named(f.behind)} behind it`;
   // "Two pieces at once" isn't how a chess player counts a pawn: just name them.
   if (f.kind === 'double-attack' && f.targets.some((t) => t.role === 'pawn')) return describeFact(f).replace(/ \w+ pieces at once:/, '');
+  // Shorter than the Coach's brief needs: the line beside it shows the rest of the trade.
+  if (f.kind === 'takes') return describeFact(f).replace(', as part of an even trade', ', an even trade');
   if (f.kind !== 'attacks') return describeFact(f);
   return f.targets.map(({ piece, attacker, defended, guard }) => {
     const target = `${SIDE_NAMES[piece.side]}'s ${defended || guard ? '' : 'undefended '}${piece.role} on ${piece.square}`;
@@ -46,7 +48,9 @@ function say(f: MoveFact, to: string): string {
 }
 
 function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][]): string {
-  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  // A capture that is taken back ends in what the other side does, so nothing can follow it.
+  const traded = (f: MoveFact) => Number(f.kind === 'takes' && !!f.trade);
+  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).sort((a, b) => traded(a) - traded(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
 }
 
 /** What the mistake itself did: a piece it left to be taken, or a square it stopped guarding. */
@@ -198,8 +202,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
 
   // What the reply does on the board, and what the mistake did to allow it.
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);
-  const takes = point && facts(m.fenAfter, reply.uci, replies.slice(1), ['takes']);
-  const reason = point ? `${them} plays ${reply.san}, which ${takes ? `${takes} and ` : ''}${point}` : cause(m, replies, lost?.losses);
+  const reason = point ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : cause(m, replies, lost?.losses);
   if (lost && lost.gain < 0) return { why: [...(reason ? [sentence(reason)] : []), result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)], now, plies: Math.max(2, lost.line.length) };
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.

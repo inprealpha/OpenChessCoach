@@ -1,24 +1,28 @@
 <script lang="ts">
   // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
-  // from their own games worth another try, or their next Lesson; a game left for half a day comes
+  // from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
   // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
   // Player to pair one (PhoneReminder).
   import { untrack } from 'svelte';
-  import { SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisions, type Decision } from '@chess-coach/shared/content/lessons';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
   import Icon from '../score/Icon.svelte';
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
+  import { opponentName } from '@chess-coach/shared/opponent';
   import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
+  import { currentGame, type Saved } from '../lib/game-slot.ts';
+  import { offersGame } from '../lib/next-game.ts';
+  import { opponentToOffer } from '../lib/opponent.ts';
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
@@ -90,7 +94,9 @@
   let inProgress = $state<GameInProgress | null>(null);
   $effect(() => {
     void gameInProgress().then((g) => (inProgress = g));
+    void currentGame().then((g) => (lastHere = g));
   });
+  let lastHere = $state.raw<Saved>();
 
   /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
   let chance = $state.raw<SecondChance | null>(null);
@@ -135,10 +141,17 @@
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** The positions to try today: those that came back, and what is left of the day's new ones. */
   const today = $derived(chances?.scan.total ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
+  /** The day's positions are done and the Player hasn't played: the card offers a game before the next Lesson. */
+  const playNext = $derived(Boolean(looked && games && !playing && !chance && !today && offersGame(chances?.today.tried ?? 0, latest, lastHere)));
+  let opponent = $state<number>();
+  $effect(() => {
+    if (playNext) void opponentToOffer().then((o) => (opponent = o));
+  });
   const waiting = $derived.by(() => {
     if (!chances?.scan.total) return 'Your mistakes come back here.';
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
+    if (playNext) return 'New ones come from the games you play.';
     return `${chances.fresh ? 'Done for today.' : 'Nothing left for today.'}${chances.fixed ? ` ${chances.fixed} fixed so far.` : ''}`;
   });
 
@@ -161,17 +174,17 @@
 
   const progress = lessonProgress();
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
-  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there leaves its row out. */
+  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance or a new game there leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || chance) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (playing || chance || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} to go over.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => c.href !== '#/second-chances' || playing || !chance));
+  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !chance) && (c.href !== '#/engine-game' || !playNext)));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -214,19 +227,21 @@
   <nav aria-label="Main menu">
     {#if undecided}
       <div class="next" aria-hidden="true"><div class="art"></div></div>
-    {:else if playing || chance || nextLesson}
+    {:else if playing || chance || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = playing?.playerSide ?? chance?.playerSide ?? decision?.part.side ?? nextLesson!.lesson.side}
+      {@const side = playing?.playerSide ?? chance?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{playing || (resume && !chance) ? 'Continue' : chance ? 'Second chance' : 'Your next Lesson'}</h2>
+        <h2 id="continue-heading">{playing || (resume && !chance && !playNext) ? 'Continue' : chance ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && chance}
           <span class="measure">{SIDE_NAMES[side]} to play{today > 1 ? ` · 1 of ${today} today` : ''}</span>
+        {:else if playNext}
+          <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
         {/if}
         <div class="art">
-          <Diagram fen={playing?.fen ?? chanceFen ?? decision?.node.fen} {side} />
+          <Diagram fen={playing?.fen ?? chanceFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />
         </div>
         {#if playing}
           <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
@@ -234,6 +249,9 @@
         {:else if chance}
           <p class="name">Your game against {chance.opponent}</p>
           <a class="button" href={`#/second-chances?position=${encodeURIComponent(chance.position)}`}>Choose your move <Icon name="arrow" /></a>
+        {:else if playNext}
+          <p class="name">Done for today</p>
+          <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>
         {:else if lesson}
           <p class="name">{lesson.name}</p>
           <a class="button" href={`#/lesson/${lesson.id}`}>{resume ? 'Continue the Lesson' : 'Start the Lesson'} <Icon name="arrow" /></a>

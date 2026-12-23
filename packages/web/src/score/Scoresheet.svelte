@@ -37,7 +37,7 @@
   import CoachWriting from '../components/CoachWriting.svelte';
   import { OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
-  import { explainMove } from './reasons.ts';
+  import { askYourself, explainMove } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -128,6 +128,9 @@
   });
   const later = $derived(!openedWithWords && explained?.fails ? moment?.explanation : undefined);
   const reason = $derived(later ? explained?.fails : moment?.explanation || explained?.fails);
+  // Beside the checked reason only: the Coach's words may give another one.
+  const habit = $derived(reviewingOwnSide && reason && reason === explained?.fails
+    ? askYourself(review.moves, current, side, (ply) => movePointsStore.of(review, ply)) : undefined);
   $effect(() => {
     if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
   });
@@ -686,6 +689,7 @@
         </div>
       {/if}
       <p>{@render marked(reason ?? openNote)}</p>
+      {#if habit}<p class="habit">Before a move like this, ask: <b>{habit}</b></p>{/if}
       {#if moment}
         <div class="coach-words" aria-live="polite">
           {#if later}<p>{@render marked(later)}</p>

@@ -754,10 +754,14 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     const words = page.getByRole('region', { name: 'Move comparison' });
     await expect(words).toContainText('Bxf7+ puts the bishop where Black’s rook can take it.');
     await expect(words).toContainText('axb4 takes Black’s bishop on b4, an even trade.');
+    // A question to take to the next game, where the reason has one.
+    const habit = words.getByText('Before a move like this, ask:');
+    await expect(habit).toContainText('Who can take my piece on its new square?');
     // The desktop searches for what the quiet reply threatens.
     await btn(page, 'Next moment').click();
     await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');
     await expect(words).toContainText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.');
+    await expect(habit).toHaveCount(0);
     // Not a key moment, and nothing on the board shows a reason: the reply to look at.
     await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^16… Nc6,/ }).click();
     await expect(words).toContainText(/White’s best reply is 17\.\s\S+\./);

@@ -29,3 +29,20 @@ So we decided:
 - That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The mistake rate is how a Player, or we, would notice.
 - The data is from 2014 and one site (median rating 1668). A true weakness may still exist: a planted one that doubled a kind of mistake was found 72% of the time after 20 games. Real ones were weaker than that.
 - The tables of the removed practice stay in the database, unread, so no Player's answers are deleted.
+
+## Amendment: a checked reason can end with a question to take along
+
+What made the Coach's answers more useful in our tests was one closing question to ask before such a move (ADR 0009, last amendment). The checked reason knows which kind of thing went wrong, so code can choose that question with no Coach. Three kinds of reason have one:
+
+| The reason | The question |
+| --- | --- |
+| It stops guarding a piece or a square | What is this piece guarding? |
+| It puts a piece where it can be taken | Who can take my piece on its new square? |
+| A piece was already under attack | Is one of my pieces already under attack? |
+
+It stands under the reason in a Review, on the Player's own Mistakes and Blunders, once in a game for each kind.
+
+- **Measured** with a blind Haiku judge against the same reason with a question of another kind, because a judge may simply like questions. On 60 mistakes a wrong question added 0.17 of 3 and the fitting one 0.36. On 39 fresh mistakes with the built words, the reason alone scored 1.96, with a wrong question 2.06 and with the fitting one 2.41 (fitting against wrong: +0.35, 95% interval 0.19 to 0.50). No more false claims beyond chance.
+- **Two more kinds were tried and left out.** "Can they attack one of my pieces with their next move?" barely beat a wrong question in either run, and too few mistakes had the other kind.
+- **Not beside the Coach's own explanation.** There the fitting question was no better than a wrong one (+0.09, interval -0.06 to 0.23): the Coach often gives another reason.
+- That a Player asks it in the next game, and blunders less, is not shown.

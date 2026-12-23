@@ -2,7 +2,7 @@
 // must never give control of both colours to the browser.
 import type { Page } from '@playwright/test';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, expect, fenOf, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, expect, fenOf, finishedReview, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const auto = (page: Page) => page.getByRole('switch', { name: 'Auto reply' });
@@ -11,9 +11,9 @@ const after = (...moves: string[]) => playLine(first, moves).at(-1)!.fenAfter;
 const at = (page: Page, fen: string) => expect(board(page)).toHaveAttribute('data-fen', fen, { timeout: 18_000 });
 
 async function start(page: Page, app: AppFixture) {
+  await finishedReview(app);
   await page.goto(app.url + '/#/games');
-  await page.getByRole('link', { name: /^Review: ikatsca/ }).click();
-  await button(page, 'Start the Review').click();
+  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
   await reviewMade(page);
   await at(page, first);
 }

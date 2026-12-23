@@ -7,7 +7,7 @@ import { answerTo, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMist
 import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { CHANCE_RULES, chooseToday, DANGER, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -104,6 +104,8 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     return { position, rows: wrong.length ? wrong : all, held: !wrong.length };
   }).map(({ position, rows, held }) => ({
     position,
+    game: rows[0]!.game_id,
+    ply: rows[0]!.ply,
     rows,
     held,
     tries: tries.get(position) ?? [],
@@ -154,8 +156,7 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
   const now = clock.now().getTime();
   // Fixed today still counts in what today came to.
   const done = (e: Entry) => schedule(e.tries, e.held).fixed && e.tries.at(-1)!.at < practiceDay(now);
-  const { fresh } = chooseToday(known, now);
-  const kept = [...known.filter((e) => e.tries.length && !done(e)), ...fresh.slice(0, KEPT_DAYS * NEW_PER_DAY)];
+  const kept = [...known.filter((e) => e.tries.length && !done(e)), ...freshFor(known, now, KEPT_DAYS)];
   return {
     now,
     positions: kept.map((e) => ({

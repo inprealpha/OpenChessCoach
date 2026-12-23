@@ -4,7 +4,7 @@ import { CoachClient } from '../../packages/backend/src/client.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { MOVE_GRADES } from '../../packages/shared/src/grader.ts';
-import { connection, expect, phoneLater, storedOnDevice, test } from '../fixtures/app.ts';
+import { connection, expect, finishedReview, phoneLater, storedOnDevice, test } from '../fixtures/app.ts';
 
 /** Each Move Grade's symbol, as the board draws it. */
 const SYMBOL = { Best: '★', Good: '✓', Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
@@ -165,8 +165,8 @@ test('the Player Profile can pitch each Review at the game’s rating, and the R
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+  await expect.poll(async () => (await app.rows('coach_calls')).length).toBeGreaterThan(1);
   const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
-  expect(calls.length).toBeGreaterThan(0);
   for (const c of calls) expect(JSON.parse(c.brief)).toMatchObject({ level: 'casual', rating: 1456 });
 });
 
@@ -332,10 +332,7 @@ test('the game list fills its import with the linked account once the Player Pro
 });
 
 test('a Review adds Move Grade counts and a Coach note, and the Player can delete the note', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
-
+  await finishedReview(app);
   await paired.goto(`${app.url}/#/profile`);
   const grades = paired.getByRole('region', { name: 'Move Grades by opening' });
   await expect(grades).toContainText('Italian Game');

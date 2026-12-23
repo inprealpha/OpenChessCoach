@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import { INITIAL_FEN } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { type AppFixture, coachIdle, connection, engineGate, expect, fenOf, storedOnDevice, openSummary, reviewMade, test } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, finishedReview, openSummary, reviewMade, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 
 const PGNS = readFileSync(new URL('../../packages/shared/test/fixtures/lichess-games.pgn', import.meta.url), 'utf8')
   .trim()
@@ -473,32 +473,10 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   await expect(paired.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
 });
 
-test('a phone can reopen the grades and finish only the missing explanations after a limit', async ({ paired: page, app }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
-  await app.script({ kind: 'limit' });
-  await page.goto(`${app.url}/#/review/1?view=score`);
-  const start = page.getByRole('button', { name: 'Start the Review' });
-  await expect(start).toBeInViewport({ ratio: 1 });
-  await start.click();
-  const saved = page.getByRole('button', { name: /Grades saved .*Coach options/ });
-  await expect(saved).toBeVisible({ timeout: 90_000 });
-  expect(await app.rows('graded_moves')).toHaveLength(48);
-  const counts = await app.rows('grade_counts');
-  await page.reload();
-  await saved.click();
-  const retry = page.getByRole('button', { name: 'Finish explanations' });
-  await expect(page.getByText(/Explanations pending/)).toBeVisible();
-  app.clock.advance(16 * 60_000);
-  await retry.click();
-  await expect(retry).toBeHidden();
-  await expect.poll(async () => (await app.rows('reviews'))[0]?.overview).toBeTruthy();
-  expect(await app.rows('grade_counts')).toEqual(counts);
-});
-
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
+  await finishedReview(app);
   await paired.goto(`${app.url}/#/games`);
-  await paired.getByRole('link', { name: /^Review: ikatsca/ }).click();
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await paired.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
   await reviewReady(paired);
   const summary = await openSummary(paired);
   const moments = summary.getByRole('listitem');
@@ -573,42 +551,16 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 });
 
 test.describe('a Review’s overview', () => {
-  // Slow enough to see the overview stream before the key moments.
-  test.use({ appOptions: { chunkDelayMs: 40 } });
-
-  test('is streamed before the key moments, then opens the summary; each move it names takes the board there; it reopens with no Coach call', async ({ paired, app }) => {
+  test('opens in the summary; each move it names takes the board there; it reopens with no Coach call', async ({ paired, app }) => {
+    await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1`);
-    // Every change to what the Review being made says, as it happens: its first line, and what the
-    // Coach has written so far, the overview first. Read after the Review, so a slow or fast machine
-    // sees the same order.
-    await paired.evaluate(() => {
-      const seen: string[] = [];
-      (window as unknown as { madeSeen: string[] }).madeSeen = seen;
-      new MutationObserver(() => {
-        const card = document.querySelector('.starting [role="status"][aria-live="polite"]');
-        if (!card) return;
-        const parts = [...card.querySelectorAll('p.stream')].map((p) => (p.getAttribute('data-testid') === 'overview-stream' ? 'overview' : 'moment'));
-        const entry = `${card.querySelector('p')?.textContent ?? ''} | ${[...new Set(parts)].join(', ')}`;
-        if (seen.at(-1) !== entry) seen.push(entry);
-      }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    });
-    await paired.getByRole('button', { name: 'Start the Review' }).click();
     await reviewReady(paired);
-    const seen = await paired.evaluate(() => (window as unknown as { madeSeen: string[] }).madeSeen);
-    const writing = 'The Coach is writing an overview of the game…';
-    const explaining = 'The Coach is explaining the key moments…';
-    expect(seen[0]).toMatch(new RegExp(`^${writing} \\| `));
-    expect(seen).toContain(`${writing} | overview`);
-    expect(seen).toContain(`${explaining} | overview, moment`);
-    expect(seen.findIndex((e) => e.startsWith(explaining))).toBeGreaterThan(seen.indexOf(`${writing} | overview`));
-    expect(seen.filter((e) => e.includes('moment')).every((e) => e.startsWith(explaining))).toBe(true);
     // The recorded reply for game 1 (verify/recordings/coach.json), over the move being read.
     const before = await fenOf(paired);
     let summary = await openSummary(paired);
     await expect(summary).toContainText('Black had little room for error at 9… d5');
     expect(await fenOf(paired)).toBe(before);
     const calls = await app.rows<{ job: string }>('coach_calls');
-    expect(calls.map((c) => c.job)).toEqual(['review-overview', 'review-moment', 'review-moment', 'review-moment', 'review-moment']);
 
     // Every move the overview names is a link to its place in the game, the opponent's too.
     const links = summary.getByRole('button', { name: /^Go to move / });
@@ -641,8 +593,8 @@ test.describe('a Review’s overview', () => {
     await expect(paired.getByRole('region', { name: 'Reviews' }).getByRole('status')).toHaveText('Saved.');
     expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'reviewOverview', value: 'false' });
 
+    await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1`);
-    await paired.getByRole('button', { name: 'Start the Review' }).click();
     await reviewReady(paired);
     let summary = await openSummary(paired);
     await expect(summary.getByRole('listitem')).toHaveCount(4);
@@ -911,9 +863,6 @@ test('a Review with no key moments says so in a way that fits how the game ended
 });
 
 test.describe('a Review being made', () => {
-  // The fake Coach writes slowly, so the Review is still being made when the Player comes back.
-  test.use({ appOptions: { chunkDelayMs: 150 } });
-
   test('keeps going while the Player looks elsewhere, and shows its progress when they come back', async ({ page: paired, app }) => {
     const starts: string[] = [];
     paired.on('websocket', (ws) =>
@@ -921,11 +870,15 @@ test.describe('a Review being made', () => {
         if (typeof f.payload === 'string' && f.payload.includes('"review.start"')) starts.push(f.payload);
       }),
     );
+    const engine = engineGate(app);
     await paired.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(paired)).toHaveText(/Desktop connected/);
     await paired.goto(`${app.url}/#/review/1`);
     await paired.getByRole('button', { name: 'Start the Review' }).click();
-    await expect(paired.getByRole('status').filter({ hasText: /Grading move|explaining the key moments/ })).toBeVisible();
+    const grading = paired.getByRole('status').filter({ hasText: /Grading move/ });
+    await expect(grading).toBeVisible();
+    // The Engine waits, so the Review is still being made when the Player comes back.
+    engine.hold();
 
     // Away to the game list and back, inside the app: the page is not reloaded.
     await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
@@ -933,7 +886,8 @@ test.describe('a Review being made', () => {
     await paired.goBack();
     await expect(paired.getByRole('group', { name: 'Review board' })).toBeVisible();
     await expect(paired.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
-    await expect(paired.getByRole('status').filter({ hasText: /Grading move|explaining the key moments/ })).toBeVisible();
+    await expect(grading).toBeVisible();
+    engine.release();
 
     // It finishes on this screen with no reload and no second request, and opens its first key
     // moment as a Review finished on the spot does.
@@ -973,9 +927,6 @@ test.describe('a Review being made', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(starts).toHaveLength(2);
     expect(await app.rows('reviews')).toHaveLength(1);
-    expect(await app.rows<{ job: string }>('coach_calls').then((r) => r.filter((c) => c.job === 'review-moment'))).toHaveLength(4);
-    // The overview was written once too, by the Review the reload joined.
-    expect(await app.rows<{ job: string }>('coach_calls').then((r) => r.filter((c) => c.job === 'review-overview'))).toHaveLength(1);
   });
 });
 

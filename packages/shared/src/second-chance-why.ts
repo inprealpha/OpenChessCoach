@@ -172,15 +172,19 @@ function losesAnyway(fen: string, best: ScoredLine): boolean {
   return last >= 0 && balance(plies[last]!.fenAfter, side) - balance(fen, side) <= -MIN_GAIN;
 }
 
-/** Why a sound move works, from the line that starts with it. */
-export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine): Promise<SoundPoint> {
+/**
+ * Why a sound move works, from the line that starts with it. `wrong` is the position after the move
+ * that failed: a threat which that move makes too is not why this one works.
+ */
+export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine, wrong?: string): Promise<SoundPoint> {
   const [move] = readLine(fen, line.pv);
   if (!move || line.score.mate !== undefined) return {};
   const wins = winsLater(fen, line);
   const [threat, danger] = await Promise.all([firstThreat(analyse, fen, line), threatIn(analyse, fen)]);
   // A check puts every threat off for a move, which isn't stopping it.
   const stops = danger && !isCheck(move.fenAfter) && !(await pays(analyse, move.fenAfter, danger.pv[0]!)) ? danger : undefined;
-  return { ...(wins ? { wins } : {}), ...(threat?.at === 0 ? { threat } : {}), ...(stops ? { stops } : {}) };
+  const own = threat?.at === 0 && !(wrong && (await threatIn(analyse, wrong))?.pv[0] === threat.pv[0]);
+  return { ...(wins ? { wins } : {}), ...(own ? { threat } : {}), ...(stops ? { stops } : {}) };
 }
 
 /** What the best move in the position wins, by the Engine's line. */
@@ -220,7 +224,7 @@ export async function movePoints(analyse: Analyse, m: GradedMove, replies: strin
   }
   const [game, works] = await Promise.all([
     whyFails(analyse, m.fenBefore, m.uci, { pv: replies, score: negateScore(m.playedScore) }, best),
-    whyWorks(analyse, m.fenBefore, best),
+    whyWorks(analyse, m.fenBefore, best, m.fenAfter),
   ]);
   return { game, best: works };
 }

@@ -135,3 +135,22 @@ it('counts a request that failed because of a fault, not one that was refused', 
   await usage.send();
   expect(days()[0]!.failed).toEqual({ 'profile.get': 1 });
 });
+
+it('leaves a request alone that the closing app cuts off', async () => {
+  const { app: i, c } = await shared();
+  let started!: () => void;
+  const running = new Promise<void>((resolve) => { started = resolve; });
+  let fail!: (err: Error) => void;
+  const cut = vi.spyOn(handlers, 'profile.get').mockImplementation(() => new Promise((_, reject) => { fail = reject; started(); }));
+  const faults: unknown[] = [];
+  const onFault = (err: unknown) => void faults.push(err);
+  process.on('unhandledRejection', onFault);
+  void c.request('profile.get', {}).catch(() => undefined);
+  await running;
+  await i.app.close();
+  fail(new Error('The Engine stopped.'));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  process.off('unhandledRejection', onFault);
+  cut.mockRestore();
+  expect(faults).toEqual([]);
+});

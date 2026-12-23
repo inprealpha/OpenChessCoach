@@ -299,6 +299,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       .catch((err: unknown) => {
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message });
         else {
+          // Cut off because the app is closing: no fault, and the database may be closed by now.
+          if (context.stopping.aborted) return;
           countToday(context.db, context.clock, `failed:${type}`);
           context.log(`Request ${type} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
           send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: 'Something went wrong on the desktop.' });

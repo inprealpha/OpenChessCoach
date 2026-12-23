@@ -9,10 +9,12 @@
   interface Props {
     /** The button's words, such as "Back to the game". */
     back: string;
+    /** Its accessible name, where a phone's header has room for a word only. */
+    label?: string;
     onback: () => void;
     place: 'header' | 'panel';
   }
-  let { back, onback, place }: Props = $props();
+  let { back, label, onback, place }: Props = $props();
 
   async function leave(event: MouseEvent): Promise<void> {
     const screen = (event.currentTarget as HTMLElement).closest('.board-screen');
@@ -27,7 +29,7 @@
 </script>
 
 {#if place === 'header' && narrow.on}
-  <button type="button" class="back" onclick={leave}>{back}</button>
+  <button type="button" class="back" aria-label={label} onclick={leave}>{back}</button>
 {:else if place === 'panel' && !narrow.on}
   <div class="variation-bar" role="group" aria-label="Your own line">
     <span>Your own line</span>

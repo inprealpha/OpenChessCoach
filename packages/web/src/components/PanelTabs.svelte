@@ -62,17 +62,16 @@
 </div>
 
 <style>
-  .tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; margin-inline: calc(-1 * var(--panel-pad)); padding-inline: calc(var(--panel-pad) - 0.25rem); }
+  .tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; margin-inline: calc(-1 * var(--panel-pad)); padding-inline: calc(var(--panel-pad) - 0.25rem); }
   .list { display: flex; gap: 0.25rem; }
   .tabs button:focus-visible { outline-offset: -2px; }
   .list:focus { outline: none; }
   .list button { background: none; color: var(--muted); border-radius: 0; padding: 0.45rem 0.75rem; min-height: 2.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .list button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+  .list button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
   @media (max-width: 820px) {
     .tabs { padding-inline: 0; gap: 0; }
     .list { flex: 1; }
     .tabs button { flex: 1; min-width: var(--tap); min-height: var(--tap); padding-inline: 0.25rem; }
-    .tabs button.on { color: var(--accent); border-bottom-width: 3px;
-      background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+    .tabs button.on { font-weight: 720; border-bottom-width: 3px; }
   }
 </style>

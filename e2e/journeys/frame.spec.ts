@@ -1,7 +1,8 @@
 // Feature map: every board screen on a phone, as Safari shows it with its bars. One header line, the
 // whole board, and what to do now at the foot, with nothing to scroll the page for.
 import type { Locator, Page } from '@playwright/test';
-import { board, expect, play, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { answerTo } from '../fixtures/second-chances.ts';
 
 const more = (p: Page) => p.getByRole('button', { name: /^(More|Board options|Game options)$/ });
 
@@ -11,6 +12,8 @@ async function inReach(control: Locator): Promise<void> {
   const box = (await control.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.width).toBeGreaterThanOrEqual(44);
+  // Its words fit in it.
+  expect(await control.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 }
 
 async function framed(p: Page, foot: Locator[]): Promise<void> {
@@ -26,7 +29,8 @@ async function framed(p: Page, foot: Locator[]): Promise<void> {
 }
 
 for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
-  test.describe(`on a ${viewport.width}×${viewport.height} phone`, () => {
+  test.describe(`on a ${viewport.width}×${viewport.height} phone`, { tag: '@browsers' }, () => {
+    test.skip(({ browserName }) => browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the app has loaded');
     test.use({ viewport, isMobile: true, hasTouch: true });
     const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name, exact: true });
 
@@ -54,11 +58,14 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await framed(p, [button(p, 'Show me')]);
       const size = (await board(p).boundingBox())!;
       const same = async () => expect((await board(p).boundingBox())!).toEqual(size);
-      await play(p, 'c4f7');
+      // Whichever of the game's mistakes the desktop has found first.
+      const mistake = await answerTo(app, await fenOf(p));
+      const best = mistake.candidates[0]!;
+      await play(p, mistake.uci);
       await framed(p, [button(p, 'Show me'), button(p, 'Try again')]);
       await same();
       await button(p, 'Try again').tap();
-      await play(p, 'a3b4');
+      await play(p, best.uci);
       await framed(p, [button(p, 'Ask why'), button(p, 'Next position')]);
       await same();
       await button(p, 'Ask why').tap();
@@ -66,11 +73,40 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await framed(p, [ask, button(p, 'Ask the Coach why'), button(p, 'Close question')]);
       await same();
       await button(p, 'Ask the Coach why').tap();
-      await expect(p.getByRole('log')).toContainText('axb4');
+      await expect(p.getByRole('log')).toContainText(best.san);
       await same();
       await button(p, 'Close question').tap();
       await inReach(button(p, 'Ask why'));
       await expect(ask).toBeHidden();
+    });
+
+    test('an answer in a Lesson and a Blunder in an Engine Game keep the two ways on at the foot', async ({ paired: p, app }) => {
+      const log = p.getByRole('log');
+      await p.goto(`${app.url}/#/lesson/italian-game`);
+      await button(p, 'Start the Lesson').tap();
+      await play(p, 'g2g4');
+      await framed(p, [button(p, 'Continue with the Lesson’s move'), button(p, 'Try another move')]);
+      await button(p, 'Continue with the Lesson’s move').tap();
+      await framed(p, [button(p, 'Why not g4?'), button(p, 'Continue')]);
+      await button(p, 'Why not g4?').tap();
+      await expect(log).toContainText('g4');
+      // Asked once; then the bar offers the Player's own question.
+      await framed(p, [button(p, 'Ask why'), button(p, 'Continue')]);
+      await button(p, 'Ask why').tap();
+      await framed(p, [p.getByLabel('Your Why Question'), button(p, 'Close question')]);
+      await button(p, 'Close question').tap();
+
+      await p.goto(`${app.url}/#/engine-game`);
+      await button(p, 'Start the Engine Game').tap();
+      await play(p, 'f2f3');
+      // The Engine has answered: move 2 is the Player's.
+      await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
+      await play(p, 'g2g4');
+      await framed(p, ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name)));
+      // The whole reason, not its first lines.
+      await expect(log).toContainText('gives checkmate');
+      await expect(log).toBeInViewport({ ratio: 1 });
+      expect(await log.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     });
   });
 }

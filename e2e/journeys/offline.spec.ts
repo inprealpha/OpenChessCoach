@@ -31,7 +31,7 @@ async function blip(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { sockets: WebSocket[] }).sockets.at(-1)?.close());
 }
 
-test('an Engine Game played offline is saved when the desktop comes back', async ({ page }) => {
+test('an Engine Game played offline is saved when the desktop comes back', { tag: '@browsers' }, async ({ page }) => {
   const dataDir = mkdtempSync(join(tmpdir(), 'chess-coach-offline-'));
   let app: VerifyInstance = await startVerifyInstance({ dataDir });
   const port = app.app.port;
@@ -348,7 +348,8 @@ test('the device keeps only the Engine it uses, and downloads it once', async ({
   expect(asked).toEqual(['/engine/stockfish-18-lite-single.wasm']);
 });
 
-test('the multi-threaded Engine starts on a page the offline app shell controls', async ({ paired }) => {
+test('the multi-threaded Engine starts on a page the offline app shell controls', async ({ paired, browserName }) => {
+  test.skip(browserName === 'webkit', 'this build crashes in WebKit, and the app falls back to the single-threaded one (board.spec.ts)');
   // The build's thread workers load the Engine script with a URL fragment that tells them they
   // are threads. A cached response must not lose it, or every thread starts a whole new Engine.
   await paired.evaluate(() => navigator.serviceWorker.ready);

@@ -8,12 +8,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playSan, playUci } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, briefSize, buildBrief, type Brief, type BriefCandidate } from '@chess-coach/shared/coach/brief';
 import { guardReply } from '@chess-coach/shared/coach/guard';
+import { gamePositions, maiaChances } from '@chess-coach/shared/maia/maia';
+import { MaiaNetwork } from '@chess-coach/shared/maia/network';
+import { PACKED_NAME, packWeights, unpackWeights, weightsOfOnnx } from '@chess-coach/shared/maia/weights';
 import { userPrompt } from '../src/coach/prompts.ts';
 import { updateProfile } from '../src/profile.ts';
 import { defaultDataDir } from '../src/paths.ts';
 import { MAIA3_5M, ModelDownloader, type ModelAsset } from '../src/tempting-moves/download.ts';
 import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
-import { MAIA_WIDTH, MaiaTemptingMoves, maiaInput, maiaMoveIndex, gamePositions } from '../src/tempting-moves/maia.ts';
+import { MaiaTemptingMoves } from '../src/tempting-moves/maia.ts';
 import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
@@ -30,37 +33,6 @@ const tempDir = () => {
   return d;
 };
 
-describe("Maia-3's input and output", () => {
-  it('numbers moves from the side to move, with promotions after the 4,096 plain moves', () => {
-    expect(maiaMoveIndex('e2e4', false)).toBe(12 * 64 + 28);
-    // Black's e7e5 is White's e2e4 on the mirrored board.
-    expect(maiaMoveIndex('e7e5', true)).toBe(12 * 64 + 28);
-    expect(maiaMoveIndex('e1g1', false)).toBe(4 * 64 + 6);
-    expect(maiaMoveIndex('a7a8q', false)).toBe(4096);
-    expect(maiaMoveIndex('h2h1n', true)).toBe(4351);
-  });
-
-  it('encodes the last 8 positions, each from its own side to move, the first repeated', () => {
-    const input = maiaInput(gamePositions(INITIAL_FEN, ['e2e4']));
-    expect(input).toHaveLength(64 * MAIA_WIDTH);
-    const at = (square: number, slot: number, plane: number) => input[square * MAIA_WIDTH + slot * 12 + plane];
-    // Slots 0–6 repeat the start position, White to move: White's rook on a1 is the mover's rook.
-    for (let slot = 0; slot < 7; slot++) expect(at(0, slot, 3)).toBe(1);
-    // Slot 7 is after 1. e4, Black to move, mirrored: Black's rook on a8 is on a1, as the mover's;
-    // White's pawn on e4 (28) is on e5 (36), as the opponent's.
-    expect(at(0, 7, 3)).toBe(1);
-    expect(at(36, 7, 6)).toBe(1);
-    expect(at(28, 7, 0)).toBe(0);
-    // 32 pieces in each of the 8 positions, and nothing in the think-time column.
-    expect(input.reduce((a, b) => a + b, 0)).toBe(32 * 8);
-    for (let sq = 0; sq < 64; sq++) expect(input[sq * MAIA_WIDTH + MAIA_WIDTH - 1]).toBe(0);
-  });
-
-  it('refuses a game with an illegal move', () => {
-    expect(() => gamePositions(INITIAL_FEN, ['e2e5'])).toThrow('not legal');
-  });
-});
-
 // The 408 positions of the research's quick-move set, with the original Maia-3 5M's top three from
 // Python. It runs when the model file is on this desktop: MAIA_MODEL, or the app's downloaded copy.
 const modelPath = process.env.MAIA_MODEL ?? join(defaultDataDir(), 'models', `${MAIA3_5M.name}-${MAIA3_5M.sha256.slice(0, 8)}.onnx`);
@@ -69,22 +41,34 @@ describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model',
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/maia3-parity.json', import.meta.url), 'utf8')) as {
       positions: { id: string; moves: string; rating: number; opponentRating: number; top3: string }[];
     };
-    const maia = await MaiaTemptingMoves.load(new Uint8Array(readFileSync(modelPath)), 4);
+    const maia = new MaiaTemptingMoves(readFileSync(modelPath));
+    // What a phone keeps: the same weights in 8 bits.
+    const phone = new MaiaNetwork(unpackWeights(packWeights(weightsOfOnnx(readFileSync(modelPath))).buffer));
     const different: string[] = [];
+    const drift: number[] = [];
     for (const p of fixture.positions) {
-      const { moves } = await maia.suggest({ startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating });
+      const question = { startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating };
+      const { moves, probabilities } = await maia.suggest(question);
       if (moves.join(' ') !== p.top3) different.push(`${p.id}: ${moves.join(' ')} instead of ${p.top3}`);
+      const packed = maiaChances(phone, question);
+      drift.push([...probabilities!].reduce((sum, [uci, chance]) => sum + Math.abs(chance - packed.get(uci)!), 0) / 2);
     }
+    // How much of the chances the phone's copy gives to other moves: half a percent, never over 3%.
+    expect(drift.reduce((a, b) => a + b, 0) / drift.length).toBeLessThan(0.007);
+    expect(Math.max(...drift)).toBeLessThan(0.03);
     const position = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'], opponentRating: 800 };
     const a = await maia.suggest({ ...position, rating: 800 });
     const b = await maia.suggest({ ...position, rating: 1100 });
-    await maia.close();
     expect([...a.probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1);
     expect(a.probabilities!.get('g1f3')).toBeCloseTo(0.465);
     expect(b.probabilities!.get('g1f3')).toBeCloseTo(0.569);
     expect(fixture.positions).toHaveLength(408);
     expect(different).toEqual([]);
   }, 600_000);
+});
+
+it('names a phone’s copy after the model file it came from, so a new model replaces it', () => {
+  expect(PACKED_NAME).toContain(MAIA3_5M.sha256.slice(0, 8));
 });
 
 /** A small file standing in for the model, and a server for it that honours Range requests. */

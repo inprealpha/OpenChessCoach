@@ -8,6 +8,8 @@ import { startVerifyInstance, type VerifyInstance } from '../../packages/backend
 import type { Page } from '@playwright/test';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
+import { PACKED_NAME, packWeights } from '../../packages/shared/src/maia/weights.ts';
+import { evenWeights } from '../../packages/shared/test/maia-weights.ts';
 import { board, coachIdle, coachPanel, connection, engineGate, expect, fenOf, play, resign, storedOnDevice, test } from '../fixtures/app.ts';
 
 /** Keeps the app's WebSockets within reach, so a journey can drop the connection as a Wi-Fi blip would. */
@@ -78,6 +80,44 @@ test('an Engine Game played offline is saved when the desktop comes back', async
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('away from the desktop, a rated opponent plays like a person by the model this device keeps', async ({ page }) => {
+  const app: VerifyInstance = await startVerifyInstance();
+  // Stands in for Maia-3, which verify mode never downloads: every legal move is equally likely, so
+  // verify mode plays the first one, a move no Engine setting would pick.
+  app.app.context.temptingMoves.packedModel = () => packWeights(evenWeights());
+  try {
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(() => caches.keys())).toContain(`maia-${PACKED_NAME}`);
+    // This desktop has no model of its own for the game: the device plays.
+    await page.goto(`${app.url}/#/engine-game`);
+    await expect(page.getByText(/^Plays like a person rated about \d+ on Lichess/)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+    await app.stop();
+    await page.reload();
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    await expect(page.getByText(/^Plays like a person rated about \d+ on Lichess/)).toBeVisible();
+    await page.getByRole('radio', { name: 'Strong' }).check();
+    await expect(page.getByText('The Engine at full strength.')).toBeVisible();
+    await page.getByRole('radio', { name: 'About 1000' }).check();
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await play(page, 'e2e4', 'Engine Game board');
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button', { name: /a5/ })).toBeVisible();
+    await play(page, 'd2d4', 'Engine Game board');
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
+
+    // Without its copy of the model, the game goes on against the Engine.
+    await page.evaluate((name) => caches.delete(name), `maia-${PACKED_NAME}`);
+    await page.reload();
+    await play(page, 'g1f3', 'Engine Game board');
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(6);
+  } finally {
+    await app.stop();
   }
 });
 

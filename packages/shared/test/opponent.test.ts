@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, stockfishLevel } from '../src/opponent.ts';
+import { drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, stockfishLevel, temperature } from '../src/opponent.ts';
 
 describe('the opponents of an Engine Game', () => {
   it('are named by their rating, and older games by their level', () => {
@@ -20,5 +20,31 @@ describe('the opponents of an Engine Game', () => {
     }
     expect(stockfishLevel(FULL_STRENGTH)).toMatchObject({ skill: 20, slip: 0 });
     expect([1, 2, 3, FULL_STRENGTH].some(isRatedOpponent)).toBe(false);
+  });
+});
+
+const CHANCES = new Map([['e7e5', 0.6], ['c7c5', 0.3], ['g7g5', 0.1]]);
+
+describe('drawing a move', () => {
+  it('plays each move as often as people do, the bad ones included', () => {
+    const count: Record<string, number> = {};
+    for (let i = 0; i < 1000; i++) {
+      const uci = drawMove(CHANCES, 1, i / 1000)!;
+      count[uci] = (count[uci] ?? 0) + 1;
+    }
+    for (const [uci, p] of CHANCES) expect(count[uci]! / 1000).toBeCloseTo(p, 2);
+  });
+
+  it('keeps closer to the likelier moves at higher ratings', () => {
+    expect([800, 1300, 1600, 1900, 2000].map(temperature)).toEqual([1, 1, 0.9, 0.8, 0.8]);
+    // The bad move's share falls from 10% to 6.6%.
+    expect(drawMove(CHANCES, 1, 0.92)).toBe('g7g5');
+    expect(drawMove(CHANCES, 0.8, 0.92)).toBe('c7c5');
+  });
+
+  it('has a move for every number in range, and none without chances', () => {
+    expect(drawMove(CHANCES, 1, 0)).toBe('e7e5');
+    expect(drawMove(CHANCES, 1, 1 - Number.EPSILON)).toBe('g7g5');
+    expect(drawMove(new Map(), 1, 0.5)).toBeUndefined();
   });
 });

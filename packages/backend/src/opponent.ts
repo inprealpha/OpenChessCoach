@@ -1,8 +1,9 @@
 // The opponent that plays like a person: a move drawn from Maia-3's chances for every legal move, so
 // each comes up as often as people of that rating play it, their mistakes included. No Engine check
 // takes the worst ones out: Maia-3 makes no more of them than people do (docs/research/human-opponent.md).
+// A device that keeps the model does the same itself (packages/web/src/lib/maia/on-device.svelte.ts).
 import { INITIAL_FEN, isValidFen, outcomeOf, playLine } from '@chess-coach/shared/chess';
-import { isRatedOpponent } from '@chess-coach/shared/opponent';
+import { drawMove, isRatedOpponent, temperature } from '@chess-coach/shared/opponent';
 import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
@@ -10,22 +11,6 @@ import type { TemptingMovesService } from './tempting-moves/service.ts';
 
 /** Far past any real game, so a client can't ask for an endless replay. */
 const MAX_PLIES = 1000;
-
-/**
- * How closely the opponent keeps to the likelier moves. Drawn as they come (1), Maia-3's moves match
- * real players' up to about 1300; above that they give away a little too much, and 0.8 matches at 1900.
- */
-export function temperature(rating: number): number {
-  return Math.min(1, Math.max(0.8, 1 - (rating - 1300) / 3000));
-}
-
-/** Draws a move by its chance; `random` is in [0, 1). */
-export function drawMove(chances: ReadonlyMap<string, number>, temperature: number, random: number): string | undefined {
-  const weights = [...chances].map(([uci, p]) => [uci, p ** (1 / temperature)] as const);
-  let left = random * weights.reduce((sum, [, w]) => sum + w, 0);
-  for (const [uci, w] of weights) if ((left -= w) < 0) return uci;
-  return weights[0]?.[0];
-}
 
 /** The opponent's move after `moves`, or null when Maia-3 isn't ready on this desktop: the browser's Engine then plays. */
 export async function opponentMove(
@@ -47,7 +32,7 @@ export async function opponentMove(
 
 /**
  * For the start form: whether opponents play like people here, and the Player's own rating on their
- * scale. It also has the model loaded, which takes a second or more, so the first move doesn't wait for it.
+ * scale. It also has the model loaded, so the first move doesn't wait for it.
  */
 export function opponentInfo(temptingMoves: TemptingMovesService, db: Db): { human: boolean; rating: number | null } {
   const human = temptingMoves.status().source === 'maia';

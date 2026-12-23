@@ -13,6 +13,7 @@ import {
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
+import { download, STALLED_MS } from './engine/engine-files.ts';
 import { clearToken, loadToken, openKeptReviews, saveToken, store } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
 
@@ -315,6 +316,11 @@ class Api {
   whenOnline(): Promise<void> {
     if (this.state === 'online') return Promise.resolve();
     return new Promise((resolve) => this.onlineWaiters.push(resolve));
+  }
+
+  /** A file only a paired device gets, however long it takes. */
+  async download(path: string): Promise<Blob | undefined> {
+    return this.token ? download(path, STALLED_MS, { authorization: `Bearer ${this.token}` }) : undefined;
   }
 
   private onMessage(msg: ServerMessage): void {

@@ -1,8 +1,9 @@
 # Engine Game, with Hints and Live Coaching
 
 A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
-Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 on the desktop draws
-its moves; without it the browser's Stockfish plays at the matching strength (ADR 0018). Every move the
+Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 draws its
+moves, on this device once it keeps the model, or else on the desktop; without it the browser's
+Stockfish plays at the matching strength (ADR 0018, ADR 0020). Every move the
 Player makes gets its Move Grade in the move list, with Live Coaching on or off. Live Coaching
 speaks up only on a Mistake or Blunder, before the Engine replies: it says what the move allows, and
 the Player may take it back and look for a better one, which shows only when they ask or carry on. A Hint first asks the Coach for the idea; a second press shows the Engine's move. During
@@ -233,7 +234,9 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 - A Review regrades the whole game on the desktop, so its Move Grades can differ slightly from the
   ones shown during the game; the Review's are the record that counts.
 - Verify mode never loads Maia-3: the browser's Engine plays at full skill at the strength's depth,
-  so its replies are repeatable. `engine-game.spec.ts` stands in for the model ("a rated opponent
-  plays the desktop’s person-like moves…").
+  so its replies are repeatable. Journeys stand in for the model: `engine-game.spec.ts` for the
+  desktop's ("a rated opponent plays the desktop’s person-like moves…"), `offline.spec.ts` for the
+  device's ("away from the desktop, a rated opponent plays like a person…"), where verify mode plays
+  the likeliest move instead of drawing one.
 - Live Coaching makes one Coach call per Mistake or Blunder, never per move. A reload while the
   takeback offer shows makes no new call: the saved comment is shown again.

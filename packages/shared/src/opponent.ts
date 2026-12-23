@@ -1,6 +1,7 @@
 // The opponents of an Engine Game, by `EngineGameRecord.strength`: a rating on the Lichess blitz scale
-// (800 to 2000), or 4, the Engine at full strength. With the desktop in reach a rated opponent plays
-// Maia-3's guesses at what people of that rating play; otherwise Stockfish plays at the settings below.
+// (800 to 2000), or 4, the Engine at full strength. A rated opponent plays Maia-3's guesses at what
+// people of that rating play; where neither this device nor the desktop has Maia-3, Stockfish plays at
+// the settings below.
 // How both were measured against real games: docs/research/human-opponent.md.
 import { ENGINE_LEVEL_NAMES } from './protocol.ts';
 
@@ -50,4 +51,20 @@ export function opponentName(strength: number): string | undefined {
 /** The opponent nearest to a rating. */
 export function nearestOpponent(rating: number): number {
   return OPPONENT_RATINGS.reduce((best, r) => (Math.abs(r - rating) < Math.abs(best - rating) ? r : best));
+}
+
+/**
+ * How closely the opponent keeps to the likelier moves. Drawn as they come (1), Maia-3's moves match
+ * real players' up to about 1300; above that they give away a little too much, and 0.8 matches at 1900.
+ */
+export function temperature(rating: number): number {
+  return Math.min(1, Math.max(0.8, 1 - (rating - 1300) / 3000));
+}
+
+/** Draws a move by its chance; `random` is in [0, 1). */
+export function drawMove(chances: ReadonlyMap<string, number>, temperature: number, random: number): string | undefined {
+  const weights = [...chances].map(([uci, p]) => [uci, p ** (1 / temperature)] as const);
+  let left = random * weights.reduce((sum, [, w]) => sum + w, 0);
+  for (const [uci, w] of weights) if ((left -= w) < 0) return uci;
+  return weights[0]?.[0];
 }

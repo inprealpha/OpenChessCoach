@@ -2,7 +2,7 @@
 
 A coach that learns its Player seems to need a memory of the Player: notes, a profile of weaknesses, an agent that forms theories and tests them. We tried those against real players' later games before building any (`docs/research/play-questions.md`).
 
-- **What the Coach's own notes say.** For 24 real players the Coach reviewed ten games each and wrote 8 to 10 notes a player. Nine in ten were the same advice to everyone: check what a move leaves to be taken.
+- **What the Coach's own notes say.** For 24 real players the Coach reviewed ten games each and left 200 notes. Sorted by a model, 73 were general advice to look before moving, 96 said when the errors of that one game came, and 26 named a habit. Given half of a player's notes, a model picked out the other half from those of a player of about the same rating 43 times in 72, where guessing gives 36.
 - **What a model makes of a player's record.** Asked whether a player does worse as Black, after a loss, in long games and so on, with the counts and what was expected in front of it, a model's estimates missed the player's later games by more than assuming no difference at all (error 36.6 for Haiku and 33.5 for Sonnet, against 25.7). When Sonnet said "worse", those players later did no worse.
 - **Counting alone is worst of all** (155.9), because a few dozen games are mostly luck.
 - **Counting, started from what is typical, is best** (23.6): begin at how players of that rating do, and move towards the Player's own numbers only as far as their games outweigh luck, given how far players really differ.

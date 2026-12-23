@@ -1,6 +1,7 @@
 // Serving the built web app: client-side routes fall back to index.html, but a missing file never
 // does. A tab left open across an update asks for the previous build's chunks; a 200 with the
 // HTML, cached as immutable, would break that tab and stay in caches for a year.
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, get, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -14,6 +15,8 @@ let server: Server;
 let url = '';
 let changing = '';
 const ENGINE = Buffer.from('engine '.repeat(5000));
+/** Barely shrinks, like the Engine. */
+const LARGE = randomBytes(4 * 1024 * 1024);
 
 /** What goes over the network, before a browser unpacks it. */
 async function raw(path: string, headers: Record<string, string>): Promise<{ res: IncomingMessage; body: Buffer }> {
@@ -30,6 +33,7 @@ beforeAll(async () => {
   writeFileSync(join(root, 'assets', 'index-NEWHASH.js'), 'export {};');
   writeFileSync(join(root, 'sw.js'), '// the service worker');
   writeFileSync(join(root, 'engine.wasm'), ENGINE);
+  writeFileSync(join(root, 'large.wasm'), LARGE);
   writeFileSync(join(root, 'pieces.webp'), ENGINE);
   changing = join(root, 'changing.txt');
   if (process.platform === 'linux') symlinkSync('/proc/self/mem', join(root, 'assets', 'unreadable.js'));
@@ -119,6 +123,25 @@ describe('the web app’s files', () => {
     const picture = await raw('/pieces.webp', { 'accept-encoding': 'gzip' });
     expect(picture.res.headers['content-encoding']).toBeUndefined();
     expect(picture.res.headers['content-type']).toBe('image/webp');
+  });
+
+  it('has the Engine ready in a few turns of a busy desktop, not hundreds', async () => {
+    // Ten milliseconds of other work between any two turns, as while the desktop looks through games.
+    let turns = 0;
+    let busy = true;
+    const work = () => {
+      turns++;
+      const until = performance.now() + 10;
+      while (performance.now() < until);
+      if (busy) setImmediate(work);
+    };
+    setImmediate(work);
+    const { body, res } = await raw('/large.wasm', { 'accept-encoding': 'gzip' });
+    busy = false;
+    expect(res.headers['content-encoding']).toBe('gzip');
+    expect(gunzipSync(body).length).toBe(LARGE.length);
+    // In Node's pieces of 16 KB this file alone took 250 turns.
+    expect(turns).toBeLessThan(100);
   });
 
   it('sends a file again only once it has changed', async () => {

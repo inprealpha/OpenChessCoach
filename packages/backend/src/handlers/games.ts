@@ -22,7 +22,6 @@ export const gameHandlers: HandlerMap<
   | 'games.setSide'
   | 'games.delete'
   | 'games.saveEngineGame'
-  | 'games.syncOffline'
   | 'review.start'
   | 'review.explain'
   | 'review.get'
@@ -119,18 +118,6 @@ export const gameHandlers: HandlerMap<
   },
 
   'games.saveEngineGame': async (req, { app }) => saveEngineGame(app.db, app.clock, req.game),
-
-  'games.syncOffline': async (req, { app }) => {
-    if (!Array.isArray(req.games)) throw new AppError('bad-request', 'Expected a list of games.');
-    const saved: GameSummary[] = [];
-    let duplicates = 0;
-    for (const record of req.games) {
-      const result = saveEngineGame(app.db, app.clock, record);
-      if (result.duplicate) duplicates++;
-      saved.push(result.game);
-    }
-    return { saved, duplicates };
-  },
 
   // A Review outlives the request that asked for it: a closed tab, a reload or a dropped
   // connection leaves it to finish and be saved, and asking again joins it. It stops only when

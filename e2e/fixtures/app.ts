@@ -1,7 +1,7 @@
 // Journey fixtures: a fresh verify-mode instance per test and helpers that drive the web app
 // the way a Player does, by accessible name. Database readback goes through the verify route.
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Request } from '@playwright/test';
 import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '../../packages/backend/src/verify/instance.ts';
 import type { ScriptedReply } from '../../packages/backend/src/coach/fake.ts';
 import { READABLE_TABLES } from '../../packages/backend/src/db.ts';
@@ -44,6 +44,17 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
           }
         }
       };
+      // It also reports a visit to about:blank as interrupted by itself, though the page gets there.
+      const goto = page.goto.bind(page);
+      page.goto = async (url, options) => {
+        try {
+          return await goto(url, options);
+        } catch (error) {
+          if (url !== 'about:blank' || !/interrupted by another navigation to "about:blank"/.test(String(error))) throw error;
+          await page.waitForURL('about:blank');
+          return null;
+        }
+      };
     }
     await use(page);
   },
@@ -66,7 +77,19 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
   },
   /** A page already paired with the instance, through the pairing link the QR code carries. */
   paired: async ({ page, app }, use) => {
-    await page.goto(`${app.url}/#pair=${app.code}`);
+    // In CI, WebKit's first page of a test has hung for the whole test: say what it was waiting for.
+    const waiting = new Set<string>();
+    const asked = (r: Request) => waiting.add(new URL(r.url()).pathname);
+    const answered = (r: Request) => waiting.delete(new URL(r.url()).pathname);
+    page.on('request', asked).on('requestfinished', answered).on('requestfailed', answered);
+    try {
+      await page.goto(`${app.url}/#pair=${app.code}`, { timeout: 60_000 });
+    } catch (error) {
+      const desktop = await fetch(`${app.url}/api/health`, { signal: AbortSignal.timeout(5_000) }).then((r) => `answers ${r.status}`, (e: unknown) => `doesn't answer (${String(e)})`);
+      const state = await Promise.race([page.evaluate(() => document.readyState).catch(String), new Promise((done) => setTimeout(() => done('no answer'), 5_000))]);
+      throw new Error(`The app's first page didn't load. The desktop ${desktop}. The page: ${String(state)}. Still waiting for: ${[...waiting].join(', ') || 'nothing'}.`, { cause: error });
+    }
+    page.off('request', asked).off('requestfinished', answered).off('requestfailed', answered);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await use(page);
   },
@@ -128,7 +151,7 @@ export async function finishedReview(app: AppFixture, gameId = 1): Promise<void>
   await desktop.close();
 }
 
-/** Waits until the Review is made: it opens on its first key moment. */
+/** Waits until the Review is made: it opens on its costliest key moment. */
 export async function reviewMade(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeVisible({ timeout: 90_000 });
 }

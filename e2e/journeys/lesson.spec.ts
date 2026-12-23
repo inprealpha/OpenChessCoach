@@ -565,6 +565,74 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   expect(briefs[briefs.length - 1]!.brief).not.toHaveProperty('move');
 });
 
+test('Blunder check: the Player plays the opponent’s best answer to a tempting move, then any safe move of their own', async ({ paired, app }) => {
+  const lesson = readLesson('blunder-check');
+  const steps = decisions(lesson);
+  const boardName = `${lesson.name} Lesson board`;
+  const tempting = lesson.parts[0]!.tempting!;
+  const them = 'Black';
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  const sent = await watchCoachAsks(paired);
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  const next = paired.getByRole('button', { name: 'Continue', exact: true });
+
+  // The move is on the board, seen from the Player's side, and the opponent's pieces move.
+  await expect(coachPanel(paired)).toContainText(`You play ${tempting.san}. Now play ${them}’s best answer.`);
+  expect(await fenOf(paired, boardName)).toBe(tempting.answer.fen);
+  await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);
+
+  // Another answer isn't told what the best one is, until the Player asks for it.
+  const other = 'e4e6';
+  await play(paired, other, boardName);
+  await expect(choice).toContainText(`${them} has a better answer.`);
+  await expect(paired.getByRole('main')).not.toContainText(tempting.answer.mainSan);
+  await expect(paired.getByRole('button', { name: 'Show the best answer' })).toBeVisible();
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  await play(paired, tempting.answer.main, boardName);
+  await expect(choice).toContainText(`You found ${them}’s best answer.`);
+  await expect(choice).toContainText(tempting.answer.notes!.text);
+  await expect(paired.getByText(/^Look at each capture/)).toBeHidden();
+  await next.click();
+
+  // Back before the tempting move, any safe move is right, and the Lesson says how it goes on.
+  await expect(coachPanel(paired)).toContainText(`You know ${them}’s best answer to ${tempting.san}. What do you play?`);
+  expect(await fenOf(paired, boardName)).toBe(lesson.parts[0]!.fen);
+  await play(paired, 'd1d4', boardName);
+  await expect(choice).toContainText(`That is safe too. The Lesson plays ${steps[1]!.node.mainSan}. ${steps[1]!.node.notes!.text}`);
+  await coachIdle(paired);
+  await next.click();
+  for (const { node, answers } of steps.slice(2)) {
+    await play(paired, node.main, boardName);
+    await expect(choice).toContainText(`You played ${node.mainSan}`);
+    // An answer for the opponent stands alone, without what the Player said about an earlier move.
+    if (answers) await expect(choice.locator('.asked')).toHaveCount(0);
+    await coachIdle(paired);
+    await next.click();
+  }
+  await expect(paired.getByRole('region', { name: 'Lesson complete' })).toBeVisible();
+  // The answers need no Coach: it is asked about the Player's own moves only.
+  expect(sent.map((f) => [f.job, f.lesson?.isLessonMove])).toEqual(steps.filter((s) => !s.answers).map(() => ['lesson-turn', true]));
+});
+
+test('on a phone with Safari’s bars and no Coach, Blunder check shows the best answer, its note and Continue without scrolling', async ({ paired, app }) => {
+  const lesson = readLesson('blunder-check');
+  const boardName = `${lesson.name} Lesson board`;
+  const { answer } = lesson.parts[0]!.tempting!;
+  await fetch(`${app.url}/__verify/coach/status`, { method: 'POST', headers: { authorization: `Bearer ${app.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ unavailable: 'The Coach is off for this test.' }) });
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  await paired.reload();
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  await paired.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(paired.getByText('Look at each capture and each check Black has. Which one costs you the most?')).toBeInViewport({ ratio: 1 });
+  await paired.getByRole('button', { name: 'Show the move' }).click();
+  await expect(paired.getByText(`Black’s best answer is ${answer.mainSan}.`)).toBeInViewport({ ratio: 1 });
+  await play(paired, answer.main, boardName);
+  await expect(paired.getByText('You found Black’s best answer.')).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByText(answer.notes!.text)).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('button', { name: 'Continue', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test('on a phone, the catalogue and a Lesson intro fit the screen, with the next Lesson and the tracks first', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 390, height: 844 });
   await paired.goto(`${app.url}/#/lessons`);

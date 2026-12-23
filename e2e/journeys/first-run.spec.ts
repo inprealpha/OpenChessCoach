@@ -391,11 +391,12 @@ test('the Coach quality is Best by default, and another choice is saved', async 
   const quality = paired.getByRole('group', { name: 'Coach quality' });
   await expect(quality.getByRole('radio')).toHaveCount(3);
   await expect(quality.getByRole('radio', { name: /^Best \(recommended\)/ })).toBeChecked();
-  await quality.scrollIntoViewIfNeeded();
-  await quality.getByRole('radio', { name: /^Balanced/ }).check();
-  // The confirmation shows beside the choice, not at the foot of a long page.
+  // The confirmation shows beside the choice, not at the foot of a long page, even for a choice at the screen's edge.
+  const balanced = quality.getByRole('radio', { name: /^Balanced/ });
+  await balanced.evaluate((radio) => radio.scrollIntoView({ block: 'end' }));
+  await balanced.check();
   await expect(quality.getByRole('status')).toHaveText('Saved.');
-  await expect(quality.getByRole('status')).toBeInViewport();
+  await expect(quality.getByRole('status')).toBeInViewport({ ratio: 0.9 });
   expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'quality', value: '"balanced"' });
   await paired.reload();
   await expect(quality.getByRole('radio', { name: /^Balanced/ })).toBeChecked();

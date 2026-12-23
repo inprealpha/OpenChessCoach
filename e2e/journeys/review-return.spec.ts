@@ -10,7 +10,8 @@ function button(p: Page, name: string | RegExp) {
 async function enter(p: Page, app: AppFixture) {
   await finishedReview(app);
   await p.goto(app.url + '/#/games');
-  await p.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
+  // Its first key moment, not the costliest it would open on.
+  await p.goto(app.url + '/#/review/1?ply=21');
   await reviewMade(p);
 }
 
@@ -102,6 +103,20 @@ test.describe('on a phone', () => {
     await p.getByRole('menuitem', { name: 'Settings', exact: true }).tap();
     await (await exitAtStart(p)).tap();
     await expect(button(p, 'Review options')).toBeVisible();
+  });
+
+  test('Next visits every key moment once, then leads to the summary', async ({ paired: p, app }) => {
+    await enter(p, app);
+    const seen = [await p.getByRole('group', { name: 'Key moments' }).innerText()];
+    for (let left = 3; left > 0; left--) {
+      await button(p, 'Next key moment').tap();
+      await expect(p.getByRole('group', { name: 'Key moments' })).not.toHaveText(seen.at(-1)!);
+      seen.push(await p.getByRole('group', { name: 'Key moments' }).innerText());
+    }
+    expect(new Set(seen).size).toBe(4);
+    await expect(button(p, 'Next key moment')).toHaveCount(0);
+    await button(p, 'Game summary').tap();
+    await expect(p.getByRole('region', { name: 'Game summary' })).toBeVisible();
   });
 
   test('Lessons keep the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {

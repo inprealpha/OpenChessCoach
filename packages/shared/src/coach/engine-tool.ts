@@ -6,7 +6,7 @@
 import type { Candidate } from '../analysis.ts';
 import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
-import { negateScore } from '../grader.ts';
+import { GRADE_WORDS, negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
 import { readLine } from './explain.ts';
 
@@ -327,7 +327,7 @@ export function plainAnswer(answer: EngineAnswer): { text: string; moves: string
   if (answer.move) {
     const reply = answer.move.replies[0];
     return {
-      text: `${start}, ${answer.move.san} is graded ${answer.move.grade}.${reply ? ` The best reply is ${says(reply)}.` : ''}`,
+      text: `${start}, ${answer.move.san} is ${GRADE_WORDS[answer.move.grade]}.${reply ? ` The best reply is ${says(reply)}.` : ''}`,
       moves: [answer.move.uci, ...(reply ? [reply.uci] : [])],
     };
   }

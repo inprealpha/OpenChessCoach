@@ -7,6 +7,7 @@
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, playUci, SIDE_NAMES, turnOf, type BoardPiece, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
+  import { moveInWords, positionInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
   import Piece from './Piece.svelte';
 
@@ -86,6 +87,9 @@
     return null;
   });
 
+  /** What a screen reader hears when the position changes: the move that led here, whoever made it. */
+  let said = $state('');
+
   // A new position drops what was said about the last one, such as "That move isn’t legal.".
   $effect(() => {
     void fen;
@@ -93,6 +97,9 @@
     promotion = null;
     message = '';
   });
+
+  // Once a piece is picked up, what the last move did is old news: letting go mustn't say it again.
+  $effect(() => { if (selected) said = ''; });
 
   // A board whose rules change drops a piece picked up under the old ones, so the next click is not
   // read as a move: one that stops taking moves (the Engine thinking), or a finished game whose board
@@ -134,6 +141,9 @@
     const skip = dropped;
     dropped = null;
     if (!before || !boardEl) return;
+    const forward = moveBetween(before, shown);
+    const on = lastMove && pieces.get(lastMove.to);
+    said = forward ? moveInWords(before.fen, forward) : on ? `After ${SIDE_NAMES[on.color]}’s ${on.role} to ${on.square}.` : `It’s ${SIDE_NAMES[toMove]}’s turn.`;
     // A square keeps its image when its piece changes, so a slide still running there would draw
     // the new piece gliding in from where the old one started: a quick step back over a capture.
     for (const sq of new Set([...before.pieces.keys(), ...pieces.keys()])) {
@@ -142,7 +152,7 @@
       for (const slide of boardEl.querySelector(`[data-square="${sq}"] .piece`)?.getAnimations() ?? []) slide.cancel();
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!oneMoveApart(before, shown)) return;
+    if (!forward && !moveBetween(shown, before)) return;
     for (const [from, to] of slidesBetween(before.pieces, pieces)) {
       if (skip?.from === from && skip.to === to) continue;
       const a = untrack(() => center(from));
@@ -157,17 +167,14 @@
     }
   });
 
-  /** Whether one drawing follows the other by its last move: played forward, or taken back. */
-  function oneMoveApart(a: Drawing, b: Drawing): boolean {
-    const follows = (earlier: Drawing, later: Drawing): boolean => {
-      const m = later.lastMove;
-      if (!m) return false;
-      const promoted = earlier.pieces.get(m.from)?.role === 'pawn' && /[18]$/.test(m.to);
-      const role = later.pieces.get(m.to)?.role;
-      const uci = `${m.from}${m.to}${promoted && role ? (ROLE_CHAR[role] ?? '').toLowerCase() : ''}`;
-      return playUci(earlier.fen, uci)?.fenAfter.split(' ')[0] === later.fen.split(' ')[0];
-    };
-    return follows(a, b) || follows(b, a);
+  /** The later drawing's last move, when it leads there from the earlier one. */
+  function moveBetween(earlier: Drawing, later: Drawing): string | undefined {
+    const m = later.lastMove;
+    if (!m) return undefined;
+    const promoted = earlier.pieces.get(m.from)?.role === 'pawn' && /[18]$/.test(m.to);
+    const role = later.pieces.get(m.to)?.role;
+    const uci = `${m.from}${m.to}${promoted && role ? (ROLE_CHAR[role] ?? '').toLowerCase() : ''}`;
+    return playUci(earlier.fen, uci)?.fenAfter.split(' ')[0] === later.fen.split(' ')[0] ? uci : undefined;
   }
 
   /** Which piece went where in one move: each newly placed piece comes from the square that lost the same piece, or for a promotion its pawn. */
@@ -431,6 +438,8 @@
 <svelte:window onpointermove={pointerMove} onpointerup={pointerUp} onpointercancel={cancelDrag} onblur={cancelDrag} />
 
 <div class="wrap">
+  <!-- The whole position at once, for a Player who hears the board: 64 squares is a long way round. -->
+  <p class="visually-hidden">{positionInWords(fen)}</p>
   <div class="board" role="group" aria-label={label} tabindex="-1" bind:this={boardEl} data-fen={fen} data-orientation={orientation}>
     <div
       class="squares"
@@ -566,6 +575,8 @@
       {message}
       {#if selected}
         <span class="visually-hidden">{squareName(selected)} selected. {onsketch ? 'Choose the destination you had in mind.' : destinations.length ? `You can move to ${destinations.join(', ')}.` : 'No legal moves.'}</span>
+      {:else if said && !message}
+        <span class="visually-hidden">{said}</span>
       {/if}
     </p>
   </div>

@@ -29,18 +29,16 @@
   import Summary from './Summary.svelte';
   import WhyFirst from './WhyFirst.svelte';
   import { chances, checkedPair, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
-  import { boardNote, comparePrompt, recaptureMate, shortMate, tradeNote } from '../lib/review-words.ts';
+  import { boardNote, comparePrompt, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
-  import { mateNote } from '../lib/mate-note.ts';
-  import { contrast, type Note } from './caption.ts';
-  import { replyNote } from './reply-note.ts';
+  import { movePointsStore } from '../lib/move-points.svelte.ts';
+  import { explainMove } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
   import ReviewReturn from '../components/ReviewReturn.svelte';
-  import { trade } from './timing.ts';
   import { whyFirst } from './why-first.ts';
 
   let {
@@ -60,7 +58,7 @@
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
     questionStep: Visit<boolean>;
-    bookmark: { ply: number; top: number; open: boolean; pawns: boolean };
+    bookmark: { ply: number; top: number; pawns: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
     page?: 'summary' | 'switch' | 'why'; onpage: (page: 'summary' | 'switch' | 'why', source?: string) => void; onclose: () => void;
@@ -108,14 +106,16 @@
   // same moves later is a conditional, never a second recommendation.
   const pairForBest = $derived(checkedPair(moment, first, choices));
   const flag = $derived(pairForBest?.[0]?.weaker);
-  const mate = $derived(moment && mateNote(review.moves, current));
-  const timing = $derived(!mate && !flag && moment ? (whyFirst(review.moves, current) ?? whyFirst(review.moves, current, { reply: 'played' })) : undefined);
+  const mates = $derived(focus?.playedScore.mate !== undefined || focus?.candidates[0]?.score.mate !== undefined);
+  const timing = $derived(!mates && !flag && moment ? (whyFirst(review.moves, current) ?? whyFirst(review.moves, current, { reply: 'played' })) : undefined);
   const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
-  const exchange = $derived(timing && focus?.side === side ? trade(timing, reviewingOwnSide) : undefined);
-  const example: Note | undefined = $derived(moment && focus?.side === side
-    ? mate ?? (flag ? undefined : exchange ?? tradeNote(review.moves, current) ?? contrast(choices, reviewingOwnSide) ??
-      replyNote(choices, { startFen: game.startFen, moves: review.moves.slice(0, current - 1) }, reviewingOwnSide))
-    : undefined);
+  // Why a move that wasn't sound fails: the Coach's words where it wrote some, else what the board and
+  // the Engine's lines show.
+  const explained = $derived(focus && explainMove(review.moves, current, movePointsStore.of(review, current)));
+  const reason = $derived(moment?.explanation || explained?.fails);
+  $effect(() => {
+    if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
+  });
   let compareButton = $state<HTMLButtonElement>();
   let trialButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
@@ -221,7 +221,6 @@
   // now, including a mate distance that shortened with the reply.
   const evaluated = $derived(!end && variation.shownGrade ? scoreAfterPly([variation.shownGrade], 1) : undefined);
   const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
-  const branchPrompt = $derived(own && current === (variation.from ?? 0) + 1 && path.cursor === 1 && path.lastMove?.uci === first?.uci ? example?.branch : undefined);
 
   const asking = $derived(!!questions.shown);
   let playing = $state(false);
@@ -293,7 +292,6 @@
         if (note) return note;
       }
       if (hideMove && path.lastMove) return moveTrace(path.lastMove, history.at(-2))?.text ?? `What would you play as ${turn}?`;
-      if (branchPrompt) return branchPrompt;
       if (tried && !reply && !isSoundGrade(tried.grade)) {
         return consequence(tried, tried.replyUci) ?? comparePrompt(tried);
       }
@@ -306,10 +304,7 @@
       return `Your move as ${turn}. ${SIDE_NAMES[otherSide(plays)]} will reply.`;
     }
     if (end && !before) return end;
-    if (example) return before ? example.short : example.played;
-    if (flag && pairForBest) return `The later search found a stronger reply. Compare ${pairForBest[0]?.label} with ${pairForBest[1]?.label}.`;
-    if (pairForBest && first) return `After ${first.san}, would you meet ${pairForBest[0]?.label} and ${pairForBest[1]?.label} the same way?`;
-    if (moment?.explanation) return moment.explanation;
+    if (reason) return reason;
     if (boardChange) return boardChange;
     if (focus) return comparePrompt(focus);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
@@ -395,7 +390,6 @@
     else if (page === 'summary') { onclose(); return; }
     else {
       expanded = false;
-      bookmark.open = false;
       bookmark.top = 0;
     }
     void tick().then(() => caption?.focus({ preventScroll: true }));
@@ -665,13 +659,7 @@
           <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
         </div>
       {/if}
-      {#if example}
-        <p>{@render marked(example.played)}</p>
-      {:else if moment?.explanation && !pairForBest}
-        <p>{moment.explanation}</p>
-      {:else}
-        <p>{@render marked(openNote)}</p>
-      {/if}
+      <p>{@render marked(reason ?? openNote)}</p>
 
       {#if best && first && !best.played}
         <div class="point best">
@@ -680,18 +668,14 @@
           <small>{comparable ? 'Also good' : 'Best'}</small>
           <b>{value(best.chances)}</b>
         </div>
-        {#if example}<p>{@render marked(example.better)}</p>
-        {:else if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
-        {:else if pairForBest}<p>In the Review line, {pairForBest[0]?.label}. The Coach’s check also found {pairForBest[1]?.label}.</p>
-        {:else if best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
+        {#if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
+        {:else if explained?.works}<p>{@render marked(explained.works)}</p>
+        {:else if !explained && best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
       {/if}
       {#if !phone}{@render whyFirstButton()}{/if}
     </section>
     <Lines bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
     <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
-    {#if (example || pairForBest) && moment?.explanation}
-      <details bind:open={bookmark.open}><summary>Coach’s explanation</summary><p>{moment.explanation}</p></details>
-    {/if}
     {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
       <details class="reflection"><summary>Questions to ask about this move</summary>
         {#each REVIEW_REFLECTIONS as question (question)}
@@ -860,11 +844,6 @@
     <p>The first reply is in the saved line. The second came up when the Coach checked the position after your move. They may differ in strength.</p>
   {/if}
   {@render nextMove(false)}
-  {#if reply && suggestion && !hideMove && opponent.enabled}
-    {#if path.cursor === 2 && example && current === (variation.from ?? 0) + 1 && path.moves[0]?.uci === first?.uci && timing?.now[1]?.uci === reply.uci && timing?.now[2]?.uci === suggestion.uci}
-      <p>{example.better}</p>
-    {/if}
-  {/if}
   {#if compareAt}
     <button type="button" class="light" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
   {/if}
@@ -935,7 +914,7 @@
           {#if ready}
             {@render invitation()}
           {:else if phone && !full}
-            {@const shortcut = !own && before && !warning && timing?.now.length === 3 && first && exchange}
+            {@const shortcut = !own && before && !warning && timing?.now.length === 3 && first && focus?.side === side}
             {#if own}
               {@render branchMoves()}
             {:else}
@@ -945,7 +924,7 @@
             <div class="summary">
               <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
                 <span class:warning={!!warning}>
-                  {#if shortcut}{shortcut.threat} <small>{shortcut.advice}.</small>{:else}{openNote}{/if}
+                  {openNote}
                 </span>
                 <Icon name="right" size={16} />
               </button>
@@ -1217,19 +1196,12 @@
     .caption { text-align: left; align-items: center; padding-inline: var(--edge) 9px; flex: 1; align-self: stretch; min-width: 0; font-size: calc(15px + var(--room) * .014); font-weight: 510; letter-spacing: -.024em; line-height: 1.235; gap: 4px; }
     .caption span { flex: 1; overflow: hidden; display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .caption :global(svg) { color: var(--muted); }
-    .caption small { display: block; font: inherit; }
     .summary .compare {
       width: auto; padding: 0 var(--edge) 0 12px; border: 0; border-left: 1px solid var(--line);
       font-size: 14px; font-weight: 650; color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
     }
     .summary .compare :global(svg) { display: none; }
-    /* Added height can enlarge the other controls. The two sentences
-       beside the comparison still need one line each. */
-    @container annotation (min-width: 375px) {
-      .caption span:has(small) { font-size: min(1em, 4cqw); }
-    }
     @container annotation (max-width: 374px) {
-      .caption small { display: none; }
       .summary .compare { padding-inline: 10px; }
     }
     .start { display: flex; align-items: center; min-height: var(--pair); padding-inline: var(--edge); border-block: 1px solid var(--line); }

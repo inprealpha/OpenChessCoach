@@ -3,12 +3,11 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
-import { lineOutcome, readLine, worthSaying } from '@chess-coach/shared/coach/explain';
 import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import type { GameDetail, GameSummary, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { daysUntil, isOpen, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, suspects, worth, type Answered, type GameCount, type Schedule, type Try } from '@chess-coach/shared/second-chance';
-import { whyFails, whyWorks, winsLater } from '@chess-coach/shared/second-chance-why';
+import { chanceIn, movePoints, whyFails, whyWorks } from '@chess-coach/shared/second-chance-why';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -205,14 +204,6 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
   return text ? { explained: text } : {};
 }
 
-/** What the best move in the position wins, by the Engine's line. */
-function chanceIn(m: GradedMove): SecondChanceAnswer['chance'] {
-  const best = m.candidates[0]!;
-  const outcome = lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score);
-  if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return winsLater(m.fenBefore, best) ? 'material' : null;
-  return outcome.mate ? 'mate' : 'material';
-}
-
 export async function answerChance(app: AppContext, { position, uci }: { position: string; uci: string | null }, signal: AbortSignal): Promise<SecondChanceAnswer> {
   const { db, clock, desktopEngine } = app;
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
@@ -237,7 +228,7 @@ export async function answerChance(app: AppContext, { position, uci }: { positio
   const fails = (m: GradedMove, replies: string[]) => whyFails(analyse, mistake.fenBefore, m.uci, { pv: replies, score: negateScore(m.playedScore) }, best);
   const works = (m: GradedMove, replies: string[]) => whyWorks(analyse, mistake.fenBefore, { pv: [m.uci, ...replies], score: m.playedScore });
   const further = !answer ? {} : await (sound ? works : fails)(answer.move, answer.replies);
-  const over = sound || uci === null ? { game: await fails(mistake, mistake.replies), best: await whyWorks(analyse, mistake.fenBefore, best) } : null;
+  const over = sound || uci === null ? await movePoints(analyse, mistake, mistake.replies) : null;
   const repeated = answer?.move.uci === mistake.uci;
   const before = triesOf(db).get(position) ?? [];
   const plan = schedule(before);

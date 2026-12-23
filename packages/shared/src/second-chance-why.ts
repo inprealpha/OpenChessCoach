@@ -4,6 +4,7 @@
 // Everything here is an Engine line, counted as ADR 0009 counts it. A threat is the Engine's best line
 // when the other side passes, so it is searched for, never guessed. The desktop works these out:
 // comparing with the better move would tell a client what it is.
+import type { GradedMove } from './analysis.ts';
 import { isCheck, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
 import { lineOutcome, readLine, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
 import type { Analysis, Score } from './engine.ts';
@@ -30,6 +31,14 @@ export interface SoundPoint extends LinePoint {
   stops?: ScoredLine;
 }
 
+/** Both sides of a graded move: what the line that answers it does, and what the best move does. */
+export interface MovePoints {
+  game: LinePoint;
+  best: SoundPoint;
+  /** The line that answers the move, when the graded game holds none: the game's last move, mostly. */
+  replies?: string[];
+}
+
 type Analyse = (fen: string, multiPv?: number) => Promise<Analysis>;
 
 /** How many moves of the side that starts the line are looked at for a threat. */
@@ -40,6 +49,9 @@ const LATEST_PLY = 9;
 const STAYS_PLIES = 3;
 /** Material swings below this, in pawns, are left unsaid, as in ADR 0009. */
 const MIN_GAIN = 2;
+
+/** From this score on, in centipawns, scores hardly grow with material, so they can't confirm a count: only that it stays does. */
+const DECISIVE = 700;
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
@@ -72,21 +84,25 @@ async function threatIn(analyse: Analyse, fen: string): Promise<ScoredLine | und
 }
 
 /**
- * Where a line wins material for the side that starts it, after a quiet move or more. The exchange
+ * Where a line wins material for the side that starts it, at once or after quiet moves. The exchange
  * that wins it counts as ADR 0009 counts one, and from then on the side is never less than that much
- * up at a quiet moment, to the line's end. Material won at once is `lineOutcome`'s to say.
+ * up at a quiet moment, to the line's end. For a line that answers a move, `played` is that move and
+ * the position before it: taking back what it took wins nothing.
  */
-export function winsLater(fen: string, line: ScoredLine): LinePoint['wins'] {
+export function winsLater(fen: string, line: ScoredLine, played?: { fen: string; san: string }): LinePoint['wins'] {
   const plies = readLine(fen, line.pv);
   const side = turnOf(fen);
-  const start = balance(fen, side);
-  for (let from = 1; from < Math.min(plies.length, LATEST_PLY); from++) {
-    // An exchange starts with the side's own capture, check or promotion after a quiet move.
-    if (plies[from]!.side !== side || !isForcing(plies[from]!.san) || isForcing(plies[from - 1]!.san)) continue;
-    const before = plies[from - 1]!.fenAfter;
+  const start = balance(played?.fen ?? fen, side);
+  for (let from = 0; from < Math.min(plies.length, LATEST_PLY); from++) {
+    // An exchange starts with a capture, check or promotion after a quiet move, by either side: a piece
+    // that can't be saved often takes something before it goes.
+    const last = from ? plies[from - 1]!.san : played?.san;
+    if (!isForcing(plies[from]!.san) || (last && isForcing(last))) continue;
+    const before = from ? plies[from - 1]!.fenAfter : fen;
     const o = lineOutcome(side, plies.slice(from), line.score);
     const to = from + o.line.length;
-    if (o.mate || o.gain < MIN_GAIN || to > plies.length - STAYS_PLIES || !worthSaying(o, before, line.score)) continue;
+    if (o.mate || o.gain < MIN_GAIN || to > plies.length - STAYS_PLIES) continue;
+    if (!worthSaying(o, before, line.score) && !(o.settled && (line.score.cp ?? 0) >= DECISIVE)) continue;
     const quiet = plies.map((p, i) => ({ i, fen: p.fenAfter })).filter(({ i }) => i >= to - 1 && !takes(plies[i + 1]) && (i === to - 1 || !takes(plies[i])));
     if (quiet.length > 1 && quiet.every((q) => balance(q.fen, side) - start >= MIN_GAIN)) return { from, to };
   }
@@ -131,15 +147,21 @@ async function pays(analyse: Analyse, fen: string, uci: string): Promise<boolean
 export async function whyFails(analyse: Analyse, fen: string, uci: string, reply: ScoredLine, best: ScoredLine): Promise<LinePoint> {
   const [move] = readLine(fen, [uci]);
   if (!move || !reply.pv.length || reply.score.mate !== undefined) return {};
-  const wins = winsLater(move.fenAfter, reply);
+  const wins = lostLater(fen, move, reply, best);
   const threat = await firstThreat(analyse, move.fenAfter, reply);
   const [better] = readLine(fen, best.pv);
   const same = better && threat?.at === 0 ? readLine(better.fenAfter, [reply.pv[0]!])[0] : undefined;
   const there = same && (await threatIn(analyse, same.fenAfter));
   return {
-    ...(wins && !losesAnyway(fen, best) ? { wins } : {}),
+    ...(wins ? { wins } : {}),
     ...(threat && there?.pv[0] !== threat.pv[0] ? { threat } : {}),
   };
+}
+
+/** Where the reply's line wins material that the best move keeps. */
+function lostLater(fen: string, played: { san: string; fenAfter: string }, reply: ScoredLine, best: ScoredLine): LinePoint['wins'] {
+  const wins = winsLater(played.fenAfter, reply, { fen, san: played.san });
+  return wins && !losesAnyway(fen, best) ? wins : undefined;
 }
 
 /** Whether the side to move ends its own best line a piece's worth down as well. */
@@ -161,3 +183,44 @@ export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine):
   return { ...(wins ? { wins } : {}), ...(threat?.at === 0 ? { threat } : {}), ...(stops ? { stops } : {}) };
 }
 
+/** What the best move in the position wins, by the Engine's line. */
+export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
+  const best = m.candidates[0];
+  if (!best) return null;
+  const outcome = lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score);
+  if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return winsLater(m.fenBefore, best) ? 'material' : null;
+  return outcome.mate ? 'mate' : 'material';
+}
+
+/** The Engine's line after move `ply` (1-based) of a graded game: from the search after the move, which scored it. */
+export function repliesTo(moves: readonly GradedMove[], ply: number): string[] {
+  const m = moves[ply - 1];
+  const next = moves[ply];
+  const after = m && next?.fenBefore === m.fenAfter ? next.candidates[0]?.pv : undefined;
+  return after ?? m?.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? [];
+}
+
+/** What the saved lines alone show, with no search: no threats, which take one each. */
+export function savedPoints(m: GradedMove, replies: string[]): MovePoints {
+  const best = m.candidates[0];
+  if (!best) return { game: {}, best: {} };
+  const reply = { pv: replies, score: negateScore(m.playedScore) };
+  const lost = reply.score.mate === undefined ? lostLater(m.fenBefore, m, reply, best) : undefined;
+  const won = best.score.mate === undefined ? winsLater(m.fenBefore, best) : undefined;
+  return { game: lost ? { wins: lost } : {}, best: won ? { wins: won } : {} };
+}
+
+/** Why a graded move fails and why the best move works, with the searches that takes. */
+export async function movePoints(analyse: Analyse, m: GradedMove, replies: string[]): Promise<MovePoints> {
+  const best = m.candidates[0];
+  if (!best) return { game: {}, best: {} };
+  if (!replies.length && !outcomeOf(m.fenAfter)) {
+    const found = (await analyse(m.fenAfter, 1)).lines[0]?.pv;
+    return found?.length ? { ...(await movePoints(analyse, m, found)), replies: found } : { game: {}, best: {} };
+  }
+  const [game, works] = await Promise.all([
+    whyFails(analyse, m.fenBefore, m.uci, { pv: replies, score: negateScore(m.playedScore) }, best),
+    whyWorks(analyse, m.fenBefore, best),
+  ]);
+  return { game, best: works };
+}

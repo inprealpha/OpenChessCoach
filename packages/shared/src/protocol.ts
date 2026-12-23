@@ -6,7 +6,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { Answered, MistakeTrend } from './second-chance.ts';
-import type { LinePoint, SoundPoint } from './second-chance-why.ts';
+import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -465,6 +465,9 @@ export interface RequestMap {
     res: { replies: CheckedReply[]; maiaFirst: string | null; comparisonSource: 'maia' | 'engine' };
   };
 
+
+  /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
+  'review.points': { req: { gameId: number; ply: number }; res: MovePoints };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,

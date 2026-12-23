@@ -18,7 +18,7 @@ import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-mo
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
 import { knownPlayerMaiaRating, maiaRating } from '../src/tempting-moves/rating.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -554,7 +554,7 @@ describe('the tempting moves in the brief', () => {
     await c.request('coach.ask', { ...QH5, job: 'live', moveUci: 'h5f7' });
     expect(app.coach.lastBrief?.tempting).toBeUndefined();
     expect(app.coach.lastBrief?.move?.tempting).toBeUndefined();
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     expect(review.moments.length).toBeGreaterThan(0);
     const jobs = rows<{ job: string }>(app, 'SELECT c.job FROM coach_tempting t JOIN coach_calls c ON c.id = t.call_id').map((r) => r.job);
     expect(new Set(jobs)).toEqual(new Set(['hint', 'review-moment']));

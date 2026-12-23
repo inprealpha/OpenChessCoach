@@ -11,8 +11,8 @@ import { engineToolPrompt } from '../src/coach/prompts.ts';
 import { checkingText, QUESTION_CLEANUP } from '../src/coach/service.ts';
 import type { EngineService } from '../src/engine/service.ts';
 import { AppError } from '../src/errors.ts';
-import { REVIEW_ENGINE_BUDGET_MS } from '../src/reviews.ts';
-import { client, instance, rows } from './helpers.ts';
+import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/real.ts';
+import { client, instance, reviewed, rows } from './helpers.ts';
 
 // 1. e4 d5: 2. Nf3?? leaves e4 to dxe4. The Engine's best is exd5, and Black's best reply to it Qxd5.
 const AFTER_E4_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -186,7 +186,7 @@ describe('Think deeper', () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { thinkDeeper: true });
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
     expect(moments).toHaveLength(review.moments.length);
     for (const m of moments) expect(engineCalls(app, m).filter((x) => x.answer)).toHaveLength(1);
@@ -205,7 +205,7 @@ describe('Think deeper', () => {
     // The overview first, which has no tool; then the first key moment asks about its position three times.
     app.coach.script({ kind: 'reply', reply: {} });
     app.coach.script({ kind: 'reply', reply: {}, questions: [{}, {}, {}] });
-    await c.request('review.start', { gameId: 1 });
+    await reviewed(c, 1);
     const [first] = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment' ORDER BY id");
     if (!first) throw new Error('no key moment');
     const calls = engineCalls(app, first);
@@ -228,7 +228,7 @@ describe('Think deeper', () => {
     expect(tool.calls).toEqual([expect.objectContaining({ question: { line: ['exd5'] }, refused: expect.stringContaining('couldn’t start') })]);
   });
 
-  it(`gives each key moment of a Review the time left of its ${REVIEW_ENGINE_BUDGET_MS / 1000} seconds, and none once they are spent`, async () => {
+  it('gives each key moment of a Review the same 90 seconds, however long the others took', async () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { thinkDeeper: true });
@@ -239,29 +239,26 @@ describe('Think deeper', () => {
       app.clock.advance(100_000);
       return reply;
     };
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment' ORDER BY id");
-    expect(review.moments.length).toBeGreaterThan(2);
-    // The first at most the Coach's own 90 seconds, the second the 80 left; the rest answer from the brief alone.
-    expect(app.coach.deadlines).toEqual([90_000, 80_000]);
-    expect(moments.map((m) => engineCalls(app, m).length)).toEqual(moments.map((_, i) => (i < 2 ? 1 : 0)));
+    expect(app.coach.deadlines).toEqual(review.moments.map(() => THINK_DEEPER_DEADLINE_MS));
+    expect(moments.map((m) => engineCalls(app, m).length)).toEqual(review.moments.map(() => 1));
     for (const m of review.moments) expect(m.explanation).not.toBe('');
   });
 
-  it('keeps the grades if a moment times out and waits for an explicit retry', async () => {
+  it('keeps the grades if a moment times out, and writes it when asked again', async () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { thinkDeeper: true });
-    // The overview comes first and never asks the Engine: its reply as recorded, then the first moment's deadline.
-    app.coach.script({ kind: 'reply', reply: {} });
+    const { moments } = await c.request('review.start', { gameId: 1 });
+    const part = { gameId: 1, ply: moments[0]!.ply };
     app.coach.script({ kind: 'deadline' });
-    const partial = await c.request('review.start', { gameId: 1 });
-    expect(partial.commentaryPending).toBe(true);
-    expect(partial.moves).toHaveLength(48);
-    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(1);
-    const resumed = await c.request('review.start', { gameId: 1, retryCommentary: true });
-    for (const m of resumed.moments) expect(m.explanation).not.toBe('');
-    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(resumed.moments.length + 1);
+    await expect(c.request('review.explain', part)).rejects.toThrow();
+    const saved = (await c.request('review.get', { gameId: 1 })).review!;
+    expect(saved.commentaryPending).toBe(true);
+    expect(saved.moves).toHaveLength(48);
+    expect((await c.request('review.explain', part)).moments[0]!.explanation).not.toBe('');
+    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(2);
   });
 
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {
@@ -276,7 +273,7 @@ describe('Think deeper', () => {
     };
     const statuses: string[] = [];
     app.coach.script({ kind: 'reply', reply: {}, questions: [{ line: ['exd5'] }, { move: 'Nc3' }] });
-    await c.request('coach.ask', why, (_text, _part, status) => {
+    await c.request('coach.ask', why, (_text, status) => {
       if (status) statuses.push(status);
     });
     expect(statuses).toEqual([checkingText(1), checkingText(2)]);

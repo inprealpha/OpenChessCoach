@@ -11,7 +11,7 @@ import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 // ---------- Domain types ----------
 
@@ -158,8 +158,10 @@ export interface Review {
   /** Snapshot from the same read as the grades, even when a second device corrected the game. */
   playerSide: Side;
   result: string;
-  /** All grades are saved. Only an explicit request can restart unfinished Coach work. */
+  /** All grades are saved, and the Coach hasn't written about every part yet: it does when the Player opens one. */
   commentaryPending?: boolean;
+  /** One of those parts is the overview: never with it turned off in Settings. */
+  overviewPending?: boolean;
   createdAt: string;
   /** Whether this Review's Move Grades counted towards the Player Profile when saved. */
   counted: boolean;
@@ -169,6 +171,9 @@ export interface Review {
   /** Graded moves for the whole game, so rereading needs no Engine run. */
   moves: GradedMove[];
 }
+
+/** What the Coach has written about a Review so far: a moment without its words has an empty explanation. */
+export type ReviewWords = Pick<Review, 'overview' | 'moments' | 'commentaryPending' | 'overviewPending'>;
 
 /** A position from the Player's own game where they went wrong. It never says what they played. */
 export interface SecondChance {
@@ -536,11 +541,15 @@ export interface RequestMap {
   'games.syncOffline': { req: { games: EngineGameRecord[] }; res: { saved: GameSummary[]; duplicates: number } };
 
   /**
-   * Grades every move on the desktop's Engine (sending progress), picks the key moments, then
-   * streams the Coach's overview of the whole game (part `overview`, unless Settings turn it off)
-   * and the Coach's explanation of each key moment (ADR 0007).
+   * Grades every move on the desktop's Engine (sending progress), picks the key moments and saves the
+   * Review (ADR 0007). It asks the Coach nothing.
    */
-  'review.start': { req: { gameId: number; retryCommentary?: boolean }; res: Review };
+  'review.start': { req: { gameId: number }; res: Review };
+  /**
+   * The Coach's words on the key moment at `ply`, or its overview of the whole game without one
+   * (ADR 0021). Words already saved come back with no Coach call.
+   */
+  'review.explain': { req: { gameId: number; ply?: number }; res: ReviewWords };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
   'review.reply': {
@@ -600,8 +609,6 @@ export interface RequestMap {
   'settings.update': { req: SettingsPatch; res: Settings };
 }
 
-/** Which part of a Review a chunk of Coach text belongs to: its overview, or a key moment by index. */
-export type ReviewPart = number | 'overview';
 
 export type RequestType = keyof RequestMap;
 export type RequestBody<K extends RequestType> = RequestMap[K]['req'];
@@ -634,9 +641,8 @@ export type ErrorCode =
 export type ServerMessage =
   | { v: number; id: string; type: 'result'; ok: true; data: unknown }
   | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string }
-  /** A chunk of Coach text for request `id`. `part` separates a Review's overview and its key moments. */
-  /** `status`, with Think deeper on: what the Coach is doing while no text streams, such as asking the Engine (ADR 0010). */
-  | { v: number; id: string; type: 'coach.delta'; text: string; part?: ReviewPart; status?: string }
+  /** A chunk of Coach text for request `id`. `status`, with Think deeper on: what the Coach is doing while no text streams, such as asking the Engine (ADR 0010). */
+  | { v: number; id: string; type: 'coach.delta'; text: string; status?: string }
   /**
    * How far the desktop has got with request `id`, for example grading a game for a Review or
    * fetching games by username. A total of 0 means the total isn't known yet.

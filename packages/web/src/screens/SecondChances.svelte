@@ -191,6 +191,8 @@
   async function nextOne(): Promise<void> {
     chance = null;
     status = 'loading';
+    // The position the menu asked for is behind the Player: opening the page again mustn't bring it back.
+    if (first) history.replaceState(history.state, '', '#/second-chances');
     await load();
     await focusBoard();
   }

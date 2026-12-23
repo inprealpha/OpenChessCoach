@@ -1,5 +1,6 @@
 // Journey fixtures: a fresh verify-mode instance per test and helpers that drive the web app
 // the way a Player does, by accessible name. Database readback goes through the verify route.
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '../../packages/backend/src/verify/instance.ts';
 import type { ScriptedReply } from '../../packages/backend/src/coach/fake.ts';
@@ -104,6 +105,15 @@ export async function phoneLater(page: Page): Promise<void> {
   // An iPhone is a phone already, so it is never asked.
   if (/iPhone/.test(await page.evaluate(() => navigator.userAgent))) return;
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
+}
+
+/** Makes a game's Review with everything the Coach writes about it, for a journey that isn't about how those arrive. */
+export async function finishedReview(app: AppFixture, gameId = 1): Promise<void> {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const { moments } = await desktop.request('review.start', { gameId });
+  await desktop.request('review.explain', { gameId });
+  for (const { ply } of moments) await desktop.request('review.explain', { gameId, ply });
+  await desktop.close();
 }
 
 /** Waits until the Review is made: it opens on its first key moment. */

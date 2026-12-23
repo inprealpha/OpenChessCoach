@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, expect, fenOf, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, expect, fenOf, finishedReview, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
@@ -11,9 +11,9 @@ const caption = (page: Page) => btn(page, /^Bxf7\+ was a mistake/);
 const note = (page: Page) => page.getByRole('region', { name: 'Move details' });
 
 async function start(page: Page, app: AppFixture) {
+  await finishedReview(app);
   await page.goto(`${app.url}/#/games`);
-  await page.getByRole('link', { name: /^Review: ikatsca/ }).click();
-  await btn(page, 'Start the Review').click();
+  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
   await reviewMade(page);
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
@@ -748,7 +748,9 @@ test('with the Coach off, every mistake says why it fails and what the better mo
   const client = await CoachClient.connect(app.url, app.token);
   try {
     await client.request('settings.update', { coachProvider: 'off' });
-    await start(page, app);
+    await page.goto(`${app.url}/#/review/1`);
+    await btn(page, 'Start the Review').click();
+    await reviewMade(page);
     const words = page.getByRole('region', { name: 'Move comparison' });
     await expect(words).toContainText('Bxf7+ puts the bishop where Black’s rook can take it.');
     await expect(words).toContainText('axb4 takes Black’s bishop on b4, an even trade.');

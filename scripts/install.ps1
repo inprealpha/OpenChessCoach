@@ -189,7 +189,7 @@ $BackupDir = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
 [IO.Directory]::CreateDirectory($TempDir) | Out-Null
 
 try {
-  Write-Host "OpenChessCoach for $Target. Allow about 500 MB for the download and 1.3 GB for the new app, plus your saves."
+  Write-Host "OpenChessCoach for $Target. Allow about 100 MB for the download and 400 MB for the new app, plus your saves."
   if ($Archive) {
     $ZipPath = (Resolve-Path -LiteralPath $Archive).Path
   } else {

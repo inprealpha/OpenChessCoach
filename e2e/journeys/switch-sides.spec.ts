@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { board, coachIdle, coachPanel, expect, fenOf, play, reviewMade, square, test } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, expect, fenOf, finishedReview, play, reviewMade, square, test } from '../fixtures/app.ts';
 
 /** The opponent's side of the key moments, from the Review's options once it is made. */
 async function switchSides(page: Page): Promise<void> {
@@ -13,8 +13,8 @@ test.describe('Switch sides on a short phone', () => {
   test.use({ viewport: { width: 375, height: 635 }, hasTouch: true, isMobile: true });
 
   test('the replies scroll without moving the board, and playing on opens the line', async ({ paired, app }) => {
+    await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1`);
-    await paired.getByRole('button', { name: 'Start the Review' }).tap();
     await switchSides(paired);
     const practice = board(paired, 'Switch sides board');
     await expect(practice).toBeInViewport({ ratio: 1 });
@@ -39,8 +39,8 @@ test.describe('Switch sides on a short phone', () => {
 for (const [width, height] of [[1280, 800], [390, 844]] as const) {
   test(`switch sides without spoilers, then play on and ask why at ${width}px`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
+    await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1`);
-    await paired.getByRole('button', { name: 'Start the Review' }).click();
     await switchSides(paired);
     const practice = board(paired, 'Switch sides board');
     await expect(practice).toHaveAttribute('data-orientation', 'black');
@@ -109,8 +109,8 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
 }
 
 test('switch sides keeps a Review draft and folds a late answer behind Earlier when playing on', async ({ paired, app }) => {
+  await finishedReview(app);
   await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
   const draft = paired.getByRole('textbox', { name: 'Your Why Question' });
   const log = paired.getByLabel('Coach conversation');

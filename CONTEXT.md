@@ -49,7 +49,7 @@ The Player asking the Coach why a move or position is good or bad.
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-The Coach commenting on the Player's moves while an Engine Game is in progress. Optional.
+A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. The Coach says it, or without a Coach the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:

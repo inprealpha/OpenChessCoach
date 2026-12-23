@@ -1,7 +1,7 @@
 <script lang="ts">
-  // A Review of one game: the desktop's Engine grades every move (ADR 0007), the desktop picks the
-  // key moments, and the Coach writes an overview of the whole game (unless Settings turn it off),
-  // then explains each key moment, streamed as it's written. Saved Reviews reopen with no Coach call.
+  // A Review of one game: the desktop's Engine grades every move (ADR 0007) and picks the key moments,
+  // and the Review opens. The Coach then writes about what the Player opens, with the next part read
+  // ahead (ADR 0021). What it wrote is saved, and reopens with no Coach call.
   // This screen owns the game, its Review and the position on the board. The Scoresheet draws them,
   // before the Review is made too, with the card that starts it where the explanation will be.
   // The board is free: a move on it starts a variation, which Back to the Review drops.
@@ -9,7 +9,7 @@
   import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { sideOf } from '@chess-coach/shared/pgn';
-  import type { GameDetail, GameSummary, Review } from '@chess-coach/shared/protocol';
+  import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
   import { AutoReply } from '../score/auto-reply.svelte.ts';
   import Board from '../components/Board.svelte';
@@ -20,6 +20,8 @@
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
+  import { partsToAsk } from '../lib/coach-parts.ts';
+  import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -58,8 +60,8 @@
   let defence = $state(0);
   /** The side at the bottom of the board: the Player's, until they flip it. */
   let flipped = $state(false);
-  /** Whether the bar offers the Player's own moves to try: until the Coach's words, which would tell, start to come. */
-  const offersTry = $derived(toTry > 0 && (phase === 'ready' || (!!run && !run.overview && !run.streaming.length)));
+  /** Whether the bar offers the Player's own moves to try: until the Review, which would tell, opens. */
+  const offersTry = $derived(toTry > 0 && (phase === 'ready' || !!run));
   const line = new Line();
   const coach = new CoachThread();
   /** The board shows the position before the selected move, where the decision was made. */
@@ -143,7 +145,7 @@
   });
 
   let cached = $state(false);
-  let early = $state<Review | null>(null);
+  let words = $state.raw(new CoachWords());
 
   /** Use the side and result that were current when this exact Review was read.
    * Never reset the board or the draft when only the explanations changed. */
@@ -190,7 +192,7 @@
     toTry = 0;
     review = null;
     cached = false;
-    early = null;
+    words = new CoachWords();
     while (id === gameId && !disposed) {
       try {
         if (!game && api.state !== 'online') {
@@ -244,32 +246,44 @@
     }
   }
 
-  // Offer the complete, saved Engine result while commentary is still running.
-  // The first validated part starts only after the desktop transaction commits.
+  // A part stepped over on the way to another isn't asked for.
+  const SETTLED = 400;
   $effect(() => {
-    const active = run;
-    if (!active || active.phase !== 'explaining' || review || early || !game) return;
-    const detail = $state.snapshot(game);
-    void api.request('review.get', { gameId: detail.id }).then(({ review: saved }) => {
-      if (active !== run || disposed || !saved) return;
-      early = saved;
-      if (detail.playerSide === saved.playerSide && detail.result === saved.result) void keepReview(detail, saved);
-    }).catch(() => { /* The main request handles reconnection. */ });
+    if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
+    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary');
+    const asking = words;
+    const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
+    if (!parts.length) return;
+    const timer = setTimeout(() => { for (const part of parts) askFor(part!); }, SETTLED);
+    return () => clearTimeout(timer);
   });
 
-  function exploreGrades(): void {
-    if (early) showReview($state.snapshot(early), !review);
-  }
+  // Back from a limit or a lost connection, what failed meanwhile is asked for as it is opened.
+  $effect(() => {
+    void api.reconnects;
+    if (api.state === 'online' && api.coachReady) untrack(() => words.retry());
+  });
 
-  function finishCommentary(): void {
-    if (game && review?.commentaryPending && !run && api.coachReady) {
-      void follow(startReview(game.id, game.moves.length, true));
-    }
+  function askFor(part: number): void {
+    const asked = review;
+    if (!asked) return;
+    void words.ask(asked.gameId, part, (written: ReviewWords) => {
+      if (disposed || !game || !review || review.gameId !== asked.gameId || review.createdAt !== asked.createdAt) return;
+      const { commentaryPending: _, overviewPending: __, ...rest } = review;
+      review = { ...rest, ...written };
+      void keepReview($state.snapshot(game), $state.snapshot(review));
+    });
   }
 
   function start(): void {
     if (!game || run) return;
     void follow(startReview(game.id, line.moves.length));
+  }
+
+  /** Off to try the mistakes first: the Review and the Coach's words are made meanwhile. */
+  function tryThem(): void {
+    if (phase === 'ready') start();
+    run?.writeAhead().catch(() => undefined);
   }
 
   // Having read what they should have played, the Player can't be asked for it today as if it were
@@ -299,13 +313,9 @@
         : err instanceof ApiError
           ? err.message
           : 'The Review couldn’t be finished.';
-      if (early && !review) exploreGrades();
       phase = review ? 'done' : 'ready';
     } finally {
-      if (run === r) {
-        run = null;
-        early = null;
-      }
+      if (run === r) run = null;
     }
   }
 
@@ -574,17 +584,12 @@
 {/snippet}
 
 {#snippet pendingNotice()}
-  {#if review && (review.commentaryPending || cached || api.state === 'offline')}
+  {#if review && (cached || api.state === 'offline' || (review.commentaryPending && !api.coachReady))}
     <div class="pending-review" role="status">
       {#if cached || api.state === 'offline'}
         <span>Offline copy · Grades saved</span>
-      {:else if run}
-        <span>Grades saved · Coach working…</span>
       {:else if api.coach.provider === 'off'}
         <span>Grades saved · Engine only</span>
-      {:else if api.coachReady}
-        <span>Grades saved</span>
-        <button class="link" type="button" onclick={finishCommentary}>Finish explanations</button>
       {:else}
         <span>Grades saved · Explanations pending</span>
         <a href="#/settings" onclick={onutility}>Settings</a>
@@ -608,20 +613,12 @@
       <p class="muted">{api.coachReady ? 'Your Coach will explain key moments.' : 'Your desktop grades every move.'}</p>
     {:else if run?.interrupted}
       <p role="status">The connection to your desktop dropped. The Review goes on once it is back.</p>
-    {:else if run?.phase === 'grading'}
+    {:else if run}
       <div role="status">
         <label for="grading">Grading move {run.progress.done} of {run.progress.total}…</label>
         <progress id="grading" max={run.progress.total} value={run.progress.done}></progress>
       </div>
       {@render tryFirst(true)}
-    {:else if run?.phase === 'explaining'}
-      <div role="status" aria-live="polite">
-        <!-- The overview comes first when Settings have it on: the desktop says so as it starts on it. -->
-        <p class="muted">{run.overviewFirst && !run.streaming.length ? 'The Coach is writing an overview of the game…' : 'The Coach is explaining the key moments…'}</p>
-        {#if run.overview}<p class="stream overview" data-testid="overview-stream">{run.overview}</p>{/if}
-        {#each run.streaming as text, i (i)}{#if text}<p class="stream">{text}</p>{/if}{/each}
-      </div>
-      {#if !run.overview && !run.streaming.length}{@render tryFirst(true)}{/if}
     {/if}
   </div>
 {/snippet}
@@ -631,12 +628,10 @@
 {#snippet begin()}
   <div class="begin">
     {#if offersTry}
-      <a class="button" href={`#/second-chances?game=${gameId}`} onclick={() => { if (phase === 'ready') start(); }}>{toTry === 1 ? 'Try it first' : 'Try them first'} <Icon name="arrow" /></a>
+      <a class="button" href={`#/second-chances?game=${gameId}`} onclick={tryThem}>{toTry === 1 ? 'Try it first' : 'Try them first'} <Icon name="arrow" /></a>
     {/if}
     {#if phase === 'ready'}
       <button type="button" class:light={offersTry} onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
-    {:else if early}
-      <button type="button" class="light" onclick={exploreGrades}>Explore saved grades</button>
     {/if}
   </div>
 {/snippet}
@@ -646,13 +641,13 @@
 {:else if page === 'switch' && !variation.active && defences.length && review}
   <SwitchSides {gameId} bind:index={defence} moments={defences} moves={review.moves} onplay={playAgainst} onback={() => visits.close()} />
 {:else if game}
-  <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry || early ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
+  <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? switchSides : undefined}
     movable={canPlayOn} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
-    {coach} {questionStep}
+    {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >
     {#snippet diagram(answers, onwarning, onplay)}
       <!-- Turning from a decision to its result is not a move: a fresh Board shows it at once. -->
@@ -701,16 +696,12 @@
   .begin > * { min-height: var(--tap); border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
   .begin a { background: var(--primary); color: var(--primary-text); font-weight: 650; text-decoration: none; }
   .begin .light { background: var(--inset); color: var(--text); }
-  /* The Coach's words as they come: the game first, then each key moment under its own line. */
-  .stream { white-space: pre-wrap; padding-top: 0.75rem; }
-  .stream + .stream { margin-top: 0.75rem; border-top: 1px solid var(--line); }
-  .overview { font-size: 1.1em; }
   .pending-review {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     flex-wrap: wrap; font-size: 0.85rem; font-weight: 550; color: var(--muted);
     padding: 0.35rem 0; border-bottom: 1px solid var(--line);
   }
-  .pending-review button, .pending-review a {
+  .pending-review a {
     color: var(--accent); font-size: inherit; min-height: var(--tap); display: inline-flex; align-items: center;
     text-decoration: underline; text-underline-offset: 2px;
   }

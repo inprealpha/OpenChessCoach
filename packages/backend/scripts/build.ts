@@ -23,7 +23,6 @@ mkdirSync(dist, { recursive: true });
 const external = [
   /^node:/,
   '@anthropic-ai/claude-agent-sdk',
-  '@openai/codex-sdk',
   '@earendil-works/pi-coding-agent',
   /^@opencode-ai\/sdk/,
   'ws',
@@ -41,7 +40,8 @@ for (const [name, entry] of entries) {
   await build({
     input: fileURLToPath(new URL(entry, pkg)),
     platform: 'node',
-    // Runtime dependencies stay as imports; Playwright is optional (coachctl screenshot and snapshot).
+    // Runtime dependencies stay as imports, but Codex's small SDK is bundled: as a dependency it would
+    // bring its own 400 MB copy of Codex (see findCodex). Playwright is optional (coachctl screenshot and snapshot).
     external,
     plugins: [
       {
@@ -66,6 +66,7 @@ const stockfishPkg = new URL('node_modules/stockfish/', repo);
 mkdirSync(new URL('stockfish/', dist));
 cpSync(new URL('index.js', stockfishPkg), new URL('stockfish/index.cjs', dist));
 cpSync(new URL('Copying.txt', stockfishPkg), new URL('stockfish/COPYING.txt', dist));
+cpSync(new URL('node_modules/@openai/codex-sdk/LICENSE', repo), new URL('codex-sdk-LICENSE.txt', dist));
 writeFileSync(new URL('web/engine/package.json', dist), '{ "type": "commonjs" }\n');
 // The tempting moves' runtime (ADR 0011): onnxruntime's Node build, bundled with the one package it
 // requires, beside its WebAssembly files; its MIT notice is in THIRD_PARTY_NOTICES.md. The Maia-3

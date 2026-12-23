@@ -81,7 +81,7 @@
 <section class="screen lessons">
   <h1>Lessons</h1>
   <p class="muted intro">
-    From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the Coach
+    From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the app
     explains it.
   </p>
 

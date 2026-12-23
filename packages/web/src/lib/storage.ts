@@ -50,9 +50,12 @@ export const store = {
   },
 };
 
-// Practice answers older versions kept in this browser, private to one pairing. Nothing reads them
-// now (ADR 0016), but they must still go with the pairing they belong to.
-const PRACTICE_KEYS = ['reasoning-practice', 'reply-practice'];
+// Private to one pairing, so they go with it: second chances, and the practice answers older versions
+// kept in this browser, which nothing reads now (ADR 0016).
+/** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
+export const KEPT_CHANCES = 'chances';
+export const CHANCE_TRIES = 'chance-tries';
+const PRACTICE_KEYS = [KEPT_CHANCES, CHANCE_TRIES, 'reasoning-practice', 'reply-practice'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPractice(s: IDBObjectStore): void {

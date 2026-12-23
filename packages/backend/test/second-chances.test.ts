@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
-import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
+import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
+import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { SecondChance } from '@chess-coach/shared/protocol';
-import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { scanIdle } from '../src/second-chances.ts';
 import { client, instance, rows } from './helpers.ts';
 
@@ -301,4 +302,87 @@ it('opens the position the menu showed, unless it was tried since', async () => 
   expect((await c.request('chances.next', { position: other })).chance!.position).toBe(other);
   await c.request('chances.answer', { position: other, uci: null });
   expect((await c.request('chances.next', { position: other })).chance!.position).toBe(top);
+});
+
+it('gives a device what it needs to go on alone: the same choice, and the same answers', async () => {
+  const { app, c } = await scanned();
+  const { positions, ...rest } = await c.request('chances.keep', {});
+  const next = await c.request('chances.next', {});
+  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered });
+  const waiting = positions.map((k) => ({ ...k, position: k.chance.position, times: k.chance.games, inReach: true }));
+  expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
+  expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
+  let searched = 0;
+  for (const { chance, mistakes } of positions) {
+    const fen = fenOf(chance);
+    const known = [mistakes[0]!.uci, ...mistakes[0]!.candidates.map((m) => m.uci)];
+    for (const uci of [null, ...known, ...legalMoves(fen).filter((m) => !known.includes(m)).slice(0, 4)]) {
+      const mistake = mistakeFor(mistakes, uci);
+      const ready = uci === null ? null : alreadyGraded(mistake, uci);
+      if (uci && !ready) searched++;
+      const tried = uci === null ? null : ready ?? gradeTried(mistake, uci, await c.request('engine.analyse', { fen: playUci(fen, uci)!.fenAfter }));
+      app.app.db.exec('DELETE FROM chance_tries');
+      const why = await reasonsFor((f, multiPv) => app.app.context.desktopEngine.analyse(f, multiPv), mistake, tried);
+      const here = answerTo(mistake, tried, [], rest.now, why).answer;
+      const desktop = await c.request('chances.answer', { position: chance.position, uci });
+      // The line after a move the Engine listed comes from the search before it, so it can go on differently.
+      const listed = !!ready && uci !== mistake.uci;
+      expect(listed ? { ...here, replies: [], further: {} } : here).toEqual(listed ? { ...desktop, replies: [], further: {} } : desktop);
+      expect(playLine(tried?.move.fenAfter ?? fen, here.replies)).toHaveLength(here.replies.length);
+    }
+  }
+  expect(searched).toBe(8);
+});
+
+it('keeps a week of new positions and everything started on, and only counts what is fixed', async () => {
+  const { app, c, db } = await scanned();
+  const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
+  for (let i = 0; i < 40; i++) add.run(100 + i, `made up ${i}`);
+  expect((await c.request('chances.keep', {})).positions).toHaveLength(7 * NEW_PER_DAY);
+  await c.request('chances.answer', { position: 'made up 39', uci: null });
+  const { chance } = await c.request('chances.next', {});
+  const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', chance!.position)[0]!.data).candidates[0].uci as string;
+  for (const days of [0, 3, 10]) {
+    app.clock.advance(days * DAY);
+    await c.request('chances.answer', { position: chance!.position, uci: best });
+  }
+  const today = await c.request('chances.keep', {});
+  expect(today).toMatchObject({ fixed: 0 });
+  expect(today.positions.map((k) => k.tries.length).filter(Boolean).sort()).toEqual([1, 3]);
+  app.clock.advance(DAY);
+  expect(await c.request('chances.keep', {})).toMatchObject({ fixed: 1 });
+});
+
+it('takes in tries made away in the order they were made, once each, and grades them itself', async () => {
+  const { app, c } = await scanned();
+  const [a, b] = (await c.request('chances.keep', {})).positions.map((k) => ({ position: k.chance.position, best: k.mistakes[0]!.candidates[0]!.uci, game: k.mistakes[0]!.uci }));
+  const start = app.clock.now().getTime();
+  const at = (minutes: number) => start + minutes * 60_000;
+  app.clock.advance(120 * 60_000);
+  // On the desktop meanwhile, at once right; but away the Player had missed it an hour before.
+  await c.request('chances.answer', { position: a!.position, uci: a!.best });
+  expect(await c.request('chances.next', {})).toMatchObject({ backIn: 3, today: { tried: 1, found: 1 } });
+  const missed = { position: a!.position, uci: a!.game, at: at(60) };
+  await c.request('chances.answer', missed);
+  await c.request('chances.answer', missed);
+  expect(rows(app, 'SELECT at, uci, grade, first, repeated FROM chance_tries ORDER BY id')).toMatchObject([
+    { uci: a!.best, first: 1 },
+    { uci: a!.game, at: new Date(at(60)).toISOString(), first: 1, repeated: 1 },
+  ]);
+  expect(await c.request('chances.next', {})).toMatchObject({ backIn: 1, today: { tried: 1, found: 0 } });
+  // A device whose clock runs ahead can't try something tomorrow.
+  await c.request('chances.answer', { position: b!.position, uci: b!.best, at: at(9999) });
+  expect(rows(app, 'SELECT at FROM chance_tries WHERE position = ?', b!.position)).toEqual([{ at: app.clock.now().toISOString() }]);
+  await expect(c.request('chances.answer', { position: b!.position, uci: b!.best, at: Number.NaN })).rejects.toThrow('not a time');
+});
+
+it('tells every device when the second chances changed', async () => {
+  const { app, c } = await scanned();
+  const events: string[] = [];
+  const { broadcast } = app.app.context;
+  app.app.context.broadcast = (e) => (events.push(e.kind), broadcast(e));
+  const { chance } = await c.request('chances.next', {});
+  await c.request('chances.answer', { position: chance!.position, uci: null, at: 1_000_000_000_000 });
+  await c.request('chances.answer', { position: chance!.position, uci: null, at: 1_000_000_000_000 });
+  expect(events).toEqual(['chances']);
 });

@@ -16,6 +16,7 @@
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
+  import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
@@ -72,8 +73,8 @@
   let chance = $state.raw<SecondChance | null>(null);
   $effect(() => {
     void api.reconnects;
-    if (api.state !== 'online') chance = null;
-    else void api.request('chances.next', {}).then((r) => (chance = r.chance), () => undefined);
+    void sync.count;
+    if (api.state === 'online' || api.state === 'offline') void nextChance({}).then((r) => (chance = r.chance), () => (chance = null));
   });
   const chanceFen = $derived(chance ? new Line(chance.startFen, chance.moves).fen : undefined);
 

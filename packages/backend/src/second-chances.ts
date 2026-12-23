@@ -3,11 +3,11 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
-import { answerTo, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake } from '@chess-coach/shared/chance-answer';
+import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
 import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
-import type { GameDetail, GameSummary, KeptChances, LoggedTry, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { CHANCE_RULES, chooseToday, DANGER, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+import { asksReply, CHANCE_RULES, chooseToday, DANGER, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -138,7 +138,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
   const { next, fresh, ...today } = chooseToday(known, now, { more, asked: position, inOrder: !!only });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
-    chance: next ? chanceOf(db, next) : null,
+    chance: next ? chanceOf(db, next, asking(db)()) : null,
     ...today,
     fresh: fresh.length,
     scan,
@@ -156,10 +156,11 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
   const done = (e: Entry) => schedule(e.tries, e.held).fixed && e.tries.at(-1)!.at < practiceDay(now);
   const { fresh } = chooseToday(known, now);
   const kept = [...known.filter((e) => e.tries.length && !done(e)), ...fresh.slice(0, KEPT_DAYS * NEW_PER_DAY)];
+  const asks = asking(db);
   return {
     now,
-    positions: kept.map((e) => ({
-      chance: chanceOf(db, e),
+    positions: kept.map((e, i) => ({
+      chance: chanceOf(db, e, asks(i)),
       mistakes: e.rows.map((r) => ({ ...mistakeIn(r), ...explained(db, r.game_id, r.ply) })),
       tries: e.tries,
       worth: e.worth,
@@ -201,7 +202,14 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number,
   broadcast({ kind: 'chances' });
 }
 
-function chanceOf(db: Db, e: Entry): SecondChance {
+/** Whether the Player is asked for the opponent's best answer in the position after the next `ahead` ones. */
+function asking(db: Db): (ahead?: number) => boolean {
+  const good = all<{ reply_good: number }>(db, 'SELECT reply_good FROM chance_tries WHERE first = 1 AND reply_good IS NOT NULL ORDER BY at DESC, id DESC LIMIT 50').map((r) => r.reply_good === 1);
+  const turn = one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM chance_tries WHERE first = 1')!.n;
+  return (ahead = 0) => asksReply(good, turn + ahead);
+}
+
+function chanceOf(db: Db, e: Entry, asks: boolean): SecondChance {
   const { game_id, ply } = e.rows[0]!;
   const game = getGame(db, game_id);
   return {
@@ -217,6 +225,7 @@ function chanceOf(db: Db, e: Entry): SecondChance {
     // The same for a held position, so the question gives nothing away.
     games: Math.max(1, e.times),
     tried: e.tries.filter((t) => t.first).length,
+    asksReply: asks,
   };
 }
 
@@ -226,32 +235,41 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
   return text ? { explained: text } : {};
 }
 
-export async function answerChance(app: AppContext, { position, uci, at }: RequestMap['chances.answer']['req'], signal: AbortSignal): Promise<SecondChanceAnswer> {
+export async function answerChance(app: AppContext, { position, uci, at, look }: RequestMap['chances.answer']['req'], signal: AbortSignal): Promise<SecondChanceAnswer> {
   const { db, clock, desktopEngine } = app;
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
   if (at !== undefined && !(Number.isFinite(at) && at > 0)) throw new AppError('bad-request', 'That is not a time.');
+  if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
   const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
   if (!rows.length) throw new AppError('not-found', 'That position is no longer in your second chances.');
   const mistakes = rows.map(mistakeIn);
   const mistake = mistakeFor(mistakes, uci);
   const from = rows[mistakes.indexOf(mistake)]!;
   // Graded here, even when the device has done it already: the desktop's Engine is the one that counts (ADR 0007).
-  const tried = uci === null ? null
+  const analyse = (fen: string, multiPv?: number) => desktopEngine.analyse(fen, multiPv, signal);
+  const tried: TriedMove | null = uci === null ? null
     : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
     : await desktopEngine.grade(mistake.fenBefore, uci, rows[0]!.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
-  const why = at === undefined ? await reasonsFor((fen, multiPv) => desktopEngine.analyse(fen, multiPv, signal), mistake, tried) : NO_REASONS;
+  const why = at === undefined ? await reasonsFor(analyse, mistake, tried) : NO_REASONS;
+  if (tried && look) tried.expected = await expecting(analyse, tried, look.reply);
   const when = Math.min(at ?? Infinity, clock.now().getTime());
   const known = triesOf(db).get(position) ?? [];
   const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, explained(db, from.game_id, from.ply).explained);
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
-    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES);
+    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, taken_back, move_ms, reply_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
+        ...(tried?.expected && look ? [tried.expected.uci, tried.expected.good ? 1 : 0, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]));
     app.broadcast({ kind: 'chances' });
   }
   return answer;
+}
+
+function isLook({ reply, takenBack, moveMs, replyMs }: Look): boolean {
+  const moves: unknown[] = Array.isArray(takenBack) ? [reply, ...takenBack] : [null];
+  return moves.length <= 100 && moves.every((m) => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(m)) && [moveMs, replyMs].every((ms) => Number.isFinite(ms) && ms >= 0);
 }
 
 // ---------- Looking through games ----------

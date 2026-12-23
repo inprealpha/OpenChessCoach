@@ -1,7 +1,7 @@
 // The answer to a move tried in a second chance. The desktop works it out from its database, and a
 // device away from the desktop from the copy it keeps, so both say the same (ADR 0016).
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
-import { outcomeOf } from './chess.ts';
+import { outcomeOf, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
 import { isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
@@ -27,6 +27,8 @@ export interface Held {
 export interface TriedMove {
   move: GradedMove;
   replies: string[];
+  /** What the Player played as the opponent's best answer to it. */
+  expected?: SecondChanceAnswer['expected'];
 }
 
 /** The same position can hold two different mistakes, from two games: the one the Player repeats, else the newest. */
@@ -54,6 +56,19 @@ export function alreadyGraded(mistake: KnownMistake, uci: string): TriedMove | n
 /** Any other move, from an analysis of the position after it. */
 export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis): TriedMove {
   return { move: gradeFromAnalyses(mistake.ply, uci, before(mistake), after), replies: after.lines[0]?.pv ?? [] };
+}
+
+/**
+ * The Player's own answer for the opponent. Any that is as good as the best one, give or take an
+ * Inaccuracy, will do: the Engine's choice among equals is no reason to say no (ADR 0022).
+ */
+export async function expecting(analyse: Analyse, { move, replies }: TriedMove, uci: string): Promise<TriedMove['expected']> {
+  const played = playUci(move.fenAfter, uci);
+  if (!played) return undefined;
+  const { san, fenAfter } = played;
+  const best = replies[0] && playUci(move.fenAfter, replies[0])?.san === san;
+  const good = best || isSoundGrade(gradeFromAnalyses(move.ply + 1, uci, await analyse(move.fenAfter), outcomeOf(fenAfter) ? undefined : await analyse(fenAfter)).grade);
+  return { uci: played.uci, san, good };
 }
 
 /** Without the candidates, which would give the answer away. */
@@ -103,6 +118,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       replies: tried?.replies ?? [],
       sound,
       repeated: tried?.move.uci === mistake.uci,
+      ...(tried?.expected ? { expected: tried.expected } : {}),
       chance: chanceIn(mistake),
       further: why.further,
       solution: sound || !tried

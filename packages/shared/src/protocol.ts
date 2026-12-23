@@ -188,6 +188,19 @@ export interface SecondChance {
   games: number;
   /** Earlier days on which the Player tried it. */
   tried: number;
+  /** After a move, whichever it is, the Player also plays the opponent's best answer (ADR 0022). */
+  asksReply: boolean;
+}
+
+/** What the Player did in a second chance before they heard the verdict, stored as it happened (ADR 0022). */
+export interface Look {
+  /** What they played as the opponent's best answer, in UCI. */
+  reply: string;
+  /** Moves of their own they put on the board and took back before that, in UCI. */
+  takenBack: string[];
+  /** How long their move and the opponent's answer took, each from when the board was ready for it, in milliseconds. */
+  moveMs: number;
+  replyMs: number;
 }
 
 export interface SecondChances {
@@ -219,6 +232,8 @@ export interface SecondChanceAnswer {
   replies: string[];
   /** The Player played the same move again as in the game. */
   repeated: boolean;
+  /** What the Player expected the opponent to answer, and whether it is as good as the best answer, give or take an Inaccuracy. */
+  expected?: { uci: string; san: string; good: boolean };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** What the line after the move tried shows beyond its first moves. */
@@ -551,9 +566,9 @@ export interface RequestMap {
   /**
    * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
    * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place
-   * among the others, and sending it again changes nothing.
+   * among the others, and sending it again changes nothing. `look` is what came before the verdict.
    */
-  'chances.answer': { req: { position: string; uci: string | null; at?: number }; res: SecondChanceAnswer };
+  'chances.answer': { req: { position: string; uci: string | null; at?: number; look?: Look }; res: SecondChanceAnswer };
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };
 

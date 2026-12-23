@@ -22,8 +22,25 @@ export const SWEEP_LOSS = 0.75 * GRADE_THRESHOLDS.Mistake;
 /**
  * Goes up whenever second chances teach differently, so answers from before and after are never
  * compared as if they were alike. 2: held positions among the mistakes, Show me after a try (ADR 0019).
+ * 3: the Player plays the opponent's best answer before the verdict (ADR 0022).
  */
-export const CHANCE_RULES = 2;
+export const CHANCE_RULES = 3;
+
+/** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
+const ANSWERS = 20;
+const GOOD_ANSWERS = 18;
+/** A Player who nearly always finds them is asked in one position out of this many. */
+const THEN_EVERY = 4;
+
+/**
+ * Whether the Player is asked for the opponent's best answer in the position after `turn` others.
+ * `good` is about their latest answers, newest first. It never depends on the position: being asked
+ * says nothing about the move (ADR 0022).
+ */
+export function asksReply(good: readonly boolean[], turn: number): boolean {
+  const last = good.slice(0, ANSWERS);
+  return last.length < ANSWERS || last.filter(Boolean).length < GOOD_ANSWERS || turn % THEN_EVERY === 0;
+}
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {

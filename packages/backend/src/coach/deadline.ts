@@ -32,7 +32,7 @@ export async function withCoachDeadline(
       const hint = isCheck(request.fen)
         ? 'Your king is in check. Can you block the check, capture the attacker or move your king to safety?'
         : HINT_FALLBACK;
-      return { text: `The Coach is slow, so here is a first Hint. ${hint}`, model: 'local', moves: [], arrows: [], highlights: [], note: null, stripped: 0, engineQuestions: 0 };
+      return { text: `The Coach is slow, so here is a first Hint. ${hint}`, model: 'local', moves: [], arrows: [], highlights: [], stripped: 0, engineQuestions: 0 };
     }
     const checked = soFar?.();
     if (checked) return checked;

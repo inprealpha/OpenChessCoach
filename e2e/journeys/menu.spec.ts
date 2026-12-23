@@ -53,8 +53,8 @@ test.describe('a Player with no games', () => {
     await expect((await openSummary(page)).getByRole('listitem')).toHaveCount(4);
     const games = await app.rows<{ id: number; player_side: string; source: string }>('games');
     expect(games).toEqual([expect.objectContaining({ player_side: 'white', source: 'sample' })]);
-    // Not the Player's game: its Move Grades stay out of the Player Profile.
-    expect(await app.rows('grade_counts')).toEqual([]);
+    // Not the Player's game, and its Review says so.
+    expect(await app.rows('reviews')).toEqual([expect.objectContaining({ counted: 0 })]);
 
     await menu(other).getByRole('button', { name: 'Try a sample Review' }).click();
     await expect(other).toHaveURL(new RegExp(`#/review/${games[0]?.id}\\?view=score$`));

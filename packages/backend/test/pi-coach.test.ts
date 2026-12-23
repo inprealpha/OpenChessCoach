@@ -20,7 +20,6 @@ const BRIEF: Brief = {
   recentMoves: '1. e4 e5 2. Nf3 Nc6',
   candidates: [],
   maxWords: 80,
-  allowNote: false,
   hideMoves: false,
 };
 
@@ -107,7 +106,6 @@ describe('PiCoach', () => {
     expect(reply.moves).toEqual(['Bb5']);
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
     expect(reply.highlights).toEqual(['c6']);
-    expect(reply.note).toBe('Strong development.');
     expect(reply.usage).toMatchObject({
       costUsd: 0.002,
       inputTokens: 200,

@@ -31,7 +31,6 @@ const profile = {
   level: 'casual' as const,
   rating: 1450,
   goals: ['Learn the Italian Game properly', 'Blunder less in the endgame'],
-  notes: [{ id: 1, text: 'Often trades the Italian bishop too early', createdAt: '2026-01-01' }, { id: 2, text: 'Plays the Caro-Kann as Black', createdAt: '2026-01-01' }],
 };
 
 /** A Review moment late in a long real game, the largest brief the app builds. */
@@ -49,7 +48,6 @@ function longGameAsk(at = 60, id = 'fzjtms6a'): CoachAsk {
     replies: g.moves[at + 1]?.candidates ?? [],
     question: 'x'.repeat(2000),
     opening: 'Italian Game',
-    allowNote: true,
   };
 }
 
@@ -162,7 +160,7 @@ describe('the Coach brief', () => {
       expect(brief.focus, job).toEqual(lessonFocus);
     }
     // A Lesson turn names the Lesson in lesson.opening already, so its focus doesn't repeat it.
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], finalTurn: false };
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
     expect(buildBrief({ ask: { ...ask, lesson }, profile }).focus).toEqual(goalAndIdea);
     expect(buildBrief({ ask: { ...ask, lesson: { ...lesson, opening: 'Another Lesson' } }, profile }).focus).toEqual(lessonFocus);
     expect(buildBrief({ ask: { ...ask, lessonFocus: undefined }, profile })).not.toHaveProperty('focus');
@@ -188,7 +186,6 @@ describe('the Coach brief', () => {
       opening: 'Italian Game',
       notes: 'Nf3 attacks the pawn on e5 and gets a piece out.',
       popularity: [{ san: 'Nf3', percent: 60 }, { san: m.san, percent: 12 }, { san: 'Nc3', percent: 9 }],
-      finalTurn: false,
     };
     const lessonMove = buildBrief({ ask: { ...ask, lesson: { ...lesson, isLessonMove: true } }, profile });
     expect(lessonMove.candidates.length).toBeGreaterThan(0);
@@ -218,7 +215,6 @@ describe('the Coach brief', () => {
       moves: [best.uci, m.uci, reply.uci],
       arrows: [{ uci: best.uci, brush: 'green' }, { uci: m.uci, brush: 'blue' }, { uci: reply.uci, brush: 'yellow' }],
       highlights: [],
-      note: null,
     };
     const guarded = guardReply(other, raw);
     expect(guarded.moves).toEqual([m.uci, reply.uci]);
@@ -245,13 +241,12 @@ describe('the Coach brief', () => {
   function largestLessonBriefs(lessonFocus: NonNullable<CoachAsk['lessonFocus']>, isLessonMove?: boolean): { where: string; brief: Brief }[] {
     // Every profile item matches the Lesson, each longer than the brief keeps.
     const matching = (kind: string) => [1, 2, 3].map((i) => `Italian Game ${kind} ${i} ${'x'.repeat(150)}`);
-    const fullProfile = { ...profile, goals: matching('goal'), notes: matching('note').map((text, id) => ({ id, text, createdAt: '2026-01-01' })) };
+    const fullProfile = { ...profile, goals: matching('goal') };
     const lesson = {
       lessonId: 'italian-game',
       opening: 'Italian Game',
       notes: 'z'.repeat(2000),
       popularity: ['Nf3', 'Bc4', 'd4', 'Nc3', 'Bb5'].map((san) => ({ san, percent: 12.5 })),
-      finalTurn: true,
       ...(isLessonMove === undefined ? {} : { isLessonMove }),
     };
     const out: { where: string; brief: Brief }[] = [];
@@ -488,7 +483,6 @@ describe('the Coach brief', () => {
   it('includes only the slice of the Player Profile that matches the topic', () => {
     expect(profileSlice(profile, 'Italian Game')).toEqual({
       goals: ['Learn the Italian Game properly'],
-      notes: ['Often trades the Italian bishop too early'],
     });
     expect(profileSlice(profile, 'London System')).toBeUndefined();
   });
@@ -545,7 +539,7 @@ describe('the Coach brief', () => {
         }
         // Its facts name no move of the line either.
         expect(brief.move?.result ?? '', where).not.toContain('(');
-        expect(guardReply(brief, { text: '', moves: [m.candidates[0]!.uci], arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [], note: null }), where).toMatchObject({ moves: [], arrows: [] });
+        expect(guardReply(brief, { text: '', moves: [m.candidates[0]!.uci], arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [] }), where).toMatchObject({ moves: [], arrows: [] });
         checked++;
       }
     }
@@ -618,7 +612,6 @@ function overviewAsk(id: string, playerSide: 'white' | 'black' = 'white', game: 
     playerSide,
     candidates: [],
     opening: 'Italian Game',
-    allowNote: true,
     game: game ?? gameFacts({ opening: g.opening, result: '1-0' }, g.moves, pickKeyMoments(g.moves, playerSide)),
   };
 }
@@ -639,7 +632,7 @@ describe('a Review overview’s brief', () => {
       standouts: [{ move: '9… d5', uci: 'd7d5', by: 'black', grade: 'Best', only: true }],
     });
     // The whole game, not one position: no candidates, no move, no Winning Chances of the final position.
-    expect(brief).toMatchObject({ job: 'review-overview', candidates: [], allowNote: true, maxWords: 90 });
+    expect(brief).toMatchObject({ job: 'review-overview', candidates: [], maxWords: 90 });
     expect(brief.move).toBeUndefined();
     expect(brief.winningChances).toBeUndefined();
   });
@@ -688,7 +681,7 @@ describe('the Coach-move guard', () => {
     replies: g.moves[21]?.candidates ?? [],
   };
   const brief = buildBrief({ ask, profile });
-  const reply = (over: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], note: null, ...over });
+  const reply = (over: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], ...over });
 
   it('strips an unlisted move and arrow but keeps the words, which most often follow the Engine’s own line', () => {
     const text = 'After Nd7 the bishop on g4 has no way back, and the Bg4 pin is gone.';
@@ -877,13 +870,5 @@ describe('the Coach-move guard', () => {
     const best = hint.candidates[0]?.uci as string;
     const out = guardReply(hint, reply({ moves: [best], arrows: [{ uci: best, brush: 'green' }], highlights: ['e4'] }));
     expect(out).toMatchObject({ moves: [], arrows: [], highlights: [] });
-  });
-
-  it('keeps a note only when one is allowed, as one short line', () => {
-    expect(guardReply(brief, reply({ note: 'Rushes the bishop sacrifice' })).note).toBeNull();
-    const allowed = buildBrief({ ask: { ...ask, allowNote: true }, profile });
-    const note = guardReply(allowed, reply({ note: `Rushes\n the bishop ${'a'.repeat(200)}` })).note as string;
-    expect(note.length).toBeLessThanOrEqual(140);
-    expect(note).not.toContain('\n');
   });
 });

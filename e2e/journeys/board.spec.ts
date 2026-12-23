@@ -374,7 +374,7 @@ test('a slow Coach can be cancelled without exposing drafts or resending the que
     if (++calls > 1) return normal(call, show);
     show('Brief: draft');
     await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => { aborted = true; resolve(); }));
-    return { text: 'Late answer.', moves: [], arrows: [], highlights: [], note: null };
+    return { text: 'Late answer.', moves: [], arrows: [], highlights: [] };
   };
   await paired.goto(`${app.url}/#/board`);
   await play(paired, 'e2e4');

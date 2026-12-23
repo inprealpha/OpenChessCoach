@@ -146,34 +146,26 @@ describe('a Review pitched at the game’s rating', () => {
 });
 
 describe("a game the owner didn't play", () => {
-  it('is told about by colour, and leaves no note in the Player Profile', async () => {
+  it('is told about by colour, and doesn’t count as theirs', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
     // The owner's account is on Lichess; a friend's game names neither side by it.
     updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Owner', rating: 1200, pool: 'rapid' } });
     await c.request('games.importUser', { site: 'lichess', username: 'CoachVerify' });
     const friends = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'wvkkfh56'")[0]?.id as number;
-    app.coach.script({ kind: 'reply', reply: { note: 'Leaves pieces loose.' } });
     const review = await reviewed(c, friends);
     // CoachVerify had Black in this game: the Review follows Black, named by colour.
     expect(review.overview?.text).toMatch(/^Black's Move Grades: .*\. White's: /);
-    for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) expect(b).toMatchObject({ ownGame: false, playerSide: 'black', allowNote: false });
+    for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) expect(b).toMatchObject({ ownGame: false, playerSide: 'black' });
     for (const m of review.moments) {
       expect(m.explanation).toMatch(/^Black’s /);
       expect(m.explanation).not.toMatch(/\byou(r)?\b/i);
     }
-    expect(rows(app, 'SELECT * FROM coach_notes')).toEqual([]);
-    // Nor do its Move Grades count into the owner's Player Profile, and dropping it takes none back,
-    // even once the account no longer tells the game apart.
-    expect(rows(app, 'SELECT * FROM grade_counts')).toEqual([]);
     expect(rows(app, 'SELECT counted FROM reviews WHERE game_id = ?', friends)).toEqual([{ counted: 0 }]);
     const own = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'iinnkv77'")[0]?.id as number;
     updateProfile(app.app.db, { rating: { site: 'lichess', username: 'CoachVerify', rating: 1500, pool: 'rapid' } });
     await reviewed(c, own);
-    const counted = rows(app, 'SELECT * FROM grade_counts');
-    expect(counted.length).toBeGreaterThan(0);
-    await c.request('games.delete', { gameId: friends, dropReview: true });
-    expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counted);
+    expect(rows(app, 'SELECT counted FROM reviews WHERE game_id = ?', own)).toEqual([{ counted: 1 }]);
   });
 
   it("is the owner's own game when it names their account", async () => {

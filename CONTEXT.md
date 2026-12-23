@@ -45,7 +45,7 @@ The Coach's walk-through of a finished game: a short overview of the whole game,
 _Avoid_: Analysis, post-mortem, game report
 
 **Why Question**:
-The Player asking the Coach why a move or position is good or bad.
+The Player asking the Coach why a move or position is good or bad, or saying why they chose a move and hearing what that thought missed.
 _Avoid_: Explain request, query
 
 **Live Coaching**:
@@ -103,6 +103,10 @@ _Avoid_: Survived, near miss
 **Player Profile**:
 A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.
 _Avoid_: Memory, weakness profile, player model
+
+**Play question**:
+Something a Player wonders about their own play across their games ("Am I worse with Black?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
+_Avoid_: Insight, statistic, weakness report
 
 **Goal**:
 Something the Player has said they want to achieve, such as learning a particular opening.

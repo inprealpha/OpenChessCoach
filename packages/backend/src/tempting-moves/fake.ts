@@ -2,7 +2,7 @@
 // gets the same moves, and no model or network. Only the obvious moves: captures, the biggest piece
 // taken first, then checks, each in the move generator's order; a quiet position has none.
 import { isCheck, legalMoves, piecesOf, playUci } from '@chess-coach/shared/chess';
-import { gamePositions } from './maia.ts';
+import { gamePositions } from '@chess-coach/shared/maia/maia';
 import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './port.ts';
 
 const VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };

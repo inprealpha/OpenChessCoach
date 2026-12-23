@@ -10,7 +10,7 @@ We looked at 262,000 mistakes in 118,000 Lichess games (July 2014, analysed, slo
 
 So we decided:
 
-1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there).
+1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there). A mistake the opponent punishes plainly, with mate or with a capture or check that wins something, counts double: those are the ones stronger players stop making (below).
 2. **Found means sound, not best.** Any move graded Best or Good solves it. Solved at the first try, a position comes back after 3 days, then after 10, and is fixed the third time. After a miss it comes back the next day, and the count starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
 3. **The reason comes from the facts, not from the Coach.** A move that fails is explained with the facts ADR 0009 gives the Coach, read from the board and the Engine's line. A claim they don't confirm is left out: the plain line is better than a wrong reason.
 4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and says "fewer" or "more" only when 20 games against the 20 before differ by more than chance explains. Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
@@ -21,6 +21,7 @@ So we decided:
 - **Name the Player's weakness and train it.** What most products promise. The data above says the name would be wrong about half the time.
 - **Let the Coach choose what to practise.** It costs a model call for each choice, and has the same few games to go on.
 - **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games.
+- **Ask Maia-3 which mistakes players 300 points stronger no longer make.** It knows: where it says a position gets easier with rating, it does (520 games, February 2019). But plainly punished mistakes fall by three in four from players under 1200 to players over 1800, and the others by two in five, so counting those double puts nearly as much of what stronger players avoid first (21% more than the size of the loss alone, against 24% with Maia-3 as well), with no search.
 - **Only positions the Player has reached twice.** 1.5% of mistakes happened in a position the same player met again.
 - **Keep the prepared activities behind a menu.** They were about 17,000 lines to maintain for some 100 positions. Git has them if one earns its way back.
 

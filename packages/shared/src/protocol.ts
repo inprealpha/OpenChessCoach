@@ -6,6 +6,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
+import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { Answered, MistakeTrend, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
@@ -76,6 +77,14 @@ export interface GameSummary {
   /** When the game was played; null when its PGN doesn't say. */
   date: string | null;
   hasReview: boolean;
+}
+
+export interface PlayQuestionAnswer {
+  answer: PlayAnswer;
+  /** While the Engine is still looking through games this answer needs: how many it counts already. */
+  looking: { done: number; total: number } | null;
+  /** One of the Player's own mistakes of the kind asked about, to play again as a second chance. */
+  again: string | null;
 }
 
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
@@ -469,6 +478,10 @@ export interface RequestMap {
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
 
+  /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
+  'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
+  'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
+
   'games.importPgn': {
     req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
     res: {
@@ -639,6 +652,8 @@ export type ServerEvent =
   | { kind: 'pairing-reset' }
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
+  /** The Engine looked through more games, so answers about the Player's own play may have changed. */
+  | { kind: 'play-answers' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };
 

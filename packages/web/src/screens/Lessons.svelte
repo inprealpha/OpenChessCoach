@@ -163,7 +163,7 @@
     display: flex; align-items: center; min-height: var(--tap); margin-top: 6px; padding: 6px 18px;
     background: var(--primary); color: var(--primary-text); border-radius: 13px; text-decoration: none; font-weight: 645; line-height: 1.15; letter-spacing: -.02em;
   }
-  .button:hover { background: var(--accent); color: var(--accent-text); }
+  .button:hover { opacity: .87; }
 
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
   .jump li { border-bottom: 1px solid var(--line); }

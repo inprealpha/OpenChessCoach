@@ -306,6 +306,13 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
     else json(res, 401, { error: 'This device is not paired. Scan the QR code shown on the desktop.' });
     return;
   }
+  if (url.pathname === '/api/maia' && req.method === 'GET') {
+    if (!context.pairing.verify(bearer(req))) return json(res, 401, { error: 'This device is not paired.' });
+    const model = context.temptingMoves.packedModel();
+    if (!model) return json(res, 404, { error: 'This desktop doesn’t have the model yet.' });
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': model.length, 'cache-control': 'no-store' }).end(model);
+    return;
+  }
   if (url.pathname.startsWith('/__verify/')) {
     if (!context.verify) {
       json(res, 404, { error: 'Not found' });

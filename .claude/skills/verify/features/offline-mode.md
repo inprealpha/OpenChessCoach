@@ -15,6 +15,9 @@ browser's Engine grades Lesson moves.
   is waited for while bytes arrive ("Loading the Engine…"); after 20 s without any, a notice offers
   `Retry Engine`.
   With the desktop paused, a new tab on a warm secure origin should reach local play within 3 s.
+- Last, the page keeps the model that plays rated opponents like people (5 MB from `/api/maia`, cache
+  `maia-…`), so they do offline too (ADR 0023). A desktop still downloading its own is asked again
+  after 1, 5 and 30 minutes. Without the model the start form says the Engine plays.
 - On plain HTTP Wi-Fi, only loaded assets can work offline. Disconnect before opening a game,
   Lesson or Puzzle. Failed loads offer a retry. On reconnect, content loads and a pending Engine
   move resumes once without having to reload.

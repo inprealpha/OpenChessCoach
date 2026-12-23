@@ -101,3 +101,12 @@ export function isSoundGrade(grade: MoveGrade): boolean {
 export function gradeRank(grade: MoveGrade): number {
   return MOVE_GRADES.indexOf(grade);
 }
+
+export type Standing = 'winning' | 'better' | 'level' | 'worse' | 'losing';
+
+/** Winning chances from -1 to 1: about a pawn up is better, about three is winning. */
+export function standing(chances: number): Standing {
+  const size = Math.abs(chances);
+  if (size < 0.18) return 'level';
+  return chances > 0 ? (size < 0.5 ? 'better' : 'winning') : size < 0.5 ? 'worse' : 'losing';
+}

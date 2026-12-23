@@ -1177,6 +1177,21 @@ test.describe('Live Coaching', () => {
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
+  test('a better move that wins nothing is explained by what it does about the reply', async ({ paired, app }) => {
+    // Black's knight takes on e4 after 5. Bc4; each of the good moves guards the pawn.
+    await paired.goto(`${app.url}/#/engine-game?side=white&moves=e2e4+d7d6+g1f3+g7g6+d2d4+f8g7+c1g5+g8f6`);
+    await paired.getByRole('button', { name: 'Play on' }).click();
+    await play(paired, 'f1c4', BOARD);
+    const showMe = paired.getByRole('button', { name: 'Show me' });
+    const said = paired.getByLabel('Coach conversation');
+    // After a Blunder the first press gives the reply, the next one the better move.
+    await showMe.click();
+    await expect(said).toContainText('Black’s knight can take it');
+    await showMe.click();
+    await expect(said).toContainText(/The better move was \S+, which guards the pawn on e4\./);
+    expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
   test('without a Coach a Mistake still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);

@@ -248,17 +248,20 @@ describe('Think deeper', () => {
     for (const m of review.moments) expect(m.explanation).not.toBe('');
   });
 
-  it('answers a key moment again from the brief alone when its questions run out of time', async () => {
+  it('keeps the grades if a moment times out and waits for an explicit retry', async () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { thinkDeeper: true });
     // The overview comes first and never asks the Engine: its reply as recorded, then the first moment's deadline.
     app.coach.script({ kind: 'reply', reply: {} });
     app.coach.script({ kind: 'deadline' });
-    const review = await c.request('review.start', { gameId: 1 });
-    for (const m of review.moments) expect(m.explanation).not.toBe('');
-    // One more call than moments: the first moment's, stopped, then its answer without the Engine.
-    expect(rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(review.moments.length + 1);
+    const partial = await c.request('review.start', { gameId: 1 });
+    expect(partial.commentaryPending).toBe(true);
+    expect(partial.moves).toHaveLength(48);
+    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(1);
+    const resumed = await c.request('review.start', { gameId: 1, retryCommentary: true });
+    for (const m of resumed.moments) expect(m.explanation).not.toBe('');
+    expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(resumed.moments.length + 1);
   });
 
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {

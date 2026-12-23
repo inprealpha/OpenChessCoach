@@ -102,11 +102,12 @@ export function isNewNote(db: Db, text: string): boolean {
  * Saves a terse Coach note unless an equivalent one is already there. When the cap is
  * reached, the oldest notes are dropped first. Returns the saved text, or null.
  */
-export function addCoachNote(db: Db, clock: Clock, text: string): string | null {
+export function addCoachNote(db: Db, clock: Clock, text: string, gameId?: number): string | null {
   const line = text.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX_LENGTH);
   if (!isNewNote(db, line)) return null;
   transaction(db, () => {
-    db.prepare('INSERT INTO coach_notes (text, created_at) VALUES (?, ?)').run(line, iso(clock));
+    const note = db.prepare('INSERT INTO coach_notes (text, created_at) VALUES (?, ?)').run(line, iso(clock));
+    if (gameId !== undefined) db.prepare('INSERT INTO review_notes (note_id, game_id) VALUES (?, ?)').run(note.lastInsertRowid, gameId);
     db.prepare(
       'DELETE FROM coach_notes WHERE id NOT IN (SELECT id FROM coach_notes ORDER BY id DESC LIMIT ?)',
     ).run(NOTE_CAP);

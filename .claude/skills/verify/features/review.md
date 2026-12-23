@@ -1,9 +1,8 @@
 # Review
 
-Every move of a game graded by the desktop's Engine (ADR 0007), then the Coach's overview of the
-whole game (one call, unless Settings turn it off), then the key moments (the worst few of the
-Player's moves) explained by the Coach, one call per moment. A saved Review reopens with no Coach
-call.
+The desktop grades the game and saves all Move Grades before requesting optional explanations.
+A saved Review reopens without a Coach call. The public sample can reuse the bundled Stockfish
+lines at production depth. At either depth, its walkthrough opens at 11. Bxf7+.
 
 From **Review your games** choose **Review** or **Open Review**. The game list, **Latest game**,
 **Try a sample Review** and **Review this game** after an Engine Game lead to
@@ -22,7 +21,12 @@ position, orientation, variation and unsent question for that position (`review-
   the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
   candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
 
-- `Start the Review`: grading progress as the desktop reports each position analysed, then the
+- At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
+  With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit,
+  open `Grades saved · Coach options` on the phone. After the limit clears, choose
+  `Finish explanations`. Completed calls stay saved. Check the original `grade_counts` and
+  `graded_moves` rows again (`local-review.test.ts`, `imported-game.spec.ts`).
+- With the Coach ready, `Start the Review` shows grading progress as the desktop reports each position analysed, then the
   overview streams ("The Coach is writing an overview of the game…", from the moment the desktop
   starts on it), then the key moments ("The Coach is explaining the key moments…", from the moment
   it starts on the first one). In Review notes check the region `Key moments`. The button is disabled from the
@@ -33,7 +37,8 @@ position, orientation, variation and unsent question for that position (`review-
   Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
   with Rxf7's 65% for Black. Play on after either as White, ask why, and go back without changing
   the game. `e2e/journeys/switch-sides.spec.ts` covers desktop and phone. Verify mode has no
-  local Maia prediction; the second Engine line stands in, never a remote guess.
+  local Maia prediction. The comparison says “Engine’s second choice” or identifies Maia when
+  the local model supplies the alternative.
 - A Review being made goes on while the Player is on another screen: coming back (inside the
   app, no reload) shows its progress again, not `Start the Review`, and it finishes there with no
   second `review.start` (the device keeps the request in `packages/web/src/lib/review-runs.svelte.ts`).
@@ -65,8 +70,9 @@ position, orientation, variation and unsent question for that position (`review-
   Player's side and the result ("You had White · Lost 0-1 · vs ikatsca · <opening> · <date>",
   `data-testid="review-summary"`), the board never scrolls away, and the Ask box is docked. On a
   desktop and on a phone the page is one screen tall and never scrolls: the panel beside (or under)
-  the board scrolls inside itself, with the Ask box docked at its foot. `Flip board` (or F) turns
-  the board and bar. The graph keeps White’s point of view.
+  the board scrolls inside itself, with the Ask box docked at its foot. The move and side to play
+  stay visible even with a long opening name. `Flip board` (or F on the board) turns the board
+  and bar. The graph keeps White’s point of view.
 - The panel is one card with three tabs, `Moments` (the key moments, the default), `Moves` (the move
   list; on a phone the graph too) and `Overview` (when the Review has one). Until the Player opens
   it on a first visit to a Review, the tab is `Overview, not read yet`, with a dot; on later visits
@@ -161,7 +167,11 @@ position, orientation, variation and unsent question for that position (`review-
   hover or tap reads the point under the pointer below the graph.
 - `Show threat` starts off and remembers the Player's choice on the device. A dashed crimson
   arrow shows the opponent's threat from the desktop's Engine (`engine.threat`, ADR 0007).
+  After 1. f3 e5 2. g4 it shows “Black now” and Qh4# instead, even after flipping the board.
   Check it before starting the Review too (see `board-and-engine.md`).
+- Import a game continuing beyond threefold repetition or the 50-move rule. All moves must
+  be graded on reopen. A Why answer describes the draw claim from that move’s history.
+  See `packages/backend/test/recorded-games.test.ts`.
 - The Player Profile's Move Grade counts update, and the Coach may add one note.
 - Who the Review speaks to (#33): at the Player Profile's level, or, with `Pitch each Review at the
   game’s rating` on in the Player Profile, at the band of the rating the game gives the side the
@@ -276,8 +286,7 @@ for a null overview and four Coach calls.
 
 ## Gotchas
 
-- Reviews grade on the desktop's Engine, never in the browser, so a Review needs the desktop.
-  The browser and coachctl only ask for it.
+- Starting a new Review needs the desktop. A saved copy can be read offline on this device.
 - A Review's Move Grades are the record that counts. They can differ slightly from those shown
   during an Engine Game, which come from the browser's Engine. In verify mode both run
   single-threaded at the same fixed depth.

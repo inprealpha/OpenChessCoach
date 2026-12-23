@@ -264,7 +264,16 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   }
 
   // Hint: the same position before White's move.
-  out.push({ job: 'hint', reply: await client.request('coach.ask', { job: 'hint', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white' }) });
+  async function hint(position: Omit<CoachRequest, 'job'>): Promise<void> {
+    const reply = await client.request('coach.ask', { job: 'hint', ...position });
+    // A slow Hint can finish locally. Stop before spending more calls or
+    // comparing the next provider response with the wrong question.
+    if (reply.model === 'local') {
+      throw Object.assign(new Error('A real Coach Hint timed out. The Player received a local Hint.'), { code: 'coach-unavailable' });
+    }
+    out.push({ job: 'hint', reply });
+  }
+  await hint({ fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white' });
 
   // A Why Question about that position, with no move: Black's threat dxe4 is legal there only after a pass.
   out.push({ job: 'why', reply: await client.request('coach.ask', { job: 'why', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', question: 'What are the options in this position?' }) });
@@ -337,15 +346,11 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   // A Hint in a way-of-thinking Lesson: it may point to the key idea, but still names no move.
   const blunderCheck = readLesson('blunder-check');
   const check = firstDecision(blunderCheck);
-  out.push({
-    job: 'hint',
-    reply: await client.request('coach.ask', {
-      job: 'hint',
-      fen: check.node.fen,
-      recentMoves: check.recentMoves,
-      playerSide: check.part.side,
-      lessonFocus: focusOf(blunderCheck, check.part),
-    }),
+  await hint({
+    fen: check.node.fen,
+    recentMoves: check.recentMoves,
+    playerSide: check.part.side,
+    lessonFocus: focusOf(blunderCheck, check.part),
   });
 
   // Review: the seeded Imported Game, graded on the instance. The overview is one review-overview
@@ -353,6 +358,9 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   const [game] = (await client.request('games.list', {})).games;
   if (!game) throw new Error('The seed has no game to review.');
   const review = await client.request('review.start', { gameId: game.id });
+  if (review.commentaryPending) {
+    throw Object.assign(new Error('The real Coach left the Review unfinished.'), { code: 'coach-unavailable' });
+  }
   if (review.overview) {
     out.push({ job: 'review-overview', reply: { text: review.overview.text, moves: [], arrows: [], highlights: [], note: null, stripped: 0, model: '', engineQuestions: 0 } });
   }
@@ -603,14 +611,12 @@ async function runSingleProvider(args: {
       await instance.stop();
     }
 
+    if (received.length !== coach.calls.length) throw new Error('The Coach call count differs from the replies the Player received.');
     const terms = avoidedTerms(readFileSync(new URL('CONTEXT.md', root), 'utf8'));
     // A Review's overview and key moments reach the client inside the Review, in the order the Coach was called.
-    const inReview = (job: CoachJob) => job === 'review-overview' || job === 'review-moment';
-    const reviewReplies = received.filter((r) => inReview(r.job));
-    const others = received.filter((r) => !inReview(r.job));
-    const calls = coach.calls.map((record) => {
-      const reply = inReview(record.job) ? reviewReplies.shift() : others.shift();
-      if (!reply) return { job: record.job, words: 0, maxWords: MAX_WORDS[record.job], problems: ['no reply reached the client'], warnings: [] };
+    const calls = coach.calls.map((record, index) => {
+      const reply = received[index];
+      if (reply?.job !== record.job) return { job: record.job, words: 0, maxWords: MAX_WORDS[record.job], problems: ['no matching reply reached the client'], warnings: [] };
       return checkCall(record, reply.reply, terms, reply.keptBack);
     });
     const jobs = new Set(calls.map((c) => c.job));

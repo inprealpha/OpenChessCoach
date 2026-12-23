@@ -36,7 +36,8 @@ class ProfileState {
 
   set(p: PlayerProfile): void {
     this.profile = p;
-    void store.set('profile', p);
+    // A change to one field can leave reactive arrays in the rest of the Profile.
+    void store.set('profile', $state.snapshot(p));
   }
 }
 

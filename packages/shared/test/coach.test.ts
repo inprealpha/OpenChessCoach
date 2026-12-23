@@ -19,7 +19,7 @@ import { allowedMoves, askedLineMoves, guardReply, HINT_FALLBACK } from '../src/
 import type { CoachAsk, CoachRawReply, GameFacts } from '../src/coach/types.ts';
 import { MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts } from '../src/overview.ts';
-import { INITIAL_FEN, legalMoves, playUci, turnOf } from '../src/chess.ts';
+import { INITIAL_FEN, legalMoves, playLine, playUci, turnOf } from '../src/chess.ts';
 import { scoreAfterPly } from '../src/position-score.ts';
 import { nullMoveFen, type Threat } from '../src/threat.ts';
 import { winningChancesFor } from '../src/winning-chances.ts';
@@ -617,6 +617,15 @@ describe('the Coach-move guard', () => {
   const brief = buildBrief({ ask, profile });
   const reply = (over: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], note: null, ...over });
 
+  it('strips an unlisted move and arrow but keeps the words, which most often follow the Engine’s own line', () => {
+    const text = 'After Nd7 the bishop on g4 has no way back, and the Bg4 pin is gone.';
+    const out = guardReply(brief, reply({ text, moves: ['a1a2'], arrows: [{ uci: 'a1a2', brush: 'red' }] }));
+    expect(out.text).toBe(text);
+    expect(out.moves).toEqual([]);
+    expect(out.arrows).toEqual([]);
+    expect(out.stripped).toHaveLength(2);
+  });
+
   it('allows the Engine’s candidates, the move itself and the replies to it', () => {
     const allowed = allowedMoves(brief);
     for (const c of brief.candidates) expect(allowed.has(c.uci)).toBe(true);
@@ -677,6 +686,17 @@ describe('the Coach-move guard', () => {
     const rook = hint('6k1/6p1/8/8/8/8/8/K5R1 w - - 0 1', 'g1g7', 'Rxg7+');
     // The pawn takes on e8 and promotes with mate: 1. fxe8=Q#.
     const pawn = hint('4r2k/5Ppp/8/8/8/8/8/K7 w - - 0 1', 'f7e8q', 'fxe8=Q#');
+
+    it('rejects an imaginary target and a future attack that is already on the board', () => {
+      const fen = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']).at(-1)!.fenAfter;
+      const position = hint(fen, 'h5f7', 'Qxf7#');
+      expect(said(position, 'The knight will attack your queen.').text).toBe(HINT_FALLBACK);
+      expect(said(position, 'Look at the king on f7.').text).toBe(HINT_FALLBACK);
+      expect(said(position, 'Look at the black pawn on f2.').text).toBe(HINT_FALLBACK);
+      expect(said(position, 'There is a mate on f2.').text).toBe(HINT_FALLBACK);
+      const correct = 'Your queen is under attack. Can you find a check?';
+      expect(said(position, correct).text).toBe(correct);
+    });
 
     it('that name a move, in SAN or UCI, become the fallback, and the guard says why', () => {
       for (const text of ['Play Rxg7+ now.', 'Rxg7 wins.', 'Look at Rg7!', 'Try g1g7.', 'G1-G7 is strong.', 'Rxg7# would be nice']) {

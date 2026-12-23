@@ -3,6 +3,12 @@ import type { Brush, CoachRawReply } from '@chess-coach/shared/coach/types';
 
 const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
 
+/** Raw prompts, thinking tags and serialized reply objects are never Coach prose.
+ * Apply before truncating: a marker at the end can identify an echo whose prefix looks safe. */
+export function containsInternalText(text: string): boolean {
+  return /\bBrief\s*:|You are the Coach in a chess learning app|Rules you must follow:|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|hideMoves|maxWords|allowNote|fen|job)"\s*:/i.test(text);
+}
+
 function emptyReply(text: string): CoachRawReply {
   return { text, moves: [], arrows: [], highlights: [], note: null };
 }

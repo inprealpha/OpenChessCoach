@@ -255,6 +255,7 @@ export function templateReply(brief: Brief): CoachRawReply {
   // The tempting moves (ADR 0011): the move itself, when many players reach for it, or the first
   // tempting move that fails, as a move many players would reach for here.
   if (brief.job === 'why' || brief.job === 'review-moment') {
+    if (brief.move?.draw) text = `${brief.move.san} is graded ${brief.move.grade}. ${brief.move.draw}`;
     const trap = [...brief.candidates.filter((c) => c.tempting), ...(brief.tempting ?? [])].find(
       (t) => t.uci !== brief.move?.uci && t.grade !== 'Best' && t.grade !== 'Good',
     );

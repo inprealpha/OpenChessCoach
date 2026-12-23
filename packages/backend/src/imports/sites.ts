@@ -1,9 +1,10 @@
 // Lichess and chess.com public APIs, by username. Only finished games are ever imported, so the
 // app can never be used to look at a game that is still being played.
-import { parsePgnGames, type ParsedGame } from '@chess-coach/shared/pgn';
+import { parseSinglePgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { headerDate } from '../games.ts';
+import { CHESSCOM_GAME } from './identity.ts';
 
 export const LICHESS = 'https://lichess.org';
 export const CHESSCOM = 'https://api.chess.com';
@@ -221,7 +222,7 @@ export async function fetchGamesSince(
 function parseOne(pgn: string | undefined): ParsedGame | undefined {
   if (!pgn) return undefined;
   try {
-    return parsePgnGames(pgn)[0];
+    return parseSinglePgn(pgn);
   } catch {
     return undefined;
   }
@@ -335,6 +336,9 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
         unreadable++;
         continue;
       }
+      // chess.com can send either its UUID or URL as the identifier. Keep the public
+      // game link in the saved PGN so a later paste or fetch can use either form.
+      if (CHESSCOM_GAME.test(g.url)) parsed.headers.Link = g.url;
       batch.push({ site: 'chesscom', sourceId: g.uuid ?? g.url, game: parsed, finished, time });
     }
     if (batch.length || unreadable) onBatch(batch, unreadable, []);

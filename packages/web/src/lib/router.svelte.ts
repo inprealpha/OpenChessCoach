@@ -130,6 +130,9 @@ class Router {
    * no place on it until the step changes.
    */
   opensAtTop(): void {
+    // This history entry will reopen on the intro. Chromium can otherwise
+    // restore the decision's scroll offset after the intro has rendered.
+    history.scrollRestoration = 'manual';
     this.#keeping = false;
     this.#places.set(this.#key, 0);
     savedPlaces.set(this.#key, 0);

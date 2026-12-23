@@ -2,7 +2,7 @@
 import { SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { GameSummary } from '@chess-coach/shared/protocol';
 
-const RESULT: Record<string, string> = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
+export const RESULT: Record<string, string> = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
 
 /** The Player's result and side, such as "Lost with White"; the sample's result as it stands. */
 export function outcome(g: GameSummary): string {

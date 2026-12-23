@@ -19,15 +19,14 @@ import { pairUrl, qrTerminal } from './network.ts';
 import { checkOpenCode } from './opencode-check.ts';
 import { defaultDataDir } from './paths.ts';
 import { checkPi } from './pi-check.ts';
-import { appVersion, startOptions, webRoot } from './runtime.ts';
+import { appVersion, startCommand, startOptions, webRoot } from './runtime.ts';
+import { supportOnError } from './support.ts';
 import { startApp } from './server.ts';
-import { getSettings, updateSettings } from './settings.ts';
+import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
-import { OpusTemptingMoves } from './tempting-moves/opus.ts';
-import type { TemptingMovesPort } from './tempting-moves/port.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
 
-const COMMAND = process.env.OPENCHESSCOACH_STANDALONE === '1' ? 'openchesscoach' : 'npx openchesscoach@latest';
+const COMMAND = startCommand();
 
 const HELP = `Usage: ${COMMAND} [options]
 
@@ -37,16 +36,14 @@ Options:
   --port <n>          Port to serve on (default 8737)
   --host <address>    Interface to bind (default 0.0.0.0, every interface on this desktop)
   --data-dir <path>   Where your games and Player Profile live (default: ${defaultDataDir()})
-  --coach <backend>   Coach backend to use: claude, codex, pi, or opencode (auto-detected when omitted)
+  --coach <backend>   Choose claude, codex, pi or opencode (saved in Settings)
+                      Use off for this session without provider checks or a model download.
+                      Omit to use your saved choice. A fresh install starts with the Coach off.
   --no-open           Don't open the desktop browser
+  --support           Print a safe support summary (add --coach to name your choice)
   --version, -v       Show the version
   --help, -h          Show this help
 `;
-
-const NOOP_TEMPTING_MOVES: TemptingMovesPort = {
-  name: 'opus',
-  suggest: async () => ({ moves: [] }),
-};
 
 async function main(): Promise<void> {
   const options = startOptions(process.argv.slice(2));
@@ -59,71 +56,47 @@ async function main(): Promise<void> {
     return;
   }
   if (options.do === 'error') {
-    process.stderr.write(`\n✗ ${options.message}\n\n${HELP}`);
+    process.stderr.write(`\n✗ ${options.message}\n\n${HELP}\n${supportOnError('invalid-options')}`);
     process.exitCode = 2;
     return;
   }
   const { port, host } = options;
   const dataDir = options.dataDir ?? defaultDataDir();
 
-  const [claude, codex, pi, opencode] = await Promise.all([checkClaude(), checkCodex(), checkPi(), checkOpenCode()]);
-
   const providers: Partial<Record<CoachProvider, CoachPort>> = {};
   const unavailableReasons: Partial<Record<CoachProvider, string>> = {};
-  let claudeCoach: RealCoach | undefined;
   let openCodeCoach: OpenCodeCoach | undefined;
-
-  if (claude.ok) {
-    claudeCoach = new RealCoach(claude.path ? { claudePath: claude.path } : {});
-    providers.claude = claudeCoach;
-  } else {
-    unavailableReasons.claude = claude.message;
-  }
-  if (codex.ok) {
-    providers.codex = new CodexCoach(codex.path ? { codexPath: codex.path } : {});
-  } else {
-    unavailableReasons.codex = codex.message;
-  }
-  if (pi.ok) {
-    providers.pi = new PiCoach();
-  } else {
-    unavailableReasons.pi = pi.message;
-  }
-  if (opencode.ok) {
-    openCodeCoach = new OpenCodeCoach({ opencodePath: opencode.path });
-    providers.opencode = openCodeCoach;
-  } else {
-    unavailableReasons.opencode = opencode.message;
+  const lockedOff = options.coach === 'off';
+  if (!lockedOff) {
+    // Inspect local installations. Never test an account by sending a prompt at startup.
+    const [claude, codex, pi, opencode] = await Promise.all([checkClaude(), checkCodex(), checkPi(), checkOpenCode()]);
+    if (claude.ok) providers.claude = new RealCoach({ claudePath: claude.path });
+    else unavailableReasons.claude = claude.message;
+    if (codex.ok) providers.codex = new CodexCoach({ codexPath: codex.path });
+    else unavailableReasons.codex = codex.message;
+    if (pi.ok) providers.pi = new PiCoach();
+    else unavailableReasons.pi = pi.message;
+    if (opencode.ok) {
+      openCodeCoach = new OpenCodeCoach({ opencodePath: opencode.path });
+      providers.opencode = openCodeCoach;
+    } else unavailableReasons.opencode = opencode.message;
   }
 
-  let initial: CoachProvider | undefined = options.coach;
-  if (initial) {
-    if (!providers[initial]) {
-      process.stderr.write(`\n✗ ${unavailableReasons[initial] ?? `${PROVIDER_LABELS[initial]} is not available.`}\n\n`);
-      process.exit(2);
-    }
-  } else {
-    initial = (['claude', 'codex', 'pi', 'opencode'] as const).find((p) => Boolean(providers[p]));
-    if (!initial) {
-      process.stderr.write(
-        `\n✗ No Coach backend is logged in on this desktop.\n\n` +
-          `  Claude:   ${unavailableReasons.claude}\n` +
-          `  Codex:    ${unavailableReasons.codex}\n` +
-          `  Pi:       ${unavailableReasons.pi}\n` +
-          `  OpenCode: ${unavailableReasons.opencode}\n\n`,
-      );
-      process.exit(2);
-    }
+  const requested = options.coach;
+  if (requested && requested !== 'off' && !providers[requested]) {
+    process.stderr.write(
+      `\n✗ ${unavailableReasons[requested] ?? `${PROVIDER_LABELS[requested]} is not available.`}\n` +
+      `To play, learn and review moves without a Coach, start with ${COMMAND} --coach off.\n\n${supportOnError('coach-unavailable')}`,
+    );
+    process.exitCode = 2;
+    return;
   }
 
-  const coach = new CoachRouter({ providers, initial, unavailableReasons });
-
+  // Stay off until the desktop opens its data folder and reads the Player's choice.
+  const coach = new CoachRouter({ providers, initial: 'off', lockedOff, unavailableReasons });
   const log = (line: string) => process.stdout.write(`  ${line}\n`);
-  // The moves a Player would reach for (ADR 0011): Maia-3, downloaded in the background into the
-  // data folder; Opus answers until it is ready when Claude is available.
   const temptingMoves = new TemptingMovesService({
-    local: { downloader: new ModelDownloader({ dir: join(dataDir, 'models'), log }), threads: desktopThreads() },
-    fallback: claude.ok ? new OpusTemptingMoves(claude.path ? { claudePath: claude.path } : {}) : NOOP_TEMPTING_MOVES,
+    local: Object.keys(providers).length ? { downloader: new ModelDownloader({ dir: join(dataDir, 'models'), log }), threads: desktopThreads() } : undefined,
     log,
   });
   // Said before the app starts listening, which is when Windows or macOS asks about Node.js (#31).
@@ -155,49 +128,23 @@ async function main(): Promise<void> {
     },
   }).catch((err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {
-      process.stderr.write(`\n✗ Port ${port} is already in use. Is the coach already running? Otherwise start it with --port <another port>.\n\n`);
+      process.stderr.write(`\n✗ Port ${port} is already in use. Is the coach already running? Otherwise start it with --port <another port>.\n\n${supportOnError('port-in-use')}`);
       process.exit(1);
     }
     throw err;
   });
 
-  // Align the active router provider with saved Settings when --coach wasn't forced on the CLI.
-  const saved = getSettings(app.db);
-  let activeProvider: CoachProvider = initial;
-  if (options.coach) {
-    activeProvider = options.coach;
-    if (saved.coachProvider !== options.coach) updateSettings(app.db, { coachProvider: options.coach });
-  } else if (providers[saved.coachProvider]) {
-    activeProvider = saved.coachProvider;
-    if (saved.coachProvider !== initial) await app.coach.switchProvider(saved.coachProvider);
+  const active = chooseStartupCoach(app.db, requested);
+  coach.switchProvider(active);
+  if (active === 'off') {
+    const how = lockedOff ? 'Restart without --coach off to choose a Coach.' : 'Choose a Coach in Settings whenever you like.';
+    process.stdout.write(`\nCoach off. Play, Lessons and Engine Reviews work without an account. ${how}\n`);
+  } else if (!providers[active]) {
+    process.stdout.write(`\nYour saved Coach, ${PROVIDER_LABELS[active]}, is unavailable. Your choice and models are saved.\n` +
+      'Play, Lessons and Engine Reviews still work. See Settings to choose another Coach.\n');
   } else {
-    updateSettings(app.db, { coachProvider: initial });
-  }
-
-  // Only check Claude's login when Claude is actually the effective active backend (not when
-  // saved Settings or --coach selected Codex or Pi).
-  const skip = process.env.CHESS_COACH_SKIP_LOGIN_CHECK === '1';
-  const shouldCheckClaude = activeProvider === 'claude' && claudeCoach !== undefined;
-  if (shouldCheckClaude) {
-    process.stdout.write(skip ? '\nSkipping the Claude login check (CHESS_COACH_SKIP_LOGIN_CHECK=1).\n' : '\nChecking your Claude login…\n');
-  } else {
-    process.stdout.write(`\nUsing ${PROVIDER_LABELS[activeProvider]} as the Coach backend.\n`);
-  }
-  const login =
-    activeProvider === 'claude' && claudeCoach && !skip ? await claudeCoach.checkLogin() : ({ state: 'ok' } as const);
-  if (login.state === 'refused') {
-    process.stderr.write(`\n✗ ${login.message} Then start the app again.\n\n`);
-    await app.close();
-    process.exit(2);
-  }
-  if (login.state === 'limit') {
-    const until = login.resetsAt ? ` until ${login.resetsAt.toLocaleString()}` : '';
-    process.stdout.write(`  Your Claude login works, but your usage limit is reached${until}. The Coach answers again after that.\n`);
-  } else if (login.state === 'unknown') {
-    const why = /[.!?]$/.test(login.message) ? login.message : `${login.message}.`;
-    process.stdout.write(`  Couldn’t confirm your Claude login: ${why} Starting anyway; the Coach says so if Claude turns the login down.\n`);
-  } else if (shouldCheckClaude && !skip) {
-    process.stdout.write('  Claude Code is logged in and Claude answers.\n');
+    process.stdout.write(`\nUsing ${PROVIDER_LABELS[active]} as the Coach backend.\n` +
+      'Coaching may send positions, moves, questions and relevant profile details to your provider and use its limits.\n');
   }
 
   writeFileSync(
@@ -210,6 +157,7 @@ async function main(): Promise<void> {
   async function printQr(): Promise<void> {
     const url = pairUrl(app.lanUrl, app.pairing.code);
     process.stdout.write(`\nOpenChessCoach ${appVersion()} is running.\n\n`);
+    process.stdout.write(`  Keep this screen, the pairing code and the links private. Run ${COMMAND} --support for a safe summary.\n\n`);
     // Already paired, like the browser this command opens: with --no-open, or when no browser
     // opens, it is the link to copy.
     process.stdout.write(`  On this desktop:  ${pairUrl(app.localUrl, app.pairing.code)}\n`);
@@ -231,7 +179,7 @@ async function main(): Promise<void> {
 
   const stop = async () => {
     process.stdout.write('\nStopping…\n');
-    openCodeCoach?.close();
+    await openCodeCoach?.close();
     await app.close();
     process.exit(0);
   };
@@ -266,6 +214,6 @@ function openBrowser(url: string): void {
 }
 
 main().catch((err: unknown) => {
-  process.stderr.write(`\n✗ ${err instanceof Error ? err.message : String(err)}\n`);
+  process.stderr.write(`\n✗ ${err instanceof Error ? err.message : String(err)}\n\n${supportOnError('startup-failed')}`);
   process.exit(1);
 });

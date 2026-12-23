@@ -276,6 +276,69 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX tries_position ON chance_tries(position);
   `,
+  // Grades and profile counts are complete before any Coach call. A pending
+  // row belongs only to the unfinished explanations, never to legacy Reviews.
+  `
+  CREATE TABLE IF NOT EXISTS review_pending (
+    game_id INTEGER PRIMARY KEY REFERENCES reviews(game_id) ON DELETE CASCADE,
+    want_overview INTEGER NOT NULL,
+    note TEXT
+  );
+  `,
+  // Older graders could stop at an optional draw. Retire those incomplete
+  // Reviews and undo only their counted moves. The original games are intact.
+  `
+  CREATE TEMP TABLE incomplete_reviews AS
+    SELECT g.id, g.opening, g.player_side, r.counted FROM games g JOIN reviews r ON r.game_id = g.id
+    WHERE (SELECT COUNT(*) FROM graded_moves m WHERE m.game_id = g.id)
+       <> CASE WHEN g.moves = '' THEN 0 ELSE 1 + length(g.moves) - length(replace(g.moves, ' ', '')) END;
+  UPDATE grade_counts AS c SET count = count - t.n FROM (
+    SELECT r.opening, m.grade, COUNT(*) AS n FROM incomplete_reviews r
+    JOIN graded_moves m ON m.game_id = r.id AND m.side = r.player_side
+    WHERE r.counted = 1 GROUP BY r.opening, m.grade
+  ) AS t WHERE t.opening = c.opening AND t.grade = c.grade;
+  DELETE FROM grade_counts WHERE count <= 0;
+  DELETE FROM graded_moves WHERE game_id IN (SELECT id FROM incomplete_reviews);
+  DELETE FROM reviews WHERE game_id IN (SELECT id FROM incomplete_reviews);
+  DROP TABLE incomplete_reviews;
+  `,
+  // Moves narrow the search, but two opponents can play the same line. The original game
+  // id, names and day decide whether to reuse a record. Old notes have no proven source.
+  // Second chances again: a desktop that ran the 0.6 test build numbered its own migrations over
+  // the one above, so it reaches this one without those tables.
+  `
+  CREATE INDEX IF NOT EXISTS games_line ON games (source, moves);
+  CREATE TABLE IF NOT EXISTS review_notes (
+    note_id INTEGER PRIMARY KEY REFERENCES coach_notes(id) ON DELETE CASCADE,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS game_scans (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    scanned_at TEXT NOT NULL,
+    decisions INTEGER NOT NULL,
+    mistakes INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS second_chances (
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    ply INTEGER NOT NULL,
+    position TEXT NOT NULL,
+    win_loss REAL NOT NULL,
+    reach REAL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (game_id, ply)
+  );
+  CREATE INDEX IF NOT EXISTS chances_position ON second_chances(position);
+  CREATE TABLE IF NOT EXISTS chance_tries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    position TEXT NOT NULL,
+    at TEXT NOT NULL,
+    uci TEXT,
+    grade TEXT,
+    first INTEGER NOT NULL,
+    repeated INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS tries_position ON chance_tries(position);
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -285,6 +348,7 @@ export const READABLE_TABLES = [
   'settings',
   'profile',
   'coach_notes',
+  'review_notes',
   'grade_counts',
   'games',
   'site_imports',
@@ -292,6 +356,7 @@ export const READABLE_TABLES = [
   'deleted_games',
   'graded_moves',
   'reviews',
+  'review_pending',
   'lesson_progress',
   'puzzle_attempts',
   'practice_turns',
@@ -352,13 +417,15 @@ export function one<T>(db: Db, sql: string, ...params: SQLInputValue[]): T | und
 }
 
 export function transaction<T>(db: Db, fn: () => T): T {
-  db.exec('BEGIN');
+  // Savepoints nest, so a helper such as addGradeCounts can still run
+  // independently or commit atomically with its parent Review.
+  db.exec('SAVEPOINT app_write');
   try {
     const out = fn();
-    db.exec('COMMIT');
+    db.exec('RELEASE app_write');
     return out;
   } catch (err) {
-    db.exec('ROLLBACK');
+    db.exec('ROLLBACK TO app_write; RELEASE app_write');
     throw err;
   }
 }

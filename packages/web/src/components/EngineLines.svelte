@@ -7,6 +7,7 @@
   import type { Analysis } from '@chess-coach/shared/engine';
   import { engineLineView, type LineMove, type LinePreview } from '@chess-coach/shared/engine-lines';
   import { untrack } from 'svelte';
+  import { narrow } from '../lib/narrow.svelte.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
 
   interface Props {
@@ -91,6 +92,14 @@
   {:else if views.length === 0}
     <p class="muted">The game is over in this position.</p>
   {:else}
+    {#snippet lineToggle()}
+      {#if views.length > 1}
+        <button type="button" class="secondary more" aria-expanded={more} onclick={toggle}>
+          <span>{more ? 'Fewer lines' : `More lines (${views.length - 1})`}</span>
+        </button>
+      {/if}
+    {/snippet}
+    {#if narrow.on}{@render lineToggle()}{/if}
     <ol>
       {#each views.slice(0, more ? undefined : 1) as view, i (i)}
         {@const chances = view.chances}
@@ -99,7 +108,7 @@
             <span class="chances" class:mate={chances.mate} data-testid="winning-chances">{chances.short}</span>
             <span class="eval muted" data-testid="evaluation">{chances.evaluation}</span>
           </span>
-          <span class="moves">
+          <span class="continuation">
             {#each view.moves as m, k (k)}
               {@const upTo = view.moves.slice(0, k + 1)}
               {@const key = `${i},${k}`}
@@ -140,9 +149,7 @@
       {/each}
     </ol>
     <div class="foot">
-      {#if views.length > 1}
-        <button type="button" class="secondary more" aria-expanded={more} onclick={toggle}>{more ? 'Fewer lines' : `More lines (${views.length - 1})`}</button>
-      {/if}
+      {#if !narrow.on}{@render lineToggle()}{/if}
       <!-- Under the lines, so a phone's short panel shows the top line first. -->
       <p class="note muted"><span>White’s winning chances</span> · <span class="depth">Depth {analysis?.depth}</span></p>
       <p class="hint muted"><span class="by-hover">Point at a move to see it on the board; click to try the line.</span><span class="by-touch">Tap a move to try the line on the board.</span></p>
@@ -158,7 +165,7 @@
   .chances { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1rem; }
   .chances.mate { font-size: 0.9rem; }
   .eval { font-variant-numeric: tabular-nums; font-size: 0.75rem; }
-  .moves { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.15rem; min-width: 0; }
+  .continuation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.15rem; min-width: 0; }
   /* A move is a button that reads as part of the line, marked when the board shows it. */
   .move {
     background: none; border: 0; color: var(--text); font: inherit; padding: 0.1rem 0.3rem; border-radius: 4px;
@@ -181,10 +188,13 @@
   }
   /* A phone: each move a full thumb's height, one row per line. */
   @media (max-width: 820px) {
+    /* Keep the control beside the first line, above the docked Ask box. */
+    .lines > .more { float: right; margin-left: 0.35rem; padding: 0; border: 0; min-height: var(--tap); }
+    .lines > .more span { display: block; padding: 0.3rem 0.45rem; border-radius: 7px; border: 1px solid var(--line); }
     .score { min-width: 4.6rem; }
     /* One row per line: a long line scrolls sideways, every move whole and in reach. */
-    .moves { flex: 1 1 auto; gap: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-    .moves::-webkit-scrollbar { display: none; }
+    .continuation { flex: 1 1 auto; gap: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .continuation::-webkit-scrollbar { display: none; }
     .move { flex: none; min-width: var(--tap); min-height: var(--tap); padding-inline: 0.3rem; }
     li { align-items: center; padding: 0; gap: 0.3rem; }
   }

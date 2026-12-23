@@ -2,7 +2,7 @@
 // every Engine fact in a Coach brief, so the Coach move guard checks the Coach against facts the
 // backend produced, never facts a client sent. Each position is analysed once.
 import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, isValidFen, outcomeOf, playLine, playUci, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
@@ -109,7 +109,7 @@ export class EngineService {
    */
   async analyse(fen: string, multiPv = this.settings.multiPv, signal?: AbortSignal): Promise<Analysis> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
-    if (outcomeOf(fen)) return { fen, depth: 0, lines: [] };
+    if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
     const key = multiPv === this.settings.multiPv ? fen : `${fen}|${multiPv}`;
     const hit = this.cache.get(key);
     // The search may be another request's, and stop when that one is cancelled: this one still wants it.

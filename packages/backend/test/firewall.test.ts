@@ -57,7 +57,7 @@ describe('the desktop system', () => {
   });
 
   it('warns Windows and macOS Players about the question on Node.js before it is asked', () => {
-    expect(systemPromptWarning('windows')).toMatch(/Windows may ask .*Node\.js.*Tick both boxes.*Allow/);
+    expect(systemPromptWarning('windows')).toMatch(/Windows may ask .*Node\.js.*Private networks only.*Allow/);
     expect(systemPromptWarning('macos')).toMatch(/Mac asks .*click Allow/);
     expect(systemPromptWarning('linux')).toBeUndefined();
   });

@@ -8,7 +8,7 @@ import { finishedScore, type PositionScore } from '../position-score.ts';
 import type { CoachJob, GradeCounts, PlayerLevel, PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
-import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type MoveFact } from './explain.ts';
+import { describeFact, describeOutcome, lineOutcome, moveFacts, openingControl, readLine, worthSaying, type MoveFact } from './explain.ts';
 import type { CoachAsk, GameFacts } from './types.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
@@ -80,7 +80,7 @@ export interface Brief {
   sideToMove: Side;
   fen: string;
   recentMoves: string;
-  move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; tempting?: true };
+  move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; tempting?: true };
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
    * or a mate such as "White mates in 3"). `side` is the Player's side when the brief has one. Only
@@ -249,7 +249,9 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
         uci: played.uci,
         grade: ask.move.grade,
         evaluationAfter: formatScore(forMover ?? ask.move.playedScore),
-        ...explained(ask.fen, played.uci, ask.replies?.[0]?.pv ?? [], ask.move.playedScore, keepBack ? { moves: true, mateDetails: true } : { moves: hideMoves }),
+        ...(ask.move.draw
+          ? { draw: ask.move.draw }
+          : explained(ask.fen, played.uci, ask.replies?.[0]?.pv ?? [], ask.move.playedScore, keepBack ? { moves: true, mateDetails: true } : { moves: hideMoves })),
         ...(tempting.some((t) => t.uci === played.uci) ? { tempting: true as const } : {}),
       };
       // The replies say what they do; what the line leads to is the move's result.
@@ -433,7 +435,7 @@ export interface Withheld {
 }
 
 /** The facts that say what the line's first move does, rather than what the move itself does. */
-const NEXT_MOVE_FACTS: readonly MoveFact['kind'][] = ['stops-guarding', 'leaves'];
+const NEXT_MOVE_FACTS: readonly MoveFact['kind'][] = ['stops-guarding', 'leaves', 'lost-block'];
 
 /**
  * The explainability layer's facts for a move from `fen` (see explain.ts): what it does, and, given
@@ -442,13 +444,19 @@ const NEXT_MOVE_FACTS: readonly MoveFact['kind'][] = ['stops-guarding', 'leaves'
  */
 export function explained(fen: string, uci: string, line: readonly string[], score?: Score, withheld: Withheld = {}): Facts {
   const out: Facts = {};
-  const does = moveFacts(fen, uci, line).filter((f) => !withheld.nextMove || !NEXT_MOVE_FACTS.includes(f.kind));
+  const does = moveFacts(fen, uci, line).filter((f) =>
+    (!withheld.nextMove || !NEXT_MOVE_FACTS.includes(f.kind)) && (!withheld.moves || f.kind !== 'lost-block'),
+  );
   // Taking the checker is one capture, even en passant. Say it once, keeping the landing square.
   const takesChecker = does.some((f) => f.kind === 'answers-check' && f.how === 'takes');
   if (does.length) out.does = does.flatMap((f) => {
     if (takesChecker && f.kind === 'answers-check') return [];
     return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
   }).join('; ');
+  else if (!withheld.moves && !withheld.nextMove) {
+    const reason = openingControl(fen, uci);
+    if (reason) out.does = reason;
+  }
   const result = score && lineOutcome(turnOf(fen), readLine(fen, [uci, ...line]), score);
   if (result && worthSaying(result, fen, score)) {
     const said = withheld.mateDetails && result.mate ? { ...result, mate: { by: result.mate.by, in: result.mate.in } } : result;

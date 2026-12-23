@@ -17,6 +17,7 @@
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
+  import { engineStatus } from '../lib/engine/engine.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
@@ -33,6 +34,7 @@
   let games = $state<'none' | 'sample' | 'own' | null>(null);
 
   let latest = $state<GameSummary>();
+  let readable = $state(0);
 
   function whichGames(list: { games: GameSummary[]; total: number }): 'none' | 'sample' | 'own' {
     latest = list.games[0];
@@ -51,6 +53,7 @@
       }
     }
     const kept = await keptGames();
+    readable = kept?.readable.length ?? 0;
     games = kept ? whichGames(kept) : null;
   }
 
@@ -71,6 +74,9 @@
   const news = $derived(fresh?.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
 
   const offline = $derived(api.state === 'offline');
+  // A plain Wi-Fi address has no service worker. The installed worker
+  // controls this page only after caching all the assets in this build.
+  const cached = $derived(offline && Boolean(navigator.serviceWorker?.controller));
   /** Importing needs the desktop: offline, the import links are greyed out instead of leading to a screen where nothing works. */
   const importLink = $derived(
     offline ? { role: 'link', 'aria-disabled': 'true' as const } : { href: '#/games/import' },
@@ -168,9 +174,16 @@
   </a>
 {/snippet}
 
+{#snippet sample()}
+  <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
+{/snippet}
+
 <section class="screen menu">
   {#if offline}
-    <p class="status" role="note">Your desktop can’t be reached. The board, the Engine, Engine Games and bundled Lessons still work. Coach features are greyed out.</p>
+    <p class="status" role="note">Your desktop can’t be reached.
+      {#if cached}The board, Engine, Lessons and Puzzles are saved on this device.
+      {:else}Only what’s already loaded works here. Reconnect to load more and keep this tab open.{/if}
+    </p>
   {/if}
   <nav aria-label="Main menu">
     {#if inProgress || chance || nextLesson}
@@ -210,7 +223,12 @@
                 <h2>{c.title}</h2>
                 <span class="muted">{c.text}</span>
                 {#if offline}
-                  <p class:works={c.offline}>{c.offline ? 'Works without your desktop' : 'Needs your desktop'}</p>
+                  {@const works = c.offline && (cached || (c.href === '#/engine-game' && engineStatus.ready))}
+                  {#if c.href === '#/games' && readable}
+                    <p class="works">{readable} {readable === 1 ? 'Review' : 'Reviews'} available offline</p>
+                  {:else}
+                    <p class:works>{works ? 'Works without your desktop' : c.offline ? 'May need your desktop to load' : 'Needs your desktop'}</p>
+                  {/if}
                 {/if}
               </div>
               <Icon name="right" size={19} />
@@ -229,11 +247,8 @@
           {#if offline}<p>Needs your desktop</p>{/if}
           <div class="buttons">
             <a class="button" {...importLink}>Import your games</a>
-            {#if games === 'none'}
-              <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
-            {/if}
+            {@render sample()}
           </div>
-          {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
         </section>
       {:else if fresh?.count}
         <section class="latest" aria-labelledby="new-games">
@@ -245,10 +260,12 @@
         <section class="latest">
           <h2>Latest game</h2>
           {@render game(latest)}
+          {@render sample()}
         </section>
       {/if}
       <!-- Always here, so a screen reader hears the games arrive. -->
       <p class="visually-hidden" role="status">{news}</p>
+      {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
     </div>
   </nav>
   <PhoneReminder />
@@ -295,6 +312,7 @@
   .latest .moments { color: var(--accent); font-size: 14px; }
   .latest a + a { border-top: 1px solid var(--line); }
   .latest a.all { min-height: var(--tap); padding: 0; color: var(--accent); }
+  .latest button { justify-self: start; min-height: var(--tap); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
   .buttons > * { flex: 1; padding-inline: 4px; }
 
@@ -327,5 +345,9 @@
     .next .button, .buttons > * { font-size: 14px; }
     .next .button :global(svg) { display: none; }
     .more { margin-left: 4px; padding-left: 8px; font-size: 13px; width: 64px; }
+  }
+  @media (max-width: 760px) and (max-height: 660px) {
+    .next, .import { padding-block: 12px; }
+    .main { min-height: 64px; padding-block: 7px; }
   }
 </style>

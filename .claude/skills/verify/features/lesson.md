@@ -79,7 +79,7 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   ("Checkmate!" or a stalemate when the move ends the game). Then come the app's own words, at once
   and with no Coach call: the Lesson's note after its move, or what another move does or allows
   (`lib/other-move.ts`; sent along as `lesson.shown`). The Coach's words come below them and add to
-  them, in at most 110 words. Nobody has to wait: `Continue`, `Try another move` and `Continue with the
+  them. Nobody has to wait: `Continue`, `Try another move` and `Continue with the
   Lesson’s move` work while the Coach answers, and drop its call. What follows depends on the move:
   - The Lesson's move: the table of how often players at the Player's level choose each move
     (openings, where the games database has enough games), `Continue`, and the key idea when the

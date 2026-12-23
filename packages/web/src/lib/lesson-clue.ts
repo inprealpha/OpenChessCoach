@@ -41,6 +41,7 @@ export function afterOtherMove(move: GradedMove, replies: readonly string[], fur
     const does = facts.join(' and ') || openingControl(move.fenBefore, move.uci);
     return `${does ? `${move.san} ${does}.`.replaceAll('\'', '’') + ' It' : move.san} is a sound move. This Lesson is after another one here.`;
   }
+  if ((move.playedScore.mate ?? 0) > 0) return `${move.san} still leads to checkmate, only more slowly than it has to.`;
   const allows = whatItAllows(move, replies, further);
   // The moves of the line, in brackets, go: the Player's own next one is often still the Lesson's move.
   if (allows) return allows.replace(/ \([^()]*\)/g, '');
@@ -85,5 +86,6 @@ export function lessonClue(move: GradedMove, previous?: PlayedMove): string {
     return `${them} can take your ${moved.role} on ${square}. What could you take back?`;
   }
   if (move.san.endsWith('+')) return `How can ${them} get out of check? Look at what will still be under attack.`;
+  if (!legalMoves(move.fenAfter).some((uci) => /[+x]/.test(uciToSan(move.fenAfter, uci) ?? ''))) return `After ${move.san}, what does ${them} want to play next? Look for the move that helps them most.`;
   return `After ${move.san}, which checks or captures could ${them} try? Look for one that changes your plan.`;
 }

@@ -46,6 +46,10 @@ it('says what a poor move allows, and never names the move that was better', () 
   const best = { uci: 'b3b8', san: 'Rb8+', score: { mate: 2 }, pv: ['b3b8', 'd3d8', 'b8d8'] };
   const move = { ...mistake(fen, 'e4d3', -500), candidates: [best] };
   expect(afterOtherMove(move, ['f2f3', 'd3c4', 'f3b3', 'c4b3'], {})).toBe('Black plays Rf3+, which checks the king with White’s rook on b3 behind it.');
+  // Slower, but still winning by force: no chance is gone.
+  expect(afterOtherMove({ ...mistake('8/8/4k3/Q7/4K3/8/8/8 w - - 9 64', 'a5e5', -200), playedScore: { mate: 5 }, candidates: [{ uci: 'a5d5', san: 'Qd5+', score: { mate: 4 }, pv: ['a5d5'] }] }, [], {})).toBe('Qe5+ still leads to checkmate, only more slowly than it has to.');
+  // Black has no check or capture to ask about.
+  expect(afterOtherMove(mistake('8/8/8/8/8/6kp/P7/6K1 w - - 1 58', 'g1h1', -900), [], {})).toBe('After Kh1, what does Black want to play next? Look for the move that helps them most.');
   // With nothing the board or the line confirms, a question about the move.
   expect(afterOtherMove(mistake(attacked, 'b2b4', -400), [], {})).toMatch(/\?/);
 });

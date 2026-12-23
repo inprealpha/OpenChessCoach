@@ -202,10 +202,13 @@ describe('the Coach brief', () => {
     // The move, what it allows and the Lesson's learning goal stay: that is what the Coach explains
     // from. The key idea goes: it can all but name the Lesson's move.
     // Nothing of the lines past the replies does: the Lesson's move is often still the best one there.
-    // Who stands better comes as a word: from the Move Grade alone the Coach guessed it.
-    expect(other.move).toEqual({ ...lessonMove.move, standing: 'the game is about level' });
-    // The best reply only: listing three was most of what the Coach said.
-    expect(other.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.slice(0, 1).map((r) => r.san));
+    expect(other.move).toEqual(lessonMove.move);
+    expect(other.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.map((r) => r.san));
+    // With words of the Player's to answer: who stands better, since the Coach guessed it from the Move
+    // Grade alone, and only the best reply, since listing three crowded out the answer.
+    const typed = buildBrief({ ask: { ...ask, question: 'it guards e5', lesson: { ...lesson, isLessonMove: false } }, profile });
+    expect(typed.move).toEqual({ ...lessonMove.move, standing: 'the game is about level' });
+    expect(typed.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.slice(0, 1).map((r) => r.san));
     expect(lessonMove.replies?.every((r) => r.line)).toBe(true);
     expect(other.replies?.every((r) => r.line === '')).toBe(true);
     expect(lessonMove.focus).toEqual({ learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Aim the bishop at f7.' });

@@ -19,7 +19,7 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   'review-overview': 90,
   'review-moment': 110,
   why: 150,
-  'lesson-turn': 110,
+  'lesson-turn': 130,
   hint: 40,
   live: 40,
 };
@@ -209,6 +209,8 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
   // Live Coaching keeps it back too: the Player may take the move back and look for a better one.
   const live = ask.job === 'live';
   const keepBack = live || ask.lesson?.isLessonMove === false;
+  /** The Player typed what they were thinking with a move that isn't the Lesson's: the answer is about that. */
+  const thought = keepBack && !live && !!ask.question?.trim();
   // The move's own candidate line can differ from the line after the move: the move's facts come from the latter.
   const best = keepBack ? undefined : ask.candidates[0];
   const line = ask.replies?.[0]?.pv ?? [];
@@ -282,10 +284,10 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
         ...(tempting.some((t) => t.uci === played.uci) ? { tempting: true as const } : {}),
       };
-      const missed = (live || (keepBack && !isSoundGrade(ask.move.grade))) && !brief.move.result ? missedBy(ask) : undefined;
+      const missed = (live || (thought && !isSoundGrade(ask.move.grade) && !((ask.move.playedScore.mate ?? 0) > 0))) && !brief.move.result ? missedBy(ask) : undefined;
       if (missed) brief.move.missed = missed;
       // Kept back with no line to read, the Coach guessed who stands better from the Move Grade alone.
-      if (keepBack && !live) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
+      if (thought) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
       // The replies say what they do; what the line leads to is the move's result.
       if (ask.replies?.length) {
         // Kept back in a Lesson, a reply is the opponent's move alone: the line after it is the Player's
@@ -293,7 +295,7 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
         // there it stops only where it would name a better move.
         const better = live ? betterMoves(ask) : [];
         const shown = (pv: readonly string[]) => (live ? lineBefore(played.fenAfter, pv, better) : '');
-        brief.replies = briefCandidates(played.fenAfter, ask.replies, keepBack && !live ? 1 : MAX_REPLIES, (r, i) =>
+        brief.replies = briefCandidates(played.fenAfter, ask.replies, thought ? 1 : MAX_REPLIES, (r, i) =>
           cheap && i > 0 ? {} : explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: keepBack, exceptTakeBack: Boolean(shown(r.pv)) }, { previous: { fen: ask.fen, uci: played.uci } }),
         );
         // A Review can contrast the two pieces moving away from danger.

@@ -11,7 +11,7 @@ We looked at 262,000 mistakes in 118,000 Lichess games (July 2014, analysed, slo
 So we decided:
 
 1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there). Two kinds count double, because those are the ones stronger players stop making (below): a mistake the opponent punishes plainly, with mate or with a capture or check that wins something, and a missed chance to win something.
-2. **Found means sound, not best.** Any move graded Best or Good solves it. Solved at the first try, a position comes back after 3 days, then after 10, and is fixed the third time. After a miss it comes back the next day, and the count starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
+2. **Found means sound, not best.** Any move graded Best or Good solves it. Solved at the first try, a position comes back after 3 days, then after 10, and is fixed the third time. After a miss it comes back the next day, and the count starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them. What came back and what is new take turns, five new ones a day at most (last amendment).
 3. **The reason comes from the facts, not from the Coach.** A move that fails is explained with the facts ADR 0009 gives the Coach, read from the board and the Engine's line. A claim they don't confirm is left out: the plain line is better than a wrong reason.
 4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and nothing about whether that is changing: 20 games against the 20 before noticed a fifth fewer mistakes one time in five, so the rating answers that (ADR 0025). Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stayed as counts until the Player could ask whether they play some openings better (ADR 0020).
 5. **Practice has three choices:** Second chances, Lessons and Puzzles. They stand on the main menu, each saying what waits there: the Learn screen that only led to them was one more tap before the first move (#317). The prepared activities are removed, and with them the Coach's suggestion of which one to try.
@@ -31,6 +31,16 @@ So we decided:
 - That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The rating is how a Player would notice (ADR 0025), and it can't say what helped.
 - The data is from 2014 and one site (median rating 1668). A true weakness may still exist: a planted one that doubled a kind of mistake was found 72% of the time after 20 games. Real ones were weaker than that.
 - The tables of the removed practice stay in the database, unread, so no Player's answers are deleted.
+
+## Amendment: what came back and what is new take turns
+
+Everything that came back used to be asked first. Three real players' last month, replayed in the app, showed what that does to someone who stops after ten minutes, about eight positions: from the twelfth day to the twenty-ninth, one of them met no new position at all.
+
+Now one that came back and a new one take turns, until the day's five new ones are done. A Player who tries everything gets the same positions as before, in another order.
+
+- **Simulated,** 30 days of eight positions a sitting, for players with 3, 14 and 42 games a week: 4 new ones in every sitting, where it was 1.8 and none at all in a third of them. Of all the mistakes in their games, they would find 0.4 to 1.0 points more a month after stopping, on average over twelve assumed ways of forgetting, and in the worst of those 1.1 fewer. After 60 days it is 0.5 to 1.8 more, and in the worst 1.8 fewer.
+- **The price** is that a position that was missed is asked again about 4 days late in the first month and 11 in the second, and that what came back piles up for such a Player. The longest due comes first and the rest can wait: remembering a position is worth little by itself, because their last 200 mistakes come up again in only 0.8% of later ones. So this is about where ten minutes go, not proof of what is learnt. The main menu names no number above ten.
+- **Tried and left out:** two that came back for each new one (2.2 new a sitting), a limit of five that come back a day (a Player who does everything would find 1 to 6 points less), the missed ones first (remembers less), and returning after other waits or twice instead of three times (no better in ten minutes, and worse for a Player who does everything).
 
 ## Amendment: a checked reason can end with a question to take along
 

@@ -10,7 +10,7 @@ Close an open question or description first.
   the next Lesson decision, facing the side the Player will play. The five rows
   `Second chances`, `Lessons`, `Puzzles`, `Play a game` and `Your games` come before `Import your
   games` or `Latest game`, and each says what waits there: "Next: …", "3 games to
-  go over." While the card shows a second chance, it has the count ("1 of 2 today") and the row
+  go over." While the card shows a second chance, it has the count ("1 of 2 today", none above ten) and the row
   `Second chances` is left out; it is back when nothing is due or the card shows a game.
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game

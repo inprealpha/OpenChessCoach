@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
+import { CHANCE_RULES } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, setUp, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -167,7 +168,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(`${best.san} works.`)).toBeInViewport();
     await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has `)).toBeInViewport();
     expect(await app.rows('chance_tries')).toMatchObject([
-      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 6 },
+      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: CHANCE_RULES },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
     expect(await app.rows('coach_calls')).toEqual([]);
@@ -523,6 +524,37 @@ for (const width of [1280, 390, 320]) {
     } finally {
       await back.stop({ keepData: true });
     }
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a new position follows one that came back, and the menu names no large number`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    // Once the game is looked through: until then its positions are written anew.
+    await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
+    // Nine more of this game's positions, tried two days ago and due since yesterday.
+    const { db } = app.app;
+    const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
+    const tried = db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 1, 0)');
+    const now = app.clock.now().getTime();
+    for (let i = 0; i < 9; i++) {
+      add.run(3 + 2 * i, `made up ${i}`);
+      tried.run(`made up ${i}`, new Date(now - 2 * DAY + i * 60_000).toISOString());
+    }
+    await page.goto(`${app.url}/#/`);
+    await page.reload();
+    const card = page.getByRole('region', { name: 'Second chance' });
+    await expect(card).toContainText('White to play');
+    await expect(card).not.toContainText('today');
+    await card.getByRole('link', { name: 'Choose your move' }).click();
+    await expect(page.getByText('You have tried this one before.')).toBeVisible();
+
+    tried.run('made up 0', new Date(now).toISOString());
+    await page.goto(`${app.url}/#/`);
+    // With ten left, the day's count is back.
+    await expect(card).toContainText('1 of 10 today');
+    await card.getByRole('link', { name: 'Choose your move' }).click();
+    await expect(page.getByText(/^From your game against/)).toBeVisible();
   });
 }
 

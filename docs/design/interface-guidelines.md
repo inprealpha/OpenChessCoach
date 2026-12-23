@@ -127,7 +127,8 @@ defaults below. In the Scoresheet give the selected move and its alternatives ro
 | --- | --- | --- |
 | Review overview | In **Game summary**, with the key moments. It opens by itself at the game's first position | One moment at a time, the whole game one tap away |
 | Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time, and no two numbers for one position |
-| Better moves | The best one as a move button; the others in **Compare moves** | The fix, then the choices |
+| Better moves | The best one as a move button; the others behind **Compare moves**, closed on every screen until the Player opens it, then open for the rest of the visit | The fix, then the choices |
+| One thing more at a key moment | At most one line under the better move (ADR 0030) | Why it failed and what was better come first |
 | Questions for the Player's own key moment | Behind "Questions to ask about this move" | A prompt, not a form |
 | Evaluations (+0.65) | Show beside Board lines. In Compare moves, choose Pawns | Keep Winning Chances first |
 | Engine lines | Show the top line on the Board and the others behind More lines | Keep the first move in sight |
@@ -151,11 +152,11 @@ games, ADR 0003; it is the wrong place for this.)
 - **A label never repeats inside its value.** "Black's winning chances: 68%" is a label and a value;
   inside a sentence it is "68%". This holds for the Coach's text too: what the Coach brief gives the
   Coach is a value, not a label.
-- **Explain the change.** Keep the before and after percentages together. Use the paragraph to
-  explain the move's consequence. A comparison row gives the result for that particular line.
-- **A question to take along, once.** Where the app's own reason has a question that fits it, "Before
-  a move like this, ask: What is this piece guarding?" stands under it, once in a game for each kind, at the mistake
-  that cost most.
+- **One number for each move.** In an open moment the move played and the best move each have their own
+  Winning Chances, once. The best move's number is what the position was worth, so no "before" stands
+  beside it. A summary row, with no best move in it, keeps both ("48% → 35%").
+- **One explanation at a time.** The app's own reason is there at once. The Coach's words take its
+  place, and the place of what the app says about the better move (ADR 0021).
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
   Bxf7+". On the Player's own Mistake or Blunder in a Review it starts their sentence instead, "I
   played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name): what they

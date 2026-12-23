@@ -14,8 +14,9 @@ test('a Review keeps separate drafts for the game and alternative moves at the s
   await finishedReview(app);
   await page.goto(`${app.url}/#/review/1?ply=21`);
   const choices = page.getByRole('region', { name: 'Compare moves' });
+  await button('Compare moves').click({ timeout: 90_000 });
   const axb4 = choices.getByRole('button', { name: /^Try 11\. axb4/ });
-  await expect(axb4).toBeVisible({ timeout: 90_000 });
+  await expect(axb4).toBeVisible();
   await autoReplyOff(page);
   await draft.fill('Why offer the bishop?');
   await axb4.click();
@@ -48,7 +49,7 @@ test('a late failure in a Review restores the question at its original position'
   const log = page.getByLabel('Coach conversation');
   await finishedReview(app);
   await page.goto(`${app.url}/#/review/1?ply=21`);
-  await expect(page.getByRole('region', { name: 'Compare moves' })).toBeVisible({ timeout: 90_000 });
+  await button('Compare moves').click({ timeout: 90_000 });
   await autoReplyOff(page);
   await page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try 11\. axb4/ }).click();
   await draft.fill('Why take the bishop?');

@@ -75,9 +75,9 @@
   let branchOpen = $state(false);
   // The same move can be revisited after the whole Scoresheet has unmounted.
   // Keep only its reading position, for the lifetime of this Review.
-  let bookmark = $state({ ply: 0, top: 0, pawns: false });
+  let bookmark = $state({ ply: 0, top: 0, pawns: false, compare: false });
   $effect.pre(() => {
-    if (bookmark.ply !== line.cursor) bookmark = { ply: line.cursor, top: 0, pawns: bookmark.pawns };
+    if (bookmark.ply !== line.cursor) bookmark = { ply: line.cursor, top: 0, pawns: bookmark.pawns, compare: bookmark.compare };
   });
 
   function visit(next: Page, focus = ''): void {

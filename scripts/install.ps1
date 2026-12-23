@@ -65,11 +65,16 @@ function Stop-App {
   if (Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
     throw 'OpenChessCoach is running and could not be stopped from here. Press Ctrl+C in its terminal, then retry. No files were removed.'
   }
-  try {
-    $handle = [IO.File]::Open($exe, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
-    $handle.Dispose()
-  } catch {
-    throw 'OpenChessCoach is running or locked. Press Ctrl+C in its terminal, close the app and retry. No files were removed.'
+  # Windows can hold the file for a moment after the program that used it has ended.
+  for ($attempt = 0; ; $attempt++) {
+    try {
+      $handle = [IO.File]::Open($exe, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+      $handle.Dispose()
+      return
+    } catch {
+      if ($attempt -ge 20) { throw 'OpenChessCoach is running or locked. Press Ctrl+C in its terminal, close the app and retry. No files were removed.' }
+      Start-Sleep -Milliseconds 250
+    }
   }
 }
 

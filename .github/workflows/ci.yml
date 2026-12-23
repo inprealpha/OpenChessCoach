@@ -130,8 +130,14 @@ jobs:
     name: Journeys in Safari's engine and Firefox
     needs: plan
     if: ${{ needs.plan.outputs.needed == 'yes' }}
-    # As for the journeys above, Playwright 1.56 doesn't support ubuntu-latest.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    # Playwright's own image has WebKit, Firefox and their 222 MB of system libraries. Installing those
+    # from Ubuntu's mirrors takes half a minute, or on a slow day 15 of the job's 20. The version is
+    # the one of @playwright/test in package-lock.json: a step below fails when they differ.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      # What Playwright's documentation asks for: shared memory for the browsers, and no zombies.
+      options: --ipc=host --init
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -140,12 +146,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - run: npx playwright install --with-deps webkit firefox
+      - name: The image has the browsers of this Playwright
+        run: |
+          node -e "
+            const { webkit, firefox } = require('@playwright/test');
+            const missing = [webkit, firefox].filter((b) => !require('fs').existsSync(b.executablePath()));
+            for (const b of missing) console.log('::error::No ' + b.name() + ' at ' + b.executablePath() + ': set the image above to the version of @playwright/test, ' + require('@playwright/test/package.json').version);
+            process.exit(missing.length ? 1 : 0);
+          "
       - run: npm run build -w @chess-coach/web
       - name: The main Player journeys, at iPhone size in WebKit and in Firefox
         run: npm run test:browsers -- --forbid-only
         env:
           CI: 'true'
+          # Firefox refuses to run as the image's root user with a home folder of someone else.
+          HOME: /root
       - name: Keep the report and failure traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

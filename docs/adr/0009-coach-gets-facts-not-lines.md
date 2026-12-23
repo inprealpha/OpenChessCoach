@@ -44,6 +44,7 @@ In an Engine Game the Player may take a Mistake back. The Coach used to name the
 - **The brief leaves it out**, rather than asking the Coach not to say it: no candidates, no moves in the move's `result`, and each reply's line stops before the Player would play a move graded Best or Good where they went wrong. The rest of the line stays, and so does what takes the reply back when that is not such a move, because without them the Coach called a trade a lost piece.
 - **A move can fail for what it misses.** When it loses nothing itself but the best move would have mated or won material, the brief says only that (`missed`), without the piece or the move.
 - **`Show me` and `Carry on` name the better move** from the browser Engine's search that graded the Player's move (ADR 0007), with a reason only when the board and the line confirm one. Neither calls the Coach.
+- **Without a Coach it works the same way.** The game stops, says what the move allows, and keeps the better move back. Where nothing shows why, it names the reply. It does the same when a Coach can't answer. Before, a Player without a Coach heard nothing about a lost queen until the game was over.
 
 ## Amendment: Live Coaching says what is confirmed itself, and asks the Coach for the rest (#246)
 

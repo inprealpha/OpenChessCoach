@@ -49,7 +49,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whatItAllows, whyRight } from '../score/reasons.ts';
+  import { whatItAllows, whatToLookAt, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -148,6 +148,7 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || (narrow.on && line.moves.length)) return undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
+    if (!api.coachReady) return 'After a Mistake or Blunder you can take the move back. Press Hint for a nudge.';
     return narrow.on
       ? 'The Coach flags Mistakes and Blunders. Press Hint for a nudge.'
       : 'The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.';
@@ -463,11 +464,10 @@
       if (game === playing) thinking = false;
       return;
     }
-    // Live Coaching only decides whether the Coach speaks.
-    const mayOffer = () => playing.live && api.coachReady;
-    const g = mayOffer() ? await Promise.race([grading, fine]) : undefined;
+    // Live Coaching needs no Coach: the board and the Engine's line give the reason then.
+    const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
-    if (g && isBadGrade(g.grade) && mayOffer()) return offerTakeback(ply, m, g);
+    if (g && isBadGrade(g.grade) && playing.live) return offerTakeback(ply, m, g);
     // A grade that comes after the opponent's move is kept too.
     void grading.then(() => (goesOn() ? persist() : undefined));
     await engineMove();
@@ -482,7 +482,10 @@
     return g;
   }
 
-  /** Live Coaching offers a Mistake or Blunder back, and the Coach says what is wrong with it. */
+  /**
+   * Live Coaching offers a Mistake or Blunder back, and says what is wrong with it: what the board
+   * and the Engine's line confirm, or else the Coach. Without one, or when it can't answer, the reply to look at.
+   */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
     const playing = game;
@@ -499,35 +502,47 @@
     awaitingChoice = true;
     if (wasAway) void statusInView();
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
-    // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies the facts (ADR 0007).
+    // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
     const offer = game.offer;
-    const comment = await coach.sayOrAsk(() => whatAllowed(g), {
+    const find = async () => (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
+    let comment = await coach.sayOrAsk(find, {
       job: 'live',
       fen: m.fenBefore,
       recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
       playerSide: game.playerSide,
       moveUci: g.uci,
     });
-    if (comment && game === playing && game.offer === offer) {
-      offer.comment = comment;
-      await persist();
+    // Answered by now, or asked about another move.
+    if (game !== playing || game.offer !== offer) return;
+    if (!comment) {
+      comment = await toLookAt(g);
+      if (game !== playing || game.offer !== offer) return;
+      coach.say(comment);
     }
+    offer.comment = comment;
+    await persist();
+  }
+
+  /** The Engine's line after a graded move: from the search before it where that listed it, or one of the position after it. */
+  async function lineAfter(g: GradedMove): Promise<{ pv: string[]; score?: Score }> {
+    const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
+    return listed ? { pv: listed } : (await analyse(g.fenAfter)).lines[0] ?? { pv: [] };
+  }
+
+  /** What is said where nothing shows why a move fails and no Coach answers. */
+  async function toLookAt(g: GradedMove): Promise<string> {
+    return whatToLookAt(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv);
   }
 
   /** Why a Mistake fails, from the searches that graded it and a few of one line each: no Coach call. */
   async function whatAllowed(g: GradedMove): Promise<string | undefined> {
     const best = g.candidates[0];
     // Before the browser's Engine is here the Coach answers sooner than it would.
-    if (!best || !engineStatus.ready) return undefined;
+    if (!best || (!engineStatus.ready && api.coachReady)) return undefined;
     const score = negateScore(g.playedScore);
-    // A move the search before it listed was graded from its own line there; another from the search after it.
-    let pv = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
-    if (!pv) {
-      const after = (await analyse(g.fenAfter)).lines[0];
-      // Scored otherwise than its line: a draw by the game's moves so far, which the line doesn't show.
-      if (after && scoreToCp(after.score) === scoreToCp(score)) pv = after.pv;
-    }
-    if (!pv?.length) return undefined;
+    const { pv, score: after } = await lineAfter(g);
+    // Scored otherwise than its line: a draw by the game's moves so far, which the line doesn't show.
+    if (!pv.length || (after && scoreToCp(after) !== scoreToCp(score))) return undefined;
     return whatItAllows(g, pv, await whyFails((fen, multiPv) => analyse(fen, undefined, multiPv), g.fenBefore, g.uci, { pv, score }, best));
   }
 
@@ -806,13 +821,11 @@
 </script>
 
 {#snippet liveSwitch()}
-  {#if game && api.coachReady}
+  {#if game}
     <label class="toggle">
       <input type="checkbox" checked={game.live} onchange={toggleLive} aria-label="Live Coaching in this game" />
       {switchInBar ? 'Live Coaching' : 'Live Coaching in this game'}
     </label>
-  {:else if switchInBar}
-    <a class="toggle" href="#/settings">{api.coach.provider === 'off' ? 'Coach off' : 'Engine only'} · Settings</a>
   {/if}
 {/snippet}
 

@@ -63,7 +63,7 @@ The first run starts with coaching off. `--coach off` keeps it off for that sess
 | `pi` | [Pi](https://pi.dev/) with a configured model provider |
 | `opencode` | [OpenCode](https://opencode.ai/docs/) with a chosen model. Some Zen models are free and rate-limited. |
 
-Your choice applies to paired devices. The app remembers the selected provider and its model settings. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before enabling it.
+Your choice applies to paired devices. The app remembers the selected provider and its model settings. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before enabling it.
 
 Stockfish judges the moves. Coach explanations may contain mistakes. Try the line on the board to check the advice.
 

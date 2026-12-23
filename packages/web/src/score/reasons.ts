@@ -218,6 +218,19 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   return { why: why.length || !missed ? why : [missed], now, plies: rest };
 }
 
+/** What `m` missed, which another way to take the same piece did not. */
+function chanceMissed(m: GradedMove): SecondChanceAnswer['chance'] {
+  return m.san.includes('x') && m.candidates[0]?.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m);
+}
+
+const onlyMisses = (m: GradedMove, said: string) => said.startsWith(`${m.san} misses a `);
+
+/** The reply to look at, when nothing shows why a move fails. */
+function bestReply(m: GradedMove, replies: readonly string[]): string | undefined {
+  const [reply] = readLine(m.fenAfter, replies);
+  return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
+}
+
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */
 const SOON = 2;
 
@@ -232,15 +245,24 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
   const soon = wins && plies.length >= wins.to && takenAt(plies, wins, lineOutcome(m.side, plies.slice(wins.from))) <= SOON;
   const best = m.candidates[0];
   if (!best) return undefined;
-  const { why } = whyWrong(m, replies, m.san.includes('x') && best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), soon ? further : rest);
+  const { why } = whyWrong(m, replies, chanceMissed(m), soon ? further : rest);
   const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false }).grade));
   const bare = (s: string) => s.replace(/[+#]/g, '');
   // "The knight on f3" is where a piece stands, not the pawn move f3.
   const names = (s: string) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));
   const said = why
-    .filter((s) => !s.startsWith(`${m.san} misses a `))
+    .filter((s) => !onlyMisses(m, s))
     .map((s) => (names(s) ? s.replace(/ \([^)]*\)/, '') : s));
   return said.length && !said.some(names) ? said.join(' ') : undefined;
+}
+
+/**
+ * What to look at after a Mistake or a Blunder that `whatItAllows` can't explain, when no Coach
+ * answers either: the chance it missed, without the move that takes it, or else the reply.
+ */
+export function whatToLookAt(m: GradedMove, replies: readonly string[]): string {
+  const missed = whyWrong(m, replies, chanceMissed(m)).why.find((s) => onlyMisses(m, s));
+  return missed ?? bestReply(m, replies) ?? `${m.san} is graded ${m.grade}.`;
 }
 
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */
@@ -296,8 +318,6 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   if (!m || !best || best.uci === m.uci || isSoundGrade(m.grade)) return undefined;
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
-  const { why } = whyWrong(m, replies, m.san.includes('x') && best.uci.slice(2, 4) === m.uci.slice(2, 4) ? null : chanceIn(m), game, best.san);
-  const [reply] = readLine(m.fenAfter, replies);
-  if (!why.length && reply) why.push(`${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`);
-  return { fails: why.join(' '), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
+  const { why } = whyWrong(m, replies, chanceMissed(m), game, best.san);
+  return { fails: why.join(' ') || (bestReply(m, replies) ?? ''), works: whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, m.uci).why.join(' ') };
 }

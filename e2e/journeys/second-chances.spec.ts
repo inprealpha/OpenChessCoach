@@ -164,6 +164,8 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await play(page, 'h5g5');
       await expect(page.getByText('Qxg5 works.')).toBeInViewport();
       if (width === 1280) await expect(playOn).toBeInViewport({ ratio: 1 });
+      // With the Coach off there is nobody to ask; otherwise a phone offers it.
+      if (width < 400) await expect(page.getByRole('button', { name: 'Ask why' })).toHaveCount(width === 320 ? 0 : 1);
       await playOn.click();
 
       // The form says where the game starts, and asks only for the opponent.

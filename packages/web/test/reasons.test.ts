@@ -5,7 +5,7 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { explainMove, whatItAllows, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { explainMove, whatItAllows, whatToLookAt, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -193,6 +193,13 @@ describe('what a Mistake allows, for Live Coaching', () => {
     const line = ['e8g8', 'f2f3', 'e4c3', 'd1d2', 'c3b5', 'd2b4', 'd8h4', 'g2g3', 'b5d4', 'e1c1', 'h4g5', 'c1b1'];
     expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['In the Engine’s line, White loses a bishop after 15… Nxd4.']);
     expect(whatItAllows(later, line, { wins: { from: 8, to: 9 } })).toBeUndefined();
+    expect(whatToLookAt(later, line)).toBe('Black’s best reply is 11… O-O.');
+    expect(whatToLookAt(later, [])).toBe(`Nc3 is graded ${later.grade}.`);
+  });
+
+  it('names the missed chance without the move that takes it, or else the reply, when no Coach answers', () => {
+    const rook = reviewed('6k1/5ppp/8/8/3r4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 0, ['h7h6', 'd1d4'], { pv: ['d1d4', 'h7h6'], cp: 900 })[0]!;
+    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win something.');
   });
 
   it('leaves the line out where it plays a sound move the Player could still choose', () => {

@@ -1,7 +1,8 @@
 // Feature map: every board screen on a phone, as Safari shows it with its bars. One header line, the
 // whole board, and what to do now at the foot, with nothing to scroll the page for.
 import type { Locator, Page } from '@playwright/test';
-import { board, expect, play, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { answerTo } from '../fixtures/second-chances.ts';
 
 const more = (p: Page) => p.getByRole('button', { name: /^(More|Board options|Game options)$/ });
 
@@ -55,11 +56,14 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await framed(p, [button(p, 'Show me')]);
       const size = (await board(p).boundingBox())!;
       const same = async () => expect((await board(p).boundingBox())!).toEqual(size);
-      await play(p, 'c4f7');
+      // Whichever of the game's mistakes the desktop has found first.
+      const mistake = await answerTo(app, await fenOf(p));
+      const best = mistake.candidates[0]!;
+      await play(p, mistake.uci);
       await framed(p, [button(p, 'Show me'), button(p, 'Try again')]);
       await same();
       await button(p, 'Try again').tap();
-      await play(p, 'a3b4');
+      await play(p, best.uci);
       await framed(p, [button(p, 'Ask why'), button(p, 'Next position')]);
       await same();
       await button(p, 'Ask why').tap();
@@ -67,7 +71,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await framed(p, [ask, button(p, 'Ask the Coach why'), button(p, 'Close question')]);
       await same();
       await button(p, 'Ask the Coach why').tap();
-      await expect(p.getByRole('log')).toContainText('axb4');
+      await expect(p.getByRole('log')).toContainText(best.san);
       await same();
       await button(p, 'Close question').tap();
       await inReach(button(p, 'Ask why'));

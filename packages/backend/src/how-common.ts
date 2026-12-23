@@ -2,6 +2,7 @@
 // those go wrong (the Engine). No Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { alreadyGraded } from '@chess-coach/shared/chance-answer';
+import type { Analysis } from '@chess-coach/shared/engine';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import { COMMON, RARE_MOVE } from '@chess-coach/shared/how-common';
 import { isDecided } from '@chess-coach/shared/key-moments';
@@ -58,6 +59,7 @@ export async function howCommon(app: AppContext, game: GameDetail, move: GradedM
   const likely = await guessAt(app, game, move.ply, RATING_FOR_LEVEL[profile.level], signal);
   if (!likely) return undefined;
   const mistake = { ...move, replies: [] };
+  const seen = new Map<string, Analysis>();
   return (await shareWrong(
     likely,
     (uci) => {
@@ -65,7 +67,7 @@ export async function howCommon(app: AppContext, game: GameDetail, move: GradedM
       return graded && isBadGrade(graded);
     },
     async (uci) => {
-      const [tried] = await app.desktopEngine.sweep([uci], move.fenBefore, signal);
+      const [tried] = await app.desktopEngine.sweep([uci], move.fenBefore, signal, seen, 'player');
       return !!tried && isBadGrade(tried.grade);
     },
     COMMON,

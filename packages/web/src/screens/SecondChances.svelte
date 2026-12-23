@@ -62,6 +62,8 @@
   let takenBack: string[] = [];
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
+  /** Whether what is awaited is the answer itself, asked for with `Show me`. */
+  let showing = $state(false);
 
   /** The game up to the position, then whatever is shown from there. */
   const line = new Line();
@@ -259,6 +261,7 @@
     error = '';
     notice = '';
     if (uci && !look) line.play(uci);
+    showing = uci === null;
     status = 'checking';
     try {
       const got = await answerChance(asked.position, uci, look);
@@ -436,7 +439,7 @@
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
-                  <p role="status">Checking your move…</p>
+                  <p role="status">{showing ? 'Getting the answer…' : 'Checking your move…'}</p>
                 {:else}
                   {#if notice}<p role="status">{notice}</p>{/if}
                   <p class="muted">

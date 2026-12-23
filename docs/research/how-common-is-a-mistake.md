@@ -83,6 +83,8 @@ The measurement judged moves with its own Engine. So the app's own function (`ho
 | About 7 in 10 | 73% (62 to 82) | 28 |
 | At least 8 in 10 | 82% (73 to 90) | 21 |
 
+The desktop has graded at depth 16 since, with several Engines of one thread each (ADR 0007). The estimate rests on the quick look, which is still depth 10 on one thread: worked out again on 2,400 of the positions, it is the same on every one.
+
 It takes 50 ms in the middle of the range, a quarter of a second for 95 in 100 and half a second at most, on one core. It runs beside the searches for the reason, which take longer, so a mistake opens as fast as before.
 
 ## Limits

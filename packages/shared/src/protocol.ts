@@ -9,6 +9,7 @@ import type { KnownMistake } from './chance-answer.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { Answered, MistakeTrend, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
+import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -572,6 +573,12 @@ export interface RequestMap {
 
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
+  /**
+   * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
+   * to answer (ADR 0026). Worked out once, after the Review has opened; null when the game has none,
+   * or without Maia-3 on this desktop.
+   */
+  'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,

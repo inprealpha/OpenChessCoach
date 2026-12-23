@@ -39,6 +39,13 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   opened or read ahead, none for a move stepped over (`review-words.spec.ts`,
   `packages/web/test/coach-parts.test.ts`). After **Try them first** the Coach writes every part
   meanwhile (`second-chances.spec.ts`). `coachctl review <gameId>` reads every part.
+- **Which would you least like to face?** Once a game at most, the summary has "A choice between good
+  moves" under the key moments (ADR 0026). It opens one of the Player's own sound moves with the
+  board before it and two to four sound moves to pick from. Before the pick nothing says which is
+  hardest, and the page leaves out the board's arrows, the best move, the grades and the comparison; after it, every move shows how many go wrong, then the usual mistake, why it fails, and
+  `Show it on the board`. The desktop works it out after the Review has opened, in 10 to 20 seconds
+  (`testing_moves`: one row, `data` null when the game has none). Verify mode has no Maia-3, so a
+  disposable copy never shows it: `testing-move.spec.ts` stands in for the model.
 - `Switch sides` is in Review options and in the summary. It opens at the key moment being read, or
   the first. Only moments with at least two graded replies qualify. In game 1, play
   Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%

@@ -1,0 +1,173 @@
+// Several single-threaded Engines side by side for the desktop's work (ADR 0007): each searches its
+// own position, so a whole game is graded several positions at a time, and a position gets the same
+// evaluation whatever was searched before it. What the Player waits for goes first, and one Engine is
+// never taken for the games nobody waits for, so a try or a Hint is as quick while they are looked through.
+import { fork, type ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { findThreat, type Threat } from '@chess-coach/shared/threat';
+
+interface Job {
+  fen: string;
+  options: Omit<AnalyseOptions, 'signal' | 'waiting'>;
+  waiting: Waiting;
+  signal: AbortSignal | undefined;
+  resolve: (a: Analysis) => void;
+  reject: (err: unknown) => void;
+}
+
+/** Whose search goes first. */
+const ORDER: readonly Waiting[] = ['player', 'review', 'nobody'];
+
+type Reply = { ready: true } | { analysis: Analysis } | { failed: string };
+
+/** How long the Engines stay after the last search. */
+const REST_MS = 5 * 60_000;
+
+/** In the npm package the worker is a bundle beside this one (scripts/build.ts). */
+const WORKER = ['./pool-worker.js', './pool-worker.ts'].map((file) => fileURLToPath(new URL(file, import.meta.url))).find((path) => existsSync(path))!;
+
+/** The next message from an Engine's process, or an error if it ends first. While it is awaited, it keeps the app running. */
+function reply(worker: ChildProcess): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    worker.channel?.ref();
+    const settle = (then: () => void) => {
+      worker.off('message', onMessage).off('exit', onExit).off('error', onExit);
+      worker.channel?.unref();
+      then();
+    };
+    const onMessage = (msg: unknown) => settle(() => resolve(msg as Reply));
+    const onExit = (why: unknown) => settle(() => reject(new Error(`The Engine stopped (${why instanceof Error ? why.message : String(why)}).`)));
+    worker.on('message', onMessage).on('exit', onExit).on('error', onExit);
+  });
+}
+
+export class EnginePool implements Engine {
+  /** How many positions it searches at a time; those nobody waits for leave one of them free. */
+  readonly lanes: number;
+  private readonly restMs: number;
+  private queue: Job[] = [];
+  private readonly idle: ChildProcess[] = [];
+  private readonly searching = new Map<ChildProcess, Waiting>();
+  private readonly starting = new Set<ChildProcess>();
+  private resting: ReturnType<typeof setTimeout> | undefined;
+
+  private constructor(lanes: number, restMs: number) {
+    this.lanes = lanes;
+    this.restMs = restMs;
+  }
+
+  /**
+   * A pool of up to `lanes` Engines. The first starts now, and this rejects if it can't;
+   * the others start with the work, and all of them end after a while without any, as each takes
+   * about 200 MB.
+   */
+  static async start(lanes: number, restMs = REST_MS): Promise<EnginePool> {
+    const pool = new EnginePool(lanes, restMs);
+    await pool.add();
+    return pool;
+  }
+
+  private async add(): Promise<void> {
+    const worker = fork(WORKER, { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    worker.unref();
+    // One that ends while it waits is not asked again.
+    worker.once('exit', () => {
+      const at = this.idle.indexOf(worker);
+      if (at >= 0) this.idle.splice(at, 1);
+    });
+    this.starting.add(worker);
+    try {
+      const first = await reply(worker);
+      if ('failed' in first) throw new Error(first.failed);
+      this.idle.push(worker);
+    } catch (err) {
+      worker.kill();
+      throw err;
+    } finally {
+      this.starting.delete(worker);
+    }
+    this.pump();
+  }
+
+  analyse(fen: string, { signal, waiting = 'player', ...options }: AnalyseOptions): Promise<Analysis> {
+    return new Promise((resolve, reject) => {
+      this.queue.push({ fen, options, waiting, signal, resolve, reject });
+      this.pump();
+    });
+  }
+
+  /** The jobs that can be searched now, in their order. */
+  private due(): Job[] {
+    const free = this.lanes - this.searching.size;
+    let background = Math.max(1, this.lanes - 1) - [...this.searching.values()].filter((w) => w === 'nobody').length;
+    return ORDER.flatMap((w) => this.queue.filter((job) => job.waiting === w))
+      .filter((job) => job.waiting !== 'nobody' || background-- > 0)
+      .slice(0, free);
+  }
+
+  private pump(): void {
+    clearTimeout(this.resting);
+    this.queue = this.queue.filter((job) => {
+      if (job.signal?.aborted) job.reject(new EngineCancelled());
+      return !job.signal?.aborted;
+    });
+    const due = this.due();
+    for (const job of due.splice(0, this.idle.length)) {
+      this.queue.splice(this.queue.indexOf(job), 1);
+      void this.run(this.idle.pop()!, job).then(job.resolve, job.reject);
+    }
+    for (let i = this.starting.size; i < due.length; i++) {
+      void this.add().catch((err: unknown) => {
+        // The Engines that did start do the work. Without any, nobody would.
+        if (!this.starting.size && !this.searching.size) for (const job of this.queue.splice(0)) job.reject(err);
+      });
+    }
+    if (!this.queue.length && !this.searching.size) this.resting = setTimeout(() => this.rest(), this.restMs).unref();
+  }
+
+  /** An Engine's process ends when it is disconnected. */
+  private rest(): void {
+    for (const worker of this.idle.splice(0)) worker.disconnect();
+  }
+
+  private async run(worker: ChildProcess, { fen, options, waiting, signal }: Job): Promise<Analysis> {
+    const stop = () => worker.send('stop');
+    signal?.addEventListener('abort', stop, { once: true });
+    this.searching.set(worker, waiting);
+    try {
+      const answer = reply(worker);
+      worker.send({ fen, options });
+      const msg = await answer;
+      this.idle.push(worker);
+      if (signal?.aborted) throw new EngineCancelled();
+      if ('analysis' in msg) return msg.analysis;
+      throw new Error('failed' in msg ? msg.failed : 'The Engine gave no answer.');
+    } finally {
+      this.searching.delete(worker);
+      signal?.removeEventListener('abort', stop);
+      // One that ended is not among the idle, so the next search starts another.
+      this.pump();
+    }
+  }
+
+  bestMove(): Promise<string> {
+    return Promise.reject(new Error('The desktop’s Engine doesn’t play games.'));
+  }
+
+  threat(fen: string, options: AnalyseOptions): Promise<Threat | undefined> {
+    return findThreat((f, multiPv) => this.analyse(f, multiPv ? { ...options, multiPv } : options), fen);
+  }
+
+  stop(): void {
+    for (const job of this.queue.splice(0)) job.reject(new EngineCancelled());
+    for (const worker of this.searching.keys()) worker.send('stop');
+  }
+
+  dispose(): void {
+    clearTimeout(this.resting);
+    for (const job of this.queue.splice(0)) job.reject(new EngineCancelled());
+    for (const worker of [...this.idle.splice(0), ...this.searching.keys(), ...this.starting]) worker.kill();
+  }
+}

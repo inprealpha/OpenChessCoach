@@ -394,8 +394,8 @@ describe('the Coach port', () => {
       { from: top?.uci.slice(0, 2), to: top?.uci.slice(2, 4), brush: 'green' },
       { from: next?.uci.slice(0, 2), to: next?.uci.slice(2, 4), brush: 'blue' },
     ]));
-    // Only a Why Question pays for the extra search: a Lesson turn's typed reasoning names no move for the Engine.
-    expect((await briefFor('I played it because Nxe5 loses a piece', 'lesson-turn')).candidates.some((x) => x.asked || x.uci === 'f3e5')).toBe(false);
+    // A Lesson turn's typed reasoning counts too: "why can't I just play X?" is a question about X.
+    expect((await briefFor('I played it because Nxe5 loses a piece', 'lesson-turn')).candidates.filter((x) => x.asked).map((x) => x.uci)).toEqual(['f3e5']);
   });
 
   it('keeps later captures out of the question’s list of immediate alternatives', async () => {
@@ -609,7 +609,7 @@ describe('the Coach port', () => {
     const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [{ san: 'e4', percent: 60 }], finalTurn: false };
     const ask: CoachRequest = { ...whyAsk(), job: 'lesson-turn', lesson };
     const { popularity: _missing, ...noPopularity } = lesson;
-    for (const bad of [noPopularity, { ...lesson, popularity: [{ san: 'e4' }] }, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, 'Italian Game']) {
+    for (const bad of [noPopularity, { ...lesson, popularity: [{ san: 'e4' }] }, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, { ...lesson, shown: 3 }, 'Italian Game']) {
       await expect(c.request('coach.ask', { ...ask, lesson: bad as never })).rejects.toMatchObject({ code: 'bad-request' });
     }
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
@@ -639,6 +639,10 @@ describe('the Coach port', () => {
     expect(reply.text).toContain('Try another move, or continue with the Lesson’s move.');
     expect(reply.text).not.toMatch(/\be4\b|top choice/);
     expect(reply.arrows.map((a) => a.brush)).not.toContain('green');
+    // Asked in the Player's own words why not e4, the Coach may say that it is worth trying, and no more:
+    // the desktop's Engine grades it, and nothing about why it is good goes along.
+    await c.request('coach.ask', { ...ask, question: 'why cant i just push the pawn to e4' });
+    expect(app.coach.lastBrief?.candidates).toEqual([{ uci: 'e2e4', san: 'e4', grade: 'Good', evaluation: '', line: '', asked: true }]);
     // A Coach that shows the answer anyway has it stripped before it reaches the client.
     app.coach.script({ kind: 'reply', reply: { text: 'Play e4 instead.', moves: ['e2e4'], arrows: [{ uci: 'e2e4', brush: 'green' }] } });
     const forged = await c.request('coach.ask', ask);
@@ -655,9 +659,10 @@ describe('the Coach port', () => {
     // The prompt tells the Coach why the brief has no candidates, and what to say instead.
     const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When lesson.isLessonMove is false')) ?? '';
     expect(rule).toMatch(/leaves out the Lesson's move and the Engine's best move/);
-    expect(rule).toMatch(/Never name, draw or hint at any other move/);
+    expect(rule).toMatch(/Never name, draw\s+or hint at any other move/);
     expect(rule).toMatch(/not the one this Lesson is teaching/);
     expect(rule).toMatch(/no focus\.keyIdea/);
+    expect(rule).toMatch(/their idea is worth trying on the board/);
     const arrows = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('In a Lesson turn, draw arrows')) ?? '';
     expect(arrows).toMatch(/only for the Player's move and the opponent's replies/);
   });

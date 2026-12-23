@@ -4,6 +4,7 @@
 import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
+import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
@@ -55,6 +56,7 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     typeof value.notes !== 'string' ||
     typeof value.finalTurn !== 'boolean' ||
     (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
+    (value.shown !== undefined && typeof value.shown !== 'string') ||
     !Array.isArray(value.popularity) ||
     !value.popularity.every(isEntry)
   ) {
@@ -70,6 +72,7 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     finalTurn: value.finalTurn,
     // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
     ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
+    ...(typeof value.shown === 'string' ? { shown: plainText(value.shown) } : {}),
   };
 }
 
@@ -222,14 +225,16 @@ export class EngineService {
   }
 
   /**
-   * The moves a Why Question names in its position (see `namedMoves`): a candidate as it is, and any
+   * The moves a Why Question names in its position (see `namedMoves`), or the words a Player types with
+   * their move in a Lesson ("why can't I just take the rook?"): a candidate as it is, and any
    * other graded as `grade` grades a move, at the cost of one search after it: the search its Move
    * Grade uses if it is played, so the two always agree. Other jobs pay for none.
    */
   private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], moveUci?: string): Promise<Candidate[]> {
-    if (ask.job !== 'why' || ask.question === undefined) return [];
+    if ((ask.job !== 'why' && ask.job !== 'lesson-turn') || ask.question === undefined) return [];
+    const named = ask.job === 'why' ? namedMoves(ask.fen, ask.question, moveUci, ask.playerSide) : movesInWords(ask.fen, ask.question, moveUci, MAX_ASKED);
     return Promise.all(
-      namedMoves(ask.fen, ask.question, moveUci, ask.playerSide).map(async (uci) => {
+      named.map(async (uci) => {
         const candidate = candidates.find((c) => c.uci === uci);
         return candidate ?? (await this.gradeAsked(ask.fen, uci)).move;
       }),

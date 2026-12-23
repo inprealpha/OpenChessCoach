@@ -12,6 +12,14 @@ A Lesson asks the Player to find a move. When the Player plays a different one, 
 
 After the Lesson's move, the Coach's arrows show no other move for the Player, not even the Engine's top choice: an arrow stays on the board while the Player looks for the next move, and that move may be the answer to the Lesson's next decision. The prompt tells the Coach so, and the Lesson screen leaves out any such arrow the Coach draws anyway. This is about the arrows only. The brief for the Lesson's move keeps its candidates and their lines, so the Coach's words may still compare the move with the other moves in that position, and a line can pass through the next decision's move.
 
+## The app speaks first, and the Coach adds to it
+
+What the app knows itself shows at once: the Lesson's note after its move, and after another move what that one does or allows, from the searches that graded it. The Coach's words come below when they are ready, and nobody has to wait for them: going on drops the call. The Coach is told what the screen already says, and adds to it in at most 70 words. When the Player typed something with the move, the answer is about that. The brief then carries what the board shows about the pieces and squares they named (who attacks them, who guards them, and what the move changed), because the Coach otherwise agreed with wrong claims or said it could not check them.
+
+A Player who asks "why can't I just take the rook?" names a move, mostly not in SAN. The desktop reads it from their words and the Engine grades it, so the Coach can answer. Before, it said that it couldn't tell, or argued against the move even when it was the Lesson's own. Words that name the Lesson's move need no Coach: the Player found it, so the app sends them back to play it. A sound move that isn't the Lesson's goes into the brief as sound and no more.
+
+Both were measured with simulated learners on 261 positions from the Lessons (blind, with bars set first): the app's words alone were clearly less useful than with the Coach's added, after every kind of move and whether or not the learner typed something, so the Coach stays on every Lesson turn. Simulated learners show that an answer is wrong or beside the point, not that anyone learned.
+
 ## Nothing is locked
 
 Every Lesson can be opened at any time. The app suggests one next Lesson: the one the Player started and has not finished, or else the first Lesson in the Course order whose prior knowledge the Player has finished. A Player above beginner level is not sent through the beginner Lessons first: for them, beginner Lessons count as finished, also when another Lesson lists them as prior knowledge. Locking would stop a Player who already knows a topic, and the suggestion is enough to guide a Player who doesn't.

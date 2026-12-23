@@ -21,7 +21,8 @@ verdict at all.
 
 ## What to do
 
-1. Use the rules table in `AGENTS.md`, loaded through `CLAUDE.md`. Read
+1. Use the rules in `AGENTS.md`, loaded through `CLAUDE.md`, and the rules table in
+   `docs/agents/rules.md`. Read
    `.claude/skills/verify/SKILL.md` and the feature-map entries in `.claude/skills/verify/features/`
    for every feature the diff touches.
 2. Read the diff and the issues. Write down what must be true if the PR is right: its "Done means"

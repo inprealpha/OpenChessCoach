@@ -1,7 +1,9 @@
-// The offline app shell. The build fills in the version and the file list.
+// The offline app shell. The build fills in the version, the file list and where the Engine is kept:
+// the page keeps that itself, only the build this browser uses (lib/engine/engine-files.ts).
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
 const CACHE = `chess-coach-${VERSION}`;
+const ENGINE_CACHE = '__ENGINE_CACHE__';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -16,7 +18,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('chess-coach-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('chess-coach-') && k !== CACHE && k !== ENGINE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -30,7 +32,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(openPage(event.request));
     return;
   }
-  const response = caches.match(event.request, { cacheName: CACHE }).then((hit) => hit ?? fetch(event.request));
+  const cacheName = url.pathname.startsWith('/engine/') ? ENGINE_CACHE : CACHE;
+  const response = caches.match(event.request, { cacheName }).then((hit) => hit ?? fetch(event.request));
   // A worker takes its location from the response's URL. Stockfish's thread workers load the
   // Engine script with a fragment that tells them they are threads, and a cached or fetched
   // response's URL has lost it: each thread would then start a whole new Engine, without end.

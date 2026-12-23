@@ -7,7 +7,8 @@
   // Imported Games and Engine Games in one list, with PGN paste and import by username.
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameDetail, type GameSummary, type PgnResolution, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
+  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameDetail, type GameSummary, type PgnResolution, type PgnsImported, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
+  import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -39,6 +40,13 @@
   let readable = $state<number[]>([]);
   let pending = $state(0);
   let pgn = $state('');
+  /** How many games the pasted PGN holds. */
+  const pasted = $derived(splitPgn(pgn).length);
+  /** The players named in a PGN with several games, for the Player to pick their own names from. */
+  let whose = $state<{ names: string[]; known: number } | null>(null);
+  let yourNames = $state<string[]>([]);
+  /** The pasted games that weren't imported, which stay in the box, and why. */
+  let left = $state<PgnsImported['left']>([]);
   let needsSide = $state(false);
   /** The Player's side in the pasted game, once they pick it: never picked for them. */
   let side = $state<Side | null>(null);
@@ -66,6 +74,8 @@
   let busy = $state(false);
   /** Games fetched so far by the import by username that is running, or null when none is. */
   let fetching = $state<number | null>(null);
+  /** Games of a long PGN imported so far, or null when none is being imported. */
+  let importing = $state<number | null>(null);
   /** The game whose More menu is open. */
   let menuFor = $state<number | null>(null);
   /** Whether the open menu opens upwards, as on a phone's last row with no room below it. */
@@ -179,6 +189,9 @@
     error = '';
     needsSide = false;
     side = null;
+    whose = null;
+    yourNames = [];
+    left = [];
   }
 
   function typedAccount(): void {
@@ -189,6 +202,7 @@
   async function importPgn(e?: SubmitEvent): Promise<void> {
     e?.preventDefault();
     if (busy || match) return;
+    if (pasted > 1) return importPgns();
     error = '';
     message = '';
     receipt = null;
@@ -229,6 +243,43 @@
       }
     } finally {
       busy = false;
+    }
+  }
+
+  const count = (n: number): string => `${n} ${n === 1 ? 'game' : 'games'}`;
+
+  /** Imports every game of a PGN with several. The ones left to fix or decide on stay in the box. */
+  async function importPgns(): Promise<void> {
+    const text = pgn;
+    const names = whose ? $state.snapshot(yourNames) : undefined;
+    edited();
+    busy = true;
+    importing = 0;
+    try {
+      const r = await api.request('games.importPgns', { pgn: text, names }, undefined, (done) => (importing = done));
+      if (r.ask) {
+        whose = r.ask;
+        await tick();
+        sideQuestion?.querySelector('input')?.focus();
+        return;
+      }
+      const parts = [`Imported ${count(r.imported)}`];
+      if (r.duplicates) parts.push(`${r.duplicates} already in your list`);
+      if (r.notYours) parts.push(`${r.notYours} without your name`);
+      message = `${parts.join(', ')}.`;
+      if (r.left.length) message += ` ${count(r.left.length)} ${r.left.length === 1 ? 'needs a look and stays' : 'need a look and stay'} in the PGN box:`;
+      left = r.left;
+      const texts = splitPgn(text);
+      pgn = left.map((g) => texts[g.index]).join('\n\n');
+      await refresh(r.imported);
+      await showResult();
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Import failed.';
+      await refresh();
+      await showResult();
+    } finally {
+      busy = false;
+      importing = null;
     }
   }
 
@@ -279,6 +330,7 @@
     history?.scrollIntoView({ block: 'start' });
   }
 
+  const LEFT_SHOWN = 10;
   const RESULT: Record<string, string> = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' };
 
   /** The Player's result and side, such as "Lost with White"; the sample's result as it stands. */
@@ -432,11 +484,18 @@
   <div class="shelf">
     <div class="history" bind:this={history} tabindex="-1">
       {#if fetching !== null}<p class="muted" aria-live="polite">Fetching games… {fetching} so far.</p>{/if}
+      {#if importing}<p class="muted" aria-live="polite">Importing games… {importing} so far.</p>{/if}
       {#if message}
         <p class="status" role="status">
           <span>{message}</span>
           {#if receipt}<a href={`#/review/${receipt.id}?view=score`} onclick={rememberPlace}>Go to Review for {receipt.opponent}</a>{/if}
         </p>
+      {/if}
+      {#if left.length}
+        <ul class="left" aria-label="Games not imported">
+          {#each left.slice(0, LEFT_SHOWN) as g (g.index)}<li><strong>{g.white} vs {g.black}</strong>: {g.reason}</li>{/each}
+          {#if left.length > LEFT_SHOWN}<li>And {left.length - LEFT_SHOWN} more.</li>{/if}
+        </ul>
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
@@ -590,6 +649,17 @@
             <label><input type="radio" bind:group={side} value="black" /> Black</label>
           </fieldset>
         {/if}
+        {#if whose}
+          <fieldset class="names" bind:this={sideQuestion}>
+            <legend>Which names are yours?</legend>
+            <p class="muted small">
+              {whose.known ? `${count(whose.known)} already ${whose.known === 1 ? 'has' : 'have'} a name we know as yours. ` : ''}Games without your name are skipped.
+            </p>
+            <div class="list">
+              {#each whose.names as name (name)}<label><input type="checkbox" bind:group={yourNames} value={name} /> {name}</label>{/each}
+            </div>
+          </fieldset>
+        {/if}
         {#if match}
           {@const saved = match.game}
           <div class="card match" bind:this={matchPanel} role="group" aria-labelledby="same-line" tabindex="-1">
@@ -613,7 +683,7 @@
             <button class="secondary" type="button" onclick={() => { match = null; notation?.focus(); }}>Cancel</button>
           </div>
         {:else}
-          <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side)}>Import PGN</button>
+          <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side) || (whose !== null && !whose.known && !yourNames.length)}>{pasted > 1 ? `Import ${count(pasted)}` : 'Import PGN'}</button>
         {/if}
       </form>
     </div>
@@ -677,6 +747,11 @@
   .refused { margin: 0.2rem 0 0.4rem; }
   .more-games { align-self: center; }
   fieldset { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: 8px; }
+  .names { display: block; min-width: 0; }
+  .names .list { display: grid; max-height: 240px; overflow-y: auto; }
+  .names label { display: flex; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
+  .names input { min-height: unset; width: 18px; height: 18px; flex: none; margin: 2px; }
+  .left { margin: 0 0 12px; padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
   .narrow-only { display: none; }
   @media (min-width: 961px) {
     .history .jump { display: none; }

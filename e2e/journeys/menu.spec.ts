@@ -183,7 +183,8 @@ for (const width of [1280, 390]) {
 
 test('a saved Engine Game that is over on the board, or can’t be replayed, is not offered to continue', async ({ paired, app }) => {
   const errors: string[] = [];
-  paired.on('pageerror', (e) => errors.push(e.message));
+  // WebKit reports a file still on its way when the page reloads as an error of the page.
+  paired.on('pageerror', (e) => void (/due to access control checks/.test(e.message) || errors.push(e.message)));
   const keep = (value: unknown) => keepGame(paired, value);
   const game = (over: Record<string, unknown>) => ({ clientId: 'x', playerSide: 'white', strength: 2, moves: ['e2e4'], grades: [], live: false, startedAt: '2026-10-25T00:00:00.000Z', playedAt: new Date().toISOString(), ...over });
   const card = paired.getByRole('region', { name: 'Continue' });

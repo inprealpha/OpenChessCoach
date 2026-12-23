@@ -118,11 +118,12 @@ describe("the start command's options", () => {
     });
   });
 
-  it('answers --help, -h, --version and -v instead of starting', () => {
+  it('answers --help, -h, --version, -v and --counts instead of starting', () => {
     expect(startOptions(['--help'])).toEqual({ do: 'help' });
     expect(startOptions(['-h'])).toEqual({ do: 'help' });
     expect(startOptions(['--version'])).toEqual({ do: 'version' });
     expect(startOptions(['-v'])).toEqual({ do: 'version' });
+    expect(startOptions(['--counts', '--data-dir', '/tmp/a b'])).toEqual({ do: 'counts', dataDir: '/tmp/a b' });
   });
 
   it('refuses an option it does not know, naming it', () => {

@@ -731,7 +731,8 @@ test('a pawn reaching the last rank offers four full-size pieces and a readable 
     for (const name of ['queen', 'rook', 'bishop', 'knight']) {
       const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('.piece').boundingBox();
       expect(piece?.width, `${name} at ${size.width}px`).toBeGreaterThanOrEqual(48);
-      expect(piece?.height, `${name} is square at ${size.width}px`).toBe(piece?.width);
+      // Firefox gives sizes in its own fractions of a pixel.
+      expect(piece!.height, `${name} is square at ${size.width}px`).toBeCloseTo(piece!.width, 1);
     }
   }
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
@@ -1388,6 +1389,56 @@ test.describe('when the Engine can’t start', () => {
     await page.context().unroute('**/engine/**');
     await page.getByRole('button', { name: 'Retry Engine' }).click();
     await expect(page.getByRole('button', { name: /^Move 1… e5, / })).toBeVisible();
+  });
+
+  test('the app tries again by itself', async ({ page, app }) => {
+    let failing = true;
+    await page.context().route('**/engine/**', (route) => (failing ? route.abort() : route.continue()));
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/board`);
+    await play(page, 'e2e4');
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
+    failing = false;
+    await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  /** The first `times` Engines crash in their first search, the way Stockfish now and then does in Safari's engine: a promise fails inside the Worker. */
+  async function crashing(page: Page, times: number): Promise<() => number> {
+    let started = 0;
+    await page.context().route('**/engine-worker.js', async (route) => {
+      const response = await route.fetch();
+      const crash = `const run = self.onmessage; self.onmessage = (e) => String(e.data).startsWith('go') ? void Promise.reject(new Error('Out of bounds memory access')) : run(e);`;
+      await route.fulfill({ response, body: `${await response.text()}\n${started++ < times ? crash : ''}` });
+    });
+    return () => started;
+  }
+
+  test('an Engine that crashes in a search is started again, and the opponent answers', { tag: '@browsers' }, async ({ page, app }) => {
+    const started = await crashing(page, 1);
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await play(page, 'e2e4', 'Engine Game board');
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(started()).toBe(2);
+  });
+
+  test('an Engine that keeps crashing says so and waits, and Retry goes on', async ({ page, app }) => {
+    const started = await crashing(page, 3);
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/board`);
+    await play(page, 'e2e4');
+    await expect(page.getByRole('alert')).toContainText('The Engine keeps stopping.');
+    expect(started()).toBe(3);
+    await page.getByRole('button', { name: 'Retry Engine' }).click();
+    await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
   test('a download that stops is noticed, and starting again works', async ({ page, app }) => {

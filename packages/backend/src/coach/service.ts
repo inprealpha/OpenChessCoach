@@ -49,7 +49,7 @@ const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was check
 const MAX_THREADS = 200;
 /** How long the Coach waits out a usage limit with no reset estimate. */
 const LIMIT_WAIT_MS = 15 * 60_000;
-const MAX_LOGGED_CALLS = 500;
+export const MAX_LOGGED_CALLS = 500;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
 /** The same for the tempting moves logged with each call (ADR 0011). */

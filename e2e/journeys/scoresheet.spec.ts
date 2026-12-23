@@ -13,7 +13,8 @@ const note = (page: Page) => page.getByRole('region', { name: 'Move details' });
 async function start(page: Page, app: AppFixture) {
   await finishedReview(app);
   await page.goto(`${app.url}/#/games`);
-  await page.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
+  // Its first key moment, not the costliest it would open on.
+  await page.goto(`${app.url}/#/review/1?ply=21`);
   await reviewMade(page);
   await expect(board(page)).toHaveAttribute('data-fen', first);
 }
@@ -292,9 +293,10 @@ test('open the summary from an ordinary move, step to the start, and stop playba
   // The start of the game has no move to explain: it shows the summary by itself.
   await btn(page, 'First position').click();
   await expect(summary).toBeVisible();
-  await btn(page, 'First key moment').click();
+  // The first key moment was open already, so the way on is to the one after it.
+  await btn(page, 'Next moment').click();
   await expect(summary).toHaveCount(0);
-  await expect(board(page)).toHaveAttribute('data-fen', first);
+  await expect(moves.getByRole('button', { name: /^12\. Bg5,/ })).toHaveAttribute('aria-current', 'step');
   await moves.getByRole('button', { name: /^11\. Bxf7/ }).click();
   await btn(page, 'Play through moves').click();
   // Selecting a piece must stop the playback timer before the first step.
@@ -652,7 +654,8 @@ test.describe('reading and playing in a mobile browser', () => {
   });
 
   for (const height of [635, 812]) {
-    test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app }) => {
+    test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app, browserName }) => {
+      test.skip(browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the page has loaded, so the app gives the moves a mouse’s size');
       await page.setViewportSize({ width: 375, height });
       await start(page, app);
       await caption(page).tap();
@@ -762,16 +765,20 @@ test('with the Coach off, every mistake says why it fails and what the better mo
   const client = await CoachClient.connect(app.url, app.token);
   try {
     await client.request('settings.update', { coachProvider: 'off' });
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await btn(page, 'Start the Review').click();
     await reviewMade(page);
     const words = page.getByRole('region', { name: 'Move comparison' });
     await expect(words).toContainText('Bxf7+ puts the bishop where Black’s rook can take it.');
     await expect(words).toContainText('axb4 takes Black’s bishop on b4, an even trade.');
+    // A question to take to the next game, where the reason has one.
+    const habit = words.getByText('Before a move like this, ask:');
+    await expect(habit).toContainText('Who can take my piece on its new square?');
     // The desktop searches for what the quiet reply threatens.
     await btn(page, 'Next moment').click();
     await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');
     await expect(words).toContainText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.');
+    await expect(habit).toHaveCount(0);
     // Not a key moment, and nothing on the board shows a reason: the reply to look at.
     await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^16… Nc6,/ }).click();
     await expect(words).toContainText(/White’s best reply is 17\.\s\S+\./);

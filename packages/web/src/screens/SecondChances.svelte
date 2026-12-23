@@ -7,6 +7,7 @@
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
+  import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import type { Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { habit } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
@@ -28,7 +29,7 @@
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
-  import { whyRight, whyWrong } from '../score/reasons.ts';
+  import { ownMove, whatWasExpected, whyRight, whyWrong } from '../score/reasons.ts';
 
   /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
   let { gameId, first }: {
@@ -61,6 +62,8 @@
   let takenBack: string[] = [];
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
+  /** Whether what is awaited is the answer itself, asked for with `Show me`. */
+  let showing = $state(false);
 
   /** The game up to the position, then whatever is shown from there. */
   const line = new Line();
@@ -77,6 +80,8 @@
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
   const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance, answer.further) : undefined);
+  /** The Engine's answer to the Player's move, by name. */
+  const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? solution?.game);
   // What the best move gives stands above the game's move, and below the usual mistake.
@@ -172,13 +177,9 @@
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
   }
 
-  /** How often players really went wrong where the estimate was this high, in 509 games (ADR 0019). */
-  function howMany(danger: number): string {
-    return danger >= 0.7 ? 'About three in four' : danger >= 0.5 ? 'More than half the' : 'Nearly half the';
-  }
-
   function begin(next: SecondChance): void {
     started = true;
+    if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     answer = undefined;
     flipped = false;
@@ -260,6 +261,7 @@
     error = '';
     notice = '';
     if (uci && !look) line.play(uci);
+    showing = uci === null;
     status = 'checking';
     try {
       const got = await answerChance(asked.position, uci, look);
@@ -345,10 +347,7 @@
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
   {#if answer?.expected && answer.move}
-    {@const { san, good } = answer.expected}
-    {@const engine = playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san}
-    {@const them = SIDE_NAMES[otherSide(side)]}
-    {san === engine ? `You found ${them}’s best answer.` : good ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${engine}.`}
+    {whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
   {/if}
 {/snippet}
 
@@ -409,13 +408,13 @@
                   {@const { danger, trap } = solution.held}
                   <!-- What went right comes first: on a phone the rest is a scroll away. -->
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}
-                    {howMany(danger)} players at your level go wrong here, most often with <b>{trap.move.san}</b>.</p>
+                    {goWrongWhereHeld(danger)}, most often with <b>{trap.move.san}</b>.</p>
                   <p>{@render reason()}</p>
                 {/if}
                 {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
                 {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own || solution.held}<b class="san">{bestLine[0]?.san}</b>{/if}{(own || solution.held ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
                 {#if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.</span></p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
@@ -429,7 +428,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
+                    {(answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : ''))}
                     {punished?.now}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>
@@ -440,7 +439,7 @@
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
-                  <p role="status">Checking your move…</p>
+                  <p role="status">{showing ? 'Getting the answer…' : 'Checking your move…'}</p>
                 {:else}
                   {#if notice}<p role="status">{notice}</p>{/if}
                   <p class="muted">
@@ -523,7 +522,7 @@
   .ways { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--text); }
   .ways li { border-bottom: 1px solid var(--line); }
   .ways a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--text); text-decoration: none; }
-  .ways a:hover { color: var(--accent); }
+  @media (hover: hover) { .ways a:hover { color: var(--accent); } }
   .ways a > span:nth-child(2) { flex: 1; }
   .ways b { display: block; margin-bottom: 2px; font-size: 1.12rem; font-weight: 725; letter-spacing: -.04em; }
   .ways .muted { font-size: 15px; line-height: 1.3; }

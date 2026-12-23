@@ -4,7 +4,7 @@
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
-import { connection, expect, phoneLater, play, resign, square, openSummary, test } from '../fixtures/app.ts';
+import { connection, expect, setUp, play, resign, square, openSummary, test } from '../fixtures/app.ts';
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 const choice = (page: Page, name: string) => menu(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
@@ -14,8 +14,7 @@ test.describe('a Player with no games', () => {
 
   test('sees the import prompt and the three big choices, and nothing else competes with them', async ({ page, app }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await phoneLater(page);
-    await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+    await setUp(page);
     await expect(menu(page)).toBeVisible();
 
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });
@@ -37,8 +36,7 @@ test.describe('a Player with no games', () => {
 
   test('can try a sample Review before importing anything, and trying again opens the same game', async ({ page, app, browser }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await phoneLater(page);
-    await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+    await setUp(page);
     // A second device on the menu too, so the sample is tried twice.
     const other = await browser.newPage();
     await other.goto(`${app.url}/#pair=${app.code}`);
@@ -81,8 +79,7 @@ test.describe('a Player with no games', () => {
     const app = await startVerifyInstance({ seed: 'empty' });
     try {
       await page.goto(`${app.url}/#pair=${app.code}`);
-      await phoneLater(page);
-      await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+      await setUp(page);
       // Skip saves the Player Profile, then opens the menu: wait for it, or that late step would
       // take the page back to the menu from the game list.
       await expect(menu(page)).toBeVisible();
@@ -97,14 +94,6 @@ test.describe('a Player with no games', () => {
     } finally {
       await app.stop();
     }
-  });
-
-  test('the first-run screen’s suggested start opens the Lessons', async ({ page, app }) => {
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await phoneLater(page);
-    await page.getByRole('button', { name: 'Start with the Lessons' }).click();
-    await expect(page.getByRole('heading', { name: 'Lessons', exact: true })).toBeVisible();
-    await expect(page).toHaveURL(/#\/lessons$/);
   });
 });
 
@@ -194,7 +183,8 @@ for (const width of [1280, 390]) {
 
 test('a saved Engine Game that is over on the board, or can’t be replayed, is not offered to continue', async ({ paired, app }) => {
   const errors: string[] = [];
-  paired.on('pageerror', (e) => errors.push(e.message));
+  // WebKit reports a file still on its way when the page reloads as an error of the page.
+  paired.on('pageerror', (e) => void (/due to access control checks/.test(e.message) || errors.push(e.message)));
   const keep = (value: unknown) => keepGame(paired, value);
   const game = (over: Record<string, unknown>) => ({ clientId: 'x', playerSide: 'white', strength: 2, moves: ['e2e4'], grades: [], live: false, startedAt: '2026-10-25T00:00:00.000Z', playedAt: new Date().toISOString(), ...over });
   const card = paired.getByRole('region', { name: 'Continue' });

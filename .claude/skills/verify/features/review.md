@@ -8,7 +8,8 @@ From **Review your games** choose **Review** or **Open Review**. The game list, 
 **Try a sample Review** and **Review this game** after an Engine Game lead to `#/review/<gameId>`,
 with or without `?view=score`: there is one Review screen, the [Scoresheet](scoresheet.md), before,
 during and after the Review is made. Choose **Start the Review** for a game without one. Once made,
-it opens before the first key moment, or on its summary at the start of the game if none qualify.
+it opens before the key moment that lost the most, or on its summary at the start of the game if none
+qualify. **Next moment** goes on to those not opened yet, then back to any before it.
 
 **Review options** → **Game summary** (on a phone **Summary and all moves**) opens the region
 `Game summary`: the overview, the key moments and **Switch sides**, on a phone every move too. It
@@ -38,6 +39,13 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   opened or read ahead, none for a move stepped over (`review-words.spec.ts`,
   `packages/web/test/coach-parts.test.ts`). After **Try them first** the Coach writes every part
   meanwhile (`second-chances.spec.ts`). `coachctl review <gameId>` reads every part.
+- **Which would you least like to face?** Once a game at most, the summary has "A choice between good
+  moves" under the key moments (ADR 0026). It opens one of the Player's own sound moves with the
+  board before it and two to four sound moves to pick from. Before the pick nothing says which is
+  hardest, and the page leaves out the board's arrows, the best move, the grades and the comparison; after it, every move shows how many go wrong, then the usual mistake, why it fails, and
+  `Show it on the board`. The desktop works it out after the Review has opened, in 10 to 20 seconds
+  (`testing_moves`: one row, `data` null when the game has none). Verify mode has no Maia-3, so a
+  disposable copy never shows it: `testing-move.spec.ts` stands in for the model.
 - `Switch sides` is in Review options and in the summary. It opens at the key moment being read, or
   the first. Only moments with at least two graded replies qualify. In game 1, play
   Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
@@ -207,7 +215,7 @@ then `Next move`.
   "a Review being made …"). Offline, `#/review/1` shows the note and no "Loading the game…", and
   `Start the Review` once the desktop is back (`offline.spec.ts`).
 - Reloading mid-Review, with the desktop's Engine held, reopens on "Grading move N of 48…" (N above
-  0), never `Start the Review`; it finishes there with its first key moment open, two
+  0), never `Start the Review`; it finishes there with its costliest key moment open (or the one in `ply`), two
   `review.start` frames (the second joined the first), one `reviews` row, and one
   `review-overview` and four `review-moment` rows in `coach_calls` (`imported-game.spec.ts`,
   "a Review being made › goes on through a reload …"). A connection dropped with the desktop up

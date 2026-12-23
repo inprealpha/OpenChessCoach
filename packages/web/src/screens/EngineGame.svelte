@@ -2,8 +2,9 @@
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
   // person where this device or the desktop has the model for it, and is the browser's Engine
   // otherwise. Live Coaching speaks up only on a Mistake or Blunder: it says what the move allows, at
-  // once where the board and the Engine's line show it and from the Coach where they don't, and the
-  // Player may take it back and look for a better one, which shows only when they ask or carry on. Hint gives
+  // once where the board and the Engine's line show it and from the Coach where they don't. After a
+  // Blunder the Player first plays the opponent's best answer themselves (ADR 0024). They may take
+  // the move back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
   // play the steps look back at earlier positions while the game waits at its latest, and a move
   // there starts the Player's own line, which shows no Move Grades or Winning Chances until they
@@ -11,10 +12,11 @@
   // to the game drops either.
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
-  import { INITIAL_FEN, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { expecting } from '@chess-coach/shared/chance-answer';
+  import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
+  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { whyFails } from '@chess-coach/shared/second-chance-why';
@@ -50,15 +52,13 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whatItAllows, whatToLookAt, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from }: { from?: PlayOnFrom | undefined } = $props();
 
-  /** The opponent for a Player with no rating the app knows, by the level they gave. */
-  const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
   const slot = currentSlot();
   let closed = false;
@@ -85,9 +85,12 @@
   let opponents = $state<{ human: boolean; rating: number | null } | null>(null);
   /** The Player's rating on the opponents' scale, kept on the device for when the desktop is away. */
   let ownRating = $state<number | null>(null);
+  /** Whether the Player is asked for the opponent's best answer after a Blunder, until the desktop knows they nearly always find it. */
+  let asksReply = true;
   $effect(() => {
     if (api.state !== 'online') {
       opponents = null;
+      void store.get<boolean>('asksReplyInPlay').then((r) => (asksReply = r ?? true));
       void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
       return;
     }
@@ -96,15 +99,18 @@
         opponents = info;
         ownRating = info.rating;
         void store.set('opponentScaleRating', info.rating);
+        // A desktop from before this was added doesn't say.
+        asksReply = info.asksReply ?? true;
+        void store.set('asksReplyInPlay', asksReply);
       },
       () => (opponents = null),
     );
   });
-  let strength = $state<number>(OPPONENT_FOR_LEVEL.casual);
+  let strength = $state<number>(RATING_FOR_LEVEL.casual);
   /** Whether the Player picked an opponent; until then it follows their rating, or their level without one. */
   let strengthPicked = false;
   $effect(() => {
-    const own = ownRating === null ? OPPONENT_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
+    const own = ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
     if (!strengthPicked) strength = own;
   });
   // In memory only while there is an opponent to play.
@@ -121,6 +127,12 @@
   });
   let thinking = $state(false);
   let awaitingChoice = $state(false);
+  /** After a Blunder: the Player plays the opponent's best answer, before they are told it. */
+  const asking = $derived(awaitingChoice && Boolean(game?.offer?.asks));
+  /** Their answer is being checked. */
+  let checking = $state(false);
+  /** When the question came up, unless a reload brought it back. */
+  let askedAt: number | undefined;
   let notice = $state('');
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
@@ -195,7 +207,7 @@
   // The Blunder pause draws the move that punishes the Player's move: the Engine's best reply in
   // the position on the board, from the same search the bar shows (ADR 0007), so it costs nothing.
   const punishing = $derived.by(() => {
-    if (!awaitingChoice || !game || !analysis || analysis.fen !== line.fen) return [];
+    if (!awaitingChoice || asking || !game || !analysis || analysis.fen !== line.fen) return [];
     const reply = candidatesFrom(analysis)[0];
     return punishingArrow(reply?.uci, reply?.san, otherSide(game.playerSide));
   });
@@ -284,7 +296,7 @@
       } else if (g.offer) {
         // The Player had not answered the takeback offer: show it again and wait for their choice.
         awaitingChoice = true;
-        coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
+        if (!g.offer.asks) coach.say(g.offer.comment ?? `${g.offer.san} is graded ${g.offer.grade}.`);
         if (g.offer.shown) sayBetter(g.offer.better);
       } else {
         const last = line.moves.at(-1);
@@ -433,6 +445,7 @@
   }
 
   async function onmove(uci: string): Promise<void> {
+    if (asking) return expect(uci);
     if (finished || away) return explore(uci);
     if (!game || !playerToMove) return;
     const ply = line.moves.length + 1;
@@ -495,9 +508,12 @@
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
     const playing = game;
+    const question = await questionFor(m, g);
+    if (game !== playing || game.result) return;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
     const better = betterThan(g);
-    game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
+    game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}), ...question };
+    if (question) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), reason: question.comment }];
     await persist();
     if (game !== playing || game.result) return;
     // The choice is about the move just played: a look back taken while it was graded ends, so the
@@ -507,10 +523,12 @@
     thinking = false;
     awaitingChoice = true;
     if (wasAway) void statusInView();
+    askedAt = performance.now();
+    if (question) return;
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
     // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
     const offer = game.offer;
-    const find = async () => (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
+    const find = async () => lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
     let comment = await coach.sayOrAsk(find, {
       job: 'live',
       fen: m.fenBefore,
@@ -529,6 +547,51 @@
     await persist();
   }
 
+  /**
+   * After a Blunder the Player looks for the opponent's best answer before they are told it: most
+   * Blunders fall to a move they would find from the other side (ADR 0024). Only where the board and
+   * the Engine's line show why it fails, so there is something to find, and once for the same move.
+   */
+  async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; asks: { found: string } } | undefined> {
+    if (g.grade !== 'Blunder' || !asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
+    const comment = await whatAllowed(g).catch(() => undefined);
+    return comment ? { comment, asks: { found: (await whatAllowed(g, true)) ?? comment } } : undefined;
+  }
+
+  /** The question already asked about a Blunder, in this game. */
+  const lookAt = (m: PlayedMove) => game?.looks?.findLast((l) => l.position === m.fenBefore && l.uci === m.uci);
+
+  /** What the Player plays as the opponent's best answer, and then what the Engine says to it. */
+  async function expect(uci: string): Promise<void> {
+    const offer = game?.offer;
+    const m = line.lastMove;
+    if (!offer?.asks || !m || checking) return;
+    const look = lookAt(m);
+    if (look) Object.assign(look, { reply: uci, ...(askedAt === undefined ? {} : { replyMs: Math.round(performance.now() - askedAt) }) });
+    checking = true;
+    try {
+      const search = (fen: string, multiPv?: number) => analyse(fen, undefined, multiPv);
+      const replies = (await search(m.fenAfter)).lines[0]?.pv ?? [];
+      const expected = await expecting(search, { move: { ply: line.moves.length, fenAfter: m.fenAfter }, replies }, uci);
+      const best = playUci(m.fenAfter, replies[0] ?? '')?.san;
+      if (game?.offer !== offer || !offer.asks) return;
+      if (expected && best) offer.comment = `${whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)])} ${ownMove(m.san, [expected.san, best], expected.san === best ? offer.asks.found : offer.comment!)}`;
+    } catch {
+      // The Engine broke off: the reason is still known.
+    } finally {
+      checking = false;
+    }
+    if (game?.offer === offer) await tell();
+  }
+
+  /** The reason kept back while the Player looked for the answer. */
+  async function tell(): Promise<void> {
+    if (!game?.offer?.asks) return;
+    delete game.offer.asks;
+    coach.say(game.offer.comment!);
+    await persist();
+  }
+
   /** The Engine's line after a graded move: from the search before it where that listed it, or one of the position after it. */
   async function lineAfter(g: GradedMove): Promise<{ pv: string[]; score?: Score }> {
     const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
@@ -541,7 +604,7 @@
   }
 
   /** Why a Mistake fails, from the searches that graded it and a few of one line each: no Coach call. */
-  async function whatAllowed(g: GradedMove): Promise<string | undefined> {
+  async function whatAllowed(g: GradedMove, found = false): Promise<string | undefined> {
     const best = g.candidates[0];
     // Before the browser's Engine is here the Coach answers sooner than it would.
     if (!best || (!engineStatus.ready && api.coachReady)) return undefined;
@@ -549,7 +612,7 @@
     const { pv, score: after } = await lineAfter(g);
     // Scored otherwise than its line: a draw by the game's moves so far, which the line doesn't show.
     if (!pv.length || (after && scoreToCp(after) !== scoreToCp(score))) return undefined;
-    return whatItAllows(g, pv, await whyFails((fen, multiPv) => analyse(fen, undefined, multiPv), g.fenBefore, g.uci, { pv, score }, best));
+    return whatItAllows(g, pv, await whyFails((fen, multiPv) => analyse(fen, undefined, multiPv), g.fenBefore, g.uci, { pv, score }, best), found);
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -580,6 +643,8 @@
   async function takeBack(): Promise<void> {
     if (!game || !awaitingChoice) return;
     const shown = game.offer?.shown ? game.offer.better : undefined;
+    const look = lookAt(line.lastMove!);
+    if (look) look.takenBack = true;
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -917,7 +982,7 @@
             <Board
               fen={boardFen}
               {orientation}
-              movable={finished || away ? 'both' : playerToMove ? game.playerSide : 'none'}
+              movable={finished || away ? 'both' : asking && !checking ? otherSide(game.playerSide) : playerToMove ? game.playerSide : 'none'}
               lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
               {arrows}
               highlights={away ? [] : coach.highlights}
@@ -976,6 +1041,9 @@
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} />
+              {:else if asking}
+                <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
+                <p>{game.offer?.san} is a Blunder. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
               {:else if awaitingChoice}
                 <p class="turn"><strong>Take the move back, or carry on?</strong></p>
               {:else}
@@ -989,7 +1057,7 @@
             <!-- On a phone the switch stands beside whose move it is, so the bar keeps room for a Hint's words. -->
             {#if switchByTurn}{@render liveSwitch()}{/if}
             <!-- On a phone the reason stands under the question, whole, over the two answers at the foot. -->
-            {#if awaitingChoice && narrow.on}<div class="said"><CoachPanel thread={coach} standalone /></div>{/if}
+            {#if awaitingChoice && !asking && narrow.on}<div class="said"><CoachPanel thread={coach} standalone /></div>{/if}
             {#if saveFailed}
               <p class="error" role="alert">Not saved. Keep this tab open and check your device storage.</p>
               <button type="button" bind:this={retrySave} onclick={() => game?.result ? save() : persist()} disabled={saving}>Retry save</button>
@@ -1037,7 +1105,7 @@
         {#if !finished && awaitingChoice}
           <!-- Offered while the Coach still answers, so a slow Coach never holds up the game. -->
           <div class="action-bar choices">
-            {#if game.offer?.better && !game.offer.shown}<button type="button" onclick={showBetter}>Show me</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? tell : showBetter}>Show me</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>

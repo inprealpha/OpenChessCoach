@@ -3,7 +3,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { expect, test, type AppFixture } from '../fixtures/app.ts';
+import { expect, phoneLater, test, type AppFixture } from '../fixtures/app.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const HOUR = 3_600_000;
@@ -101,6 +101,57 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
   });
 }
+
+test.describe('a fresh install', () => {
+  test.use({ seed: 'empty' });
+  for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 664 }]] as const) {
+    test(`first run brings the Player's own games in, and the main menu says how far that is (${size})`, async ({ page, app }) => {
+      if (size === 'phone') await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }));
+      await page.setViewportSize(viewport);
+      await open(page, app);
+      await page.getByRole('radio', { name: 'Lichess' }).check();
+      await page.getByLabel('Your username there').fill('Owner');
+      await page.getByRole('button', { name: 'Find my games' }).click();
+      if (size === 'desktop') {
+        // They arrive while the Player pairs the phone.
+        const status = page.getByRole('status').filter({ hasText: 'Rated 1500 on Lichess.' });
+        await expect(status).toContainText('Bringing in your games');
+        await expect(status).toContainText('2 games are in.');
+        await phoneLater(page);
+      } else {
+        const coming = page.getByRole('region', { name: 'Your games', exact: true });
+        await expect(coming).toContainText('Bringing them in from Lichess…');
+        await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
+      }
+      await expect(page.getByRole('region', { name: '2 new games' }).getByRole('link')).toHaveCount(2);
+      // Then a position of their own, without another tap.
+      await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('marta_k', { timeout: 30_000 });
+    });
+  }
+
+  test('first run goes on while the site is limiting requests, and the games and the rating come later', async ({ page, app }) => {
+    site.status = 429;
+    await open(page, app);
+    await page.getByRole('radio', { name: 'Lichess' }).check();
+    await page.getByLabel('Your username there').fill('Owner');
+    await page.getByRole('button', { name: 'Find my games' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Lichess can’t answer right now. Carry on: your games come in by themselves once it can.');
+    await page.getByRole('button', { name: 'Carry on' }).click();
+    await page.getByRole('radio', { name: /Club/ }).check();
+    await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+    await phoneLater(page);
+    await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    // The first look, which the site refuses too, is over before the site answers again.
+    await expect.poll(() => site.asked, { timeout: 15_000 }).toBe(3);
+    await expect(page.getByRole('link', { name: 'Import your games' })).toBeVisible({ timeout: 10_000 });
+
+    site.status = 200;
+    app.clock.advance(5 * 60_000);
+    await comeBack(page);
+    await expect(page.getByRole('region', { name: '2 new games' })).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => (await app.rows('profile'))[0]).toMatchObject({ level: 'club', rating: 1500, rating_username: 'Owner' });
+  });
+});
 
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);

@@ -10,7 +10,7 @@ A coach that learns its Player seems to need a memory of the Player: notes, a pr
 
 So we decided:
 
-1. **The Player asks.** The Player Profile offers questions people have about their own play. The first four are the ones this Player's games answer with a difference, then whether they are improving. The rest are behind "More questions".
+1. **The Player asks.** The Player Profile offers questions people have about their own play. The first four are the ones this Player's games answer with a difference. The rest are behind "More questions". (Whether they are improving was one of these; the rating answers it now, ADR 0025.)
 2. **The desktop counts the answer** with one rule for every question (`judge`). It says there is a difference only when it is big enough to matter and at least 70% sure. Otherwise it says there is none, or that it is too early.
 3. **The numbers come with it**: the Player's own, what they would be for a player of their strength, and how often luck alone does that. A gap that is more than luck but far more than players ever differ is called what it probably is.
 4. **No answer is stored.** What is kept is what the Engine saw in each game, which goes with the game. An answer is counted again each time, so it follows new games, deleted games and a changed side, and nothing has to expire or be corrected.

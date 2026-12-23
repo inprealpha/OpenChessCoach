@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { alreadyGraded, answerTo, gradeTried, mistakeFor } from '@chess-coach/shared/chance-answer';
+import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
@@ -322,10 +322,12 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
       if (uci && !ready) searched++;
       const tried = uci === null ? null : ready ?? gradeTried(mistake, uci, await c.request('engine.analyse', { fen: playUci(fen, uci)!.fenAfter }));
       app.app.db.exec('DELETE FROM chance_tries');
-      const here = answerTo(mistake, tried, [], rest.now).answer;
+      const why = await reasonsFor((f, multiPv) => app.app.context.desktopEngine.analyse(f, multiPv), mistake, tried);
+      const here = answerTo(mistake, tried, [], rest.now, why).answer;
       const desktop = await c.request('chances.answer', { position: chance.position, uci });
       // The line after a move the Engine listed comes from the search before it, so it can go on differently.
-      expect({ ...here, replies: [] }).toEqual({ ...desktop, replies: [] });
+      const listed = !!ready && uci !== mistake.uci;
+      expect(listed ? { ...here, replies: [], further: {} } : here).toEqual(listed ? { ...desktop, replies: [], further: {} } : desktop);
       expect(playLine(tried?.move.fenAfter ?? fen, here.replies)).toHaveLength(here.replies.length);
     }
   }

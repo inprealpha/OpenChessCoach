@@ -40,6 +40,14 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText(mistake.candidates[0]!.san)).toHaveCount(0);
     await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+    // What the reply leads to is there to step through, and naming it doesn't name a better move.
+    const next = page.getByRole('group', { name: 'What happens next' });
+    const failed = await fenOf(page);
+    await next.getByRole('button').nth(1).click();
+    await expect.poll(() => fenOf(page)).not.toBe(failed);
+    await next.getByRole('button').first().click();
+    await expect.poll(() => fenOf(page)).toBe(failed);
+    await next.getByRole('button').nth(1).click();
     await page.getByRole('button', { name: 'Try again' }).click();
     expect(await fenOf(page)).toBe(start);
     // Leaving after a wrong move doesn't lose the position.

@@ -2,7 +2,7 @@
 // positions and grades the moves. This device keeps the next positions with the Engine's answers, so
 // the Player can go on without it, and sends the tries once it is back. The desktop grades them again
 // and has the last word (ADR 0007).
-import { alreadyGraded, answerTo, gradeTried, mistakeFor } from '@chess-coach/shared/chance-answer';
+import { alreadyGraded, answerTo, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { playUci } from '@chess-coach/shared/chess';
 import type { KeptChance, KeptChances, LoggedTry, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { chooseToday, isFirst, isSameTry, settle } from '@chess-coach/shared/second-chance';
@@ -94,7 +94,9 @@ export async function answerChance(position: string, uci: string | null): Promis
     if (!known) throw away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
     const mistake = mistakeFor(known.mistakes, uci);
     const tried = uci === null ? null : alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, await analyse(playUci(mistake.fenBefore, uci)!.fenAfter));
-    const { answer, logged } = answerTo(mistake, tried, known.tries, here!.now, mistake.explained);
+    // The answer counts without its reasons, so a search that fails only leaves them out.
+    const why = await reasonsFor((fen, multiPv) => analyse(fen, undefined, multiPv), mistake, tried).catch(() => NO_REASONS);
+    const { answer, logged } = answerTo(mistake, tried, known.tries, here!.now, why, mistake.explained);
     await hold(logged.sound, logged.first, false);
     return answer;
   });

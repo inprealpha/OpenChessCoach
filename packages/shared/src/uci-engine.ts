@@ -159,6 +159,9 @@ export class UciEngine implements Engine {
             }
           };
           if (this.options.deterministic) this.send('ucinewgame');
+          // A weakened Engine must not read what a deep search of the same position left in memory:
+          // grading the Player's move has just made one, and with it depth 1 plays far above its level.
+          else if (options.skill < 20) this.send('setoption name Clear Hash');
           this.send('setoption name MultiPV value 1');
           this.send(`setoption name Skill Level value ${options.skill}`);
           this.send(positionCommand(fen, options.history));

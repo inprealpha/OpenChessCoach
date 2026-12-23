@@ -1,0 +1,59 @@
+import { expect, it } from 'vitest';
+import { readLine } from '@chess-coach/shared/coach/explain';
+import { whyFails, whyWorks, winsLater } from '@chess-coach/shared/second-chance-why';
+import { createNodeEngine } from '../src/engine/node-engine.ts';
+import { EngineService } from '../src/engine/service.ts';
+
+// Mistakes from real games (Lichess, July 2014), with the Engine at the depth the app grades with.
+const engine = new EngineService(() => createNodeEngine(1), { depth: 14, multiPv: 5 });
+const analyse = (fen: string, multiPv?: number) => engine.analyse(fen, multiPv);
+
+async function look(fen: string, uci: string) {
+  const { move, replies } = await engine.grade(fen, uci);
+  const best = move.candidates[0]!;
+  return { best, reply: replies[0]!, fails: await whyFails(analyse, fen, uci, replies[0]!, best), works: await whyWorks(analyse, fen, best) };
+}
+
+it('finds what a quiet reply threatens', async () => {
+  // 7… h5 8. h3: the queen on g4 is attacked.
+  const { reply, fails } = await look('rnb1kbnr/pppp1p1p/8/4P1p1/3P1pq1/3B1N2/PPP3PP/RNBQ1RK1 b kq - 4 7', 'h7h5');
+  expect(reply.san).toBe('h3');
+  expect(fails.threat).toMatchObject({ at: 0, pv: expect.arrayContaining(['h3g4']) });
+});
+
+it('looks past a forced exchange for the move that threatens something', async () => {
+  // 16… Nc5 17. Nxc5 Bxc5 18. e5 opens the bishop's line to the queen on g6.
+  const { fails } = await look('r1b2rk1/pp2npp1/nbp1p1q1/6Pp/4PB1P/1NPB2N1/PP1Q4/2KR3R b - - 3 16', 'a6c5');
+  expect(fails.threat).toMatchObject({ at: 2 });
+  expect(fails.threat!.pv[0]).toBe('d3g6');
+});
+
+it('leaves out a threat the best move allows as well', async () => {
+  const fen = 'r1b2rk1/1p2Qp2/6q1/p7/P7/1B6/1PP3PP/R4RK1 w - - 0 25';
+  const { reply, fails } = await look(fen, 'c2c4');
+  expect(reply.san).toBe('Bh3');
+  // Bh3 threatens mate on g2 after 25. Rf6 just the same.
+  expect(await whyFails(analyse, fen, 'c2c4', reply, { pv: [], score: { cp: 0 } })).toMatchObject({ threat: { at: 0 } });
+  expect(fails.threat).toBeUndefined();
+});
+
+it('finds what a sound move stops, but not when it only gives a check first', async () => {
+  const rook = await look('r1r3k1/5ppp/4p3/1RN5/3n1P2/8/6PP/2R3K1 w - - 1 28', 'b5b7');
+  expect(rook.best.san).toBe('Rb2');
+  expect(rook.works.stops!.pv[0]).toBe('d4b5');
+  // The bishop on c4 is as loose after 12. Qh5+ Kf8 as it was before.
+  const bishop = await look('r1bqk1nr/1p4bp/pn1p1p2/2pPp1p1/2B1P3/2N2QBN/PPP2PPP/R3K2R w KQkq - 2 12', 'c4b3');
+  expect(bishop.best.san).toBe('Qh5+');
+  expect(bishop.works.stops).toBeUndefined();
+});
+
+it('says material goes later only when it stays gone', () => {
+  // 18… Rxf5 19. g4 Rff8 20. gxh5: the knight doesn't come back.
+  const fen = 'r5k1/pp4pp/n1p5/4br1n/2b5/P1N2PP1/1P2N1BP/R1B1R1K1 w - - 0 19';
+  const line = ['g3g4', 'f5f8', 'g4h5', 'a6c5', 'c1e3', 'c5d3', 'e1d1', 'd3b2', 'd1d7'];
+  expect(readLine(fen, line)).toHaveLength(line.length);
+  expect(winsLater(fen, { pv: line, score: { cp: 201 } })).toEqual({ from: 2, to: 3 });
+  // The line stops too soon to tell, or the Engine doesn't think anything was won.
+  expect(winsLater(fen, { pv: line.slice(0, 4), score: { cp: 201 } })).toBeUndefined();
+  expect(winsLater(fen, { pv: line, score: { cp: -300 } })).toBeUndefined();
+});

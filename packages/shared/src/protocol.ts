@@ -7,6 +7,7 @@ import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import type { Answered, MistakeTrend, Try } from './second-chance.ts';
+import type { LinePoint, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -191,15 +192,18 @@ export interface SecondChanceAnswer {
   repeated: boolean;
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
+  /** What the line after the move tried shows beyond its first moves. */
+  further: SoundPoint;
   /** Only once the position is over: found, or shown. */
   solution: {
     /** The game's own move, with the Engine's line after it. */
-    game: { move: GradedMove; replies: string[] };
+    game: { move: GradedMove; replies: string[]; further: LinePoint };
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
     best: string[];
     bestScore: Score;
+    bestFurther: SoundPoint;
     alsoSound: string[];
     fixed: boolean;
     /** In how many days it comes back, by the desktop's clock; null once it is fixed. */
@@ -366,7 +370,7 @@ export interface PhoneStatus {
   remind: boolean;
 }
 
-/** The Engine's strength levels in an Engine Game, by `EngineGameRecord.strength`. */
+/** The Engine's named strengths in an Engine Game, by `EngineGameRecord.strength`; the others are ratings (opponent.ts). Only Strong is still offered. */
 export const ENGINE_LEVEL_NAMES: Record<number, string> = { 1: 'Beginner', 2: 'Casual', 3: 'Club', 4: 'Strong' };
 
 /** An Engine Game as the client records it. */
@@ -374,7 +378,7 @@ export interface EngineGameRecord {
   /** Client-generated id, so a game synced twice is saved once. */
   clientId: string;
   playerSide: Side;
-  /** A key of `ENGINE_LEVEL_NAMES`. */
+  /** The opponent's rating, or a key of `ENGINE_LEVEL_NAMES`. */
   strength: number;
   moves: string[];
   result: '1-0' | '0-1' | '1/2-1/2';
@@ -491,6 +495,11 @@ export interface RequestMap {
   'engine.grade': { req: { fen: string; uci: string; ply?: number }; res: { move: GradedMove; replies: Candidate[] } };
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
+
+  /** Whether rated opponents play like people on this desktop, and the Player's rating on their scale (Lichess blitz), when known. */
+  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null } };
+  /** A rated opponent's move after these moves (UCI, from the usual start), or null when the desktop can't give one yet. */
+  'opponent.move': { req: { moves: string[]; rating: number }; res: { move: string | null } };
 
   'settings.get': { req: Record<string, never>; res: Settings };
   'settings.update': { req: SettingsPatch; res: Settings };

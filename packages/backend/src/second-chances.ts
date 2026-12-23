@@ -3,7 +3,7 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
-import { answerTo, mistakeFor, type KnownMistake } from '@chess-coach/shared/chance-answer';
+import { answerTo, mistakeFor, NO_REASONS, reasonsFor, type KnownMistake } from '@chess-coach/shared/chance-answer';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
@@ -225,9 +225,11 @@ export async function answerChance(app: AppContext, { position, uci, at }: Reque
   const tried = uci === null ? null
     : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
     : await desktopEngine.grade(mistake.fenBefore, uci, rows[0]!.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
+  // A try made away has been explained there already.
+  const why = at === undefined ? await reasonsFor((fen, multiPv) => desktopEngine.analyse(fen, multiPv, signal), mistake, tried) : NO_REASONS;
   const when = Math.min(at ?? Infinity, clock.now().getTime());
   const known = triesOf(db).get(position) ?? [];
-  const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, explained(db, from.game_id, from.ply).explained);
+  const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, explained(db, from.game_id, from.ply).explained);
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {

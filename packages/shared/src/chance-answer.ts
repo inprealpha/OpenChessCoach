@@ -4,10 +4,11 @@ import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf } from './chess.ts';
 import { lineOutcome, readLine, worthSaying } from './coach/explain.ts';
 import type { Analysis } from './engine.ts';
-import { isSoundGrade } from './grader.ts';
+import { isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { daysUntil, isFirst, schedule, type Try } from './second-chance.ts';
+import { whyFails, whyWorks, winsLater, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
 export interface KnownMistake extends GradedMove {
@@ -51,7 +52,7 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
 function chanceIn(m: GradedMove): SecondChanceAnswer['chance'] {
   const best = m.candidates[0]!;
   const outcome = lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score);
-  if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return null;
+  if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return winsLater(m.fenBefore, best) ? 'material' : null;
   return outcome.mate ? 'mate' : 'material';
 }
 
@@ -61,11 +62,32 @@ const bare = (m: GradedMove): GradedMove => {
   return { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore, candidates: [] };
 };
 
+/** The reasons beyond the first moves of each line: see `SecondChanceAnswer`. */
+export interface Reasons {
+  further: SoundPoint;
+  game: LinePoint;
+  best: SoundPoint;
+}
+
+export const NO_REASONS: Reasons = { further: {}, game: {}, best: {} };
+
+/** Finds the reasons with a few one-line searches; those of the solution only once the position is over. */
+export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried: TriedMove | null): Promise<Reasons> {
+  const { fenBefore } = mistake;
+  const best = mistake.candidates[0]!;
+  const fails = ({ move, replies }: TriedMove) => whyFails(analyse, fenBefore, move.uci, { pv: replies, score: negateScore(move.playedScore) }, best);
+  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore });
+  const sound = !!tried && isSoundGrade(tried.move.grade);
+  const further = !tried ? {} : await (sound ? works : fails)(tried);
+  if (tried && !sound) return { ...NO_REASONS, further };
+  return { further, game: await fails({ move: mistake, replies: mistake.replies }), best: await whyWorks(analyse, fenBefore, best) };
+}
+
 /**
  * What the Player is told after a try at `at` (null: they asked to be shown), and the try to log.
  * `tries` are the earlier ones, oldest first; `explained` is what the Coach wrote in the game's Review.
  */
-export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: readonly Try[], at: number, explained?: string): { answer: SecondChanceAnswer; logged: Try } {
+export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: readonly Try[], at: number, why: Reasons, explained?: string): { answer: SecondChanceAnswer; logged: Try } {
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const plan = schedule([...tries, logged]);
@@ -77,12 +99,14 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       sound,
       repeated: tried?.move.uci === mistake.uci,
       chance: chanceIn(mistake),
+      further: why.further,
       solution: sound || !tried
         ? {
-            game: { move: bare(mistake), replies: mistake.replies },
+            game: { move: bare(mistake), replies: mistake.replies, further: why.game },
             ...(explained ? { explained } : {}),
             best: mistake.candidates[0]!.pv,
             bestScore: mistake.candidates[0]!.score,
+            bestFurther: why.best,
             alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
             fixed: plan.fixed,
             backIn: plan.due === null ? null : daysUntil(plan.due, at),

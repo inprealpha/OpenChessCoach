@@ -1,6 +1,8 @@
 // One conversation with the Coach on a board screen: streamed replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
 import type { Arrow, CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
+import { untrack } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
 import { randomId } from './random-id.ts';
 
@@ -10,6 +12,8 @@ export interface Entry {
   text: string;
   streaming: boolean;
   error?: boolean;
+  /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
+  offline?: boolean;
   note?: string | null;
   /** How many questions the Coach asked the Engine for this reply, with Think deeper on. */
   engineQuestions?: number;
@@ -21,17 +25,19 @@ export interface Entry {
 
 let nextEntry = 1;
 
+const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
+
 export class CoachThread {
   entries = $state<Entry[]>([]);
   arrows = $state<Arrow[]>([]);
   highlights = $state<string[]>([]);
-  busy = $state(false);
   calls = $state(0);
   /** Whether the latest call failed, so a Why Question it carried was never answered. */
   failed = $state(false);
   threadId = randomId();
-  /** The calls still on their way: the thread is busy until the last of them ends. */
-  private pending = 0;
+  /** The calls still on their way, each with how to drop it: the thread is busy until the last of them ends. */
+  private readonly pending = new SvelteSet<() => void>();
+  busy = $derived(this.pending.size > 0);
   /**
    * Counts what the board was annotated for. A new call or a cleared board moves it on, so a reply
    * still on its way, about an earlier move or position, never draws on the board as it is now.
@@ -59,9 +65,19 @@ export class CoachThread {
   }
 
   reset(): void {
+    this.cancel();
     this.entries = [];
-    this.clearAnnotations();
     this.threadId = randomId();
+  }
+
+  /**
+   * Drops the replies still on their way, with the questions they would have answered, and the board's
+   * arrows: for when the Player moves on without waiting. Each `ask` dropped returns undefined at once.
+   */
+  cancel(): void {
+    // Untracked: an effect that resets the thread must not run again with every call.
+    untrack(() => { for (const drop of [...this.pending]) drop(); });
+    this.clearAnnotations();
   }
 
   clearAnnotations(): void {
@@ -78,13 +94,19 @@ export class CoachThread {
   /** Shows why something the Player asked for failed, such as an error from the desktop's Engine. */
   sayError(err: unknown): void {
     const text = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
-    this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false, error: true }];
+    this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false, error: true, offline: isOffline(err) }];
+  }
+
+  /** Once the desktop is back, "can't be reached" is no longer true. The question it was about waits in the Ask box. */
+  clearOffline(): void {
+    if (this.entries.some((e) => e.offline)) this.entries = this.entries.filter((e) => !e.offline);
   }
 
   /**
    * Asks the Coach. The desktop's Engine works out the facts from the position and move (ADR 0007).
    * If the call fails, the Player's words are taken back out of the conversation: they were never
-   * answered, and the error shows in their place.
+   * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
+   * that error until it is back.
    */
   async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
@@ -100,15 +122,25 @@ export class CoachThread {
     };
     const call = ++this.calls;
     const annotating = ++this.annotating;
-    this.pending++;
-    this.busy = true;
+    let drop = (): void => {};
+    const dropped = new Promise<undefined>((resolve) => {
+      drop = () => {
+        this.entries = this.entries.filter((e) => e.id !== entry.id && e.id !== said?.id);
+        this.pending.delete(drop);
+        resolve(undefined);
+      };
+    });
+    this.pending.add(drop);
     this.failed = false;
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, _part, status) => {
+      const request = api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, _part, status) => {
         // The answer's text replaces any status; a status shows only while no text has come.
         if (status !== undefined) update((current) => ({ ...current, status }));
         if (text) update((current) => ({ ...current, text: current.text + text, status: '' }));
       });
+      // A reply that comes after its call was dropped goes nowhere.
+      const reply = await Promise.race([request, dropped]);
+      if (!reply) return undefined;
       update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, note: reply.note, engineQuestions: reply.engineQuestions }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
@@ -117,13 +149,13 @@ export class CoachThread {
       return reply;
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
-      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true }));
-      if (said) this.entries = this.entries.filter((e) => e.id !== said.id);
+      const offline = isOffline(err);
+      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true, offline }));
+      if (said) this.entries = this.entries.flatMap((e) => (e.id !== said.id ? [e] : offline ? [{ ...e, offline }] : []));
       if (call === this.calls) this.failed = true;
       return undefined;
     } finally {
-      this.pending--;
-      this.busy = this.pending > 0;
+      this.pending.delete(drop);
     }
   }
 }

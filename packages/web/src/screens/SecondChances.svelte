@@ -65,13 +65,15 @@
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
-  const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance) : undefined);
-  const inGame = $derived(solution ? whyWrong(solution.game.move, solution.game.replies, answer?.chance) : undefined);
-  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore) : undefined);
+  const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance, answer.further) : undefined);
+  const inGame = $derived(solution ? whyWrong(solution.game.move, solution.game.replies, answer?.chance, solution.game.further) : undefined);
+  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, solution.bestFurther) : undefined);
   /** The Player's own way of solving it, when it isn't the best move. */
-  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore) : undefined);
+  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further) : undefined);
+  /** The move that failed is on the board, not one further into the line after it. */
+  const onTry = $derived(line.cursor === root + 1);
   const arrows = $derived.by((): BoardArrow[] => {
-    if (status !== 'wrong' || !reply) return [];
+    if (status !== 'wrong' || !reply || !onTry) return [];
     return [{ from: reply.slice(0, 2), to: reply.slice(2, 4), kind: 'reply', label: `Arrow ${reply.slice(0, 2)} to ${reply.slice(2, 4)} (reply)` }];
   });
   const where = $derived(chance ? moveNumberOf(rootFen) : '');
@@ -79,6 +81,7 @@
   const plies = (needed = 0) => Math.min(10, Math.max(narrow.on ? 3 : 5, needed));
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
+  const triedLine = $derived(status === 'wrong' && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(punished?.plies))) : []);
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
@@ -278,7 +281,7 @@
             lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : undefined}
             arrows={explained === fen ? coach.arrows : arrows}
             highlights={explained === fen ? coach.highlights : []}
-            gradeMark={variation.active ? variation.mark : status === 'wrong' ? gradeMark(answer?.move ?? undefined, answer?.move?.grade) : undefined}
+            gradeMark={variation.active ? variation.mark : status === 'wrong' && onTry ? gradeMark(answer?.move ?? undefined, answer?.move?.grade) : undefined}
             onmove={status === 'over' ? explore : submit}
             refusal={status === 'wrong' ? 'Press Try again to take the move back.' : 'One moment: your move is being checked.'}
             label="Second chance board"
@@ -319,10 +322,11 @@
                 <p role="status">
                   <b>{answer.move.san}</b> <GradeBadge grade={answer.move.grade} />
                   {#if answer.repeated}You played this in the game too.{/if}
-                  {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, Math.max(1, punished.plies - 1))).map((m) => m.label).join(' ')}.` : '')}
+                  {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
                   {punished?.now}
                 </p>
                 <div class="row"><button type="button" onclick={again}>Try again</button></div>
+                {#if triedLine.length > 1}{@render moves(triedLine, [answer.move.uci, ...answer.replies], 'What happens next')}{/if}
               {:else if status === 'checking'}
                 <p role="status">Checking your move…</p>
               {:else}

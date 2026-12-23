@@ -1027,7 +1027,7 @@
   @media (pointer: coarse) {
     .transport .tool, .stepper :global(.step) { min-width: 44px; height: 44px; padding-inline: 2px; }
     .point .tool, .subject button { min-height: 44px; min-width: 44px; }
-    .actions button, .compare { min-height: 44px; }
+    .actions button, .detail > .light, .compare { min-height: 44px; }
     /* The same two destinations are also in Review options. */
     @media (max-height: 610px) { .transport .book { display: none; } }
   }

@@ -376,7 +376,6 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   }
 
   // Think deeper (ADR 0010): a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.
-  await client.request('settings.update', { thinkDeeper: true });
   out.push({
     job: 'why',
     reply: await client.request('coach.ask', {
@@ -388,7 +387,6 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
       question: 'After dxe4, can I win the pawn back?',
     }),
   });
-  await client.request('settings.update', { thinkDeeper: false });
   return out;
 }
 

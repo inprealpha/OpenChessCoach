@@ -38,6 +38,18 @@ describe('pairing', () => {
     expect(verify.status).toBe(401);
   });
 
+  it('gives the model that plays like a person to paired devices only', async () => {
+    const app = await instance();
+    const ask = (token?: string) => fetch(`${app.url}/api/maia`, token ? { headers: { authorization: `Bearer ${token}` } } : {});
+    expect((await ask(app.token)).status).toBe(404);
+    app.app.context.temptingMoves.packedModel = () => Uint8Array.of(1, 2, 3);
+    expect((await ask()).status).toBe(401);
+    expect((await ask('wrong')).status).toBe(401);
+    const given = await ask(app.token);
+    expect(given.status).toBe(200);
+    expect(new Uint8Array(await given.arrayBuffer())).toEqual(Uint8Array.of(1, 2, 3));
+  });
+
   it('refuses a wrong code and locks out after five in a minute', async () => {
     const app = await instance();
     for (let i = 0; i < 5; i++) await expect(pairDevice(app.url, 'AAAAAAAAAAAA')).rejects.toThrow('wrong or has been reset');

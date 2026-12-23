@@ -6,6 +6,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
+import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { Answered, MistakeTrend, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
@@ -76,6 +77,14 @@ export interface GameSummary {
   /** When the game was played; null when its PGN doesn't say. */
   date: string | null;
   hasReview: boolean;
+}
+
+export interface PlayQuestionAnswer {
+  answer: PlayAnswer;
+  /** While the Engine is still looking through games this answer needs: how many it counts already. */
+  looking: { done: number; total: number } | null;
+  /** One of the Player's own mistakes of the kind asked about, to play again as a second chance. */
+  again: string | null;
 }
 
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
@@ -160,12 +169,12 @@ export interface Review {
   result: string;
   /** All grades are saved, and the Coach hasn't written about every part yet: it does when the Player opens one. */
   commentaryPending?: boolean;
-  /** One of those parts is the overview: never with it turned off in Settings. */
+  /** One of those parts is the overview. */
   overviewPending?: boolean;
   createdAt: string;
   /** Whether this Review's Move Grades counted towards the Player Profile when saved. */
   counted: boolean;
-  /** Null for a Review made with the overview turned off in Settings, or saved before there was one. */
+  /** Null until the Coach has written it, and for a Review made before there were overviews or without one. */
   overview: ReviewOverview | null;
   moments: KeyMoment[];
   /** Graded moves for the whole game, so rereading needs no Engine run. */
@@ -193,6 +202,19 @@ export interface SecondChance {
   games: number;
   /** Earlier days on which the Player tried it. */
   tried: number;
+  /** After a move, whichever it is, the Player also plays the opponent's best answer (ADR 0022). */
+  asksReply: boolean;
+}
+
+/** What the Player did in a second chance before they heard the verdict, stored as it happened (ADR 0022). */
+export interface Look {
+  /** What they played as the opponent's best answer, in UCI. */
+  reply: string;
+  /** Moves of their own they put on the board and took back before that, in UCI. */
+  takenBack: string[];
+  /** How long their move and the opponent's answer took, each from when the board was ready for it, in milliseconds. */
+  moveMs: number;
+  replyMs: number;
 }
 
 export interface SecondChances {
@@ -224,6 +246,8 @@ export interface SecondChanceAnswer {
   replies: string[];
   /** The Player played the same move again as in the game. */
   repeated: boolean;
+  /** What the Player expected the opponent to answer, and whether it is as good as the best answer, give or take an Inaccuracy. */
+  expected?: { uci: string; san: string; good: boolean };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** What the line after the move tried shows beyond its first moves. */
@@ -292,7 +316,7 @@ export interface CheckedReply {
  */
 export const MAX_QUESTION_LENGTH = 300;
 
-/** The Coach jobs a client may ask for, each with its own model in Settings. */
+/** The Coach jobs a client may ask for. */
 export type ModelJob = 'review-moment' | 'why' | 'lesson-turn' | 'hint' | 'live';
 export const MODEL_JOBS: readonly ModelJob[] = ['review-moment', 'why', 'lesson-turn', 'hint', 'live'];
 /**
@@ -301,12 +325,12 @@ export const MODEL_JOBS: readonly ModelJob[] = ['review-moment', 'why', 'lesson-
  */
 export type CoachJob = ModelJob | 'review-overview';
 
-/** The job whose model setting a Coach job runs on: a Review's overview follows its key moments. */
+/** The job whose model a Coach job runs on: a Review's overview follows its key moments. */
 export function modelJobOf(job: CoachJob): ModelJob {
   return job === 'review-overview' ? 'review-moment' : job;
 }
 
-/** A Coach quality preset: one choice that sets the model of every Coach job. */
+/** One choice that sets the Claude model of every Coach job, and whether the Coach may ask the Engine (ADR 0010). */
 export type CoachQuality = 'thrifty' | 'balanced' | 'best';
 export const COACH_QUALITIES: readonly CoachQuality[] = ['thrifty', 'balanced', 'best'];
 
@@ -330,31 +354,14 @@ export interface CoachProviderInfo {
 export interface Settings {
   /** Which Coach backend is active on this desktop. */
   coachProvider: CoachSelection;
-  /** Model per Coach job, passed to the active Coach SDK. A Review's overview uses the Review moments' model. */
-  models: Record<ModelJob, string>;
-  /** The preset the per-job models match, or custom when they match none. Read from `models`, never stored. */
-  quality: CoachQuality | 'custom';
+  /** Which Claude models the Coach runs on. Codex, Pi and OpenCode use their own default model. */
+  quality: CoachQuality;
   liveCoachingDefault: boolean;
   tunnelEnabled: boolean;
-  /**
-   * Think deeper: in Why Questions and Reviews the Coach may ask the desktop's Engine about other
-   * positions and moves while it answers (ADR 0010). Slower and costlier, so off by default.
-   */
-  thinkDeeper: boolean;
-  /** Each new Review opens with the Coach's overview of the whole game: one Coach call more. On by default. */
-  reviewOverview: boolean;
 }
 
-/**
- * A change to the settings: only the fields and Coach jobs named are changed. A `quality` writes that
- * preset's model for every Coach job; `models` named in the same change apply on top of it.
- */
-export type SettingsPatch = Partial<Omit<Settings, 'models' | 'quality'>> & {
-  /** Prevent an old tab's model change from applying to a newly selected provider. */
-  forProvider?: CoachSelection;
-  models?: Partial<Record<ModelJob, string>>;
-  quality?: CoachQuality;
-};
+/** A change to the settings: only the fields named are changed. */
+export type SettingsPatch = Partial<Settings>;
 
 export type CoachState = 'ready' | 'unavailable' | 'limit-reached';
 
@@ -471,6 +478,10 @@ export interface RequestMap {
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
 
+  /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
+  'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
+  'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
+
   'games.importPgn': {
     req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
     res: {
@@ -560,9 +571,9 @@ export interface RequestMap {
   /**
    * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
    * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place
-   * among the others, and sending it again changes nothing.
+   * among the others, and sending it again changes nothing. `look` is what came before the verdict.
    */
-  'chances.answer': { req: { position: string; uci: string | null; at?: number }; res: SecondChanceAnswer };
+  'chances.answer': { req: { position: string; uci: string | null; at?: number; look?: Look }; res: SecondChanceAnswer };
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };
 
@@ -641,6 +652,8 @@ export type ServerEvent =
   | { kind: 'pairing-reset' }
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
+  /** The Engine looked through more games, so answers about the Player's own play may have changed. */
+  | { kind: 'play-answers' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };
 

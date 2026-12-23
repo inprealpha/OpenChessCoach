@@ -299,7 +299,7 @@
   .name.game { font-size: 19px; line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; background: var(--primary); color: var(--primary-text); border-radius: 13px; font-weight: 645; line-height: 1.15; letter-spacing: -.02em; }
   .next .button::before { content: ''; position: absolute; inset: 0; }
-  .button:hover { background: var(--accent); color: var(--accent-text); }
+  .button:hover { opacity: .87; }
   .secondary { background: none; color: var(--text); }
   .secondary:hover { border-color: var(--text); }
   [aria-disabled=true] { opacity: .55; pointer-events: none; }

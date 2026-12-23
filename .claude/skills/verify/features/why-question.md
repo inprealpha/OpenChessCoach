@@ -50,6 +50,15 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   line for it (`board.spec.ts`); a Lesson's typed explanation is refused the same way
   (`lesson.spec.ts`). Any failed call takes the Player's words back out of the conversation.
 
+- **What the Player was thinking.** On the Player's own Mistake or Blunder in a Review the empty box
+  reads "I played 12. Bg5 because…"; on a phone, under "Ask about 12. Bg5", "I played it because…".
+  Every other move, the opponent's included, keeps "Ask why about …" ("Why …?" on a phone), and so
+  does a game that isn't the Player's. What they type is an ordinary Why Question: one row in
+  `coach_calls` with their words in `question`. Once they have asked about the move, the
+  plain placeholder is back. Sending the box empty still asks why
+  (`own-thought.spec.ts`). The `why` instructions tell the Coach to answer that thought first, from
+  the facts, and to end with one question to ask before such a move; only a real Coach shows that.
+
 ## Gotchas
 
 - Engine facts a client adds to `coach.ask` are ignored: the brief in `coach_calls` always has the
@@ -63,14 +72,12 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
 
 ## Think deeper
 
-Settings → `Think deeper` → `Let the Coach check its explanations with the Engine` is on by
-default. Where the Coach backend supports it, the Coach can ask the desktop's Engine about a
+On every Coach quality but Thrifty, and with Pi, the Coach can ask the desktop's Engine about a
 line from the brief's position and optionally one move there. The limit is three questions per
 Why Question and two per Review moment (ADR 0010). Hints, Live Coaching and Lesson turns never
 get this tool. A saved check can supply the second reply in [Scoresheet](scoresheet.md).
 
 ```bash
-$C settings --think-deeper on                 # or in the browser: Settings, tick Think deeper
 $C ask-why --fen "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" --move Nf3
 $C db get coach_questions                      # each question, the Engine's answer or why it was refused
 ```
@@ -87,9 +94,8 @@ $C db get coach_questions                      # each question, the Engine's ans
 
 - While the Coach asks the Engine, the Coach panel shows "The Coach is checking with the Engine
   (question 1)…" (a `coach.delta` with `status`), until the checked answer arrives (`think-deeper.test.ts`).
-- With Why Questions or Reviews on Haiku (the Thrifty preset, or a custom model), the Think deeper
-  card warns that on Haiku it makes answers fuller but can add mistakes; Balanced and Best show no
-  warning (`first-run.spec.ts`).
+- On Thrifty the Coach answers from the brief alone, and `coach_questions` stays empty
+  (`board.spec.ts`).
 - **Tempting moves (ADR 0011).** A Why Question's brief gets the moves many players would reach for:
   marked `tempting: true` on the Engine's candidates and on the move, and the others in the brief's
   `tempting`, each with its Move Grade, line and facts. Verify mode's fake tempting moves are the

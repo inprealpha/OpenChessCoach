@@ -6,7 +6,7 @@ import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
-import { answerTo, type ChanceRow } from '../fixtures/second-chances.ts';
+import { answerTo, tryMove, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
 const DAY = 86_400_000;
@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 /** Gives up: the answer is there only after a move of the Player's own (ADR 0019). */
 async function giveUp(page: Page, app: AppFixture, uci?: string) {
   await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
-  await play(page, uci ?? (await answerTo(app, await fenOf(page))).uci);
+  await tryMove(page, uci ?? (await answerTo(app, await fenOf(page))).uci);
   await page.getByRole('button', { name: 'Show me' }).click();
 }
 
@@ -37,7 +37,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText(mistake.san, { exact: false })).toHaveCount(0);
     await expect(coachPanel(page)).toHaveCount(0);
 
-    await play(page, mistake.uci);
+    await tryMove(page, mistake.uci);
     await expect(page.getByText('You played this in the game too.')).toBeInViewport();
     await expect(page.getByText(mistake.candidates[0]!.san)).toHaveCount(0);
     await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
@@ -56,7 +56,7 @@ for (const width of [1280, 390, 320]) {
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);
 
-    await play(page, mistake.candidates[0]!.uci);
+    await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
     // Found only at the second try: tomorrow, not in three days.
     await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
@@ -93,10 +93,86 @@ for (const width of [1280, 390, 320]) {
     await expect(board(page)).toBeVisible();
     const back = await answerTo(app, await fenOf(page));
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
-    await play(page, back.candidates[0]!.uci);
+    await tryMove(page, back.candidates[0]!.uci);
     await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, every move is followed by the opponent’s best answer, and can be taken back until then`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
+    await page.goto(`${app.url}/#/second-chances?game=1`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const start = await fenOf(page);
+    const mistake = await answerTo(app, start);
+    const best = mistake.candidates[0]!;
+    const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
+
+    // The same words after a move that works and one that doesn't, and no grade for either.
+    const asked: string[] = [];
+    for (const uci of [best.uci, mistake.uci]) {
+      await play(page, uci);
+      await expect(page.getByText('Now play Black’s best answer.')).toBeInViewport({ ratio: 1 });
+      asked.push((await words.innerText()).trim());
+      await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Take it back' }).click();
+      await expect.poll(() => fenOf(page)).toBe(start);
+    }
+    expect(asked[0]).toBe(asked[1]);
+    expect(await app.rows('chance_tries')).toEqual([]);
+
+    const { replies } = JSON.parse((await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!.data) as KnownMistake;
+    await tryMove(page, mistake.uci, replies[0]);
+    await expect(page.getByText('You found Black’s best answer.')).toBeInViewport();
+    // The Player's move is on the board again, with the answer drawn.
+    await expect.poll(() => fenOf(page)).toBe(mistake.fenAfter);
+    await expect(page.getByLabel(/^Arrow .* \(reply\)$/)).toHaveCount(1);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    // An answer that gives something away, for a move that works.
+    const { desktopEngine } = app.app.context;
+    const after = playUci(start, best.uci)!.fenAfter;
+    let poor = '';
+    for (const uci of legalMoves(after)) if (!poor && (await desktopEngine.grade(after, uci)).move.grade === 'Blunder') poor = uci;
+    await tryMove(page, best.uci, poor);
+    await expect(page.getByText(`${best.san} works.`)).toBeInViewport();
+    await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has `)).toBeInViewport();
+    expect(await app.rows('chance_tries')).toMatchObject([
+      { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: 5 },
+      { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
+    ]);
+    expect(await app.rows('coach_calls')).toEqual([]);
+  });
+}
+
+test('a Player who nearly always finds the answer is asked only now and then', async ({ paired: page, app }) => {
+  const add = app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES (?, '2025-12-01T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");
+  for (let i = 0; i < 21; i++) add.run(`made up ${i}`);
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  await play(page, (await answerTo(app, await fenOf(page))).uci);
+  await expect(page.getByText('You played this in the game too.')).toBeVisible();
+});
+
+test.describe('with a mate missed', () => {
+  test.use({ seed: 'empty' });
+  test('nothing is asked where the opponent has one legal answer, or none', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/games`);
+    await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. d3 Nxh5 0-1');
+    await page.getByRole('button', { name: 'Import PGN' }).click();
+    await page.getByRole('radio', { name: 'White' }).check();
+    await page.getByRole('button', { name: 'Import PGN' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Imported:' })).toBeVisible();
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    // Only 4... Ke7 is legal after this check.
+    await play(page, 'c4f7');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await play(page, 'h5f7');
+    await expect(page.getByText('Qxf7# works.')).toBeVisible();
+    expect(await app.rows('chance_tries')).toMatchObject([{ uci: 'c4f7', reply: null }, { uci: 'h5f7', reply: null }]);
+  });
+});
 
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the Player looks for better moves before the Review tells them`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
@@ -112,7 +188,7 @@ for (const width of [1280, 390, 320]) {
     expect(first.ply).toBe(21);
     await expect(page.getByText('2 moves to try in this game.')).toBeInViewport();
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
-    await play(page, first.candidates[0]!.uci);
+    await tryMove(page, first.candidates[0]!.uci);
     await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
@@ -164,7 +240,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await expect(board(page)).toHaveAccessibleName('Second chance board');
       const playOn = page.getByRole('link', { name: 'Play on from here' });
       await expect(playOn).toHaveCount(0);
-      await play(page, 'h5g5');
+      await tryMove(page, 'h5g5');
       await expect(page.getByText('Qxg5 works.')).toBeInViewport();
       if (width === 1280) await expect(playOn).toBeInViewport({ ratio: 1 });
       // With the Coach off there is nobody to ask; otherwise a phone offers it.
@@ -309,7 +385,7 @@ for (const width of [1280, 390]) {
     expect(asked[0]).toContain('You may have played it well, or gone wrong.');
 
     const move = JSON.parse(row!.data) as KnownMistake;
-    await play(page, move.uci);
+    await tryMove(page, move.uci);
     await expect(page.getByText(`${move.san} works.`)).toBeInViewport();
     await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
     await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
@@ -336,7 +412,7 @@ test('a game that changes while its position is on the board makes way for the n
   await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBeGreaterThan(0);
   const { position, data } = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
   app.app.db.prepare('DELETE FROM second_chances WHERE position = ?').run(position);
-  await play(page, (JSON.parse(data) as GradedMove).uci);
+  await tryMove(page, (JSON.parse(data) as GradedMove).uci);
   await expect(page.getByText('That game has changed, so here is another position.')).toBeVisible();
   await expect.poll(() => fenOf(page)).not.toBe(start);
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -370,16 +446,16 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText(mistake.candidates[0]!.san, { exact: false })).toHaveCount(0);
 
     // The game's own move, with the reason; then one the desktop's Engine never listed; then the best.
-    await play(page, mistake.uci);
+    await tryMove(page, mistake.uci);
     await expect(page.getByText('You played this in the game too.')).toBeInViewport();
     await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
     await page.getByRole('button', { name: 'Try again' }).click();
     const listed = [mistake.uci, ...mistake.candidates.map((c) => c.uci)];
     const other = legalMoves(start).find((m) => !listed.includes(m) && m.length === 4)!;
-    await play(page, other);
+    await tryMove(page, other);
     await expect(page.getByRole('status').filter({ hasText: playUci(start, other)!.san })).toBeInViewport();
     await page.getByRole('button', { name: 'Try again' }).click();
-    await play(page, mistake.candidates[0]!.uci);
+    await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
     await expect(page.getByText('This one comes back tomorrow. Saved on this device until your desktop is back.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
@@ -390,7 +466,7 @@ for (const width of [1280, 390, 320]) {
     await expect(board(page)).toBeVisible();
     const second = await fenOf(page);
     expect(second).not.toBe(start);
-    await play(page, answerAt(second).candidates[0]!.uci);
+    await tryMove(page, answerAt(second).candidates[0]!.uci);
     await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText('You found 1 of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
@@ -400,10 +476,10 @@ for (const width of [1280, 390, 320]) {
     try {
       await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
       await expect(page.getByText('Saved on this device')).toHaveCount(0);
-      const tries = () => back.app.db.prepare('SELECT uci, grade, first, repeated FROM chance_tries ORDER BY at, id').all();
+      const tries = () => back.app.db.prepare('SELECT uci, grade, first, repeated, reply_good IS NOT NULL AS looked FROM chance_tries ORDER BY at, id').all();
       expect(tries()).toMatchObject([
-        { uci: mistake.uci, first: 1, repeated: 1 },
-        { uci: other, first: 0 },
+        { uci: mistake.uci, first: 1, repeated: 1, looked: 1 },
+        { uci: other, first: 0, looked: 1 },
         { uci: mistake.candidates[0]!.uci, first: 0, grade: 'Best' },
         { uci: answerAt(second).candidates[0]!.uci, first: 1, grade: 'Best' },
       ]);
@@ -472,12 +548,12 @@ test('the desktop going away mid-position doesn’t stop the Player', async ({ p
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();
   const first = await answerTo(app, await fenOf(page));
-  await play(page, first.candidates[0]!.uci);
+  await tryMove(page, first.candidates[0]!.uci);
   await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   await expect.poll(() => fenOf(page)).not.toBe(first.fenAfter);
   const { uci } = await answerTo(app, await fenOf(page));
   await app.stop();
-  await play(page, uci);
+  await tryMove(page, uci);
   await expect(page.getByText('You played this in the game too.')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   // What was solved a moment before the desktop went away stays solved.

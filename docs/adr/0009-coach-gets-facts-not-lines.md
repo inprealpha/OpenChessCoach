@@ -54,3 +54,13 @@ Live Coaching made a Coach call on every Mistake and Blunder and took about 7 to
 - **The better move stays back.** A sentence that would name a move graded Best or Good where the Player went wrong is left out, its line in brackets first.
 - **Measured** on 60 fresh mistakes from Lichess games, blind, on Haiku: as useful as asking the Coach every time (1.45 against 1.43 of 3; the difference is between -0.12 and +0.15), with 34 of the 60 calls gone. False claims were flagged in 11% of the answers against 15%, but reading them by hand found no clear difference.
 - **Silence was tried and dropped.** Where no fact explains a move, naming only the reply was less useful than the Coach (0.7 against 1.1 of 3 here, 1.1 against 1.4 in a Review), so the Coach still answers those.
+
+## Amendment: the Coach answers the Player's own thought
+
+The Engine's facts say what a move does. They can't say why the Player chose it, and only the Player knows. So on their own Mistake or Blunder in a Review the Ask box starts their sentence, "I played 12. Bg5 because…", and the `why` instructions tell the Coach to answer that thought first: which part of it is true, or which fact it had wrong, then what the reply does that it left out, and last one short question to ask before such a move.
+
+Measured on 60 mistakes from real games with two simulated thoughts each, Haiku as the Coach and as a blind judge. The Coach settled the thought in 64% of answers when it was told it, 19% when it wasn't and 12% in the Review's own explanation. Today's Why Question already managed 62%; what the new instruction added is usefulness, from 1.97 to 2.56 out of 3, nearly all of it from the closing question. False claims stayed within noise (9% and 11% of answers flagged; 5 really wrong in each, read by hand).
+
+- **The same Why Question, not a new job.** A separate short prompt was just as good at the thought but made more false claims, so it was dropped.
+- **Nothing is stored beyond the conversation and no profile is made of it.** Simulated thoughts can't show whether what a Player says repeats from game to game.
+- **It stays an invitation.** Whether Players will answer, and whether they learn more when they do, is not known. Without a Coach the Review is unchanged.

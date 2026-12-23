@@ -14,10 +14,15 @@ mistakes again`, or `#/second-chances`.
   rating often don't, by Maia-3 and the Engine. `game_scans.held` counts them (null without Maia-3, so in
   verify mode), and their row in `second_chances` has `held` in its `data`. The question is the same. Afterwards
   the screen says how many go wrong there and shows the usual mistake. Held again, it doesn't return.
-- **The order.** A day's new positions come from different games while there are enough of them. Where one game
+- **The order.** Costly mistakes within the Player's reach come first; those punished by a plain capture, check or mate count double. A day's new positions come from different games while there are enough of them. Where one game
   gives two in a day's five, its earlier move comes first, because the later position shows it.
 - **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
+- **The best answer** (ADR 0022). After the Player's move, right or wrong, the screen says `Now play Black's best answer.` and the
+  opponent's pieces move. `Take it back` returns to the question, and nothing is recorded. The answer brings the
+  verdict, which says whether it was the best one, as good, or what the opponent has instead. The `chance_tries` row keeps
+  `reply`, `reply_good`, `taken_back`, `move_ms` and `reply_ms`. Not asked where one answer is legal or the game is
+  over, and in only one position out of four once 18 of the last 20 answers were good.
 - **Any sound move solves it.** A move graded Best or Good does. Another move shows the reply, says why
   it fails and what it cost, and lets the Player try again. The reason comes from the board and the
   Engine's line with no Coach call (`packages/web/src/score/reasons.ts`): what the move lost or stopped guarding,

@@ -12,6 +12,7 @@ import {
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
+import { download, STALLED_MS } from './engine/engine-files.ts';
 import { clearToken, loadToken, openKeptReviews, saveToken, store } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
 
@@ -65,6 +66,8 @@ class Api {
 
   /** Hears that the Player's second chances changed on the desktop (kept-chances.svelte.ts). */
   onChances: (() => void) | null = null;
+  /** The Engine looked through more games, so answers about the Player's own play may have changed. */
+  onPlayAnswers: (() => void) | null = null;
 
   private token: string | null = null;
   private ws: WebSocket | null = null;
@@ -316,6 +319,11 @@ class Api {
     return new Promise((resolve) => this.onlineWaiters.push(resolve));
   }
 
+  /** A file only a paired device gets, however long it takes. */
+  async download(path: string): Promise<Blob | undefined> {
+    return this.token ? download(path, STALLED_MS, { authorization: `Bearer ${this.token}` }) : undefined;
+  }
+
   private onMessage(msg: ServerMessage): void {
     if (msg.type === 'event') {
       const e = msg.event;
@@ -324,6 +332,7 @@ class Api {
       if (e.kind === 'device-paired') this.onDevicePaired?.(e.phone);
       if (e.kind === 'pairing-reset') this.pairingResets++;
       if (e.kind === 'chances') this.onChances?.();
+      if (e.kind === 'play-answers') this.onPlayAnswers?.();
       return;
     }
     const p = this.pending.get(msg.id);

@@ -182,6 +182,12 @@ describe('a question to ask before a move like this', () => {
     expect(askYourself(game, 1, 'white', none)).toBeUndefined();
   });
 
+  it('stands at the costliest mistake of its kind, not at the first', () => {
+    const [m, reply] = landed;
+    const game = [{ ...m!, winLoss: m!.winLoss / 2 }, reply!, ...landed];
+    expect([1, 3].map((ply) => askYourself(game, ply, 'black', none))).toEqual([undefined, 'Who can take my piece on its new square?']);
+  });
+
   it('is left out of an Inaccuracy', () => {
     const [m, reply] = landed;
     expect(explainMove([{ ...m!, grade: 'Inaccuracy' }, reply!], 1)!.ask).toBeUndefined();

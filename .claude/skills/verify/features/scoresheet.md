@@ -57,7 +57,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 
 Turn the Coach off in Settings and review the game again. 11. Bxf7+ says the rook can take the
 bishop, with **Before a move like this, ask: Who can take my piece on its new square?** under it;
-the question comes once in a game for each kind of reason, only on the Player's own Mistakes and
+the question comes once in a game for each kind of reason, at the mistake that cost most, only on the Player's own Mistakes and
 Blunders, and never under the Coach's words when a move opens with them. 12. Bg5 says that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
 reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
 

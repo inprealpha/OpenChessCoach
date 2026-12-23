@@ -41,7 +41,7 @@ What made the Coach's answers more useful in our tests was one closing question 
 | It puts a piece where it can be taken | Who can take my piece on its new square? |
 | A piece was already under attack | Is one of my pieces already under attack? |
 
-It stands under the reason in a Review, on the Player's own Mistakes and Blunders, once in a game for each kind.
+It stands under the reason in a Review, on the Player's own Mistakes and Blunders, once in a game for each kind: at the one that cost most.
 
 - **Measured** with a blind Haiku judge against the same reason with a question of another kind, because a judge may simply like questions. On 60 mistakes a wrong question added 0.17 of 3 and the fitting one 0.36. On 39 fresh mistakes with the built words, the reason alone scored 1.96, with a wrong question 2.06 and with the fitting one 2.41 (fitting against wrong: +0.35, 95% interval 0.19 to 0.50). No more false claims beyond chance.
 - **Two more kinds were tried and left out.** "Can they attack one of my pieces with their next move?" barely beat a wrong question in either run, and too few mistakes had the other kind.

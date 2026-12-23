@@ -363,13 +363,14 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
 }
 
 /**
- * The question beside the reason for `side`'s move at `ply`: once in a game for each kind, at the first
- * move that calls for it, so the same words don't stand under every mistake.
+ * The question beside the reason for `side`'s move at `ply`: once in a game for each kind, so the same
+ * words don't stand under every mistake, and at the one that cost most: that mistake matters most.
  */
 export function askYourself(moves: readonly GradedMove[], ply: number, side: Side, pointsAt: (ply: number) => MovePoints | undefined): string | undefined {
   const askAt = (at: number) => (moves[at - 1]?.side === side ? explainMove(moves, at, pointsAt(at))?.ask : undefined);
   const ask = askAt(ply);
   if (!ask) return undefined;
-  for (let at = 1; at < ply; at++) if (askAt(at) === ask) return undefined;
-  return ask;
+  const cost = moves[ply - 1]!.winLoss;
+  const taken = moves.some((m, i) => (m.winLoss > cost || (m.winLoss === cost && i + 1 < ply)) && askAt(i + 1) === ask);
+  return taken ? undefined : ask;
 }

@@ -20,7 +20,7 @@ Before one game's Review the Player still gets only that game's mistakes: the of
 
 - **Quiet positions picked at random.** Easy to tell from mistakes, and practice in nothing.
 - **Correct the mistake rate for difficulty**, to see progress sooner. It needs as many games as the plain rate to tell two strengths apart (58 against 61), and twice as many with Maia-3 set to the Player's own rating. Stronger players also get into easier positions, and that should count.
-- **Warn before a dangerous move in an Engine Game.** The estimate is good enough to try it. Whether a warning teaches anything, or only replaces the Player's own look, has to be measured first.
+- **Warn before a dangerous move in an Engine Game** ("slow down here"). It only helps if slowing down helps, and mostly it doesn't. On turns with a danger of 0.35 or more, at equal difficulty and time left, players who took four times their usual time went wrong 2.9 points less often (95% range: 6.9 less to 0.6 more). Above 0.5 it was 6.8 points, nearly all from moves played very fast, or about one mistake in 35 avoided. Such games can't show cause: people also think longer when in trouble. What is left is telling the Player that something is there, which does their looking for them.
 
 ## Consequences
 

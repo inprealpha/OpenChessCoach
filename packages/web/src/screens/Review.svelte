@@ -25,6 +25,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
+  import Icon from '../score/Icon.svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -57,6 +58,8 @@
   let defence = $state(0);
   /** The side at the bottom of the board: the Player's, until they flip it. */
   let flipped = $state(false);
+  /** Whether the bar offers the Player's own moves to try: until the Coach's words, which would tell, start to come. */
+  const offersTry = $derived(toTry > 0 && (phase === 'ready' || (!!run && !run.overview && !run.streaming.length)));
   const line = new Line();
   const coach = new CoachThread();
   /** The board shows the position before the selected move, where the decision was made. */
@@ -549,17 +552,25 @@
     threats.follow(!paused && page !== 'why' && (page !== 'switch' || variation.active) && threatSetting.on ? boardFen : null);
   });
 
-  /** How the game went, for a Player waiting for their desktop. */
+  const opponentOf = (g: Pick<GameSummary, 'white' | 'black' | 'playerSide'>) => (g.playerSide === 'white' ? g.black : g.white);
+  const movesOf = (plies: number) => `${Math.ceil(plies / 2)} ${plies > 2 ? 'moves' : 'move'}`;
+
+  /** How the game went for the Player: "You lost with White". */
+  function headline(g: Pick<GameSummary, 'result' | 'playerSide'>): string {
+    const how = g.result === '1/2-1/2' ? 'drew with' : !/^(1-0|0-1)$/.test(g.result) ? 'had' : (g.result === '1-0') === (g.playerSide === 'white') ? 'won with' : 'lost with';
+    return `You ${how} ${SIDE_NAMES[g.playerSide]}`;
+  }
+
   /** The Player's side, how it ended for them and the opponent: "You had White · Lost 0-1 · vs ikatsca". */
   function summaryOf(g: Pick<GameSummary, 'white' | 'black' | 'result' | 'playerSide'>): string {
     const won = (g.result === '1-0') === (g.playerSide === 'white');
     const outcome = g.result === '1/2-1/2' ? 'Drew ½-½' : /^(1-0|0-1)$/.test(g.result) ? `${won ? 'Won' : 'Lost'} ${g.result}` : g.result;
-    return [`You had ${SIDE_NAMES[g.playerSide]}`, outcome, `vs ${g.playerSide === 'white' ? g.black : g.white}`].join(' · ');
+    return [`You had ${SIDE_NAMES[g.playerSide]}`, outcome, `vs ${opponentOf(g)}`].join(' · ');
   }
 </script>
 
 {#snippet tryFirst(making: boolean)}
-  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} ontry={() => { if (!making) start(); }} />
+  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} />
 {/snippet}
 
 {#snippet pendingNotice()}
@@ -586,12 +597,13 @@
   <div class="starting">
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if phase === 'ready'}
-      {#if game}<p data-testid="review-summary">{summaryOf(game)}</p>{/if}
-      <div class="choices">
-        <!-- First, so the offer that comes seconds later doesn't move it from under a finger (#214). -->
-        <button type="button" class:secondary={toTry > 0} onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
-        {@render tryFirst(false)}
-      </div>
+      {#if game}
+        <div data-testid="review-summary">
+          <h3>{headline(game)}</h3>
+          <p class="muted">{[/\d/.test(game.result) ? game.result.replaceAll('1/2', '½') : '', `vs ${opponentOf(game)}`, movesOf(line.moves.length)].filter(Boolean).join(' · ')}</p>
+        </div>
+      {/if}
+      {@render tryFirst(false)}
       {#if game?.source === 'sample'}<p class="muted" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
       <p class="muted">{api.coachReady ? 'Your Coach will explain key moments.' : 'Your desktop grades every move.'}</p>
     {:else if run?.interrupted}
@@ -601,16 +613,30 @@
         <label for="grading">Grading move {run.progress.done} of {run.progress.total}…</label>
         <progress id="grading" max={run.progress.total} value={run.progress.done}></progress>
       </div>
-      <div class="choices">{@render tryFirst(true)}</div>
+      {@render tryFirst(true)}
     {:else if run?.phase === 'explaining'}
       <div role="status" aria-live="polite">
         <!-- The overview comes first when Settings have it on: the desktop says so as it starts on it. -->
-        <p>{run.overviewFirst && !run.streaming.length ? 'The Coach is writing an overview of the game…' : 'The Coach is explaining the key moments…'}</p>
-        {#if early}<button type="button" class="secondary" onclick={exploreGrades}>Explore saved grades</button>{/if}
-        {#if run.overview}<p class="stream" data-testid="overview-stream">{run.overview}</p>{/if}
+        <p class="muted">{run.overviewFirst && !run.streaming.length ? 'The Coach is writing an overview of the game…' : 'The Coach is explaining the key moments…'}</p>
+        {#if run.overview}<p class="stream overview" data-testid="overview-stream">{run.overview}</p>{/if}
         {#each run.streaming as text, i (i)}{#if text}<p class="stream">{text}</p>{/if}{/each}
       </div>
-      {#if !run.overview && !run.streaming.length}<div class="choices">{@render tryFirst(true)}</div>{/if}
+      {#if !run.overview && !run.streaming.length}{@render tryFirst(true)}{/if}
+    {/if}
+  </div>
+{/snippet}
+
+<!-- The bar at the foot. Start the Review stays at its bottom edge, so the offer that comes seconds
+     later goes above it and doesn't move it from under a finger (#214). -->
+{#snippet begin()}
+  <div class="begin">
+    {#if offersTry}
+      <a class="button" href={`#/second-chances?game=${gameId}`} onclick={() => { if (phase === 'ready') start(); }}>{toTry === 1 ? 'Try it first' : 'Try them first'} <Icon name="arrow" /></a>
+    {/if}
+    {#if phase === 'ready'}
+      <button type="button" class:light={offersTry} onclick={start} disabled={api.state !== 'online'}>Start the Review</button>
+    {:else if early}
+      <button type="button" class="light" onclick={exploreGrades}>Explore saved grades</button>
     {/if}
   </div>
 {/snippet}
@@ -620,7 +646,7 @@
 {:else if page === 'switch' && !variation.active && defences.length && review}
   <SwitchSides {gameId} bind:index={defence} moments={defences} moves={review.moves} onplay={playAgainst} onback={() => visits.close()} />
 {:else if game}
-  <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
+  <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry || early ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? switchSides : undefined}
@@ -667,12 +693,18 @@
 <style>
   .starting { display: grid; gap: 0.75rem; padding-block: 0.75rem; }
   .starting p { margin: 0; line-height: 1.4; }
-  /* On a short phone the buttons come first: whose game it was reads below them. */
-  @media (max-width: 760px) and (max-height: 640px) { .starting [data-testid='review-summary'] { order: 1; } }
-  .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-  .choices button { flex: 1 1 auto; min-height: var(--tap); }
-  .stream { white-space: pre-wrap; }
-  progress { width: 100%; }
+  h3 { margin: 0 0 0.2rem; font-size: clamp(1.4rem, 6vw, 1.7rem); line-height: 1.1; font-weight: 780; letter-spacing: -.05em; }
+  /* On a short phone the names are in the top line: the offer comes straight under how it went. */
+  @media (max-width: 820px) { .starting { gap: 0.5rem; padding-block: 0.5rem; } .starting p { line-height: 1.3; } }
+  @media (max-width: 760px) and (max-height: 640px) { [data-testid='review-summary'] p { display: none; } .starting { gap: 0.4rem; padding-block: 0.4rem; } }
+  .begin { display: grid; flex: 1; gap: 0.5rem; padding-top: 0.5rem; }
+  .begin > * { min-height: var(--tap); border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .begin a { background: var(--primary); color: var(--primary-text); font-weight: 650; text-decoration: none; }
+  .begin .light { background: var(--inset); color: var(--text); }
+  /* The Coach's words as they come: the game first, then each key moment under its own line. */
+  .stream { white-space: pre-wrap; padding-top: 0.75rem; }
+  .stream + .stream { margin-top: 0.75rem; border-top: 1px solid var(--line); }
+  .overview { font-size: 1.1em; }
   .pending-review {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     flex-wrap: wrap; font-size: 0.85rem; font-weight: 550; color: var(--muted);

@@ -4,13 +4,16 @@
   import { moveLabel, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
   import { chances, notation, scoreRows, type ScoreMove } from './score.ts';
+  import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
-  let { review, moves: all, game, current, result, through, onpick, onsummary }: {
+  let { review, moves: all, game, current, result, through, onpick, onsummary, title }: {
     review: Review; moves: ScoreMove[]; game: GameDetail; current: number; result: string; through?: number;
     onpick: (ply: number) => void;
     /** Opens the game's summary. Without it, this is the summary's own list, which scrolls with the rest. */
     onsummary?: () => void;
+    /** The game's name, over its moves. */
+    title?: Snippet;
   } = $props();
 
   const moves = $derived(through === undefined ? all : all.slice(0, through));
@@ -47,8 +50,8 @@
 
 <section class="record" class:plain={!onsummary} aria-label="Game moves">
   <header>
-    <h2>Moves</h2>
-    <span>{game.result === '0-1' ? 'Black won' : game.result === '1-0' ? 'White won' : game.result === '1/2-1/2' ? 'Draw' : ''}</span>
+    {#if title}{@render title()}{:else}<h2>Moves</h2>{/if}
+    <span class="visually-hidden">{game.result === '0-1' ? 'Black won' : game.result === '1-0' ? 'White won' : game.result === '1/2-1/2' ? 'Draw' : ''}</span>
     <b>{result}</b>
   </header>
   <div class="score-head" aria-hidden="true">

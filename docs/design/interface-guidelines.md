@@ -223,10 +223,10 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 - On desktop put the import forms beside the game list. On phones put them below the list,
   or first when opening **Import more**. Show the date and opening under the opponent's name.
 - The standard header links to Board, Player Profile and Settings. On a desktop it also names the
-  three places, **Learn**, **Play** and **Games**, with a line under the current one. On the Scoresheet, **Games**
-  leads back to the list. Desktop adds **Practice** (Learn), **Board** and **Settings**.
-  **Review options** holds the summary, Switch sides, Auto reply and Player Profile on both layouts,
-  plus Flip board, Show threat, Practice, Board, Settings and Main menu on a phone.
+  three places, **Learn**, **Play** and **Games**, with a line under the current one. The Scoresheet
+  has the same header, and puts the game's name over its moves. **Review options** holds the
+  summary, Switch sides and Auto reply on both layouts, plus Flip board, Show threat, Practice,
+  Board, Settings, Player Profile and Main menu on a phone.
 
 - **Lists are ruled, not boxed.** A 2 px ink rule under a section's heading, hairlines between its
   rows, no cards around them. Small capitals in `--mono` name a group.
@@ -316,7 +316,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   replaces it with the reply that punishes the move, and **Try again** is the main button. Once
   found, **Game** and **Best** stand under each other.
 - The board keeps its size through all of it. The answer appears only when found or asked for with **Show me**.
-- Before a game's Review, offer its positions first, beside **Start the Review**. Until the last
+- Before a game's Review, say how the game went in large type, and offer its positions first, in
+  the bar above **Start the Review**, which stays at the bottom edge. Until the last
   one is done, nothing links to the Review: it would give the others away.
 - Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
 - Say in Learn how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.

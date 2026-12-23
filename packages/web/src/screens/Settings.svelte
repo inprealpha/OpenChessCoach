@@ -369,7 +369,7 @@
   .option > span { flex: 1; }
   .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
   .cost { display: block; margin-top: 1px; }
-  .outcome { font-weight: 630; }
+  .outcome { font-weight: 630; scroll-margin-block: 1rem; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 7%, transparent);

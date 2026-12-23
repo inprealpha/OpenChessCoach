@@ -3,7 +3,7 @@
 // tab. Either finished game goes to the same durable sync queue.
 import type { Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
-import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
 import { positionAfter, type PlayedBefore } from './play-on.ts';
 import { randomId } from './random-id.ts';
 import { editStore, store } from './storage.ts';
@@ -27,8 +27,12 @@ export interface Saved {
   /**
    * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.
    * `better` is the move they missed, kept back until they press Show me (`shown`) or carry on.
+   * `asks` holds the comment back while the Player looks for the opponent's best answer (ADR 0024):
+   * `found` is what is said instead of `comment` when they find it.
    */
-  offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true };
+  offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string } };
+  /** The Blunders after which the Player was asked for the opponent's best answer, each with why it fails: the same move again gets the same reason. */
+  looks?: (BlunderLook & { reason: string })[];
   startedAt: string;
   /** When the game was last changed; games kept before this was added don't say. */
   playedAt?: string;
@@ -47,6 +51,7 @@ export function recordOf(g: Saved): EngineGameRecord {
     result: g.result, termination: g.termination, startedAt: g.startedAt,
     // Older clients did not keep the finish time.
     finishedAt: g.finishedAt ?? g.startedAt,
+    ...(g.looks?.length ? { looks: g.looks.map(({ reason: _, ...look }) => look) } : {}),
   };
 }
 

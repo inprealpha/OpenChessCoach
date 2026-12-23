@@ -6,6 +6,7 @@ import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
+import { judgeLooks } from '../looks.ts';
 import type { HandlerMap } from './index.ts';
 
 /** About 500 games with their clock times, well within what one message may carry. */
@@ -117,7 +118,11 @@ export const gameHandlers: HandlerMap<
     return { total: countGames(app.db) };
   },
 
-  'games.saveEngineGame': async (req, { app }) => saveEngineGame(app.db, app.clock, req.game),
+  'games.saveEngineGame': async (req, { app }) => {
+    const saved = saveEngineGame(app.db, app.clock, req.game);
+    void judgeLooks(app);
+    return saved;
+  },
 
   // A Review outlives the request that asked for it: a closed tab, a reload or a dropped
   // connection leaves it to finish and be saved, and asking again joins it. It stops only when

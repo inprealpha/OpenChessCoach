@@ -8,7 +8,7 @@ import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
 import { z } from 'zod';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
-import { checkClaude, installFix, isWindowsShim, refusedLogin } from '../claude-check.ts';
+import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
 import { REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
 
@@ -71,7 +71,7 @@ export class RealCoach implements CoachPort {
   private refused: string | undefined;
 
   constructor(options: RealCoachOptions = {}) {
-    this.claudePath = options.claudePath;
+    this.claudePath = options.claudePath ?? findClaude();
     this.deadlineMs = options.deadlineMs ?? THINK_DEEPER_DEADLINE_MS;
     this.query = options.query ?? query;
   }
@@ -108,17 +108,11 @@ export class RealCoach implements CoachPort {
         CLAUDE_CODE_EFFORT_LEVEL: COACH_EFFORT,
       },
       abortController: abort,
-      // A claude.cmd that names no claude.exe can't be launched, so the SDK's own build runs on the same login.
-      ...(this.claudePath && !isWindowsShim(this.claudePath) ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
+      ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
     };
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
-    // The standalone app leaves the SDK's own build out: 300 MB for this one case (scripts/build-standalone.ts).
-    if (this.claudePath && isWindowsShim(this.claudePath) && process.env.OPENCHESSCOACH_STANDALONE === '1') {
-      this.refused = installFix('win32', 'OpenChessCoach can’t start this copy of Claude Code.');
-      throw new CoachUnavailableError(this.refused);
-    }
     const abort = new AbortController();
     call.signal?.addEventListener('abort', () => abort.abort());
     const engine = call.engine;

@@ -6,6 +6,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { Answered, MistakeTrend } from './second-chance.ts';
+import type { LinePoint, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -190,15 +191,18 @@ export interface SecondChanceAnswer {
   repeated: boolean;
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
+  /** What the line after the move tried shows beyond its first moves. */
+  further: SoundPoint;
   /** Only once the position is over: found, or shown. */
   solution: {
     /** The game's own move, with the Engine's line after it. */
-    game: { move: GradedMove; replies: string[] };
+    game: { move: GradedMove; replies: string[]; further: LinePoint };
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
     best: string[];
     bestScore: Score;
+    bestFurther: SoundPoint;
     alsoSound: string[];
     fixed: boolean;
     /** In how many days it comes back, by the desktop's clock; null once it is fixed. */

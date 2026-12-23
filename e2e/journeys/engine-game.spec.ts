@@ -9,7 +9,7 @@ const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
 const GRADE_SYMBOL = /^(Best|Inaccuracy|Mistake|Blunder) on [a-h][1-8]$/;
 
-async function startGame(page: Page, url: string, side: 'White' | 'Black' = 'White', level = 'Beginner'): Promise<void> {
+async function startGame(page: Page, url: string, side: 'White' | 'Black' = 'White', level = 'About 1200'): Promise<void> {
   await page.goto(`${url}/#/engine-game`);
   await page.getByRole('radio', { name: side }).check();
   await page.getByRole('radio', { name: level }).check();
@@ -51,12 +51,12 @@ async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'b
 
 test('a phone keeps the game controls and shows the chosen side and strength even when flipped', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 393, height: 659 });
-  await startGame(paired, app.url, 'Black', 'Club');
+  await startGame(paired, app.url, 'Black', 'About 1600');
   const status = paired.getByRole('status', { name: 'Game status' });
   await expect(status).toContainText('Your move');
   await paired.getByRole('button', { name: 'Flip board' }).click();
   await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-orientation', 'white');
-  await expect(status).toContainText(/You play Black.*Engine strength Club/);
+  await expect(status).toContainText(/You play Black.*Engine strength about 1600/);
   const live = paired.getByRole('checkbox', { name: 'Live Coaching in this game' });
   await expect(live).toBeInViewport({ ratio: 1 });
   await live.uncheck();
@@ -214,9 +214,57 @@ test('the game list and the Review name the Engine by the level the Player chose
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByTestId('review-summary')).toContainText('You had White · Lost 0-1 · vs Engine (Beginner)');
+  await expect(paired.getByTestId('review-summary')).toContainText('You had White · Lost 0-1 · vs Engine (about 1200)');
   await paired.goto(`${app.url}/#/games`);
-  await expect(paired.getByRole('cell', { name: 'Engine (Beginner)', exact: true })).toBeVisible();
+  await expect(paired.getByRole('cell', { name: 'Engine (about 1200)', exact: true })).toBeVisible();
+});
+
+test('a rated opponent plays the desktop’s person-like moves, and the Engine takes over when the desktop has none', async ({ paired, app }) => {
+  const asked: { moves: readonly string[]; rating?: number }[] = [];
+  const service = app.app.context.temptingMoves;
+  const status = service.status.bind(service);
+  // Stands in for Maia-3, which verify mode never loads: a move no Engine setting would pick.
+  service.status = () => ({ ...status(), source: 'maia' });
+  service.suggestMaia = async (req) => {
+    // Second chances ask it about the seeded game too, at the Player's own rating.
+    if (req.rating !== 1800) return undefined;
+    asked.push({ moves: req.moves, rating: req.rating });
+    return asked.length === 1 ? { moves: ['g7g5'], probabilities: new Map([['g7g5', 1]]) } : undefined;
+  };
+  await paired.goto(`${app.url}/#/engine-game`);
+  await paired.getByRole('radio', { name: 'About 1800' }).check();
+  await expect(paired.getByText('Plays like a person rated about 1800 on Lichess')).toBeVisible();
+  await paired.getByRole('radio', { name: 'Strong' }).check();
+  await expect(paired.getByText('The Engine at full strength.')).toBeVisible();
+
+  await paired.getByRole('radio', { name: 'About 1800' }).check();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await expect(square(paired, 'g5', BOARD)).toHaveAccessibleName(/black pawn/);
+  // The desktop gives no move this time: the browser's Engine answers, and the game goes on.
+  await moveAndWaitForReply(paired, 'd2d4', 4);
+  expect(asked).toEqual([
+    { moves: ['e2e4'], rating: 1800 },
+    { moves: ['e2e4', 'g7g5', 'd2d4'], rating: 1800 },
+  ]);
+  await resign(paired);
+  await expect.poll(async () => (await app.rows<{ black: string }>('games')).map((g) => g.black)).toContain('Engine (about 1800)');
+});
+
+test('the opponent offered first follows the Player’s linked rating', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/engine-game`);
+  await expect(paired.getByRole('radio', { name: 'About 1200' })).toBeChecked();
+  app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
+  app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
+  await paired.reload();
+  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  // The longest note still leaves the whole form within the screen's width.
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
+    await paired.setViewportSize({ width, height });
+    await expect(paired.getByRole('radio', { name: 'Strong' })).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
 });
 
 test('offering a draw early is declined, and the Engine moves first when the Player is Black', async ({ paired, app }) => {
@@ -229,7 +277,7 @@ test('offering a draw early is declined, and the Engine moves first when the Pla
 
 test('a small edge in the opening is no reason for the Engine to agree a draw', async ({ paired, app }) => {
   // After 1. e4 the Player as White is a little better: the Engine still plays on.
-  await startGame(paired, app.url, 'White', 'Casual');
+  await startGame(paired, app.url, 'White', 'About 1400');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await gameMenu(paired, 'Offer a draw');
   await expect(paired.getByText('The Engine declines the draw.')).toBeVisible();
@@ -525,7 +573,7 @@ test('a finished game deleted from the game list no longer offers a stale Review
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
 
   await paired.goto(`${app.url}/#/games`);
-  const row = paired.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'Engine (Beginner)' });
+  const row = paired.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'Engine (about 1200)' });
   await row.getByRole('button', { name: /^More: / }).click();
   await row.getByRole('button', { name: 'Delete game' }).click();
   await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();

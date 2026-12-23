@@ -87,10 +87,10 @@ export const store = {
 };
 
 // Private to one pairing in this browser, so replaced atomically with it, including when this
-// origin is used by a new desktop: the Reviews kept for reading offline, and the practice answers
-// older versions kept, which nothing reads now (ADR 0016).
+// origin is used by a new desktop: the Reviews kept for reading offline, the Player's rating on
+// the opponents' scale, and the practice answers older versions kept, which nothing reads now (ADR 0016).
 const KEPT_REVIEWS = 'saved-reviews';
-const PRIVATE_KEYS = [KEPT_REVIEWS, 'reasoning-practice', 'reply-practice'];
+const PRIVATE_KEYS = [KEPT_REVIEWS, 'opponentScaleRating', 'reasoning-practice', 'reply-practice'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPrivate(s: IDBObjectStore): void {

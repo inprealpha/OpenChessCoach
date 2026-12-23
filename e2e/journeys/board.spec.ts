@@ -649,8 +649,10 @@ test('on a touch phone, tapping an Engine line’s move tries the line on the bo
     await page.getByRole('tab', { name: 'Lines' }).tap();
     const moves = page.getByRole('region', { name: 'Engine lines' }).getByRole('listitem').first().getByRole('button');
     await expect(moves.first()).toHaveText(/^1\. /);
-    // Each move is a full thumb's height.
-    expect((await moves.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Every move is a full thumb's height and width, and the page doesn't scroll sideways.
+    const sizes = await moves.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(moves.nth(2)).toHaveAccessibleName(/^Try 1\. \S+ \S+ 2\. \S+ on the board$/);
     await moves.nth(2).tap();
     await expect(page.getByRole('button', { name: 'Back to the main line' })).toBeVisible();

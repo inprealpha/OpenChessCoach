@@ -128,7 +128,7 @@ test('an Engine Game in progress shows on the menu as Continue your game, until 
   await expect(paired.getByRole('link', { name: 'Continue your game' })).toHaveCount(0);
 
   await choice(paired, 'Play a game').getByRole('link').click();
-  await paired.getByRole('radio', { name: 'Beginner' }).check();
+  await paired.getByRole('radio', { name: 'About 1200' }).check();
   await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
   const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
   for (const [uci, plies] of [['e2e4', 2], ['e4d5', 4]] as const) {

@@ -48,7 +48,24 @@ In a Worker, in Chromium and in WebKit 26 (Safari's engine), with the whole brow
 - Four times slower is a common stand-in for a mid-range Android phone. A recent iPhone is closer to full speed.
 - Turning off onnxruntime's start-up optimisations saved only 2 to 3 of its seconds.
 - With the original weights, our runner's chances differ from onnxruntime's by less than 0.001% (327 positions), and the top three moves match the original Python in all 408 parity positions.
-- On the desktop, a position takes about 35 ms. onnxruntime took 9 to 20 ms with several threads. A Player can't notice the difference.
+
+## On the desktop
+
+The same runner replaces onnxruntime-web there. The mean of two runs each; the weak desktop is two cores held to half of one.
+
+| | Before: onnxruntime-web | After: our runner |
+| --- | --- | --- |
+| One guess, 4 cores | 26 ms (3 threads) | 44 ms |
+| One guess, 2 cores | 43 ms | 40 ms |
+| One guess, a weak desktop | 116 ms | 95 ms |
+| A Review's worth (20 guesses in a row), 4 cores | 0.5 s | 0.9 s |
+| The same, 2 cores | 0.8 s | 1.0 s |
+| The same, a weak desktop | 1.9 s | 1.9 s |
+| Loading the model, 4 cores | 1.0 s | 0.07 s |
+| Loading the model, a weak desktop | 3.4 s | 0.26 s |
+| Memory | 220 to 440 MB | 43 MB |
+
+The general runtime spread its work over several threads, so it was faster where there are cores to spare: by 0.4 s in a Review, which takes over 30.
 
 ## Limits
 

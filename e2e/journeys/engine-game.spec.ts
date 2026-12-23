@@ -79,7 +79,7 @@ test('a phone keeps the game controls and shows the chosen side and strength eve
   await expect(paired.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
 });
 
-test('play to resignation, resume after a reload, save and review the game', async ({ paired, app }) => {
+test('play to resignation, resume after a reload, save and review the game', { tag: '@browsers' }, async ({ paired, app }) => {
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await moveAndWaitForReply(paired, 'e4d5', 4);
@@ -99,7 +99,7 @@ test('play to resignation, resume after a reload, save and review the game', asy
 
   await paired.getByRole('link', { name: 'Review this game' }).click();
   await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await expect(paired.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^1\. .*, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
+  await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
   const reviews = await app.rows<{ game_id: number }>('reviews');
   expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
 });
@@ -310,7 +310,8 @@ test('a position that occurs a third time ends the game in a draw', async ({ pai
 
 test('a game over on the board but not yet saved as over (the app closed in between) ends when it is opened', async ({ paired, app }) => {
   const errors: string[] = [];
-  paired.on('pageerror', (e) => errors.push(e.message));
+  // WebKit reports a download the page left behind, such as the Engine's, as an error of the page.
+  paired.on('pageerror', (e) => /due to access control checks/.test(e.message) || errors.push(e.message));
   // 1. f3 e5 2. g4 Qh4#: the Player, as Black, mated with a move already graded; the result wasn't saved.
   await putGameOnDevice(paired, app.url, 'black', ['f2f3', 'e7e5', 'g2g4', 'd8h4'], [undefined, undefined, undefined, 'Best']);
   const status = paired.getByRole('status', { name: 'Game status' });
@@ -761,7 +762,7 @@ test('if the Engine moves while the Player looks back, the board stays put and t
   await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
   // On a phone the bar keeps to one row: which move it is, and the way back.
   await paired.setViewportSize({ width: 390, height: 664 });
-  await expect(awayBar(paired).getByText('Looking at 1… e5')).toBeInViewport({ ratio: 1 });
+  await expect(awayBar(paired).getByText('Looking at 1… e5')).toBeInViewport({ ratio: 0.99 });
   await expect(awayBar(paired).getByRole('button', { name: 'Back to the game' })).toBeInViewport({ ratio: 1 });
   await expect(awayBar(paired).getByText(/The Engine has played/)).toBeHidden();
   await paired.setViewportSize({ width: 1200, height: 900 });

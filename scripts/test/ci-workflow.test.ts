@@ -34,8 +34,8 @@ describe('whether a PR needs the Player journeys', () => {
 describe('the required "Player journeys" check', () => {
   const job = ci.slice(ci.indexOf('\n  journeys:'));
   const script = (/run: \|\n([\s\S]+)$/.exec(job)?.[1] ?? '').replace(/^ {10}/gm, '');
-  const outcome = (plan: string, needed: string, shards: string) =>
-    spawnSync('bash', ['-e', '-c', script], { env: { PATH: process.env.PATH, PLAN: plan, NEEDED: needed, SHARDS: shards } }).status;
+  const outcome = (plan: string, needed: string, shards: string, browsers = shards) =>
+    spawnSync('bash', ['-e', '-c', script], { env: { PATH: process.env.PATH, PLAN: plan, NEEDED: needed, SHARDS: shards, BROWSERS: browsers } }).status;
 
   it('always reports, so a cancelled or failed part never leaves it skipped, which GitHub counts as green', () => {
     expect(job).toMatch(/name: Player journeys\n/);
@@ -48,5 +48,6 @@ describe('the required "Player journeys" check', () => {
     for (const [plan, needed, shards] of [['success', 'yes', 'failure'], ['success', 'yes', 'cancelled'], ['success', 'yes', 'skipped'], ['success', '', 'skipped'], ['failure', '', 'skipped'], ['cancelled', 'no', 'skipped'], ['success', 'no', 'failure']] as const) {
       expect(outcome(plan, needed, shards), `${plan}/${needed}/${shards}`).toBe(1);
     }
+    for (const browsers of ['failure', 'cancelled', 'skipped']) expect(outcome('success', 'yes', 'success', browsers), browsers).toBe(1);
   });
 });

@@ -31,6 +31,8 @@ export interface VerifyOptions {
   fetch?: typeof fetch;
   tunnelStarter?: TunnelStarter;
   chunkDelayMs?: number;
+  /** The Engine's settings; by default fixed, so the same position gives the same grades. */
+  engine?: AppOptions['engine'];
   /** Starts the desktop's Engine; by default the single-threaded Node build. */
   engineStarter?: AppOptions['engineStarter'];
   log?: (line: string) => void;
@@ -98,7 +100,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     coach: options.coachPort ?? routedCoach,
     clock,
     version: appVersion(),
-    engine: VERIFY_ENGINE,
+    engine: options.engine ?? VERIFY_ENGINE,
     engineStarter: options.engineStarter,
     tunnelStarter: options.tunnelStarter ?? fakeTunnelStarter,
     log: options.log ?? (() => {}),

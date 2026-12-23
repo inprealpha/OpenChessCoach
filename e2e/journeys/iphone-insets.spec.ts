@@ -35,7 +35,7 @@ async function keyboard(page: Page, height?: number, offsetTop = 0) {
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } });
 
-test('the Ask dock clears the keyboard below a camera cutout', async ({ paired: page, app }) => {
+test('the Ask dock clears the keyboard below a camera cutout', { tag: '@browsers' }, async ({ paired: page, app }) => {
   await page.goto(app.url + '/#/board');
   await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '59px'));
   const question = page.getByLabel('Your Why Question');

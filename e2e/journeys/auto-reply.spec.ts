@@ -187,7 +187,8 @@ test.describe('phone trials', () => {
     await expect(button(p, /^Your line, 14… /)).toHaveCount(0);
   });
 
-  test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', async ({ paired: p, app }) => {
+  test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', async ({ paired: p, app, browserName }) => {
+    test.skip(browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the app has loaded');
     await p.setViewportSize({ width: 375, height: 635 });
     await start(p, app);
     await button(p, 'Try a move').tap();

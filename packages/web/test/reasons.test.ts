@@ -167,6 +167,19 @@ it('names the queen a mistake loses, not the bishop that goes after it', () => {
   expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight \(24\. Nf6\+ Bxf6 25\. Qxh5\)\.$/);
 });
 
+it('counts a rook given up on the way to what the line wins', () => {
+  // 22… Rxc4 23. Rxc4 Ne5 24. Rfc1 Bxc4 25. Rxc4 Nxc4 26. Bxf6 Bxf6 27. Ng4 Bg7 28. dxe6 fxe6 29. Qxc4: a rook for a knight in all.
+  const fen = '2r2rk1/3n1pbp/p2ppnp1/qb1P2B1/2B1P3/P5NP/4QPPN/2R2RK1 b - - 2 22';
+  const line = ['c1c4', 'd7e5', 'f1c1', 'b5c4', 'c1c4', 'e5c4', 'g5f6', 'g7f6', 'h2g4', 'f6g7', 'd5e6', 'f7e6', 'e2c4', 'a5e1', 'g1h2'];
+  expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['In the Engine’s line, Black wins a rook for a knight with 24… Bxc4.']);
+});
+
+it('gives no reason for a capture that is taken back at a loss', () => {
+  // 17… Nxc3 18. Qxc3 Qxh4: the queen can take the knight, and the knight on h4 goes for it.
+  const fen = 'r1b3k1/p1pp1pp1/1p1b1q1p/4r3/nP1Q3N/N1PBP3/P4PPP/2KR3R b - - 5 17';
+  expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual([]);
+});
+
 it('names the reply to look at when nothing shows why a move fails', () => {
   const pawns = reviewed('8/8/5k2/7p/6PP/5K2/8/8 w - - 0 48', 'g4h5', 0, ['f6g7', 'f3e4', 'g7h6', 'e4e3'], { pv: ['g4g5', 'f6f5', 'f3e2', 'f5e6'], cp: 605 });
   expect(explainMove(pawns, 1)).toEqual({ fails: 'Black’s best reply is 48… Kg7.', works: '' });

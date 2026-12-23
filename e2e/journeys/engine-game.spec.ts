@@ -970,7 +970,7 @@ test.describe('Live Coaching', () => {
     await paired.keyboard.press('Enter');
     for (const reloaded of [false, true]) {
       if (reloaded) await paired.reload();
-      await expect(said).toContainText('The better move was exd5, which takes Black’s pawn on d5.');
+      await expect(said).toContainText('The better move was exd5, which takes Black’s pawn on d5');
       await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Engine’s best: exd5' })).toHaveCount(1);
       await expect(showMe).toHaveCount(0);
     }
@@ -1169,7 +1169,7 @@ test.describe('Live Coaching', () => {
     desktop.hold();
     await play(paired, 'f1a6', BOARD);
     await paired.getByRole('button', { name: 'Show me' }).click();
-    const better = paired.getByLabel('Coach conversation').getByText('The better move was exd5, which takes Black’s pawn on d5.');
+    const better = paired.getByLabel('Coach conversation').getByText('The better move was exd5, which takes Black’s pawn on d5');
     await expect(better).toBeVisible();
     desktop.release();
     await coachIdle(paired);

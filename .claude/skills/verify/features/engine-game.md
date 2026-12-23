@@ -30,7 +30,7 @@ own there, which `Analyze` grades.
   Engine waits.
 - The better move is kept back. The Coach's comment and the board show the opponent's reply only, and
   the brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
-  "The better move was exd5, which takes Black’s pawn on d5." and draws it in orange, from the search
+  "The better move was exd5, which takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade." and draws it in orange, from the search
   that graded the move, with no Coach call; `Carry on` says the same once, with no arrow. After
   `Take the move back` it stays hidden unless the Player pressed `Show me` ("Live Coaching › after a
   Mistake the better move shows only when the Player asks …").

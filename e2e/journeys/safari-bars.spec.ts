@@ -71,7 +71,15 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       await page.goto(`${app.url}/#/games`);
       await page.getByRole('link', { name: /^Review: ikatsca/ }).tap();
       await expect(button(page, 'Start the Review')).toBeEnabled();
+      // Its first page: how the game went, and both ways on in the bar at the foot.
+      await expect(page.getByTestId('review-summary')).toContainText('You lost with White');
+      for (const way of [page.getByRole('link', { name: 'Try them first' }), button(page, 'Start the Review')]) {
+        await expect(way).toBeInViewport({ ratio: 1, timeout: 60_000 });
+      }
       await throughTheBars(page, height);
+      await button(page, 'Review options').tap();
+      for (const name of ['Ask why', 'Try this position']) await expect(page.getByRole('menuitem', { name, exact: true })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
       await button(page, 'Start the Review').tap();
       // It opens on the first key moment, before the Mistake.
       const better = button(page, /^Try axb4/);
@@ -107,7 +115,7 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       await throughTheBars(page, height);
       const next = button(page, /^Next( position)?$/);
       await next.tap();
-      await expect(button(page, 'Show me')).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText('Play your move first. Then you can see the answer.')).toBeInViewport({ ratio: 1 });
     });
 
     test('an Engine Game', async ({ paired: page, app }) => {

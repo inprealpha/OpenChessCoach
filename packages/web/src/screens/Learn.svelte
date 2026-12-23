@@ -24,9 +24,9 @@
   /** How many positions today holds: the ones that came back, and what is left of the day's new ones. */
   const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
   const waiting = $derived.by(() => {
-    if (!chances) return api.state === 'offline' ? 'Needs your desktop.' : 'Positions where you went wrong in your own games.';
+    if (!chances) return api.state === 'offline' ? 'Needs your desktop.' : 'Positions from your own games to play again.';
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} from your own games to try today.`;
-    if (!chances.scan.total) return 'Import or play a game, and your mistakes come back here to try again.';
+    if (!chances.scan.total) return 'Import or play a game, and positions from it come back here.';
     if (chances.scan.running) return 'Your desktop is looking through your games.';
     if (chances.fresh) return 'Done for today. There are more if you want to keep going.';
     return 'Nothing left for today. Your next mistakes come back here.';

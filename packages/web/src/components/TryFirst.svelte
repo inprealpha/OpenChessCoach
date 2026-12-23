@@ -1,16 +1,15 @@
 <script lang="ts">
   // Before a Review explains a game's mistakes, the Player can look for better moves themselves
-  // (ADR 0017). Shows once the desktop has found some, and nothing when there are none to try.
+  // (ADR 0017); the button that takes them there is in the bar below. Shows once the desktop has found some, and nothing when there are none to try.
   import { onDestroy } from 'svelte';
   import type { SecondChances } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
 
-  let { gameId, making, onfound, ontry }: {
+  let { gameId, making, onfound }: {
     gameId: number;
     /** The Review is being made already. */
     making: boolean;
     onfound: (moves: number) => void;
-    ontry: () => void;
   } = $props();
 
   let found = $state.raw<SecondChances>();
@@ -46,13 +45,11 @@
 
 {#if moves}
   <p><strong>{moves === 1 ? 'One of your moves is' : `${moves} of your moves are`} worth another try.</strong>
-    {making ? 'Look for something better meanwhile.' : 'The Review is made while you look for something better.'}</p>
-  <a class="button" href={`#/second-chances?game=${gameId}`} onclick={ontry}>{moves === 1 ? 'Try it first' : 'Try them first'}</a>
+    {making ? 'Look for something better meanwhile.' : 'The Review is made meanwhile.'}</p>
 {:else if looking && !making}
   <p class="muted small looking" role="status">Looking for moves of yours worth another try…</p>
 {/if}
 
 <style>
-  p { flex: 1 1 100%; margin: 0; }
-  .button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: var(--tap); }
+  p { margin: 0; }
 </style>

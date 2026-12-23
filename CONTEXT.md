@@ -93,8 +93,12 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game where they made a Mistake or a Blunder, to play again until they find a sound move: one graded Best or Good. It comes back on later days and is fixed once solved at the first try on three of them.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on later days and is fixed once solved at the first try on three of them. In the others they held, and the question doesn't say which it is.
 _Avoid_: Flashcard, mistake drill, second look
+
+**Held**:
+The Player played a sound move in a position where players of their rating often go wrong.
+_Avoid_: Survived, near miss
 
 **Player Profile**:
 A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.

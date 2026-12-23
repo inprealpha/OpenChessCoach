@@ -23,6 +23,7 @@
   import Branch from './Branch.svelte';
   import Icon from './Icon.svelte';
   import Lines from './Lines.svelte';
+  import Places from '../components/Places.svelte';
   import Players from './Players.svelte';
   import Ribbon from './Ribbon.svelte';
   import Scores from './Scores.svelte';
@@ -42,7 +43,7 @@
   import { whyFirst } from './why-first.ts';
 
   let {
-    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, threats,
+    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
     questionStep: questions,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
@@ -51,6 +52,8 @@
     shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet; pending: Snippet;
     /** While there is no Review: how to start it, or how far it is, where the explanation will be. */
     starting?: Snippet;
+    /** What to do now while there is no Review, in the bar at the foot. */
+    begin?: Snippet;
     threats: ThreatView;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
     ontry: (path: string[], uci?: string) => void; onmove: (uci?: string, candidate?: boolean) => void;
@@ -483,7 +486,11 @@
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
     {/if}
-    <a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>
+    {#if waiting && begin}
+      {#if phone && api.coach.provider !== 'off'}<button type="button" role="menuitem" onclick={openQuestion}>Ask why</button>{/if}
+      {#if movable}<button type="button" role="menuitem" onclick={startTrial}>Try this position</button>{/if}
+    {/if}
+    {#if phone}<a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>{/if}
     <span class="state">{api.state === 'online' ? 'Desktop connected' : 'Desktop offline'}</span>
   </MenuButton>
 {/snippet}
@@ -514,9 +521,24 @@
       {/if}
       {#if own}
         <ReviewReturn onback={back} />
-      {:else}
+      {:else if phone}
         <a href="#/games" class="games"><Icon name="left" /> Games</a>
       {/if}
+      {#if phone}{@render title()}{:else}
+        <Places current="Games" onlearn={onutility} />
+        <nav class="tools" aria-label="Tools">
+          <a href="#/board" onclick={onutility} aria-label="Board" title="Board"><Icon name="board" size={21} /></a>
+          <a href="#/profile" onclick={onutility} aria-label="Player Profile" title="Player Profile"><Icon name="person" size={22} /></a>
+          <a href="#/settings" onclick={onutility} aria-label="Settings" title="Settings"><Icon name="sliders" size={21} /></a>
+        </nav>
+      {/if}
+      {@render menu()}
+    {/if}
+  </header>
+{/snippet}
+
+<!-- The game's name: in a phone's top line, and over the moves on a desktop. -->
+{#snippet title()}
       <div class="title">
         {#if short.current}
           <h1 title={info.opening}>{own ? trialTitle : `${game.white} · ${game.black}`}</h1>
@@ -542,22 +564,10 @@
               <span>{waiting ? `${game.white} · ${game.black}` : review.commentaryPending ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
             {/if}
           {:else}
-            <span class="code">{info.code}</span>
-            {#if info.clock}<span><Icon name="clock" size={16} /> {info.clock}</span>{/if}
-            <span class="date">{info.date}</span>
+            <span>{[info.code, info.clock, info.date].filter(Boolean).join(' · ')}</span>
           {/if}
         {/if}
       </div>
-      {#if !phone}
-        <nav aria-label="Study tools">
-          <a href="#/learn" onclick={onutility}><Icon name="target" /> Practice</a>
-          <a href="#/board" onclick={onutility}><Icon name="board" /> Board</a>
-          <a href="#/settings" onclick={onutility}><Icon name="sliders" /> Settings</a>
-        </nav>
-      {/if}
-      {@render menu()}
-    {/if}
-  </header>
 {/snippet}
 
 {#snippet turnBar()}
@@ -702,6 +712,9 @@
 
 {#snippet actions()}
   <div class="actions">
+    {#if waiting && begin}
+      {@render begin()}
+    {:else}
     {#if phone && !ready}
       {#if api.coach.provider === 'off'}
         <a href="#/settings" onclick={onutility} class="light ask" aria-label="Coach off, open Settings">Coach off</a>
@@ -768,6 +781,7 @@
       {:else if current}
         <button type="button" onclick={() => summarise()}>Game summary <Icon name="book" /></button>
       {/if}
+    {/if}
     {/if}
   </div>
 {/snippet}
@@ -877,13 +891,13 @@
   {#if phone}
     <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
   {/if}
-  <section class="folio" class:full class:question class:own class:ready class:small={short.current}
+  <section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}
     style:--visual-height={question && visible ? visible + 'px' : undefined}
     style:--offset={question ? offset + 'px' : undefined}>
     {@render heading()}
     <div class="desk">
       {#if !phone}
-        <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} />
+        <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {title} />
       {/if}
 
       <div class="centre">
@@ -971,10 +985,6 @@
     --board-max: clamp(300px, min(calc(var(--viewport) - 200px), calc(var(--usable-width) - 532px), calc(66vw - 190px)), 760px);
     height: var(--viewport); letter-spacing: -.025em; font-size: 16px; font-weight: 460;
   }
-  @media (min-width: 980px) and (min-height: 560px) and (orientation: landscape) and (prefers-color-scheme: light),
-    (min-width: 1140px) and (min-height: 560px) and (prefers-color-scheme: light) {
-    .folio { --bg: #fdfcfa; --inset: #eeece9; --line: #d3d0cd; background: var(--bg); }
-  }
   .mast, .mast a, .title, .title > span, nav, .tool, .transport, .subject, .subject div, .point, .actions, .actions button {
     display: flex; align-items: center;
   }
@@ -987,14 +997,17 @@
   .mast a { min-height: 44px; }
   .mast .logo { font-size: 20px; font-weight: 790; letter-spacing: -.06em; margin-right: clamp(6px, 2vw, 30px); gap: 9px; }
   .logo span { width: 32px; height: 32px; }
-  .mast .games { letter-spacing: -.03em; }
-  .mast .title { min-width: 0; gap: 10px; border-left: 1px solid var(--line); padding-left: 16px; }
-  .mast h1 { font-size: 16px; margin: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; letter-spacing: -.035em; font-weight: 720; }
-  .title span { flex: none; gap: 5px; }
-  .mast .date, .code, .state { color: var(--muted); font-size: 13px; }
-  .code { font-family: var(--mono); margin-right: 8px; }
-  nav { margin-left: auto; gap: 16px; }
-  nav a + a::before { content: ''; height: 16px; border-left: 1px solid var(--line); margin-right: 10px; }
+  .title { min-width: 0; margin-right: auto; flex-direction: column; align-items: flex-start; gap: 1px; }
+  .title :is(h1, span) { max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  .title > span { color: var(--muted); }
+  .title > span:not(.compact-turn) { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.2; }
+  h1 { font-size: 17px; line-height: 1.15; margin: 0; letter-spacing: -.035em; font-weight: 740; }
+  .mast h1 { font-size: 16px; font-weight: 720; }
+  .mast .title { margin: 0; }
+  .state { color: var(--muted); font-size: 13px; }
+  .tools { margin-left: auto; }
+  .tools a { width: var(--tap); justify-content: center; border-radius: 8px; }
+  .tools a:hover { background: var(--inset); }
   .mast :global(.menu-button .secondary) { display: flex; justify-content: center; align-items: center; border: 0; font-size: 0; padding: 0; height: 44px; width: 44px; }
   .mast :global(.menu-button .secondary)::before { content: ''; width: 3.5px; height: 3.5px; background: currentColor; border-radius: 50%; box-shadow: -7px 0, 7px 0; }
   .mast :global(.menu) { bottom: auto; top: 100%; min-width: 220px; max-height: calc(var(--viewport) - 80px); overflow-y: auto; }
@@ -1060,6 +1073,7 @@
   details { border-top: 1px solid var(--line); }
   details summary { padding-block: 10px; cursor: pointer; font-weight: 620; }
   .actions { min-height: 58px; flex: none; gap: 12px; }
+  .waiting .actions { align-items: flex-end; padding-bottom: 8px; }
   .actions button { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: 14px; white-space: nowrap; padding: 5px; }
   .light { background: var(--inset); color: var(--text); }
   .invitation { flex: 1; display: flex; flex-direction: column; justify-content: start; }
@@ -1119,8 +1133,7 @@
   }
   @media (min-width: 980px) and (max-width: 1110px) {
     .mast { gap: 8px; }
-    .mast .date, .mast .code, .mast .logo span { display: none; }
-    nav { gap: 6px; }
+    .mast .logo span { display: none; }
     .stepper :global(.step) { width: 32px; }
     .transport .tool { min-width: 28px; padding-inline: 2px; }
     .transport .when { padding-inline: 7px; }
@@ -1218,7 +1231,7 @@
       /* Keep 142px for reading, then grow the board to 44px squares before giving the note more room. */
       --board-max: min(var(--usable-width), 500px, max(198px, min(352px, var(--viewport) - 283px), var(--viewport) - 363px));
     }
-    .full .mast, .question .mast { padding-left: 14px; display: flex; gap: 9px; }
+    .full:not(.waiting) .mast, .question .mast { padding-left: 14px; display: flex; gap: 9px; }
     .full .mast h1, .question .mast h1 { font-size: 17px; }
     .full .change { margin-left: auto; font-size: 14px; white-space: nowrap; font-weight: 620; }
     .full .mast .done { margin-left: auto; }

@@ -67,14 +67,13 @@ test('browser Back and the visible return lead to the same live decision without
   await button(p, 'Back to Review').click();
   await intact();
 
-  for (const name of ['Board', 'Settings', 'Practice', 'Player Profile']) {
-    if (name === 'Player Profile') await tool(p, name);
-    else await p.getByRole('link', { name, exact: true }).click();
+  for (const name of ['Board', 'Settings', 'Learn', 'Player Profile']) {
+    await p.getByRole('link', { name, exact: true }).click();
     await expect(board(p, 'Review board')).toHaveCount(0);
     await button(p, 'Back to Review').click();
     await intact();
   }
-  await p.getByRole('link', { name: 'Practice', exact: true }).click();
+  await p.getByRole('link', { name: 'Learn', exact: true }).click();
   await p.locator('a[href="#/lessons"]').click();
   await expect(p).toHaveURL(/#\/lessons$/);
   await button(p, 'Back to Review').click();

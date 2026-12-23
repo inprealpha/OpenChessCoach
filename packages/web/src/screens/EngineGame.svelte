@@ -755,7 +755,7 @@
       if (!hintLevel || line.fen !== fen || !playerToMove) return;
       hintLine = a;
       const best = candidatesFrom(a)[0];
-      if (best && hintLevel === 1) coach.say(localHint(best.san));
+      if (best && hintLevel === 1) coach.say(localHint(fen, best.san));
       else if (best) {
         hintArrow = { from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), brush: 'green' };
         shownMove = { fen, arrow: hintArrow };

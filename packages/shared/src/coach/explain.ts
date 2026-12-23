@@ -16,7 +16,7 @@ import { isForcing, nullMoveFen } from '../threat.ts';
 
 type Position = ReturnType<typeof positionFromFen>;
 
-const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+export const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 /** The longest forcing sequence counted in a line, in plies. */
 const COUNTED_PLIES = 10;
 /** How soon a line must take a piece to confirm it can be taken, in plies. */
@@ -118,7 +118,7 @@ export interface LineOutcome {
   promotions?: PieceAt[];
   /** Material gained by `side`, in pawns: Infinity for a mate by `side`, -Infinity against it. */
   gain: number;
-  /** False when counting further into the line changes the count by a piece's worth or more. */
+  /** False when counting further into the line changes the count by a piece's worth or more, unless a loss only grows. */
   settled: boolean;
   /** The moves the outcome is read from, so it is plain when it happens. */
   line: string[];
@@ -169,7 +169,10 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
   for (let e = line.length + 2; e <= Math.min(plies.length, line.length + SETTLE_PLIES); e++) {
     if (!forcing(plies[e - 2] as LinePly) && !forcing(plies[e - 1] as LinePly)) end = e;
   }
-  return { ...base, ...now, line: line.map((p) => p.san), settled: Math.abs(tally(side, plies.slice(0, end)).gain - now.gain) < MIN_GAIN };
+  // A loss that only grows from there is not undone: when a bishop goes after the queen, the queen went.
+  const change = tally(side, plies.slice(0, end)).gain - now.gain;
+  const worse = now.gain <= -MIN_GAIN && change < 0;
+  return { ...base, ...now, line: line.map((p) => p.san), settled: worse || Math.abs(change) < MIN_GAIN };
 }
 
 /** What each side takes in `line`, keeping a pawn's change in value separate from captures. */

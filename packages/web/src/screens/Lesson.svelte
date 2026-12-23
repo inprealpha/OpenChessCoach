@@ -474,7 +474,7 @@
           await tick();
           if (document.activeElement === document.body) hintButton?.focus();
         } else {
-          coach.say(localHint(node.mainSan));
+          coach.say(localHint(node.fen, node.mainSan));
         }
         return;
       }

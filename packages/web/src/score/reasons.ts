@@ -2,7 +2,7 @@
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given
 // (ADR 0009), said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { isLegalUci, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { isLegalUci, isQueenOrRookEnding, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, lineOutcome, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
@@ -269,7 +269,7 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
   const best = m.candidates[0];
   if (!best) return undefined;
   const { why } = whyWrong(m, replies, chanceMissed(m), soon ? further : rest);
-  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false }).grade));
+  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(playUci(m.fenBefore, c.uci)?.fenAfter ?? m.fenBefore) }).grade));
   const bare = (s: string) => s.replace(/[+#]/g, '');
   // "The knight on f3" is where a piece stands, not the pawn move f3.
   const names = (s: string) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));

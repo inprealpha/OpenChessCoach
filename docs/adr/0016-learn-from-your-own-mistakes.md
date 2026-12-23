@@ -20,7 +20,7 @@ So we decided:
 
 - **Name the Player's weakness and train it.** What most products promise. The data above says the name would be wrong about half the time.
 - **Let the Coach choose what to practise.** It costs a model call for each choice, and has the same few games to go on.
-- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games.
+- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games. With single-threaded Engines (ADR 0007) it keeps every move that gives up an Inaccuracy's worth or more: 368 of the 412 a full search finds in 68 games, positions already decided aside, where 367 were kept before.
 - **Ask Maia-3 which mistakes players 300 points stronger no longer make.** It knows: where it says a position gets easier with rating, it does (520 games, February 2019). But plainly punished mistakes fall by three in four from players under 1200 to players over 1800, and the others by two in five, so counting those double puts nearly as much of what stronger players avoid first (21% more than the size of the loss alone, against 24% with Maia-3 as well), with no search.
 - **Only positions the Player has reached twice.** 1.5% of mistakes happened in a position the same player met again.
 - **Keep the prepared activities behind a menu.** They were about 17,000 lines to maintain for some 100 positions. Git has them if one earns its way back.

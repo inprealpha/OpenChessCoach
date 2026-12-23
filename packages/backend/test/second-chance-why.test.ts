@@ -4,7 +4,7 @@ import { whyFails, whyWorks, winsLater } from '@chess-coach/shared/second-chance
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
 
-// Mistakes from real games (Lichess, July 2014), with the Engine at the depth the app grades with.
+// Mistakes from real games (Lichess, July 2014), at the depth whose lines the comments describe.
 const engine = new EngineService(() => createNodeEngine(1), { depth: 14, multiPv: 5 });
 const analyse = (fen: string, multiPv?: number) => engine.analyse(fen, multiPv);
 

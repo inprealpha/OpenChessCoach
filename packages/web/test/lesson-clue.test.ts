@@ -5,7 +5,7 @@ import { playUci, turnOf } from '@chess-coach/shared/chess';
 import { lessonClue, localHint } from '../src/lib/lesson-clue.ts';
 
 function mistake(fen: string, uci: string, cp: number): GradedMove {
-  const grade = gradeMove({ best: { cp: 0 }, played: { cp }, isTopMove: false, givesMate: false });
+  const grade = gradeMove({ best: { cp: 0 }, played: { cp }, isTopMove: false, givesMate: false, queenOrRookEnding: false });
   return { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), candidates: [], playedScore: { cp }, ...grade };
 }
 

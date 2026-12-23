@@ -6,11 +6,18 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 **Play both sides in a minute.** [Download the preview source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/refs/heads/main.zip), extract it and open `site/index.html`. This little exercise works offline. You can tap pieces, drag them, or use the arrow keys and Enter. No account, upload or installation.
 
-In the full app you can try this with your own games. Stockfish grades every move on your desktop. Stop at a turning point, play the reply you expected, and see what you missed. Learn openings and tactics, practise Puzzles or play against the Engine. A Coach can explain your moves in words if you choose to connect one.
+**The full app works on its own, and gets a Coach you can talk to if you have Claude or Codex.** On its own it is free, with no account:
+
+- **Your mistakes come back as practice.** You look for a better move in a position from your own game, and the app says why the one you played failed.
+- **A game stops at a Mistake or Blunder.** The app says what the move allows, such as “Qxh7 puts the queen where Black’s knight can take it”, and you can take it back.
+- **Opponents play like people** rated 800 to 2000 on Lichess, with the same kinds of mistakes.
+- **64 Lessons and real Puzzles**, from your first moves to the end of intermediate level.
+
+A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.
 
 ## Run the 0.6 preview
 
-**You can play and review games without an account or subscription. Coach explanations are optional.** The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
+You need no account and no subscription. The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
 
 1. [Download the 0.6.0-rc.1 source ZIP](https://github.com/inprealpha/OpenChessCoach/archive/refs/heads/main.zip) and extract it if you haven’t already.
 2. Install [Node.js 22.19 or newer](https://nodejs.org/en/download) with npm. Choose an LTS version.
@@ -22,12 +29,12 @@ In the full app you can try this with your own games. Stockfish grades every mov
 ```sh
 npm ci
 npm run build
-npm start -- --coach off
+npm start
 ```
 
-The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps.
+The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps.
 
-**Upgrading from 0.5.2?** Finish syncing offline games first. Stop the old desktop and start the preview with the same data folder. Reload any tabs you left open, even if they say **Desktop connected**. Your games and pairing stay in place.
+**Upgrading from 0.5.2?** Finish syncing offline games first. Stop the old desktop and start the preview with the same data folder. Reload any tabs you left open, even if they say **Desktop connected**. Your games, pairing and Coach stay in place.
 
 ## Try your first Review
 
@@ -52,18 +59,18 @@ of your AI plan. The Coach only answers when you ask why.
 Your Player Profile shows whether you are getting better: your Lichess or Chess.com rating over the
 past year, beside how far luck alone moves a rating. It also shows how often you go wrong.
 
-## Optional Coach
+## Add a Coach you can talk to
 
-The first run starts with coaching off. `--coach off` keeps it off for that session and skips provider checks. To choose a Coach in **Settings**, restart with `npm start`. You can also select one explicitly, for example `npm start -- --coach opencode`.
+A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. Set up one of these on your desktop, restart the app and choose it in **Settings**.
 
-| Choice | What to set up on your desktop |
+| Coach | What to set up on your desktop |
 | --- | --- |
-| `claude` | [Claude Code](https://claude.com/claude-code) with a supported paid plan or API access |
-| `codex` | [Codex CLI](https://developers.openai.com/codex/cli/) with ChatGPT sign-in or an API key |
-| `pi` | [Pi](https://pi.dev/) with a configured model provider |
-| `opencode` | [OpenCode](https://opencode.ai/docs/) with a chosen model. Some Zen models are free and rate-limited. |
+| Claude | [Claude Code](https://claude.com/claude-code) with a supported paid plan or API access |
+| Codex | [Codex CLI](https://developers.openai.com/codex/cli/) with ChatGPT sign-in or an API key |
+| Pi | [Pi](https://pi.dev/) with a configured model provider |
+| OpenCode | [OpenCode](https://opencode.ai/docs/) with a chosen model. Some Zen models are free and rate-limited. |
 
-Your choice applies to paired devices. The app remembers the selected provider. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before enabling it.
+Your choice applies to paired devices. The app remembers the selected provider. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before you choose it. To keep the Coach off for one session, start with `npm start -- --coach off`.
 
 Stockfish judges the moves. Coach explanations may contain mistakes. Try the line on the board to check the advice.
 
@@ -77,11 +84,13 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 ## Help
 
-**The browser didn’t open.** Open the desktop link printed by the app. If port 8737 is busy, stop the other copy or choose another port with `npm start -- --port 8738 --coach off`. For this desktop alone, add `--host 127.0.0.1`.
+**The browser didn’t open.** Open the desktop link printed by the app. If port 8737 is busy, stop the other copy or choose another port with `npm start -- --port 8738`. For this desktop alone, add `--host 127.0.0.1`.
+
+**Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and it stays in your terminal unless you copy it to someone.
 
 **Need to report a bug?** Run `npm start -- --support` and review the one-line summary. In your [public bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose), use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words. Leave out terminal screenshots, QR codes, pairing codes, private addresses, links, account details and games.
 
-Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--support`, `--version`, `--help`.
+Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--counts`, `--support`, `--version`, `--help`.
 
 ## For contributors
 

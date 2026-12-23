@@ -17,6 +17,8 @@ Positions come from Lichess's open data (the puzzle database, the games database
 
 "Rewritten" Lessons existed before this course: their text is rewritten in the new style, and any part kept from Wikibooks or Wikipedia keeps its credit. "New" Lessons are written for this course. "Puzzles" names the Lichess puzzle tags (Lichess calls them themes), or for openings the opening, that the Lesson's practice Puzzles come from.
 
+A part can start with a **tempting move**: one that looks natural and that the board shows played. The Player first plays the opponent's best answer to it, in the same words as in a second chance (ADR 0022), and then chooses their own move from the position before it. Only Blunder check does this. In one of its positions the tempting move is right although the opponent takes a rook, so a capture alone never decides it. The last position shows no move. In that Lesson any move graded Best or Good is right, because the habit is what it teaches. Nobody has measured whether it makes a Player better.
+
 ## Track 1: Themes
 
 Patterns that win material, give mate or save a game.
@@ -95,7 +97,7 @@ What to check before every move, and how to make a plan. The beginner Lessons bu
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | What the pieces are worth (`piece-values`) | Beginner | You can count material with the usual values (pawn 1, knight and bishop 3, rook 5, queen 9), and tell a good trade from a bad one. | Attack and defence | New | none |
 | 2 | Spot the threat (`threats`) | Beginner | After each of your opponent's moves, you can ask what it threatens, and find a move that deals with the threat. | What the pieces are worth, Getting out of check, Mate in one | New | defensiveMove |
-| 3 | Blunder check (`blunder-check`) | Beginner | Before you play a move, you can look at what your opponent could take, check or attack after it, and pick a safer move when the answer is bad. | Spot the threat, Pins | New | none |
+| 3 | Blunder check (`blunder-check`) | Beginner | Before you play a move, you can find your opponent's best answer to it, captures first, and pick another move when that answer costs you something. | Spot the threat | New | none |
 | 4 | Checks, captures and threats (`checks-captures-threats`) | Beginner | You can list every check, capture and threat for both sides before choosing a move, and find the forcing move that wins. | Blunder check | New | none |
 | 5 | Active pieces and the centre (`centre-and-activity`) | Beginner | When nothing can be won at once, you can improve a piece by putting it on a square where it controls more, especially in the centre. | Opening principles | New | none |
 | 6 | Candidate moves and thinking ahead (`candidate-moves`) | Intermediate | You can list two or three candidate moves, look a few moves ahead in each, and choose with the opponent's best reply in mind. | Checks, captures and threats | New | none |
@@ -120,12 +122,12 @@ The order the app suggests the Lessons in, beginner Lessons first:
 5. Opening principles
 6. Mate with king and queen
 7. Spot the threat
-8. Double attacks
-9. Forks
-10. Stopping the early queen attack
-11. Mate with two rooks
-12. Pins
-13. Blunder check
+8. Blunder check
+9. Double attacks
+10. Forks
+11. Stopping the early queen attack
+12. Mate with two rooks
+13. Pins
 14. Italian Game
 15. Mate with king and rook
 16. Back-rank mate

@@ -175,6 +175,11 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
   return { ...base, ...now, line: line.map((p) => p.san), settled: worse || Math.abs(change) < MIN_GAIN };
 }
 
+/** What `side` comes out with over all of `plies`, however quiet the moves between the captures. */
+export function materialOver(side: Side, plies: readonly LinePly[]): LineOutcome {
+  return { side, ...tally(side, plies), settled: true, line: plies.map((p) => p.san) };
+}
+
 /** What each side takes in `line`, keeping a pawn's change in value separate from captures. */
 function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' | 'losses' | 'promotions' | 'gain'> {
   const gains: Role[] = [];

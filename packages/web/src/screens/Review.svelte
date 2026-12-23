@@ -6,6 +6,7 @@
   // before the Review is made too, with the card that starts it where the explanation will be.
   // The board is free: a move on it starts a variation, which Back to the Review drops.
   import { onDestroy, tick, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { sideOf } from '@chess-coach/shared/pgn';
@@ -20,7 +21,7 @@
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { partsToAsk } from '../lib/coach-parts.ts';
+  import { costliestMoment, partsToAsk } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -29,6 +30,7 @@
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
@@ -145,6 +147,12 @@
   });
 
   let cached = $state(false);
+  /** The key moments open so far, by ply: Next leads to the others. */
+  const opened = new SvelteSet<number>();
+  $effect(() => {
+    const ply = line.cursor;
+    if (phase === 'done' && review?.moments.some((m) => m.ply === ply)) untrack(() => opened.add(ply));
+  });
   let words = $state.raw(new CoachWords());
 
   /** Use the side and result that were current when this exact Review was read.
@@ -173,7 +181,7 @@
     }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
-    const first = example || saved.moments[0];
+    const first = example || costliestMoment(saved);
     goto(first ? first.ply : 0, true);
   }
 
@@ -192,6 +200,7 @@
     toTry = 0;
     review = null;
     cached = false;
+    opened.clear();
     words = new CoachWords();
     while (id === gameId && !disposed) {
       try {
@@ -250,7 +259,7 @@
   const SETTLED = 400;
   $effect(() => {
     if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
-    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary');
+    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary', opened);
     const asking = words;
     const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
     if (!parts.length) return;
@@ -297,7 +306,7 @@
     return () => clearTimeout(timer);
   });
 
-  /** Shows a Review being made until it is done, then opens its first key moment. */
+  /** Shows a Review being made until it is done, then opens its costliest key moment. */
   async function follow(r: ReviewRun): Promise<void> {
     run = r;
     error = '';
@@ -363,9 +372,15 @@
     }
     if (!trial.active) return;
     leavePosition();
-    trialOpener = 'why';
     branchOpen = false;
-    trials.takeOver(visits, trial);
+    // From a page over the Review, the line takes the page's place in the browser's history.
+    if (page === 'why') {
+      trialOpener = 'why';
+      trials.takeOver(visits, trial);
+    } else {
+      trialOpener = '';
+      trials.open(trial);
+    }
     // Only a new move on the Timing board can request a reply. Play from here just restores the position.
     if (nextUci && variation === trial) trialMove(nextUci);
   }
@@ -564,7 +579,7 @@
   // Engine's best on a decision, with the threat when the Player asked for it.
   const arrows = $derived(
     coach.arrows.length ? coachArrows(coach.arrows, askedMove?.uci)
-      : [...threatArrows(threats.threat), ...momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : []],
+      : [...threatArrows(threats.threat), ...momentFen && !variation.active && !(review && testingMovesStore.waiting(review, line.cursor)) ? reviewArrows(review?.moves[line.cursor - 1]) : []],
   );
 
   $effect(() => {
@@ -654,7 +669,7 @@
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? switchSides : undefined}
-    movable={canPlayOn} {page} onpage={visit} onclose={() => visits.close()}
+    movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >

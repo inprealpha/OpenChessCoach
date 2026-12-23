@@ -40,11 +40,16 @@ mistakes again`, or `#/second-chances`.
   `#/second-chances?game=<gameId>`: that game's untried positions in its own order, five at most, then
   `Open the Review`. The sample game and other people's games get no offer. While a Review is being
   graded the same offer shows under its progress.
+- **Opened and left.** A position on the board adds a `chance_opens` row, once a day; the main menu and Learn add none.
+  `npm start -- --counts --data-dir <the run's data folder>` prints four weeks of numbers, with those left without a move.
 - **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
   with `first` 0 and no grade: the position waits until tomorrow. A second chance from a reviewed
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.
+- **How common it was** (ADR 0027). Once the position is over, a mistake that about half or more of the players at the
+  Player's level make says so after `You played this in the game.`: `About 6 in 10 players at your level go wrong here
+  too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.

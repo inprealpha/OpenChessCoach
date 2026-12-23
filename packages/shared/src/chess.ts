@@ -181,6 +181,12 @@ export function piecesOf(fen: string): BoardPiece[] {
   return out;
 }
 
+/** Whether the side that just moved has only a queen or a rook left with its king, against a lone king: a win unless the piece goes or it is stalemate. */
+export function isQueenOrRookEnding(fenAfter: string): boolean {
+  const pieces = piecesOf(fenAfter);
+  return pieces.length === 3 && pieces.some((p) => p.color !== turnOf(fenAfter) && (p.role === 'queen' || p.role === 'rook'));
+}
+
 export function isPromotion(fen: string, from: string, to: string): boolean {
   const pos = positionFromFen(fen);
   const sq = parseSquare(from);

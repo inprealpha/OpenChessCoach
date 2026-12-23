@@ -153,6 +153,9 @@ games, ADR 0003; it is the wrong place for this.)
   Coach is a value, not a label.
 - **Explain the change.** Keep the before and after percentages together. Use the paragraph to
   explain the move's consequence. A comparison row gives the result for that particular line.
+- **A question to take along, once.** Where the app's own reason has a question that fits it, "Before
+  a move like this, ask: What is this piece guarding?" stands under it, once in a game for each kind, at the mistake
+  that cost most.
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
   Bxf7+". On the Player's own Mistake or Blunder in a Review it starts their sentence instead, "I
   played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name): what they

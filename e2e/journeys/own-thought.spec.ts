@@ -1,7 +1,7 @@
 // On the Player's own Mistake the Ask box invites the one thing only they know: why they chose the move.
 // What they say is an ordinary Why Question about that move (ADR 0009).
 import type { Page } from '@playwright/test';
-import { coachIdle, expect, test } from '../fixtures/app.ts';
+import { coachIdle, expect, reviewMade, test } from '../fixtures/app.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const box = (page: Page) => page.getByRole('textbox', { name: 'Your Why Question' });
@@ -13,8 +13,8 @@ test('the Ask box starts the Player’s sentence on their own Mistake, and their
   const listed = (name: RegExp) => page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name });
   await page.goto(`${app.url}/#/review/1?view=score`);
   await button(page, 'Start the Review').click();
-  await button(page, 'Next key moment').click({ timeout: 90_000 });
-  await expect(box(page)).toHaveAttribute('placeholder', 'I played 12. Bg5 because…');
+  // It opens on the costliest key moment.
+  await expect(box(page)).toHaveAttribute('placeholder', 'I played 12. Bg5 because…', { timeout: 90_000 });
   expect(await whyCalls()).toHaveLength(0);
 
   await box(page).fill(THOUGHT);
@@ -49,7 +49,7 @@ test.describe('on a phone', () => {
   test('Ask why opens the started sentence, whole, under the move it is about', async ({ paired: page, app }) => {
     await page.goto(`${app.url}/#/review/1?view=score`);
     await button(page, 'Start the Review').tap();
-    await button(page, 'Next key moment').tap({ timeout: 90_000 });
+    await reviewMade(page);
     await button(page, 'Ask why').tap();
     await expect(page.getByText('Ask about 12. Bg5')).toBeVisible();
     await expect(box(page)).toBeFocused();

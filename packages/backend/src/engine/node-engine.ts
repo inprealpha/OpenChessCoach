@@ -1,6 +1,6 @@
 // The same Stockfish builds the browser uses, run under Node: single-threaded for coachctl, the
-// tests and verify mode, so a position gets the same evaluation in both places, and multi-threaded
-// for the desktop's Coach work (ADR 0007).
+// tests, verify mode and each of the desktop's Engines (pool.ts, ADR 0007), so a position gets the
+// same evaluation in both places, and multi-threaded for the scripts that prepare data.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
@@ -22,9 +22,9 @@ const shared = new Map<Build, Promise<UciEngine>>();
 
 /**
  * The process's Engine for a thread count: 1 is the single-threaded build used by coachctl, the
- * tests and verify mode (deterministic); more is the multi-threaded build the desktop uses for
- * Coach work (ADR 0007). A WebAssembly build can only be loaded once per process, so every caller
- * of a build shares it, with the thread count of the first; searches queue one after another.
+ * tests, verify mode and pool.ts (deterministic); more is the multi-threaded build, for scripts. A
+ * WebAssembly build can only be loaded once per process, so every caller of a build shares it, with
+ * the thread count of the first; searches queue one after another.
  * `dispose()` only stops the current search, because the build's "quit" command exits the whole
  * process.
  */
@@ -40,7 +40,7 @@ export function createNodeEngine(threads = 1): Promise<UciEngine> {
   return engine;
 }
 
-/** Threads for the desktop's Engine: all but one core, between 1 and 4. */
+/** The threads for work nobody waits for: all but one core, between 1 and 4. The Engines are one more (pool.ts), as one is kept free. */
 export function desktopThreads(cores = availableParallelism()): number {
   return Math.max(1, Math.min(4, cores - 1));
 }

@@ -20,7 +20,7 @@ So we decided:
 
 - **Name the Player's weakness and train it.** What most products promise. The data above says the name would be wrong about half the time.
 - **Let the Coach choose what to practise.** It costs a model call for each choice, and has the same few games to go on.
-- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games.
+- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games. With single-threaded Engines (ADR 0007) it keeps every move that gives up an Inaccuracy's worth or more: 368 of the 412 a full search finds in 68 games, positions already decided aside, where 367 were kept before.
 - **Ask Maia-3 which mistakes players 300 points stronger no longer make.** It knows: where it says a position gets easier with rating, it does (520 games, February 2019). But plainly punished mistakes fall by three in four from players under 1200 to players over 1800, and the others by two in five, so counting those double puts nearly as much of what stronger players avoid first (21% more than the size of the loss alone, against 24% with Maia-3 as well), with no search.
 - **Only positions the Player has reached twice.** 1.5% of mistakes happened in a position the same player met again.
 - **Keep the prepared activities behind a menu.** They were about 17,000 lines to maintain for some 100 positions. Git has them if one earns its way back.
@@ -30,3 +30,20 @@ So we decided:
 - That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The rating is how a Player would notice (ADR 0025), and it can't say what helped.
 - The data is from 2014 and one site (median rating 1668). A true weakness may still exist: a planted one that doubled a kind of mistake was found 72% of the time after 20 games. Real ones were weaker than that.
 - The tables of the removed practice stay in the database, unread, so no Player's answers are deleted.
+
+## Amendment: a checked reason can end with a question to take along
+
+What made the Coach's answers more useful in our tests was one closing question to ask before such a move (ADR 0009, last amendment). The checked reason knows which kind of thing went wrong, so code can choose that question with no Coach. Three kinds of reason have one:
+
+| The reason | The question |
+| --- | --- |
+| It stops guarding a piece or a square | What is this piece guarding? |
+| It puts a piece where it can be taken | Who can take my piece on its new square? |
+| A piece was already under attack | Is one of my pieces already under attack? |
+
+It stands under the reason in a Review, on the Player's own Mistakes and Blunders, once in a game for each kind: at the one that cost most.
+
+- **Measured** with a blind Haiku judge against the same reason with a question of another kind, because a judge may simply like questions. On 60 mistakes a wrong question added 0.17 of 3 and the fitting one 0.36. On 39 fresh mistakes with the built words, the reason alone scored 1.96, with a wrong question 2.06 and with the fitting one 2.41 (fitting against wrong: +0.35, 95% interval 0.19 to 0.50). No more false claims beyond chance.
+- **Two more kinds were tried and left out.** "Can they attack one of my pieces with their next move?" barely beat a wrong question in either run, and too few mistakes had the other kind.
+- **Not where the Coach's words stand in the reason's place.** Under them the fitting question was no better than a wrong one (+0.09, interval -0.06 to 0.23): the Coach often gives another reason.
+- That a Player asks it in the next game, and blunders less, is not shown.

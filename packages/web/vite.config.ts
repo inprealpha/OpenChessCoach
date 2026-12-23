@@ -36,8 +36,8 @@ function stockfish(): Plugin {
   return { name: 'copy-stockfish', buildStart: copy };
 }
 
-/** The Engine is kept by the page, only the build a browser uses. The PNG is the original of the pieces' picture, which the app shows as WebP. */
-const NOT_PRECACHED = (f: string) => f === '/index.html' || f === '/pieces/ivory.png' || f.startsWith('/engine/');
+/** The Engine is kept by the page, only the build a browser uses. */
+const NOT_PRECACHED = (f: string) => f === '/index.html' || f.startsWith('/engine/');
 
 /** Writes dist/sw.js with the built files in its precache list, so the app opens with the desktop unreachable. */
 function serviceWorker(): Plugin {

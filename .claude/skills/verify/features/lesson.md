@@ -59,6 +59,13 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   `Back to the Lessons`; the board stays in view and the Ask box is docked under the Lesson's
   panel (see `board-and-engine.md`). Arrow names end in their kind: `(best)`, `(other good move)`,
   `(threat)`, `(went wrong)`, `(reply)` or `(played)`.
+- A tempting move (Blunder check only): the board shows it played, the prompt says "You play f3. Now
+  play Black's best answer." and the opponent's pieces move. The best answer, or one about as good,
+  brings "You found Black's best answer." with its note, then `Continue` to "You know Black's best
+  answer to f3. What do you play?" from the position before it. Another move says "Black has a better
+  answer." with `Try another move` and `Show the best answer`. No Coach call, no thinking box and no
+  `Why not` here, so it is the same without a Coach. In this Lesson any Best or Good move is right:
+  "That is safe too. The Lesson plays Rfe1." with that move's note, and the Lesson goes on from Rfe1.
 - `Hint` then `Show the move`, at the end of the header line, so on a phone the arrow is in
   view with it. After a Hint the focus stays on the button, now Show the move. Show the move gives the Lesson's move ("The Lesson’s move here is X." with an orange
   arrow), never another move the Engine likes as well; it is said once per decision: another click
@@ -215,7 +222,7 @@ decision (`data/lessons/<id>.json` lists them as `parts[].mainLine`) → `Contin
 - `npm test` checks every Lesson line is legal, every position is credited, any kept text keeps its
   credit, and no uncredited text keeps 8 words in a row from the earlier Wikibooks and Wikipedia
   texts in `data/open-texts.json` (`content.test.ts`). `node data-prep/engine-check.ts` checks every main-line move the Player is
-  asked for is Best or Good at depths 10 and 14 (pass the ids you changed: all of them take a few
+  asked for is Best or Good at depths 10, 14 and 16 (pass the ids you changed: all of them take a few
   minutes); `npm test` checks it at depth 10 on every Lesson (`lesson-engine-1.test.ts` and `lesson-engine-2.test.ts`). CI also runs
   the deep check on the moves a PR adds: depth 22 with headroom below an Inaccuracy, and the Lichess
   tablebase in endgames of 7 pieces or fewer (`data-prep/deep-check.ts`). The Lesson

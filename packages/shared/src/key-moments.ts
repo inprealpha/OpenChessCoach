@@ -1,7 +1,7 @@
 // Picks the 3 to 5 key moments of a graded game for a Review (ADR 0004), and the moves that stood
 // out on both sides for the Review's overview.
 import type { GradedMove } from './analysis.ts';
-import { outcomeOf, playUci, type Side } from './chess.ts';
+import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, gradeMove, gradeRank, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
 import type { KeyMoment } from './protocol.ts';
 import { winningChancesFor } from './winning-chances.ts';
@@ -20,7 +20,7 @@ export function betterOptions(move: GradedMove): KeyMoment['betterOptions'] {
       const played = playUci(move.fenBefore, c.uci);
       if (!played) return false;
       const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
-      return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate }).grade);
+      return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade);
     })
     .slice(0, 3)
     // Evaluations are always from White's point of view, even when the Player had Black.

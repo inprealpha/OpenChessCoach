@@ -7,21 +7,23 @@ import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
 import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
+import { inLanes } from '@chess-coach/shared/lanes';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { gamePitch, gameRatings, ownersGame } from './game-pitch.ts';
+import { ownersGame } from './game-pitch.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
+import { guessAt, howCommon, shareWrong } from './how-common.ts';
+import { goodAnswers } from './looks.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
-import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { keepTurns, turnsIn } from './turns.ts';
 
-/** How many of the Player's newest games are looked through: two halves to compare (mistakeTrend). */
-export const SCAN_GAMES = 40;
+/** How many of the Player's newest games are looked through: the mistake rate is over the same. */
+export const SCAN_GAMES = RATE_OVER;
 /** How far down the game list to look for the Player's own games. */
 const LIST_LIMIT = 200;
 /** How long a game the Engine couldn't look through is left alone before the next attempt. */
@@ -30,8 +32,6 @@ const RETRY_AFTER = 10 * 60_000;
 const HELD_PER_GAME = 2;
 /** Moves played from memory say little about how a Player decides. */
 const HELD_FROM_PLY = 11;
-/** Moves players of the Player's rating make less often than this don't count towards danger. */
-const RARE = 0.03;
 /** How many days of new positions a device keeps for when it can't reach this desktop. */
 const KEPT_DAYS = 7;
 
@@ -146,7 +146,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
     ...today,
     fresh: fresh.length,
     scan,
-    rate: mistakeTrend(games.flatMap((g) => counts.get(g.id) ?? [])),
+    rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
     answered: answered(known, new Set(games.map((g) => g.id))),
   };
 }
@@ -203,6 +203,15 @@ function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
   return /[+#]/.test(reply.san) || (reply.san.includes('x') && !takesBack);
 }
 
+/** Only for counting what was opened and left (counts.ts): nothing about the practice follows from it. */
+export function chanceOpened({ db, clock }: AppContext, position: string): void {
+  if (typeof position !== 'string') throw new AppError('bad-request', 'That is not a position.');
+  const now = clock.now();
+  db.prepare(`INSERT INTO chance_opens (position, at) SELECT ?, ?
+    WHERE EXISTS (SELECT 1 FROM second_chances WHERE position = ?) AND NOT EXISTS (SELECT 1 FROM chance_opens WHERE position = ? AND at >= ?)`)
+    .run(position, now.toISOString(), position, position, new Date(practiceDay(now.getTime())).toISOString());
+}
+
 /**
  * The Player read in a game's Review what they should have played: finding it today would prove
  * nothing, so the position waits until tomorrow, like one they asked to be shown here.
@@ -223,7 +232,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number,
 
 /** Whether the Player is asked for the opponent's best answer in the position after the next `ahead` ones. */
 function asking(db: Db): (ahead?: number) => boolean {
-  const good = all<{ reply_good: number }>(db, 'SELECT reply_good FROM chance_tries WHERE first = 1 AND reply_good IS NOT NULL ORDER BY at DESC, id DESC LIMIT 50').map((r) => r.reply_good === 1);
+  const good = goodAnswers(db);
   const turn = one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM chance_tries WHERE first = 1')!.n;
   return (ahead = 0) => asksReply(good, turn + ahead);
 }
@@ -270,7 +279,10 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
     : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
     : await desktopEngine.grade(mistake.fenBefore, uci, rows[0]!.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
-  const why = at === undefined ? await reasonsFor(analyse, mistake, tried) : NO_REASONS;
+  const over = !tried || isSoundGrade(tried.move.grade);
+  const [why, common] = at === undefined
+    ? await Promise.all([reasonsFor(analyse, mistake, tried), over && !mistake.held ? howCommon(app, getGame(db, from.game_id), mistake, signal) : undefined])
+    : [NO_REASONS, undefined];
   if (tried && look) tried.expected = await expecting(analyse, tried, look.reply);
   const when = Math.min(at ?? Infinity, clock.now().getTime());
   const known = triesOf(db).get(position) ?? [];
@@ -283,7 +295,7 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
         ...(tried?.expected && look ? [tried.expected.uci, tried.expected.good ? 1 : 0, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]));
     app.broadcast({ kind: 'chances' });
   }
-  return answer;
+  return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
 }
 
 function isLook({ reply, takenBack, moveMs, replyMs }: Look): boolean {
@@ -349,23 +361,24 @@ async function scanGames(app: AppContext): Promise<void> {
 
 /**
  * One game: a quick pass finds where the Player may have gone wrong, then only those moves get the
- * search a Review would give them. One search at a time, so what the Player
- * asks for takes turns with single positions, never with a whole game. The biggest loss comes first
- * and each mistake is saved once it is certain, so the Player can start on it while the rest of the
- * game is looked through; only a finished game counts as seen.
+ * search a Review would give them. Nobody waits for the searches here, so what the Player asks for
+ * goes before them (engine/pool.ts). The biggest loss comes first and each mistake is saved once it
+ * is certain, so the Player can start on it while the rest of the game is looked through; only a
+ * finished game counts as seen.
  */
 async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
   const { db, clock, desktopEngine, stopping } = app;
   const swept = await desktopEngine.sweep(game.moves, game.startFen, stopping);
   const found: Found[] = [];
-  for (const m of suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss)) {
-    if (legalMoves(m.fenBefore).length < 2) continue;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping);
-    if (!isBadGrade(move.grade) || isDecided(move)) continue;
+  const toConfirm = suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss);
+  await inLanes(toConfirm, await desktopEngine.lanes(), async (m) => {
+    if (legalMoves(m.fenBefore).length < 2) return;
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, 'nobody');
+    if (!isBadGrade(move.grade) || isDecided(move)) return;
     const mistake: Found = { move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
-  }
+  });
   const decisions = swept.filter((m) => m.side === game.playerSide && !isDecided(m)).length;
   const held = await heldPositions(app, game, swept, new Set(found.map((f) => f.move.ply)));
   transaction(db, () => {
@@ -408,43 +421,23 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
     if (m.side !== game.playerSide || m.ply < HELD_FROM_PLY || wrong.has(m.ply) || !isSoundGrade(m.grade) || isDecided(m)) continue;
     const likely = await guessAt(app, game, m.ply);
     if (!likely) return null;
-    const usual = [...likely].filter(([, share]) => share >= RARE).sort((a, b) => b[1] - a[1]);
-    const all = usual.reduce((sum, [, share]) => sum + share, 0);
     // The move played and the Engine's are sound. What is left may not be enough for danger.
-    let open = usual.filter(([uci]) => uci !== m.uci && uci !== m.candidates[0]!.uci).reduce((sum, [, share]) => sum + share, 0);
-    let bad = 0;
-    let trap = '';
-    for (const [uci, share] of usual) {
-      if ((bad + open) / all < DANGER) break;
-      if (uci === m.uci || uci === m.candidates[0]!.uci) continue;
-      open -= share;
+    const often = await shareWrong(likely, (uci) => (uci === m.uci || uci === m.candidates[0]!.uci ? false : undefined), async (uci) => {
       const [tried] = await desktopEngine.sweep([uci], m.fenBefore, stopping);
-      if (!tried || !isBadGrade(tried.grade)) continue;
-      bad += share;
-      trap ||= uci;
-    }
-    if (trap && bad / all >= DANGER) dangers.push({ move: m, danger: bad / all, trap });
+      return !!tried && isBadGrade(tried.grade);
+    }, DANGER);
+    if (often) dangers.push({ move: m, danger: often.share, trap: often.trap });
   }
   const out: Found[] = [];
   for (const { move: m, danger, trap } of dangers.sort((a, b) => b.danger - a.danger)) {
     if (out.length === HELD_PER_GAME) break;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping);
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, 'nobody');
     if (!isSoundGrade(move.grade) || isDecided(move)) continue;
-    const wrongMove = await desktopEngine.grade(m.fenBefore, trap, m.ply, stopping);
+    const wrongMove = await desktopEngine.grade(m.fenBefore, trap, m.ply, stopping, 'nobody');
     if (!isBadGrade(wrongMove.move.grade)) continue;
     out.push({ move, replies: replies[0]?.pv ?? [], reach: 1 - danger, held: { danger, trap: { move: { ...wrongMove.move, candidates: [] }, replies: wrongMove.replies[0]?.pv ?? [] } } });
   }
   return out;
-}
-
-/** How likely players of the Player's rating are to make each move, by Maia-3 on this desktop; undefined without it. */
-async function guessAt(app: AppContext, game: GameDetail, ply: number): Promise<ReadonlyMap<string, number> | undefined> {
-  const { maia } = gamePitch(app.db, game);
-  const rating = maia.rating ?? gameRatings(game)[game.playerSide] ?? DEFAULT_RATING;
-  const guess = await app.temptingMoves.suggestMaia({
-    startFen: game.startFen, moves: game.moves.slice(0, ply - 1), rating, opponentRating: maia.opponentRating ?? rating, signal: app.stopping,
-  });
-  return guess?.probabilities;
 }
 
 /** How often players at the Player's rating find a sound move here; null without Maia-3. */

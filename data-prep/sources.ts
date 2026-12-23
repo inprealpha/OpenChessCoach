@@ -25,6 +25,8 @@ export interface Source {
   /** The Wikibooks or Wikipedia page the intro is kept from, if it is. */
   introUrl?: string;
   playOut?: PlayOut;
+  /** Any move graded Best or Good is right at every decision, not only the Lesson's. */
+  anySound?: true;
   parts: {
     title: string;
     /** FEN, or `start` for the starting position. */
@@ -39,6 +41,11 @@ export interface Source {
     url: string;
     /** The line in SAN, both sides' moves, from `fen`. */
     line: string;
+    /**
+     * A move that looks natural at `fen`, in SAN, and the opponent's best answer to it, which the
+     * Player finds first. `text` is the note on the answer.
+     */
+    tempting?: { san: string; answer: string; text: string };
     /** Notes on the Player's moves. `url` names the Wikibooks or Wikipedia page a kept note comes from. */
     notes?: { ply: number; san: string; text: string; url?: string }[];
   }[];

@@ -211,7 +211,7 @@ test('offline, a Review says it needs the desktop, and opens once the desktop is
     await expect.poll(() => storedOnDevice(page, 'games')).toMatchObject({ total: 1 });
 
     await app.stop({ keepData: true });
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(page.getByRole('note')).toHaveText('Reviews live on your desktop, which can’t be reached right now. This one opens here once it is back.');
     // The game as this device kept it, so the Player knows which one it is.
@@ -234,7 +234,7 @@ test('a connection that drops and comes back leaves a Review where the Player wa
   try {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // Studying the moment 12. Bg5: the position before it.
@@ -268,7 +268,7 @@ test('a Review being made rides out a dropped connection and finishes when the d
   try {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('status').filter({ hasText: /Grading move/ })).toBeVisible();
 
@@ -304,7 +304,7 @@ test('a Review being made rides out a blip with the desktop still up, and the de
   try {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await page.goto(`${app.url}/#/review/1`);
+    await page.goto(`${app.url}/#/review/1?ply=21`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('status').filter({ hasText: /Grading move [1-9]/ })).toBeVisible();
 
@@ -555,7 +555,7 @@ test.describe('a desktop that goes silent', () => {
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(note).toHaveCount(0);
     await expect(card.getByRole('button', { name: 'Edit level, account and Goals' })).toBeEnabled();
-    await expect(card).toContainText('Rating: not linked');
+    await expect(card).toContainText('Account: not linked');
     expect((await app.rows<{ rating: number | null }>('profile'))[0]?.rating).toBeNull();
   });
 });

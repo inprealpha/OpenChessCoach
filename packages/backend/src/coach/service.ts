@@ -1,10 +1,10 @@
 // Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
 // port, move guard, profile note.
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
-import { ENGINE_TOOL_JOBS, maxEngineQuestions } from '@chess-coach/shared/coach/engine-tool';
+import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
-import { type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
+import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
@@ -13,7 +13,7 @@ import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { containsInternalText } from './parse.ts';
-import { EngineTool, type EngineCall } from './engine-tool.ts';
+import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachPort } from './port.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
 
@@ -29,6 +29,8 @@ export interface AskOptions {
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
+  /** What people play after a line, for the Engine's answers to a Why Question (ADR 0028). */
+  people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
   /** Only the Engine checks from the successful attempt at explaining this Review moment. */
@@ -40,10 +42,14 @@ export interface AskOptions {
   holdNote?: boolean;
 }
 
+/** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
+const WHY_DEADLINE_MS = 45_000;
+/** Before what the Engine found, when the Coach couldn't finish its answer. */
+const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
 const MAX_THREADS = 200;
 /** How long the Coach waits out a usage limit with no reset estimate. */
 const LIMIT_WAIT_MS = 15 * 60_000;
-const MAX_LOGGED_CALLS = 500;
+export const MAX_LOGGED_CALLS = 500;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
 /** The same for the tempting moves logged with each call (ADR 0011). */
@@ -183,15 +189,24 @@ export class CoachService {
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
     const provider = this.provider;
+    let soFar: (() => CoachReply | undefined) | undefined;
     return withCoachDeadline(ask, options.signal, async (signal) => {
       await this.assertAvailable();
       signal.throwIfAborted();
       this.assertProvider(provider);
-      return this.answer(ask, onText, { ...options, signal }, provider);
-    }, options.deadlineMs);
+      return this.answer(ask, onText, { ...options, signal }, provider, (reply) => { soFar = reply; });
+    }, options.deadlineMs, () => soFar?.());
   }
 
-  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection): Promise<CoachReply> {
+  /**
+   * How long a request for `job` may take in all, when longer than usual: a Why Question whose
+   * lines the Engine plays out first needs more time than one answered from its brief.
+   */
+  deadlineFor(job: CoachJob): number | undefined {
+    return job === 'why' ? WHY_DEADLINE_MS : undefined;
+  }
+
+  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {
     const coachName = this.coach.name;
     const brief = this.brief(ask);
     const settings = getSettings(this.db);
@@ -201,21 +216,43 @@ export class CoachService {
     const stop = new AbortController();
     const cancel = () => stop.abort();
     signal?.addEventListener('abort', cancel, { once: true });
-    // Not on Haiku: there it made answers fuller but added false claims (ADR 0010).
+    const why = ask.job === 'why';
+    const canAsk = this.coach.supportsEngineTool !== false;
+    // A Why Question on every model and every Coach: one that takes no tool still gets the first look
+    // at the question's own line (ADR 0028). A Review moment not on Haiku, where asking added false claims (ADR 0010).
     const tool =
-      engine && !ask.move?.draw && !model.includes('haiku') && this.coach.supportsEngineTool !== false && ENGINE_TOOL_JOBS.includes(ask.job)
-        ? new EngineTool(engine, brief.fen, { signal: stop.signal, onQuestion: (n) => options.onStatus?.(checkingText(n)), maxQuestions: maxEngineQuestions(ask.job) })
+      engine && !ask.move?.draw && (why || (canAsk && !model.includes('haiku'))) && ENGINE_TOOL_JOBS.includes(ask.job)
+        ? new EngineTool(engine, brief.fen, {
+            signal: stop.signal,
+            onQuestion: (n) => options.onStatus?.(checkingText(n)),
+            maxQuestions: maxEngineQuestions(ask.job),
+            ...engineLimits(ask.job),
+            ...(why && options.people ? { people: options.people } : {}),
+          })
         : undefined;
+    // When the Coach runs out of time or turns, the Player still gets what the Engine found.
+    const soFar = (): CoachReply | undefined => {
+      const answer = why ? tool?.calls.findLast((c) => c.answer)?.answer : undefined;
+      const { text, moves } = answer ? plainAnswer(answer) : { text: '', moves: [] };
+      return text ? { text: `${RAN_OUT} ${text}`, model: 'local', moves, arrows: [], highlights: [], note: null, stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
+    };
+    onSoFar(soFar);
     const startedAtVersion = this.version;
     let raw;
     try {
+      const line = tool && why && ask.question ? firstLook(brief.fen, ask.question, ask.move?.uci, ask.playerSide) : undefined;
+      const looked = line && (await tool!.ask(line)).refused === false ? tool!.calls.at(-1)?.answer : undefined;
+      const { questionsLeft: _, ...seen } = looked ?? {};
+      signal?.throwIfAborted();
       raw = await this.coach.ask(
         {
           job: ask.job,
           model,
           brief,
           ...(signal ? { signal } : {}),
-          ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
+          ...(looked ? { looked: JSON.stringify(seen) } : {}),
+          ...(why && options.people ? { people: true } : {}),
+          ...(tool && canAsk ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Provider deltas can contain the input, tool chatter or an answer later refused.
         // Clients only see our own progress messages and the checked answer below.
@@ -239,6 +276,8 @@ export class CoachService {
         throw new AppError('coach-unavailable', err.message);
       }
       if (err instanceof CoachDeadlineError) throw err;
+      const checked = soFar();
+      if (checked) return checked;
       // SDK failures can include complete prompts, command output or private paths.
       throw new AppError('coach-error', 'The Coach couldn’t answer. Check your connection or choose another Coach in Settings.');
     } finally {
@@ -269,6 +308,7 @@ export class CoachService {
       stripped: guarded.stripped.length,
       model,
       engineQuestions: tool?.questions ?? 0,
+      ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
     };
   }
 

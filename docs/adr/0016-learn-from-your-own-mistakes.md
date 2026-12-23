@@ -13,20 +13,37 @@ So we decided:
 1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there). A mistake the opponent punishes plainly, with mate or with a capture or check that wins something, counts double: those are the ones stronger players stop making (below).
 2. **Found means sound, not best.** Any move graded Best or Good solves it. Solved at the first try, a position comes back after 3 days, then after 10, and is fixed the third time. After a miss it comes back the next day, and the count starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
 3. **The reason comes from the facts, not from the Coach.** A move that fails is explained with the facts ADR 0009 gives the Coach, read from the board and the Engine's line. A claim they don't confirm is left out: the plain line is better than a wrong reason.
-4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and says "fewer" or "more" only when 20 games against the 20 before differ by more than chance explains. Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
+4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and nothing about whether that is changing: 20 games against the 20 before noticed a fifth fewer mistakes one time in five, so the rating answers that (ADR 0025). Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
 5. **Learn has three choices:** Second chances, Lessons and Puzzles. The prepared activities are removed, and with them the Coach's suggestion of which one to try.
 
 ## Considered options
 
 - **Name the Player's weakness and train it.** What most products promise. The data above says the name would be wrong about half the time.
 - **Let the Coach choose what to practise.** It costs a model call for each choice, and has the same few games to go on.
-- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games.
+- **Search every position at full depth.** The same mistakes, about five times slower. A quick search (depth 10) picks out the moves worth a full one: it kept 52 of 57 on a sample of eight games. With single-threaded Engines (ADR 0007) it keeps every move that gives up an Inaccuracy's worth or more: 368 of the 412 a full search finds in 68 games, positions already decided aside, where 367 were kept before.
 - **Ask Maia-3 which mistakes players 300 points stronger no longer make.** It knows: where it says a position gets easier with rating, it does (520 games, February 2019). But plainly punished mistakes fall by three in four from players under 1200 to players over 1800, and the others by two in five, so counting those double puts nearly as much of what stronger players avoid first (21% more than the size of the loss alone, against 24% with Maia-3 as well), with no search.
 - **Only positions the Player has reached twice.** 1.5% of mistakes happened in a position the same player met again.
 - **Keep the prepared activities behind a menu.** They were about 17,000 lines to maintain for some 100 positions. Git has them if one earns its way back.
 
 ## Consequences
 
-- That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The mistake rate is how a Player, or we, would notice.
+- That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The rating is how a Player would notice (ADR 0025), and it can't say what helped.
 - The data is from 2014 and one site (median rating 1668). A true weakness may still exist: a planted one that doubled a kind of mistake was found 72% of the time after 20 games. Real ones were weaker than that.
 - The tables of the removed practice stay in the database, unread, so no Player's answers are deleted.
+
+## Amendment: a checked reason can end with a question to take along
+
+What made the Coach's answers more useful in our tests was one closing question to ask before such a move (ADR 0009, last amendment). The checked reason knows which kind of thing went wrong, so code can choose that question with no Coach. Three kinds of reason have one:
+
+| The reason | The question |
+| --- | --- |
+| It stops guarding a piece or a square | What is this piece guarding? |
+| It puts a piece where it can be taken | Who can take my piece on its new square? |
+| A piece was already under attack | Is one of my pieces already under attack? |
+
+It stands under the reason in a Review, on the Player's own Mistakes and Blunders, once in a game for each kind: at the one that cost most.
+
+- **Measured** with a blind Haiku judge against the same reason with a question of another kind, because a judge may simply like questions. On 60 mistakes a wrong question added 0.17 of 3 and the fitting one 0.36. On 39 fresh mistakes with the built words, the reason alone scored 1.96, with a wrong question 2.06 and with the fitting one 2.41 (fitting against wrong: +0.35, 95% interval 0.19 to 0.50). No more false claims beyond chance.
+- **Two more kinds were tried and left out.** "Can they attack one of my pieces with their next move?" barely beat a wrong question in either run, and too few mistakes had the other kind.
+- **Not where the Coach's words stand in the reason's place.** Under them the fitting question was no better than a wrong one (+0.09, interval -0.06 to 0.23): the Coach often gives another reason.
+- That a Player asks it in the next game, and blunders less, is not shown.

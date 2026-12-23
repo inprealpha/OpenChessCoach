@@ -59,9 +59,9 @@ describe('the opponent on the desktop', () => {
     const app = await instance({ temptingMoves: withModel(CHANCES) });
     const c = await client(app);
     expect(['e7e5', 'c7c5', 'g7g5']).toContain((await c.request('opponent.move', { moves: ['e2e4'], rating: 800 })).move);
-    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: null, next: null });
+    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: null, asksReply: true, next: null });
     updateProfile(app.app.db, { rating: { site: 'chesscom', username: 'Owner', rating: 1500, pool: 'chess_rapid' } });
-    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: 1620, next: null });
+    expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: 1620, asksReply: true, next: null });
   });
 
   it('offers the opponent the finished Engine Games lead to, and leaves playing on out', async () => {

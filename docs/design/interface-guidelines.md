@@ -153,6 +153,9 @@ games, ADR 0003; it is the wrong place for this.)
   Coach is a value, not a label.
 - **Explain the change.** Keep the before and after percentages together. Use the paragraph to
   explain the move's consequence. A comparison row gives the result for that particular line.
+- **A question to take along, once.** Where the app's own reason has a question that fits it, "Before
+  a move like this, ask: What is this piece guarding?" stands under it, once in a game for each kind, at the mistake
+  that cost most.
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
   Bxf7+". On the Player's own Mistake or Blunder in a Review it starts their sentence instead, "I
   played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name): what they
@@ -238,10 +241,12 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 
 ### First run
 
-After the Player chooses a level, [name the suggested Lesson and show both ways to
-start](https://doop.design/c/vDAxpNHVfJ?frame=L2MYQOEV8m). Keep the optional account and
-Goals fields below those buttons. Either button saves any entries. On a [narrow phone](https://doop.design/c/vDAxpNHVfJ?frame=ngYYhPkiI1)
-let both labels wrap within the same row.
+Ask where the Player plays before anything else: their own games are the best thing the app has to
+show. The username gives the rating, and the rating gives the level, so a Player with an account
+answers one question. **I don’t play online** leads to the levels, with the first Lesson and both ways
+to start under them and the optional Goals below. A desktop with no phone paired asks for the phone
+last, and says there what came of the username. Both buttons of a question stay in the first screen
+of a phone in Safari, down to 320 × 568.
 
 ### Review
 

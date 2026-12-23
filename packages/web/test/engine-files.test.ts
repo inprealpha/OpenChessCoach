@@ -93,4 +93,20 @@ describe('downloading the Engine', () => {
     expect(await keeping).toBe(true);
     expect(asked).toHaveBeenCalledTimes(2);
   });
+
+  it('doesn’t download the Engine again when a first move got it while the script was being kept', async () => {
+    const asked = vi.fn((_url: string) => Promise.resolve(new Response('engine')));
+    vi.stubGlobal('fetch', asked);
+    let written: () => void = () => undefined;
+    const writing = new Promise<void>((done) => (written = done));
+    const put = vi.fn((name: string) => (name.endsWith('.js') ? writing : Promise.resolve()));
+    const none = () => Promise.resolve(undefined);
+    vi.stubGlobal('caches', { match: none, open: () => Promise.resolve({ match: none, put }) });
+    const keeping = keepEngine('stockfish-18-lite');
+    await vi.waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(await (await engineCode('stockfish-18-lite')).text()).toBe('engine');
+    written();
+    expect(await keeping).toBe(true);
+    expect(asked.mock.calls.filter(([url]) => url.endsWith('.wasm'))).toHaveLength(1);
+  });
 });

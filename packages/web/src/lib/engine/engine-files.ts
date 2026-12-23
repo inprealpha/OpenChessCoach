@@ -36,6 +36,8 @@ export async function download(url: string, stalledMs = STALLED_MS, headers: Rec
 }
 
 const underWay = new Map<string, Promise<Blob>>();
+/** The files being kept on this device: held until they are written down, so nobody downloads them again meanwhile. */
+const keeping = new Set<string>();
 
 /** A file of the Engine, from this device when it is kept here. Whoever asks while it downloads waits for the same download. */
 function engineFile(name: string): Promise<Blob> {
@@ -45,7 +47,7 @@ function engineFile(name: string): Promise<Blob> {
     underWay.set(name, file);
     // Not held in memory afterwards, and a failed download can be tried again.
     const forget = () => underWay.delete(name);
-    file.then(forget, forget);
+    file.then(() => keeping.has(name) || forget(), forget);
   }
   return file;
 }
@@ -71,17 +73,25 @@ async function kept(name: string): Promise<Blob | undefined> {
 export async function keepEngine(build: EngineBuild): Promise<boolean> {
   const cache = await storage()?.open(ENGINE_CACHE);
   if (!cache) return false;
+  const missing: string[] = [];
   for (const name of [`${build}.js`, `${build}.wasm`]) {
-    if (await cache.match(`/engine/${name}`)) continue;
-    const file = await engineFile(name);
-    // Until it is written down, a first move takes this one instead of downloading it again.
-    underWay.set(name, Promise.resolve(file));
-    try {
+    if (!(await cache.match(`/engine/${name}`))) missing.push(name);
+  }
+  // Asked for together: a first move could otherwise finish its own download of the Engine while the
+  // small script is still being written down, and the Engine would be downloaded a second time here.
+  for (const name of missing) keeping.add(name);
+  try {
+    const files = missing.map((name) => ({ name, coming: engineFile(name) }));
+    for (const { name, coming } of files) {
+      const file = await coming;
       if ((await sha256(file)) !== ENGINE_FILES[name]) return false;
       // An isolated page only runs a Worker whose script says it is isolated too, as the desktop's answer does.
       const headers = { 'content-type': file.type, 'cross-origin-embedder-policy': 'require-corp' };
       await cache.put(`/engine/${name}`, new Response(file, { headers }));
-    } finally {
+    }
+  } finally {
+    for (const name of missing) {
+      keeping.delete(name);
       underWay.delete(name);
     }
   }

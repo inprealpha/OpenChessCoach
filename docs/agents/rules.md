@@ -6,7 +6,7 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 
 | Rule | Enforced by |
 | --- | --- |
-| Nobody without the pairing code reaches the backend, on the LAN or through the tunnel (ADR 0001) | `packages/backend/test/pairing.test.ts`, `e2e/journeys/pairing.spec.ts`, `coachctl doctor` (pairing-guard) |
+| Nobody without the pairing code reaches the backend, on the LAN or through the tunnel, the model a phone keeps included (ADR 0001) | `packages/backend/test/pairing.test.ts`, `e2e/journeys/pairing.spec.ts`, `coachctl doctor` (pairing-guard) |
 | The Engine judges, the Coach explains: Coach moves not in the Engine's output are stripped (ADR 0002) | `packages/shared/test/coach.test.ts`, `packages/backend/test/coach.test.ts`, `scripts/real-coach-check.ts` |
 | Move Grades follow the Lichess formula on real positions (ADR 0002) | `packages/shared/test/grader.test.ts` (golden tests) |
 | A Review's overview names only moves its brief lists from the Engine's grades: the key moments with their better moves, and the standout moves (both sides' Mistakes and Blunders, and Best moves where every other move was much worse); there is no Move Grade above Best (ADR 0002) | `packages/shared/test/key-moments.test.ts` (golden tests), `packages/shared/test/coach.test.ts` (the guard), `packages/backend/test/games.test.ts` |
@@ -25,7 +25,7 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | A Review is saved and opens once it is graded: the Coach writes one part at a time, for what the Player opens and the next one ahead; a part that fails loses nothing else, and what is being read is never swapped (ADR 0021) | `packages/backend/test/games.test.ts`, `packages/backend/test/local-review.test.ts`, `packages/web/test/coach-parts.test.ts`, `e2e/journeys/review-words.spec.ts` |
 | The app names no weakness from a few games, and says a Player makes fewer or more mistakes only when chance doesn't explain it (ADR 0016) | `packages/shared/test/second-chance.test.ts` (`mistakeTrend`); no check for Player-facing text |
 | The Engine runs in the browser for play and on the desktop for everything the Coach touches (ADR 0007) | Architecture: the backend's `EngineService` computes every Coach fact; `e2e/journeys/offline.spec.ts` still plays with the desktop down |
-| A rated opponent's moves come from Maia-3 on the desktop, never from a language model; without it the browser's Engine plays on, and the start form says so (ADR 0018) | `packages/backend/test/opponent.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/offline.spec.ts` |
+| A rated opponent's moves come from Maia-3, on this device or else on the desktop, never from a language model; without it the browser's Engine plays on, and the start form says so (ADR 0018, ADR 0023) | `packages/backend/test/opponent.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/offline.spec.ts` |
 | Opponent strengths are set by measurement: a change is measured again against real moves and simulated players (ADR 0018) | No check, only `docs/research/human-opponent.md`, which says how |
 | "Play on from here" shows only on a second chance solved while winning, and its game keeps the original game's moves out of its record (ADR 0018) | `packages/web/test/play-on.test.ts`, `packages/backend/test/games.test.ts`, `e2e/journeys/second-chances.spec.ts` |
 | The backend ignores Engine facts a client sends (ADR 0007) | `packages/backend/test/coach.test.ts` (forged-facts test) |
@@ -50,7 +50,8 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | A PR that changes what a Player sees embeds before and after screenshots inline, desktop and phone | `scripts/before-after.ts` makes the picture; otherwise only `.claude/skills/verify/SKILL.md` (section 4) |
 | Verify mode is deterministic: same position, same evaluation and Move Grades (ADR 0006) | `e2e/journeys/board.spec.ts` |
 | Player-facing text uses the glossary, not its avoided terms (`CONTEXT.md`) | `scripts/glossary-lint.ts` in `npm run lint`; Lesson text: `packages/shared/test/content.test.ts` |
-| Maia-3 on the desktop gives the same moves as the original model (ADR 0011) | `packages/backend/test/tempting-moves.test.ts` (parity on 408 positions, when the model file is on the machine) |
+| Maia-3 gives the same moves as the original model on the desktop, and chances within a percent of it on a phone (ADR 0011, ADR 0023) | `packages/backend/test/tempting-moves.test.ts` (408 positions, when the model file is on the machine), `packages/shared/test/maia.test.ts` (the arithmetic, against ONNX Runtime with made-up weights) |
+| The built copy of Maia-3's fast routine matches its source (ADR 0023) | `packages/shared/test/maia.test.ts` (compiles `multiply.wat` again) |
 | Tempting moves reach the Coach only as Engine-graded output, and only in Why Questions, Review moments and (from Maia-3) Hints (ADR 0011) | `packages/backend/test/tempting-moves.test.ts` |
 | Players on the Wi-Fi and through the tunnel are offered the app's source, as the Maia-3 model's AGPL asks (ADR 0011) | `e2e/journeys/menu.spec.ts` (the Settings source link), `THIRD_PARTY_NOTICES.md` |
 | The owner reviews changes to protected paths | `.github/protected-paths.txt` → `CODEOWNERS` (`npm run check:paths`) and the `protected-path` label |

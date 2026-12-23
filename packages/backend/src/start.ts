@@ -13,7 +13,6 @@ import type { CoachPort } from './coach/port.ts';
 import { RealCoach } from './coach/real.ts';
 import { CoachRouter, PROVIDER_LABELS } from './coach/router.ts';
 import { checkCodex } from './codex-check.ts';
-import { desktopThreads } from './engine/node-engine.ts';
 import { firewallAdvice, isLoopbackHost, systemPromptWarning } from './firewall.ts';
 import { pairUrl, qrTerminal } from './network.ts';
 import { checkOpenCode } from './opencode-check.ts';
@@ -96,7 +95,8 @@ async function main(): Promise<void> {
   const coach = new CoachRouter({ providers, initial: 'off', lockedOff, unavailableReasons });
   const log = (line: string) => process.stdout.write(`  ${line}\n`);
   const temptingMoves = new TemptingMovesService({
-    local: Object.keys(providers).length ? { downloader: new ModelDownloader({ dir: join(dataDir, 'models'), log }), threads: desktopThreads() } : undefined,
+    // Without a Coach too: a rated opponent plays by it.
+    local: { downloader: new ModelDownloader({ dir: join(dataDir, 'models'), log }) },
     log,
   });
   // Said before the app starts listening, which is when Windows or macOS asks about Node.js (#31).

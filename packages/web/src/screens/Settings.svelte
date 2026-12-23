@@ -417,9 +417,9 @@
       {#if predictions && predictions.model !== 'off'}
         <section class="card" aria-label="Local move predictions">
           <h2>Local move predictions</h2>
-          <p class="muted small">Maia-3 suggests moves a player might try. It downloads once from GitHub (21 MB) and runs on your desktop. No moves go to another provider.</p>
+          <p class="muted small">Maia-3 guesses the moves people play. It plays your rated opponents and tells the Coach which moves are tempting. It downloads once from GitHub (21 MB), and devices that can play offline keep a smaller copy (5 MB). No moves go to another provider.</p>
           {#if predictions.model === 'failed'}
-            <p class="small warning" role="status">Predictions are off. Play and saving still work. {predictions.detail}</p>
+            <p class="small warning" role="status">Predictions are off, and the Engine plays your rated opponents. {predictions.detail}</p>
             <button type="button" class="secondary" disabled={retrying} onclick={retryPredictions}>{retrying ? 'Checking…' : 'Retry Maia-3'}</button>
           {:else}
             <p class="small" role="status">{predictions.model === 'ready' ? 'Ready on this desktop.' : 'Waiting for the model download.'}</p>

@@ -14,12 +14,25 @@ mistakes again`, or `#/second-chances`.
 - **Any sound move solves it.** A move graded Best or Good does. Another move shows the reply, says why
   it fails and what it cost, and lets the Player try again. The reason comes from the board and the
   Engine's line with no Coach call (`packages/web/src/score/reasons.ts`): what the move lost or stopped guarding,
-  a mate, a draw, or that it missed a chance. When none of these shows, only the Engine's line is given. `Show me` gives the answer.
+  a mate, a draw, or that it missed a chance. When nothing goes at once, the desktop looks further
+  (`packages/shared/src/second-chance-why.ts`): what the reply threatens, what the Engine's line wins a few
+  moves on, and which threat the best move stops or makes. A threat the best move allows as well is left out.
+  When none of these shows, only the Engine's reply is given. The moves after the try are buttons to step
+  through. `Show me` gives the answer.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
 - **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within
-  three moves), the position offers `Play on from here`: beside `Next position` on a desktop, after the
-  reasons on a phone. It opens the Engine Game's start form with that position (`engine-game.md`).
+  three moves), the position offers `Play on from here` after the reasons. It opens the Engine Game's start form with that position (`engine-game.md`).
+- **One game before its Review** (ADR 0017). `#/review/<gameId>` of a game with no Review says how many
+  moves are worth another try. `Try them first` starts the Review and opens
+  `#/second-chances?game=<gameId>`: that game's untried positions in its own order, five at most, then
+  `Open the Review`. The sample game and other people's games get no offer. While a Review is being
+  graded the same offer shows under its progress.
+- **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
+  with `first` 0 and no grade: the position waits until tomorrow. A second chance from a reviewed
+  game ends with the Coach's text for that move, with no new row in `coach_calls`.
+- **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
+  how many of them the best answer was a check or a capture, when that is at least a third.
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.

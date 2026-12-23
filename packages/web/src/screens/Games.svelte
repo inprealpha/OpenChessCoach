@@ -728,7 +728,7 @@
   .actions { position: relative; white-space: nowrap; text-align: right; overflow-wrap: normal; }
   .actions a { font-weight: 635; text-decoration: none; }
   .actions a:hover { text-decoration: underline; }
-  .more { margin-left: 5px; padding: 0 4px; line-height: 1.2; min-width: 36px; min-height: 36px; font-size: 22px; color: var(--text); border: none; }
+  .actions .more { margin-left: 5px; padding: 0 4px; line-height: 1.2; min-width: 36px; min-height: 36px; font-size: 22px; color: var(--text); border: none; }
   .menu {
     position: absolute;
     right: 0;

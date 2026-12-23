@@ -87,15 +87,14 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   Ask box (CoachPanel's `fill`; "Ask the Coach why below: its answers show here." before the first
   answer). On that tab the Coach is the tab's panel (`tabpanel "Coach"`, `#panel-coach`, which the
   tab's `aria-controls` names), on the others its own region `Coach`. The tabs are
-  `PanelTabs.svelte`, also used in Review notes (its Moments, Moves and Overview
-  take the same keys): Tab reaches the picked tab only, and once the keyboard brought the focus
+  `PanelTabs.svelte`: Tab reaches the picked tab only, and once the keyboard brought the focus
   there, ← → Home End move between the tabs and pick them, wrapping at the ends, and the board
   doesn't step; after a tab is clicked or tapped, ← → still step the board. A Why Question on the
   Board quotes White's Winning Chances, as its bar and lines name them, after a Black move too
   (`chancesSide: 'white'` in the Coach request; the brief's `winningChances` are then White's).
 - `Lines` holds the region `Engine lines` with the Engine's top lines. Each line leads with White's
   Winning Chances after it ("53%", or a mate phrase such as "Black mates in 1"), whoever is to move,
-  as on the bar and the graph in Review notes, with the evaluation ("+0.38") smaller beside it, then its
+  as on the bar, with the evaluation ("+0.38") smaller beside it, then its
   first six moves with their numbers, as a scoresheet writes them ("14. Nxd5 Qxd5 15. c4", "14… Qxd5"
   when Black starts; `engineLineView` in `packages/shared/src/engine-lines.ts`). Only the top line
   shows until `More lines (4)` (remembered on the device; `Fewer lines` folds them again); under the
@@ -124,14 +123,13 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   at its end ("47%" at the top, "53%" at the bottom; a mate shows "M1" at the winner's end only).
   On the Board its name is always White's, as on the Engine lines (its `names` prop, #52), while its
   fill flips with the board (`Flip board`: Black fills it from the bottom, and the name stays
-  White's). The bar in Review notes and Engine Games names the side at the bottom, the Player's
-  until `Flip board`, as their key moments and Coach do (a Review of a game the Player had as Black
-  reads `Black’s winning chances` on the bar, the key moments and the Coach); a mate reads
+  White's). The bar in Engine Games names the side at the bottom, the Player's
+  until `Flip board`, as their Coach does; a mate reads
   `Winning Chances bar: Black mates in 1`, a checkmate on the board `Black has checkmated`. It
   comes from the browser Engine's best line for the position shown (the same as `Engine line 1`,
   ADR 0007), follows `◀ ▶ ⏮ ⏭` with no Coach call, and works with the desktop off. Where beside
   the board doesn't fit (a phone), it lies above the board, as wide as the board, the bottom side
-  filling from the left. It also shows in Engine Games and Review notes, never in Lessons or Puzzles
+  filling from the left. It also shows in Engine Games, never in Reviews, Lessons or Puzzles
   (`packages/web/src/components/WinningChancesBar.svelte`; `offline.spec.ts` reads it with the
   desktop off).
 - `Show threat` (a toggle, `aria-pressed`, off by default and remembered on the device) draws a

@@ -98,10 +98,10 @@ test.describe('on a phone', () => {
     await enter(p, app.url);
     await tool(p, 'Board');
     await exitAtStart(p);
-    const menu = button(p, 'Navigation');
+    const menu = button(p, 'Board options');
     await expect(menu).toBeVisible({ timeout: 3000 });
     await menu.tap();
-    await p.getByRole('link', { name: 'Settings', exact: true }).tap();
+    await p.getByRole('menuitem', { name: 'Settings', exact: true }).tap();
     await (await exitAtStart(p)).tap();
     await expect(button(p, 'Review options')).toBeVisible();
   });

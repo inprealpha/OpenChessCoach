@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { playSan, playUci } from '../src/chess.ts';
-import { explained } from '../src/coach/brief.ts';
-import { describeFact, describeOutcome, lineOutcome, loosePieces, moveFacts, readLine, worthSaying, type MoveFact } from '../src/coach/explain.ts';
+import { buildBrief, explained } from '../src/coach/brief.ts';
+import { describeFact, describeOutcome, landsOpen, lineOutcome, loosePieces, moveFacts, readLine, worthSaying, type MoveFact } from '../src/coach/explain.ts';
 import { golden } from './golden.ts';
 
 interface Puzzle {
@@ -373,6 +373,7 @@ describe('what a move does', () => {
           if (f.kind === 'skewer') [f.king, f.behind].forEach(check);
           if (f.kind === 'pinned-attackers') f.pins.flatMap((p) => [p.piece, p.by]).forEach(check);
           if (f.kind === 'blocks') f.pieces.forEach(check);
+          if (f.kind === 'takes' && f.trade?.back) check(f.trade.back.by);
           // A checker or captured piece stood there before the move.
           if (f.kind === 'answers-check' || f.kind === 'takes') {
             const p = f.kind === 'takes' ? f.piece : f.checker;
@@ -382,6 +383,96 @@ describe('what a move does', () => {
       });
     }
     expect(facts).toBeGreaterThan(200);
+  });
+});
+
+// What made the Coach give wrong reasons (Lichess games of October 2026, lines from the app's own
+// Engine): a trade told as a loss, a move blamed for what was already so, and a better move called
+// safe where it can be taken.
+describe('facts that name the wrong cause, on real positions', () => {
+  const said = (fen: string, sans: string[], beside = {}) => {
+    const [uci, ...line] = ucis(fen, sans);
+    return explained(fen, uci as string, line, undefined, {}, beside).does;
+  };
+
+  it('says who takes back and what, and calls it an even trade only when the whole count is even', () => {
+    // The bishop on d5 is traded for the bishop on e6.
+    const bishops = '2kr1r2/ppp4p/2npb1q1/3B2p1/2P3P1/PPB1P2P/4QP2/R4RK1 b - - 2 20';
+    expect(said(bishops, ['Bxd5', 'cxd5', 'Ne7', 'Rad1', 'Qf7'])).toBe("takes White's bishop on d5, and White's pawn on c4 takes back the bishop: an even trade");
+    // The knight is taken back, but the check after it wins the pawn on e4: a count that isn't even.
+    const pawnUp = 'rnbqk1nr/ppp2ppp/3b4/3pN3/4PP2/8/PPPP2PP/RNBQKB1R b KQkq - 0 4';
+    expect(said(pawnUp, ['Bxe5', 'fxe5', 'Qh4+', 'g3', 'Qxe4+'])).toBe("takes White's knight on e5, and White's pawn on f4 takes back the bishop");
+    // A queen for a bishop is no trade to call even.
+    const queen = 'r2qkb1r/pp1n1ppp/2p1p3/3n4/8/Q7/PPB2PPP/R1B1K1NR b KQkq - 1 11';
+    expect(said(queen, ['Bxa3', 'bxa3', 'Qf6', 'Rb1'])).toContain("takes White's queen on a3, and White's pawn on b2 takes back the bishop");
+    expect(said(queen, ['Bxa3', 'bxa3', 'Qf6', 'Rb1'])).not.toContain('even');
+    // Taken back a move later, after a trade of bishops in between.
+    const between = '2kr3r/pp4pp/1qpbpnb1/3pNp1n/P2P4/2P1P2P/1P1NBPPB/R1Q2RK1 w - - 3 14';
+    const line = ['Nxg6', 'Bxh2+', 'Kxh2', 'hxg6', 'a5', 'Qc7+'];
+    expect(said(between, line)).toBe("takes Black's bishop on g6, as part of an even trade");
+    // A line that stops before the capture is answered proves nothing.
+    expect(said(bishops, ['Bxd5'])).toBe("takes White's bishop on d5");
+  });
+
+  it('counts a reply from the capture it answers', () => {
+    const fen = '2kr3r/pp4pp/1qpbpnb1/3pNp1n/P2P4/2P1P2P/1P1NBPPB/R1Q2RK1 w - - 3 14';
+    const [nxg6 = '', ...rest] = ucis(fen, ['Nxg6', 'Bxh2+', 'Kxh2', 'hxg6', 'a5', 'Qc7+']);
+    const after = (playUci(fen, nxg6) as { fenAfter: string }).fenAfter;
+    const previous = { fen, uci: nxg6 };
+    // On its own the reply looks like it wins a knight; White has just taken a bishop.
+    expect(explained(after, rest[0] as string, rest.slice(1), undefined, {}, { previous }).does).toBe("takes White's bishop on h2, and White's king on g1 takes back the bishop: an even trade; gives check");
+    expect(explained(after, rest[0] as string, rest.slice(1)).does).not.toContain('even');
+    const [hxg6 = '', ...on] = ucis(after, ['hxg6', 'Bxd6', 'Rxd6', 'a5', 'Qc7']);
+    expect(explained(after, hxg6, on, undefined, {}, { previous }).does).toBe("takes back White's knight on g6, which had just taken a bishop there, as part of an even trade");
+    // What the Player plays next stays back when the Lesson's move does.
+    expect(explained(after, rest[0] as string, rest.slice(1), undefined, { nextMove: true }, { previous }).does).toBe("takes White's bishop on h2; gives check");
+  });
+
+  it('says a move did nothing about a piece that could be taken before it, not that it left it unguarded', () => {
+    const fen = '2rr2k1/p4ppp/4p3/1p1pR3/3Pn2N/1P6/P2q1PPP/R3Q1K1 w - - 6 25';
+    expect(said(fen, ['Qf1', 'Qxd4', 'Nf3'])).toBe("does nothing about Black's queen on d2, which could already take White's pawn on d4 with nothing defending it");
+    // Against a cheaper attacker a guard wouldn't help, so a missing one isn't named.
+    const cheaper = 'r1r2k2/p2n1ppQ/qp2pb2/3p2N1/2pP3P/PNP1P3/1P3PP1/2KR3R w - - 1 20';
+    expect(said(cheaper, ['f4', 'cxb3'])).toBe("does nothing about Black's pawn on c4, which could already take White's knight on b3");
+    // The move took the guard away: that is the cause, and it is said.
+    const p = puzzle('aSgS1');
+    expect(said(p.fen, ['Qa6', 'Rxc1+'])).toContain("stops guarding White's bishop on c1, leaving it where");
+  });
+
+  it('leaves out a piece the better move leaves to be taken too', () => {
+    // dxe4 is there after 4. f4 and after the better 4. d4: it isn't what went wrong.
+    const fen = 'rnbqk1nr/ppp2ppp/3b4/3pN3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 1 4';
+    const played = ucis(fen, ['f4', 'Bxe5', 'fxe5', 'Qh4+', 'g3', 'Qxe4+']);
+    const better = ucis(fen, ['d4', 'dxe4', 'Bc4', 'Bxe5', 'Qh5']);
+    const brief = buildBrief({
+      ask: {
+        job: 'review-moment', fen, recentMoves: [], playerSide: 'white',
+        move: { uci: 'f2f4', san: 'f4', grade: 'Mistake', playedScore: { cp: -150 } },
+        candidates: [{ uci: 'd2d4', san: 'd4', score: { cp: 30 }, pv: better }],
+        replies: [{ uci: played[1] as string, san: 'Bxe5', score: { cp: 150 }, pv: played.slice(1) }],
+      },
+      profile: { level: 'beginner', rating: 900, goals: [], notes: [] },
+    });
+    expect(brief.move?.does ?? '').not.toContain('e4');
+    expect(brief.candidates[0]?.does).not.toContain('take');
+    expect(said(fen, ['f4', 'dxe4'])).toContain("could already take White's pawn on e4");
+  });
+
+  it('a reply attacks a piece without saying it lost a guard it never had', () => {
+    const fen = 'r2q1rk1/ppp1ppbp/2n3p1/8/2BPnB1P/4PN2/PP3PP1/R2Q1RK1 b - - 0 11';
+    const [re8 = '', qb3 = '', ...rest] = ucis(fen, ['Re8', 'Qb3', 'Rf8', 'Qxb7']);
+    const after = (playUci(fen, re8) as { fenAfter: string }).fenAfter;
+    expect(explained(after, qb3, rest).does).toBe("now White's queen on b3 attacks Black's pawn on b7, which nothing defends");
+    expect(explained(after, qb3, rest, undefined, {}, { previous: { fen, uci: re8 } }).does).toBe("now White's queen on b3 attacks Black's pawn on b7");
+  });
+
+  it('says a recommended move can be taken where it lands, though the line declines it', () => {
+    const fen = 'rnbqk2r/3p1pp1/2p5/1pP1n2p/p3P3/1BN5/PPP2PPP/R1BQ1RK1 w kq - 0 11';
+    const bd5 = ['Bd5', 'Ba6', 'Re1', 'Qh4', 'Qd4'];
+    expect(said(fen, bd5, { recommended: true })).toBe("lands on d5, where Black's pawn on c6 can take it");
+    expect(said(fen, bd5)).toBeUndefined();
+    // A quiet square no piece can take on says nothing.
+    expect(landsOpen(fen, 'b3a2')).toBeUndefined();
   });
 });
 

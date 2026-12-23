@@ -3,6 +3,7 @@
   // at full strength and has to mate, or promote a pawn, on their own (ADR 0008).
   import { otherSide, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { LessonData, PlayOut } from '@chess-coach/shared/content/lessons';
+  import Mast from '../components/Mast.svelte';
   import Board from '../components/Board.svelte';
   import { loadLesson } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
@@ -110,11 +111,9 @@
   {:else if !lesson || !playOut}
     <p class="muted">Loading…</p>
   {:else}
-    <!-- As on the Lesson screens: the way back first, then the name, on one line where both fit. -->
-    <div class="title frame-head">
-      <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> {narrow.on ? 'Lessons' : 'Back to the Lessons'}</a>
-      <h1>{narrow.on ? 'Play it out' : `${lesson.name}: play it out`}</h1>
-    </div>
+    <Mast title={narrow.on ? 'Play it out' : `${lesson.name}: play it out`} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }}>
+      {#snippet line()}{#if narrow.on}<p class="head-line">{lesson?.name}</p>{/if}{/snippet}
+    </Mast>
     <div class="board-layout">
       <div class="board-col">
         <Board
@@ -148,14 +147,10 @@
 </section>
 
 <style>
-  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; }
-  .title h1 { margin: 0; }
-  .back { order: 1; font-size: 0.9rem; }
   h2 { font-size: 1rem; margin: 0 0 0.4rem; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .won { font-weight: 700; }
   @media (max-width: 820px) {
-    .title { flex-wrap: nowrap; align-items: center; }
     .side .card { padding: 0; border: none; background: transparent; }
     .side p { margin: 0.4rem 0; }
     .side a { display: inline-flex; align-items: center; min-height: var(--tap); }

@@ -107,13 +107,9 @@
     margin: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.15rem 0.25rem;
+    gap: 0;
     max-height: min(40vh, 18rem);
     overflow-y: auto;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.25rem;
   }
   .moves:empty { display: none; }
   /* A game set up with Black to move opens in Black's column. */
@@ -132,10 +128,14 @@
     font-size: 0.9rem;
     text-align: left;
   }
-  button:hover { background: var(--bg); }
-  .current button { border-color: var(--accent); background: var(--bg); }
+  .moves > li { border-bottom: 1px solid var(--line); padding-block: 2px; }
+  .moves > .variation { border: 0; }
+  .moves > .white { padding-right: 4px; }
+  button:hover { background: var(--inset); }
+  .current button { background: color-mix(in srgb, var(--text) 11%, transparent); }
+  .current .san { font-weight: 740; }
   /* The game's move stays marked, less strongly, while the board shows the variation. */
-  .exploring > .current > button { border-style: dashed; background: none; }
+  .exploring > .current > button { border: 1px dashed var(--line); background: none; }
   .variation { grid-column: 1 / -1; }
   .variation ol {
     list-style: none;

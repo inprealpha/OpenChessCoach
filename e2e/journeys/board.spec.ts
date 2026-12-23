@@ -17,7 +17,10 @@ const MOVES = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'b2b4'];
 
 /** New board, which asks first when the board has moves (`asks`): the Player says yes. */
 async function newBoard(page: Page, asks = true): Promise<void> {
-  await page.getByRole('button', { name: 'New board' }).click();
+  // On a phone it is in the menu.
+  const phone = page.viewportSize()!.width <= 820;
+  if (phone) await page.getByRole('button', { name: 'Board options' }).click();
+  await page.getByRole(phone ? 'menuitem' : 'button', { name: 'New board' }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Clear this board?' });
   if (asks) await dialog.getByRole('button', { name: 'Yes, a new board' }).click();
   else await expect(dialog).toHaveCount(0);
@@ -343,7 +346,11 @@ test('on the Coach tab of a phone, the set-up form and the New board question ke
     await paired.goto(`${app.url}/#/board`);
     await play(paired, 'e2e4');
     await paired.getByRole('tab', { name: 'Coach' }).click();
-    await paired.getByRole('button', { name: 'Set up a position' }).click();
+    const more = async (name: string) => {
+      await paired.getByRole('button', { name: 'Board options' }).click();
+      await paired.getByRole('menuitem', { name }).click();
+    };
+    await more('Set up a position');
     // The form scrolls inside the panel, as on the other tabs: its Set up button is reachable, never under the Ask box.
     const submit = paired.getByRole('button', { name: 'Set up', exact: true });
     await submit.scrollIntoViewIfNeeded();
@@ -352,7 +359,7 @@ test('on the Coach tab of a phone, the set-up form and the New board question ke
     expect((await submit.boundingBox())!.y + 44).toBeLessThanOrEqual(ask.y);
     expect(await onScreen(paired, paired.getByRole('textbox', { name: 'Your Why Question' }))).toBe(true);
     await paired.getByRole('button', { name: 'Cancel' }).click();
-    await paired.getByRole('button', { name: 'New board' }).click();
+    await more('New board');
     await expect(paired.getByRole('button', { name: 'Yes, a new board' })).toBeInViewport({ ratio: 1 });
     await expect(paired.getByRole('button', { name: 'Keep this board' })).toBeInViewport({ ratio: 1 });
     await paired.getByRole('button', { name: 'Yes, a new board' }).click();

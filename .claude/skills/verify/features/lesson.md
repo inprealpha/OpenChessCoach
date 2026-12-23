@@ -93,6 +93,13 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   - `Continue with the Lesson’s move` plays it on the board: the region `The Lesson’s move` says "The
     Lesson continues with X, the move it teaches.", with its note, the popularity table, the key
     idea when the part ends and `Continue` (focused). No Coach call; a Why Question asks about it.
+  - `Why not g4?`, a secondary button beside `Continue`, once the Lesson's move is out after another
+    move at this decision (by `Continue with the Lesson’s move`, or found on a later try). It asks
+    about the Player's last other move: a `why` call whose question names both moves, so the brief
+    has the Lesson's move as an `asked` candidate, and no `winningChances`. The board keeps the
+    Lesson's move and gets no Coach arrow. The button goes once it is answered and stays after an
+    empty or failed reply. It isn't offered while the Player may try again, after the Lesson's move
+    on the first try, or without the Coach.
   On a phone (below 820px) the card and the Coach come straight under the board, before the region
   `Position`, and the buttons come before the popularity table, so `Continue` shows without
   scrolling even at 390×664 (Safari with its bars), and so do the "sound move" sentence and both
@@ -186,6 +193,9 @@ decision (`data/lessons/<id>.json` lists them as `parts[].mainLine`) → `Contin
   under 1400 sent to the beginner Lessons, with the line that says why; another checkmate in Mate
   with king and queen counted as the Lesson's move, then Lesson complete in view at 390×664; and a
   Coach arrow for another move for the Player left off the board after the Lesson's move.
+- After 1.g4 and `Continue with the Lesson’s move`, `Why not g4?` gives a `why` brief with
+  `move.san` `g4` and `e4` marked `asked` ("once the Lesson’s move is out, Why not asks the Coach
+  what the Player’s own move missed").
 - In the Italian Game, 1.g4 shows one symbol on g4 (Inaccuracy or worse) and 1.e4 shows
   `Best on e4`.
 - In the Italian Game there is no Ask box while the Player decides; after 1. e4 it reads "Ask why

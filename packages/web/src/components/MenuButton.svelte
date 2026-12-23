@@ -86,14 +86,20 @@
     padding: 0.3rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 20%);
   }
   .menu :global([role='menuitem']) {
+    display: flex; align-items: center;
+    padding: 0 0.8rem;
     background: none;
     color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 560;
+    letter-spacing: -.02em;
     text-align: left;
-    border-radius: 6px;
+    text-decoration: none;
+    border-radius: 8px;
     min-height: var(--tap);
   }
   .menu :global([role='menuitem']:hover:not(:disabled)) { background: var(--bg); }

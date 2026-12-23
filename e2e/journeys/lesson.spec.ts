@@ -14,7 +14,7 @@ import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import { LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { BANDS, decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { LessonProgress } from '../../packages/shared/src/protocol.ts';
-import { coachIdle, coachPanel, connection, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, test } from '../fixtures/app.ts';
 
 const index = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 const readLesson = (id: string) => JSON.parse(readFileSync(new URL(`../../data/lessons/${id}.json`, import.meta.url), 'utf8')) as LessonData;
@@ -364,6 +364,7 @@ test('on a phone, a Theme Lesson keeps the Move Grade and Continue under the boa
   if (part.textCredit) await expect(position.getByRole('link', { name: part.textCredit.source }).first()).toBeVisible();
   // Once the move is graded, follow-up questions go in the Coach's box.
   await expect(thinking).toHaveCount(0);
+  await openQuestion(paired);
   await expect(paired.getByLabel('Your Why Question')).toBeVisible();
 });
 
@@ -683,10 +684,10 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   const [brief] = await lessonBriefs(app);
   expect(brief?.candidates).toEqual([]);
   expect(brief?.lesson).toMatchObject({ notes: '', isLessonMove: false });
-  await expect(choice.getByRole('button', { name: 'Try another move' })).toBeVisible();
+  await expect(paired.getByRole('button', { name: 'Try another move' })).toBeVisible();
 
   // Continue with the Lesson's move shows the move, its note and how often players choose it, before moving on.
-  await choice.getByRole('button', { name: 'Continue with the Lesson’s move' }).click();
+  await paired.getByRole('button', { name: 'Continue with the Lesson’s move' }).click();
   const shown = paired.getByRole('region', { name: 'The Lesson’s move' });
   await expect(shown).toContainText(`The Lesson continues with ${node.mainSan}, the move it teaches.`);
   if (node.notes) await expect(shown).toContainText(node.notes.text);
@@ -695,7 +696,7 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   await expect(paired.getByRole('group', { name: boardName }).getByRole('img', { name: /^(Best|Inaccuracy|Mistake|Blunder) on / })).toHaveCount(0);
   // The Ask box names the Lesson's move, now on the board.
   await expect(paired.getByLabel('Your Why Question')).toHaveAttribute('placeholder', `Ask why about ${moveLabel(node.fen, node.mainSan)}`);
-  const go = shown.getByRole('button', { name: 'Continue', exact: true });
+  const go = paired.getByRole('button', { name: 'Continue', exact: true });
   await expect(go).toBeFocused();
   await go.click();
   await expect(paired.getByText(`Decision 2 of ${steps.length}`)).toBeVisible();
@@ -720,8 +721,7 @@ test('once the Lesson’s move is out, Why not asks the Coach what the Player’
   await expect(whyNot).toHaveCount(0);
 
   await paired.getByRole('button', { name: 'Continue with the Lesson’s move' }).click();
-  const shown = paired.getByRole('region', { name: 'The Lesson’s move' });
-  const go = shown.getByRole('button', { name: 'Continue', exact: true });
+  const go = paired.getByRole('button', { name: 'Continue', exact: true });
   // Continue keeps the focus, and both show without scrolling on a phone with Safari's bars.
   await expect(go).toBeFocused();
   await expect(go).toBeInViewport({ ratio: 1 });
@@ -757,7 +757,7 @@ test('once the Lesson’s move is out, Why not asks the Coach what the Player’
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await play(paired, next.main, boardName);
   await coachIdle(paired);
-  await expect(paired.getByRole('region', { name: 'Your choice' }).getByRole('button', { name: `Why not ${other.san}?` })).toBeVisible();
+  await expect(paired.getByRole('button', { name: `Why not ${other.san}?` })).toBeVisible();
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
   // Found at the first try: nothing to compare.
   await play(paired, steps[2]!.node.main, boardName);
@@ -784,17 +784,17 @@ test('a sound move that isn’t the Lesson’s says so plainly, and the Player c
   await expect(choice.getByRole('table')).toHaveCount(0);
   await expect(paired.getByLabel('Coach conversation')).toContainText('a sound move, but not the one this Lesson is teaching');
   expect((await lessonBriefs(app))[0]?.candidates).toEqual([]);
-  await expect(choice.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeVisible();
+  await expect(paired.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeVisible();
 
   // Try another move: the keyboard carries on from the board.
-  await choice.getByRole('button', { name: 'Try another move' }).click();
+  await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(paired.getByRole('group', { name: boardName })).toBeFocused();
   await play(paired, node.main, boardName);
   await coachIdle(paired);
   await expect(choice).toContainText(`You played ${node.mainSan}`);
   await expect(choice.getByRole('table', { name: 'Move popularity at your level' })).toBeVisible();
-  await expect(choice.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
-  await expect(choice.getByRole('button', { name: 'Try another move' })).toHaveCount(0);
+  await expect(paired.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+  await expect(paired.getByRole('button', { name: 'Try another move' })).toHaveCount(0);
   // The Lesson's own move gets the whole brief, notes and all.
   const [, lessonMove] = await lessonBriefs(app);
   expect(lessonMove?.candidates.length).toBeGreaterThan(0);
@@ -836,14 +836,14 @@ test('Try another move waits for the Coach’s answer, and starts the next try w
   const choice = paired.getByRole('region', { name: 'Your choice' });
   await expect(choice).toContainText(`You played ${other.san}`);
   // While the Coach answers, the Player can't move on: its arrows would land on the next try.
-  await expect(choice.getByRole('button', { name: 'Try another move' })).toBeDisabled();
-  await expect(choice.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeDisabled();
+  await expect(paired.getByRole('button', { name: 'Try another move' })).toBeDisabled();
+  await expect(paired.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeDisabled();
   holding = false;
   for (const send of held.splice(0)) send();
   await coachIdle(paired);
   const board = paired.getByRole('group', { name: boardName });
   await expect(board.getByRole('img', { name: /\((other good move|threat|went wrong|reply|played)\)$/ })).not.toHaveCount(0);
-  await choice.getByRole('button', { name: 'Try another move' }).click();
+  await paired.getByRole('button', { name: 'Try another move' }).click();
   // The arrows were about the move taken back, and so was the reasoning.
   await expect(board.getByRole('img', { name: /\((blue|red|yellow|green)\)$/ })).toHaveCount(0);
   await expect(paired.getByLabel('Explain your thinking (optional)')).toHaveValue('');
@@ -1033,13 +1033,13 @@ test('on a phone with Safari’s bars (390×664), the Hint and Continue need no 
   await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText('A sound move, but not the one this Lesson is teaching.');
   await atTop();
   // The sentence that says why comes before the buttons, so it shows with them.
-  await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('A sound move, but not the one this Lesson is teaching.')).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('A sound move, but not the one this Lesson is teaching.', { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(paired.getByRole('button', { name: 'Try another move' })).toBeInViewport({ ratio: 1 });
   await expect(paired.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeInViewport({ ratio: 1 });
   // Then the Lesson's move, its note and Continue.
   await paired.getByRole('button', { name: 'Continue with the Lesson’s move' }).click();
   await atTop();
-  await expect(paired.getByRole('region', { name: 'The Lesson’s move' }).getByRole('button', { name: 'Continue', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('button', { name: 'Continue', exact: true })).toBeInViewport({ ratio: 1 });
   expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -1079,10 +1079,10 @@ test('a checkmate other than the Lesson’s move counts as correct and ends the 
   // Treated as the Lesson's move: no "not the one this Lesson is teaching", no Try another move,
   // the part's key idea, and the Coach gets the whole brief.
   await expect(choice).not.toContainText('not the one this Lesson is teaching');
-  await expect(choice.getByRole('button', { name: 'Try another move' })).toHaveCount(0);
+  await expect(paired.getByRole('button', { name: 'Try another move' })).toHaveCount(0);
   await expect(choice).toContainText(`Key idea: ${part.keyIdea}`);
   expect(sent.filter((f) => f.job === 'lesson-turn').map((f) => f.lesson?.isLessonMove)).toEqual([true]);
-  await choice.getByRole('button', { name: 'Continue', exact: true }).click();
+  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // The Lesson is complete, with the Player's own checkmate on the board, and on a phone its card
   // comes into view with the focus, so the next Lesson needs no scrolling.

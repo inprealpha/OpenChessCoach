@@ -731,7 +731,8 @@ test('a pawn reaching the last rank offers four full-size pieces and a readable 
     for (const name of ['queen', 'rook', 'bishop', 'knight']) {
       const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('.piece').boundingBox();
       expect(piece?.width, `${name} at ${size.width}px`).toBeGreaterThanOrEqual(48);
-      expect(piece?.height, `${name} is square at ${size.width}px`).toBe(piece?.width);
+      // Firefox gives sizes in its own fractions of a pixel.
+      expect(piece!.height, `${name} is square at ${size.width}px`).toBeCloseTo(piece!.width, 1);
     }
   }
   const cancel = dialog.getByRole('button', { name: 'Cancel' });

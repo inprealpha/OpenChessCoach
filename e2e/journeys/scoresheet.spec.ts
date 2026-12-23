@@ -638,7 +638,8 @@ test.describe('reading and playing in a mobile browser', () => {
   });
 
   for (const height of [635, 812]) {
-    test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app }) => {
+    test(`a folded answer leaves the Review controls tappable at both edges at 375×${height}`, async ({ paired: page, app, browserName }) => {
+      test.skip(browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the page has loaded, so the app gives the moves a mouse’s size');
       await page.setViewportSize({ width: 375, height });
       await start(page, app);
       await caption(page).tap();

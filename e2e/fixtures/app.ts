@@ -44,6 +44,17 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
           }
         }
       };
+      // It also reports a visit to about:blank as interrupted by itself, though the page gets there.
+      const goto = page.goto.bind(page);
+      page.goto = async (url, options) => {
+        try {
+          return await goto(url, options);
+        } catch (error) {
+          if (url !== 'about:blank' || !/interrupted by another navigation to "about:blank"/.test(String(error))) throw error;
+          await page.waitForURL('about:blank');
+          return null;
+        }
+      };
     }
     await use(page);
   },

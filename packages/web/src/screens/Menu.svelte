@@ -19,6 +19,7 @@
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
   import { outcome } from '../lib/game-words.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
+  import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
@@ -83,23 +84,24 @@
 
   /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
   let chance = $state.raw<SecondChance | null>(null);
+  let arrived = newGames.arrived;
   $effect(() => {
     void api.reconnects;
-    void newGames.arrived;
-    if (api.state !== 'online') {
-      chance = null;
-      return;
-    }
+    void sync.count;
+    // The desktop looks through the games that just arrived. What it finds joins the menu as it
+    // goes, but never replaces the position the Player is about to tap.
+    let keep = newGames.arrived !== arrived;
+    arrived = newGames.arrived;
+    if (api.state !== 'online' && api.state !== 'offline') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = false;
-    // Asking has the desktop look through the games that just arrived. What it finds joins the menu
-    // as it goes, but never replaces the position the Player is about to tap.
     const ask = async () => {
-      const r = await api.request('chances.next', {}).catch(() => undefined);
-      if (left || !r) return;
-      chance ??= r.chance;
+      const r = await nextChance({}).catch(() => undefined);
+      if (left) return;
+      chance = (keep ? chance : null) ?? r?.chance ?? null;
+      keep = true;
       if (untrack(() => newGames.found.count)) await newGames.refresh();
-      if (r.scan.running && !left) timer = setTimeout(ask, 2000);
+      if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
     };
     void ask();
     return () => {

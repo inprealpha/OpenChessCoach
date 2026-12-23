@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   // The desktop's API is never cached: offline it fails and the app says so.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws') || url.pathname.startsWith('/__verify')) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('/', { cacheName: CACHE })));
+    event.respondWith(openPage(event.request));
     return;
   }
   const response = caches.match(event.request, { cacheName: CACHE }).then((hit) => hit ?? fetch(event.request));
@@ -41,3 +41,10 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(response);
 });
+
+// With the desktop off, a tunnel still answers, with an error page of its own: that isn't the app.
+async function openPage(request) {
+  const answer = await fetch(request).catch(() => undefined);
+  if (answer && answer.status < 500) return answer;
+  return (await caches.match('/', { cacheName: CACHE })) ?? answer ?? Response.error();
+}

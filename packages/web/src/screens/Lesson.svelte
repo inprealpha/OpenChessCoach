@@ -7,7 +7,9 @@
   // learning goal and the part's key idea; the Player sees a key idea only once its part is played.
   // A move that isn't the Lesson's keeps the answer back: the Player may try another move, or
   // continue with the Lesson's move, which then shows with its note before the Lesson moves on. A
-  // move that gives checkmate counts as the Lesson's move, and ends its part. The Coach's arrows show
+  // move that gives checkmate counts as the Lesson's move, and ends its part. Once the Lesson's move is
+  // out, "Why not …?" asks what the Player's own move missed: only then can the Coach compare the two
+  // without giving the answer away. The Coach's arrows show
   // no move for the Player but the one on the board: another may be the next decision's answer.
   // "How moves are written" explains the move notation the Lesson's texts use, for a beginner.
   // Once the Lesson is complete its final board is free: a move on it starts a variation, which Back
@@ -59,12 +61,16 @@
   let resumeStep = $state(0);
   let typed = $state('');
   let result = $state<GradedMove | null>(null);
+  /** The Player's last move at this decision that wasn't the Lesson's, to ask about once the Lesson's is out. */
+  let tried = $state<GradedMove | null>(null);
+  /** The Coach has said what `tried` missed: it is asked once per decision. */
+  let triedExplained = $state(false);
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   let grading = $state(false);
   let advancing = $state(false);
   let board = $state<ReturnType<typeof Board>>();
-  let shownContinue = $state<HTMLButtonElement>();
+  let continueButton = $state<HTMLButtonElement>();
   let hintButton = $state<HTMLButtonElement>();
   let doneCard = $state<HTMLElement>();
   let panelBody = $state<HTMLElement>();
@@ -151,6 +157,8 @@
   const lessonMove = $derived(result !== null && node !== undefined && (result.uci === node.main || mates));
   /** A move that isn't the Lesson's: the answer stays hidden while the Player may try again. */
   const otherMove = $derived(phase === 'feedback' && result !== null && !lessonMove);
+  /** Whether to offer "Why not …?": the Lesson's move is out, and the Player had played another first. */
+  const offersWhyNot = $derived(tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
   const sound = $derived(result !== null && (result.grade === 'Best' || result.grade === 'Good'));
   /** How often players at the Player's level choose the move the Player chose, without the others, which would show the answer. */
   const mine = $derived(result ? popular.find((p) => p.uci === result?.uci) : undefined);
@@ -291,6 +299,8 @@
     const n = d.node;
     line.reset(d.part.fen, d.part.mainLine.slice(0, n.ply));
     result = null;
+    tried = null;
+    triedExplained = false;
     typed = '';
     hintLevel = 0;
     hintArrow = null;
@@ -331,6 +341,7 @@
     // Any checkmate is as good as the Lesson's move. The notes explain the Lesson's own move only.
     const mated = givesMate(g);
     const isLessonMove = g.uci === node.main || mated;
+    if (!isLessonMove) tried = g;
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
     const popularity = popular.map((p) => ({ san: p.san, percent: p.percent }));
     const side = current?.part.side ?? lesson.side;
@@ -387,7 +398,7 @@
     coach.clearAnnotations();
     phase = 'shown';
     await tick();
-    shownContinue?.focus();
+    continueButton?.focus();
   }
 
   async function next(): Promise<void> {
@@ -475,6 +486,34 @@
       hideWinningChances: true,
       ...lessonFocus(),
     };
+  }
+
+  /**
+   * What the Player's own move missed, once the Lesson's move is out. The question names both moves, so
+   * the desktop's Engine gives the Coach the facts on each (ADR 0009); "playing" makes e4 a move, not a square.
+   */
+  async function whyNot(): Promise<void> {
+    if (!node || !tried || !offersWhyNot || coach.busy) return;
+    const { uci, san } = tried;
+    const at = step;
+    const reply = await coach.ask(
+      {
+        job: 'why',
+        fen: node.fen,
+        recentMoves: line.moves.slice(0, node.ply).map((m) => m.san),
+        ...whyContext(),
+        moveUci: uci,
+        question: `Why not ${san}? What did it miss that playing ${node.mainSan} gets?`,
+      },
+      `Why not ${san}?`,
+    );
+    if (at !== step) return;
+    // The board shows the Lesson's move: arrows about the other one would point at moves that aren't there.
+    coach.clearAnnotations();
+    triedExplained = reply !== undefined;
+    await tick();
+    // The button was disabled, then went, which drops the focus: Continue is next.
+    if (document.activeElement === document.body) continueButton?.focus();
   }
 
   /** A move on the finished Lesson's board: it starts a variation from the final position, or carries on the one shown. */
@@ -602,6 +641,12 @@
           <dd>Black’s 12th move</dd>
         </dl>
       </details>
+    {/snippet}
+    <!-- Beside Continue: what the Player's own move missed, now that the Lesson's move is out. -->
+    {#snippet whyNotButton()}
+      {#if offersWhyNot && tried}
+        <button type="button" class="secondary" onclick={whyNot} disabled={coach.busy}>Why not {tried.san}?</button>
+      {/if}
     {/snippet}
     <!-- How often players at the Player's level choose each move here, the Player's (or the Lesson's) move in bold. -->
     {#snippet popularity(uci: string)}
@@ -764,7 +809,8 @@
               {/if}
               <div class="row">
                 {#if lessonMove}
-                  <button type="button" onclick={next} disabled={coach.busy || advancing}>Continue</button>
+                  <button type="button" bind:this={continueButton} onclick={next} disabled={coach.busy || advancing}>Continue</button>
+                  {@render whyNotButton()}
                 {:else}
                   <button type="button" onclick={retry} disabled={coach.busy}>Try another move</button>
                   <button type="button" class="secondary" onclick={showLessonMove} disabled={coach.busy}>Continue with the Lesson’s move</button>
@@ -782,7 +828,8 @@
               {#if node.notes?.text}<p>{node.notes.text}</p>{/if}
               {#if popular.length}{@render popularity(node.main)}{/if}
               <div class="row">
-                <button type="button" bind:this={shownContinue} onclick={next} disabled={coach.busy || advancing}>Continue</button>
+                <button type="button" bind:this={continueButton} onclick={next} disabled={coach.busy || advancing}>Continue</button>
+                {@render whyNotButton()}
               </div>
               {#if lastOfPart}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>

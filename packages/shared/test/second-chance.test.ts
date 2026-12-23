@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habit, mistakeTrend, practiceDay, schedule, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { habit, mistakeTrend, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -30,6 +30,13 @@ describe('when a second chance comes back', () => {
     const late = new Date(2026, 0, 2, 1, 30).getTime();
     expect(practiceDay(late)).toBe(four(0));
     expect(schedule([{ at: late, first: true, sound: false }]).due).toBe(four(1));
+  });
+  it('puts tries from two devices in order, and counts one first try a day', () => {
+    // Found at noon on one device, but missed that morning on another whose try arrives later.
+    const morning = { ...t(0, false), at: noon(0) - 3_600_000 };
+    expect(settle([t(0, true), morning])).toEqual([morning, t(0, true, false)]);
+    expect(schedule(settle([t(0, true), morning]))).toEqual({ streak: 0, fixed: false, due: four(1) });
+    expect(settle([t(3, true), t(0, true)])).toEqual([t(0, true), t(3, true)]);
   });
   it('starts over after a miss', () => {
     expect(schedule([t(0, true), t(3, true), t(13, false)])).toMatchObject({ streak: 0, fixed: false });

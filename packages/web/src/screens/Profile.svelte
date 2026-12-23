@@ -217,7 +217,7 @@
           </p>
           <p class="fact">
             <strong>Rating:</strong>
-            {#if p.rating && p.ratingSource}{p.rating} ({SITE_NAME[p.ratingSource.site]}, {p.ratingSource.username}){:else}<span class="muted">not linked</span>
+            {#if p.rating && p.ratingSource}{p.rating} ({SITE_NAME[p.ratingSource.site]}, {p.ratingSource.username}){:else if p.ratingSource}<span class="muted">not looked up yet</span> ({SITE_NAME[p.ratingSource.site]}, {p.ratingSource.username}){:else}<span class="muted">not linked</span>
               <button type="button" class="link" onclick={() => startEdit(true)} disabled={api.state !== 'online'}>Link an account</button>{/if}
           </p>
           <h2>Goals</h2>

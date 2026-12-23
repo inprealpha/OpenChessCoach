@@ -336,3 +336,30 @@ it('never undoes a result the Player corrected, nor lists that game twice or as 
   expect(exports(site)).toHaveLength(2);
   expect(saved()).toMatchObject([{ id: game.id, result: '0-1' }, { result: '1/2-1/2' }]);
 });
+
+it('links an account the site can’t be asked about now, and brings its rating with the first games', async () => {
+  const site = lichess([{ id: 'aaaaaaa1', at: NOW - DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  const phone = await client(app);
+  site.down = 429;
+  const rating = { site: 'lichess', username: 'Owner' } as const;
+  await expect(phone.request('profile.update', { rating })).rejects.toMatchObject({ code: 'rate-limited' });
+  expect((await phone.request('profile.get', {})).ratingSource).toBeNull();
+  expect(await phone.request('profile.update', { level: 'club', rating: { ...rating, later: true } })).toMatchObject({ level: 'club', rating: null, ratingSource: rating });
+  // Still busy: nothing comes, and nothing is said.
+  expect((await phone.request('games.new', { look: true })).arrived).toBe(0);
+
+  site.down = undefined;
+  app.clock.advance(5 * MINUTE);
+  expect((await phone.request('games.new', { look: true })).arrived).toBe(1);
+  expect(await phone.request('profile.get', {})).toMatchObject({ level: 'club', rating: 1500, ratingSource: rating });
+});
+
+it('never links a username the site doesn’t know, also when asked to link it later', async () => {
+  const site = lichess([]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  const phone = await client(app);
+  site.down = 404;
+  await expect(phone.request('profile.update', { rating: { site: 'lichess', username: 'Nobody', later: true } })).rejects.toMatchObject({ code: 'unknown-user' });
+  expect((await phone.request('profile.get', {})).ratingSource).toBeNull();
+});

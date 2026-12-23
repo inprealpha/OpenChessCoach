@@ -100,11 +100,23 @@ export function connection(page: Page): Locator {
   return page.getByRole('status', { name: 'Connection' });
 }
 
-/** First run on a desktop asks for the phone first: put it off, which the main menu asks again about in a few days. */
+/** First run on a desktop asks for the phone last: put it off, which the main menu asks again about in a few days. */
 export async function phoneLater(page: Page): Promise<void> {
   // An iPhone is a phone already, so it is never asked.
   if (/iPhone/.test(await page.evaluate(() => navigator.userAgent))) return;
   await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
+}
+
+/** Answers first run's questions without an online account. A desktop with no phone then asks for one. */
+export async function answerFirstRun(page: Page, start: 'Skip to the main menu' | 'Start with the Lessons' = 'Skip to the main menu'): Promise<void> {
+  await page.getByRole('button', { name: 'I don’t play online' }).click();
+  await page.getByRole('button', { name: start }).click();
+}
+
+/** First run without an online account or a phone, up to where it leads. */
+export async function setUp(page: Page, start?: Parameters<typeof answerFirstRun>[1]): Promise<void> {
+  await answerFirstRun(page, start);
+  await phoneLater(page);
 }
 
 /** Makes a game's Review with everything the Coach writes about it, for a journey that isn't about how those arrive. */

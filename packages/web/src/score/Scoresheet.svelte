@@ -784,12 +784,9 @@
     {#if waiting && begin}
       {@render begin()}
     {:else}
-    {#if phone && !ready}
-      {#if api.coach.provider === 'off'}
-        <a href="#/settings" onclick={onutility} class="light ask" aria-label="Coach off, open Settings">Coach off</a>
-      {:else}
-        <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
-      {/if}
+    <!-- With the Coach off there is nobody to ask (the same rule as AskDock). -->
+    {#if phone && !ready && api.coach.provider !== 'off'}
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
     {/if}
     {#if stored}
       <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>

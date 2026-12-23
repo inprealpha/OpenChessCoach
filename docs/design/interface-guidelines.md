@@ -340,6 +340,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ### Lesson
 
+- The list of Lessons: on a phone one line each, the name and how far the Player got. The goals
+  show from 700 px, and whole on the Lesson's own page. Never write "Not started" on every row.
 - Panel: the part's title and key idea, the decision prompt, then the feedback for the last move:
   what the Player played, and what the Coach says about it right under that, on a desktop too.
   Continue or Try another move stand at the foot.

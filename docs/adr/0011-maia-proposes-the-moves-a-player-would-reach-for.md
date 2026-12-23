@@ -52,7 +52,7 @@ Tempting moves describe what players at the Player's level reach for, so a posit
 
 ## Measured
 
-Before merging, the real Coach (Sonnet, as in the Balanced preset) answered 18 fixed positions with tempting moves off and on, from the same Engine facts, with Maia-3 guessing (`scripts/tempting-moves-eval.ts`, positions in `scripts/tempting-moves-positions.json`).
+Before merging, the real Coach (Sonnet, as in the Balanced preset) answered 18 fixed positions with tempting moves off and on, from the same Engine facts, with Maia-3 guessing (`scripts/tempting-moves-eval.ts` and its positions, [at commit ac5181e](https://github.com/inprealpha/OpenChessCoach/tree/ac5181e289b1c7729942f6f00dbcaaee2a78256d/scripts)).
 
 - 12 positions are real players' quick mistakes from the research (3 per rating band, past the opening), asked "What should I play here, and why?" with the game's moves and the player's rating.
 - 6 are from the Think deeper set (ADR 0010): Why Questions about a blunder, a missed move and "Why not X?", and Review moments.

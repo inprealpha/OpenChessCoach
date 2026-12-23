@@ -1087,6 +1087,8 @@
   .words p { font-size: 15.75px; line-height: 1.32; font-weight: 475; text-wrap: pretty; }
   .words strong { font-weight: 680; }
   .point + p { padding-bottom: 18px; }
+  /* Belongs to the reason above it, not to the move below. */
+  .words p.habit { margin-top: -6px; padding-bottom: 16px; }
   .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
@@ -1282,6 +1284,7 @@
     }
     @container reading (max-height: 198px) {
       .words > p:first-child, .words .point + p { padding-bottom: 0; font-size: 14px; line-height: 1.15; }
+      .words p.habit { margin-top: 5px; padding-bottom: 6px; font-size: 14px; line-height: 1.2; }
     }
     p { line-height: 1.32; }
     .ready .lead { border-top: 1px solid var(--line); }

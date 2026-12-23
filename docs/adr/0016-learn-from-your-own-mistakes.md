@@ -45,5 +45,5 @@ It stands under the reason in a Review, on the Player's own Mistakes and Blunder
 
 - **Measured** with a blind Haiku judge against the same reason with a question of another kind, because a judge may simply like questions. On 60 mistakes a wrong question added 0.17 of 3 and the fitting one 0.36. On 39 fresh mistakes with the built words, the reason alone scored 1.96, with a wrong question 2.06 and with the fitting one 2.41 (fitting against wrong: +0.35, 95% interval 0.19 to 0.50). No more false claims beyond chance.
 - **Two more kinds were tried and left out.** "Can they attack one of my pieces with their next move?" barely beat a wrong question in either run, and too few mistakes had the other kind.
-- **Not beside the Coach's own explanation.** There the fitting question was no better than a wrong one (+0.09, interval -0.06 to 0.23): the Coach often gives another reason.
+- **Not where the Coach's words stand in the reason's place.** Under them the fitting question was no better than a wrong one (+0.09, interval -0.06 to 0.23): the Coach often gives another reason.
 - That a Player asks it in the next game, and blunders less, is not shown.

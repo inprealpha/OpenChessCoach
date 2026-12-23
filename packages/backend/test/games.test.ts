@@ -878,14 +878,14 @@ describe('Reviews', () => {
     expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   });
 
-  it('runs the overview on the model set for Review moments, whatever it is', async () => {
+  it('runs the overview on the same model as the Review moments', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { models: { 'review-moment': 'opus' } });
+    await c.request('settings.update', { quality: 'balanced' });
     await reviewed(c, 1);
     expect(rows<{ job: string; model: string }>(app, 'SELECT DISTINCT job, model FROM coach_calls')).toEqual([
-      { job: 'review-overview', model: 'opus' },
-      { job: 'review-moment', model: 'opus' },
+      { job: 'review-overview', model: 'sonnet' },
+      { job: 'review-moment', model: 'sonnet' },
     ]);
   });
 
@@ -902,29 +902,17 @@ describe('Reviews', () => {
     expect(JSON.parse(call?.stripped as string)).toEqual(["move e2e4 is not in the Engine's output", 'arrow c4f7: an overview draws no arrows']);
   });
 
-  it('with the overview turned off in Settings, makes the key moments only, with no overview call', async () => {
+  it('leaves a Review made without an overview, when Settings could still turn it off, as it is', async () => {
     const app = await instance();
     const c = await client(app);
-    expect(await c.request('settings.get', {})).toMatchObject({ reviewOverview: true });
-    expect(await c.request('settings.update', { reviewOverview: false })).toMatchObject({ reviewOverview: false });
-    expect(await c.request('review.start', { gameId: 1 })).not.toHaveProperty('overviewPending');
-    // Every reply offers a note.
-    for (let i = 0; i < 4; i++) app.coach.script({ kind: 'reply', reply: { note: 'Trades when ahead in space.' } });
+    await c.request('review.start', { gameId: 1 });
+    app.app.db.exec('UPDATE review_pending SET want_overview = 0');
     const review = await reviewed(c, 1);
-    expect(review.overview).toBeNull();
-    expect(review.commentaryPending).toBeUndefined();
-    expect(review.moments).toHaveLength(4);
-    // With no overview, the last key moment may write the Review's one note.
-    expect(rows<{ allowNote: number }>(app, "SELECT json_extract(brief, '$.allowNote') AS allowNote FROM coach_calls").map((r) => r.allowNote)).toEqual([0, 0, 0, 1]);
-    expect(rows(app, 'SELECT text FROM coach_notes')).toEqual([{ text: 'Trades when ahead in space.' }]);
-    // The Coach call log has the four key moments and nothing else.
-    expect(rows<{ job: string }>(app, 'SELECT job FROM coach_calls').map((r) => r.job)).toEqual(['review-moment', 'review-moment', 'review-moment', 'review-moment']);
-    // Turned on again, a Review saved without an overview stays that way.
-    await c.request('settings.update', { reviewOverview: true });
-    expect((await c.request('review.get', { gameId: 1 })).review?.overview).toBeNull();
+    expect(review).toMatchObject({ overview: null, moments: [{}, {}, {}, {}] });
+    expect(review).not.toHaveProperty('commentaryPending');
     expect((await c.request('review.start', { gameId: 1 })).overview).toBeNull();
     expect((await c.request('review.explain', { gameId: 1 })).overview).toBeNull();
-    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(4);
+    expect(rows<{ job: string }>(app, 'SELECT DISTINCT job FROM coach_calls')).toEqual([{ job: 'review-moment' }]);
   });
 
   it('reads a Review saved before there were overviews as one with no overview', () => {

@@ -16,6 +16,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Board and Engine (keyboard play, Move Grades, Lines, Moves and Coach) | Main menu → the small Board link | `board.spec.ts`, `board-keyboard.spec.ts` | [board-and-engine.md](board-and-engine.md) |
 | Why Question | the Coach panel or the Ask button on the phone Scoresheet | `board.spec.ts`, `review-draft.spec.ts`, `own-thought.spec.ts` | [why-question.md](why-question.md) |
 | First run and Player Profile | first visit after pairing; the profile icon in the header | `first-run.spec.ts` | [first-run-and-player-profile.md](first-run-and-player-profile.md) |
+| Questions about your play | the Player Profile | `play-questions.spec.ts` | [play-questions.md](play-questions.md) |
 | Lesson (the four tracks, the Player's next Lesson) | Main menu → Learn → Lessons, or first run's `Start with the Lessons` | `lesson.spec.ts` | [lesson.md](lesson.md) |
 | Puzzle (Hint, then Show the solution) | Main menu → Learn → Puzzles, or the end of a Lesson | `puzzles.spec.ts` | [puzzles.md](puzzles.md) |
 | Imported Game | Main menu → Review your games, Import your games or Import more | `imported-game.spec.ts` | [imported-game.md](imported-game.md) |

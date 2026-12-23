@@ -357,6 +357,30 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chance_tries ADD COLUMN move_ms INTEGER;
   ALTER TABLE chance_tries ADD COLUMN reply_ms INTEGER;
   `,
+  // What the Engine's quick look said about each of the Player's decisions in a game, so answering a
+  // question about their play is only counting (ADR 0020). No answer is kept.
+  `
+  CREATE TABLE IF NOT EXISTS game_turns (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    turns TEXT NOT NULL
+  );
+  `,
+  // One Coach quality instead of a model for each job, so an install where the Player picked models by
+  // hand gets the preset closest to them: the middle one of its models for Reviews, Why Questions and
+  // Lessons, with a model that is neither Haiku nor Sonnet counting as Best. Claude's models are under
+  // their own key while another Coach is chosen. Think deeper and the overview are no longer settings.
+  `
+  INSERT OR REPLACE INTO settings (key, value)
+  SELECT 'quality', CASE sum(n) - max(n) - min(n) WHEN 0 THEN '"thrifty"' WHEN 1 THEN '"balanced"' ELSE '"best"' END
+  FROM (
+    SELECT CASE WHEN model LIKE '%haiku%' THEN 0 WHEN model LIKE '%sonnet%' THEN 1 ELSE 2 END AS n FROM (
+      SELECT json_extract(CASE WHEN json_valid(s.value) THEN s.value ELSE '{}' END, '$."' || job.value || '"') AS model
+      FROM settings s, json_each('["review-moment", "why", "lesson-turn"]') job
+      WHERE s.key = CASE coalesce((SELECT value FROM settings WHERE key = 'coachProvider'), '"claude"') WHEN '"claude"' THEN 'models' ELSE 'models:claude' END
+    )
+  ) HAVING count(*) > 0;
+  DELETE FROM settings WHERE key IN ('models', 'thinkDeeper', 'reviewOverview') OR key LIKE 'models:%';
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -382,6 +406,7 @@ export const READABLE_TABLES = [
   'game_scans',
   'second_chances',
   'chance_tries',
+  'game_turns',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

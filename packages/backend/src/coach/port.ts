@@ -55,6 +55,6 @@ export class CoachUnavailableError extends Error {}
 /** A Coach call reached its deadline and was stopped (ADR 0010). */
 export class CoachDeadlineError extends Error {
   constructor(ms: number) {
-    super(`thinking deeper took longer than ${Math.round(ms / 1000)} seconds, so it stopped. Ask again, or turn Think deeper off in Settings.`);
+    super(`thinking deeper took longer than ${Math.round(ms / 1000)} seconds, so it stopped. Ask again.`);
   }
 }

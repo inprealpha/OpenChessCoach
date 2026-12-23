@@ -10,7 +10,7 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 - **Your mistakes come back as practice.** You look for a better move in a position from your own game, and the app says why the one you played failed.
 - **A game stops at a Mistake or Blunder.** The app says what the move allows, such as “Qxh7 puts the queen where Black’s knight can take it”, and you can take it back.
-- **Opponents play like people** rated 800 to 2000 on Lichess, with the same kinds of mistakes.
+- **Opponents play like people** rated 400 to 2000 on Lichess, with the same kinds of mistakes.
 - **64 Lessons and real Puzzles**, from your first moves to the end of intermediate level.
 
 A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.
@@ -39,7 +39,7 @@ The first line downloads several hundred MB and can take a few minutes. The app 
 ## Try your first Review
 
 1. Choose **I don’t play online**, pick your level and select **Skip to the main menu**. If asked about phone setup, choose **I’ll do it later**.
-2. Choose **Try a sample Review**. On an empty library it’s under **Import your games**. It stays available after you add your games.
+2. Choose **Try a sample Review**. On an empty library it’s under **Import your games**. It goes once you have a game of your own.
 3. Choose **Start the Review**. The Italian Game opens at **11. Bxf7+**. The sample uses saved Stockfish lines and stays out of your Player Profile.
 4. Step through the game, or play a different move on the board and let the Engine answer.
 
@@ -50,14 +50,14 @@ Link your Lichess or Chess.com account in the first steps or in your Player Prof
 Before a Review, you can look for better moves yourself: choose **Try them first**, and the
 Review is made while you try.
 
-Your mistakes come back in **Second chances**, on the main menu and under **Learn**. While it is
+Your mistakes come back in **Second chances**, on the main menu. While it is
 idle, the desktop looks through your 40 newest games with its own Engine. It puts first the big
 mistakes that players at your level usually avoid. Any sound move solves a position, not only
 the best one. Solve it at the first try on three different days and it is fixed. This uses none
 of your AI plan. The Coach only answers when you ask why.
 
-Your Player Profile shows how often you go wrong. It says you are making fewer mistakes only
-once the difference is more than chance.
+Your Player Profile shows whether you are getting better: your Lichess or Chess.com rating over the
+past year, beside how far luck alone moves a rating. It also shows how often you go wrong.
 
 ## Add a Coach you can talk to
 
@@ -76,7 +76,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 ## Your data and phone
 
-- The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines, questions, goals and relevant notes. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
+- The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines, questions and goals. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
 - On a trusted Wi-Fi network, scan the QR code shown on your desktop. Keep the desktop running. Anyone with the pairing code or private link can access your games and use an enabled Coach. **Settings → Reset pairing** signs other devices out.
 - If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. A stable HTTPS address such as Tailscale Serve also works.
 - Offline reopening requires a previously cached app on localhost or HTTPS. Plain Wi-Fi addresses need the desktop to load the page. Recent Reviews, progress and offline games can live in browser storage. Reconnect to the same address to finish syncing before clearing browser data. The browser also keeps the next week of your second chances, so you can practise them while the desktop is off.

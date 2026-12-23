@@ -35,6 +35,7 @@
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
+  import { wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
@@ -122,7 +123,9 @@
   const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
   // Why a move that wasn't sound fails: the Coach's words where it wrote some, else what the board and
   // the Engine's lines show.
-  const explained = $derived(focus && explainMove(review.moves, current, movePointsStore.of(review, current)));
+  const points = $derived(movePointsStore.of(review, current));
+  const explained = $derived(focus && explainMove(review.moves, current, points));
+  const common = $derived(points?.common === undefined ? undefined : wentWrongToo(points.common));
   // Words that arrive while the Player reads the checked reason go below it: nothing being read is
   // swapped for something else. Opened again, the move leads with them.
   let openedWithWords = $state(false);
@@ -527,7 +530,7 @@
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
-      <a role="menuitem" href="#/learn" onclick={onutility}>Practice</a>
+      <a role="menuitem" href="#/lessons" onclick={onutility}>Lessons</a>
       <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
@@ -571,7 +574,7 @@
         <a href="#/games" class="games"><Icon name="left" /> Games</a>
       {/if}
       {#if phone}{@render title()}{:else}
-        <Places current="Games" onlearn={onutility} />
+        <Places route="review" onpractice={onutility} />
         <nav class="tools" aria-label="Tools">
           <a href="#/board" onclick={onutility} aria-label="Board" title="Board"><Icon name="board" size={21} /></a>
           <a href="#/profile" onclick={onutility} aria-label="Player Profile" title="Player Profile"><Icon name="person" size={22} /></a>
@@ -720,7 +723,7 @@
             <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
           </div>
         {/if}
-        <p>{@render marked(reason ?? openNote)}</p>
+        <p>{@render marked(reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
         {#if habit}<p class="habit">Before a move like this, ask: <b>{habit}</b></p>{/if}
         {#if moment}
           <div class="coach-words" aria-live="polite">

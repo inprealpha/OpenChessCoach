@@ -197,6 +197,8 @@ h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
 @media (min-width: 821px) {
   /* One screen tall: the header line on one row, and the board sized to fit under it with its bar. */
   .board-screen {
+    /* As large as the height allows: the panel's own smallest width holds it back on a narrow screen. */
+    --board-cap: 760px;
     --frame-h: calc(var(--usable-height) - var(--app-head) - 4rem);
     --board-max: min(var(--board-cap), calc(var(--frame-h) - var(--under-board, 3rem)));
   }

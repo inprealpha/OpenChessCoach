@@ -7,6 +7,7 @@
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
+  import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import type { Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { habit } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
@@ -85,9 +86,11 @@
   const failing = $derived(solution?.held?.trap ?? solution?.game);
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyWrong(failing.move, failing.replies, answer?.chance, failing.further, solution?.held ? 'hidden' : 'shown') : undefined);
-  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, solution.bestFurther) : undefined);
+  /** What a sound move is compared with. */
+  const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
+  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, solution.bestFurther, against) : undefined);
   /** The Player's own way of solving it, when it isn't the best move. */
-  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further) : undefined);
+  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further, against) : undefined);
   /** The move that failed is on the board, not one further into the line after it. */
   const onTry = $derived(line.cursor === root + 1);
   /** Found while winning: the rest of the game is practice too, against an opponent of the Player's level. */
@@ -147,7 +150,7 @@
     }
   }
 
-  /** Where to go once today's positions are done, as Learn and the main menu name them. */
+  /** Where to go once today's positions are done, as the main menu names them. */
   const WAYS = [
     { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'Play the Engine at your level.' },
     { href: '#/puzzles', role: 'knight', name: 'Puzzles', text: 'Find a move in a real game, near your level.' },
@@ -174,11 +177,6 @@
 
   function whenBack(days: number | null, what: string): string {
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
-  }
-
-  /** How often players really went wrong where the estimate was this high, in 509 games (ADR 0019). */
-  function howMany(danger: number): string {
-    return danger >= 0.7 ? 'About three in four' : danger >= 0.5 ? 'More than half the' : 'Nearly half the';
   }
 
   function begin(next: SecondChance): void {
@@ -357,7 +355,7 @@
 
 {#if chance}
   <section class="screen board-screen chances" bind:this={screen}>
-    <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/learn', text: 'Learn' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
+    <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{chance?.opponent} · move {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
@@ -412,13 +410,13 @@
                   {@const { danger, trap } = solution.held}
                   <!-- What went right comes first: on a phone the rest is a scroll away. -->
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}
-                    {howMany(danger)} players at your level go wrong here, most often with <b>{trap.move.san}</b>.</p>
+                    {goWrongWhereHeld(danger)}, most often with <b>{trap.move.san}</b>.</p>
                   <p>{@render reason()}</p>
                 {/if}
                 {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
                 {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own || solution.held}<b class="san">{bestLine[0]?.san}</b>{/if}{(own || solution.held ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
                 {#if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.</span></p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
@@ -504,7 +502,7 @@
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
-      <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/learn">Back to Learn</a></div>
+      <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
     {:else}
       {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
@@ -519,7 +517,7 @@
 {/if}
 
 <style>
-  /* Without a position, a page like Learn's. */
+  /* Without a position, a page of ruled rows, like the main menu's. */
   .rest { max-width: 680px; padding-top: clamp(10px, 4vh, 42px); }
   .rest h1 { margin: 0 0 1rem; padding-bottom: 10px; border-bottom: 2px solid var(--text); font-size: 27px; font-weight: 725; line-height: 1.16; letter-spacing: -.04em; }
   .rest > p { margin: 0 0 1rem; font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }

@@ -16,10 +16,10 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
+  import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
-  import { whyFails } from '@chess-coach/shared/second-chance-why';
+  import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -42,7 +42,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { saveFinishedEngineGame } from '../lib/offline.ts';
+  import { nextOpponentAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
@@ -59,8 +59,6 @@
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from }: { from?: PlayOnFrom | undefined } = $props();
 
-  /** The opponent for a Player with no rating the app knows, by the level they gave. */
-  const OPPONENT_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
   const slot = currentSlot();
   let closed = false;
@@ -89,32 +87,49 @@
   let ownRating = $state<number | null>(null);
   /** Whether the Player is asked for the opponent's best answer after a Blunder, until the desktop knows they nearly always find it. */
   let asksReply = true;
+  let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
+  /** The opponent the Player's finished games lead to; null before the first. */
+  let next = $state<NextOpponent | null>(null);
+  let strength = $state<number>(RATING_FOR_LEVEL.casual);
+  /** An opponent the Player picked stays, unless a game they finished against it is what moves the next one. */
+  let picked: 'to play' | 'played' | undefined;
+  const over = $derived(Boolean(saved));
+  // Asked again once a game is over: it counts too.
   $effect(() => {
+    if (over && picked) picked = 'played';
+    let current = true;
+    const offer = (n: NextOpponent | null) => {
+      if (!current) return;
+      if (picked === 'played' && n?.from === strength) picked = undefined;
+      next = n;
+    };
     if (api.state !== 'online') {
       opponents = null;
       void store.get<boolean>('asksReplyInPlay').then((r) => (asksReply = r ?? true));
       void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
-      return;
+      void nextOpponentAway().then(offer);
+    } else {
+      syncOfflineGames().then(() => api.request('opponent.info', {})).then(
+        (info) => {
+          opponents = info;
+          ownRating = info.rating;
+          void store.set('opponentScaleRating', info.rating);
+          // A desktop from before these were added doesn't say.
+          asksReply = info.asksReply ?? true;
+          void store.set('asksReplyInPlay', asksReply);
+          offer(info.next ?? null);
+          void store.set('nextOpponent', info.next ?? null);
+        },
+        () => (opponents = null),
+      );
     }
-    api.request('opponent.info', {}).then(
-      (info) => {
-        opponents = info;
-        ownRating = info.rating;
-        void store.set('opponentScaleRating', info.rating);
-        // A desktop from before this was added doesn't say.
-        asksReply = info.asksReply ?? true;
-        void store.set('asksReplyInPlay', asksReply);
-      },
-      () => (opponents = null),
-    );
+    return () => (current = false);
   });
-  let strength = $state<number>(OPPONENT_FOR_LEVEL.casual);
-  /** Whether the Player picked an opponent; until then it follows their rating, or their level without one. */
-  let strengthPicked = false;
   $effect(() => {
-    const own = ownRating === null ? OPPONENT_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating);
-    if (!strengthPicked) strength = own;
+    const own = next?.strength ?? (ownRating === null ? RATING_FOR_LEVEL[profile.player.level] : nearestOpponent(ownRating));
+    if (!picked) strength = own;
   });
+  const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
   // In memory only while there is an opponent to play.
   $effect(() => {
     maiaOnDevice.start();
@@ -143,7 +158,6 @@
   /** A Hint in flight: a second click while it is answered does nothing. */
   let hinting = $state(false);
   let hintLine: Analysis | undefined;
-  let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
   let saving = $state(false);
   let confirmingResign = $state(false);
   let confirmingNewGame = $state(false);
@@ -526,11 +540,15 @@
     awaitingChoice = true;
     if (wasAway) void statusInView();
     askedAt = performance.now();
-    if (question) return;
+    const offer = game.offer;
+    if (question) return void whyBetter(offer, g).catch(() => undefined);
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
     // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
-    const offer = game.offer;
-    const find = async () => lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined)) ?? (api.coachReady ? undefined : toLookAt(g));
+    const find = async () => {
+      const said = lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined));
+      void whyBetter(offer, g).catch(() => undefined);
+      return said ?? (api.coachReady ? undefined : toLookAt(g));
+    };
     let comment = await coach.sayOrAsk(find, {
       job: 'live',
       fen: m.fenBefore,
@@ -546,6 +564,21 @@
       coach.say(comment);
     }
     offer.comment = comment;
+    await persist();
+  }
+
+  /** Why the better move is better, with a few searches more, while the Player reads what theirs allows. */
+  async function whyBetter(offer: NonNullable<Saved['offer']>, g: GradedMove): Promise<void> {
+    const best = g.candidates[0];
+    const open = () => game?.offer === offer && !offer.shown;
+    if (!best || !offer.better || !engineStatus.ready) return;
+    const { pv } = await lineAfter(g);
+    if (!pv.length) return;
+    // The choice made, the Engine is the opponent's again.
+    const search = (fen: string, multiPv?: number) => (open() ? analyse(fen, undefined, multiPv) : Promise.reject(new Error('The choice is made.')));
+    const points = await movePoints(search, g, pv);
+    if (!open()) return;
+    offer.better.why = whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, points.best, { uci: g.uci, replies: pv }).why.join(' ');
     await persist();
   }
 
@@ -621,7 +654,8 @@
   function betterThan(g: GradedMove): BetterMove | undefined {
     const best = g.candidates[0];
     if (!best || best.uci === g.uci) return undefined;
-    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score).why.join(' ') };
+    const replies = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1) ?? [];
+    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' ') };
   }
 
   function sayBetter(better: BetterMove | undefined): void {
@@ -965,12 +999,12 @@
         <div class="options">
           {#each [...OPPONENT_RATINGS, FULL_STRENGTH] as value (value)}
             <label>
-              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (strengthPicked = true)} />
+              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (picked = 'to play')} />
               {#if isRatedOpponent(value)}<i class="visually-hidden">About</i> {value}{:else}{opponentName(value)}{/if}
             </label>
           {/each}
         </div>
-        <p class="opponent muted" role="status">{opponentNote}{ownRating === null ? '' : ` You are about ${ownRating} there.`}</p>
+        <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
       <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
@@ -1144,6 +1178,7 @@
   }
   .options { clear: both; }
   .opponent { padding-top: 12px; }
+  .opponent strong { color: var(--text); }
   .setup label:has(input) {
     display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer;
     border-bottom: 1px solid var(--line); font-weight: 530; letter-spacing: -.025em;
@@ -1154,9 +1189,9 @@
   /* The black king needs a light edge on a dark page, as the captured pieces have beside a Review. */
   @media (prefers-color-scheme: dark) { .setup label span { filter: drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 .8px #eee); } }
   /* The strengths are one ruled scale: the chosen one is inked in, as the move on show is in a list of moves. */
-  .strength .options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .strength .options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .strength label:has(input) { position: relative; justify-content: center; min-height: 48px; font-variant-numeric: tabular-nums; }
-  .strength label:has(input):not(:nth-child(4n)) { border-right: 1px solid var(--line); }
+  .strength label:has(input):not(:nth-child(5n)) { border-right: 1px solid var(--line); }
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
@@ -1185,8 +1220,8 @@
     .setup { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); grid-template-rows: auto; }
     .preview { align-self: start; }
     .setup label:has(input) { min-height: var(--tap); }
-    .strength .options { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-    .strength label:has(input):nth-child(4) { border-right: 1px solid var(--line); }
+    .strength .options { grid-template-columns: repeat(10, minmax(0, 1fr)); font-size: .875rem; }
+    .strength label:has(input):nth-child(5) { border-right: 1px solid var(--line); }
   }
   @media (max-width: 820px) and (max-height: 700px) {
     .engine-game.preparing { --space: 14px; }

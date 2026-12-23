@@ -6,11 +6,11 @@ const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
 /** Raw prompts, thinking tags and serialized reply objects are never Coach prose.
  * Apply before truncating: a marker at the end can identify an echo whose prefix looks safe. */
 export function containsInternalText(text: string): boolean {
-  return /\bBrief\s*:|You are the Coach in a chess learning app|Rules you must follow:|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|hideMoves|maxWords|allowNote|fen|job)"\s*:/i.test(text);
+  return /\bBrief\s*:|You are the Coach in a chess learning app|Rules you must follow:|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|hideMoves|maxWords|fen|job)"\s*:/i.test(text);
 }
 
 function emptyReply(text: string): CoachRawReply {
-  return { text, moves: [], arrows: [], highlights: [], note: null };
+  return { text, moves: [], arrows: [], highlights: [] };
 }
 
 /** Coerces a provider's structured JSON object into a `CoachRawReply`, falling back to streamed text. */
@@ -26,8 +26,7 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
         .map((a) => ({ uci: a.uci as string, brush: a.brush as Brush }))
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
-  const note = typeof o.note === 'string' && o.note.trim() ? o.note : null;
-  return { text, moves, arrows, highlights, note };
+  return { text, moves, arrows, highlights };
 }
 
 /**

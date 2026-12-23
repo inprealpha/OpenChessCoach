@@ -2,7 +2,7 @@
 
 The Player's own Mistakes and Blunders, and positions they held where many go wrong (ADR 0019), to play
 again until they find a sound move (ADR 0016).
-Reached from the main menu's lead card, `Learn` → `Second chances`, `Player Profile` → `Try your
+Reached from the main menu's lead card or its row `Second chances`, `Player Profile` → `Try your
 mistakes again`, or `#/second-chances`.
 
 ## Sub-features
@@ -47,12 +47,14 @@ mistakes again`, or `#/second-chances`.
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.
+- **How common it was** (ADR 0027). Once the position is over, a mistake that about half or more of the players at the
+  Player's level make says so after `You played this in the game.`: `About 6 in 10 players at your level go wrong here
+  too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   Five new positions a day; `Keep going` gives another.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
-  looked through. It says `Fewer` or `More than before` only when 20 games against the 20 before
-  differ by more than chance explains.
+  looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
 - **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every
   position the Player has started on and a week of new ones, with the Engine's answers (`chances` in
   IndexedDB). It chooses and answers as the desktop would; a move the desktop's Engine didn't list is

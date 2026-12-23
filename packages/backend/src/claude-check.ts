@@ -1,6 +1,6 @@
 // Checks that Claude Code is installed and logged in, since the Coach runs on the owner's
 // own Claude Code login (ADR 0001).
-import { exec, execFile } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
@@ -94,7 +94,7 @@ export function shimTarget(shim: string): string | undefined {
   }
 }
 
-/** npm's `claude.cmd` on Windows only starts through a shell; Node refuses to spawn it directly. */
+/** npm's `claude.cmd` on Windows only starts through a shell, and Node refuses to spawn it directly. An old one names no claude.exe to start instead. */
 export function isWindowsShim(path: string): boolean {
   return /\.(cmd|bat)$/i.test(path);
 }
@@ -111,15 +111,12 @@ function isExecutable(path: string): boolean {
 export async function checkClaude(explicit?: string): Promise<ClaudeCheck> {
   const path = findClaude(explicit);
   if (!path) return { ok: false, message: installFix() };
+  if (isWindowsShim(path)) return { ok: false, path, message: installFix('win32', 'OpenChessCoach can’t start this copy of Claude Code.') };
   if (process.env.ANTHROPIC_API_KEY?.trim()) {
     return { ok: true, path, message: 'Claude Code is installed and configured with ANTHROPIC_API_KEY.' };
   }
-  // A .cmd shim only runs through a shell: one quoted command line, so a home folder with a space
-  // in it still works (an args array with a shell is deprecated on Node 24).
   const output = await new Promise<{ stdout: string; failed: boolean }>((resolve) => {
-    const done = (err: Error | null, stdout: string | Buffer) => resolve({ stdout: String(stdout ?? ''), failed: Boolean(err) && !stdout });
-    if (process.platform === 'win32' && isWindowsShim(path)) exec(`"${path}" auth status --json`, { timeout: 20_000 }, done);
-    else execFile(path, ['auth', 'status', '--json'], { timeout: 20_000 }, done);
+    execFile(path, ['auth', 'status', '--json'], { timeout: 20_000 }, (err, stdout) => resolve({ stdout, failed: Boolean(err) && !stdout }));
   });
   if (output.failed) {
     return { ok: false, path, message: `Could not ask Claude Code whether it is logged in (\`${path} auth status\` failed). ${LOGIN_FIX}` };

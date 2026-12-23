@@ -1,6 +1,6 @@
 # Scoresheet
 
-From **Review your games**, pick **Review** beside ikatsca and **Start the Review**.
+From **Your games**, pick **Review** beside ikatsca and **Start the Review**.
 For a saved Review use **Open Review**. A Review opens on its costliest key moment, 12. Bg5 here: open
 `#/review/1?ply=21` for 11. Bxf7+, where the checks below start. Both lead to `#/review/1` on the default seed, the one
 Review screen ([what it does and how it is made](review.md)). Compare the saved `reviews` and `coach_calls`
@@ -62,6 +62,11 @@ bishop, with **Before a move like this, ask: Who can take my piece on its new sq
 the question comes once in a game for each kind of reason, at the mistake that cost most, only on the Player's own Mistakes and
 Blunders, and never under the Coach's words when a move opens with them. 12. Bg5 says that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
 reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
+
+After the reason, with the Coach on or off, a mistake that about half or more of the players at the Player's
+level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0027). On a phone it is in the
+open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
+(`how-common.spec.ts`).
 
 ## Play a turn
 
@@ -139,7 +144,7 @@ give a blank box and **Before** should restore the draft. On a phone draft a que
 An answer about a position the Player left belongs under **Earlier**.
 
 Use browser Back and Forward from a phone question, the timing comparison and a summary.
-Open Practice, then Lessons. **‹ Review** should return in one step with the same orientation
+Open Lessons. **‹ Review** should return in one step with the same orientation
 and draft. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
 

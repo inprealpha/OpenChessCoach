@@ -4,6 +4,7 @@
 import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
+import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
@@ -20,6 +21,9 @@ export const DESKTOP_ENGINE: EngineSettings = { depth: 16, multiPv: 5 };
 const CACHE_SIZE = 2000;
 /** A tenth of the time of a Review's search (ADR 0016). What is typical for a play question was measured at this depth, on one thread (ADR 0020). */
 const SWEEP_DEPTH = 10;
+/** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
+const DEEPER_BY = 4;
+const DEEPER_LINES = 2;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -56,8 +60,8 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     typeof value.lessonId !== 'string' ||
     typeof value.opening !== 'string' ||
     typeof value.notes !== 'string' ||
-    typeof value.finalTurn !== 'boolean' ||
     (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
+    (value.shown !== undefined && typeof value.shown !== 'string') ||
     !Array.isArray(value.popularity) ||
     !value.popularity.every(isEntry)
   ) {
@@ -70,9 +74,9 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     opening: plainText(value.opening),
     notes: plainText(value.notes),
     popularity,
-    finalTurn: value.finalTurn,
     // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
     ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
+    ...(typeof value.shown === 'string' ? { shown: plainText(value.shown) } : {}),
   };
 }
 
@@ -145,6 +149,17 @@ export class EngineService {
   }
 
   /**
+   * A longer look at one position, for a Coach question the usual depth leaves unexplained: fewer
+   * lines, so it stays within a few seconds. Kept apart from the usual analyses, which grade moves.
+   */
+  async analyseDeeper(fen: string, signal?: AbortSignal): Promise<Analysis> {
+    if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
+    if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
+    const engine = await this.get();
+    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, ...(signal ? { signal } : {}) });
+  }
+
+  /**
    * The opponent's threat in a position, from the cached analyses at the configured depth: a
    * position the desktop already analysed, as every position of a graded game is, costs only the
    * one-line search after the null move.
@@ -187,12 +202,12 @@ export class EngineService {
    * a Review's search. It finds where to look, never the grade that counts (ADR 0016). With `seen`,
    * a position looked at before isn't searched again, for several moves from the same one.
    */
-  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>): Promise<GradedMove[]> {
+  async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>, waiting: Waiting = 'nobody'): Promise<GradedMove[]> {
     const engine = await this.get();
     const quick: Engine = {
       lanes: engine.lanes ?? 1,
       analyse: async (fen, options) => {
-        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting: 'nobody' });
+        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting });
         seen?.set(fen, found);
         return found;
       },
@@ -249,14 +264,16 @@ export class EngineService {
   }
 
   /**
-   * The moves a Why Question names in its position (see `namedMoves`): a candidate as it is, and any
+   * The moves a Why Question names in its position (see `namedMoves`), or the words a Player types with
+   * their move in a Lesson ("why can't I just take the rook?"): a candidate as it is, and any
    * other graded as `grade` grades a move, at the cost of one search after it: the search its Move
    * Grade uses if it is played, so the two always agree. Other jobs pay for none.
    */
   private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], moveUci?: string): Promise<Candidate[]> {
-    if (ask.job !== 'why' || ask.question === undefined) return [];
+    if ((ask.job !== 'why' && ask.job !== 'lesson-turn') || ask.question === undefined) return [];
+    const named = ask.job === 'why' ? namedMoves(ask.fen, ask.question, moveUci, ask.playerSide) : movesInWords(ask.fen, ask.question, moveUci, MAX_ASKED);
     return Promise.all(
-      namedMoves(ask.fen, ask.question, moveUci, ask.playerSide).map(async (uci) => {
+      named.map(async (uci) => {
         const candidate = candidates.find((c) => c.uci === uci);
         return candidate ?? (await this.gradeAsked(ask.fen, uci)).move;
       }),

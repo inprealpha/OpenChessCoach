@@ -27,7 +27,7 @@ import {
 } from '../opencode-check.ts';
 import { containsInternalText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
-import { FENCED_REPLY, REPLY_SCHEMA, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { FENCED_REPLY, REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
 export const OPENCODE_DISABLED_TOOLS: Record<string, boolean> = {
@@ -656,7 +656,7 @@ export class OpenCodeCoach implements CoachPort {
         : await this.askV1(inst.client, call, ctx);
       controller.signal.throwIfAborted();
       // Nothing heard on the event stream is safe to display until the request succeeds.
-      if (!answer.text.trim() || containsInternalText(answer.text) || (answer.note && containsInternalText(answer.note))) {
+      if (!answer.text.trim() || containsInternalText(answer.text)) {
         throw new Error('OpenCode did not return a readable answer.');
       }
       if (!call.brief.hideMoves) onText(answer.text);
@@ -790,7 +790,7 @@ export class OpenCodeCoach implements CoachPort {
         }
       })();
 
-      const fullPrompt = `${SYSTEM_PROMPT}\n\nAnswer directly in plain language without calling any tools.\n${FENCED_REPLY}\n\n${userPrompt(call.brief)}`;
+      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${FENCED_REPLY}\n\n${userPrompt(call.brief, call.looked)}`;
       ctx.signal.throwIfAborted();
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
@@ -945,8 +945,8 @@ export class OpenCodeCoach implements CoachPort {
                 schema: REPLY_SCHEMA as unknown as Record<string, unknown>,
                 retryCount: 0,
               },
-              system: SYSTEM_PROMPT,
-              parts: [{ type: 'text', text: userPrompt(call.brief) }],
+              system: systemPromptFor(call),
+              parts: [{ type: 'text', text: userPrompt(call.brief, call.looked) }],
             },
             { signal: promptAbort.signal },
           );

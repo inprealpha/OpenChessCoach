@@ -23,7 +23,7 @@ import {
   type CoachEngine,
   type CoachPort,
 } from './port.ts';
-import { engineToolPrompt, FENCED_REPLY, SYSTEM_PROMPT, userPrompt } from './prompts.ts';
+import { FENCED_REPLY, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -70,6 +70,7 @@ const ASK_ENGINE_PARAMETERS = {
       type: 'string',
       description: 'One SAN move in the position after the line, to grade and explain.',
     },
+    deeper: { type: 'boolean', description: 'Search further ahead, for a position the first look leaves unexplained. Slower.' },
   },
   additionalProperties: false,
 } as const;
@@ -78,13 +79,14 @@ function buildAskEngineTool(engine: CoachEngine): ToolDefinition {
   return {
     name: 'ask_engine',
     label: 'Ask chess engine',
-    description: `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.maxQuestions} questions per answer.`,
+    description: `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.questionsLeft} questions per answer.`,
     parameters: ASK_ENGINE_PARAMETERS as unknown as ToolDefinition['parameters'],
     async execute(_toolCallId, params) {
       const args = (params ?? {}) as Record<string, unknown>;
       const question: EngineQuestion = {
         ...(Array.isArray(args.line) ? { line: args.line.filter((m): m is string => typeof m === 'string') } : {}),
         ...(typeof args.move === 'string' ? { move: args.move } : {}),
+        ...(args.deeper === true ? { deeper: true } : {}),
       };
       const answer = await engine.ask(question);
       return {
@@ -200,7 +202,7 @@ export class PiCoach implements CoachPort {
     const started = Date.now();
     const engine = call.engine;
     const systemPrompt =
-      (engine ? SYSTEM_PROMPT + engineToolPrompt(engine.maxQuestions, call.brief.summary !== undefined, call.brief.job) : SYSTEM_PROMPT) +
+      systemPromptFor(call) +
       `\n\n${FENCED_REPLY}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
@@ -227,7 +229,6 @@ export class PiCoach implements CoachPort {
     // and stop streaming as soon as the trailing ```json block begins.
     let currentTurnText = '';
     let streamedLen = 0;
-    let sawToolThisTurn = false;
     let enteredFence = false;
     let streamError: string | undefined;
 
@@ -250,19 +251,11 @@ export class PiCoach implements CoachPort {
     };
 
     const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'tool_execution_start') {
-        sawToolThisTurn = true;
-        currentTurnText = '';
-        streamedLen = 0;
-        enteredFence = false;
-        return;
-      }
       if (event.type === 'message_start') {
         const msg = event.message as { role?: string } | undefined;
         if (!msg?.role || msg.role === 'assistant') streamError = undefined;
         currentTurnText = '';
         streamedLen = 0;
-        sawToolThisTurn = false;
         enteredFence = false;
         return;
       }
@@ -285,13 +278,14 @@ export class PiCoach implements CoachPort {
           }
           streamError = undefined;
         }
-        if (!sawToolThisTurn && currentTurnText) flushSafeProse(true);
+        // Pi ends the message before it runs the tool the message asked for.
+        if (msg?.stopReason !== 'toolUse' && currentTurnText) flushSafeProse(true);
       }
     });
 
     try {
       call.signal?.throwIfAborted();
-      await session.prompt(userPrompt(call.brief));
+      await session.prompt(userPrompt(call.brief, call.looked));
 
       if (late) throw new CoachDeadlineError(deadlineMs);
       if (streamError) this.throwMappedError(streamError);

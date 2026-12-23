@@ -374,7 +374,7 @@ test('a slow Coach can be cancelled without exposing drafts or resending the que
     if (++calls > 1) return normal(call, show);
     show('Brief: draft');
     await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => { aborted = true; resolve(); }));
-    return { text: 'Late answer.', moves: [], arrows: [], highlights: [], note: null };
+    return { text: 'Late answer.', moves: [], arrows: [], highlights: [] };
   };
   await paired.goto(`${app.url}/#/board`);
   await play(paired, 'e2e4');
@@ -949,6 +949,8 @@ test('the Engine’s reply in an Engine Game slides its piece', async ({ paired,
 
 test('in a Review, a step slides its piece; a jump through the moves or to a key moment shows at once', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
+  await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+  await paired.keyboard.press('Home');
   await expect(square(paired, 'e2', 'Review board')).toHaveAccessibleName('e2, white pawn');
   await recordSlides(paired);
   // From the start to 2. Bc4 is three moves: a jump.
@@ -1023,7 +1025,7 @@ test('an illegal move is refused on the board', async ({ paired, app }) => {
 
 test('an illegal move says why when the reason is the Player’s own king: in check, moving into check, or pinned', async ({ paired, app }) => {
   const at = async (fen: string) => {
-    await paired.goto(`${app.url}/#/learn`);
+    await paired.goto(`${app.url}/#/puzzles`);
     await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
   };
@@ -1059,7 +1061,7 @@ test('the king castles when the Player clicks it and then its own rook, as on Li
   await expect(moves.nth(1)).toHaveAccessibleName(/ O-O-O(, \w+)?$/);
   // A king off its starting square doesn't castle: a click on its rook picks the rook up instead.
   const offHome = '4k3/8/8/8/8/8/8/5K1R w - - 0 1';
-  await paired.goto(`${app.url}/#/learn`);
+  await paired.goto(`${app.url}/#/puzzles`);
   await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(offHome)}`);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', offHome);
   await square(paired, 'f1').click();
@@ -1243,7 +1245,7 @@ test('a Why Question names a tempting move that fails, graded by the Engine (ADR
   expect(logged?.source).toBe('fake');
 });
 
-test('the Coach asks the Engine while it answers a Why Question, except on Thrifty', async ({ paired, app }) => {
+test('the Coach asks the Engine while it answers a Why Question, on Thrifty too', async ({ paired, app }) => {
   const ask = async (): Promise<void> => {
     await paired.goto(`${app.url}/#/board`);
     for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
@@ -1256,19 +1258,38 @@ test('the Coach asks the Engine while it answers a Why Question, except on Thrif
   // The fake Coach asks what the Engine plays after its best move, and names the answer.
   const conversation = paired.getByLabel('Coach conversation');
   await expect(conversation).toContainText('I checked with the Engine: after');
-  await expect(conversation).toContainText('Checked with the Engine: 1 question');
+  await expect(conversation).toContainText('Checked with the Engine:');
   const questions = await app.rows<{ question: string; answer: string }>('coach_questions');
   expect(questions).toHaveLength(1);
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });
   expect(await model()).toBe('opus');
 
-  // Haiku answers from the brief alone: asking the Engine added false claims there (ADR 0010).
+  // On Haiku it asks as well (ADR 0028).
   await paired.goto(`${app.url}/#/settings`);
   await paired.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(paired.getByRole('group', { name: 'Coach quality' }).getByRole('status')).toHaveText('Saved.');
   await ask();
   await expect.poll(model).toBe('haiku');
-  expect(await app.rows('coach_questions')).toHaveLength(1);
+  expect(await app.rows('coach_questions')).toHaveLength(2);
+});
+
+test('a line the Player asks about is checked first, and a tap plays it out on the board', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
+  await paired.getByLabel('Your Why Question').fill('What if I play Nf3, they answer Nc6 and I go Bb5?');
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await coachIdle(paired);
+  const [asked] = await app.rows<{ question: string }>('coach_questions');
+  expect(JSON.parse(asked?.question ?? '{}')).toEqual({ line: ['Nf3', 'Nc6'], move: 'Bb5' });
+  // The line starts where the question was asked, before Qh5, and ends with the Engine's reply.
+  await paired.getByRole('button', { name: /^2\. Nf3 Nc6 3\. Bb5 \S+$/ }).click();
+  await expect(square(paired, 'b5')).toHaveAccessibleName(/white bishop/);
+  await expect(square(paired, 'c6')).toHaveAccessibleName(/black/);
+  await expect(square(paired, 'h5')).toHaveAccessibleName(/empty/);
+  // The answer stays to read beside it, and the game keeps Qh5.
+  await expect(paired.getByLabel('Coach conversation')).toContainText('I checked Bb5 with the Engine after Nf3 Nc6');
+  await paired.getByRole('tab', { name: 'Moves' }).click();
+  await expect(paired.getByRole('button', { name: /Move 2\. Qh5, / })).toBeVisible();
 });
 
 test('the Coach quotes the Winning Chances the bar shows either side of the move', async ({ paired, app }) => {

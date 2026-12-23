@@ -11,7 +11,6 @@ import type { Arrow, CoachRawReply } from './types.ts';
 const SQUARE = /^[a-h][1-8]$/;
 const MAX_ARROWS = 4;
 const MAX_HIGHLIGHTS = 4;
-const MAX_NOTE = 140;
 
 export interface GuardResult {
   /** The reply's words: a Hint's that name a move become `HINT_FALLBACK`. */
@@ -19,7 +18,6 @@ export interface GuardResult {
   moves: string[];
   arrows: Arrow[];
   highlights: string[];
-  note: string | null;
   /** Human-readable reasons for everything removed. */
   stripped: string[];
 }
@@ -239,11 +237,6 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     ? []
     : [...new Set(raw.highlights.filter((s) => SQUARE.test(s)))].slice(0, MAX_HIGHLIGHTS);
 
-  let note: string | null = null;
-  if (raw.note && brief.allowNote) {
-    const line = raw.note.replace(/\s+/g, ' ').trim();
-    if (line) note = line.length > MAX_NOTE ? `${line.slice(0, MAX_NOTE - 1)}…` : line;
-  }
   // An unlisted move or arrow is stripped above and the words stay: most often they follow the
   // Engine's own line. Only a Hint's words are replaced, when they name a move (ADR 0002), give the
   // mating square away or say something the board contradicts.
@@ -254,8 +247,7 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     if (leak || hintConflicts(brief, text)) {
       stripped.push(leak ? `text names ${leak}, which a Hint keeps back` : 'text gives the mate away or contradicts the board');
       text = HINT_FALLBACK;
-      note = null;
     }
   }
-  return { text, moves, arrows, highlights, note, stripped };
+  return { text, moves, arrows, highlights, stripped };
 }

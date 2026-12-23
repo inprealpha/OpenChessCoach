@@ -154,7 +154,10 @@ games, ADR 0003; it is the wrong place for this.)
 - **Explain the change.** Keep the before and after percentages together. Use the paragraph to
   explain the move's consequence. A comparison row gives the result for that particular line.
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
-  Bxf7+".
+  Bxf7+". On the Player's own Mistake or Blunder in a Review it starts their sentence instead, "I
+  played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name): what they
+  were thinking is the one thing only they can tell the Coach. Any other question still works, and
+  nothing waits for an answer.
 - **No internal names on screen.** No Puzzle ids, no "level 1", no model names where a plain word
   will do.
 - **Notation with help.** A beginner meets notation with a help link beside it the first time; moves

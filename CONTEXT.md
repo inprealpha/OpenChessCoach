@@ -45,7 +45,7 @@ The Coach's walk-through of a finished game: a short overview of the whole game,
 _Avoid_: Analysis, post-mortem, game report
 
 **Why Question**:
-The Player asking the Coach why a move or position is good or bad.
+The Player asking the Coach why a move or position is good or bad, or saying why they chose a move and hearing what that thought missed.
 _Avoid_: Explain request, query
 
 **Live Coaching**:

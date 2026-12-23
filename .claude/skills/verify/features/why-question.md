@@ -50,6 +50,14 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   line for it (`board.spec.ts`); a Lesson's typed explanation is refused the same way
   (`lesson.spec.ts`). Any failed call takes the Player's words back out of the conversation.
 
+- **What the Player was thinking.** On the Player's own Mistake or Blunder in a Review the empty box
+  reads "I played 12. Bg5 because…"; on a phone, under "Ask about 12. Bg5", "I played it because…".
+  Every other move, the opponent's included, keeps "Ask why about …" ("Why …?" on a phone), and so
+  does a game that isn't the Player's. What they type is an ordinary Why Question: one row in
+  `coach_calls` with their words in `question`. Sending the box empty still asks why
+  (`own-thought.spec.ts`). The `why` instructions tell the Coach to answer that thought first, from
+  the facts, and to end with one question to ask before such a move; only a real Coach shows that.
+
 ## Gotchas
 
 - Engine facts a client adds to `coach.ask` are ignored: the brief in `coach_calls` always has the

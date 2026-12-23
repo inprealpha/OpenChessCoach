@@ -18,7 +18,7 @@
   import TryFirst from '../components/TryFirst.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
-  import { askAbout } from '../lib/ask.ts';
+  import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -514,6 +514,11 @@
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
   /** The move the Ask box asks about: the one on the board. */
   const askedMove = $derived(variation.active ? variation.line.lastMove : line.moves[line.cursor - 1]);
+  /** The Player's own Mistake or Blunder on the board: only they know why they chose it, so the Ask box invites that. */
+  const ownMistake = $derived.by(() => {
+    const graded = variation.active || !reviewingOwnSide ? undefined : review?.moves[line.cursor - 1];
+    return graded && graded.side === game?.playerSide && (graded.grade === 'Mistake' || graded.grade === 'Blunder') ? graded : undefined;
+  });
   // The threat in the position on the board, from the desktop's Engine that graded the game (ADR 0007).
   const threats = new ThreatView(threatOnDesktop, 'analysis');
   const momentFen = $derived(beforeMove ? line.lastMove?.fenBefore : undefined);
@@ -670,7 +675,7 @@
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={why}
-        placeholder={askAbout(askedMove, narrow.on)}
+        placeholder={ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
         closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}
   </Scoresheet>

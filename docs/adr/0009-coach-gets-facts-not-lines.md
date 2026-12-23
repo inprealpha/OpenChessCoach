@@ -44,3 +44,13 @@ In an Engine Game the Player may take a Mistake back. The Coach used to name the
 - **The brief leaves it out**, rather than asking the Coach not to say it: no candidates, no moves in the move's `result`, and each reply's line stops before the Player would play a move graded Best or Good where they went wrong. The rest of the line stays, and so does what takes the reply back when that is not such a move, because without them the Coach called a trade a lost piece.
 - **A move can fail for what it misses.** When it loses nothing itself but the best move would have mated or won material, the brief says only that (`missed`), without the piece or the move.
 - **`Show me` and `Carry on` name the better move** from the browser Engine's search that graded the Player's move (ADR 0007), with a reason only when the board and the line confirm one. Neither calls the Coach.
+
+## Amendment: the Coach answers the Player's own thought
+
+The Engine's facts say what a move does. They can't say why the Player chose it, and only the Player knows. So on their own Mistake or Blunder in a Review the Ask box starts their sentence, "I played 12. Bg5 because…", and the `why` instructions tell the Coach to answer that thought first: which part of it is true, or which fact it had wrong, then what the reply does that it left out, and last one short question to ask before such a move.
+
+Measured on 60 mistakes from real games with two simulated thoughts each, Haiku as the Coach and as a blind judge. The Coach settled the thought in 64% of answers when it was told it, 19% when it wasn't and 12% in the Review's own explanation. Today's Why Question already managed 62%; what the new instruction added is usefulness, from 1.97 to 2.56 out of 3, nearly all of it from the closing question. False claims stayed within noise (9% and 11% of answers flagged; 5 really wrong in each, read by hand).
+
+- **The same Why Question, not a new job.** A separate short prompt was just as good at the thought but made more false claims, so it was dropped.
+- **Nothing is stored beyond the conversation and no profile is made of it.** Simulated thoughts can't show whether what a Player says repeats from game to game.
+- **It stays an invitation.** Whether Players will answer, and whether they learn more when they do, is not known. Without a Coach the Review is unchanged.

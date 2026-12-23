@@ -12,3 +12,12 @@ export function askAbout(move: { fenBefore: string; san: string } | undefined, s
   const label = moveLabel(move.fenBefore, move.san);
   return short ? `Why ${label}?` : `Ask why about ${label}`;
 }
+
+/**
+ * The Ask box's placeholder on the Player's own Mistake or Blunder: the start of a sentence for them
+ * to finish. Why they chose the move is the one thing the Engine can't tell the Coach, and told it,
+ * the Coach answers that thought (`JOB_INSTRUCTIONS.why`). Any other question still works.
+ */
+export function askThought(move: { fenBefore: string; san: string }, short = false): string {
+  return short ? 'I played it because…' : `I played ${moveLabel(move.fenBefore, move.san)} because…`;
+}

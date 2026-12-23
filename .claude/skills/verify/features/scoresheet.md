@@ -33,14 +33,13 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 1. Start at the first moment at 393 × 659. Check **Before 11. Bxf7+?** against the bishop
    on c4, White to play and White’s winning chances below both choices. Tap **Played** to
    see **After 11. Bxf7+?**, the bishop on f7 and Black to play. Tap again to return.
-   At 375 × 812 confirm “Take the bishop first.” fits on the second line beside the
-   comparison. Return to 393 × 659. Tap the words “Your knight is under attack” below
+   Tap the words “Bxf7+ was a mistake” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
    opens **Move details** with 48% → 35% and the explanation about the pawn on e4.
    Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
    side by side. Tap **Compare moves** to see the table, switch units and scroll to the last
    move. On shorter screens scroll the explanation to reach both buttons.
-2. Expand **Coach’s explanation** and scroll to the end. All 64 squares must stay in view.
+2. Scroll the explanation to the end. All 64 squares must stay in view.
    The board must still show the same position and accept moves. Tap **Before 11** to see the
    bishop on f7 and **After 11** to return. **Done** restores the original board size. Repeat
    at 320 × 568, 375 × 548 and 390 × 844. In these portrait checks the expanded board should
@@ -53,6 +52,12 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    conversation. **Close question** returns to the details. Choose **Done**.
 5. Tap the dot under 12. Bg5. Check the black rook on f7. The arrows beside the moves step
    through the game. **Next key moment** skips to 18. d5.
+
+## Without the Coach
+
+Turn the Coach off in Settings and review the game again. 11. Bxf7+ says the rook can take the
+bishop, and 12. Bg5 that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
+reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
 
 ## Play a turn
 
@@ -135,7 +140,7 @@ button opens the Scoresheet for that game. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
 
 On a short phone open the description at 11. Bxf7+, switch the table to Pawns
-and read the bottom of **Coach’s explanation**. Try a3 to b4. After ...exf3
+and scroll to the bottom. Try a3 to b4. After ...exf3
 use **Back to Review**. The open paragraph, scroll position and unit should
 return. Check **Ask why** and the trip to Review notes too. Done closes the
 note. A different move starts at the top. While asking a first question, try

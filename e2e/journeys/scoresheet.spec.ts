@@ -428,7 +428,10 @@ test.describe('reading and playing in a mobile browser', () => {
         await inside(choices.first());
         await btn(page, /Showing White chances/).tap();
         await inside(btn(page, /Showing White evaluation/));
+        // A finger can leave the table a few pixels short of the top; the button still goes back.
+        await note(page).evaluate((e) => { e.scrollTop -= 5; });
         await btn(page, 'Back to the move explanation').tap();
+        await expect.poll(() => note(page).evaluate((e) => e.scrollTop)).toBe(0);
         await reach(jump);
         await choices.last().scrollIntoViewIfNeeded();
         await inside(choices.last());

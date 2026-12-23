@@ -13,7 +13,7 @@ So we decided:
 1. **Second chances.** The desktop looks through the Player's 40 newest games while idle, with its own Engine and no Coach call. Each Mistake or Blunder comes back as a position to play again. The most useful come first: the size of the loss times how reachable a sound move is at the Player's rating (Maia-3 on the desktop; one half when it isn't there). A mistake the opponent punishes plainly, with mate or with a capture or check that wins something, counts double: those are the ones stronger players stop making (below).
 2. **Found means sound, not best.** Any move graded Best or Good solves it. Solved at the first try, a position comes back after 3 days, then after 10, and is fixed the third time. After a miss it comes back the next day, and the count starts again. When a position is due is worked out from its tries, so there is no second record to disagree with them.
 3. **The reason comes from the facts, not from the Coach.** A move that fails is explained with the facts ADR 0009 gives the Coach, read from the board and the Engine's line. A claim they don't confirm is left out: the plain line is better than a wrong reason.
-4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and says "fewer" or "more" only when 20 games against the 20 before differ by more than chance explains. Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
+4. **No diagnosis.** The Player Profile shows how often the Player goes wrong, and nothing about whether that is changing: 20 games against the 20 before noticed a fifth fewer mistakes one time in five, so the rating answers that (ADR 0025). Strengths and weaknesses by opening are gone, from the screen and from what the Coach is told. The Move Grades by opening stay, as counts.
 5. **Learn has three choices:** Second chances, Lessons and Puzzles. The prepared activities are removed, and with them the Coach's suggestion of which one to try.
 
 ## Considered options
@@ -27,6 +27,6 @@ So we decided:
 
 ## Consequences
 
-- That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The mistake rate is how a Player, or we, would notice.
+- That trying your own mistakes again makes you stronger is an assumption. Spacing and retrieval help in other subjects; nothing here shows it for chess. The rating is how a Player would notice (ADR 0025), and it can't say what helped.
 - The data is from 2014 and one site (median rating 1668). A true weakness may still exist: a planted one that doubled a kind of mistake was found 72% of the time after 20 games. Real ones were weaker than that.
 - The tables of the removed practice stay in the database, unread, so no Player's answers are deleted.

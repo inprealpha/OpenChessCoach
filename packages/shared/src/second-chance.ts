@@ -273,37 +273,19 @@ export interface MistakeRate {
   per40: number;
 }
 
-export interface MistakeTrend {
-  recent: MistakeRate;
-  /** The games before those; null until there are enough. */
-  before: MistakeRate | null;
-  /** Unclear unless the two differ by more than chance would explain. */
-  change: 'fewer' | 'more' | 'unclear' | null;
-}
-
 /** Fewer games than this say too little to show a rate. */
 export const RATE_GAMES = 5;
-/** Games on each side of a comparison. Even at 20, players who haven't changed often differ by a quarter. */
-export const TREND_GAMES = 20;
+/** The newest games the rate is counted over. */
+export const RATE_OVER = 40;
 
-function rate(games: readonly GameCount[]): { value: number; variance: number } {
-  const decisions = games.reduce((n, g) => n + g.decisions, 0);
-  const value = games.reduce((n, g) => n + g.mistakes, 0) / decisions;
-  // Mistakes cluster in games, so the spread is measured between games, not between moves.
-  const spread = games.reduce((n, g) => n + (g.mistakes - value * g.decisions) ** 2, 0);
-  return { value, variance: (spread * games.length) / (games.length - 1) / decisions ** 2 };
-}
-
-/** The Player's mistake rate from their games, newest first; null while there are too few. */
-export function mistakeTrend(all: readonly GameCount[]): MistakeTrend | null {
-  const games = all.filter((g) => g.decisions > 0);
+/**
+ * How often the Player goes wrong, from their games, newest first; null while there are too few. It
+ * says nothing about change: 20 games beside the 20 before them notice a real fall of a fifth one time
+ * in five. The Player's rating answers that (rating.ts).
+ */
+export function mistakeRate(all: readonly GameCount[]): MistakeRate | null {
+  const games = all.filter((g) => g.decisions > 0).slice(0, RATE_OVER);
   if (games.length < RATE_GAMES) return null;
-  const now = games.slice(0, TREND_GAMES);
-  const then = games.slice(TREND_GAMES, 2 * TREND_GAMES);
-  const a = rate(now);
-  const recent = { games: now.length, per40: a.value * 40 };
-  if (then.length < TREND_GAMES) return { recent, before: null, change: null };
-  const b = rate(then);
-  const z = (a.value - b.value) / Math.sqrt(a.variance + b.variance || 1);
-  return { recent, before: { games: then.length, per40: b.value * 40 }, change: Math.abs(z) < 1.96 ? 'unclear' : z < 0 ? 'fewer' : 'more' };
+  const sum = (of: keyof GameCount) => games.reduce((n, g) => n + g[of], 0);
+  return { games: games.length, per40: (40 * sum('mistakes')) / sum('decisions') };
 }

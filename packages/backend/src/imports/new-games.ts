@@ -2,6 +2,7 @@
 // site for the games finished since it last asked. Nothing here is ever an error to the Player: a
 // site that fails or limits requests is left alone for longer each time, and asked again later.
 import type { NewGames, PlayerProfile } from '@chess-coach/shared/protocol';
+import { RATING_DAYS } from '@chess-coach/shared/rating';
 import { MIN_REACH } from '@chess-coach/shared/second-chance';
 import { all, getMeta, one, setMeta } from '../db.ts';
 import { AppError } from '../errors.ts';
@@ -13,7 +14,10 @@ import { isImporting } from './sites.ts';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-/** How far back the first look goes. The whole history comes only when the Player fetches it. */
+/**
+ * How far back the first look goes. The rest of the year comes once the Player looks at their rating
+ * (`fetchPastYear`), and the whole history only when they fetch it.
+ */
 const FIRST_LOOK = 30 * DAY;
 /** The least time between two looks, however many devices are open. */
 const LOOK_EVERY = 30_000;
@@ -39,6 +43,8 @@ interface Look {
   /** When the site may be asked again. */
   askAgain: number;
   failures: number;
+  /** The stretch of the past year still to fetch; empty once `from` has reached `until`. */
+  past?: { from: number; until: number };
 }
 
 const lookKey = ({ site, username }: Account): string => `look:${site}:${username.trim().toLowerCase()}`;
@@ -69,11 +75,77 @@ export async function lookForNewGames(app: AppContext): Promise<number> {
   return done;
 }
 
-/** Stops a look that is going on. The games it already brought in stay. */
+/** Stops a look that is going on, at new games or at the past year. The games it already brought in stay. */
 export async function stopLooking(app: AppContext): Promise<void> {
-  const now = running.get(app);
-  now?.stop.abort();
-  await now?.done;
+  const now = [running.get(app), past.get(app)];
+  for (const run of now) run?.stop.abort();
+  await Promise.all(now.map((run) => run?.done));
+}
+
+const past = new WeakMap<AppContext, { done: Promise<void>; stop: AbortController }>();
+
+/**
+ * Brings in the linked account's games of the past year, which a rating is judged over (ADR 0025),
+ * and says whether that is still going on. Once they are in, or while the site is left alone, it asks
+ * nothing. A run that breaks off carries on from there the next time.
+ */
+export function fetchPastYear(app: AppContext): boolean {
+  if (past.has(app)) return true;
+  const account = getProfile(app.db).ratingSource;
+  if (!account || app.stopping.aborted) return false;
+  // The first look comes first: it says where the past ends. Its games are the ones a Player waits for.
+  const first = running.get(app)?.done;
+  if (!first && !stretch(app, account)) return false;
+  const stop = new AbortController();
+  const done = Promise.resolve(first).then(() => pastYear(app, account, stop.signal)).finally(() => {
+    past.delete(app);
+    if (!app.stopping.aborted) app.broadcast({ kind: 'play-answers' });
+  });
+  past.set(app, { done, stop });
+  return true;
+}
+
+/** The stretch of the past year that isn't in yet; undefined when there is none, or the site is to be left alone. */
+function stretch(app: AppContext, account: Account): Look['past'] {
+  const look = savedLook(app, account);
+  const now = app.clock.now().getTime();
+  if (!look.through || (look.failures && now < look.askAgain) || isImporting(account.site)) return undefined;
+  // An account linked before the past year was fetched has every game since its first look.
+  const { from, until } = look.past ?? { from: now - RATING_DAYS * DAY, until: look.through };
+  // What an import by username brought in is in already.
+  const left = { from: Math.max(from, importedThrough(app.db, account.site, account.username)), until };
+  return left.from < left.until ? left : undefined;
+}
+
+async function pastYear(app: AppContext, account: Account, stopped: AbortSignal): Promise<void> {
+  const left = stretch(app, account);
+  if (!left || stopped.aborted || app.stopping.aborted) return;
+  const save = (state: Partial<Look>) => setMeta(app.db, lookKey(account), JSON.stringify({ ...savedLook(app, account), ...state }));
+  try {
+    await importGames(app, {
+      ...account, since: left.from, until: left.until,
+      counts: { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 },
+      signal: AbortSignal.any([app.stopping, stopped]),
+      saved: (reached) => {
+        save({ past: { ...left, from: Math.min(reached, left.until) } });
+        app.broadcast({ kind: 'play-answers' });
+      },
+    });
+    save({ past: { from: left.until, until: left.until }, failures: 0 });
+  } catch (err) {
+    if (app.stopping.aborted || (err instanceof AppError && err.code === 'cancelled')) return;
+    leaveAlone(app, account, err);
+  }
+}
+
+/** After a failure the site is asked again later, and later still each time. */
+function leaveAlone(app: AppContext, account: Account, err: unknown): void {
+  const code = err instanceof AppError ? err.code : undefined;
+  const look = savedLook(app, account);
+  const failures = look.failures + 1;
+  const first = code === 'rate-limited' || code === 'unknown-user' ? REFUSED_RETRY_AFTER : RETRY_AFTER;
+  setMeta(app.db, lookKey(account), JSON.stringify({ ...look, askAgain: app.clock.now().getTime() + Math.min(RETRY_MAX, first * 2 ** (failures - 1)), failures }));
+  app.log(`Games from ${account.site}: ${err instanceof Error ? err.message : String(err)}`);
 }
 
 async function look(app: AppContext, account: Account, stopped: AbortSignal): Promise<number> {
@@ -85,7 +157,8 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
   const joined = whole > 0 && whole >= before.through;
   const since = joined ? whole : before.through || clock.now().getTime() - FIRST_LOOK;
   let through = since;
-  const save = (state: Partial<Look>) => setMeta(db, lookKey(account), JSON.stringify({ ...before, through, ...state }));
+  const past = before.past ?? (before.through ? undefined : { from: clock.now().getTime() - RATING_DAYS * DAY, until: since });
+  const save = (state: Partial<Look>) => setMeta(db, lookKey(account), JSON.stringify({ ...before, through, ...(past ? { past } : {}), ...state }));
   const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
   try {
     await importGames(app, {
@@ -103,10 +176,8 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     const code = err instanceof AppError ? err.code : undefined;
     // Stopped for something the Player asked for: no fault of the site's.
     if (app.stopping.aborted || code === 'cancelled') return counts.imported;
-    const failures = before.failures + 1;
-    const first = code === 'rate-limited' || code === 'unknown-user' ? REFUSED_RETRY_AFTER : RETRY_AFTER;
-    save({ askAgain: clock.now().getTime() + Math.min(RETRY_MAX, first * 2 ** (failures - 1)), failures });
-    app.log(`New games from ${site}: ${err instanceof Error ? err.message : String(err)}`);
+    save({});
+    leaveAlone(app, account, err);
   }
   return counts.imported;
 }

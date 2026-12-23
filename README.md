@@ -49,8 +49,8 @@ mistakes that players at your level usually avoid. Any sound move solves a posit
 the best one. Solve it at the first try on three different days and it is fixed. This uses none
 of your AI plan. The Coach only answers when you ask why.
 
-Your Player Profile shows how often you go wrong. It says you are making fewer mistakes only
-once the difference is more than chance.
+Your Player Profile shows whether you are getting better: your Lichess or Chess.com rating over the
+past year, beside how far luck alone moves a rating. It also shows how often you go wrong.
 
 ## Optional Coach
 

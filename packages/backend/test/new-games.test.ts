@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { getMeta } from '../src/db.ts';
 import { CHESSCOM, LICHESS } from '../src/imports/sites.ts';
@@ -46,7 +46,8 @@ function lichess(games: Played[]) {
       if (url.pathname.startsWith('/api/user/')) return Response.json({ perfs: { rapid: { rating: 1500, games: 10 } } });
       const ids = url.pathname.endsWith('/_ids') ? String(init?.body).split(',') : undefined;
       const since = Number(url.searchParams.get('since') ?? 0);
-      const found = site.games.filter((g) => (ids ? ids.includes(g.id) : g.at >= since)).sort((a, b) => a.at - b.at);
+      const until = Number(url.searchParams.get('until') ?? Infinity);
+      const found = site.games.filter((g) => (ids ? ids.includes(g.id) : g.at >= since && g.at < until)).sort((a, b) => a.at - b.at);
       return new Response(found.map((g) => JSON.stringify(line(g))).join('\n'));
     }) as typeof fetch,
   };
@@ -335,4 +336,86 @@ it('never undoes a result the Player corrected, nor lists that game twice or as 
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 1, games: [{ result: '1/2-1/2' }] });
   expect(exports(site)).toHaveLength(2);
   expect(saved()).toMatchObject([{ id: game.id, result: '0-1' }, { result: '1/2-1/2' }]);
+});
+
+describe('the past year, for the Player’s rating', () => {
+  const past = [{ id: 'ancient1', at: NOW - 400 * DAY }, { id: 'inayear1', at: NOW - 300 * DAY }, { id: 'inayear2', at: NOW - 60 * DAY }, { id: 'recent01', at: NOW - DAY }];
+  const fetched = async (c: Awaited<ReturnType<typeof client>>) => expect.poll(async () => (await c.request('play.rating', {})).fetching).toBe(false);
+
+  it('comes in once the Player looks at their rating, once, and none of it counts as new', async () => {
+    const site = lichess(past);
+    const app = await instance({ seed: 'empty', fetch: site.fetch });
+    link(app);
+    const c = await client(app);
+    // Before the first look there is nothing to add the past to.
+    expect(await c.request('play.rating', {})).toEqual({ stories: [], fetching: false });
+    await c.request('games.new', { look: true });
+    expect(fromSite(app)).toEqual(['recent01']);
+    expect((await c.request('play.rating', {})).fetching).toBe(true);
+    await fetched(c);
+    expect(fromSite(app)).toEqual(['inayear1', 'inayear2', 'recent01']);
+    expect(await c.request('games.new', {})).toMatchObject({ count: 1 });
+    const asked = site.asked.length;
+    expect(exports(site).at(-1)!.search).toContain(`since=${NOW - 365 * DAY}&until=${NOW - 30 * DAY}`);
+    await c.request('play.rating', {});
+    expect(site.asked).toHaveLength(asked);
+    // The looks go on from where they were.
+    app.clock.advance(5 * MINUTE);
+    await c.request('games.new', { look: true });
+    expect(exports(site).at(-1)!.searchParams.get('since')).toBe(String(NOW - DAY));
+  });
+
+  it('waits after a failure, then carries on', async () => {
+    const site = lichess(past);
+    const app = await instance({ seed: 'empty', fetch: site.fetch });
+    link(app);
+    const c = await client(app);
+    await c.request('games.new', { look: true });
+    site.down = 429;
+    await c.request('play.rating', {});
+    await fetched(c);
+    const asked = site.asked.length;
+    await c.request('play.rating', {});
+    expect(site.asked).toHaveLength(asked);
+    site.down = undefined;
+    app.clock.advance(5 * MINUTE);
+    expect((await c.request('play.rating', {})).fetching).toBe(true);
+    await fetched(c);
+    expect(fromSite(app)).toHaveLength(3);
+  });
+
+  it('gives way to an import by username, which leaves nothing to fetch', async () => {
+    const site = lichess(past);
+    const app = await instance({ seed: 'empty', fetch: site.fetch });
+    link(app);
+    const c = await client(app);
+    await c.request('games.new', { look: true });
+    site.held = new Promise(() => {});
+    const before = site.asked.length;
+    expect((await c.request('play.rating', {})).fetching).toBe(true);
+    await expect.poll(() => site.asked.length).toBe(before + 1);
+    site.held = undefined;
+    expect(await c.request('games.importUser', { site: 'lichess', username: 'Owner' })).toMatchObject({ imported: 3 });
+    expect((await c.request('play.rating', {})).fetching).toBe(false);
+    expect(site.asked).toHaveLength(before + 2);
+  });
+
+  it('reads only the months it needs from chess.com', async () => {
+    const base = `${CHESSCOM}/pub/player/owner/games`;
+    const asked: string[] = [];
+    const app = await instance({
+      seed: 'empty',
+      fetch: async (input) => {
+        asked.push(String(input));
+        return Response.json(String(input).endsWith('/archives') ? { archives: ['2024/12', '2025/01', '2025/12', '2026/01'].map((m) => `${base}/${m}`) } : { games: [] });
+      },
+    });
+    link(app, 'Owner', 'chesscom');
+    const c = await client(app);
+    await c.request('games.new', { look: true });
+    asked.length = 0;
+    await c.request('play.rating', {});
+    await fetched(c);
+    expect(asked).toEqual([`${base}/archives`, `${base}/2025/01`, `${base}/2025/12`]);
+  });
 });

@@ -3,7 +3,7 @@ import { gradeMove } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
-import { explainMove, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { explainMove, whatItAllows, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -142,6 +142,22 @@ it('explains a mistake in a Review from the saved lines, and says more with the 
   expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 stops Black’s threat of Nxf2+, which would take the bishop and come out a rook ahead.');
   // A sound move needs no reason.
   expect(explainMove(knight, 2)).toBeUndefined();
+});
+
+it('names the queen a mistake loses, not the bishop that goes after it', () => {
+  const queenGoes = reviewed('r2b1rk1/3p1ppp/3P4/1PPb2q1/p2pN3/P2B2P1/4QP1P/R4RK1 b - - 1 23', 'g5h5', -726, ['e4f6', 'd8f6', 'e2h5', 'd5e4', 'd3e4', 'g7g6'],
+    { pv: ['g5e5'], cp: -256 });
+  expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight \(24\. Nf6\+ Bxf6 25\. Qxh5\)\.$/);
+});
+
+it('says what a move in a game allows, and never what was better', () => {
+  expect(whatItAllows(knight[0]!, ['g7c3', 'd1d7', 'c3f6', 'g3f4', 'a8a3', 'd7b7'])).toBe('White loses a knight (25… Bxc3).');
+  // Ba6 gives the bishop away, and exd5 was better.
+  const gives = reviewed('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'f1a6', -330, ['b8a6', 'e4d5', 'd8d5'], { pv: ['e4d5', 'd8d5', 'b1c3'], cp: 60 });
+  expect(whatItAllows(gives[0]!, ['b8a6', 'e4d5', 'd8d5'])).toBe('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop.');
+  // A move that only misses something says so without naming it.
+  const missed = reviewed('6k1/5ppp/8/8/3r4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 0, ['d4d1'], { pv: ['d1d4', 'h7h6'], cp: 900 });
+  expect(whatItAllows(missed[0]!, ['h7h6', 'd1d4'])).not.toContain('Rxd4 ');
 });
 
 it('names the reply to look at when nothing shows why a move fails', () => {

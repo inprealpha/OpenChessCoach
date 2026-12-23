@@ -44,6 +44,11 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await button(p, 'Start the Lesson').tap();
       await framed(p, [button(p, 'Hint')]);
       await p.goto(`${app.url}/#/engine-game`);
+      // The whole choice fits: each colour and strength, and the way on, with nothing to scroll for.
+      const choices = p.getByRole('form', { name: 'New Engine Game' }).locator('label');
+      await expect(choices).toHaveCount(10);
+      for (const choice of await choices.all()) await inReach(choice);
+      await inReach(button(p, 'Start the Engine Game'));
       await button(p, 'Start the Engine Game').tap();
       await framed(p, [button(p, 'Hint')]);
       // The menu is the way to the rest of the app, and to the board's other tools.
@@ -55,7 +60,8 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
 
     test('a second chance keeps the board the same size from the question to the Coach’s answer', async ({ paired: p, app }) => {
       await p.goto(`${app.url}/#/second-chances?game=1`);
-      await framed(p, [button(p, 'Show me')]);
+      await framed(p, []);
+      await expect(p.getByText('Play your move first.')).toBeInViewport({ ratio: 1 });
       const size = (await board(p).boundingBox())!;
       const same = async () => expect((await board(p).boundingBox())!).toEqual(size);
       // Whichever of the game's mistakes the desktop has found first.

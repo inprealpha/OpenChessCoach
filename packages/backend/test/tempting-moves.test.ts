@@ -17,8 +17,8 @@ import { MAIA_WIDTH, MaiaTemptingMoves, maiaInput, maiaMoveIndex, gamePositions 
 import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
-import { maiaRating, playerMaiaRating } from '../src/tempting-moves/rating.ts';
-import { client, instance, rows } from './helpers.ts';
+import { knownPlayerMaiaRating, maiaRating } from '../src/tempting-moves/rating.ts';
+import { client, instance, rows, reviewed } from './helpers.ts';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -480,13 +480,13 @@ describe('the rating Maia-3 is given', () => {
     // The recorded Lichess player has played rapid, not blitz; the chess.com one has both.
     await c.request('profile.update', { rating: { site: 'lichess', username: 'CoachVerify' } });
     expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'rapid', blitz: null }]);
-    expect(playerMaiaRating(app.app.db)).toBe(1612);
+    expect(knownPlayerMaiaRating(app.app.db)).toBe(1612);
     const profile = await c.request('profile.update', { rating: { site: 'chesscom', username: 'coachverify' } });
     expect(profile.rating).toBe(1488);
     expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'chess_rapid', blitz: 1390 }]);
-    expect(playerMaiaRating(app.app.db)).toBe(1681);
+    expect(knownPlayerMaiaRating(app.app.db)).toBe(1681);
     await c.request('profile.update', { rating: null });
-    expect(playerMaiaRating(app.app.db)).toBe(1500);
+    expect(knownPlayerMaiaRating(app.app.db)).toBeUndefined();
   });
 });
 
@@ -554,7 +554,7 @@ describe('the tempting moves in the brief', () => {
     await c.request('coach.ask', { ...QH5, job: 'live', moveUci: 'h5f7' });
     expect(app.coach.lastBrief?.tempting).toBeUndefined();
     expect(app.coach.lastBrief?.move?.tempting).toBeUndefined();
-    const review = await c.request('review.start', { gameId: 1 });
+    const review = await reviewed(c, 1);
     expect(review.moments.length).toBeGreaterThan(0);
     const jobs = rows<{ job: string }>(app, 'SELECT c.job FROM coach_tempting t JOIN coach_calls c ON c.id = t.call_id').map((r) => r.job);
     expect(new Set(jobs)).toEqual(new Set(['hint', 'review-moment']));

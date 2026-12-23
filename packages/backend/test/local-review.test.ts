@@ -4,7 +4,7 @@ import { playLine } from '@chess-coach/shared/chess';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import { sampleGrades } from '../src/sample-review.ts';
-import { client, instance, rows } from './helpers.ts';
+import { client, instance, reviewed, rows } from './helpers.ts';
 import sample from '../../../data/sample-review.json' with { type: 'json' };
 import { getGame } from '../src/games.ts';
 import { MIGRATIONS, openDb } from '../src/db.ts';
@@ -24,32 +24,34 @@ async function seededGame() {
 describe('Engine results survive missing commentary', () => {
   it('resumes after a limit without regrading, replaying or double counting', async () => {
     const { app, c, grade } = await seededGame();
+    const graded = await c.request('review.start', { gameId: 1 });
+    expect(graded.moves).toHaveLength(48);
+    expect(rows(app, 'SELECT * FROM graded_moves')).toHaveLength(48);
+    const counts = rows(app, 'SELECT * FROM grade_counts');
     app.coach.script({ kind: 'reply', reply: {} });
     app.coach.script({ kind: 'reply', reply: {} });
     app.coach.script({ kind: 'limit' });
-    const partial = await c.request('review.start', { gameId: 1 });
+    await expect(reviewed(c, 1)).rejects.toMatchObject({ code: 'coach-limit' });
+    const other = await client(app);
+    const partial = (await other.request('review.get', { gameId: 1 })).review!;
     expect(partial.commentaryPending).toBe(true);
-    expect(partial.moves).toHaveLength(48);
     expect(partial.moments.filter(m => m.explanation)).toHaveLength(1);
     expect(partial.overview).toBeTruthy();
-    expect(rows(app, 'SELECT * FROM graded_moves')).toHaveLength(48);
-    expect(rows(app, 'SELECT * FROM coach_notes')).toHaveLength(0);
-    const saved = rows(app, 'SELECT * FROM grade_counts');
-    const other = await client(app);
-    expect(await other.request('review.get', { gameId: 1 })).toEqual({ review: partial, beingMade: false });
-    expect(await other.request('review.start', { gameId: 1, retryCommentary: true })).toEqual(partial);
+    // While the limit lasts nothing more is asked, and the saved parts still open.
+    const ply = partial.moments[1]!.ply;
+    await expect(other.request('review.explain', { gameId: 1, ply })).rejects.toMatchObject({ code: 'coach-limit' });
+    expect((await other.request('review.explain', { gameId: 1 })).overview).toEqual(partial.overview);
+    expect(app.coach.briefs).toHaveLength(3);
     app.clock.advance(16 * 60_000);
     expect(await c.request('review.start', { gameId: 1 })).toEqual(partial);
-    expect(app.coach.briefs).toHaveLength(3);
-    const retry = { gameId: 1, retryCommentary: true };
-    const [a, b] = await Promise.all([c.request('review.start', retry), other.request('review.start', retry)]);
+    const [a, b] = await Promise.all([reviewed(c, 1), reviewed(other, 1)]);
     expect(a).toEqual(b);
     expect(a.commentaryPending).toBeUndefined();
-    expect(a.moves).toEqual(partial.moves);
+    expect(a.moves).toEqual(graded.moves);
     expect(a.moments.every(m => m.explanation)).toBe(true);
     expect(app.coach.briefs).toHaveLength(a.moments.length + 2);
     expect(grade).toHaveBeenCalledOnce();
-    expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(saved);
+    expect(rows(app, 'SELECT * FROM grade_counts')).toEqual(counts);
     expect(rows(app, 'SELECT * FROM review_pending')).toHaveLength(0);
   });
 
@@ -68,6 +70,7 @@ describe('Engine results survive missing commentary', () => {
     const id = MIGRATIONS.findIndex(sql => sql.includes('TEMP TABLE incomplete_reviews'));
     const db = app.app.db;
     db.prepare('UPDATE schema_version SET version = ?').run(id);
+    db.exec('ALTER TABLE game_scans DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN rules;');
     db.exec("INSERT INTO reviews (game_id, created_at, moments, counted) VALUES(1, '2025-01-01', '[]', 1)");
     db.exec("INSERT INTO graded_moves VALUES(1,1,'white','e2e4','e4','Best',0,'{}')");
     db.prepare("INSERT INTO grade_counts VALUES(?, 'Best', 3)").run(game.opening);

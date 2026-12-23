@@ -35,6 +35,7 @@ class Site {
     // would hold up the next test, whose desktop shares this process.
     await wait(2000, undefined, init?.signal ? { signal: init.signal } : {});
     if (this.status !== 200) return new Response('', { status: this.status });
+    if (String(input).includes('/api/user/')) return new Response(JSON.stringify({ id: 'owner', username: 'Owner', perfs: { rapid: { games: 40, rating: 1500 } } }));
     const since = Number(new URL(String(input)).searchParams.get('since') ?? 0);
     return new Response(this.games.filter((g) => g.at >= since).map((g) => JSON.stringify(line(g))).join('\n'));
   };
@@ -167,4 +168,29 @@ test('a desktop that is slow to wake still brings the games in: the copy of the 
   await paired.waitForTimeout(2000);
   await paired.getByRole('link', { name: /^Review your games/ }).click();
   await expect(paired.getByRole('form', { name: 'Import by username' })).toContainText('New games by Owner on Lichess');
+});
+
+test('games fetched by username offer to bring in the new ones too, and one press links the account', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/games`);
+  await paired.getByLabel('Site').selectOption('lichess');
+  await paired.getByRole('textbox', { name: 'Username' }).fill('Owner');
+  await paired.getByRole('button', { name: 'Fetch finished games' }).click();
+  await expect(paired.getByRole('status').filter({ hasText: 'Imported 2 finished games' })).toBeVisible();
+  // Fetching alone links nothing: the games could be a friend's.
+  expect((await app.rows<{ rating_username: string | null }>('profile'))[0]!.rating_username).toBeNull();
+  const offer = paired.getByRole('button', { name: 'Bring in new games by Owner from now on' });
+  await offer.click();
+  await expect(paired.getByRole('status').filter({ hasText: 'New games by Owner will arrive when you open the app.' })).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await expect(paired.getByRole('form', { name: 'Import by username' })).toContainText('New games by Owner on Lichess arrive when you open the app.');
+  expect((await app.rows<{ rating_username: string | null }>('profile'))[0]!.rating_username).toBe('Owner');
+  site.games = [...GAMES, LATER];
+  await paired.goto(`${app.url}/#/`);
+  await paired.reload();
+  await expect(paired.getByRole('link', { name: /newest_rival/ })).toBeVisible();
+  // With an account linked, another fetch offers nothing.
+  await paired.goto(`${app.url}/#/games`);
+  await paired.getByRole('button', { name: 'Fetch finished games' }).click();
+  await expect(paired.getByRole('status').filter({ hasText: 'already in your list' })).toBeVisible();
+  await expect(offer).toHaveCount(0);
 });

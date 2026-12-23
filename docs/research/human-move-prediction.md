@@ -6,7 +6,7 @@ Research for a possible future Coach layer. The idea: the Coach guesses the move
 2. At which Lichess rating band does each model's guessing work best, when it is not told the rating?
 3. How much better are the more expensive models at guessing the instinctive move, above all when that move is a mistake?
 
-This is a one-off measurement. It does not change the app. Both runs were made on 28 October 2026 with `data-prep/human-moves.ts`, on real Lichess games. Every model guessed every position in its own separate call, with no memory of other positions, at medium effort.
+This is a one-off measurement. It does not change the app. Its scripts are [at commit ac5181e](https://github.com/inprealpha/OpenChessCoach/tree/ac5181e289b1c7729942f6f00dbcaaee2a78256d/data-prep), not on `main`. Both runs were made on 28 October 2026 with `data-prep/human-moves.ts`, on real Lichess games. Every model guessed every position in its own separate call, with no memory of other positions, at medium effort.
 
 - **Part 1, quick moves.** This is the part that matters for the layer. It used 408 moves that the human made in 1 to 3 seconds, bullet games included. Half of them were moves the Engine grades as fine and half were Inaccuracies or worse. Each model was asked twice, with two different prompts: 2,448 calls.
 - **Part 2, every kind of move.** This was the first run. It used 708 positions with no limit on thinking time and no bullet games: 2,124 calls.
@@ -525,6 +525,8 @@ Maia2 ran on this desktop's CPU. Both parts together, 1,116 positions guessed tw
 - **The connector tokens in the app's real Coach.** A separate session is fixing these.
 
 ## Re-running
+
+The measurement is finished, so its scripts are no longer in the repository, apart from `data-prep/maia3-onnx-export.py`, which made the app's model. They are [at commit ac5181e](https://github.com/inprealpha/OpenChessCoach/tree/ac5181e289b1c7729942f6f00dbcaaee2a78256d/data-prep): check that out to run them.
 
 Keep the downloaded games and the results outside the repo.
 

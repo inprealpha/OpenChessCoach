@@ -216,7 +216,8 @@ test('the game list and the Review name the Engine by the level the Player chose
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByTestId('review-summary')).toContainText('You had White · Lost 0-1 · vs Engine (about 1200)');
+  await expect(paired.getByTestId('review-summary')).toContainText('You lost with White');
+  await expect(paired.getByTestId('review-summary')).toContainText('vs Engine (about 1200)');
   await paired.goto(`${app.url}/#/games`);
   await expect(paired.getByRole('cell', { name: 'Engine (about 1200)', exact: true })).toBeVisible();
 });
@@ -251,6 +252,56 @@ test('a rated opponent plays the desktop’s person-like moves, and the Engine t
   ]);
   await resign(paired);
   await expect.poll(async () => (await app.rows<{ black: string }>('games')).map((g) => g.black)).toContain('Engine (about 1800)');
+});
+
+/** Stands in for Maia-3 on the desktop: these moves, one for each time the opponent is to answer. */
+function personLikeMoves(app: { app: { context: { temptingMoves: { status: () => unknown; suggestMaia: unknown } } } }, moves: string[]): void {
+  const service = app.app.context.temptingMoves;
+  const status = service.status.bind(service);
+  service.status = () => ({ ...(status() as object), source: 'maia' });
+  service.suggestMaia = async (req: { moves: readonly string[]; rating?: number }) => {
+    const move = req.rating === 1800 ? moves[(req.moves.length - 1) / 2] : undefined;
+    return move ? { moves: [move], probabilities: new Map([[move, 1]]) } : undefined;
+  };
+}
+
+test('the opponent answers without waiting for a search, unless the move may be offered back', async ({ paired, app }) => {
+  personLikeMoves(app, ['g8f6', 'b8c6', 'a7a6']);
+  await startGame(paired, app.url, 'White', 'About 1800');
+  const engine = await holdBrowserEngine(paired);
+  // The Engine's lines from the start already hold 1. e4, so its Move Grade needs no other search.
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await expect(paired.getByRole('button', { name: /^Move 1\. e4, (Best|Good)$/ })).toBeVisible();
+  await engine.release();
+  await expect(paired.getByRole('meter', { name: /winning chances: \d/ })).toBeVisible();
+
+  // 2. Qh5 loses the queen and is in none of the lines: Live Coaching looks first, and offers it back.
+  await play(paired, 'd1h5', BOARD);
+  await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+  await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(3);
+  await paired.getByRole('button', { name: 'Take the move back' }).click();
+
+  // With Live Coaching off nothing can be offered: the answer comes first, and the Move Grade is still given.
+  await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
+  const held = await holdBrowserEngine(paired);
+  await moveAndWaitForReply(paired, 'e1e2', 4);
+  await expect(paired.getByRole('button', { name: 'Move 2. Ke2', exact: true })).toBeVisible();
+  await held.release();
+  await expect(paired.getByRole('button', { name: /^Move 2\. Ke2, (Mistake|Blunder)$/ })).toBeVisible();
+  await expect.poll(async () => ((await storedOnDevice(paired, 'engineGame')) as { grades: unknown[] }).grades[2]).toMatch(/Mistake|Blunder/);
+});
+
+test('while the browser’s Engine is still downloading, the desktop grades the move and the game goes on', async ({ page, app }) => {
+  personLikeMoves(app, ['e7e5']);
+  await page.context().route('**/engine/*.wasm', () => undefined);
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(page.getByText(/Desktop connected/).first()).toBeVisible();
+  await startGame(page, app.url, 'White', 'About 1800');
+  await play(page, 'g2g4', BOARD);
+  await expect(page.getByRole('button', { name: 'Move 1. g4, Mistake' })).toBeVisible();
+  await page.getByRole('button', { name: 'Carry on' }).click();
+  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
 });
 
 test('the opponent offered first follows the Player’s linked rating', async ({ paired, app }) => {
@@ -978,6 +1029,39 @@ test.describe('Live Coaching', () => {
     expect(await app.rows('coach_calls')).toHaveLength(2);
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(said).toContainText('Move taken back. The better move was exd5.');
+  });
+
+  test('without a Coach a Mistake still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
+    await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
+    await startGame(paired, app.url);
+    await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await play(paired, 'f1a6', BOARD);
+    const said = paired.getByLabel('Coach conversation');
+    const allows = 'Ba6 puts the bishop where Black’s knight can take it. White loses a bishop';
+    await expect(said).toContainText(allows);
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
+    await expect(paired.getByText(/exd5/)).toHaveCount(0);
+    await paired.reload();
+    await expect(said).toContainText(allows);
+    await paired.getByRole('button', { name: 'Show me' }).click();
+    await expect(said).toContainText('The better move was exd5');
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await moveAndWaitForReply(paired, 'e4d5', 4);
+    // Switched off, the game goes on.
+    await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
+    await moveAndWaitForReply(paired, 'f1a6', 6);
+    expect(await app.rows('coach_calls')).toEqual([]);
+  });
+
+  test('when the Coach can’t answer, what the move allows is still said', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await app.script({ kind: 'limit' });
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it.');
+    await paired.getByRole('button', { name: 'Carry on' }).click();
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
   });
 
   test('Show me still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {

@@ -46,7 +46,7 @@ test.describe('a Player with no games', () => {
 
     await menu(page).getByRole('region', { name: 'Import your games' }).getByRole('button', { name: 'Try a sample Review' }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
-    await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca', { exact: false })).toBeVisible();
+    await expect(page.getByText('You lost with White', { exact: false })).toBeVisible();
     await expect(page.getByRole('note')).toHaveText('A sample game: it doesn’t count towards your Player Profile.');
     await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
@@ -296,7 +296,7 @@ test.describe('on a phone', () => {
     for (const name of ['Learn', 'Play a game', 'Review your games']) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Your own mistakes, a course and Puzzles.', 'Play the Engine at your level.', 'Study one move at a time.']) {
+    for (const description of ['Your own games, a course and Puzzles.', 'Play the Engine at your level.', 'Study one move at a time.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });

@@ -109,7 +109,7 @@
 
   const setup: Record<CoachProvider, string> = {
     claude: 'Install Claude Code and sign in with Claude, then restart OpenChessCoach.',
-    codex: 'Sign in with Codex on this desktop, then restart OpenChessCoach.',
+    codex: 'Install the Codex command-line program, run codex login, then restart OpenChessCoach.',
     pi: 'Connect a provider in Pi on this desktop, then restart OpenChessCoach.',
     opencode: 'Install OpenCode on this desktop, choose a model and restart OpenChessCoach. Free models may have limits.',
   };
@@ -399,6 +399,8 @@
         {@render said('deeper')}
       </section>
 
+      {/if}
+
       <section class="card" aria-label="Live Coaching">
         <h2>Live Coaching</h2>
         <label class="check">
@@ -409,9 +411,9 @@
           />
           Live Coaching on by default in Engine Games
         </label>
+        <p class="muted small">After a Mistake or Blunder you can take the move back.{settings.coachProvider === 'off' ? ' With the Coach off, the Engine says what it allows.' : ''}</p>
         {@render said('live')}
       </section>
-      {/if}
       {#if predictions && predictions.model !== 'off'}
         <section class="card" aria-label="Local move predictions">
           <h2>Local move predictions</h2>

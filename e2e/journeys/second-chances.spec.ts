@@ -2,13 +2,21 @@
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
+import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
-import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test } from '../fixtures/app.ts';
+import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { answerTo, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
 const DAY = 86_400_000;
+
+/** Gives up: the answer is there only after a move of the Player's own (ADR 0019). */
+async function giveUp(page: Page, app: AppFixture, uci?: string) {
+  await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
+  await play(page, uci ?? (await answerTo(app, await fenOf(page))).uci);
+  await page.getByRole('button', { name: 'Show me' }).click();
+}
 
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the main menu offers a position from the Player's own game, and it comes back until it is found`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
@@ -17,8 +25,8 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
     await page.goto(`${app.url}/#/settings`);
     await page.goto(`${app.url}/#/`);
-    const shown = (await page.getByRole('link', { name: 'Find a better move' }).getAttribute('href'))!;
-    await page.getByRole('link', { name: 'Find a better move' }).click();
+    const shown = (await page.getByRole('link', { name: 'Choose your move' }).getAttribute('href'))!;
+    await page.getByRole('link', { name: 'Choose your move' }).click();
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const start = await fenOf(page);
     // The position the menu showed, not another the desktop has found since.
@@ -73,7 +81,9 @@ for (const width of [1280, 390, 320]) {
 
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(() => fenOf(page)).not.toBe(start);
-    await page.getByRole('button', { name: 'Show me' }).click();
+    // The menu's position is behind the Player, in the address too.
+    await expect(page).toHaveURL(/#\/second-chances$/);
+    await giveUp(page, app);
     await expect(page.getByText(/was the move\./)).toBeVisible();
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText('You found none of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
@@ -107,11 +117,12 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
-    await page.getByRole('button', { name: 'Show me' }).click();
+    await giveUp(page, app);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText(/^You found 1 of 2 at the first try\. The next one comes back tomorrow\./)).toBeVisible();
 
-    // The Review was made while the Player was trying.
+    // The Review was made while the Player was trying, with all the Coach has to say about it.
+    await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job.startsWith('review-')).length).toBe(5);
     await page.getByRole('link', { name: 'Open the Review' }).click();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
     await expect(page.getByText('worth another try')).toHaveCount(0);
@@ -156,6 +167,8 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await play(page, 'h5g5');
       await expect(page.getByText('Qxg5 works.')).toBeInViewport();
       if (width === 1280) await expect(playOn).toBeInViewport({ ratio: 1 });
+      // With the Coach off there is nobody to ask; otherwise a phone offers it.
+      if (width < 400) await expect(page.getByRole('button', { name: 'Ask why' })).toHaveCount(width === 320 ? 0 : 1);
       await playOn.click();
 
       // The form says where the game starts, and asks only for the opponent.
@@ -248,7 +261,7 @@ test('the first mistake can be tried while the desktop still looks through the r
   await expect(page.getByText('One of your moves is worth another try.')).toBeVisible();
   await page.getByRole('link', { name: 'Try it first' }).click();
   const first = await answerTo(app, await fenOf(page));
-  await page.getByRole('button', { name: 'Show me' }).click();
+  await giveUp(page, app);
   await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   await expect(page.getByText('Your desktop is looking through this game for moves worth another try.')).toBeVisible();
   release();
@@ -256,6 +269,54 @@ test('the first mistake can be tried while the desktop still looks through the r
   const second = await answerTo(app, await fenOf(page));
   expect([first.ply, second.ply].sort()).toEqual([21, 23]);
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a position the Player held asks the same question as a mistake, then says what went right`, async ({ page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
+    // Verify mode has no Maia-3: here, players of this rating like to put the queen where it can be taken.
+    const { temptingMoves } = app.app.context;
+    const game = (await app.rows<{ moves: string }>('games'))[0]!.moves.split(' ');
+    temptingMoves.status = () => ({ source: 'maia', model: 'ready', detail: '' });
+    temptingMoves.suggestMaia = async ({ startFen, moves }) => {
+      // Nothing on the two mistakes of this game: how many would find those is another question.
+      if (moves.length === 20 || moves.length === 22) return undefined;
+      const fen = playLine(startFen, moves).at(-1)?.fenAfter ?? startFen;
+      const usual = legalMoves(fen).find((uci) => playUci(fen, uci)!.san.startsWith('Q') && legalMoves(playUci(fen, uci)!.fenAfter).some((r) => r.slice(2, 4) === uci.slice(2, 4)));
+      const own = game[moves.length]!;
+      return { moves: [], probabilities: new Map(usual && usual !== own ? [[usual, 0.6], [own, 0.4]] : []) };
+    };
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 30_000 }).toBe(1);
+    const isHeld = (r: ChanceRow) => 'held' in (JSON.parse(r.data) as object);
+    const held = (await app.rows<ChanceRow>('second_chances')).filter(isHeld);
+    expect(held.length).toBeGreaterThan(0);
+
+    // Its turn comes within three days. Whatever is on the board, the words are the same.
+    const words = page.getByRole('region', { name: 'Second chance' });
+    const asked: string[] = [];
+    let row: ChanceRow | undefined;
+    for (let day = 0; day < 3 && !row; day++) {
+      await page.goto(`${app.url}/#/`);
+      await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(held[0]!.position)}`);
+      await expect(page.getByText('What would you play for White?')).toBeInViewport();
+      asked.push((await words.locator('.words').innerText()).trim());
+      const fen = await fenOf(page);
+      row = held.find((r) => fen.startsWith(r.position));
+      if (!row) app.clock.advance(DAY);
+    }
+    expect(new Set(asked).size).toBe(1);
+    expect(asked[0]).toContain('You may have played it well, or gone wrong.');
+
+    const move = JSON.parse(row!.data) as KnownMistake;
+    await play(page, move.uci);
+    await expect(page.getByText(`${move.san} works.`)).toBeInViewport();
+    await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
+    await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
+    await expect(page.getByText('You got it right in the game and again now. It won’t come back.')).toBeVisible();
+    expect(await app.rows('coach_calls')).toEqual([]);
+  });
+}
 
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);
@@ -270,9 +331,12 @@ test('a game that changes while its position is on the board makes way for the n
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();
   const start = await fenOf(page);
-  const { position } = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
+  // The first position shows while the desktop still looks through the game, and its last step writes
+  // the game's positions again: change the game only once it is done.
+  await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBeGreaterThan(0);
+  const { position, data } = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
   app.app.db.prepare('DELETE FROM second_chances WHERE position = ?').run(position);
-  await page.getByRole('button', { name: 'Show me' }).click();
+  await play(page, (JSON.parse(data) as GradedMove).uci);
   await expect(page.getByText('That game has changed, so here is another position.')).toBeVisible();
   await expect.poll(() => fenOf(page)).not.toBe(start);
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -298,7 +362,7 @@ for (const width of [1280, 390, 320]) {
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
 
-    await page.getByRole('link', { name: 'Find a better move' }).click();
+    await page.getByRole('link', { name: 'Choose your move' }).click();
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const start = await fenOf(page);
     const mistake = answerAt(start);
@@ -355,13 +419,15 @@ for (const width of [1280, 390, 320]) {
 
 test('away for days, a position still comes back when it is due', async ({ paired: page, app }) => {
   await readyToLeave(page);
+  const known = await app.rows<ChanceRow>('second_chances');
+  const wrongAt = (fen: string) => (JSON.parse(known.find((r) => fen.startsWith(r.position))!.data) as GradedMove).uci;
   const { port } = app.app;
   await app.stop({ keepData: true });
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();
   const start = await fenOf(page);
   for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: 'Show me' }).click();
+    await giveUp(page, app, wrongAt(await fenOf(page)));
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   }
   await expect(page.getByText('Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
@@ -370,14 +436,14 @@ test('away for days, a position still comes back when it is due', async ({ paire
   await page.reload();
   await expect(page.getByText('You have tried this one before.')).toBeVisible();
   expect(await fenOf(page)).toBe(start);
-  await page.getByRole('button', { name: 'Show me' }).click();
+  await giveUp(page, app, wrongAt(await fenOf(page)));
   await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });
   back.clock.advance(DAY + 3_600_000);
   try {
     await expect.poll(() => back.app.db.prepare('SELECT substr(at, 1, 10) AS day, first FROM chance_tries ORDER BY id').all(), { timeout: 30_000 })
-      .toEqual([{ day: '2026-01-01', first: 1 }, { day: '2026-01-01', first: 1 }, { day: '2026-01-02', first: 1 }]);
+      .toEqual(['2026-01-01', '2026-01-01', '2026-01-02'].flatMap((day) => [{ day, first: 1 }, { day, first: 0 }]));
   } finally {
     await back.stop({ keepData: true });
   }
@@ -394,7 +460,7 @@ test('a tunnel’s own error page doesn’t stand in for the app while the deskt
     await page.goto('about:blank');
     await page.goto(`${app.url}/`);
     await expect(connection(page)).toHaveText(/Desktop offline/);
-    await expect(page.getByRole('link', { name: 'Find a better move' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Choose your move' })).toBeVisible();
   } finally {
     tunnel.closeAllConnections();
     await new Promise((resolve) => tunnel.close(resolve));
@@ -409,7 +475,6 @@ test('the desktop going away mid-position doesn’t stop the Player', async ({ p
   await play(page, first.candidates[0]!.uci);
   await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   await expect.poll(() => fenOf(page)).not.toBe(first.fenAfter);
-  await expect(page.getByRole('button', { name: 'Show me' })).toBeVisible();
   const { uci } = await answerTo(app, await fenOf(page));
   await app.stop();
   await play(page, uci);

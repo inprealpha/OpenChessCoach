@@ -12,9 +12,10 @@
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { INITIAL_FEN, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
-  import { GRADE_THRESHOLDS, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+  import { analysisAfter } from '@chess-coach/shared/quick-look';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -31,7 +32,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, threat } from '../lib/engine/engine.svelte.ts';
   import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -46,7 +47,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { whyRight } from '../score/reasons.ts';
+  import { whatItAllows, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -145,6 +146,7 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || (narrow.on && line.moves.length)) return undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
+    if (!api.coachReady) return 'After a Mistake or Blunder you can take the move back. Press Hint for a nudge.';
     return narrow.on
       ? 'The Coach flags Mistakes and Blunders. Press Hint for a nudge.'
       : 'The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.';
@@ -218,13 +220,20 @@
     // The Player's own line waits for Analyze, so its positions never queue ahead of the Engine's reply.
     if (!game || unanalyzed) return;
     const fen = boardFen;
-    // The same cached analysis grades the moves either side of this position, so it costs no extra
-    // search: after the Player's move it is the very search that grades it, which the Engine's
-    // reply waits for anyway, so the bar needs no wait of its own.
-    void analyse(fen, (partial) => {
-      if (boardFen === fen) analysis = partial;
-    }).then((a) => {
-      if (boardFen === fen) analysis = a;
+    const show = (a: Analysis) => {
+      // A search starting over on a position the bar already has doesn't set it back.
+      if (boardFen === fen && !(analysis?.fen === fen && analysis.depth > a.depth)) analysis = a;
+    };
+    const search = () => void analyse(fen, show).then(show);
+    const m = line.moves.at(-1);
+    if (away || finished || awaitingChoice || !m || turnOf(m.fenBefore) !== game.playerSide) return search();
+    // While the opponent is to answer, the search before the Player's move has usually looked at
+    // that move: enough for the bar and the Move Grade. The Engine is then free for the next position.
+    void analyse(m.fenBefore).then((before) => {
+      if (boardFen !== fen) return;
+      const known = analysisAfter(before, m.uci);
+      if (known) show(known);
+      else search();
     });
   });
 
@@ -430,65 +439,88 @@
     if (game === playing && !game.result) await respond(ply, m);
   }
 
-  /** After the Player's move: the game ends there, or Live Coaching or the Engine answers it. Either way the move gets its Move Grade. */
+  /** The latest move's Move Grade, on its way: a game that ends waits for it. */
+  let grading: Promise<GradedMove | undefined> = Promise.resolve(undefined);
+
+  /**
+   * After the Player's move: the game ends there, or Live Coaching or the opponent answers it. Either
+   * way the move gets its Move Grade. The opponent waits for it only while Live Coaching may still
+   * offer the move back.
+   */
   async function respond(ply: number, m: PlayedMove): Promise<void> {
-    if (!outcomeOfLine(line.startFen, line.moves)) return gradeAndRespond(ply, m);
     const playing = game;
-    await grade(ply, m);
-    if (game === playing && !game?.result) await checkEnd();
-  }
-
-  /** Every move the Player makes gets its Move Grade, from the browser's Engine. */
-  async function grade(ply: number, m: PlayedMove): Promise<GradedMove> {
-    const playing = game;
+    if (!playing) return;
+    const goesOn = () => game === playing && !playing.result;
     thinking = true;
-    try {
-      // With the moves before it, so a move that repeats a position a third time is graded as a draw.
-      const g = await gradeMove(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) });
-      if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;
-      return g;
-    } finally {
+    let onFine = (): void => undefined;
+    const fine = new Promise<undefined>((r) => (onFine = () => r(undefined)));
+    // Without a grade, which only an Engine that broke off leaves, the game goes on.
+    grading = grade(ply, m, onFine).catch(() => undefined);
+    if (outcomeOfLine(line.startFen, line.moves)) {
+      await grading;
+      if (goesOn()) await checkEnd();
       if (game === playing) thinking = false;
-    }
-  }
-
-  /** Grades the Player's move, offers Live Coaching's takeback on a Mistake or Blunder, or lets the Engine reply. */
-  async function gradeAndRespond(ply: number, m: PlayedMove): Promise<void> {
-    if (!game) return;
-    // Live Coaching only decides whether the Coach speaks.
-    const playing = game;
-    const g = await grade(ply, m);
-    if (game !== playing || game.result) return;
-    const offer = (g.grade === 'Mistake' || g.grade === 'Blunder') && game.live && api.coachReady;
-    // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
-    if (offer) {
-      const better = betterThan(g);
-      game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
-    }
-    await persist();
-    if (game !== playing || game.result) return;
-    if (offer) {
-      // The choice is about the move just played: a look back taken while it was graded ends, so the
-      // board shows that move and the choice is at the top of the panel, in its first screen.
-      const wasAway = away;
-      backToGame();
-      awaitingChoice = true;
-      if (wasAway) void statusInView();
-      // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the facts (ADR 0007).
-      const reply = await coach.ask({
-        job: 'live',
-        fen: m.fenBefore,
-        recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
-        playerSide: game.playerSide,
-        moveUci: g.uci,
-      });
-      if (reply && game === playing && game.offer) {
-        game.offer.comment = reply.text;
-        await persist();
-      }
       return;
     }
+    // Live Coaching needs no Coach: the board and the Engine's line give the reason then.
+    const g = playing.live ? await Promise.race([grading, fine]) : undefined;
+    if (!goesOn()) return;
+    if (g && isBadGrade(g.grade) && playing.live) return offerTakeback(ply, m, g);
+    // A grade that comes after the opponent's move is kept too.
+    void grading.then(() => (goesOn() ? persist() : undefined));
     await engineMove();
+  }
+
+  /** Every move the Player makes gets its Move Grade. */
+  async function grade(ply: number, m: PlayedMove, onFine: () => void): Promise<GradedMove> {
+    const playing = game;
+    // With the moves before it, so a move that repeats a position a third time is graded as a draw.
+    const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine);
+    if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;
+    return g;
+  }
+
+  /**
+   * Live Coaching offers a Mistake or Blunder back, and says what is wrong with it: the Coach, or
+   * without one, or when it can't answer, what the board and the Engine's line confirm.
+   */
+  async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
+    if (!game) return;
+    const playing = game;
+    // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
+    const better = betterThan(g);
+    game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}) };
+    await persist();
+    if (game !== playing || game.result) return;
+    // The choice is about the move just played: a look back taken while it was graded ends, so the
+    // board shows that move and the choice is at the top of the panel, in its first screen.
+    const wasAway = away;
+    backToGame();
+    thinking = false;
+    awaitingChoice = true;
+    if (wasAway) void statusInView();
+    // The browser's Move Grade triggers Live Coaching; the desktop's Engine supplies the Coach's facts (ADR 0007).
+    const offer = game.offer;
+    const reply = api.coachReady ? await coach.ask({
+      job: 'live',
+      fen: m.fenBefore,
+      recentMoves: line.moves.slice(0, ply - 1).map((x) => x.san),
+      playerSide: game.playerSide,
+      moveUci: g.uci,
+    }) : undefined;
+    const comment = reply?.text ?? await allowed(g);
+    // Answered by now, or asked about another move.
+    if (!comment || game !== playing || game.offer !== offer) return;
+    if (!reply) coach.say(comment);
+    offer.comment = comment;
+    await persist();
+  }
+
+  /** What a move allows, with no Coach: from the search that graded it, or one of the position after it. */
+  async function allowed(g: GradedMove): Promise<string> {
+    const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
+    const replies = listed ?? await analyse(g.fenAfter).then((a) => a.lines[0]?.pv ?? [], () => []);
+    return whatItAllows(g, replies) || `${g.san} is graded ${g.grade}.`;
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -556,6 +588,7 @@
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
       await persist();
+      if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;
@@ -735,7 +768,7 @@
       if (!hintLevel || line.fen !== fen || !playerToMove) return;
       hintLine = a;
       const best = candidatesFrom(a)[0];
-      if (best && hintLevel === 1) coach.say(localHint(best.san));
+      if (best && hintLevel === 1) coach.say(localHint(fen, best.san));
       else if (best) {
         hintArrow = { from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), brush: 'green' };
         shownMove = { fen, arrow: hintArrow };
@@ -765,13 +798,11 @@
 </script>
 
 {#snippet liveSwitch()}
-  {#if game && api.coachReady}
+  {#if game}
     <label class="toggle">
       <input type="checkbox" checked={game.live} onchange={toggleLive} aria-label="Live Coaching in this game" />
       {switchInBar ? 'Live Coaching' : 'Live Coaching in this game'}
     </label>
-  {:else if switchInBar}
-    <a class="toggle" href="#/settings">{api.coach.provider === 'off' ? 'Coach off' : 'Engine only'} · Settings</a>
   {/if}
 {/snippet}
 
@@ -1004,49 +1035,71 @@
   .preview { grid-row: 1 / 5; align-self: center; }
   fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
   .colours { align-self: end; }
-  .strength { border-top: 1px solid var(--line); padding-top: var(--space); }
-  .colours h2 { margin: 0 0 8px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
-  legend { float: left; width: 100%; padding: 0 0 12px; font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
-  .options { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .strength .options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .colours h2 { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--text); font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
+  legend {
+    float: left; width: 100%; padding: 0 0 10px; border-bottom: 1px solid var(--text);
+    font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em;
+  }
+  .options { clear: both; }
   .opponent { padding-top: 12px; }
   .setup label:has(input) {
-    display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; cursor: pointer;
-    border: 1px solid var(--line); border-radius: 6px; font-weight: 530; letter-spacing: -.025em;
+    display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer;
+    border-bottom: 1px solid var(--line); font-weight: 530; letter-spacing: -.025em;
   }
-  .setup label:hover { border-color: var(--accent); }
-  .setup label:has(:checked) {
-    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--bg)); font-weight: 660;
-  }
+  .setup label:has(:checked) { font-weight: 680; }
   .setup label span { margin-left: auto; width: 29px; height: 29px; flex: none; }
-  .setup input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+  .setup input[type='radio'] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); cursor: pointer; }
+  /* The black king needs a light edge on a dark page, as the captured pieces have beside a Review. */
+  @media (prefers-color-scheme: dark) { .setup label span { filter: drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 .8px #eee); } }
+  /* The strengths are one ruled scale: the chosen one is inked in, as the move on show is in a list of moves. */
+  .strength .options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .strength label:has(input) { position: relative; justify-content: center; min-height: 48px; font-variant-numeric: tabular-nums; }
+  .strength label:has(input):not(:nth-child(4n)) { border-right: 1px solid var(--line); }
+  .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
+  .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+  @media (hover: hover) { .strength label:hover:not(:has(:checked)) { background: var(--inset); } }
+  /* Forced colours drop the ink: the system's own highlight marks the choice. */
+  @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
   .setup p { margin: 0; }
   .setup button { border-radius: 13px; min-height: 48px; align-self: start; }
   @media (max-width: 820px) {
-    .engine-game.preparing { max-width: 35rem; padding-block: var(--space); }
+    .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
     .preview { grid-row: auto; }
     .colours { align-self: center; }
-    .colours .options { grid-template-columns: 1fr; }
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
-    .setup label:has(input) { min-height: 52px; }
     .setup p { font-size: .875rem; }
-    /* Four across a phone leave no room for the radio's dot: the box itself shows the choice and the focus. */
-    .strength label:has(input) { position: relative; justify-content: center; padding-inline: 4px; }
-    .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-    .strength label:has(:checked) { box-shadow: inset 0 0 0 1px var(--accent); }
-    .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  }
+  /* The way on stays under the thumb, as in the bar beside a board, whatever is above it. */
+  @media (max-width: 820px), (max-height: 500px) {
+    .engine-game.preparing { padding-bottom: 0; }
+    .setup button { position: sticky; bottom: 8px; margin-bottom: 8px; z-index: 2; box-shadow: 0 0 0 8px var(--bg); }
+  }
+  /* A phone on its side: the diagram starts level with the choices and shows whole. */
+  @media (min-width: 821px) and (max-height: 500px) {
+    .engine-game.preparing { --space: 14px; padding-top: 12px; }
+    .engine-game.preparing .frame-head { padding-bottom: 8px; }
+    .setup { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); grid-template-rows: auto; }
+    .preview { align-self: start; }
+    .setup label:has(input) { min-height: var(--tap); }
+    .strength .options { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .strength label:has(input):nth-child(4) { border-right: 1px solid var(--line); }
+  }
+  @media (max-width: 820px) and (max-height: 700px) {
+    .engine-game.preparing { --space: 14px; }
+    .engine-game.preparing .frame-head { padding-bottom: 10px; }
+    .setup label:has(input) { min-height: 46px; }
   }
   @media (max-width: 820px) and (max-height: 620px) {
-    .engine-game.preparing { --space: 11px; }
-    .engine-game.preparing .frame-head { padding-bottom: 10px; }
+    .engine-game.preparing { --space: 10px; }
+    .engine-game.preparing .frame-head { padding-bottom: 8px; }
     .setup label:has(input) { min-height: var(--tap); }
     .preview { width: min(100%, 145px); justify-self: center; }
     legend { padding-bottom: 6px; }
     .opponent { padding-top: 8px; }
   }
   @media (max-width: 370px) {
-    .setup label:has(input) { padding-inline: 8px; gap: 6px; font-size: .9rem; }
     .setup label span { width: 23px; height: 23px; }
     legend { font-size: 1rem; }
   }

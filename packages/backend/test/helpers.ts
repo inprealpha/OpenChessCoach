@@ -2,6 +2,7 @@
 // WebSocket protocol as the web app. Database readback goes straight to the instance's database.
 import { afterEach } from 'vitest';
 import { EngineCancelled, type Analysis, type Engine } from '@chess-coach/shared/engine';
+import type { Review } from '@chess-coach/shared/protocol';
 import { CoachClient } from '../src/client.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { quietSqliteWarning } from '../src/runtime.ts';
@@ -65,6 +66,14 @@ export async function client(i: VerifyInstance, token = i.token): Promise<CoachC
   const c = await CoachClient.connect(i.url, token);
   clients.push(c);
   return c;
+}
+
+/** Reviews a game as a Player who reads all of it does: graded, then the Coach's overview and each key moment. */
+export async function reviewed(c: CoachClient, gameId: number): Promise<Review> {
+  const { moments } = await c.request('review.start', { gameId });
+  await c.request('review.explain', { gameId });
+  for (const { ply } of moments) await c.request('review.explain', { gameId, ply });
+  return (await c.request('review.get', { gameId })).review!;
 }
 
 export function rows<T = Record<string, unknown>>(i: VerifyInstance, sql: string, ...params: (string | number)[]): T[] {

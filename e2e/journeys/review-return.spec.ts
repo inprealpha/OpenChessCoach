@@ -1,16 +1,16 @@
 // A visit to a tool belongs to the current Review. It must not require
 // knowing the name of the layout the Player was using.
 import type { Page } from '@playwright/test';
-import { board, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, finishedReview, reviewMade, test, type AppFixture } from '../fixtures/app.ts';
 
 function button(p: Page, name: string | RegExp) {
   return p.getByRole('button', { name, exact: true });
 }
 
-async function enter(p: Page, url: string) {
-  await p.goto(url + '/#/games');
-  await p.getByRole('link', { name: /^Review: ikatsca/ }).click();
-  await button(p, 'Start the Review').click();
+async function enter(p: Page, app: AppFixture) {
+  await finishedReview(app);
+  await p.goto(app.url + '/#/games');
+  await p.getByRole('link', { name: /^Open Review: ikatsca/ }).click();
   await reviewMade(p);
 }
 
@@ -31,7 +31,7 @@ async function exitAtStart(p: Page) {
 }
 
 test('browser Back and the visible return lead to the same live decision without accumulating pages', async ({ paired: p, app }) => {
-  await enter(p, app.url);
+  await enter(p, app);
   const calls = await app.rows('coach_calls');
   await button(p, 'Next moment').click();
   await button(p, 'Flip board').click();
@@ -67,14 +67,13 @@ test('browser Back and the visible return lead to the same live decision without
   await button(p, 'Back to Review').click();
   await intact();
 
-  for (const name of ['Board', 'Settings', 'Practice', 'Player Profile']) {
-    if (name === 'Player Profile') await tool(p, name);
-    else await p.getByRole('link', { name, exact: true }).click();
+  for (const name of ['Board', 'Settings', 'Learn', 'Player Profile']) {
+    await p.getByRole('link', { name, exact: true }).click();
     await expect(board(p, 'Review board')).toHaveCount(0);
     await button(p, 'Back to Review').click();
     await intact();
   }
-  await p.getByRole('link', { name: 'Practice', exact: true }).click();
+  await p.getByRole('link', { name: 'Learn', exact: true }).click();
   await p.locator('a[href="#/lessons"]').click();
   await expect(p).toHaveURL(/#\/lessons$/);
   await button(p, 'Back to Review').click();
@@ -95,7 +94,7 @@ test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
   test('the Board offers both navigation and a way back to Review', async ({ paired: p, app }) => {
-    await enter(p, app.url);
+    await enter(p, app);
     await tool(p, 'Board');
     await exitAtStart(p);
     const menu = button(p, 'Board options');
@@ -107,7 +106,7 @@ test.describe('on a phone', () => {
   });
 
   test('Practice keeps the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {
-    await enter(p, app.url);
+    await enter(p, app);
     await button(p, 'Next key moment').tap();
     await tool(p, 'Flip board');
     const before = await fenOf(p);
@@ -153,7 +152,7 @@ test.describe('on a phone', () => {
   });
 
   test('the same upper-left target in both orientations, and a move picked in the summary stays', async ({ paired: p, app }) => {
-    await enter(p, app.url);
+    await enter(p, app);
     for (const viewport of [{ width: 393, height: 659 }, { width: 812, height: 375 }, { width: 320, height: 568 }]) {
       await p.setViewportSize(viewport);
       for (const name of ['Switch sides', 'Why axb4 first?']) {
@@ -176,7 +175,7 @@ test.describe('on a phone', () => {
   });
 
   test('a back gesture closes the question and retains the decision and draft', async ({ paired: p, app }) => {
-    await enter(p, app.url);
+    await enter(p, app);
     await button(p, 'Next key moment').tap();
     const prior = await fenOf(p);
     await button(p, 'Ask why').tap();
@@ -196,7 +195,7 @@ test.describe('on a phone', () => {
   });
 
   test('the browser can leave a timing comparison without losing the explanation or the position', async ({ paired: p, app }) => {
-    await enter(p, app.url);
+    await enter(p, app);
     const prior = await fenOf(p);
     await button(p, /^Bxf7\+ was a mistake/).tap();
     await button(p, 'Why axb4 first?').tap();

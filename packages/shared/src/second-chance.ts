@@ -19,6 +19,13 @@ export const MIN_REACH = 0.1;
 /** The first, quick look keeps anything this close to a Mistake for a proper search. */
 export const SWEEP_LOSS = 0.75 * GRADE_THRESHOLDS.Mistake;
 
+/**
+ * Goes up whenever second chances teach differently, so answers from before and after are never
+ * compared as if they were alike. 2: held positions among the mistakes, Show me after a try (ADR 0019).
+ * 3: a day's new positions come from different games.
+ */
+export const CHANCE_RULES = 3;
+
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {
   at: number;
@@ -78,13 +85,16 @@ export function settle<T extends Try>(tries: readonly T[]): T[] {
   return out;
 }
 
-/** Works out when a position comes back from its tries, oldest first. */
-export function schedule(tries: readonly Try[]): Schedule {
+/**
+ * Works out when a position comes back from its tries, oldest first. One the Player `held` in their
+ * game and holds again has nothing left to teach; missed, it comes back like a mistake.
+ */
+export function schedule(tries: readonly Try[], held = false): Schedule {
   const firsts = tries.filter((t) => t.first);
   const last = firsts.at(-1);
   let streak = 0;
   for (let i = firsts.length - 1; i >= 0 && firsts[i]!.sound; i--) streak++;
-  if (streak >= FIXED_AFTER) return { streak, fixed: true, due: null };
+  if (streak >= FIXED_AFTER || (held && streak > 0 && streak === firsts.length)) return { streak, fixed: true, due: null };
   // A Player who has just read the answer, here or in the game's Review, can't show they know it today.
   const seen = tries.findLast((t) => t.shown || !t.first);
   const due = Math.max(last ? practiceDay(last.at, RETURN_DAYS[streak]) : 0, seen ? practiceDay(seen.at, 1) : 0);
@@ -103,6 +113,9 @@ export function worth(winLoss: number, reach: number | null): number {
 /** A position as the day's choice sees it. */
 export interface Waiting {
   position: string;
+  /** The game it is asked from, and the move there. */
+  game: number;
+  ply: number;
   /** Oldest first. */
   tries: readonly Try[];
   /** In how many of the Player's games they went wrong here. */
@@ -111,6 +124,39 @@ export interface Waiting {
   worth: number;
   /** Not too hard for nearly every player of the Player's strength (MIN_REACH). */
   inReach: boolean;
+  /** The Player played a sound move here, where many at their rating don't (ADR 0019). */
+  held?: boolean;
+}
+
+/** Players at the Player's rating go wrong here at least this often: a position worth holding (ADR 0019). */
+export const DANGER = 0.35;
+/** One new position in this many is one the Player held, so none says there is a mistake to find. */
+const HELD_EVERY = 3;
+
+/**
+ * New positions, best first, with held ones among them in places that change from day to day. With no
+ * mistake left at a mistake's turn the list ends: held positions alone would no longer be a question.
+ * Each comes from the game asked about least so far, so a day isn't one game over and over. Where a
+ * day's share does ask about a game twice, its earlier move comes first: the later position shows it.
+ */
+function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
+  const left = { mistakes: best.filter((e) => !e.held), held: best.filter((e) => e.held) };
+  const asked = new Map<number, number>();
+  const times = (e: T) => asked.get(e.game) ?? 0;
+  const out: T[] = [];
+  const day = Math.floor(practiceDay(now) / 86_400_000);
+  for (let i = 0; ; i++) {
+    const turn = (2 * day + Math.floor(i / HELD_EVERY)) % HELD_EVERY === i % HELD_EVERY;
+    const from = turn && left.held.length ? left.held : left.mistakes;
+    if (!from.length) break;
+    const next = from.reduce((a, b) => (times(b) < times(a) ? b : a));
+    from.splice(from.indexOf(next), 1);
+    asked.set(next.game, times(next) + 1);
+    out.push(next);
+  }
+  const share = out.slice(0, NEW_PER_DAY);
+  const inGame = new Map(share.map((e) => [e.game, share.filter((x) => x.game === e.game).sort((a, b) => a.ply - b.ply)]));
+  return [...share.map((e) => inGame.get(e.game)!.shift()!), ...out.slice(NEW_PER_DAY)];
 }
 
 /** What waits today, and which position is next: the same on the desktop and on a device away from it. */
@@ -130,13 +176,19 @@ export interface Today<T> {
  * With `inOrder`, new ones keep the order they are in and have no daily share.
  */
 export function chooseToday<T extends Waiting>(known: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string; inOrder?: boolean } = {}): Today<T> {
-  const plans = new Map(known.map((e) => [e, schedule(e.tries)]));
+  const plans = new Map(known.map((e) => [e, schedule(e.tries, e.held)]));
   const dueAt = (e: T) => plans.get(e)!.due;
-  const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || b.worth - a.worth);
+  const last = (e: T) => e.tries.at(-1)?.at ?? 0;
+  // Back in the order they were tried, which keeps two of one game in the game's order.
+  const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
   // Going wrong twice in one position is rare and certain, so it comes first (ADR 0016).
-  const fresh = known.filter((e) => !e.tries.length && e.inReach).sort((a, b) => (inOrder ? 0 : b.times - a.times || b.worth - a.worth));
   const start = practiceDay(now);
-  const newToday = known.filter((e) => e.tries[0]?.first && e.tries[0].at >= start).length;
+  const triedToday = (e: T) => !!e.tries[0]?.first && e.tries[0].at >= start;
+  const newToday = known.filter(triedToday).length;
+  const untried = known.filter((e) => !e.tries.length && e.inReach);
+  // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
+  const fresh = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
+    .sort((a, b) => b.times - a.times || b.worth - a.worth), now).filter((e) => !e.tries.length);
   // Left after a wrong move: still the Player's to put right, today.
   const open = known.find((e) => isOpen(e.tries, now));
   const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked))
@@ -152,6 +204,17 @@ export function chooseToday<T extends Waiting>(known: readonly T[], now: number,
     fixed: known.filter((e) => plans.get(e)!.fixed).length,
     backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
   };
+}
+
+/** The new positions of the coming days, a day's share each, as each of those days would choose them. */
+export function freshFor<T extends Waiting>(known: readonly T[], now: number, days: number): T[] {
+  const out: T[] = [];
+  for (let day = 0; day < days; day++) {
+    const left = known.filter((e) => !out.includes(e));
+    const { fresh, newToday } = chooseToday(day ? left.filter((e) => !e.tries.length) : left, now + day * 86_400_000);
+    out.push(...fresh.slice(0, Math.max(0, NEW_PER_DAY - newToday)));
+  }
+  return out;
 }
 
 /** The Player's own moves a proper search should look at, from a quick pass over the game. */

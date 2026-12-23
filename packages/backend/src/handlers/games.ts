@@ -4,7 +4,7 @@ import { transaction, type Db } from '../db.ts';
 import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide, settleReviewNotes } from '../games.ts';
 import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
-import { dropReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
+import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
 import type { HandlerMap } from './index.ts';
 
@@ -24,6 +24,7 @@ export const gameHandlers: HandlerMap<
   | 'games.saveEngineGame'
   | 'games.syncOffline'
   | 'review.start'
+  | 'review.explain'
   | 'review.get'
   | 'review.reply'
 > = {
@@ -134,8 +135,14 @@ export const gameHandlers: HandlerMap<
   // A Review outlives the request that asked for it: a closed tab, a reload or a dropped
   // connection leaves it to finish and be saved, and asking again joins it. It stops only when
   // the desktop app does.
-  'review.start': async (req, { app, delta, progress }) =>
-    startReview({ db: app.db, clock: app.clock, coach: app.coach, engine: app.desktopEngine, tempting: app.temptingMoves }, Number(req.gameId), delta, progress, app.stopping, req.retryCommentary === true),
+  'review.start': async (req, { app, progress }) =>
+    startReview({ db: app.db, clock: app.clock, engine: app.desktopEngine }, Number(req.gameId), progress, app.stopping),
+
+  // The Coach's words outlive the request in the same way: they are paid for, so they are saved.
+  'review.explain': async (req, { app }) => {
+    if (req.ply !== undefined && !Number.isInteger(req.ply)) throw new AppError('bad-request', 'That is not a move.');
+    return explainReview({ db: app.db, clock: app.clock, coach: app.coach, engine: app.desktopEngine, tempting: app.temptingMoves }, Number(req.gameId), req.ply, app.stopping);
+  },
 
   'review.get': async (req, { app }) => {
     const gameId = Number(req.gameId);
@@ -159,5 +166,5 @@ function checkChange(game: GameSummary, req: GameChange): void {
 
 /** A game whose Review is being made can't change under it: that Review would count the wrong moves. */
 function notReviewing(db: Db, gameId: number): void {
-  if (reviewInProgress(db, gameId)) throw new AppError('bad-request', 'This game’s Review is being made right now. Try again once it’s done.');
+  if (reviewInProgress(db, gameId) || coachWriting(db, gameId)) throw new AppError('bad-request', 'This game’s Review is being made right now. Try again once it’s done.');
 }

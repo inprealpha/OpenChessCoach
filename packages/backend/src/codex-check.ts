@@ -1,18 +1,16 @@
 // Finds the Codex CLI and checks local Codex credentials before starting the Coach.
-import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { promisify } from 'node:util';
-
-const execFileAsync = promisify(execFile);
+import { delimiter, dirname, join } from 'node:path';
+import { installDirs } from './claude-check.ts';
 
 export type CodexCheckResult =
-  | { ok: true; path?: string; authSource: 'env' | 'codex-auth' }
+  | { ok: true; path: string; authSource: 'env' | 'codex-auth' }
   | { ok: false; code: 'missing-cli' | 'not-logged-in'; message: string; path?: string };
 
 export interface CodexCheckDeps {
-  findCli?: () => Promise<string | undefined>;
+  findCli?: () => string | undefined;
   env?: NodeJS.ProcessEnv;
   homeDir?: string;
   fileExists?: (path: string) => boolean;
@@ -21,19 +19,34 @@ export interface CodexCheckDeps {
 
 export const CODEX_LOGIN_FIX = 'Run `codex login` in a terminal to sign in with your ChatGPT subscription, or set `OPENAI_API_KEY`.';
 
-const CODEX_INSTALL_FIX = 'For Codex CLI setup on your system, see https://developers.openai.com/codex/cli/.';
+const CODEX_INSTALL_FIX =
+  'The Codex command-line program is not installed on the desktop. Install it from https://developers.openai.com/codex/cli/, open a new terminal, run `codex login`, then start the app again.';
 
-/** Looks for `codex` on PATH, or falls back to the bundled binary in `@openai/codex` if present. */
-export async function findCodex(): Promise<string | undefined> {
-  const cmd = process.platform === 'win32' ? 'where' : 'which';
-  try {
-    const { stdout } = await execFileAsync(cmd, ['codex'], { timeout: 5_000 });
-    const first = stdout.split(/\r?\n/).find((line) => line.trim().length > 0)?.trim();
-    if (first && existsSync(first)) return first;
-  } catch {
-    // Not on PATH; the SDK may still resolve its own bundled @openai/codex binary.
+/**
+ * The owner's own Codex: on the PATH, where installers put commands when the terminal's PATH doesn't
+ * have them yet, or inside the Codex app on a Mac. The app brings no copy, which would add 400 MB.
+ */
+export function findCodex(
+  dirs: readonly string[] = [...(process.env.PATH ?? '').split(delimiter), ...installDirs(), '/Applications/Codex.app/Contents/Resources'].filter(Boolean),
+  platform: NodeJS.Platform = process.platform,
+): string | undefined {
+  for (const dir of dirs) {
+    const found = platform === 'win32' ? [join(dir, 'codex.exe'), npmCodexExe(dir)] : [join(dir, 'codex')];
+    const path = found.find((file) => file && existsSync(file));
+    if (path) return path;
   }
   return undefined;
+}
+
+/** On Windows npm's `codex` is a script that Node can't start directly, so this finds the program behind it. */
+function npmCodexExe(dir: string): string | undefined {
+  const [pkg, triple] = process.arch === 'arm64' ? ['codex-win32-arm64', 'aarch64-pc-windows-msvc'] : ['codex-win32-x64', 'x86_64-pc-windows-msvc'];
+  try {
+    const native = createRequire(join(dir, 'node_modules', '@openai', 'codex', 'package.json')).resolve(`@openai/${pkg}/package.json`);
+    return join(dirname(native), 'vendor', triple, 'bin', 'codex.exe');
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -60,42 +73,17 @@ function hasStoredCodexAuth(deps: Required<Pick<CodexCheckDeps, 'env' | 'homeDir
   }
 }
 
-/**
- * Verifies that Codex has usable local credentials (env key or `~/.codex/auth.json`).
- * Note: `@openai/codex-sdk` bundles `@openai/codex`, so a missing PATH binary is only an error
- * if neither PATH nor bundled SDK binary is available; however, missing credentials always fail
- * readiness so auto-detection never selects an unauthenticated Codex install.
- */
+/** Whether the owner's Codex is installed and has a login or an API key. No key or token is returned or logged. */
 export async function checkCodex(deps: CodexCheckDeps = {}): Promise<CodexCheckResult> {
   const env = deps.env ?? process.env;
   const homeDir = deps.homeDir ?? homedir();
   const fileExists = deps.fileExists ?? existsSync;
   const readFile = deps.readFile ?? ((p: string) => readFileSync(p, 'utf8'));
-  const cliPath = deps.findCli ? await deps.findCli() : await findCodex();
-
-  const hasEnvKey = Boolean(env.CODEX_API_KEY?.trim() || env.OPENAI_API_KEY?.trim());
-  if (hasEnvKey) {
-    return { ok: true, ...(cliPath ? { path: cliPath } : {}), authSource: 'env' };
-  }
-
-  if (hasStoredCodexAuth({ env, homeDir, fileExists, readFile })) {
-    return { ok: true, ...(cliPath ? { path: cliPath } : {}), authSource: 'codex-auth' };
-  }
-
-  if (!cliPath) {
-    return {
-      ok: false,
-      code: 'not-logged-in',
-      message: `Codex is not logged in on the desktop. ${CODEX_LOGIN_FIX} (${CODEX_INSTALL_FIX})`,
-    };
-  }
-
-  return {
-    ok: false,
-    code: 'not-logged-in',
-    path: cliPath,
-    message: `Codex is not logged in on the desktop. ${CODEX_LOGIN_FIX}`,
-  };
+  const path = (deps.findCli ?? findCodex)();
+  if (!path) return { ok: false, code: 'missing-cli', message: CODEX_INSTALL_FIX };
+  if (env.CODEX_API_KEY?.trim() || env.OPENAI_API_KEY?.trim()) return { ok: true, path, authSource: 'env' };
+  if (hasStoredCodexAuth({ env, homeDir, fileExists, readFile })) return { ok: true, path, authSource: 'codex-auth' };
+  return { ok: false, code: 'not-logged-in', path, message: `Codex is not logged in on the desktop. ${CODEX_LOGIN_FIX}` };
 }
 
 /** True when a Codex error message indicates missing, expired, or rejected authentication. */

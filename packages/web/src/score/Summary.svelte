@@ -5,11 +5,12 @@
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments } from '@chess-coach/shared/overview';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+  import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { chances, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin }: {
+  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
@@ -18,6 +19,8 @@
     onskip?: () => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
+    /** Whether the Coach is writing the overview, and asks for it again. */
+    writing?: 'writing' | 'failed'; onwrite: () => void;
   } = $props();
 
   /** The overview's text split at the moves it names, and the moves it names that its text doesn't link. */
@@ -53,6 +56,8 @@
     {#if overview.unlinked.length}
       <p>Moves it names: {#each overview.unlinked as m, i (m.ply)}{i ? ', ' : ''}{@render link(m.ply, `${m.label}, ${m.grade}`, m.label)}{/each}</p>
     {/if}
+  {:else}
+    <div aria-live="polite"><CoachWriting state={writing} about="the whole game" onretry={onwrite} /></div>
   {/if}
   {#if onwin}
     <p>You found a winning combination. Try it again with the next moves hidden.</p>
@@ -89,7 +94,7 @@
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
   h3 { margin: 18px 0 0; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }
-  h3:first-child { margin-top: 0; }
+  h3:first-child, div:empty + h3 { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
   .moment { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; border-radius: 0; background: none; color: var(--text); text-align: left; }

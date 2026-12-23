@@ -9,7 +9,6 @@ import {
   type RequestBody,
   type RequestType,
   type ResponseBody,
-  type ReviewPart,
   type ServerMessage,
   type TunnelState,
 } from '@chess-coach/shared/protocol';
@@ -35,7 +34,7 @@ export class ApiError extends Error {
 interface Pending {
   resolve: (data: unknown) => void;
   reject: (err: ApiError) => void;
-  onDelta?: (text: string, part?: ReviewPart, status?: string) => void;
+  onDelta?: (text: string, status?: string) => void;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -330,7 +329,7 @@ class Api {
     const p = this.pending.get(msg.id);
     if (!p) return;
     if (msg.type === 'coach.delta') {
-      p.onDelta?.(msg.text, msg.part, msg.status);
+      p.onDelta?.(msg.text, msg.status);
       return;
     }
     if (msg.type === 'progress') {
@@ -345,7 +344,7 @@ class Api {
   request<K extends RequestType>(
     type: K,
     body: RequestBody<K>,
-    onDelta?: (text: string, part?: ReviewPart, status?: string) => void,
+    onDelta?: (text: string, status?: string) => void,
     onProgress?: (done: number, total: number) => void,
     signal?: AbortSignal,
   ): Promise<ResponseBody<K>> {

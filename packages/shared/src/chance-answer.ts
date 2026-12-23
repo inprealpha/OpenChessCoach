@@ -12,6 +12,15 @@ import { chanceIn, movePoints, whyFails, whyWorks, type Analyse, type LinePoint,
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
 export interface KnownMistake extends GradedMove {
   replies: string[];
+  /** Only for a sound move, played where many at the Player's rating go wrong (ADR 0019). */
+  held?: Held;
+}
+
+export interface Held {
+  /** How often a player of the Player's rating makes a Mistake or Blunder here, by Maia-3 and the Engine. */
+  danger: number;
+  /** The wrong move they make most often. */
+  trap: TriedMove;
 }
 
 /** A move tried, and the Engine's line after it. */
@@ -22,7 +31,7 @@ export interface TriedMove {
 
 /** The same position can hold two different mistakes, from two games: the one the Player repeats, else the newest. */
 export function mistakeFor<T extends KnownMistake>(mistakes: readonly T[], uci: string | null): T {
-  return mistakes.find((m) => m.uci === uci) ?? mistakes[0]!;
+  return mistakes.find((m) => m.uci === uci && !m.held) ?? mistakes[0]!;
 }
 
 /** The position's analysis, as the desktop's Engine left it with the mistake. */
@@ -56,6 +65,7 @@ const bare = (m: GradedMove): GradedMove => {
 /** The reasons beyond the first moves of each line: see `SecondChanceAnswer`. */
 export interface Reasons {
   further: SoundPoint;
+  /** Why the game's move fails or, where it was sound, why the trap does. */
   game: LinePoint;
   best: SoundPoint;
 }
@@ -67,11 +77,13 @@ export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried:
   const { fenBefore } = mistake;
   const best = mistake.candidates[0]!;
   const fails = ({ move, replies }: TriedMove) => whyFails(analyse, fenBefore, move.uci, { pv: replies, score: negateScore(move.playedScore) }, best);
-  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore });
+  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore }, (mistake.held?.trap.move ?? mistake).fenAfter);
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const further = !tried ? {} : await (sound ? works : fails)(tried);
   if (tried && !sound) return { ...NO_REASONS, further };
-  const { game, best: solution } = await movePoints(analyse, mistake, mistake.replies);
+  // Where the Player's move was sound, the one to explain is the one that goes wrong for others.
+  const wrong = mistake.held?.trap ?? { move: mistake, replies: mistake.replies };
+  const { game, best: solution } = await movePoints(analyse, { ...wrong.move, candidates: mistake.candidates }, wrong.replies);
   return { further, game, best: solution };
 }
 
@@ -82,7 +94,8 @@ export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried:
 export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: readonly Try[], at: number, why: Reasons, explained?: string): { answer: SecondChanceAnswer; logged: Try } {
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
-  const plan = schedule([...tries, logged]);
+  const { held } = mistake;
+  const plan = schedule([...tries, logged], !!held);
   return {
     logged,
     answer: {
@@ -94,7 +107,8 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       further: why.further,
       solution: sound || !tried
         ? {
-            game: { move: bare(mistake), replies: mistake.replies, further: why.game },
+            game: { move: bare(mistake), replies: mistake.replies, further: held ? {} : why.game },
+            ...(held ? { held: { danger: held.danger, trap: { ...held.trap, further: why.game } } } : {}),
             ...(explained ? { explained } : {}),
             best: mistake.candidates[0]!.pv,
             bestScore: mistake.candidates[0]!.score,

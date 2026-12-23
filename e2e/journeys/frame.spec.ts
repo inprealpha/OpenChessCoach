@@ -92,7 +92,8 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await p.goto(`${app.url}/#/engine-game`);
       await button(p, 'Start the Engine Game').tap();
       await play(p, 'f2f3');
-      await expect(p.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+      // The Engine has answered: move 2 is the Player's.
+      await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
       await play(p, 'g2g4');
       await framed(p, [button(p, 'Carry on'), button(p, 'Take the move back')]);
       // The whole reason, not its first lines.

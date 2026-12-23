@@ -172,7 +172,8 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
         addNew(app, ids);
       },
     });
-    if (counts.imported) followRating(db);
+    // The first look comes right after linking, when the site has just been asked for the rating itself.
+    if (counts.imported && before.through) followRating(db);
     save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;

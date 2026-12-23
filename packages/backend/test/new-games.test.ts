@@ -72,17 +72,20 @@ const fromSite = (app: VerifyInstance) => rows<{ source_id: string }>(app, "SELE
 const exports = (site: { asked: URL[] }) => site.asked.filter((u) => u.pathname.startsWith('/api/games/'));
 
 it('the linked rating follows the newest games, without asking the site for it', async () => {
-  const site = lichess([
-    { id: 'rapid001', at: NOW - 3 * DAY, rated: { event: 'rapid', before: 1500, moved: 7 } },
-    { id: 'blitz001', at: NOW - 2 * DAY, rated: { event: 'blitz', before: 1640, moved: -6 } },
-    { id: 'casual01', at: NOW - DAY },
-  ]);
+  const rated = (id: string, at: number, event: string, before: number, moved: number): Played => ({ id, at, rated: { event, before, moved } });
+  const site = lichess([rated('first001', NOW - 3 * DAY, 'rapid', 1430, 5)]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   link(app);
-  app.clock.advance(NOW - app.clock.now().getTime());
   const c = await client(app);
-  await c.request('games.new', { look: true });
-  await expect.poll(async () => (await c.request('profile.get', {})).rating).toBe(1507);
+  const rating = async () => (await c.request('profile.get', {})).rating;
+  // Linking has just asked the site for the rating, so the first look leaves it alone.
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1 });
+  expect(await rating()).toBe(1500);
+
+  site.games.push(rated('rapid001', NOW + MINUTE, 'rapid', 1500, 7), rated('blitz001', NOW + 2 * MINUTE, 'blitz', 1640, -6), { id: 'casual01', at: NOW + 3 * MINUTE });
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 3 });
+  expect(await rating()).toBe(1507);
   expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'rapid', blitz: 1634 }]);
   expect(site.asked.filter((u) => u.pathname.startsWith('/api/user/'))).toEqual([]);
 });

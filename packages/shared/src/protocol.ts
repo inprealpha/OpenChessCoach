@@ -436,6 +436,20 @@ export interface EngineGameRecord {
   termination: string;
   startedAt: string;
   finishedAt: string;
+  /** The Blunders after which the Player was asked for the opponent's best answer (ADR 0024). */
+  looks?: BlunderLook[];
+}
+
+/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails. */
+export interface BlunderLook {
+  /** The position the Blunder was played in; it isn't in the game's moves once it was taken back. */
+  position: string;
+  uci: string;
+  at: string;
+  /** Missing when they asked to be shown, took the move back or carried on without one. */
+  reply?: string;
+  replyMs?: number;
+  takenBack?: true;
 }
 
 // ---------- Requests ----------
@@ -596,7 +610,7 @@ export interface RequestMap {
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 
   /** Whether rated opponents play like people on this desktop, and the Player's rating on their scale (Lichess blitz), when known. */
-  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null } };
+  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; asksReply: boolean } };
   /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
   'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
 

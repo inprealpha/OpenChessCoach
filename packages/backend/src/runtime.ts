@@ -72,6 +72,7 @@ export type StartOptions =
   | { do: 'start'; port: number; host: string; dataDir?: string; coach?: CoachSelection; open: boolean }
   | { do: 'help' }
   | { do: 'version' }
+  | { do: 'counts'; dataDir?: string }
   | { do: 'error'; message: string };
 
 const START_OPTIONS = {
@@ -80,6 +81,7 @@ const START_OPTIONS = {
   'data-dir': { type: 'string' },
   coach: { type: 'string' },
   'no-open': { type: 'boolean' },
+  counts: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
@@ -111,6 +113,7 @@ export function startOptions(argv: readonly string[]): StartOptions {
     return { do: 'error', message: `--coach must be one of ${COACH_PROVIDERS.join(', ')}, off, and "${values.coach}" isn't one.` };
   }
   const dataDir = typeof values['data-dir'] === 'string' ? values['data-dir'] : undefined;
+  if (values.counts) return { do: 'counts', ...(dataDir !== undefined ? { dataDir } : {}) };
   return {
     do: 'start',
     port: Number(port),

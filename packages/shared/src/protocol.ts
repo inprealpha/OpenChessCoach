@@ -436,6 +436,20 @@ export interface EngineGameRecord {
   termination: string;
   startedAt: string;
   finishedAt: string;
+  /** The Blunders after which the Player was asked for the opponent's best answer (ADR 0024). */
+  looks?: BlunderLook[];
+}
+
+/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails. */
+export interface BlunderLook {
+  /** The position the Blunder was played in; it isn't in the game's moves once it was taken back. */
+  position: string;
+  uci: string;
+  at: string;
+  /** Missing when they asked to be shown, took the move back or carried on without one. */
+  reply?: string;
+  replyMs?: number;
+  takenBack?: true;
 }
 
 // ---------- Requests ----------
@@ -473,7 +487,7 @@ export interface RequestMap {
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
-    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string } | null };
+    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
     res: PlayerProfile;
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
@@ -534,7 +548,6 @@ export interface RequestMap {
   /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
   'games.delete': { req: GameChange; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
-  'games.syncOffline': { req: { games: EngineGameRecord[] }; res: { saved: GameSummary[]; duplicates: number } };
 
   /**
    * Grades every move on the desktop's Engine (sending progress), picks the key moments and saves the
@@ -566,6 +579,8 @@ export interface RequestMap {
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
    */
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
+  /** This second chance is on the board. The desktop only counts it, once a day. */
+  'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. */
   'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
   /**
@@ -595,7 +610,7 @@ export interface RequestMap {
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 
   /** Whether rated opponents play like people on this desktop, and the Player's rating on their scale (Lichess blitz), when known. */
-  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null } };
+  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; asksReply: boolean } };
   /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
   'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
 

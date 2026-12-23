@@ -5,7 +5,7 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { explainMove, whatItAllows, whatToLookAt, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { askYourself, explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -17,6 +17,7 @@ it('says what a check wins, not that it is a check', () => {
   const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
   expect(whyWrong(m, ['d5e5', 'g1e2', 'e5a1'])).toEqual({
     why: ['Black plays Qe5+, which attacks two pieces at once: White’s king on e1 and White’s rook on a1.', 'White loses a rook (5… Qe5+ 6. Ne2 Qxa1).'],
+    cost: 'White loses a rook (5… Qe5+ 6. Ne2 Qxa1).',
     now: 'White went from level to losing.',
     plies: 4,
   });
@@ -161,10 +162,56 @@ it('explains a mistake in a Review from the saved lines, and says more with the 
   expect(explainMove(knight, 2)).toBeUndefined();
 });
 
+describe('a question to ask before a move like this', () => {
+  // Mistakes from Lichess games in November 2026.
+  const hanging = reviewed('r1bq1rk1/pp3pp1/7p/2b1p2Q/2PpPn2/8/PP3PPP/RNBR2K1 w - - 2 15', 'g2g3', -879, ['f4h5', 'b1c3', 'c8g4', 'd1d3', 'h5f6', 'c3a4'], { pv: ['c1f4', 'f8e8', 'f4c1'], cp: -179 });
+  const landed = reviewed('r2q1rk1/pp2ppbp/2n3p1/2pn2P1/2N2P2/2P4P/PP1B1P2/R2QKB1R b KQ - 0 12', 'd5f4', -302, ['d2f4', 'b7b5', 'd1d8', 'f8d8', 'f1g2', 'a8c8'], { pv: ['b7b5', 'c4e5', 'g7e5'], cp: 125 });
+  const guarded = reviewed('r1bqkbnr/pp1npppp/2p5/3P4/3P1B2/8/PP2PPPP/RN1QKBNR b KQkq - 0 4', 'b7b5', -308, ['d5c6', 'd7f6', 'c6c7', 'd8d7', 'b1c3', 'a7a6'], { pv: ['c6d5', 'b1c3', 'e7e6'], cp: -76 });
+  const fork = reviewed('r2qk2r/2pnbppp/p3p3/3pNb2/Q2P1B2/2P2N2/PP3PPP/R3K2R b KQkq - 4 12', 'a8b8', -190, ['e5c6', 'd7b6', 'a4d1', 'd8c8', 'c6b8', 'c8b8'], { pv: ['e7d6', 'h2h3', 'f7f6'], cp: 17 });
+  const none = () => undefined;
+
+  it('fits the reason, and there is none for a reason where no question was shown to help', () => {
+    expect(explainMove(hanging, 1)).toMatchObject({ fails: expect.stringContaining('was already under attack'), ask: 'Is one of my pieces already under attack?' });
+    expect(explainMove(landed, 1)).toMatchObject({ fails: expect.stringContaining('puts the knight where'), ask: 'Who can take my piece on its new square?' });
+    expect(explainMove(guarded, 1)).toMatchObject({ fails: expect.stringContaining('stops guarding the pawn'), ask: 'What is this piece guarding?' });
+    expect(explainMove(fork, 1)!.ask).toBeUndefined();
+  });
+
+  it('comes once in a game for each kind, and only for the Player’s own moves', () => {
+    const game = [...landed, ...guarded, ...landed];
+    expect([1, 3, 5].map((ply) => askYourself(game, ply, 'black', none))).toEqual(['Who can take my piece on its new square?', 'What is this piece guarding?', undefined]);
+    expect(askYourself(game, 1, 'white', none)).toBeUndefined();
+  });
+
+  it('stands at the costliest mistake of its kind, not at the first', () => {
+    const [m, reply] = landed;
+    const game = [{ ...m!, winLoss: m!.winLoss / 2 }, reply!, ...landed];
+    expect([1, 3].map((ply) => askYourself(game, ply, 'black', none))).toEqual([undefined, 'Who can take my piece on its new square?']);
+  });
+
+  it('is left out of an Inaccuracy', () => {
+    const [m, reply] = landed;
+    expect(explainMove([{ ...m!, grade: 'Inaccuracy' }, reply!], 1)!.ask).toBeUndefined();
+  });
+});
+
 it('names the queen a mistake loses, not the bishop that goes after it', () => {
   const queenGoes = reviewed('r2b1rk1/3p1ppp/3P4/1PPb2q1/p2pN3/P2B2P1/4QP1P/R4RK1 b - - 1 23', 'g5h5', -726, ['e4f6', 'd8f6', 'e2h5', 'd5e4', 'd3e4', 'g7g6'],
     { pv: ['g5e5'], cp: -256 });
   expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight \(24\. Nf6\+ Bxf6 25\. Qxh5\)\.$/);
+});
+
+it('counts a rook given up on the way to what the line wins', () => {
+  // 22… Rxc4 23. Rxc4 Ne5 24. Rfc1 Bxc4 25. Rxc4 Nxc4 26. Bxf6 Bxf6 27. Ng4 Bg7 28. dxe6 fxe6 29. Qxc4: a rook for a knight in all.
+  const fen = '2r2rk1/3n1pbp/p2ppnp1/qb1P2B1/2B1P3/P5NP/4QPPN/2R2RK1 b - - 2 22';
+  const line = ['c1c4', 'd7e5', 'f1c1', 'b5c4', 'c1c4', 'e5c4', 'g5f6', 'g7f6', 'h2g4', 'f6g7', 'd5e6', 'f7e6', 'e2c4', 'a5e1', 'g1h2'];
+  expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['In the Engine’s line, Black wins a rook for a knight with 24… Bxc4.']);
+});
+
+it('gives no reason for a capture that is taken back at a loss', () => {
+  // 17… Nxc3 18. Qxc3 Qxh4: the queen can take the knight, and the knight on h4 goes for it.
+  const fen = 'r1b3k1/p1pp1pp1/1p1b1q1p/4r3/nP1Q3N/N1PBP3/P4PPP/2KR3R b - - 5 17';
+  expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual([]);
 });
 
 it('names the reply to look at when nothing shows why a move fails', () => {
@@ -225,6 +272,30 @@ describe('what a Mistake allows, for Live Coaching', () => {
     const best: [string, string, number, string[]] = ['exd5', 'e4d5', 33, ['e4d5', 'd8d5']];
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words} (4… dxc4 5. Nxd4).`);
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {})).toBe(`${words}.`);
+    // To a Player who found the reply themselves, only what it costs, with the same move kept out.
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn (4… dxc4 5. Nxd4).');
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
+  });
+
+  it('says whose move it is where the opponent’s answer has the same name', () => {
+    const words = 'Nxd5 stops guarding the pawn on e4, so Black’s knight can take it.';
+    expect(ownMove('Nxd5', ['Nxd5', 'Nxe4'], words)).toBe(`Your own move ${words}`);
+    expect(ownMove('Nxd5', ['h6', 'Nxd5+'], words)).toBe(`Your own move ${words}`);
+    expect(ownMove('Nxd5', ['h6', 'Nxe4'], words)).toBe(words);
+    expect(ownMove('Nxd5', [undefined, 'Nxd5'], 'White loses a pawn.')).toBe('White loses a pawn.');
+  });
+
+  it('leaves nothing but the change to say where the Player took a piece that isn’t lost for good', () => {
+    const m = played('r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11', 'c4f7', { cp: -150 }, { cp: 0 });
+    const found = whyWrong(m, ['f8f7', 'f3g5', 'b4d6', 'g5f7', 'g8f7']);
+    expect(found.why).toEqual(['Bxf7+ puts the bishop where Black’s rook can take it.']);
+    expect(found.cost).toBe('');
+  });
+
+  it('says what the Player expected the opponent to answer, next to what the Engine answers', () => {
+    expect(whatWasExpected({ san: 'Nxa6', good: true }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
+    expect(whatWasExpected({ san: 'bxa6', good: true }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');
+    expect(whatWasExpected({ san: 'dxe4', good: false }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
   });
 
   it('names no sound move, on every Mistake and Blunder of the golden games', () => {
@@ -233,7 +304,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = whatItAllows(m, line, savedPoints(m, line).game);
+        const text = [false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []).join(' ');
         if (!text) continue;
         said++;
         const best = m.candidates[0]!;

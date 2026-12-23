@@ -13,7 +13,7 @@
   import Icon from '../score/Icon.svelte';
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
-  import type { GameSummary, SecondChance } from '@chess-coach/shared/protocol';
+  import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -93,6 +93,7 @@
   let chance = $state.raw<SecondChance | null>(null);
   /** The first answer about a position is in: until then, a game left a while ago isn't offered, so the card never changes under the Player's finger. */
   let looked = $state(false);
+  let scan = $state.raw<SecondChances['scan']>();
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !chance)) ? inProgress : null);
   const undecided = $derived(Boolean(inProgress?.old) && !looked);
@@ -112,6 +113,7 @@
       if (left) return;
       chance = (keep ? chance : null) ?? r?.chance ?? null;
       looked = true;
+      scan = r?.scan;
       keep = true;
       if (untrack(() => newGames.found.count)) await newGames.refresh();
       if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
@@ -123,6 +125,15 @@
     };
   });
   const chanceFen = $derived(chance ? new Line(chance.startFen, chance.moves).fen : undefined);
+
+  /** The site the Player's games come from by themselves. */
+  const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
+  /** Their first games are on the way: asking them to import some would be asking for the same thing. */
+  const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
+  /** What the card can't show yet, while the desktop looks for a position in their games. */
+  const searching = $derived(
+    !offline && scan?.running && !chance ? `Looking for moves worth another try: ${scan.done} of ${scan.total} games.` : '',
+  );
 
   let trying = $state(false);
   let sampleError = $state('');
@@ -249,10 +260,15 @@
         {/each}
       </ul>
 
-      {#if games === 'none' || games === 'sample'}
+      {#if coming}
+        <section class="latest" aria-labelledby="coming-heading">
+          <h2 id="coming-heading">Your games</h2>
+          <p class="muted">Bringing them in from {site}…</p>
+        </section>
+      {:else if games === 'none' || games === 'sample'}
         <section class="import" aria-labelledby="import-heading">
           <h2 id="import-heading">Import your games</h2>
-          <p class="muted">Bring in a game from Lichess or chess.com, or paste its PGN.</p>
+          <p class="muted">{site ? `Nothing new from ${site} yet. Bring in your older games, or paste a PGN.` : 'Bring in a game from Lichess or chess.com, or paste its PGN.'}</p>
           {#if offline}<p>Needs your desktop</p>{/if}
           <div class="buttons">
             <a class="button" {...importLink}>Import your games</a>
@@ -262,12 +278,14 @@
       {:else if fresh?.count}
         <section class="latest" aria-labelledby="new-games">
           <h2 id="new-games">{news}</h2>
+          {#if searching}<p class="muted">{searching}</p>{/if}
           {#each fresh.games as g (g.id)}{@render game(g, g.moments)}{/each}
           {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
         </section>
       {:else if games === 'own' && latest}
         <section class="latest">
           <h2>Latest game</h2>
+          {#if searching}<p class="muted">{searching}</p>{/if}
           {@render game(latest)}
           {@render sample()}
         </section>
@@ -288,7 +306,7 @@
   h1, h2, p, ul { margin: 0; }
   h1, h2 { font-size: 23px; letter-spacing: -.044em; font-weight: 715; }
   a { text-decoration: none; color: var(--text); }
-  a:hover { color: var(--accent); }
+  @media (hover: hover) { a:not(.button):hover { color: var(--accent); } }
   .next { position: relative; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: 21px; }
   .next h2 { grid-area: 1 / 1 / 2 / -1; }

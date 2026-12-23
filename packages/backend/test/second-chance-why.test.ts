@@ -56,6 +56,30 @@ it('finds what a sound move stops, but not when it only gives a check first', as
   expect(bishop.works.stops).toBeUndefined();
 });
 
+it('leaves out a threat that the move which failed stops as well', async () => {
+  // Both queen moves get the queen off the file, and both knight moves guard the knight on e5.
+  for (const [fen, uci, best] of [
+    ['3r1rk1/pp2q1pp/2p1pp2/4Pb2/2B1p3/2P5/PP3PPP/RN1Q1RK1 w - - 2 15', 'd1b3', 'Qe2'],
+    ['r2qkb1r/pp2pppp/2p2nb1/3Pn3/3Qp3/1BN3N1/PPP2PPP/R1B1K2R b KQkq - 1 9', 'f6d7', 'Ned7'],
+  ] as const) {
+    const { best: line, works } = await look(fen, uci);
+    expect(line.san).toBe(best);
+    expect(works.stops).toBeDefined();
+    const [failed] = readLine(fen, [uci]);
+    expect((await whyWorks(analyse, fen, line, failed!.fenAfter)).stops).toBeUndefined();
+  }
+});
+
+it('calls no threat what the other side can trade off or take first', async () => {
+  // Qf4+ faces the queen on d2, which can take it.
+  const queens = await look('8/8/5q1k/6pp/K7/8/3Q4/8 w - - 0 62', 'd2c3');
+  expect(queens.works.stops).toBeUndefined();
+  // 14… Nxg3 looks at the rook on f1, but 15. Qxg3 takes the knight.
+  const knight = await look('1k1r1b1r/ppp1qp1p/6p1/7n/3pPB2/1B1P3Q/PPP2PPP/R4RK1 w - - 2 14', 'f4g3');
+  expect(knight.reply.san).toBe('Nxg3');
+  expect(knight.fails.threat).toBeUndefined();
+});
+
 it('says material goes later only when it stays gone', () => {
   // 18… Rxf5 19. g4 Rff8 20. gxh5: the knight doesn't come back.
   const fen = 'r5k1/pp4pp/n1p5/4br1n/2b5/P1N2PP1/1P2N1BP/R1B1R1K1 w - - 0 19';

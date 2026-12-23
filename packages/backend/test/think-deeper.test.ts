@@ -102,7 +102,7 @@ describe('Think deeper', () => {
       expect(lastCall(app)?.job).toBe(job);
       expect(engineCalls(app, lastCall(app))).toEqual([]);
     }
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], finalTurn: false };
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
     await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson });
     expect(lastCall(app)?.job).toBe('lesson-turn');
     expect(engineCalls(app, lastCall(app))).toEqual([]);

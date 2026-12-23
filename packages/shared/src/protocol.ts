@@ -12,7 +12,7 @@ import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 // ---------- Domain types ----------
 
@@ -20,12 +20,6 @@ export const PLAYER_LEVELS = ['beginner', 'casual', 'club'] as const;
 export type PlayerLevel = (typeof PLAYER_LEVELS)[number];
 
 export type RatingSite = 'lichess' | 'chesscom';
-
-export interface CoachNote {
-  id: number;
-  text: string;
-  createdAt: string;
-}
 
 export interface LessonProgress {
   lessonId: string;
@@ -56,9 +50,6 @@ export interface PlayerProfile {
   goals: string[];
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
-  /** Move Grade counts per opening, from Reviews. */
-  gradeCounts: Record<string, GradeCounts>;
-  notes: CoachNote[];
 }
 
 /** Where a game came from; `sample` is the app's sample game, which never counts in the Player Profile. */
@@ -104,8 +95,6 @@ export interface GameDetail extends GameSummary {
   /** Moves in UCI from the starting position. */
   moves: string[];
   startFen: string;
-  /** Only notes written by this game's Review, for the Player to keep or remove. */
-  reviewNotes?: Pick<CoachNote, 'id' | 'text'>[];
 }
 
 /** A choice made on the current record, checked again by the desktop before changing it. */
@@ -113,14 +102,12 @@ export interface GameChange {
   gameId: number;
   expectedSide?: Side;
   dropReview?: boolean;
-  notes?: { id: number; keep: boolean }[];
 }
 
 export interface PgnResolution {
   action: 'separate' | 'correct';
   gameId: number;
   previousResult: string;
-  notes?: GameChange['notes'];
 }
 
 export interface KeyMoment {
@@ -476,7 +463,6 @@ export interface RequestMap {
     req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string } | null };
     res: PlayerProfile;
   };
-  'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
 
   /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
   'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
@@ -488,7 +474,7 @@ export interface RequestMap {
       game: GameSummary;
       duplicate: boolean;
       /** No write. The same moves appear with different details. */
-      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean; reviewNotes?: GameDetail['reviewNotes'] };
+      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean };
       corrected?: boolean;
     };
   };
@@ -523,15 +509,15 @@ export interface RequestMap {
    * GAMES_LIST_MAX) after skipping `offset`, with the total number of games.
    */
   'games.list': { req: { offset?: number; limit?: number }; res: { games: GameSummary[]; total: number; revision: number } };
-  'games.get': { req: { gameId: number; includeNotes?: boolean }; res: GameDetail };
+  'games.get': { req: { gameId: number }; res: GameDetail };
   /**
    * Sets which side the Player had in an Imported Game. A Review of the other side's moves no
-   * longer applies, so it is dropped, with the Move Grades it counted into the Player Profile.
+   * longer applies, so it is dropped.
    * A game with a Review is refused with `needs-confirm` unless `dropReview` says the Player
    * agreed that it goes: a list loaded before another device made the Review doesn't know.
    */
   'games.setSide': { req: GameChange & { playerSide: Side }; res: GameSummary };
-  /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
+  /** Deletes a game with its Review; gives the games left. */
   'games.delete': { req: GameChange; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
   'games.syncOffline': { req: { games: EngineGameRecord[] }; res: { saved: GameSummary[]; duplicates: number } };

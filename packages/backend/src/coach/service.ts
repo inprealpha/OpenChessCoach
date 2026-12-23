@@ -1,5 +1,5 @@
 // Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
-// port, move guard, profile note.
+// port, move guard.
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, maxEngineQuestions } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
@@ -8,7 +8,7 @@ import { type CoachProviderInfo, type CoachSelection, type CoachStatus, type Set
 import { type Clock, iso } from '../clock.ts';
 import type { Db } from '../db.ts';
 import { AppError } from '../errors.ts';
-import { addCoachNote, getProfile } from '../profile.ts';
+import { getProfile } from '../profile.ts';
 import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
 import { withCoachDeadline } from './deadline.ts';
@@ -33,11 +33,6 @@ export interface AskOptions {
   deadlineMs?: number;
   /** Only the Engine checks from the successful attempt at explaining this Review moment. */
   onReviewChecks?: (calls: readonly EngineCall[]) => void;
-  /**
-   * Return the reply's Player Profile note without saving it, for a caller that saves it later: a
-   * Review saves its one note together with the Review, so a Review that fails leaves none.
-   */
-  holdNote?: boolean;
 }
 
 const MAX_THREADS = 200;
@@ -245,7 +240,7 @@ export class CoachService {
       stop.abort();
       signal?.removeEventListener('abort', cancel);
     }
-    if (containsInternalText(raw.text) || (raw.note && containsInternalText(raw.note))) {
+    if (containsInternalText(raw.text)) {
       this.log(coachName, ask, model, brief, null, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach returned an unreadable answer. Try asking again.');
     }
@@ -256,7 +251,6 @@ export class CoachService {
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves);
     this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
-    const note = guarded.note && !options.holdNote ? addCoachNote(this.db, this.clock, guarded.note) : guarded.note;
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask.question, guarded.text);
     if (!brief.hideMoves) onText(guarded.text);
     if (ask.job === 'review-moment' && tool?.questions && !signal?.aborted) options.onReviewChecks?.(tool.calls);
@@ -265,7 +259,6 @@ export class CoachService {
       moves: guarded.moves,
       arrows: guarded.arrows,
       highlights: guarded.highlights,
-      note,
       stripped: guarded.stripped.length,
       model,
       engineQuestions: tool?.questions ?? 0,

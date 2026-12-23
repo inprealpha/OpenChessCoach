@@ -28,7 +28,7 @@ export interface FakeCoachOptions {
   chunkDelayMs?: number;
 }
 
-/** Match a recording to the evidence behind its words, including any Player Profile note. */
+/** Match a recording to the evidence behind its words. */
 export function recordingKey(brief: Brief): string {
   // A shorter game imported from a FEN can end on exactly the same position,
   // including both counters, without ever having played the earlier moves.
@@ -174,7 +174,7 @@ export function templateReply(brief: Brief): CoachRawReply {
       text = brief.threat
         ? 'First see what your opponent threatens, and find the move that deals with it while keeping your pieces working.'
         : 'Look at which of your pieces is doing the least, and find the move that brings it into the game while keeping your king safe.';
-      return { text, moves: [], arrows: [], highlights: [], note: null };
+      return { text, moves: [], arrows: [], highlights: [] };
     case 'live': {
       // What the move allows, and never the better move, which the brief keeps back.
       text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)}`;
@@ -282,8 +282,7 @@ export function templateReply(brief: Brief): CoachRawReply {
       : ` Watch out: ${side} threatens ${brief.threat.san}.`;
     if (!moves.includes(brief.threat.uci)) moves.push(brief.threat.uci);
   }
-  const note = brief.allowNote ? `Worked on ${brief.lesson?.opening ?? 'a Review'}.` : null;
-  return { text, moves, arrows, highlights: [], note };
+  return { text, moves, arrows, highlights: [] };
 }
 
 /** The brief's Winning Chances, with their numbers word for word, as a key moment shows them. */
@@ -301,7 +300,7 @@ function chances(brief: Brief): string {
  */
 function overviewReply(brief: Brief): CoachRawReply {
   const game = brief.game;
-  if (!game) return { text: 'This Review has no game to give an overview of.', moves: [], arrows: [], highlights: [], note: null };
+  if (!game) return { text: 'This Review has no game to give an overview of.', moves: [], arrows: [], highlights: [] };
   const named = (ms: readonly BriefGameMove[]) => ms.map((m) => `${m.move} (${m.grade})`).join(', ');
   const yours = game.standouts.filter((m) => m.by === brief.playerSide);
   const theirs = game.standouts.filter((m) => m.by !== brief.playerSide);
@@ -314,5 +313,5 @@ function overviewReply(brief: Brief): CoachRawReply {
   if (yours.length) text += ` ${your} moves that stood out: ${named(yours)}.`;
   if (theirs.length) text += ` ${opponent} moves that stood out: ${named(theirs)}.`;
   const moves = [...game.moments, ...game.standouts].map((m) => m.uci);
-  return { text, moves: [...new Set(moves)].slice(0, 8), arrows: [], highlights: [], note: brief.allowNote ? 'Worked on a Review.' : null };
+  return { text, moves: [...new Set(moves)].slice(0, 8), arrows: [], highlights: [] };
 }

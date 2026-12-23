@@ -251,6 +251,5 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
     moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
-    note: typeof data.note === 'string' ? data.note : null,
   };
 }

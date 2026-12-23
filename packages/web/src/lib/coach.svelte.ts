@@ -14,7 +14,6 @@ export interface Entry {
   error?: boolean;
   /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
   offline?: boolean;
-  note?: string | null;
   /** How many questions the Coach asked the Engine for this reply, with Think deeper on. */
   engineQuestions?: number;
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
@@ -161,13 +160,13 @@ export class CoachThread {
       const found = await find().catch(() => undefined);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
       const reply: CoachReply = found
-        ? { text: found, moves: [], arrows: [], highlights: [], note: null, stripped: 0, model: '', engineQuestions: 0 }
+        ? { text: found, moves: [], arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 }
         : await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
         // Ignore all text deltas, including those sent by an older desktop before validation.
         if (status !== undefined) update((current) => ({ ...current, status }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, note: reply.note, engineQuestions: reply.engineQuestions }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

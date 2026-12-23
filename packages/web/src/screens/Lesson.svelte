@@ -375,7 +375,6 @@
           opening: lesson.name,
           notes,
           popularity,
-          finalTurn: decisionAfter(decisionList, step, mated) >= decisionList.length,
           isLessonMove,
         },
         ...lessonFocus(current?.part),

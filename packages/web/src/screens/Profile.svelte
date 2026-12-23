@@ -1,14 +1,12 @@
 <script lang="ts">
-  // The Player Profile: level, rating, how often they go wrong, Goals, Lesson progress and Coach notes.
+  // The Player Profile: level, rating, how often they go wrong, Goals, questions about their play and Lesson progress.
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
-  import { MOVE_GRADES } from '@chess-coach/shared/grader';
   import { decisionsMade } from '@chess-coach/shared/content/course';
   import { habit, RATE_GAMES, type MistakeTrend } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import PlayQuestions from '../components/PlayQuestions.svelte';
-  import { GRADE_LOOK } from '../lib/grades.ts';
   import { profile } from '../lib/profile.svelte.ts';
 
   let editing = $state(false);
@@ -122,14 +120,6 @@
     if (saveError) {
       await tick();
       saveErrorLine?.scrollIntoView({ block: 'nearest' });
-    }
-  }
-
-  async function deleteNote(id: number): Promise<void> {
-    try {
-      profile.set(await api.request('profile.deleteNote', { noteId: id }));
-    } catch (err) {
-      error = err instanceof ApiError ? err.message : 'Could not delete the note.';
     }
   }
 
@@ -267,50 +257,6 @@
           <p class="muted">No Puzzles tried yet.</p>
         {/if}
       </section>
-
-      {#if Object.keys(p.gradeCounts).length}
-        <section class="card grades" aria-label="Move Grades by opening">
-          <h2>Move Grades by opening</h2>
-          <!-- In a narrow column use the board's symbols and a legend, keeping each name for screen readers. -->
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Opening</th>
-                  {#each MOVE_GRADES as g (g)}
-                    <th scope="col" class="grade">
-                      <span class="name">{g}</span>
-                      <span class="symbol" aria-hidden="true" style:background={GRADE_LOOK[g].light} style:color={GRADE_LOOK[g].dark}>{GRADE_LOOK[g].symbol}</span>
-                    </th>
-                  {/each}
-                </tr>
-              </thead>
-              <tbody>
-                {#each Object.entries(p.gradeCounts) as [opening, counts] (opening)}
-                  <tr><td>{opening}</td>{#each MOVE_GRADES as g (g)}<td>{counts[g] ?? 0}</td>{/each}</tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-          <!-- Non-breaking spaces keep each symbol with its name, so lines break only between entries. -->
-          <p class="legend muted small" aria-hidden="true">{MOVE_GRADES.map((g) => `${GRADE_LOOK[g].symbol}\u00a0${g}`).join('\u00a0· ')}</p>
-        </section>
-      {/if}
-
-      <section class="card" aria-label="Coach notes">
-        <h2>Coach notes</h2>
-        <p class="muted small">Short notes the Coach added when it noticed something new. Delete any that are wrong.</p>
-        {#if p.notes.length}
-          <ul class="notes">
-            {#each p.notes as n (n.id)}
-              <li>
-                <span>{n.text}</span>
-                <button type="button" class="secondary" onclick={() => deleteNote(n.id)} aria-label={`Delete note: ${n.text}`} disabled={api.state !== 'online'}>Delete</button>
-              </li>
-            {/each}
-          </ul>
-        {:else}<p class="muted">No notes yet.</p>{/if}
-      </section>
     </div>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -335,7 +281,7 @@
   h2:not(:first-child) { margin-top: 22px; }
   p, ul { font-size: .96rem; margin: 10px 0 0; }
   .small, .muted { font-size: .9rem; line-height: 1.35; }
-  .fact, .browse, .level, .notes li { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
+  .fact, .browse, .level { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
   .fact { margin: 0; min-height: var(--tap); border-bottom: 1px solid var(--line); font-size: 1rem; }
   .fact > strong {
     font: 500 .75rem var(--mono); color: var(--muted); letter-spacing: .04em;
@@ -350,8 +296,6 @@
   a:hover, .link:hover { text-decoration: underline; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .notes li { flex-wrap: nowrap; justify-content: space-between; gap: 12px; }
-  .notes button { flex: none; }
   button { min-height: var(--tap); border-radius: 13px; padding-inline: 13px; font-size: .9375rem; }
   .edit { width: 100%; margin-top: 14px; }
   .level { justify-content: space-between; }
@@ -374,27 +318,6 @@
   .row input, .actions button { flex: 1; }
   .row button { font-size: .89rem; }
   .actions { margin-top: 18px; border-top: 2px solid var(--text); padding-top: 14px; }
-  /* Wrap the opening, keeping grade names and counts intact. A profile column can be narrower
-     on a small laptop than on a tablet. Only very large counts should need to scroll. */
-  .grades { container-type: inline-size; }
-  .table-scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: .875rem; }
-  th, td { border-bottom: 1px solid var(--line); padding: 8px 5px; text-align: center; white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; padding-left: 0; }
-  td:first-child { white-space: normal; }
-  th { font-weight: 610; }
-  td:not(:first-child) { font: 500 .875rem var(--mono); }
-  .symbol, .legend { display: none; }
-  @container (max-width: 28rem) {
-    th.grade, td:not(:first-child) { width: 2.4rem; }
-    th.grade { position: relative; }
-    .grade .name {
-      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-    }
-    .symbol { display: inline-block; min-width: 1.6rem; padding: 1px 4px; border-radius: 4px; font-weight: 700; }
-    .legend { display: block; font-size: .8125rem; line-height: 1.55; }
-  }
   @media (max-width: 360px) {
     .profile { padding-inline: 12px; }
     h2, legend, .level { font-size: 1.125rem; }

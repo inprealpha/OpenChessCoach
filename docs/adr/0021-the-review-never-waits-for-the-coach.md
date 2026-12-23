@@ -10,7 +10,7 @@ So we decided:
 4. **Nothing being read is swapped.** The checked reason shows at once. Coach's words that arrive while the Player reads it go below it. Opened again, the move leads with the Coach's words.
 5. **The prompts, the models and the facts are unchanged**, so an explanation is as good as before.
 
-The overview writes the Review's one Player Profile note, saved with it. It is no longer a setting.
+The overview is no longer a setting.
 
 ## Considered options
 
@@ -31,6 +31,6 @@ Before, a button could open the grades without the Coach's words once grading wa
 
 ## Consequences
 
-- A Player who leaves early leaves a Review with fewer of the Coach's words, offline and in Second chances too, and no Player Profile note. Opening the rest writes them.
+- A Player who leaves early leaves a Review with fewer of the Coach's words, offline and in Second chances too. Opening the rest writes them.
 - Moments are written side by side, so each may think with the Engine for its own 90 seconds. The three minutes a Review's moments shared (ADR 0010) are gone.
 - Clients ask for the words themselves, which is a new protocol version.

@@ -3,11 +3,7 @@ import { readFileSync } from 'node:fs';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
-import { MOVE_GRADES } from '../../packages/shared/src/grader.ts';
 import { connection, expect, finishedReview, phoneLater, storedOnDevice, test } from '../fixtures/app.ts';
-
-/** Each Move Grade's symbol, as the board draws it. */
-const SYMBOL = { Best: '★', Good: '✓', Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
 
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
@@ -331,34 +327,18 @@ test('the game list fills its import with the linked account once the Player Pro
   await expect(form.getByLabel('Username')).toHaveValue('coachverify');
 });
 
-test('a Review adds Move Grade counts and a Coach note, and the Player can delete the note', async ({ paired, app }) => {
+test('the Player Profile keeps nothing the Coach said about the Player', async ({ paired, app }) => {
+  await app.script({ kind: 'reply', reply: { note: 'Leaves pieces loose.' } as never });
+  await paired.goto(`${app.url}/#/review/1`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
   await finishedReview(app);
+
   await paired.goto(`${app.url}/#/profile`);
-  const grades = paired.getByRole('region', { name: 'Move Grades by opening' });
-  await expect(grades).toContainText('Italian Game');
-  // On a phone every column fits its card, with nothing to scroll inside it or on the page: the headers
-  // shrink to the Move Grade symbols, and keep the Move Grades' names for screen readers.
-  for (const width of [390, 320]) {
-    await paired.setViewportSize({ width, height: 844 });
-    await expect
-      .poll(() => grades.evaluate((card) => card.querySelector('table')!.getBoundingClientRect().right - card.getBoundingClientRect().right))
-      .toBeLessThanOrEqual(0);
-    expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    for (const g of MOVE_GRADES) {
-      await expect(grades.getByRole('columnheader', { name: g, exact: true }).getByText(SYMBOL[g], { exact: true })).toBeVisible();
-    }
-    await expect(grades.getByText('★ Best · ✓ Good · ?! Inaccuracy · ? Mistake · ?? Blunder')).toBeVisible();
-  }
-  // On a wide screen the headers name the Move Grades in full.
-  await paired.setViewportSize({ width: 1200, height: 900 });
-  for (const g of MOVE_GRADES) await expect(grades.getByRole('columnheader', { name: g, exact: true })).toHaveText(g, { useInnerText: true });
-  await expect(grades.getByText('★ Best · ✓ Good · ?! Inaccuracy · ? Mistake · ?? Blunder')).toBeHidden();
-  const notes = await app.rows<{ text: string }>('coach_notes');
-  expect(notes).toHaveLength(1);
-  const note = notes[0]?.text ?? '';
-  await paired.getByRole('button', { name: `Delete note: ${note}` }).click();
-  await expect(paired.getByRole('button', { name: `Delete note: ${note}` })).toHaveCount(0);
-  expect(await app.rows('coach_notes')).toHaveLength(0);
+  await expect(paired.getByRole('region', { name: 'Questions about your play' })).toBeVisible();
+  await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['Goals', 'Your mistakes', 'Questions about your play', 'Lesson progress']);
+  await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('the Coach quality is Best by default, and another choice is saved', async ({ paired, app }) => {

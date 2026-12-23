@@ -1,13 +1,9 @@
-// The Player Profile: structured facts the app records itself at no Claude cost, plus at most
-// a few terse Coach notes with a hard cap (ADR 0004).
-import type { MoveGrade } from '@chess-coach/shared/grader';
-import { PLAYER_LEVELS, type GradeCounts, type PlayerProfile, type PuzzleStats, type RatingSite } from '@chess-coach/shared/protocol';
-import { type Clock, iso } from './clock.ts';
-import { all, one, transaction, type Db } from './db.ts';
+// The Player Profile: structured facts the app records itself at no Claude cost. Nothing the
+// Coach concludes about the Player is kept (ADR 0004, ADR 0020).
+import { PLAYER_LEVELS, type PlayerProfile, type PuzzleStats, type RatingSite } from '@chess-coach/shared/protocol';
+import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 
-export const NOTE_CAP = 12;
-export const NOTE_MAX_LENGTH = 140;
 export const MAX_GOALS = 5;
 
 interface ProfileRow {
@@ -22,7 +18,6 @@ interface ProfileRow {
 
 export function getProfile(db: Db): PlayerProfile {
   const row = one<ProfileRow>(db, 'SELECT * FROM profile WHERE id = 1') as ProfileRow;
-  const gradeCounts = getGradeCounts(db);
   return {
     onboarded: row.onboarded === 1,
     level: (PLAYER_LEVELS as readonly string[]).includes(row.level) ? (row.level as PlayerProfile['level']) : 'beginner',
@@ -35,12 +30,6 @@ export function getProfile(db: Db): PlayerProfile {
       'SELECT * FROM lesson_progress ORDER BY updated_at',
     ).map((r) => ({ lessonId: r.lesson_id, step: r.step, completed: r.completed === 1, updatedAt: r.updated_at })),
     puzzles: getPuzzleStats(db),
-    gradeCounts,
-    notes: all<{ id: number; text: string; created_at: string }>(db, 'SELECT * FROM coach_notes ORDER BY id').map((n) => ({
-      id: n.id,
-      text: n.text,
-      createdAt: n.created_at,
-    })),
   };
 }
 
@@ -88,65 +77,4 @@ export function updateProfile(db: Db, patch: ProfilePatch): PlayerProfile {
     );
   }
   return getProfile(db);
-}
-
-/** Whether a Coach note would be new: no equivalent one is saved yet. */
-export function isNewNote(db: Db, text: string): boolean {
-  const line = text.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX_LENGTH);
-  if (!line) return false;
-  const key = noteKey(line);
-  return !all<{ text: string }>(db, 'SELECT text FROM coach_notes').some((n) => noteKey(n.text) === key);
-}
-
-/**
- * Saves a terse Coach note unless an equivalent one is already there. When the cap is
- * reached, the oldest notes are dropped first. Returns the saved text, or null.
- */
-export function addCoachNote(db: Db, clock: Clock, text: string, gameId?: number): string | null {
-  const line = text.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX_LENGTH);
-  if (!isNewNote(db, line)) return null;
-  transaction(db, () => {
-    const note = db.prepare('INSERT INTO coach_notes (text, created_at) VALUES (?, ?)').run(line, iso(clock));
-    if (gameId !== undefined) db.prepare('INSERT INTO review_notes (note_id, game_id) VALUES (?, ?)').run(note.lastInsertRowid, gameId);
-    db.prepare(
-      'DELETE FROM coach_notes WHERE id NOT IN (SELECT id FROM coach_notes ORDER BY id DESC LIMIT ?)',
-    ).run(NOTE_CAP);
-  });
-  return line;
-}
-
-export function deleteCoachNote(db: Db, noteId: number): PlayerProfile {
-  db.prepare('DELETE FROM coach_notes WHERE id = ?').run(noteId);
-  return getProfile(db);
-}
-
-function noteKey(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
-export function addGradeCounts(db: Db, opening: string, grades: readonly MoveGrade[]): void {
-  const put = db.prepare(
-    'INSERT INTO grade_counts (opening, grade, count) VALUES (?, ?, 1) ON CONFLICT(opening, grade) DO UPDATE SET count = count + 1',
-  );
-  transaction(db, () => {
-    for (const g of grades) put.run(opening, g);
-  });
-}
-
-/**
- * Takes back Move Grades counted by `addGradeCounts`, such as those of a Review that no longer
- * applies. Run it inside the transaction that drops that Review.
- */
-export function removeGradeCounts(db: Db, opening: string, grades: readonly MoveGrade[]): void {
-  const take = db.prepare('UPDATE grade_counts SET count = count - 1 WHERE opening = ? AND grade = ?');
-  for (const g of grades) take.run(opening, g);
-  db.prepare('DELETE FROM grade_counts WHERE opening = ? AND count <= 0').run(opening);
-}
-
-function getGradeCounts(db: Db): Record<string, GradeCounts> {
-  const out: Record<string, GradeCounts> = {};
-  for (const r of all<{ opening: string; grade: MoveGrade; count: number }>(db, 'SELECT * FROM grade_counts')) {
-    (out[r.opening] ??= {})[r.grade] = r.count;
-  }
-  return out;
 }

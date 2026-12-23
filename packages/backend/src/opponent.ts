@@ -1,7 +1,7 @@
 // The opponent that plays like a person: a move drawn from Maia-3's chances for every legal move, so
 // each comes up as often as people of that rating play it, their mistakes included. No Engine check
 // takes the worst ones out: Maia-3 makes no more of them than people do (docs/research/human-opponent.md).
-import { INITIAL_FEN, outcomeOf, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, outcomeOf, playLine } from '@chess-coach/shared/chess';
 import { isRatedOpponent } from '@chess-coach/shared/opponent';
 import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -30,17 +30,18 @@ export function drawMove(chances: ReadonlyMap<string, number>, temperature: numb
 /** The opponent's move after `moves`, or null when Maia-3 isn't ready on this desktop: the browser's Engine then plays. */
 export async function opponentMove(
   temptingMoves: TemptingMovesService,
-  req: { moves: unknown; rating: unknown },
+  req: { startFen?: unknown; moves: unknown; rating: unknown },
   signal?: AbortSignal,
   random: () => number = Math.random,
 ): Promise<string | null> {
-  const { moves, rating } = req;
+  const { startFen = INITIAL_FEN, moves, rating } = req;
   if (typeof rating !== 'number' || !isRatedOpponent(rating)) throw new AppError('bad-request', 'No opponent has that rating.');
+  if (typeof startFen !== 'string' || !isValidFen(startFen)) throw new AppError('bad-request', 'The position the game started from is not valid.');
   if (!Array.isArray(moves) || moves.length > MAX_PLIES || !moves.every((m) => typeof m === 'string')) throw new AppError('bad-request', 'The moves of the game are not valid.');
-  const played = playLine(INITIAL_FEN, moves);
+  const played = playLine(startFen, moves);
   if (played.length !== moves.length) throw new AppError('bad-request', `Move ${played.length + 1} of that game is not legal.`);
-  if (outcomeOf(played.at(-1)?.fenAfter ?? INITIAL_FEN)) throw new AppError('bad-request', 'That game is over.');
-  const guess = await temptingMoves.suggestMaia({ startFen: INITIAL_FEN, moves: played.map((m) => m.uci), rating, ...(signal ? { signal } : {}) });
+  if (outcomeOf(played.at(-1)?.fenAfter ?? startFen)) throw new AppError('bad-request', 'That game is over.');
+  const guess = await temptingMoves.suggestMaia({ startFen, moves: played.map((m) => m.uci), rating, ...(signal ? { signal } : {}) });
   return (guess?.probabilities && drawMove(guess.probabilities, temperature(rating), random())) ?? null;
 }
 

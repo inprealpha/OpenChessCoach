@@ -3,8 +3,8 @@ import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
-import { legalMoves, playUci } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
 interface Row { ply: number; position: string; data: string }
@@ -59,6 +59,9 @@ for (const width of [1280, 390, 320]) {
     // Found only at the second try: tomorrow, not in three days.
     await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
+
+    // Black is still better there, so there is no win to play on for.
+    await expect(page.getByRole('link', { name: 'Play on from here' })).toHaveCount(0);
 
     // The line goes on from the move that solved it, one step at a time.
     const solved = await fenOf(page);
@@ -121,6 +124,94 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
   });
 }
+
+for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
+  test.describe(`at ${width}px, with a game where the Player was winning`, () => {
+    test.use({ seed: 'empty' });
+    test('a position solved while winning can be played on from, against an opponent of the Player’s level', async ({ paired: page, app }) => {
+      const asked: { startFen: string; moves: readonly string[]; rating?: number }[] = [];
+      const service = app.app.context.temptingMoves;
+      const status = service.status.bind(service);
+      // Stands in for Maia-3, which verify mode never loads.
+      service.status = () => ({ ...status(), source: 'maia' });
+      service.suggestMaia = async (req) => {
+        // Second chances ask it about the Player's own moves too.
+        if (req.moves.length !== 5) return undefined;
+        asked.push({ startFen: req.startFen, moves: req.moves, rating: req.rating });
+        return { moves: ['b8a6'], probabilities: new Map([['b8a6', 1]]) };
+      };
+      // None of it needs a Coach.
+      if (width === 320) {
+        await page.goto(`${app.url}/#/settings`);
+        await page.getByRole('group', { name: 'Coach backend' }).getByRole('radio', { name: /^Coach off/ }).check();
+        await expect.poll(async () => (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'coachProvider')?.value).toBe('"off"');
+      }
+      // 2... Qg5 leaves the queen to 3. Qxg5; the game went 3. Nf3 Qxh5.
+      await page.goto(`${app.url}/#/games`);
+      await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1');
+      await page.getByRole('button', { name: 'Import PGN' }).click();
+      await page.getByRole('radio', { name: 'White' }).check();
+      await page.getByRole('button', { name: 'Import PGN' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Imported:' })).toBeVisible();
+
+      await page.setViewportSize({ width, height });
+      await page.goto(`${app.url}/#/second-chances`);
+      await expect(board(page)).toHaveAccessibleName('Second chance board');
+      const playOn = page.getByRole('link', { name: 'Play on from here' });
+      await expect(playOn).toHaveCount(0);
+      await play(page, 'h5g5');
+      await expect(page.getByText('Qxg5 works.')).toBeInViewport();
+      if (width === 1280) await expect(playOn).toBeInViewport({ ratio: 1 });
+      await playOn.click();
+
+      // The form says where the game starts, and asks only for the opponent.
+      await expect(page.getByRole('heading', { name: 'You have White, and you are winning' })).toBeInViewport();
+      await expect(page.getByRole('group', { name: 'Your colour' })).toHaveCount(0);
+      await expect(page.getByText('your game in progress')).toHaveCount(0);
+      await expect(page.getByRole('radio', { name: 'About 800' })).toBeChecked();
+      await expect(page.getByText('Your opponent moves first.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Play on' })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      await page.getByRole('button', { name: 'Play on' }).click();
+
+      // The opponent answers from there, knowing the moves before it.
+      const start = 'rnb1kbnr/pppp1ppp/8/4p1Q1/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3';
+      const replied = 'r1b1kbnr/pppp1ppp/n7/4p1Q1/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 1 4';
+      await expect(board(page)).toHaveAccessibleName('Engine Game board');
+      await expect.poll(() => fenOf(page)).toBe(replied);
+      expect(asked).toEqual([{ startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5'], rating: 800 }]);
+
+      // The game is on the device like any other: a reload carries on, and so does the main menu.
+      await page.reload();
+      await expect.poll(() => fenOf(page)).toBe(replied);
+      await page.goto(`${app.url}/#/`);
+      await phoneLater(page);
+      await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+      await page.getByRole('link', { name: /Continue your game/ }).click();
+      await expect.poll(() => fenOf(page)).toBe(replied);
+
+      await resign(page);
+      await expect.poll(async () => (await app.rows<{ kind: string; start_fen: string; moves: string; result: string }>('games')).filter((g) => g.kind === 'engine')).toMatchObject([
+        { start_fen: start, moves: 'b8a6', result: '0-1' },
+      ]);
+      await page.getByRole('link', { name: 'Review this game' }).click();
+      await expect.poll(() => fenOf(page)).toBe(start);
+    });
+  });
+}
+
+test('playing on says when it takes the place of a game in progress', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/engine-game`);
+  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await play(page, 'e2e4');
+  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+  const kept = await fenOf(page);
+  await page.goto(`${app.url}/#/engine-game?side=white&moves=e2e4+e7e5+d1h5+d8g5+h5g5`);
+  await expect(page.getByText('This takes the place of your game in progress.')).toBeVisible();
+  // Leaving without playing on keeps the game.
+  await page.goto(`${app.url}/#/engine-game`);
+  await expect.poll(() => fenOf(page)).toBe(kept);
+});
 
 for (const [width, height] of [[1200, 900], [375, 635], [320, 568]] as const) {
   test(`at ${width}×${height}, Start the Review keeps its place when moves to try are found (#214)`, async ({ paired: page, app }) => {

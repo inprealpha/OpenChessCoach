@@ -272,8 +272,13 @@ export function makeSimplePgn(headers: Record<string, string>, sans: readonly st
     .map(([k, v]) => `[${k} "${v.replace(/"/g, "'")}"]`)
     .join('\n');
   const body: string[] = [];
+  // A game from a set position (its FEN header) counts its moves from there.
+  const [, turn, , , , number] = headers.FEN?.split(' ') ?? [];
+  const first = (Number(number) || 1) * 2 - (turn === 'b' ? 1 : 2);
   sans.forEach((san, i) => {
-    if (i % 2 === 0) body.push(`${i / 2 + 1}.`);
+    const ply = first + i;
+    if (ply % 2 === 0) body.push(`${ply / 2 + 1}.`);
+    else if (i === 0) body.push(`${(ply + 1) / 2}...`);
     body.push(san);
   });
   body.push(result);

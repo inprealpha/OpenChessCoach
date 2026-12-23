@@ -21,7 +21,7 @@ _Avoid_: Computer, AI, bot
 ### Games
 
 **Engine Game**:
-A game the Player plays against the Engine inside the app.
+A game the Player plays inside the app, against an opponent of a chosen rating or the Engine at full strength.
 _Avoid_: Bot game, computer game, live game
 
 **Imported Game**:

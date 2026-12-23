@@ -81,7 +81,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
   `#/menu`, the region `Import your games` still offers `Try a sample Review`.
 - With `default`, check `Import more` and the `Latest game` link to `#/review/1?view=score` for
   ikatsca. Reopen the menu after making the Review. The link now says `Open Review`.
-- After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game (Beginner), the menu's region `Continue` shows `Continue your game` and
+- After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game, the menu's region `Continue` shows `Continue your game` and
   "Your Engine Game: move 3, you play White."; after `Resign` it names the next Lesson instead.
 - Check Board, Player Profile and Settings from the standard header and the Scoresheet.
 - `#/settings` ends with the region `About`: a `Source code` link to

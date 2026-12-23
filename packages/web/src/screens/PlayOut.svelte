@@ -5,7 +5,8 @@
   import type { LessonData, PlayOut } from '@chess-coach/shared/content/lessons';
   import Board from '../components/Board.svelte';
   import { loadLesson } from '../lib/content.ts';
-  import { analyse, bestMove } from '../lib/engine/engine.svelte.ts';
+  import { loadContent } from '../lib/load-content.svelte.ts';
+  import { analyse, bestMove, engineStatus } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
 
@@ -27,9 +28,7 @@
   /** The Player's own moves, as a scoresheet counts them: the Engine's replies don't add to it. */
   const playerMoves = $derived(line.moves.filter((m) => turnOf(m.fenBefore) === playOut?.side).length);
 
-  $effect(() => {
-    void load(lessonId);
-  });
+  const loading = loadContent(() => load(lessonId));
 
   async function load(id: string): Promise<void> {
     const data = await loadLesson(id);
@@ -101,20 +100,23 @@
   }
 </script>
 
-<section class="screen" class:board-screen={narrow.on}>
-  {#if missing}
+<section class="screen board-screen">
+  {#if loading.failed}
+    <p role="alert">This Lesson couldn’t load. We’ll try again when your desktop reconnects.</p>
+    <button type="button" onclick={loading.retry}>Retry</button>
+  {:else if missing}
     <h1>Nothing to play out</h1>
     <p><a href="#/lessons">Back to the Lessons</a></p>
   {:else if !lesson || !playOut}
     <p class="muted">Loading…</p>
   {:else}
     <!-- As on the Lesson screens: the way back first, then the name, on one line where both fit. -->
-    <div class="title" class:frame-head={narrow.on}>
+    <div class="title frame-head">
       <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> {narrow.on ? 'Lessons' : 'Back to the Lessons'}</a>
       <h1>{narrow.on ? 'Play it out' : `${lesson.name}: play it out`}</h1>
     </div>
     <div class="board-layout">
-      <div class:board-col={narrow.on}>
+      <div class="board-col">
         <Board
           fen={line.fen}
           orientation={playOut.side}
@@ -124,13 +126,13 @@
           {onmove}
           label="Play-out board"
         />
-        <p class="muted center" aria-live="polite">{thinking ? 'The Engine is thinking…' : `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played`}</p>
       </div>
-      <div class="side" class:panel-body={narrow.on}>
+      <div class="side panel-body">
         <section class="card" aria-label="Play it out">
           <h2>{playOut.title}</h2>
           <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
           <p role="status" class:won={status === 'won'}>{message}</p>
+          <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</p>
           <div class="row">
             {#if status === 'playing'}
               <!-- The Engine's choice for the Player's own side, not its reply. -->
@@ -146,16 +148,14 @@
 </section>
 
 <style>
-  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; margin-bottom: 0.8rem; }
+  .title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; }
   .title h1 { margin: 0; }
   .back { order: 1; font-size: 0.9rem; }
   h2 { font-size: 1rem; margin: 0 0 0.4rem; }
-  .center { text-align: center; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .won { font-weight: 700; }
   @media (max-width: 820px) {
     .title { flex-wrap: nowrap; align-items: center; }
-    .center { margin: 0; }
     .side .card { padding: 0; border: none; background: transparent; }
     .side p { margin: 0.4rem 0; }
     .side a { display: inline-flex; align-items: center; min-height: var(--tap); }

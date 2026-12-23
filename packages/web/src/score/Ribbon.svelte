@@ -1,12 +1,12 @@
 <script lang="ts">
   import { arrangeStrip } from './strip.ts';
-  import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
+  import { moveLabel, moveNumberOf, turnOf } from '@chess-coach/shared/chess';
   import type { Review } from '@chess-coach/shared/protocol';
-  import { notation } from './score.ts';
+  import { notation, type ScoreMove } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { review, current, shownIndex, onstep, onpick }: {
-    review: Review; current: number; shownIndex: number; onstep: (step: 'previous' | 'next') => void; onpick: (ply: number) => void;
+  let { review, moves, through, current, shownIndex, onstep, onpick }: {
+    review: Review; moves: ScoreMove[]; through?: number; current: number; shownIndex: number; onstep: (step: 'previous' | 'next') => void; onpick: (ply: number) => void;
   } = $props();
   let ribbon = $state<HTMLElement>();
   $effect(() => {
@@ -24,16 +24,16 @@
   <div class="window">
     <div class="moves" bind:this={ribbon}>
       <button type="button" data-ply="0" tabindex={current === 0 ? 0 : -1} aria-current={current === 0 ? 'step' : undefined} onclick={() => onpick(0)}><span>Start</span></button>
-      {#each review.moves as move (move.ply)}
+      {#each moves.slice(0, through) as move (move.ply)}
         {@const active = current === move.ply}
-        <button type="button" aria-label={`Move ${moveLabel(move.fenBefore, move.san)}, ${move.grade}${active ? `, ${position} this move` : ''}`}
+        <button type="button" aria-label={`Move ${moveLabel(move.fenBefore, move.san)}${move.grade ? `, ${move.grade}` : ''}${active ? `, ${position} this move` : ''}`}
           aria-current={active ? 'step' : undefined} class:moment={moments.has(move.ply)} data-ply={move.ply} tabindex={active ? 0 : -1} onclick={() => onpick(move.ply)}>
-          <span>{#if active}<small>{position}</small>&nbsp;{/if}{#if active || move.side === 'white' || move.ply === 1}{moveNumberOf(move.fenBefore)}{move.side === 'white' ? '. ' : '… '}{/if}{move.san}{notation(move.grade)}</span>
+          <span>{#if active}<small>{position}</small>&nbsp;{/if}{#if active || turnOf(move.fenBefore) === 'white' || move.ply === 1}{moveNumberOf(move.fenBefore)}{turnOf(move.fenBefore) === 'white' ? '. ' : '… '}{/if}{move.san}{notation(move.grade)}</span>
         </button>
       {/each}
     </div>
   </div>
-  <button type="button" aria-label="Next move" class="arrow" disabled={shownIndex === review.moves.length} onclick={() => onstep('next')}><Icon name="right" size={20} /></button>
+  <button type="button" aria-label="Next move" class="arrow" disabled={shownIndex === moves.length} onclick={() => onstep('next')}><Icon name="right" size={20} /></button>
 </nav>
 <style>
   .ribbon { --track: calc(10px + var(--room) * .06); display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; height: var(--ribbon); box-shadow: inset 0 1px var(--line); }

@@ -1,21 +1,23 @@
 <script lang="ts">
   // Each row covers one full move. The two points on that row are the
   // positions after White and Black, even if this game starts with Black.
-  import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { moveLabel, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
-  import { chances, notation, scoreRows } from './score.ts';
+  import { chances, notation, scoreRows, type ScoreMove } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { review, game, current, result, through, onpick, onsummary }: {
-    review: Review; game: GameDetail; current: number; result: string; through?: number;
-    onpick: (ply: number) => void; onsummary: () => void;
+  let { review, moves: all, game, current, result, through, onpick, onsummary }: {
+    review: Review; moves: ScoreMove[]; game: GameDetail; current: number; result: string; through?: number;
+    onpick: (ply: number) => void;
+    /** Opens the game's summary. Without it, this is the summary's own list, which scrolls with the rest. */
+    onsummary?: () => void;
   } = $props();
 
-  const moves = $derived(through === undefined ? review.moves : review.moves.slice(0, through));
+  const moves = $derived(through === undefined ? all : all.slice(0, through));
   const rows = $derived(scoreRows(moves));
   const side = $derived(game.playerSide);
-  const offsets = $derived(review.moves[0]?.side === 'black' ? 1 : 0);
-  const dots = $derived(moves.map((m, i) => ({
+  const offsets = $derived(moves[0] && turnOf(moves[0].fenBefore) === 'black' ? 1 : 0);
+  const dots = $derived(moves.slice(0, review.moves.length).map((m, i) => ({
     ply: m.ply, y: i + offsets + 0.5, c: chances(review, m.ply, side),
     moment: review.moments.some((k) => k.ply === m.ply),
   })));
@@ -25,7 +27,7 @@
   $effect(() => {
     const wanted = Math.max(current, 1);
     const body = list;
-    if (!body) return;
+    if (!body || !onsummary) return;
     function reveal() {
       const row = body?.querySelector<HTMLButtonElement>(`button[data-ply="${wanted}"]`);
       if (!row || !body) return;
@@ -43,14 +45,14 @@
   });
 </script>
 
-<section class="record" aria-label="Game moves">
+<section class="record" class:plain={!onsummary} aria-label="Game moves">
   <header>
     <h2>Moves</h2>
     <span>{game.result === '0-1' ? 'Black won' : game.result === '1-0' ? 'White won' : game.result === '1/2-1/2' ? 'Draw' : ''}</span>
     <b>{result}</b>
   </header>
   <div class="score-head" aria-hidden="true">
-    <span>#</span><span>White</span><span>Black</span><span>Win %</span>
+    <span>#</span><span>White</span><span>Black</span><span>{dots.length ? 'Win %' : ''}</span>
   </div>
   <div class="list" bind:this={list}>
     <div class="paper">
@@ -59,7 +61,7 @@
           <span>{row.number}</span>
           {#each [row.white, row.black] as move, j (j)}
             {#if move}
-              {@const label = `${moveLabel(move.fenBefore, move.san)}, ${move.grade}, ${dots[move.ply - 1]?.c?.text ?? ''}`}
+              {@const label = [moveLabel(move.fenBefore, move.san), move.grade, dots[move.ply - 1]?.c?.text].filter(Boolean).join(', ')}
               <button data-ply={move.ply} type="button" tabindex={move.ply === Math.max(current, 1) ? 0 : -1} title={label}
                 aria-label={label} aria-current={current === move.ply ? 'step' : undefined}
                 class:long={move.san.length + notation(move.grade).length >= 7}
@@ -71,7 +73,7 @@
           {/each}
         </div>
       {/each}
-      {#if rows.length}
+      {#if dots.length}
         <div class="graph" role="img" aria-label={`${SIDE_NAMES[side]}’s winning chances after each move. The centre line is 50%.`}>
           <svg viewBox={`0 0 100 ${2 * rows.length}`} preserveAspectRatio="none" aria-hidden="true">
             <polygon points={`0,0 ${line} 0,${dots.at(-1)?.y}`} fill="currentColor" opacity="0.08" />
@@ -85,10 +87,12 @@
       {/if}
     </div>
   </div>
-  <div class="key"><span>{SIDE_NAMES[side]} chances</span><span>50% line</span></div>
+  <div class="key">{#if dots.length}<span>{SIDE_NAMES[side]} chances</span><span>50% line</span>{/if}</div>
+  {#if onsummary && review.moves.length}
   <button type="button" class="summary" onclick={onsummary}>
-    <Icon name="book" size={16} /> {review.overview ? 'Game summary' : 'Review notes'} <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
+    <Icon name="book" size={16} /> Game summary <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
   </button>
+  {/if}
 </section>
 
 <style>
@@ -134,4 +138,8 @@
   i.moment { background: var(--played-ink); }
   i.here { width: 11px; height: 11px; }
   @media (pointer: coarse) { .score-row { height: 44px; } }
+  /* On the summary's page the heading is the page's, and one scroll covers both. */
+  .plain { display: block; }
+  .plain :is(header, .key) { display: none; }
+  .plain .list { overflow: visible; }
 </style>

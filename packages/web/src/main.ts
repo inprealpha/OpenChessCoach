@@ -2,12 +2,19 @@ import { mount } from 'svelte';
 import './app.css';
 import App from './App.svelte';
 import { api } from './lib/api.svelte.ts';
+import { keepEngineHere } from './lib/engine/engine.svelte.ts';
 
-void api.init();
+const started = api.init();
 mount(App, { target: document.getElementById('app') as HTMLElement });
 
+// The Engine first, then the rest of the app: a service worker in control means that everything it
+// takes to play without the desktop is on this device. One file at a time also leaves the Player's
+// first move, which waits for the same Engine, all of a slow connection.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  void started
+    .then(keepEngineHere)
+    .then((kept) => (kept ? navigator.serviceWorker.register('/sw.js') : undefined))
+    .catch(() => undefined);
 }
 
 // A tab left open across an update still runs the previous build, and the update took its Lesson
@@ -15,7 +22,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // stays out of reach can't reload the page in a loop. A chunk also fails when the desktop is out
 // of reach, and without a service worker to serve the app a reload would then land on the
 // browser's error page, so the desktop has to answer first.
-window.addEventListener('vite:preloadError', () => {
+window.addEventListener('vite:preloadError', reloadAfterUpdate);
+window.addEventListener('missing-content', reloadAfterUpdate);
+function reloadAfterUpdate(): void {
   try {
     const last = Number(sessionStorage.getItem('reloadedForUpdate') ?? 0);
     if (Date.now() - last < 60_000) return;
@@ -34,4 +43,4 @@ window.addEventListener('vite:preloadError', () => {
     }
     location.reload();
   });
-});
+}

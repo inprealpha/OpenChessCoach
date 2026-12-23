@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
-import type { CoachBack, CoachCall, CoachPort } from '../src/coach/port.ts';
+import { CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
+import { client, instance, rows } from './helpers.ts';
 
 const BRIEF: Brief = {
   job: 'why',
@@ -21,8 +22,8 @@ function stubPort(
   provider: 'claude' | 'codex' | 'pi' | 'opencode',
   supportsEngineTool: boolean,
   replyText: string,
-): CoachPort & { fireBack: (b: CoachBack) => void } {
-  let listener: ((b: CoachBack) => void) | undefined;
+): CoachPort & { fireBack: () => void } {
+  let listener: (() => void) | undefined;
   return {
     name,
     provider,
@@ -37,13 +38,74 @@ function stubPort(
     watch(fn) {
       listener = fn;
     },
-    fireBack(b) {
-      listener?.(b);
+    fireBack() {
+      listener?.();
     },
   };
 }
 
 describe('CoachRouter', () => {
+  const question = { job: 'why' as const, fen: BRIEF.fen, recentMoves: ['e4'], threadId: 'same' };
+
+  it.each(['limit', 'refused', 'answer'])('keeps a late %s and its history on the original provider', async (result) => {
+    const opencode = stubPort('opencode', 'opencode', false, 'Old answer.');
+    const codex = stubPort('codex', 'codex', false, 'Develop a knight.');
+    const router = new CoachRouter({ initial: 'opencode', providers: { opencode, codex } });
+    const app = await instance({ coachPort: router });
+    app.app.context.desktopEngine.factsFor = async () => ({ ...question, candidates: [] });
+    const c = await client(app);
+    await c.request('settings.update', { coachProvider: 'opencode' });
+    const deltas: string[] = [];
+    let finish!: () => void;
+    const arrived = new Promise<void>((resolve) => {
+      opencode.ask = async (_call, show) => {
+        show('Brief: input echo');
+        await new Promise<void>((resume) => { finish = resume; resolve(); });
+        if (result === 'limit') throw new CoachLimitError('limited', new Date(app.clock.now().getTime() + 2_500));
+        if (result === 'refused') throw new CoachUnavailableError('Please sign in.');
+        return { text: 'Old answer.', moves: [], arrows: [], highlights: [], note: null };
+      };
+    });
+    const old = c.request('coach.ask', question, (t) => deltas.push(t));
+    await arrived;
+    await c.request('settings.update', { coachProvider: 'codex' });
+    finish();
+    if (result === 'answer') expect((await old).text).toBe('Old answer.');
+    else await expect(old).rejects.toMatchObject({ code: result === 'limit' ? 'coach-limit' : 'coach-unavailable' });
+    expect(deltas.join('')).toBe(result === 'answer' ? 'Old answer.' : '');
+    expect(c.events.at(-1)).toMatchObject({ kind: 'coach-status', status: { provider: 'codex', state: 'ready' } });
+    expect((await c.request('coach.ask', question)).text).toBe('Develop a knight.');
+    expect((await (await client(app)).request('coach.ask', question)).text).toBe('Develop a knight.');
+    const logged = rows<{ coach: string; brief: string }>(app, 'SELECT coach, brief FROM coach_calls ORDER BY id');
+    expect(logged.map((row) => row.coach)).toEqual(['opencode', 'codex', 'codex']);
+    expect(logged[1]?.brief).not.toContain('Old answer.');
+    if (result !== 'limit') return;
+    await c.request('settings.update', { coachProvider: 'opencode' });
+    expect(c.events.at(-1)).toMatchObject({ status: { provider: 'opencode', state: 'limit-reached' } });
+    app.clock.advance(2_500);
+    await expect.poll(() => c.events.at(-1)).toMatchObject({ status: { provider: 'opencode', state: 'ready' } });
+  });
+
+  it('stops a hung call without replaying it or sending late answers', async () => {
+    const port = stubPort('opencode', 'opencode', false, 'Answer.');
+    const app = await instance({ coachPort: port });
+    const service = app.app.context.coach;
+    const calls: CoachCall[] = [];
+    const deltas: string[] = [];
+    port.ask = async (call, show) => {
+      calls.push(call);
+      await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => resolve()));
+      show('Late answer.');
+      return { text: 'Late answer.', moves: [], arrows: [], highlights: [], note: 'Late note' };
+    };
+    const ask = (job: 'hint' | 'why') => service.ask({ ...question, job, candidates: [] }, (s) => deltas.push(s), { deadlineMs: 20 });
+    expect(await ask('hint')).toMatchObject({ model: 'local', moves: [], arrows: [], note: null });
+    await expect(ask('why')).rejects.toMatchObject({ code: 'coach-error' });
+    expect(calls.map((x) => x.signal?.aborted)).toEqual([true, true]);
+    expect(deltas).toEqual([]);
+    expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
+  });
+
   it('delegates to the active provider, switches live, lists all providers, and forwards recovery events', async () => {
     const claude = stubPort('real', 'claude', true, 'From Claude');
     const codex = stubPort('codex', 'codex', false, 'From Codex');
@@ -71,7 +133,7 @@ describe('CoachRouter', () => {
     router.switchProvider('codex');
 
     // List providers includes available and unavailable entries
-    const list = await router.listProviders();
+    const list = router.listProviders();
     expect(list).toEqual([
       { provider: 'claude', label: 'Claude', available: true, supportsEngineTool: true },
       { provider: 'codex', label: 'Codex', available: true, supportsEngineTool: false },
@@ -80,11 +142,11 @@ describe('CoachRouter', () => {
     ]);
 
     // Recovery watch forwards only from the currently active provider
-    const backs: CoachBack[] = [];
-    router.watch((b) => backs.push(b));
-    claude.fireBack({});
-    expect(backs).toHaveLength(0);
-    codex.fireBack({});
-    expect(backs).toHaveLength(1);
+    let changes = 0;
+    router.watch(() => changes++);
+    claude.fireBack();
+    expect(changes).toBe(0);
+    codex.fireBack();
+    expect(changes).toBe(1);
   });
 });

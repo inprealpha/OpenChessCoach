@@ -9,15 +9,16 @@
   import FlipButton from './FlipButton.svelte';
   import GradeBadge from './GradeBadge.svelte';
 
-  let { gameId, moments, moves, onplay, onback }: {
+  let { gameId, moments, moves, index = $bindable(0), onplay, onback }: {
     gameId: number;
     moments: KeyMoment[];
     moves: GradedMove[];
+    /** Which key moment is open: kept when the Player comes back from playing on. */
+    index?: number;
     onplay: (ply: number, uci: string) => void;
     onback: () => void;
   } = $props();
 
-  let index = $state(0);
   let flipped = $state(false);
   let attempt = $state<PlayedMove>();
   let result = $state<ResponseBody<'review.reply'>>();
@@ -86,7 +87,11 @@
                   <GradeBadge grade={move.grade} />
                   <span>{winningChancesFor(move.score, reply.side).short}</span>
                   {#if move.uci === attempt.uci}<strong>Your reply</strong>{/if}
-                  {#if move.uci === result.maiaFirst}<span class="muted">Maia’s prediction</span>{/if}
+                  {#if move.uci === result.maiaFirst}
+                    <span class="muted">Maia’s prediction</span>
+                  {:else if i === 1}
+                    <span class="muted">{result.comparisonSource === 'maia' ? 'Maia’s second prediction' : 'Engine’s second choice'}</span>
+                  {/if}
                 </div>
                 <button type="button" class:secondary={i !== 0} onclick={() => onplay(moment.ply, move.uci)} aria-label={`Play on after ${move.san}`}>Play on</button>
               </li>

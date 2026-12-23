@@ -3,11 +3,11 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, playLine, positionKey } from '@chess-coach/shared/chess';
-import { lineOutcome, readLine, worthSaying } from '@chess-coach/shared/coach/explain';
-import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
+import { answerTo, mistakeFor, NO_REASONS, reasonsFor, type KnownMistake } from '@chess-coach/shared/chance-answer';
+import { isBadGrade } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
-import type { GameDetail, GameSummary, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { daysUntil, isOpen, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, suspects, worth, type Answered, type GameCount, type Schedule, type Try } from '@chess-coach/shared/second-chance';
+import type { GameDetail, GameSummary, KeptChances, LoggedTry, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+import { chooseToday, isOpen, isSameTry, MIN_REACH, mistakeTrend, NEW_PER_DAY, practiceDay, schedule, settle, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -24,6 +24,8 @@ export const SCAN_GAMES = 40;
 const LIST_LIMIT = 200;
 /** How long a game the Engine couldn't look through is left alone before the next attempt. */
 const RETRY_AFTER = 10 * 60_000;
+/** How many days of new positions a device keeps for when it can't reach this desktop. */
+const KEPT_DAYS = 7;
 
 interface Row {
   game_id: number;
@@ -41,12 +43,12 @@ const ROWS = (where = '') => `SELECT c.*, g.start_fen || g.moves || g.date_known
   FROM second_chances c JOIN games g ON g.id = c.game_id ${where} ORDER BY g.played_at DESC, g.id DESC`;
 
 /** A position with every game the Player went wrong in it, newest game first. */
-interface Entry {
-  position: string;
+interface Entry extends Waiting {
   rows: Row[];
-  tries: Try[];
-  plan: Schedule;
+  tries: LoggedTry[];
 }
+
+const mistakeIn = (row: Row) => JSON.parse(row.data) as KnownMistake;
 
 /** The sample game and a friend's games aren't the Player's to fix. */
 const isOwn = (profile: PlayerProfile, g: GameSummary) => g.source !== 'sample' && ownersGame(profile, g);
@@ -68,35 +70,37 @@ function copiesOf(db: Db): Set<number> {
   return new Set(copies.map((r) => r.id));
 }
 
-function triesOf(db: Db): Map<string, Try[]> {
-  const out = new Map<string, Try[]>();
-  for (const t of all<{ position: string; at: string; grade: string | null; first: number }>(db, 'SELECT position, at, grade, first FROM chance_tries ORDER BY id')) {
+/** Every try by position, in the order they were made: one made away from the desktop arrives later. */
+function triesOf(db: Db): Map<string, LoggedTry[]> {
+  const out = new Map<string, LoggedTry[]>();
+  for (const t of all<{ position: string; at: string; uci: string | null; grade: string | null; first: number }>(db, 'SELECT position, at, uci, grade, first FROM chance_tries ORDER BY id')) {
     const tries = out.get(t.position) ?? [];
-    tries.push({ at: Date.parse(t.at), first: t.first === 1, sound: t.grade === 'Best' || t.grade === 'Good', shown: t.grade === null });
+    tries.push({ at: Date.parse(t.at), uci: t.uci, first: t.first === 1, sound: t.grade === 'Best' || t.grade === 'Good', shown: t.grade === null });
     out.set(t.position, tries);
   }
-  return out;
+  return new Map([...out].map(([position, tries]) => [position, settle(tries)]));
 }
 
 function entries(db: Db, games: ReadonlySet<number>): Entry[] {
   const tries = triesOf(db);
-  const byPosition = new Map<string, Entry>();
+  const byPosition = new Map<string, Row[]>();
   for (const row of all<Row>(db, ROWS())) {
     const known = byPosition.get(row.position);
-    const mine = tries.get(row.position) ?? [];
     // An older game still brings back what the Player already started on, but nothing new.
-    if (!games.has(row.game_id) && !mine.length) continue;
-    if (known) known.rows.push(row);
-    else byPosition.set(row.position, { position: row.position, rows: [row], tries: mine, plan: schedule(mine) });
+    if (!games.has(row.game_id) && !tries.has(row.position)) continue;
+    if (known) known.push(row);
+    else byPosition.set(row.position, [row]);
   }
-  return [...byPosition.values()];
+  return [...byPosition].map(([position, rows]) => ({
+    position,
+    rows,
+    tries: tries.get(position) ?? [],
+    times: new Set(rows.map((r) => r.same)).size,
+    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach))),
+    // Too hard for nearly every player of the Player's strength: the Review can explain it instead.
+    inReach: rows.some((r) => (r.reach ?? 1) >= MIN_REACH),
+  }));
 }
-
-const value = (e: Entry) => Math.max(...e.rows.map((r) => worth(r.win_loss, r.reach)));
-const times = (e: Entry) => new Set(e.rows.map((r) => r.same)).size;
-
-/** Too hard for nearly every player of the Player's strength: the Review can explain it instead. */
-const inReach = (e: Entry) => e.rows.some((r) => (r.reach ?? 1) >= MIN_REACH);
 
 /** The positions of one game worth trying before its Review: at most a day's share, in the order of the game. */
 function fromGame(db: Db, gameId: number): Entry[] {
@@ -104,9 +108,9 @@ function fromGame(db: Db, gameId: number): Entry[] {
     .flatMap((e) => {
       const row = e.rows.find((r) => r.game_id === gameId);
       // Shown as this game's position, however often the Player went wrong there.
-      return row && inReach(e) ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
+      return row && e.inReach ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
     })
-    .sort((a, b) => value(b) - value(a))
+    .sort((a, b) => b.worth - a.worth)
     .slice(0, NEW_PER_DAY)
     .sort((a, b) => a.rows[0]!.ply - b.rows[0]!.ply);
 }
@@ -118,40 +122,48 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
   const scan = scanSoon(app, games.map((g) => g.id), !!only);
   const now = clock.now().getTime();
   const known = !only ? entries(db, new Set(games.map((g) => g.id))) : games.length ? fromGame(db, only.id) : [];
-  const due = known.filter((e) => e.plan.due !== null && e.plan.due <= now).sort((a, b) => a.plan.due! - b.plan.due! || value(b) - value(a));
-  // Going wrong twice in one position is rare and certain, so it comes first (ADR 0016).
-  const fresh = known
-    .filter((e) => !e.tries.length && inReach(e))
-    .sort((a, b) => (only ? 0 : times(b) - times(a) || value(b) - value(a)));
-  const newToday = known.filter((e) => e.tries[0]?.first && e.tries[0].at >= practiceDay(now)).length;
-  // Left after a wrong move: still the Player's to put right, today.
-  const open = known.find((e) => isOpen(e.tries, now));
-  const asked = position === undefined ? undefined : [...due, ...fresh].find((e) => e.position === position);
-  const next = asked ?? open ?? (only ? fresh[0] : due[0] ?? (more || newToday < NEW_PER_DAY ? fresh[0] : undefined));
-  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= practiceDay(now)));
-  const waiting = known.flatMap((e) => (e.plan.due !== null && e.plan.due > now ? [e.plan.due] : []));
+  const { next, fresh, ...today } = chooseToday(known, now, { more, asked: position, inOrder: !!only });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
     chance: next ? chanceOf(db, next) : null,
-    due: due.length + (open ? 1 : 0),
+    ...today,
     fresh: fresh.length,
-    newToday,
-    today: { tried: today.length, found: today.filter((t) => t.sound).length },
-    fixed: known.filter((e) => e.plan.fixed).length,
-    backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
     scan,
     rate: mistakeTrend(games.flatMap((g) => counts.get(g.id) ?? [])),
     answered: answered(known, new Set(games.map((g) => g.id))),
   };
 }
 
+/** Everything a device needs to go on without this desktop for a week: see `KeptChances`. */
+export function keepChances({ db, clock }: AppContext): KeptChances {
+  const games = new Set(ownGames(db).map((g) => g.id));
+  const known = entries(db, games);
+  const now = clock.now().getTime();
+  // Fixed today still counts in what today came to.
+  const done = (e: Entry) => schedule(e.tries).fixed && e.tries.at(-1)!.at < practiceDay(now);
+  const { fresh } = chooseToday(known, now);
+  const kept = [...known.filter((e) => e.tries.length && !done(e)), ...fresh.slice(0, KEPT_DAYS * NEW_PER_DAY)];
+  return {
+    now,
+    positions: kept.map((e) => ({
+      chance: chanceOf(db, e),
+      mistakes: e.rows.map((r) => ({ ...mistakeIn(r), ...explained(db, r.game_id, r.ply) })),
+      tries: e.tries,
+      worth: e.worth,
+    })),
+    fixed: known.filter(done).length,
+    games: games.size,
+    answered: answered(known, games),
+  };
+}
+
 /** How many of these games' mistakes the Engine answers with a check, or with a capture that isn't only taking back. */
 function answered(known: readonly Entry[], games: ReadonlySet<number>): Answered {
   const rows = known.flatMap((e) => e.rows.filter((r) => games.has(r.game_id)));
-  return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(JSON.parse(r.data) as GradedMove & { replies: string[] })).length };
+  return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(mistakeIn(r))).length };
 }
 
-function isForcing({ san, uci, fenAfter, replies }: GradedMove & { replies: string[] }): boolean {
+function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {
   const reply = replies[0] && playLine(fenAfter, [replies[0]])[0];
   if (!reply) return false;
   const takesBack = san.includes('x') && reply.uci.slice(2, 4) === uci.slice(2, 4);
@@ -162,7 +174,7 @@ function isForcing({ san, uci, fenAfter, replies }: GradedMove & { replies: stri
  * The Player read in a game's Review what they should have played: finding it today would prove
  * nothing, so the position waits until tomorrow, like one they asked to be shown here.
  */
-export function chanceSeen({ db, clock }: AppContext, gameId: number, ply: number): void {
+export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number, ply: number): void {
   const game = getGame(db, gameId);
   const move = getReview(db, gameId)?.moves[ply - 1];
   if (!move || move.side !== game.playerSide || !isBadGrade(move.grade) || !isOwn(getProfile(db), game)) return;
@@ -173,6 +185,7 @@ export function chanceSeen({ db, clock }: AppContext, gameId: number, ply: numbe
   // Already waiting for another day, or no longer coming back: reading it again changes nothing.
   if (plan.fixed || (plan.due !== null && plan.due > now && !isOpen(tries, now))) return;
   db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, iso(clock));
+  broadcast({ kind: 'chances' });
 }
 
 function chanceOf(db: Db, e: Entry): SecondChance {
@@ -188,14 +201,9 @@ function chanceOf(db: Db, e: Entry): SecondChance {
     opponent: game.opponent,
     opening: game.opening,
     date: game.date,
-    games: times(e),
+    games: e.times,
     tried: e.tries.filter((t) => t.first).length,
   };
-}
-
-/** The saved move and the Engine's line after it, without the candidates, which would give the answer away. */
-function saved(m: GradedMove): { move: GradedMove; replies: string[] } {
-  return { move: { ...m, candidates: [] }, replies: m.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? [] };
 }
 
 /** The Coach has already explained this move in the game's Review: that says more than the facts alone. */
@@ -204,59 +212,32 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
   return text ? { explained: text } : {};
 }
 
-/** What the best move in the position wins, by the Engine's line. */
-function chanceIn(m: GradedMove): SecondChanceAnswer['chance'] {
-  const best = m.candidates[0]!;
-  const outcome = lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score);
-  if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return null;
-  return outcome.mate ? 'mate' : 'material';
-}
-
-export async function answerChance(app: AppContext, { position, uci }: { position: string; uci: string | null }, signal: AbortSignal): Promise<SecondChanceAnswer> {
+export async function answerChance(app: AppContext, { position, uci, at }: RequestMap['chances.answer']['req'], signal: AbortSignal): Promise<SecondChanceAnswer> {
   const { db, clock, desktopEngine } = app;
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
+  if (at !== undefined && !(Number.isFinite(at) && at > 0)) throw new AppError('bad-request', 'That is not a time.');
   const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
-  const row = rows[0];
-  if (!row) throw new AppError('not-found', 'That position is no longer in your second chances.');
-  const mistakes = rows.map((r) => JSON.parse(r.data) as GradedMove & { replies: string[] });
-  // The same position can hold two different mistakes, from two games.
-  const mistake = mistakes.find((m) => m.uci === uci) ?? mistakes[0]!;
+  if (!rows.length) throw new AppError('not-found', 'That position is no longer in your second chances.');
+  const mistakes = rows.map(mistakeIn);
+  const mistake = mistakeFor(mistakes, uci);
   const from = rows[mistakes.indexOf(mistake)]!;
-  let answer: { move: GradedMove; replies: string[] } | null = null;
-  if (uci !== null) {
-    const { move, replies } = uci === mistake.uci
-      ? { move: mistake, replies: mistake.replies }
-      : await desktopEngine.grade(mistake.fenBefore, uci, row.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
-    answer = { move: { ...move, candidates: [] }, replies };
+  // Graded here, even when the device has done it already: the desktop's Engine is the one that counts (ADR 0007).
+  const tried = uci === null ? null
+    : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
+    : await desktopEngine.grade(mistake.fenBefore, uci, rows[0]!.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
+  // A try made away has been explained there already.
+  const why = at === undefined ? await reasonsFor((fen, multiPv) => desktopEngine.analyse(fen, multiPv, signal), mistake, tried) : NO_REASONS;
+  const when = Math.min(at ?? Infinity, clock.now().getTime());
+  const known = triesOf(db).get(position) ?? [];
+  const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, explained(db, from.game_id, from.ply).explained);
+  // As the Engine names it, so the same move is the same try (castling has two spellings).
+  const played = tried?.move.uci ?? null;
+  if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
+    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0);
+    app.broadcast({ kind: 'chances' });
   }
-  const sound = !!answer && isSoundGrade(answer.move.grade);
-  const repeated = answer?.move.uci === mistake.uci;
-  const before = triesOf(db).get(position) ?? [];
-  const plan = schedule(before);
-  const now = clock.now().getTime();
-  // Tried again before it came back: the Player has just seen how it goes, so it proves nothing.
-  const first = !before.length || (plan.due !== null && plan.due <= now);
-  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(position, iso(clock), answer?.move.uci ?? null, answer?.move.grade ?? null, first ? 1 : 0, repeated ? 1 : 0);
-  const after = schedule([...before, { at: now, first, sound }]);
-  return {
-    move: answer?.move ?? null,
-    replies: answer?.replies ?? [],
-    sound,
-    repeated,
-    chance: chanceIn(mistake),
-    solution: sound || uci === null
-      ? {
-          game: { ...saved(mistake), replies: mistake.replies },
-          ...explained(db, from.game_id, from.ply),
-          best: mistake.candidates[0]!.pv,
-          bestScore: mistake.candidates[0]!.score,
-          alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
-          fixed: after.fixed,
-          backIn: after.due === null ? null : daysUntil(after.due, now),
-        }
-      : null,
-  };
+  return answer;
 }
 
 // ---------- Looking through games ----------
@@ -281,7 +262,10 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
   const queue = queues.get(app) ?? [];
   queues.set(app, first ? [...left, ...queue.filter((id) => !left.includes(id))] : [...queue, ...left.filter((id) => !queue.includes(id))]);
   if (left.length && !running.has(app) && !app.stopping.aborted) {
-    const work = scanGames(app).finally(() => running.delete(app));
+    const work = scanGames(app).finally(() => {
+      running.delete(app);
+      if (!app.stopping.aborted) app.broadcast({ kind: 'chances' });
+    });
     running.set(app, work);
   }
   return { done: ids.length - unseen.length, total: ids.length, running: running.has(app) && (!first || left.length > 0), failed: unseen.length - left.length };

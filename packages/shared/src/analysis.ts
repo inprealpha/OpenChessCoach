@@ -1,6 +1,7 @@
 // Grades every move of a game with any Engine implementation.
-import { INITIAL_FEN, outcomeOf, outcomeOfLine, playLine, playUci, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
+import { INITIAL_FEN, outcomeOf, outcomeOfLine, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
 import type { Analysis, Engine, Score } from './engine.ts';
+import { numberedMoves } from './engine-lines.ts';
 import { gradeMove, negateScore, type MoveGrade } from './grader.ts';
 
 export interface Candidate {
@@ -51,9 +52,33 @@ export interface GameSoFar {
   moves: readonly { fenAfter: string }[];
 }
 
+/** History behind a draw score. A FEN search alone can still show a win after the third occurrence. */
+export function drawExplanation(graded: readonly GradedMove[], ply: number): string | undefined {
+  const move = graded[ply - 1];
+  const start = graded[0]?.fenBefore;
+  if (!move || !start || move.playedScore.cp !== 0) return;
+  const position = positionFromFen(move.fenAfter);
+  if (position.isEnd()) return; // mate, stalemate or insufficient material takes precedence
+  const key = positionKey(move.fenAfter);
+  const times = Number(startPositionKey(start) === key) + graded.slice(0, ply).filter((m) => positionKey(m.fenAfter) === key).length;
+  if (times >= 5) return `${move.san} draws the game automatically by fivefold repetition.`;
+  if (position.halfmoves >= 150) return `${move.san} draws the game automatically under the 75-move rule.`;
+  if (times < 3 && position.halfmoves < 100) return;
+  const rule = times >= 3 ? 'by threefold repetition' : 'under the 50-move rule';
+  const claim = `After ${move.san}, ${SIDE_NAMES[position.turn]} can claim a draw ${rule}.`;
+  const continued = ply < graded.length ? ' The game continued instead.' : '';
+  const best = move.candidates[0];
+  if (!best || best.uci === move.uci || (best.score.mate ?? 0) <= 0) return claim + continued;
+  const alternative = numberedMoves(move.fenBefore, best.pv.slice(0, 5));
+  // Don't claim a mate if the alternative would also let the opponent draw first.
+  if (!alternative.at(-1)?.san.endsWith('#') || alternative.slice(0, -1).some((_, i) =>
+    outcomeOfLine(start, [...graded.slice(0, ply - 1), ...alternative.slice(0, i + 1)]))) return claim + continued;
+  return `${claim}${continued} One winning line was ${alternative.map((m) => m.label).join(' ')}.`;
+}
+
 /**
  * Grades one move given the analyses of the positions before and after it. With the game so far,
- * a move that brings a position up a third time is scored as the draw it is: the Engine analyses
+ * a move that brings a position up a third time is scored as a claimable draw: the Engine analyses
  * bare positions, and a position alone doesn't show a repetition.
  */
 export function gradeFromAnalyses(
@@ -128,15 +153,23 @@ export async function gradeGame(
   if (line.length !== ucis.length) throw new Error(`Illegal move at ply ${line.length + 1}`);
   const fens = [startFen, ...line.map((m) => m.fenAfter)];
   const analyses: (Analysis | undefined)[] = [];
+  const seen = new Map<string, number>();
   for (let i = 0; i < fens.length; i++) {
     const fen = fens[i] as string;
-    analyses.push(outcomeOf(fen) ? undefined : await engine.analyse(fen, { multiPv: options.multiPv, depth: options.depth }));
+    const key = i ? positionKey(fen) : startPositionKey(fen);
+    const count = (seen.get(key) ?? 0) + 1;
+    seen.set(key, count);
+    // The players can decline a draw by threefold repetition or the fifty-move rule.
+    // Only an automatic end can make a recorded continuation invalid.
+    const ended = recordedGameStatus(fen, count) === 'ended';
+    if (ended && i < line.length) throw new Error(`The game continued after it ended at ply ${i}.`);
+    analyses.push(ended ? undefined : await engine.analyse(fen, { multiPv: options.multiPv, depth: options.depth }));
     onProgress?.(i + 1, fens.length);
   }
   const out: GradedMove[] = [];
   for (let i = 0; i < line.length; i++) {
     const before = analyses[i];
-    if (!before) break;
+    if (!before) throw new Error(`Missing Engine analysis before ply ${i + 1}.`);
     out.push(gradeFromAnalyses(i + 1, (line[i] as { uci: string }).uci, before, analyses[i + 1], { startFen, moves: line.slice(0, i) }));
   }
   return out;

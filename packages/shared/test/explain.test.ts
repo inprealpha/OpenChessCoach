@@ -126,6 +126,37 @@ describe('what a line leads to', () => {
     expect(describeOutcome(lineOutcome('black', [], { mate: 1 }))).toBe('it is checkmate');
   });
 
+  it('reads the actual checkers, including a stationary rook in a discovered or double mate', () => {
+    const fen = '7k/5B2/5K1N/8/8/8/8/7R w - - 0 1';
+    const mate = lineOutcome('white', readLine(fen, ['h6g8'])).mate;
+    expect(mate).toMatchObject({
+      giver: { role: 'rook', square: 'h1' },
+      guardedBy: [],
+      discovery: { cleared: 'h6', guardedBy: [{ role: 'bishop', square: 'f7' }] },
+    });
+    const facts = explained(fen, 'h6g8', [], { mate: 1 });
+    expect(facts.does).toContain("Moving off h6 opens the line for White's rook on h1 to give check");
+    expect(facts.result).toContain("The knight on g8 is protected by White's bishop on f7");
+    expect(facts.result).not.toContain('knight giving mate');
+
+    const twice = '7k/5B2/5K1B/8/8/8/8/7R w - - 0 1';
+    const double = lineOutcome('white', readLine(twice, ['h6g7']));
+    expect(double.mate).toMatchObject({ giver: { role: 'rook', square: 'h1' }, also: { role: 'bishop', square: 'g7' } });
+    expect(describeOutcome(double)).toContain("White's rook on h1 and White's bishop on g7 give double check");
+    const ordinary = lineOutcome('white', readLine('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', ['g1g7']));
+    expect(ordinary.mate).toMatchObject({ giver: { role: 'queen', square: 'g7' }, guardedBy: [{ role: 'king', square: 'f6' }] });
+    expect(ordinary.mate).not.toHaveProperty('discovery');
+  });
+
+  it('names the stalemate after a queen promotion and checks the actual king squares', () => {
+    const fen = '8/2P5/8/8/3r4/8/2K5/k7 w - - 1 6';
+    const result = explained(fen, 'c7c8q', ['d4c4', 'c8c4'], { cp: 0 }).result;
+    expect(result).toBe('the line ends in stalemate (c8=Q Rc4+ Qxc4). Black has no legal move and is not in check');
+    expect(explained(fen, 'c7c8r', ['d4c4', 'c8c4'], { cp: 920 }).result).not.toMatch(/stalemate/);
+    const kingOnB3 = '8/2P5/8/8/3r4/1K6/8/k7 w - - 1 6';
+    expect(lineOutcome('white', readLine(kingOnB3, ['c7c8q', 'd4c4', 'c8c4'])).stalemate).toBeUndefined();
+  });
+
   it('leaves out what a brief withholds: the moves, where a mate ends, and what the next move does', () => {
     // Puzzle K1mbr: Rxb8 allows Qc8+ Rxc8 Rxc8#.
     const p = puzzle('K1mbr');
@@ -261,7 +292,9 @@ describe('what a move does', () => {
 
   it('taking the pinner would leave the king in check from a rook', () => {
     // After Bc4+, Bxc4 takes the bishop pinning it, but the rook on e1 still gives check.
-    expect(moveFacts('1k6/8/4K3/3B4/8/8/4b3/4r3 b - - 0 1', 'e2c4', [])).toEqual([{ kind: 'check' }]);
+    expect(moveFacts('1k6/8/4K3/3B4/8/8/4b3/4r3 b - - 0 1', 'e2c4', [])).toMatchObject([
+      { kind: 'check', discovery: { checker: { role: 'rook', square: 'e1' }, cleared: 'e2' } },
+    ]);
   });
 
   it('only the rook behind the knight pins it, even with a second rook checking along the same file', () => {

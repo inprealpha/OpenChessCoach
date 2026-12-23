@@ -3,6 +3,14 @@
 import { AnalysisCollector, EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type PlayOptions } from './engine.ts';
 import { findThreat, type Threat } from './threat.ts';
 
+// With half the pieces gone, especially in pawn endings, a warm multithreaded
+// search can rate two winning continuations thousands of centipawns apart.
+// Use the same fresh, single-thread searches as the Course checks. Keep the
+// usual grade thresholds, including for an underpromotion that drops the win.
+function sparse(fen: string): boolean {
+  return (fen.split(' ')[0]?.match(/[prnbqk]/gi)?.length ?? 32) <= 16;
+}
+
 interface Job {
   run: () => void;
   cancel: () => void;
@@ -36,11 +44,13 @@ export class UciEngine implements Engine {
   private listener: ((line: string) => void) | undefined;
   private queue: Job[] = [];
   private busy = false;
+  private activeThreads: number;
   protected readonly options: UciEngineOptions;
 
   constructor(transport: UciTransport, options: UciEngineOptions) {
     this.transport = transport;
     this.options = options;
+    this.activeThreads = options.threads;
     transport.listen((line) => this.listener?.(line));
     this.ready = new Promise((resolve, reject) => {
       let probe = options.probeSearch;
@@ -101,6 +111,16 @@ export class UciEngine implements Engine {
     this.pump();
   }
 
+  /** Called only inside a queued job. Normal play keeps the configured threads. */
+  private prepareSearch(stable: boolean): void {
+    const threads = stable ? 1 : this.options.threads;
+    if (threads !== this.activeThreads) {
+      this.send(`setoption name Threads value ${threads}`);
+      this.activeThreads = threads;
+    }
+    if (stable || this.options.deterministic) this.send('ucinewgame');
+  }
+
   async analyse(fen: string, options: AnalyseOptions, onProgress?: (partial: Analysis) => void): Promise<Analysis> {
     await this.ready;
     const { signal } = options;
@@ -121,7 +141,7 @@ export class UciEngine implements Engine {
               this.done();
             }
           };
-          if (this.options.deterministic) this.send('ucinewgame');
+          this.prepareSearch(sparse(fen));
           this.send(`setoption name MultiPV value ${options.multiPv}`);
           this.send(`position fen ${fen}`);
           this.send(goCommand(options));
@@ -158,7 +178,10 @@ export class UciEngine implements Engine {
               else reject(new Error('The Engine has no move in this position.'));
             }
           };
-          if (this.options.deterministic) this.send('ucinewgame');
+          this.prepareSearch(false);
+          // A weakened Engine must not read what a deep search of the same position left in memory:
+          // grading the Player's move has just made one, and with it depth 1 plays far above its level.
+          if (!this.options.deterministic && options.skill < 20) this.send('setoption name Clear Hash');
           this.send('setoption name MultiPV value 1');
           this.send(`setoption name Skill Level value ${options.skill}`);
           this.send(positionCommand(fen, options.history));

@@ -3,6 +3,37 @@
 import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
 import { board, expect, fenOf, play, square, storedOnDevice, test } from '../fixtures/app.ts';
 
+test('F belongs to the board, leaving links and typing alone', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  await paired.getByRole('link', { name: 'Player Profile' }).press('f');
+  await expect(board(paired)).toHaveAttribute('data-orientation', 'white');
+  const ask = paired.getByLabel('Your Why Question');
+  await ask.press('f');
+  await expect(ask).toHaveValue('f');
+  await expect(board(paired)).toHaveAttribute('data-orientation', 'white');
+  await square(paired, 'e2').press('f');
+  await expect(board(paired)).toHaveAttribute('data-orientation', 'black');
+});
+
+test('in forced colours the squares, selection and legal destinations remain distinct', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  await square(paired, 'e2').press('Enter');
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await paired.emulateMedia({ forcedColors: 'active', colorScheme });
+    const colour = (sq: string) => square(paired, sq).evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(await colour('e2')).not.toBe(await colour('e3'));
+    await expect(square(paired, 'e2')).toHaveCSS('outline-style', 'dashed');
+    const [shape, fill, edge] = await square(paired, 'e4').evaluate(el => {
+      const marker = getComputedStyle(el, '::after');
+      return [marker.borderTopStyle, marker.backgroundColor, marker.borderTopColor];
+    });
+    expect(shape).toBe('solid');
+    expect(fill).not.toBe(edge);
+  }
+  await square(paired, 'e4').press('Enter');
+  await expect(square(paired, 'e4')).toHaveAccessibleName('e4, white pawn');
+});
+
 test('all 64 squares keep their colours through a flip, including both shades of the last move', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   const squares = board(paired).getByRole('button');
@@ -147,7 +178,7 @@ test('promotion focuses the queen, Escape returns to the pawn and underpromotion
 test('from an Engine Game the keyboard can reach the move list, try a variation and return to the game', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'White' }).check();
-  await paired.getByRole('radio', { name: 'Beginner' }).check();
+  await paired.getByRole('radio', { name: 'About 1200' }).check();
   await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
   const key = (k: string) => paired.keyboard.press(k);
   const game = board(paired, 'Engine Game board');
@@ -185,21 +216,6 @@ test('from an Engine Game the keyboard can reach the move list, try a variation 
   await expect(game).toHaveAttribute('data-fen', live);
   await expect(moves.getByRole('button')).toHaveCount(2);
   expect(await storedOnDevice(paired, 'engineGame')).toMatchObject({ moves: ['e2e4', 'd7d5'] });
-});
-
-test('a Review that takes no moves still lets the keyboard inspect the board and hear why', async ({ paired, app }) => {
-  await paired.setViewportSize({ width: 390, height: 844 });
-  await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByLabel('Switch sides first').check();
-  const review = board(paired, 'Review board');
-  await paired.getByRole('button', { name: 'Flip board' }).press('Tab');
-  await paired.keyboard.press('ArrowLeft');
-  await expect(square(paired, 'd2')).toBeFocused();
-  await paired.keyboard.press('Enter');
-  await expect(review.locator('..').getByRole('status')).toHaveText('Start the Review to practise your opponent’s reply.');
-  await expect(square(paired, 'd2')).toHaveAttribute('aria-pressed', 'false');
-  await expect(square(paired, 'd4')).toHaveAccessibleDescription('');
-  await expect(review).toHaveAttribute('data-fen', INITIAL_FEN);
 });
 
 test.describe('with a touch screen and keyboard', () => {

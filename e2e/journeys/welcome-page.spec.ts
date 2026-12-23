@@ -1,60 +1,56 @@
-// The welcome page (site/index.html), which most people first open from a link on their phone. Its
-// steps set up the computer that runs OpenChessCoach, so on a phone or tablet the page must not
-// claim to have detected that computer's system.
-import { type BrowserContextOptions, devices, expect, test } from '@playwright/test';
+// Serve the same static files a visitor receives. Local tests never visit a live site.
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
 
-const SITE = new URL('../../site/index.html', import.meta.url).href;
-const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15';
-
-interface Visitor {
-  name: string;
-  device: BrowserContextOptions;
-  platform: string;
-  /** What navigator.userAgentData says, where the browser has it (Chromium only). */
-  userAgentData?: { platform: string; mobile: boolean };
-}
-
-const phone = (name: string): BrowserContextOptions => {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices[name]!;
-  return { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
-};
-
-const phones: Visitor[] = [
-  { name: 'an iPhone', device: phone('iPhone 13'), platform: 'iPhone' },
-  // iPadOS Safari calls itself a Mac; only the touch screen gives it away.
-  { name: 'an iPad', device: { ...phone('iPad Pro 11'), userAgent: MAC_SAFARI }, platform: 'MacIntel' },
-  { name: 'Android in Chrome', device: phone('Pixel 7'), platform: 'Linux armv81', userAgentData: { platform: 'Android', mobile: true } },
-  { name: 'Android in Firefox', device: phone('Pixel 7'), platform: 'Linux armv81' },
-];
-
-async function open(browser: import('@playwright/test').Browser, visitor: Visitor) {
-  const context = await browser.newContext(visitor.device);
-  await context.addInitScript(({ platform, userAgentData }) => {
-    Object.defineProperty(Navigator.prototype, 'platform', { get: () => platform });
-    Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => userAgentData });
-  }, { platform: visitor.platform, userAgentData: visitor.userAgentData });
-  const page = await context.newPage();
-  await page.goto(SITE);
-  return { context, page };
-}
-
-for (const visitor of phones) {
-  test(`on ${visitor.name}, the steps are for the computer, with every system offered`, async ({ browser }) => {
-    const { context, page } = await open(browser, visitor);
-    const note = page.locator('#detected');
-    await expect(note).toHaveText("You're on a phone or tablet. These steps are for the computer that will run OpenChessCoach: pick its system.");
-    await expect(page.getByRole('tablist', { name: 'Your system' }).getByRole('tab')).toHaveText(['Windows', 'macOS', 'Linux']);
-    await context.close();
+const url = 'https://inprealpha.github.io/OpenChessCoach/';
+test.beforeEach(async ({ page }) => {
+  await page.route(url + '**', async route => {
+    const asset = new URL(route.request().url()).pathname.split('/').at(-1) || 'index.html';
+    await route.fulfill({ path: fileURLToPath(new URL('../../site/' + asset, import.meta.url)) });
   });
-}
+});
 
-test('on a Mac, it shows the macOS steps and says why', async ({ browser }) => {
-  const { context, page } = await open(browser, {
-    name: 'a Mac',
-    device: { viewport: { width: 1280, height: 800 }, userAgent: MAC_SAFARI },
-    platform: 'MacIntel',
-  });
+test('a phone visitor can solve both sides before setup and choose a desktop system', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(url);
+  const square = (name: string) => page.locator(`[data-square="${name}"]`);
+  await expect(page.locator('#board')).toBeInViewport({ ratio: 1 });
+  await square('d8').click();
+  await square('h4').click();
+  await expect(page.locator('#moves')).toContainText('Qh4#');
+  await page.getByRole('button', { name: /Switch sides/ }).click();
+  await square('g2').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#moves')).toContainText('3. g3');
+  await expect(page.getByText(/^Choose the system on your desktop/)).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveText(['Windows', 'macOS', 'Linux']);
+  await page.getByRole('tab', { name: 'Windows' }).click();
+  await expect(page.locator('#commands')).toContainText('npm.cmd start -- --coach off');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(url + '#macos');
+  await page.reload();
   await expect(page.getByRole('tab', { name: 'macOS' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#detected')).toHaveText('Showing the steps for macOS, the system this page was opened on. Install on your desktop or laptop, not your phone.');
-  await context.close();
+  await expect(page.locator('#terminal')).toContainText('On macOS');
+  await expect(page.getByRole('link', { name: /source ZIP/ })).toHaveAttribute('href', /\/archive\/refs\/heads\/main\.zip$/);
+  await expect(page.locator('#commands')).toContainText('npm start -- --coach off');
+  await expect(page.getByRole('tabpanel')).toContainText('Try a sample Review');
+  await page.getByText('How do I remove it or report a bug?').click();
+  await expect(page.getByText(/Keep terminal screenshots, QR codes, pairing codes, private addresses/)).toBeVisible();
+});
+
+test('sharing a private preview with the clipboard blocked offers only the puzzle', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto(url + 'preview/?private=example#linux');
+  await page.locator('#reveal').click();
+  await page.locator('#share').click();
+  await expect(page.locator('#share-status pre')).toHaveText('White just played g4. Can you find mate in one? 1. f3 e5 2. g4');
+  await expect(page.locator('#link')).toBeHidden();
+  await page.locator('#copy').click();
+  await expect(page.locator('#copied')).toContainText('touch and hold');
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(await page.innerText('#commands'));
 });

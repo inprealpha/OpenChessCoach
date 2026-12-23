@@ -177,6 +177,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       await context.temptingMoves.close();
       for (const s of sockets) s.terminate();
       stopping.abort();
+      coach.close();
       wss.close();
       // Close open keep-alive connections at once, or close() waits for a browser that keeps polling.
       const closing = new Promise<void>((resolve) => server.close(() => resolve()));
@@ -188,12 +189,12 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
 }
 
 function attachSocket(context: AppContext, ws: WebSocket, device: Device): void {
-  const inflight = new Map<string, AbortController>();
+  const inflight = new Map<string, { type: string; abort: AbortController }>();
   const send = (msg: ServerMessage) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
   };
   ws.on('close', () => {
-    for (const c of inflight.values()) c.abort();
+    for (const c of inflight.values()) c.abort.abort();
   });
   ws.on('message', (data) => {
     let parsed: unknown;
@@ -208,8 +209,19 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       return;
     }
     const { id, type, v } = parsed;
-    if (v !== PROTOCOL_VERSION) {
-      send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'version-mismatch', message: `This desktop speaks protocol ${PROTOCOL_VERSION}. Reload the app.` });
+    if (!context.pairing.verify(tokenOf(ws))) {
+      ws.close(CLOSE_UNAUTHORISED, 'Pairing was reset');
+      return;
+    }
+    // The published 0.5.2 Games screen treats every list error as a lost
+    // desktop, even after receiving a reload notice. Its read-only list
+    // request still has the same shape. All writes require a current tab.
+    if (v !== PROTOCOL_VERSION && !(v === 5 && type === 'games.list')) {
+      const message = 'Your desktop updated. Reload this tab to continue.';
+      // A tab still running the previous build may silently drop a failed hello.
+      // Its Board can display the reload instruction in the Coach status.
+      if (type === 'hello') send({ v: PROTOCOL_VERSION, type: 'event', event: { kind: 'coach-status', status: { state: 'unavailable', reason: message } } });
+      send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'version-mismatch', message });
       return;
     }
     const handler = (handlers as Record<string, (req: unknown, ctx: RequestContext) => Promise<unknown>>)[type];
@@ -217,16 +229,22 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'unknown-type', message: `Unknown message type ${type}.` });
       return;
     }
-    if (!context.pairing.verify(tokenOf(ws))) {
-      ws.close(CLOSE_UNAUTHORISED, 'Pairing was reset');
+    if (inflight.has(id)) {
+      send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'bad-request', message: 'That request is already running.' });
       return;
     }
     const abort = new AbortController();
-    inflight.set(id, abort);
+    inflight.set(id, { type, abort });
     const ctx: RequestContext = {
       app: context,
       device,
       signal: abort.signal,
+      cancelCoach: (requestId) => {
+        const request = inflight.get(requestId);
+        if (request?.type !== 'coach.ask' || request.abort.signal.aborted) return false;
+        request.abort.abort();
+        return true;
+      },
       connected: () => ws.readyState === ws.OPEN,
       delta: (text, part, status) =>
         send({ v: PROTOCOL_VERSION, id, type: 'coach.delta', text, ...(part !== undefined ? { part } : {}), ...(status !== undefined ? { status } : {}) }),

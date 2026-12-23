@@ -1,11 +1,9 @@
 // The tempting moves (ADR 0011): Maia-3's input and output, its parity with the original model, the
-// model download, the choice between Maia-3, Opus and the fake, and what the desktop reports.
+// model download, local-only predictions, and what the desktop reports.
 import { createHash } from 'node:crypto';
-import { getEventListeners } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import { afterEach, describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playSan, playUci } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, briefSize, buildBrief, type Brief, type BriefCandidate } from '@chess-coach/shared/coach/brief';
@@ -16,7 +14,6 @@ import { defaultDataDir } from '../src/paths.ts';
 import { MAIA3_5M, ModelDownloader, type ModelAsset } from '../src/tempting-moves/download.ts';
 import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
 import { MAIA_WIDTH, MaiaTemptingMoves, maiaInput, maiaMoveIndex, gamePositions } from '../src/tempting-moves/maia.ts';
-import { instinctPrompt, legalOnly, OPUS_OUTPUT_TOKENS, OpusTemptingMoves } from '../src/tempting-moves/opus.ts';
 import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
@@ -134,6 +131,38 @@ function server(data: Buffer, options: ServerOptions = {}) {
 }
 
 describe('the model download', () => {
+  it('contains failures opening and locking the model folder, and can try again after repair', async () => {
+    const { asset, data } = fakeAsset();
+    const root = tempDir();
+    const dir = join(root, 'models');
+    // Works on Windows and for root too, unlike chmod.
+    writeFileSync(dir, 'not a directory');
+    const d = new ModelDownloader({ dir, asset, fetch: server(data).fetch, retryDelaysMs: [] });
+    await d.attempt();
+    expect(d.state().model).toBe('failed');
+    rmSync(dir);
+    await d.attempt();
+    expect(d.state().model).toBe('ready');
+    await d.stop();
+  });
+
+  it('contains errors during lock cleanup', async () => {
+    const { asset, data } = fakeAsset();
+    const dir = tempDir();
+    const d = new ModelDownloader({
+      dir, asset, retryDelaysMs: [],
+      fetch: async () => {
+        const lock = join(dir, `${asset.name}.lock`);
+        rmSync(lock);
+        mkdirSync(lock);
+        return new Response(new Uint8Array(data));
+      },
+    });
+    await d.attempt();
+    expect(d.state().model).toBe('failed');
+    await d.stop();
+  });
+
   it('downloads, checks the SHA-256 and only then gives the file its final name', async () => {
     const { asset, data } = fakeAsset();
     const dir = tempDir();
@@ -274,7 +303,7 @@ describe('choosing where the tempting moves come from', () => {
         };
       },
     };
-    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: side('opus', []) });
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia } });
     const history = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'] };
     const guess = { service, history, fen: gamePositions(history.startFen, history.moves).at(-1)!, rating: 800, opponentRating: 960 };
     expect((await guessTempting('review-moment', guess))?.moreLikely).toEqual(['f1c4', 'g1f3']);
@@ -289,8 +318,7 @@ describe('choosing where the tempting moves come from', () => {
     expect(requests.map((r) => r.rating)).toEqual([800, 800, 1500]);
   });
 
-  it('keeps the first prediction when the second fails and never pays for a second guess', async () => {
-    const opus = side('opus', ['d2d4']);
+  it('keeps the first prediction when the comparison fails', async () => {
     const maia: TemptingMovesPort = {
       name: 'maia',
       async suggest(r) {
@@ -298,13 +326,10 @@ describe('choosing where the tempting moves come from', () => {
         return { moves: ['e2e4'], probabilities: new Map([['e2e4', 0.5]]) };
       },
     };
-    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia } });
     const result = await service.suggest({ ...req, rating: 800 }, true);
     expect(result).toMatchObject({ moves: ['e2e4'], source: 'maia' });
     expect(result.moreLikely).toBeUndefined();
-    expect(opus.calls).toBe(0);
-    await new TemptingMovesService({ fallback: opus }).suggest({ ...req, rating: 800 }, true);
-    expect(opus.calls).toBe(1);
   });
 
   it('teaches the Engine-backed move in the same Why answer without grading extra moves', async () => {
@@ -318,7 +343,7 @@ describe('choosing where the tempting moves come from', () => {
         };
       },
     };
-    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: side('opus', []) });
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia } });
     const app = await instance({ temptingMoves: service });
     const c = await client(app);
     const ask = { job: 'why' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e5']).at(-1)!, recentMoves: ['e4', 'e5'], moveUci: 'd1h5' };
@@ -342,38 +367,33 @@ describe('choosing where the tempting moves come from', () => {
     expect(named.text.match(/brings the knight out/g)).toHaveLength(1);
   });
 
-  it('asks Opus until the model is downloaded, then Maia-3, with no restart', async () => {
+  it('skips predictions until the model is downloaded, then uses Maia-3 with no restart', async () => {
     const { asset, data } = fakeAsset();
     const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data).fetch, retryDelaysMs: [] });
     const maia = side('maia', ['e2e4']);
-    const opus = side('opus', ['d2d4']);
-    const service = new TemptingMovesService({ local: { downloader, load: async () => maia }, fallback: opus });
-    expect(await service.suggest(req)).toMatchObject({ moves: ['d2d4'], source: 'opus' });
-    expect(service.status()).toMatchObject({ source: 'opus', model: 'missing' });
+    const service = new TemptingMovesService({ local: { downloader, load: async () => maia } });
+    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(service.status()).toMatchObject({ source: 'off', model: 'missing' });
 
     await downloader.attempt();
     expect(await service.suggest(req)).toMatchObject({ moves: ['e2e4'], source: 'maia' });
     expect(service.status()).toMatchObject({ source: 'maia', model: 'ready' });
-    expect(opus.calls).toBe(1);
   });
 
-  it('switches Maia-3 off until the app restarts after it fails, and Opus answers', async () => {
+  it('switches off a failed local model without delegating prediction', async () => {
     const maia = side('maia', new Error('the runtime crashed'));
-    const opus = side('opus', ['d2d4']);
-    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
-    expect(await service.suggest(req)).toMatchObject({ moves: ['d2d4'], source: 'opus' });
-    expect(await service.suggest(req)).toMatchObject({ moves: ['d2d4'], source: 'opus' });
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia } });
+    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
     expect(maia.calls).toBe(1);
-    expect(service.status()).toMatchObject({ source: 'opus', model: 'failed', detail: expect.stringContaining('the runtime crashed') });
+    expect(service.status()).toMatchObject({ source: 'off', model: 'failed' });
   });
 
   it('can skip a cold start when choosing a practice turn and reuse an already loaded model', async () => {
     const maia = side('maia', ['e2e4']);
-    const opus = side('opus', ['d2d4']);
     let loads = 0;
     const service = new TemptingMovesService({
       local: { downloader: await readyDownloader(), load: async () => { loads++; return maia; } },
-      fallback: opus,
     });
     expect(await service.suggestMaia(req, { skipColdStart: true })).toBeUndefined();
     expect(loads).toBe(0);
@@ -381,34 +401,29 @@ describe('choosing where the tempting moves come from', () => {
     expect(await service.suggestMaia(req, { skipColdStart: true })).toMatchObject({ moves: ['e2e4'] });
     expect(loads).toBe(1);
     expect(maia.calls).toBe(2);
-    expect(opus.calls).toBe(0);
   });
 
   it('never starts a remote guess for practice, even if Maia fails on that request', async () => {
     const maia = side('maia', new Error('the runtime crashed'));
-    const opus = side('opus', ['d2d4']);
-    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia }, fallback: opus });
+    const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia } });
     expect(await service.suggestMaia(req)).toBeUndefined();
     expect(await service.suggestMaia(req)).toBeUndefined();
     expect(maia.calls).toBe(1);
-    expect(opus.calls).toBe(0);
   });
 
-  it('falls back to Opus when the model file fails to load', async () => {
-    const opus = side('opus', ['d2d4']);
+  it('disables predictions when the model file fails to load', async () => {
     const service = new TemptingMovesService({
       local: { downloader: await readyDownloader(), load: () => Promise.reject(new Error('not a model')) },
-      fallback: opus,
     });
-    expect(await service.suggest(req)).toMatchObject({ moves: ['d2d4'], source: 'opus' });
-    expect(service.status().detail).toContain('not a model');
+    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(service.status().model).toBe('failed');
   });
 
-  it('gives no moves rather than an error when the fallback fails too', async () => {
+  it('gives no moves rather than an error when an injected test model fails', async () => {
     const lines: string[] = [];
-    const service = new TemptingMovesService({ fallback: side('opus', new Error('usage limit')), log: (l) => lines.push(l) });
-    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'opus' });
-    expect(lines.join('\n')).toContain('usage limit');
+    const service = new TemptingMovesService({ model: side('fake', new Error('model failed')), log: (l) => lines.push(l) });
+    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(lines.join('\n')).toContain('model failed');
   });
 
   it('uses the fixed fake in verify mode, with no model and no network', async () => {
@@ -418,7 +433,7 @@ describe('choosing where the tempting moves come from', () => {
   });
 });
 
-describe('the fake and Opus sides', () => {
+describe('the fixed fake', () => {
   it('gives the same moves for the same position: captures, then checks, and nothing quiet', async () => {
     const fake = new FakeTemptingMoves();
     expect((await fake.suggest({ startFen: INITIAL_FEN, moves: [] })).moves).toEqual([]);
@@ -426,60 +441,6 @@ describe('the fake and Opus sides', () => {
     expect((await fake.suggest({ startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6'] })).moves).toEqual(['h5e5', 'h5f7', 'h5h7']);
     // After 1. e4 d5, exd5 is the only capture.
     expect((await fake.suggest({ startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5'], count: 1 })).moves).toEqual(['e4d5']);
-  });
-
-  it("asks Opus with the research's instinct prompt, which says nothing of the player's level", () => {
-    const prompt = instinctPrompt(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3'], 3);
-    expect(prompt).toContain('FEN: rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2');
-    expect(prompt).toContain('The last moves were: 1. e4 e5 2. Nf3');
-    expect(prompt).toContain('on instinct, without calculating');
-    expect(prompt).not.toMatch(/rating|elo|beginner|level/i);
-  });
-
-  it('keeps only legal moves from Opus, as UCI, and keeps connectors out of the call', async () => {
-    let sent: Options | undefined;
-    const fakeQuery = (({ options }: { options?: Options }) => {
-      sent = options;
-      return (async function* () {
-        yield {
-          type: 'result', subtype: 'success', is_error: false, num_turns: 1, total_cost_usd: 0.015,
-          usage: { input_tokens: 1500, output_tokens: 300 }, modelUsage: { 'claude-opus-5-5': {} },
-          structured_output: { moves: ['Nf3', 'Ke2', '1. e4', 'Qh5', 'Nf3'] },
-        };
-      })();
-    }) as unknown as typeof query;
-    const { moves, usage } = await new OpusTemptingMoves({ query: fakeQuery }).suggest({ startFen: INITIAL_FEN, moves: [] });
-    expect(moves).toEqual(['g1f3', 'e2e4']);
-    // What the guess cost, for the Coach call log.
-    expect(usage).toMatchObject({ inputTokens: 1500, outputTokens: 300, costUsd: 0.015, models: ['claude-opus-5-5'] });
-    expect(sent).toMatchObject({ model: 'opus', tools: [], mcpServers: {}, settingSources: [], persistSession: false });
-    expect(sent?.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false');
-    expect(sent?.env?.CLAUDE_CODE_MAX_OUTPUT_TOKENS).toBe(String(OPUS_OUTPUT_TOKENS));
-    expect(sent?.env?.PATH).toBe(process.env.PATH);
-    expect(legalOnly(INITIAL_FEN, ['O-O', 42, 'e2e4'], 3)).toEqual(['e2e4']);
-  });
-});
-
-describe('the Opus side, when it is slow or a Review shares one signal', () => {
-  it('gives up after its deadline, so the Coach answers without tempting moves', async () => {
-    // A call that never answers.
-    const stuck = (() => (async function* () {
-      await new Promise(() => {});
-      yield { type: 'result' };
-    })()) as unknown as typeof query;
-    const started = Date.now();
-    expect(await new OpusTemptingMoves({ query: stuck, deadlineMs: 50 }).suggest({ startFen: INITIAL_FEN, moves: [] })).toEqual({ moves: [] });
-    expect(Date.now() - started).toBeLessThan(2000);
-  });
-
-  it("removes its listener from the caller's signal once each guess is done", async () => {
-    const done = (() => (async function* () {
-      yield { type: 'result', subtype: 'success', is_error: false, structured_output: { moves: ['e4'] } };
-    })()) as unknown as typeof query;
-    const review = new AbortController();
-    const opus = new OpusTemptingMoves({ query: done });
-    for (let i = 0; i < 3; i++) await opus.suggest({ startFen: INITIAL_FEN, moves: [], signal: review.signal });
-    expect(getEventListeners(review.signal, 'abort')).toHaveLength(0);
   });
 });
 
@@ -546,17 +507,18 @@ const QH5 = { job: 'why' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e
 describe('the tempting moves in the brief', () => {
   it('skips unsound, unexplained and already played moves, teaching at most one Good alternative', () => {
     const candidate = (uci: string, cp: number) => ({ uci, san: uci, score: { cp }, pv: [uci] });
-    const candidates = [candidate('g1f3', 20), candidate('b1c3', -5), candidate('f1c4', -10), candidate('d1h5', -150), candidate('d2d4', 0)];
+    // After e4 e5, a3 has no explanation in a one-ply line. d4 opens a bishop diagonal.
+    const candidates = [candidate('g1f3', 20), candidate('b1c3', -5), candidate('f1c4', -10), candidate('d1h5', -150), candidate('a2a3', 0)];
     const ask = {
       job: 'review-moment' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e5']).at(-1)!, recentMoves: ['e4', 'e5'], candidates,
       move: { uci: 'g1f3', san: 'Nf3', grade: 'Best' as const, playedScore: { cp: 20 } },
-      moreLikely: ['d1h5', 'd2d4', 'g1f3', 'f1c4', 'b1c3'],
+      moreLikely: ['d1h5', 'a2a3', 'g1f3', 'f1c4', 'b1c3'],
     };
     const profile = { level: 'casual' as const, rating: 800, goals: [], notes: [] };
     const brief = buildBrief({ ask, profile });
     expect(brief.candidates.filter((x) => x.withinReach)).toEqual([expect.objectContaining({ san: 'Bc4', grade: 'Good' })]);
     expect(userPrompt(brief)).toContain('a sound option, not the best');
-    for (const change of [{ moreLikely: ['d1h5', 'd2d4', 'g1f3'] }, { job: 'hint' as const }, { hideWinningChances: true }]) {
+    for (const change of [{ moreLikely: ['d1h5', 'a2a3', 'g1f3'] }, { job: 'hint' as const }, { hideWinningChances: true }]) {
       expect(buildBrief({ ask: { ...ask, ...change }, profile }).candidates.some((x) => x.withinReach)).toBe(false);
     }
   });
@@ -626,27 +588,29 @@ describe('the tempting moves in the brief', () => {
     expect(rows(app, 'SELECT * FROM coach_tempting')).toEqual([]);
   });
 
-  it('give a Hint none while only Opus could guess them: it must stay quick', async () => {
-    const opus = side('opus', ['h5f7']);
+  it.each(['missing', 'corrupt'])('keeps Hint and Why working when a previously verified model becomes %s, then recovers locally', async (failure) => {
     const { asset, data } = fakeAsset();
-    const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data, { status: 404 }).fetch, retryDelaysMs: [] });
-    const app = await instance({ temptingMoves: new TemptingMovesService({ local: { downloader }, fallback: opus }) });
+    const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data).fetch, retryDelaysMs: [] });
+    await downloader.attempt();
+    const maia = side('maia', ['h5f7']);
+    const service = new TemptingMovesService({ local: { downloader, load: async () => maia } });
+    const app = await instance({ temptingMoves: service });
     const c = await client(app);
-    await c.request('coach.ask', { ...QH5, job: 'hint' });
-    expect(opus.calls).toBe(0);
+    await c.request('settings.update', { coachProvider: 'opencode' });
+    if (failure === 'missing') rmSync(downloader.path);
+    else writeFileSync(downloader.path, Buffer.alloc(data.length));
+    for (const job of ['hint', 'why', 'review-moment'] as const) {
+      const reply = await c.request('coach.ask', { ...QH5, job });
+      expect(reply.text.length).toBeGreaterThan(0);
+      expect((await c.request('hello', { client: 'test' })).temptingMoves).toMatchObject({ model: 'failed', source: 'off' });
+    }
+    expect(maia.calls).toBe(0);
+    expect(rows(app, 'SELECT * FROM coach_tempting')).toEqual([]);
+    writeFileSync(downloader.path, data);
+    expect(await c.request('tempting.retry', {})).toMatchObject({ model: 'ready', source: 'maia' });
     await c.request('coach.ask', QH5);
-    expect(opus.calls).toBe(1);
-  });
-
-  it('log where they came from, and what an Opus guess cost, with each Coach call', async () => {
-    const usage = { inputTokens: 1500, outputTokens: 330, cacheReadTokens: 0, cacheWriteTokens: 1500, turns: 1, ms: 8100, costUsd: 0.0148, models: ['claude-opus-5-5'] };
-    const opus = { name: 'opus' as const, suggest: async () => ({ moves: ['h5f7'], usage }) };
-    const app = await instance({ temptingMoves: new TemptingMovesService({ fallback: opus }) });
-    const c = await client(app);
-    await c.request('coach.ask', QH5);
-    const [row] = rows<{ source: string; moves: string; usage: string }>(app, 'SELECT source, moves, usage FROM coach_tempting');
-    expect(row).toMatchObject({ source: 'opus', moves: '["h5f7"]' });
-    expect(JSON.parse(row!.usage)).toEqual(usage);
+    expect(maia.calls).toBe(1);
+    expect(rows(app, 'SELECT source, moves, usage FROM coach_tempting')).toEqual([{ source: 'maia', moves: '["h5f7"]', usage: null }]);
   });
 
   it('leave the brief within its budget, and are the first thing dropped from a full one', () => {

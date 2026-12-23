@@ -1,8 +1,8 @@
-// One conversation with the Coach on a board screen: streamed replies, follow-ups that share a
+// One conversation with the Coach on a board screen: checked replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
 import type { Arrow, CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
 import { untrack } from 'svelte';
-import { SvelteSet } from 'svelte/reactivity';
+import { SvelteMap } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
 import { randomId } from './random-id.ts';
 
@@ -12,6 +12,8 @@ export interface Entry {
   text: string;
   streaming: boolean;
   error?: boolean;
+  /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
+  offline?: boolean;
   note?: string | null;
   /** How many questions the Coach asked the Engine for this reply, with Think deeper on. */
   engineQuestions?: number;
@@ -23,17 +25,19 @@ export interface Entry {
 
 let nextEntry = 1;
 
+const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
+
 export class CoachThread {
   entries = $state<Entry[]>([]);
   arrows = $state<Arrow[]>([]);
   highlights = $state<string[]>([]);
+  /** The calls still on their way, each with its entries. A request can outlive a change of position. */
+  private readonly pending = new SvelteMap<AbortController, number[]>();
+  busy = $derived(this.pending.size > 0);
   calls = $state(0);
   /** Whether the latest call failed, so a Why Question it carried was never answered. */
   failed = $state(false);
   threadId = randomId();
-  /** The calls still on their way, each with how to drop it: the thread is busy until the last of them ends. */
-  private readonly pending = new SvelteSet<() => void>();
-  busy = $derived(this.pending.size > 0);
   /**
    * Counts what the board was annotated for. A new call or a cleared board moves it on, so a reply
    * still on its way, about an earlier move or position, never draws on the board as it is now.
@@ -63,17 +67,36 @@ export class CoachThread {
   reset(): void {
     this.cancel();
     this.entries = [];
+    this.clearAnnotations();
     this.threadId = randomId();
   }
 
-  /**
-   * Drops the replies still on their way, with the questions they would have answered, and the board's
-   * arrows: for when the Player moves on without waiting. Each `ask` dropped returns undefined at once.
-   */
+  /** Stops the calls still on their way. A late answer cannot annotate a new position. */
   cancel(): void {
     // Untracked: an effect that resets the thread must not run again with every call.
-    untrack(() => { for (const drop of [...this.pending]) drop(); });
+    untrack(() => { for (const controller of [...this.pending.keys()]) controller.abort(); });
+  }
+
+  /**
+   * Cancels, and takes the unanswered questions out of the conversation with the board's arrows: for
+   * when the Player moves on without waiting, so there is nothing to tell them about.
+   */
+  drop(): void {
+    const dropped = untrack(() => [...this.pending.values()].flat());
+    this.cancel();
+    this.entries = this.entries.filter((e) => !dropped.includes(e.id));
     this.clearAnnotations();
+  }
+
+  /** Recheck local availability. The Player still chooses whether to send a question. */
+  async retryCoach(): Promise<void> {
+    const provider = api.coach.provider;
+    if (!provider || provider === 'off' || api.state !== 'online') return;
+    try {
+      await api.request('coach.retry', { provider });
+    } catch (err) {
+      this.sayError(err);
+    }
   }
 
   clearAnnotations(): void {
@@ -90,13 +113,19 @@ export class CoachThread {
   /** Shows why something the Player asked for failed, such as an error from the desktop's Engine. */
   sayError(err: unknown): void {
     const text = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
-    this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false, error: true }];
+    this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false, error: true, offline: isOffline(err) }];
+  }
+
+  /** Once the desktop is back, "can't be reached" is no longer true. The question it was about waits in the Ask box. */
+  clearOffline(): void {
+    if (this.entries.some((e) => e.offline)) this.entries = this.entries.filter((e) => !e.offline);
   }
 
   /**
    * Asks the Coach. The desktop's Engine works out the facts from the position and move (ADR 0007).
    * If the call fails, the Player's words are taken back out of the conversation: they were never
-   * answered, and the error shows in their place.
+   * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
+   * that error until it is back.
    */
   async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
@@ -112,25 +141,19 @@ export class CoachThread {
     };
     const call = ++this.calls;
     const annotating = ++this.annotating;
-    let drop = (): void => {};
-    const dropped = new Promise<undefined>((resolve) => {
-      drop = () => {
-        this.entries = this.entries.filter((e) => e.id !== entry.id && e.id !== said?.id);
-        this.pending.delete(drop);
-        resolve(undefined);
-      };
-    });
-    this.pending.add(drop);
+    const controller = new AbortController();
+    this.pending.set(controller, said ? [said.id, entry.id] : [entry.id]);
     this.failed = false;
+    const delay = setTimeout(() => update((current) => ({
+      ...current,
+      status: ask.job === 'hint' ? 'Still waiting. A local Hint will appear shortly.' : 'Still waiting for the Coach. You can cancel and ask again.',
+    })), 4_500);
     try {
-      const request = api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, _part, status) => {
-        // The answer's text replaces any status; a status shows only while no text has come.
+      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, _part, status) => {
+        // Ignore all text deltas, including those sent by an older desktop before validation.
         if (status !== undefined) update((current) => ({ ...current, status }));
-        if (text) update((current) => ({ ...current, text: current.text + text, status: '' }));
-      });
-      // A reply that comes after its call was dropped goes nowhere.
-      const reply = await Promise.race([request, dropped]);
-      if (!reply) return undefined;
+      }, undefined, controller.signal);
+      if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
       update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, note: reply.note, engineQuestions: reply.engineQuestions }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
@@ -139,12 +162,14 @@ export class CoachThread {
       return reply;
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
-      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true }));
-      if (said) this.entries = this.entries.filter((e) => e.id !== said.id);
+      const offline = isOffline(err);
+      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true, offline }));
+      if (said) this.entries = this.entries.flatMap((e) => (e.id !== said.id ? [e] : offline ? [{ ...e, offline }] : []));
       if (call === this.calls) this.failed = true;
       return undefined;
     } finally {
-      this.pending.delete(drop);
+      clearTimeout(delay);
+      this.pending.delete(controller);
     }
   }
 }

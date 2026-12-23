@@ -1,4 +1,4 @@
-# Releases the app to npm, so friends can run `npx openchesscoach@latest` (site/index.html).
+# A prerelease goes to npm's next tag and GitHub Prereleases. Stable builds update latest.
 #   - On a version tag (v0.2.0): checks the npm package on Windows, macOS and Linux, then publishes
 #     it to npm and creates a GitHub release with the tarball. docs/releasing.md has the steps.
 #   - Run by hand on the default branch (Actions → Release → Run workflow): the same, for the version
@@ -19,6 +19,7 @@ on:
       - packages/web/vite.config.ts
       - package-lock.json
       - scripts/package-smoke.ts
+      - scripts/package-probe.ts
       - scripts/build-standalone.ts
       - scripts/standalone-smoke.ts
       - scripts/install.ps1
@@ -44,7 +45,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --engine-strict
       - run: npm run build
       - run: npm pack -w packages/backend
       - uses: actions/upload-artifact@v4
@@ -61,8 +62,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The oldest Node.js the app accepts, and the LTS the welcome page installs.
-          - { os: ubuntu-latest, node: 22.18.0 }
+          # The minimum supported Node.js and the bundled LTS family.
+          - { os: ubuntu-latest, node: 22.19.0 }
           - { os: ubuntu-latest, node: 24 }
           - { os: windows-latest, node: 24 }
           - { os: macos-latest, node: 24 }
@@ -78,11 +79,11 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       # For the check script itself (the protocol client); the app comes from the tarball.
-      - run: npm ci
+      - run: npm ci --engine-strict
       - uses: actions/download-artifact@v4
         with:
           name: npm-package
-      - name: Run it the way the welcome page says
+      - name: Run the packaged desktop and save a Review
         run: node scripts/package-smoke.ts openchesscoach-*.tgz
 
   standalone-build:
@@ -90,7 +91,7 @@ jobs:
     name: Build standalone bundles
     needs: pack
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,6 +105,9 @@ jobs:
         run: |
           tarball=$(ls openchesscoach-*.tgz | head -n 1)
           node scripts/build-standalone.ts --target all --tarball "$tarball" --out dist-standalone
+          cd dist-standalone
+          test "$(wc -l < SHA256SUMS.txt)" -eq 8
+          sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-bundles
@@ -133,7 +137,7 @@ jobs:
           node-version: 24
           cache: npm
       # For the check script itself (the protocol client); the installed app runs with system Node stripped from PATH.
-      - run: npm ci
+      - run: npm ci --engine-strict
       - uses: actions/download-artifact@v4
         with:
           name: standalone-bundles
@@ -174,6 +178,11 @@ jobs:
             exit 1
           fi
           echo "TAG=v$version" >> "$GITHUB_ENV"
+          if [[ $version == *-* ]]; then
+            echo "NPM_TAG=next" >> "$GITHUB_ENV"
+          else
+            echo "NPM_TAG=latest" >> "$GITHUB_ENV"
+          fi
       - uses: actions/download-artifact@v4
         with:
           name: npm-package
@@ -184,17 +193,34 @@ jobs:
       - name: Publish the checked tarball
         run: |
           npm install -g npm@^11.5.1
-          npm publish openchesscoach-*.tgz --access public
+          npm publish "openchesscoach-${TAG#v}.tgz" --access public --tag "$NPM_TAG"
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        # On a run by hand, this creates the tag on the commit that was checked and published.
-        run: >-
-          gh release create "$TAG"
-          openchesscoach-*.tgz
-          dist-standalone/openchesscoach-*.zip
-          dist-standalone/openchesscoach-*.tar.gz
-          dist-standalone/SHA256SUMS.txt
-          scripts/install.ps1
-          scripts/install.sh
-          --target "$GITHUB_SHA" --generate-notes --title "OpenChessCoach $TAG"
+        run: |
+          visibility=--prerelease
+          if [ "$NPM_TAG" = latest ]; then visibility=--latest; fi
+          gh release create "$TAG" "openchesscoach-${TAG#v}.tgz" dist-standalone/* \
+            --target "$GITHUB_SHA" "$visibility" --generate-notes --title "OpenChessCoach $TAG" \
+            --notes "Try the sample Review and find the reply to 11.Bxf7+. Run npx openchesscoach@${TAG#v} --coach off with Node.js 22.19+ for account-free play. Claude, Codex, Pi and OpenCode are optional and may charge for explanations. To update, stop the app first and reload open tabs afterward. See docs/releasing.md for the checks and limits."
+      - name: Verify public downloads against the files that passed the checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_download() {
+            echo "Checking $1"
+            status=$(curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/occ-download" -w '%{http_code}' "$1")
+            test "$status" = 200
+            cmp "$2" "$RUNNER_TEMP/occ-download"
+          }
+          version=${TAG#v}
+          test "$(npm view "openchesscoach@$NPM_TAG" version --prefer-online)" = "$version"
+          tarball="openchesscoach-$version.tgz"
+          check_download "https://registry.npmjs.org/openchesscoach/-/$tarball" "$tarball"
+          urls=("download/$TAG")
+          if [ "$NPM_TAG" = latest ]; then urls+=("latest/download"); fi
+          for route in "${urls[@]}"; do
+            for file in "$tarball" dist-standalone/*; do
+              check_download "https://github.com/$GITHUB_REPOSITORY/releases/$route/${file##*/}" "$file"
+            done
+          done

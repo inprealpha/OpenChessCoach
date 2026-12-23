@@ -2,15 +2,21 @@
 
 On a secure origin (see Gotchas), the web app is installable and keeps working when the desktop
 can't be reached: the board, the Engine, Lessons and Puzzles run on the device; Engine Games are
-saved on the device and sent to the desktop when it comes back. Coach features say they need the
-desktop, and so do Reviews, which are graded on the desktop's Engine (ADR 0007). Lesson moves are
-graded by the browser's Engine instead.
+saved on the device and sent to the desktop when it comes back. Coach requests and new Reviews
+need the desktop. A paired browser can read its five most recent Reviews while offline. The
+browser's Engine grades Lesson moves.
 
 **Reached from:** any screen; the banner status `Connection` says "Desktop connected" or not.
 
 ## Sub-features
 
 - A service worker caches the app shell and the Engine (never `/api`, `/ws` or `/__verify`).
+  With the desktop paused, a new tab on a warm secure origin should reach local play within 3 s.
+- On plain HTTP Wi-Fi, only loaded assets can work offline. Disconnect before opening a game,
+  Lesson or Puzzle. Failed loads offer a retry. On reconnect, content loads and a pending Engine
+  move resumes once without having to reload.
+- A missed Puzzle stays a first-try miss after reconnect and a successful retry. A shorter Lesson
+  played on another device leaves the furthest decision and completion intact.
 - A desktop that goes silent without closing the connection (asleep, off the Wi-Fi): while the
   page is on screen, a connection quiet for 10 s gets a cheap request (`settings.get`); no answer
   within 5 s and the header says "Desktop offline", every request waiting on the desktop (a Why
@@ -20,10 +26,13 @@ graded by the browser's Engine instead.
 - An Engine Game finished offline: "Saved on this device." in the end-of-game card, in place of
   `Review this game` and beside `New game`, then synced when the desktop is back (see
   `engine-game.md`).
-- The game list (`#/games`) while offline: a note "Your games live on your desktop, which can’t
-  be reached right now.", with the list this device kept from the last time it was opened online
-  (never "No games yet"): only the games it was shown, with the total then ("Showing 50 of 61
-  games.") and no `Show more`.
+- Second chances go on offline and are sent later (see `second-chances.md`).
+- With the desktop off, a tunnel or `tailscale serve` answers with its own 5xx page: the service
+  worker opens the cached app instead (`second-chances.spec.ts` › "a tunnel’s own error page…").
+- Offline, open `#/games` and follow `Open saved copy`. Try a Review opened directly from
+  the menu before visiting the list. Check the board, grades and `Offline copy` notice. Restart
+  the desktop and check that the notice clears. Change the side or delete the game online,
+  then verify that the old Review is gone on this device.
 - The Player Profile while offline: the one kept on this device, with a note "Your Player Profile
   lives on your desktop, which can’t be reached right now. You can change it once it’s back."
   above its greyed-out buttons. A save the desktop never answered says "Not saved: your desktop
@@ -32,6 +41,7 @@ graded by the browser's Engine instead.
 - A tab left open across an update: the desktop answers the previous build's missing chunks with a
   404 (never index.html, never cached), and the tab reloads once to fetch the new app instead of
   hanging on "Loading the Lesson…"; at most once a minute, so it never loops.
+  A protocol mismatch offers `Reload app` before reporting connected. Reload keeps the route.
 
 ## Drive
 

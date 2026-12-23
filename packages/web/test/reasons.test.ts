@@ -77,3 +77,36 @@ it('says what the mistake stopped guarding, and lets a mate speak for itself', (
   const mated = played('6k1/8/8/8/8/6q1/8/R6K w - - 0 1', 'a1a2', { mate: -1 }, { cp: -500 });
   expect(whyWrong(mated, ['g3e1'])).toMatchObject({ why: [expect.stringMatching(/checkmate|mates/)], now: '' });
 });
+
+it('says what a quiet reply threatens', () => {
+  const m = played('r1bqkb1r/ppp2ppp/5n2/3PN3/2Bn4/8/PPPP1PPP/RNBQK2R b KQkq - 0 6', 'f6d5', { cp: -164 }, { cp: 10 });
+  const line = ['c2c3', 'd4c6', 'e5c6', 'b7c6', 'e1g1'];
+  const threat = { at: 0, pv: ['c3d4', 'f8d6', 'c4d5'], score: { cp: 430 } };
+  expect(whyWrong(m, line).why).toEqual([]);
+  expect(whyWrong(m, line, null, { threat }).why).toEqual(['White plays c3, threatening cxd4, which wins a knight.']);
+  // A better move that won something says more than a threat the Player can still answer.
+  expect(whyWrong({ ...m, playedScore: { cp: 20 } }, line, 'material', { threat }).why).toEqual(['Nxd5 misses a chance to win something.']);
+});
+
+it('says what a threat after a forced exchange is, with the moves to it', () => {
+  const m = played('r1b2rk1/pp2npp1/nbp1p1q1/6Pp/4PB1P/1NPB2N1/PP1Q4/2KR3R b - - 3 16', 'a6c5', { cp: -202 }, { cp: -36 });
+  const threat = { at: 2, pv: ['d3g6', 'f7g6', 'c3c4'], score: { cp: 452 } };
+  expect(whyWrong(m, ['b3c5', 'b6c5', 'e4e5', 'e7f5'], null, { threat }).why).toEqual(['After 17. Nxc5 Bxc5, White plays e5, threatening Bxg6, which wins a queen for a bishop.']);
+});
+
+it('says what goes a few moves on, as the Engine\'s line, and shows the line that far', () => {
+  const m = played('r4rk1/pp4pp/n1p5/4bP1n/2b5/P1N2PP1/1P2N1BP/R1B1R1K1 b - - 0 18', 'f8f5', { cp: -201 }, { cp: -36 });
+  const line = ['g3g4', 'f5f8', 'g4h5', 'a6c5', 'c1e3', 'c5d3', 'e1d1', 'd3b2', 'd1d7'];
+  const { why, plies } = whyWrong(m, line, null, { wins: { from: 2, to: 3 } });
+  expect(why).toEqual(['White plays g4, which attacks two pieces at once: Black’s rook on f5 and Black’s knight on h5.', 'In the Engine’s line, Black loses a knight after 20. gxh5.']);
+  expect(plies).toBeGreaterThanOrEqual(4);
+});
+
+it('says which threat a sound move stops, and which one it makes', () => {
+  const stops = { pv: ['d4b5'], score: { cp: 511 } };
+  expect(whyRight('r1r3k1/5ppp/4p3/1RN5/3n1P2/8/6PP/2R3K1 w - - 1 28', 'b5b2', ['h7h5'], { cp: -107 }, { stops }).why)
+    .toEqual(['Rb2 stops Black’s threat of Nxb5, which would win a rook.']);
+  const threat = { at: 0, pv: ['g6g7'], score: { mate: 1 } };
+  expect(whyRight('r6k/pppR2b1/4Q3/8/2P2P2/nP6/P4qPP/2K4R w - - 1 26', 'e6g6', ['f2b2'], { cp: 156 }, { stops: { pv: ['f2c2'], score: { mate: 1 } }, threat }).why)
+    .toEqual(['Qg6 stops Black’s threat of checkmate with Qc2.', 'It also threatens checkmate with Qxg7.']);
+});

@@ -10,6 +10,7 @@
     type PairingInfo,
     type Settings,
     type SettingsPatch,
+    type TemptingMovesStatus,
   } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
@@ -21,6 +22,9 @@
   type Card = 'pairing' | 'tunnel' | 'live' | 'review' | 'provider' | 'quality' | 'deeper';
 
   let settings = $state<Settings | null>(null);
+  let predictions = $state<TemptingMovesStatus | null>(null);
+  let retrying = $state(false);
+  let checking = $state(false);
   let pairing = $state<PairingInfo | null>(null);
   let message = $state('');
   /** What came of the last change, shown in the card where the Player made it rather than at the foot of the page. */
@@ -65,7 +69,7 @@
   const SINGLE_DEFAULT_TEXT: Record<Exclude<CoachProvider, 'claude'>, string> = {
     codex: 'Uses your configured Codex default model for every job.',
     pi: 'Uses your configured Pi default model for every job.',
-    opencode: 'Uses your configured OpenCode default or free Zen model for every job.',
+    opencode: 'Uses your OpenCode default model. Check its price and limits in OpenCode before asking.',
   };
 
   /**
@@ -100,17 +104,39 @@
       ? api.coachProviders.find((p) => p.provider === settings?.coachProvider) ?? null
       : null,
   );
-  const activeProviderLabel = $derived(
-    activeProvider?.label ??
-      (settings?.coachProvider === 'codex'
-        ? 'Codex'
-        : settings?.coachProvider === 'pi'
-          ? 'Pi'
-          : settings?.coachProvider === 'opencode'
-            ? 'OpenCode'
-            : 'Claude'),
-  );
-  const currentModelNames = $derived(MODEL_NAMES[settings?.coachProvider ?? 'claude']);
+  const activeProviderLabel = $derived(activeProvider?.label ?? 'Coach');
+  const currentModelNames = $derived(MODEL_NAMES[settings && settings.coachProvider !== 'off' ? settings.coachProvider : 'claude']);
+
+  const setup: Record<CoachProvider, string> = {
+    claude: 'Install Claude Code and sign in with Claude, then restart OpenChessCoach.',
+    codex: 'Sign in with Codex on this desktop, then restart OpenChessCoach.',
+    pi: 'Connect a provider in Pi on this desktop, then restart OpenChessCoach.',
+    opencode: 'Install OpenCode on this desktop, choose a model and restart OpenChessCoach. Free models may have limits.',
+  };
+
+  async function retryPredictions(): Promise<void> {
+    if (retrying) return;
+    retrying = true;
+    try {
+      predictions = await api.request('tempting.retry', {});
+    } catch {
+      message = 'Could not reach the desktop. Try again when connected.';
+    } finally {
+      retrying = false;
+    }
+  }
+
+  async function checkCoach(): Promise<void> {
+    if (!activeProvider || checking) return;
+    checking = true;
+    try {
+      await api.request('coach.retry', { provider: activeProvider.provider });
+    } catch (err) {
+      outcome = { card: 'provider', text: err instanceof ApiError ? err.message : 'Check the desktop connection.', failed: true };
+    } finally {
+      checking = false;
+    }
+  }
 
   async function load(): Promise<void> {
     try {
@@ -123,7 +149,23 @@
 
   $effect(() => {
     void api.reconnects;
+    void api.coach.provider;
     if (api.state === 'online') void load();
+  });
+  $effect(() => {
+    // The download normally starts 30 seconds after launch. Report failures here even
+    // if the Player already opened Settings, without polling while the screen is away.
+    if (api.state !== 'online') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    async function check(): Promise<void> {
+      const state = await api.request('tempting.status', {}).catch(() => null);
+      if (stopped) return;
+      if (state) predictions = state;
+      if (state && state.model !== 'off' && state.model !== 'ready') timer = setTimeout(check, 5_000);
+    }
+    void check();
+    return () => { stopped = true; clearTimeout(timer); };
   });
   // Back or Forward to Settings puts back the Player's place once the cards, or why they're missing, show.
   const contentShown = router.loadsLater();
@@ -142,7 +184,7 @@
   // changes in flight at once both land. A whole models map built from this screen's copy would undo the other.
   async function update(card: Card, patch: SettingsPatch): Promise<void> {
     try {
-      settings = await api.request('settings.update', patch);
+      settings = await api.request('settings.update', card === 'quality' ? { ...patch, forProvider: settings?.coachProvider } : patch);
       outcome = { card, text: 'Saved.', failed: false };
     } catch (err) {
       outcome = { card, text: err instanceof ApiError ? err.message : 'Could not save.', failed: true };
@@ -161,16 +203,19 @@
     }
   }
 
-  async function copyLink(): Promise<void> {
-    if (!pairing) return;
+  async function copyLink(card: 'pairing' | 'tunnel', link: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(pairing.pairUrl);
-      outcome = { card: 'pairing', text: 'Pairing link copied.', failed: false };
+      await navigator.clipboard.writeText(link);
+      outcome = { card, text: 'Pairing link copied.', failed: false };
     } catch {
-      outcome = { card: 'pairing', text: 'Could not copy the link. Select it and copy it instead.', failed: true };
+      outcome = { card, text: 'Could not copy the link. Select it and copy it instead.', failed: true };
     }
   }
 </script>
+
+{#snippet copyButton(card: 'pairing' | 'tunnel', link: string)}
+  {#if canCopy}<button type="button" class="secondary copy" onclick={() => copyLink(card, link)}>Copy link</button>{/if}
+{/snippet}
 
 {#snippet said(card: Card)}
   {#if outcome?.card === card}
@@ -184,6 +229,59 @@
     <p class="card">Settings live on your desktop, which can’t be reached right now.</p>
   {:else if settings && pairing}
     <div class="column">
+      {#if api.coachProviders?.length}
+        <fieldset class="card" aria-label="Coach backend" data-testid="coach-backend-card">
+          <legend>Coach backend</legend>
+          <p class="small">The Engine works on your devices. Coaching can send positions, moves, questions and relevant Player Profile details to the provider you choose. Its prices, limits and privacy terms apply.</p>
+          <p class="muted small">This choice applies to all paired devices. Live Coaching can send moves automatically during a game.</p>
+          <label class="option">
+            <input type="radio" name="coachProvider" value="off" checked={settings.coachProvider === 'off'}
+              onchange={() => update('provider', { coachProvider: 'off' })} />
+            <span>
+              <strong>Coach off</strong>
+              <span class="muted small cost">Play, learn and review moves with the Engine. No Coach calls.</span>
+            </span>
+          </label>
+          {#each api.coachProviders as p (p.provider)}
+            <label class="option">
+              <input
+                type="radio"
+                name="coachProvider"
+                value={p.provider}
+                checked={settings.coachProvider === p.provider}
+                disabled={!p.available}
+                onchange={() => update('provider', { coachProvider: p.provider })}
+              />
+              <span>
+                <strong>{p.label}</strong>
+                {#if !p.available}
+                  <span class="muted small cost">{setup[p.provider]}</span>
+                {:else if !p.supportsEngineTool}
+                  <span class="muted small cost">Installed without Think deeper support.</span>
+                {:else}
+                  <span class="muted small cost">Installed on your desktop.</span>
+                {/if}
+              </span>
+            </label>
+          {/each}
+          {#if settings.coachProvider !== 'off' && settings.coachProvider === api.coach.provider && !api.coachReady}
+            <p class="small warning" role="status">
+              Your choice of {activeProviderLabel} is saved. No other Coach will answer.
+              {#if activeProvider?.available}{api.coach.reason}{/if}
+            </p>
+            {#if activeProvider?.available}
+              <button type="button" class="secondary" disabled={checking} onclick={checkCoach}>{checking ? 'Checking…' : 'Check again'}</button>
+            {/if}
+          {/if}
+          {@render said('provider')}
+        </fieldset>
+      {:else if settings.coachProvider === 'off'}
+        <section class="card">
+          <h2>Coach off</h2>
+          <p>Play, learn and review moves with the Engine. {api.coach.reason}</p>
+        </section>
+      {/if}
+      {#if settings.coachProvider !== 'off'}
       <section class="card" aria-label="Reviews">
         <h2>Reviews</h2>
         <label class="check">
@@ -313,42 +411,25 @@
         </label>
         {@render said('live')}
       </section>
+      {/if}
+      {#if predictions && predictions.model !== 'off'}
+        <section class="card" aria-label="Local move predictions">
+          <h2>Local move predictions</h2>
+          <p class="muted small">Maia-3 suggests moves a player might try. It downloads once from GitHub (21 MB) and runs on your desktop. No moves go to another provider.</p>
+          {#if predictions.model === 'failed'}
+            <p class="small warning" role="status">Predictions are off. Play and saving still work. {predictions.detail}</p>
+            <button type="button" class="secondary" disabled={retrying} onclick={retryPredictions}>{retrying ? 'Checking…' : 'Retry Maia-3'}</button>
+          {:else}
+            <p class="small" role="status">{predictions.model === 'ready' ? 'Ready on this desktop.' : 'Waiting for the model download.'}</p>
+          {/if}
+        </section>
+      {/if}
     </div>
 
     <div class="column">
-      {#if api.coachProviders && api.coachProviders.length > 0}
-        <fieldset class="card" aria-label="Coach backend" data-testid="coach-backend-card">
-          <legend>Coach backend</legend>
-          <p class="muted small">Choose which logged-in Coach backend on your desktop answers your questions.</p>
-          {#each api.coachProviders as p (p.provider)}
-            <label class="option">
-              <input
-                type="radio"
-                name="coachProvider"
-                value={p.provider}
-                checked={settings.coachProvider === p.provider}
-                disabled={!p.available}
-                onchange={() => update('provider', { coachProvider: p.provider })}
-              />
-              <span>
-                <strong>{p.label}</strong>
-                {#if !p.available && p.reason}
-                  <span class="muted small cost">{p.reason}</span>
-                {:else if !p.supportsEngineTool}
-                  <span class="muted small cost">Available (Think deeper Engine tool is not supported on this backend).</span>
-                {:else}
-                  <span class="muted small cost">Available on your desktop.</span>
-                {/if}
-              </span>
-            </label>
-          {/each}
-          {@render said('provider')}
-        </fieldset>
-      {/if}
-
       <section class="card" aria-label="Pairing">
         <h2>Pair another device</h2>
-        <p>Scan this with a phone on the same Wi-Fi as your desktop.</p>
+        <p>Scan this with a phone on the same Wi-Fi as your desktop. Keep the code, links and screenshots private.</p>
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- the desktop draws this SVG from its own pairing URL -->
         <figure class="qr" aria-label="Pairing QR code">{@html pairing.qrSvg}</figure>
         <p>No camera? Open <span class="address">{pairing.lanUrl}</span> on the other device and type the pairing code below.</p>
@@ -356,7 +437,7 @@
         <p class="muted small">
           Or open the pairing link there.
           <span class="address link" data-testid="pairing-link">{pairing.pairUrl}</span>
-          {#if canCopy}<button type="button" class="secondary copy" onclick={copyLink}>Copy link</button>{/if}
+          {@render copyButton('pairing', pairing.pairUrl)}
         </p>
         {#if confirmReset}
           <p>Every other device will have to scan a new QR code. Resetting clears saved practice in this browser. Continue?</p>
@@ -388,6 +469,13 @@
           <!-- eslint-disable-next-line svelte/no-at-html-tags -- the desktop draws this SVG from its own tunnel URL -->
           <figure class="qr" aria-label="Away-from-home QR code">{@html pairing.tunnelQrSvg}</figure>
           <p class="small">Away-from-home address: <span data-testid="tunnel-url">{pairing.tunnel.url}</span></p>
+          {#if pairing.tunnelPairUrl}
+            <p class="muted small">
+              Or open the pairing link there.
+              <span class="address link" data-testid="tunnel-pairing-link">{pairing.tunnelPairUrl}</span>
+              {@render copyButton('tunnel', pairing.tunnelPairUrl)}
+            </p>
+          {/if}
         {/if}
         {@render said('tunnel')}
       </section>
@@ -428,7 +516,7 @@
   }
   legend { float: left; width: 100%; }
   legend + * { clear: both; }
-  legend + p.muted { margin-top: 0; padding-block: 10px 2px; }
+  legend + p { margin-top: 0; padding-block: 10px 2px; }
   p, .settings .outcome { margin: 10px 0 0; }
   .small { font-size: .9rem; line-height: 1.32; }
   .meta { font: 500 .6875rem/1.35 var(--mono); letter-spacing: .035em; color: var(--muted); text-transform: uppercase; flex: none; }

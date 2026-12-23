@@ -1,8 +1,8 @@
 <script lang="ts">
   // The Coach panel on every board screen, docked at the foot of the panel: the latest answer right
-  // above the Ask box, earlier messages folded behind "Earlier", Why Questions and follow-ups, and a
-  // greyed-out state when the desktop or Claude can't be reached.
-  import type { Snippet } from 'svelte';
+  // above the Ask box, earlier messages folded behind "Earlier", Why Questions and follow-ups, and
+  // a way to recover when the desktop or the chosen Coach can't be reached.
+  import { untrack, type Snippet } from 'svelte';
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
@@ -16,9 +16,10 @@
     onrestore?: (question: string) => void;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
+    /** A Review can keep the board and draft while visiting Settings. */
+    onsettings?: (event: MouseEvent) => void;
     whyLabel?: string;
     placeholder?: string;
-    actions?: Snippet;
     /** What the Coach is for, shown until it has said something, so the panel never looks broken. */
     empty?: string;
     /** Why the Ask box takes no question right now. */
@@ -37,11 +38,16 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', actions, empty, closed, closedPlaceholder, steps, fill = false, standalone = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
+  const off = $derived(api.coach.provider === 'off' && !thread.busy);
+  $effect(() => {
+    const shown = thread;
+    if (api.state === 'online') untrack(() => shown.clearOffline());
+  });
   /** The count shows only near the limit, so a short question isn't cluttered with it. */
   const charsLeft = $derived(MAX_QUESTION_LENGTH - question.length);
   const COUNT_FROM = 50;
@@ -147,20 +153,27 @@
   role={tab?.selected ? 'tabpanel' : undefined}
   aria-labelledby={tab?.selected}
 >
-  <header class:idle={available && !thread.busy && !readingReply}>
-    <h2>Coach</h2>
-    {#if readingReply}
-      <button type="button" class="done" disabled={thread.busy} onclick={done}>Done</button>
-    {:else}
-      <span class="status" role="status">
-        {#if !available}Coach unavailable{:else if thread.busy}Answering…{:else}Coach ready{/if}
-      </span>
+  {#if !off}
+    <header class:idle={available && !thread.busy && !readingReply}>
+      <h2>Coach</h2>
+      {#if readingReply && !thread.busy}
+        <button type="button" class="done" onclick={done}>Done</button>
+      {:else}
+        <span class="status" role="status">
+          {#if thread.busy}Answering…{:else if available}Coach ready{:else}Coach unavailable{/if}
+        </span>
+        {#if thread.busy}
+          <button type="button" class="secondary" aria-label="Cancel Coach request" onclick={() => thread.cancel()}>Cancel</button>
+        {:else if !available && api.coach.retryable && api.state === 'online'}
+          <button type="button" class="secondary" onclick={() => thread.retryCoach()}>Check again</button>
+        {/if}
+      {/if}
+    </header>
+    {#if !available}
+      <p class="reason">{api.coach.reason ?? 'The Coach is unavailable.'}</p>
+    {:else if empty && !thread.entries.length}
+      <p class="empty">{empty}</p>
     {/if}
-  </header>
-  {#if !available}
-    <p class="reason">{api.coach.reason ?? 'The Coach is unavailable.'}</p>
-  {:else if empty && !thread.entries.length}
-    <p class="empty">{empty}</p>
   {/if}
   {#snippet message(entry: Entry)}
       <p class="entry from-{entry.from}" class:error={entry.error} class:streaming={entry.streaming} aria-busy={entry.streaming}>
@@ -173,8 +186,8 @@
       {/if}
       {#if entry.note}<p class="note">Added to your Player Profile: “{entry.note}”</p>{/if}
   {/snippet}
-  <div class="log-wrap">
-    <div class="log" bind:this={log} aria-live="polite" aria-label="Coach conversation">
+  <div class="log-wrap" class:blank={!fill && !thread.entries.length}>
+    <div class="log" bind:this={log} role="log" aria-live="polite" aria-label="Coach conversation">
       {#if earlier.length}
         <details class="earlier">
           <summary>Earlier ({earlier.length})</summary>
@@ -187,34 +200,35 @@
       <button type="button" class="read-all" onclick={() => (reading = lastId)}><span>Read all</span></button>
     {/if}
   </div>
-  {#if actions}<div class="actions">{@render actions()}</div>{/if}
   {#if onwhy || steps}
-  <div class="thumb-row">
-  {@render steps?.('back')}
-  {#if onwhy}
-    <form onsubmit={submit}>
-      <label class="visually-hidden" for="why-input">Your Why Question</label>
-      <input
-        id="why-input"
-        bind:this={whyInput}
-        bind:value={question}
-        placeholder={closed ? closedPlaceholder ?? closed : placeholder}
-        title={closed}
-        disabled={!available || Boolean(closed)}
-        maxlength={MAX_QUESTION_LENGTH}
-        autocomplete="off"
-        aria-describedby="why-chars-left"
-      />
-      <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
-      <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={whyLabel}
-        ><span class="long" aria-hidden="true">{whyLabel}</span><span class="short" aria-hidden="true">Ask</span></button
-      >
-    </form>
+    <div class="thumb-row">
+      {@render steps?.('back')}
+      {#if off}
+        <span class="off">Coach off · <a href="#/settings" onclick={onsettings} aria-label="Settings for the Coach">Settings</a></span>
+      {:else if onwhy}
+        <form onsubmit={submit}>
+          <label class="visually-hidden" for="why-input">Your Why Question</label>
+          <input
+            id="why-input"
+            bind:this={whyInput}
+            bind:value={question}
+            placeholder={closed ? closedPlaceholder ?? closed : placeholder}
+            title={closed}
+            disabled={!available || Boolean(closed)}
+            maxlength={MAX_QUESTION_LENGTH}
+            autocomplete="off"
+            aria-describedby="why-chars-left"
+          />
+          <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
+          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={whyLabel}
+            ><span class="long" aria-hidden="true">{whyLabel}</span><span class="short" aria-hidden="true">Ask</span></button
+          >
+        </form>
+      {/if}
+      {@render steps?.('on')}
+    </div>
   {/if}
-  {@render steps?.('on')}
-  </div>
-  {/if}
-  {#if onwhy}
+  {#if onwhy && !off}
     <p id="why-chars-left" class="chars-left" data-testid="why-chars-left" aria-live="polite" hidden={charsLeft > COUNT_FROM}>
       {charsLeft} {charsLeft === 1 ? 'character' : 'characters'} left
     </p>
@@ -223,35 +237,49 @@
 
 <style>
   .coach {
+    container-type: inline-size;
     position: relative;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 10px;
-    padding: 0.6rem 0.75rem;
+    padding: 0.75rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
   }
-  /* The Coach's own parts look unavailable; the step buttons beside its box still step the board. */
-  .unavailable > :not(.thumb-row), .unavailable .thumb-row > form { opacity: 0.6; filter: grayscale(1); }
-  header { display: flex; justify-content: space-between; align-items: baseline; }
+  /* Keep the recovery action and any earlier messages legible during an outage. */
+  .unavailable .thumb-row > form { opacity: 0.6; filter: grayscale(1); }
+  header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  header button { font-size: 0.875rem; padding: 0.3rem 0.6rem; }
+  .off { color: var(--muted); font-size: 0.875rem; text-align: center; }
+  .off a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; }
   h2 { margin: 0; font-size: 1rem; }
-  .status { font-size: 0.8rem; color: var(--muted); }
+  .status { font-size: 0.8rem; color: var(--muted); margin-left: auto; }
   .reason { margin: 0; font-size: 0.85rem; }
   .empty { margin: 0; font-size: 0.9rem; color: var(--muted); }
   .log-wrap { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .log { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
-  .log:empty { display: none; }
+  /* Keep the live region ready for the first answer without adding a gap above Ask. */
+  .log-wrap.blank { position: absolute; }
   .earlier { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
   .earlier[open] { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
   .earlier summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
   .earlier > :global(p) { margin-top: 0.4rem; }
   .short { display: none; }
-  /* Between the step buttons, the box and its button keep to one row, the button a short "Ask". */
+  /* The question and Ask stay together. When four step buttons leave too little
+     space to read the draft, give the form its own row across the panel. */
   .thumb-row:has(> :global(.step)) form { flex-wrap: nowrap; }
-  .thumb-row:has(> :global(.step)) input { flex-basis: auto; }
+  .thumb-row:has(> :global(.step)) input { flex-basis: 0; }
   .thumb-row:has(> :global(.step)) .long { display: none; }
   .thumb-row:has(> :global(.step)) .short { display: inline; }
+  @media (min-width: 821px) {
+    @container (max-width: 25rem) {
+      .thumb-row:has(> :is(form, .off)):has(> :global(.step)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .thumb-row > :global(.step) { min-width: 0; padding-inline: 0; }
+      .thumb-row > :is(form, .off) { grid-column: 1 / -1; grid-row: 2; }
+      .thumb-row input { padding-inline: 0.4rem; }
+    }
+  }
   /* Docked at the foot of the screen on a phone: the log keeps to a few lines above the Ask box,
      and the box and its button share one row. */
   @media (max-width: 820px) {
@@ -259,24 +287,17 @@
     .log { max-height: 3rem; }
     /* A folded conversation takes one tap row, leaving room for the control above it. */
     .coach:has(.earlier:only-child:not([open])) { gap: 0; padding-top: 0; }
-    /* Folded history shares a row with practice instead of taking a third row from the tabs. */
-    .coach:has(.earlier:only-child:not([open])):has(.actions) {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      column-gap: 0.75rem;
-    }
-    .coach > :not(.log-wrap, .actions) { grid-column: 1 / -1; }
     .earlier:only-child:not([open]) summary { line-height: var(--tap); }
     .log:has(> .earlier:only-child:not([open])) { max-height: var(--tap); }
     :global(.side.panel) > .coach.reading { flex: 1 1 auto; min-height: 0; }
     .reading header { align-items: center; height: var(--tap); flex: none; }
     .reading .log-wrap, .reading .log { flex: 1 1 auto; max-height: none; }
-    .done { color: var(--accent); background: none; font-weight: 600; }
+    .done { margin-left: auto; color: var(--accent); background: none; font-weight: 600; }
     .thumb-row input { min-height: var(--tap); }
     .entry { overflow-wrap: anywhere; }
     /* Over the whole cut text, a tap anywhere on it reads the rest; the words sit at its end on a fade. */
     .read-all {
-      position: absolute; inset: 0; min-height: 0 !important; padding: 0; margin: 0;
+      position: absolute; inset: auto 0 0; height: 100%; min-height: var(--tap); padding: 0; margin: 0;
       background: none; border: 0; display: flex; align-items: flex-end; justify-content: flex-end; cursor: pointer;
     }
     .read-all span {
@@ -305,9 +326,10 @@
   .note { margin: 0; font-size: 0.8rem; color: var(--muted); font-style: italic; }
   .cursor { animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
-  .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
   form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   input { flex: 1 1 15rem; min-width: 0; }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  input:placeholder-shown { text-overflow: ellipsis; }
   .chars-left { margin: 0; font-size: 0.8rem; color: var(--muted); }
 </style>

@@ -196,15 +196,15 @@
   <header>
     <h1>Welcome to your chess Coach</h1>
     {#if step === 'phone'}
-      <p class="muted">The Engine judges every move. The Coach explains why in plain language.</p>
+      <p class="muted">Play, learn and review your games with Stockfish. No account needed.</p>
     {:else if step === 'about'}
-      <p class="muted">Tell the Coach a little about yourself.</p>
+      <p class="muted">Pick a level. You can change it later.</p>
     {/if}
   </header>
   {#if step === 'phone' && phone.info}
     <section class="card phone-step" aria-labelledby="phone-step-title">
       <div class="step"><h2 id="phone-step-title">Play on your phone</h2><span class="meta">Step 1 of 2</span></div>
-      <p>Your phone connects to the Coach on this desktop over Wi-Fi. If Wi-Fi is blocked, you can connect over the internet.</p>
+      <p>Use the same Wi-Fi as this desktop. Keep your pairing code private.</p>
       <PhonePairing info={phone.info} />
       <div class="next">
         {#if phone.info.phone.paired}
@@ -255,9 +255,10 @@
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
+    <p class="muted">Games and goals are saved on your desktop. If you turn on the Coach, your chosen service can process positions, moves, Engine lines, questions, goals and profile notes. Its rates and privacy terms apply.</p>
     <fieldset class="card account" bind:this={account} aria-label="Your online account (optional)">
       <legend>Your online account <span class="meta">Optional</span></legend>
-      <p class="muted">The Coach uses your rating to compare your moves with other players at your level.</p>
+      <p class="muted">We’ll look up your rating on the site you choose using your public username.</p>
       <div class="login">
         <label>
           Site

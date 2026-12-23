@@ -1,14 +1,18 @@
-import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameSummary } from '@chess-coach/shared/protocol';
+import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { transaction, type Db } from '../db.ts';
-import { countGames, deleteGame, getGame, importedThrough, importPgn, importSample, importSiteGame, listGames, playingGames, saveEngineGame, setImportedThrough, setPlayerSide, setPlaying } from '../games.ts';
+import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, importSiteGame, listGames, listRevision, playingGames, saveEngineGame, setImportedThrough, setPlayerSide, setPlaying, settleReviewNotes } from '../games.ts';
 import { fetchGamesSince, type SiteGame } from '../imports/sites.ts';
-import { dropReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
+import { dropReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
 import type { HandlerMap } from './index.ts';
 
+/** About 500 games with their clock times, well within what one message may carry. */
+const MAX_PGNS = 2_000_000;
+
 export const gameHandlers: HandlerMap<
   | 'games.importPgn'
+  | 'games.importPgns'
   | 'games.importSample'
   | 'games.importUser'
   | 'games.list'
@@ -23,8 +27,24 @@ export const gameHandlers: HandlerMap<
 > = {
   'games.importPgn': async (req, { app }) => {
     if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
-    if (req.pgn.length > 200_000) throw new AppError('invalid-pgn', 'That PGN is too long for one game.');
-    return importPgn(app.db, app.clock, req.pgn, req.playerSide);
+    const match = importPgn(app.db, app.clock, req.pgn, req.playerSide, req.resolution);
+    if (req.resolution?.action !== 'correct' || !match.conflict?.canCorrect) return match;
+    const { id } = match.game;
+    const { result } = match.conflict;
+    notReviewing(app.db, id);
+    return transaction(app.db, () => {
+      settleReviewNotes(app.db, id, req.resolution?.notes);
+      const game = correctResult(app.db, id, result);
+      invalidateCommentary(app.db, id);
+      return { game, duplicate: true, corrected: true };
+    });
+  },
+
+  'games.importPgns': async (req, { app, progress }) => {
+    if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
+    if (req.names !== undefined && !(Array.isArray(req.names) && req.names.every((n) => typeof n === 'string'))) throw new AppError('bad-request', 'Pick your names from the list.');
+    if (req.pgn.length > MAX_PGNS) throw new AppError('invalid-pgn', 'That is too much at once. Paste about 500 games at a time.');
+    return importPgns(app.db, app.clock, req.pgn, req.names, progress);
   },
 
   'games.importSample': async (_req, { app }) => importSample(app.db, app.clock),
@@ -99,10 +119,10 @@ export const gameHandlers: HandlerMap<
     const limit = req.limit ?? GAMES_PAGE_SIZE;
     if (!Number.isInteger(offset) || offset < 0) throw new AppError('bad-request', 'The game list starts at 0 or later.');
     if (!Number.isInteger(limit) || limit < 1 || limit > GAMES_LIST_MAX) throw new AppError('bad-request', `Ask for 1 to ${GAMES_LIST_MAX} games at a time.`);
-    return { games: listGames(app.db, offset, limit), total: countGames(app.db) };
+    return { games: listGames(app.db, offset, limit), total: countGames(app.db), revision: listRevision(app.db) };
   },
 
-  'games.get': async (req, { app }) => getGame(app.db, Number(req.gameId)),
+  'games.get': async (req, { app }) => getGame(app.db, Number(req.gameId), req.includeNotes === true),
 
   'games.setSide': async (req, { app }) => {
     const gameId = Number(req.gameId);
@@ -111,10 +131,9 @@ export const gameHandlers: HandlerMap<
     // The side it already has: its Review still applies.
     if (game.playerSide === req.playerSide) return setPlayerSide(app.db, gameId, req.playerSide);
     notReviewing(app.db, gameId);
-    if (game.hasReview && req.dropReview !== true) {
-      throw new AppError('needs-confirm', 'This game has a Review, which goes if you change its side, with its Move Grades in your Player Profile.');
-    }
+    checkChange(game, req);
     return transaction(app.db, () => {
+      settleReviewNotes(app.db, gameId, req.notes);
       dropReview(app.db, gameId);
       return setPlayerSide(app.db, gameId, req.playerSide);
     });
@@ -122,9 +141,11 @@ export const gameHandlers: HandlerMap<
 
   'games.delete': async (req, { app }) => {
     const gameId = Number(req.gameId);
-    getGame(app.db, gameId);
+    const game = getGame(app.db, gameId);
     notReviewing(app.db, gameId);
+    checkChange(game, req);
     transaction(app.db, () => {
+      settleReviewNotes(app.db, gameId, req.notes);
       dropReview(app.db, gameId);
       deleteGame(app.db, gameId);
     });
@@ -149,16 +170,27 @@ export const gameHandlers: HandlerMap<
   // connection leaves it to finish and be saved, and asking again joins it. It stops only when
   // the desktop app does.
   'review.start': async (req, { app, delta, progress }) =>
-    startReview({ db: app.db, clock: app.clock, coach: app.coach, engine: app.desktopEngine, tempting: app.temptingMoves }, Number(req.gameId), delta, progress, app.stopping),
+    startReview({ db: app.db, clock: app.clock, coach: app.coach, engine: app.desktopEngine, tempting: app.temptingMoves }, Number(req.gameId), delta, progress, app.stopping, req.retryCommentary === true),
 
   'review.get': async (req, { app }) => {
     const gameId = Number(req.gameId);
     const review = getReview(app.db, gameId);
-    return { review, beingMade: !review && reviewInProgress(app.db, gameId) };
+    return { review, beingMade: reviewInProgress(app.db, gameId) };
   },
 
   'review.reply': async (req, { app, signal }) => checkReply(app, req, signal),
 };
+
+/** A confirmation must cover everything that will be removed, even when another
+ * device started a Review after the dialog opened. */
+function checkChange(game: GameSummary, req: GameChange): void {
+  if (req.expectedSide !== undefined && game.playerSide !== req.expectedSide) {
+    throw new AppError('needs-confirm', 'The side you played has changed. Check the game again.');
+  }
+  if (game.hasReview && req.dropReview !== true) {
+    throw new AppError('needs-confirm', 'This change removes the Review and its Move Grades from your Player Profile.');
+  }
+}
 
 /** A game whose Review is being made can't change under it: that Review would count the wrong moves. */
 function notReviewing(db: Db, gameId: number): void {

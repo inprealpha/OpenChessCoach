@@ -292,6 +292,11 @@ test('an endgame Lesson ends with a position to play out against the Engine', as
   await expect(paired.getByRole('heading', { name: `${lesson.name}: play it out` })).toBeVisible();
   const boardName = 'Play-out board';
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', playOut.fen);
+  for (const width of [1280, 1024]) {
+    await paired.setViewportSize({ width, height: 600 });
+    await expect(paired.getByRole('group', { name: boardName })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Show the best move' })).toBeInViewport({ ratio: 1 });
+  }
   await expect(paired.getByRole('region', { name: 'Play it out' })).toContainText('Checkmate the black king.');
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveCount(0);
   // Any move of the Player's: the position comes from the data.
@@ -631,6 +636,28 @@ test('the Ask box names the move the Player just played, and shows only once the
   await expect(ask).toHaveCount(0);
 });
 
+test('a local Lesson clue keeps the answer hidden on a failed Coach call and lets the Player try again', async ({ paired, app }) => {
+  const board = 'Attack and defence Lesson board';
+  await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
+  await watchCoachAsks(paired);
+  await app.script({ kind: 'limit' });
+  await play(paired, 'f6g4', board);
+  const log = paired.getByLabel('Coach conversation');
+  await expect(log).toContainText('Think about the knight that took your rook.');
+  await expect(log).not.toContainText('Nxg8');
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);
+  await paired.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(log).toContainText('Local Hint');
+  await expect(log).not.toContainText('Nxg8');
+  await expect(paired.getByRole('button', { name: 'Show the move' })).toBeVisible();
+  await play(paired, 'f6g8', board);
+  await expect(log).toContainText('Lesson note · Nxg8+');
+  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await play(paired, 'g8e7', board);
+  await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText('Before taking an undefended piece');
+});
+
 test('a poor move that isn’t the Lesson’s keeps the answer back, and Continue with the Lesson’s move then shows it with its note', async ({ paired, app }) => {
   const lesson = readLesson('italian-game');
   const steps = decisions(lesson);
@@ -675,6 +702,68 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', steps[1]!.node.fen);
   // Showing the Lesson's move costs no Coach call.
   expect(await lessonBriefs(app)).toHaveLength(1);
+});
+
+test('once the Lesson’s move is out, Why not asks the Coach what the Player’s own move missed', async ({ paired, app }) => {
+  const lesson = readLesson('italian-game');
+  const steps = decisions(lesson);
+  const { node, part } = steps[0]!;
+  const boardName = `${lesson.name} Lesson board`;
+  const whyNot = paired.getByRole('button', { name: 'Why not g4?' });
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  const sent = await watchCoachAsks(paired);
+  await play(paired, 'g2g4', boardName);
+  await coachIdle(paired);
+  // While the Player may try again, the question that would bring the answer isn't offered.
+  await expect(paired.getByRole('button', { name: 'Try another move' })).toBeEnabled();
+  await expect(whyNot).toHaveCount(0);
+
+  await paired.getByRole('button', { name: 'Continue with the Lesson’s move' }).click();
+  const shown = paired.getByRole('region', { name: 'The Lesson’s move' });
+  const go = shown.getByRole('button', { name: 'Continue', exact: true });
+  // Continue keeps the focus, and both show without scrolling on a phone with Safari's bars.
+  await expect(go).toBeFocused();
+  await expect(go).toBeInViewport({ ratio: 1 });
+  await expect(whyNot).toBeInViewport({ ratio: 1 });
+
+  // A question the Coach couldn't answer can be asked again.
+  await app.script({ kind: 'reply', reply: { text: ' ' } });
+  await whyNot.click();
+  await expect(paired.getByLabel('Coach conversation')).toContainText('The Coach couldn’t answer');
+  await expect(whyNot).toBeEnabled();
+  await whyNot.click();
+  await coachIdle(paired);
+  await expect(paired.getByLabel('Coach conversation')).toContainText(`You asked about ${node.mainSan}`);
+  // Asked once a decision; then Continue has the focus, and the board still shows the Lesson's move, with no arrow about the other one.
+  await expect(whyNot).toHaveCount(0);
+  await expect(go).toBeFocused();
+  const board = paired.getByRole('group', { name: boardName });
+  await expect(board).toHaveAttribute('data-fen', playUci(node.fen, node.main)!.fenAfter);
+  await expect(board.getByRole('img', { name: /^Arrow / })).toHaveCount(0);
+  // The desktop's brief has the facts on both moves, and the Lesson's point.
+  const brief = JSON.parse((await app.rows<{ brief: string }>('coach_calls')).at(-1)!.brief) as Brief;
+  expect(brief).toMatchObject({ job: 'why', fen: node.fen, move: { san: 'g4' }, focus: briefFocus(lesson, 'why', part.keyIdea) });
+  expect(brief.candidates.find((c) => c.uci === node.main)).toMatchObject({ asked: true });
+  expect(brief).not.toHaveProperty('winningChances');
+  expect(sent.filter((f) => f.job === 'why').map((f) => f.moveUci)).toEqual(['g2g4', 'g2g4']);
+
+  // The next decision starts afresh. A Player who then finds the Lesson's move on a second try is offered it too.
+  await go.click();
+  const next = steps[1]!.node;
+  const other = next.popular.casual.find((p) => p.uci !== next.main)!;
+  await play(paired, other.uci, boardName);
+  await coachIdle(paired);
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  await play(paired, next.main, boardName);
+  await coachIdle(paired);
+  await expect(paired.getByRole('region', { name: 'Your choice' }).getByRole('button', { name: `Why not ${other.san}?` })).toBeVisible();
+  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  // Found at the first try: nothing to compare.
+  await play(paired, steps[2]!.node.main, boardName);
+  await coachIdle(paired);
+  await expect(paired.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
+  await expect(paired.getByRole('button', { name: /^Why not/ })).toHaveCount(0);
 });
 
 test('a sound move that isn’t the Lesson’s says so plainly, and the Player can try another', async ({ paired, app }) => {
@@ -840,7 +929,7 @@ for (const restoring of ['auto', 'manual'] as const) {
     await link.scrollIntoViewIfNeeded();
     const y = await paired.evaluate(() => scrollY);
     expect(y).toBeGreaterThan(1000);
-    await link.click();
+    await link.press('Enter');
     await expect(paired.getByRole('heading', { name: last.name, level: 1 })).toBeVisible();
     // A new step opens at the top of its screen.
     expect(await paired.evaluate(() => scrollY)).toBe(0);
@@ -848,6 +937,11 @@ for (const restoring of ['auto', 'manual'] as const) {
     await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeAttached();
     await expect.poll(() => paired.evaluate(() => scrollY)).toBe(y);
     await expect(link).toBeInViewport();
+    await expect(link).toBeFocused();
+    await paired.keyboard.press('Shift+Tab');
+    await expect(paired.locator('a.item:focus')).toBeInViewport();
+    await paired.keyboard.press('Tab');
+    await expect(link).toBeFocused();
     // Forward returns to the Lesson at its top.
     await paired.goForward();
     await expect(paired.getByRole('heading', { name: last.name, level: 1 })).toBeVisible();

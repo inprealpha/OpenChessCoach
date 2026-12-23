@@ -60,6 +60,7 @@ test('an Engine Game played offline is saved when the desktop comes back', async
     await expect(page.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
 
     await page.goto(`${app.url}/#/engine-game`);
+    await expect(page.getByText('With your desktop connected, the opponent plays like a person.')).toBeVisible();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
@@ -148,8 +149,7 @@ test('offline, a Review says it needs the desktop, and opens once the desktop is
     await expect(page.getByText('Loading the game…')).toHaveCount(0);
 
     app = await startVerifyInstance({ dataDir, port });
-    await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('note')).toHaveCount(0);
   } finally {
     await app.stop({ keepData: true });
@@ -166,28 +166,24 @@ test('a connection that drops and comes back leaves a Review where the Player wa
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.goto(`${app.url}/#/review/1`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
-    const show = page.getByRole('button', { name: 'Show moment: move 12. Bg5, Mistake' });
-    await expect(show).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // Studying the moment 12. Bg5: the position before it.
-    await show.click();
-    await expect(show).toHaveAttribute('aria-pressed', 'true');
-    const current = page.getByRole('figure', { name: 'Winning Chances graph' }).getByRole('img', { name: /^Current position: / });
-    await expect(current).toHaveAccessibleName(/^Current position: 11… Rxf7: /);
+    await page.getByRole('button', { name: 'Next moment' }).click();
+    const move = page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^12\. Bg5,/ });
+    await expect(move).toHaveAttribute('aria-current', 'step');
     const fen = await fenOf(page, 'Review board');
 
     await app.stop({ keepData: true });
-    await expect(connection(page)).toHaveText(/Desktop offline/);
-    await expect(connection(page)).toBeInViewport({ ratio: 1 });
+    const offline = page.getByText(/^Offline copy/).first();
+    await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 320, height: 568 });
-    await expect(connection(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Back to Review' })).toBeInViewport({ ratio: 1 });
+    await expect(offline).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 1200, height: 900 });
     app = await startVerifyInstance({ dataDir, port });
-    await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
+    await expect(offline).toHaveCount(0, { timeout: 30_000 });
 
     // Still the same moment, open on the same position.
-    await expect(show).toHaveAttribute('aria-pressed', 'true');
-    await expect(current).toHaveAccessibleName(/^Current position: 11… Rxf7: /);
+    await expect(move).toHaveAttribute('aria-current', 'step');
     expect(await fenOf(page, 'Review board')).toBe(fen);
   } finally {
     await app.stop({ keepData: true });
@@ -212,9 +208,8 @@ test('a Review being made rides out a dropped connection and finishes when the d
 
     // Back: it finishes with no click, and opens its first key moment as a Review always does.
     app = await startVerifyInstance({ dataDir, port });
-    const first = page.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first();
-    await expect(first).toBeVisible({ timeout: 90_000 });
-    await expect(first.getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ })).toHaveAttribute('aria-current', 'step');
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(app.app.db.prepare('SELECT game_id FROM reviews').all()).toEqual([{ game_id: 1 }]);
   } finally {
@@ -252,9 +247,8 @@ test('a Review being made rides out a blip with the desktop still up, and the de
     await expect(page.getByRole('status').filter({ hasText: /Grading move [1-9]/ })).toBeVisible();
     engine.release();
 
-    const first = page.getByRole('region', { name: 'Key moments' }).getByRole('listitem').first();
-    await expect(first).toBeVisible({ timeout: 90_000 });
-    await expect(first.getByRole('button', { name: /^Show moment/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^11\. Bxf7\+, Mistake/ })).toHaveAttribute('aria-current', 'step');
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await app.rows('reviews')).toHaveLength(1);
     expect(await app.rows<{ job: string }>('coach_calls').then((r) => r.filter((c) => c.job === 'review-moment'))).toHaveLength(4);
@@ -290,6 +284,28 @@ test('offline, a long game list shows the games this device was shown, with no S
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });
   }
+});
+
+test('the device keeps only the Engine it uses, and downloads it once', async ({ page, app }) => {
+  const asked: string[] = [];
+  page.context().on('request', (r) => {
+    if (r.url().endsWith('.wasm') && r.url().startsWith('http')) asked.push(new URL(r.url()).pathname);
+  });
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+  // The Engine starts for the first move while the copy for playing offline is being made.
+  await page.goto(`${app.url}/#/board`);
+  await play(page, 'e2e4');
+  await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const kept = await page.evaluate(async () => {
+    const names = (await caches.keys()).filter((k) => k.startsWith('chess-coach-engine-'));
+    const files = await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)));
+    return { caches: names.length, engine: files.flat().filter((f) => f.startsWith('/engine/')).sort() };
+  });
+  // Verify mode runs the Engine on one thread.
+  expect(kept).toEqual({ caches: 1, engine: ['/engine/stockfish-18-lite-single.js', '/engine/stockfish-18-lite-single.wasm'] });
+  expect(asked).toEqual(['/engine/stockfish-18-lite-single.wasm']);
 });
 
 test('the multi-threaded Engine starts on a page the offline app shell controls', async ({ paired }) => {
@@ -329,7 +345,7 @@ test.describe('a tab left open across an update', () => {
   // The service worker would serve the cached chunk; with it out of the way the test can take the
   // chunk away, as the update does for a tab still running the previous build.
   test.use({ serviceWorkers: 'block' });
-  const lessonChunk = /\/assets\/italian-game-[^/]+\.js$/;
+  const lessonChunk = /\/assets\/italian-game-[^/]+\.json$/;
   const navigationType = (page: Page) => page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).type);
 
   test('reloads once to fetch the new app when the previous build’s chunk is gone', async ({ paired, app }) => {
@@ -364,8 +380,9 @@ test.describe('a tab left open across an update', () => {
       return route.abort('internetdisconnected');
     });
     await paired.evaluate(() => (location.hash = '#/lesson/italian-game'));
-    // The chunk fails, the check that the desktop answers fails, and the page stays put.
-    await expect.poll(() => asked.some((p) => lessonChunk.test(p)) && asked.includes('/')).toBe(true);
+    // A failed fetch is retryable. Only a real 404 checks for an update.
+    await expect.poll(() => asked.some((p) => lessonChunk.test(p))).toBe(true);
+    await expect(paired.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
     await paired.waitForTimeout(2000);
     // No reload into the browser's error page: the Board still works on the browser's Engine.
     expect(paired.url()).toContain(app.url);
@@ -400,18 +417,27 @@ test.describe('a desktop that goes silent', () => {
     await play(page, 'e2e4');
     await expect(page.getByRole('button', { name: 'Ask the Coach why' })).toBeEnabled();
 
+    const question = page.getByRole('textbox', { name: 'Your Why Question' });
+    const conversation = page.getByLabel('Coach conversation');
+    await question.fill('Why e4?');
     silent = true;
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
     // Within 20 seconds the app stops waiting: it says the desktop is offline and the question fails.
     await page.clock.runFor('00:20');
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(coachPanel(page)).toContainText('Your desktop can’t be reached');
+    // The question shows with the error it got, and waits in the Ask box.
+    await expect(conversation).toContainText('Why e4?');
+    await expect(question).toHaveValue('Why e4?');
 
-    // The desktop wakes up: the app reconnects by itself.
+    // The desktop wakes up: the app reconnects by itself, and stops saying it can't be reached.
     silent = false;
     await page.clock.runFor('00:15');
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(page.getByRole('button', { name: 'Ask the Coach why' })).toBeEnabled();
+    await expect(coachPanel(page)).not.toContainText('can’t be reached');
+    await expect(conversation).not.toContainText('Why e4?');
+    await expect(question).toHaveValue('Why e4?');
   });
 
   test('on a phone, a Player Profile save the silent desktop never answers says so beside Save, and the greyed-out buttons say why', async ({ page, app }) => {

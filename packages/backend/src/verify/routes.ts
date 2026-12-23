@@ -9,7 +9,7 @@ import { json, readJson } from '../server.ts';
 
 export async function verifyRoutes(app: AppContext, url: URL, req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (url.pathname === '/__verify/coach/script' && req.method === 'POST') {
-    const coach = app.coach.coach;
+    const coach = app.fakeCoach ?? app.coach.coach;
     if (!(coach instanceof FakeCoach)) return json(res, 409, { error: 'Only the fake Coach can be scripted.' });
     const body = (await readJson(req)) as ScriptedReply | { kind: 'clear' };
     if (body.kind === 'clear') coach.clearScript();

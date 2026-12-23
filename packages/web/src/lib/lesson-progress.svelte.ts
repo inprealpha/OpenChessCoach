@@ -6,7 +6,7 @@ import { decisionsMade } from '@chess-coach/shared/content/course';
 import type { LessonProgress } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { profile } from './profile.svelte.ts';
-import { store } from './storage.ts';
+import { editStore, store } from './storage.ts';
 
 const UNSENT = 'lessonProgressUnsent';
 
@@ -16,26 +16,43 @@ const loaded = store.get<LessonProgress[]>(UNSENT).then((list) => {
   unsent = list ?? [];
 });
 
-async function keepUnsent(list: LessonProgress[]): Promise<void> {
-  unsent = list;
-  await store.set(UNSENT, list);
+async function changeUnsent(change: (list: LessonProgress[]) => LessonProgress[]): Promise<void> {
+  try {
+    unsent = await editStore([UNSENT], (get, set) => {
+      const list = change(get<LessonProgress[]>(UNSENT) ?? []);
+      set(UNSENT, list);
+      return list;
+    });
+  } catch {
+    // A browser without storage can still send progress to the desktop.
+    unsent = change(unsent);
+  }
+}
+
+function acknowledge(item: LessonProgress): Promise<void> {
+  return changeUnsent((list) => list.filter((p) =>
+    p.lessonId !== item.lessonId || p.step > item.step || (p.completed && !item.completed)));
 }
 
 /** Saves a Lesson's progress on the desktop, or keeps it on this device until the desktop is back. */
 export async function saveLessonProgress(lessonId: string, step: number, completed: boolean): Promise<void> {
   await loaded;
   // A Lesson finished while the desktop was away stays finished.
-  const done = completed || unsent.some((p) => p.lessonId === lessonId && p.completed);
   // A timestamp, never changed: nothing reactive.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  const saved: LessonProgress = { lessonId, step, completed: done, updatedAt: new Date().toISOString() };
+  const saved: LessonProgress = { lessonId, step, completed, updatedAt: new Date().toISOString() };
   // Kept before it is sent, in place of this Lesson's older entry: a sync already running then
   // skips that older step instead of sending it after this one.
-  await keepUnsent([...unsent.filter((p) => p.lessonId !== lessonId), saved]);
+  await changeUnsent((list) => {
+    const previous = list.find((p) => p.lessonId === lessonId);
+    saved.completed ||= previous?.completed ?? false;
+    saved.step = Math.max(step, previous?.step ?? 0);
+    return [...list.filter((p) => p.lessonId !== lessonId), saved];
+  });
   if (api.state !== 'online') return;
   try {
-    await api.request('lessons.update', { lessonId, step, completed: done });
-    await keepUnsent(unsent.filter((p) => p !== saved));
+    await api.request('lessons.update', { lessonId, step: saved.step, completed: saved.completed });
+    await acknowledge(saved);
   } catch {
     // kept on this device until the desktop is back
   }
@@ -43,23 +60,18 @@ export async function saveLessonProgress(lessonId: string, step: number, complet
 
 let syncing: Promise<void> | undefined;
 
-/**
- * Sends the progress kept on this device to the desktop, where it is further than the desktop's own:
- * a Lesson played on another device in the meantime is never moved back.
- */
+/** The desktop merges the furthest step and completion atomically across devices. */
 export function syncLessonProgress(): Promise<void> {
   syncing ??= (async () => {
     await loaded;
     if (!unsent.length || api.state !== 'online') return;
     try {
-      const { lessons } = await api.request('lessons.progress', {});
       // The list as the sync started; each entry is checked against the current one before it is sent.
       for (const p of unsent) {
         // Saved again since the sync started: the newer entry has been sent, or will be.
-        if (!unsent.includes(p)) continue;
-        const d = lessons.find((l) => l.lessonId === p.lessonId);
-        if (!d || (p.completed && !d.completed) || p.step > d.step) await api.request('lessons.update', { lessonId: p.lessonId, step: p.step, completed: p.completed });
-        await keepUnsent(unsent.filter((x) => x !== p));
+        if (!unsent.some((x) => x.lessonId === p.lessonId && x.step === p.step && x.completed === p.completed)) continue;
+        await api.request('lessons.update', { lessonId: p.lessonId, step: p.step, completed: p.completed });
+        await acknowledge(p);
       }
     } catch {
       // kept for the next time the desktop is back

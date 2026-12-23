@@ -1,7 +1,8 @@
 <script lang="ts">
   // Second chances (ADR 0016): positions where the Player went wrong in their own games, one at a time.
   // The board never says what was played there until the Player asks or finds something better. A move
-  // that fails shows the reply that refutes it, and the desktop brings the position back another day.
+  // that fails shows the reply that refutes it, and the position comes back another day. Away from the
+  // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts).
   import { onDestroy, tick } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
@@ -17,6 +18,7 @@
   import type { BoardArrow } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
+  import { answerChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
@@ -40,6 +42,8 @@
   let flipped = $state(false);
   /** The day's share is done and the Player asked for more. */
   let more = $state(false);
+  /** Tries on this device that the desktop doesn't have yet. */
+  let waiting = $state(0);
   let screen = $state<HTMLElement>();
   /** The position the Coach's arrows belong to. */
   let explained = $state<string | null>(null);
@@ -61,13 +65,15 @@
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
-  const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance) : undefined);
-  const inGame = $derived(solution ? whyWrong(solution.game.move, solution.game.replies, answer?.chance) : undefined);
-  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore) : undefined);
+  const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance, answer.further) : undefined);
+  const inGame = $derived(solution ? whyWrong(solution.game.move, solution.game.replies, answer?.chance, solution.game.further) : undefined);
+  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, solution.bestFurther) : undefined);
   /** The Player's own way of solving it, when it isn't the best move. */
-  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore) : undefined);
+  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further) : undefined);
+  /** The move that failed is on the board, not one further into the line after it. */
+  const onTry = $derived(line.cursor === root + 1);
   const arrows = $derived.by((): BoardArrow[] => {
-    if (status !== 'wrong' || !reply) return [];
+    if (status !== 'wrong' || !reply || !onTry) return [];
     return [{ from: reply.slice(0, 2), to: reply.slice(2, 4), kind: 'reply', label: `Arrow ${reply.slice(0, 2)} to ${reply.slice(2, 4)} (reply)` }];
   });
   const where = $derived(chance ? moveNumberOf(rootFen) : '');
@@ -75,11 +81,13 @@
   const plies = (needed = 0) => Math.min(10, Math.max(narrow.on ? 3 : 5, needed));
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
+  const triedLine = $derived(status === 'wrong' && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(punished?.plies))) : []);
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online' && !chance) void load();
+    void sync.count;
+    if ((api.state === 'online' || api.state === 'offline') && !chance) void load();
   });
   onDestroy(() => {
     gone = true;
@@ -90,7 +98,8 @@
     clearTimeout(timer);
     error = '';
     try {
-      const next = await api.request('chances.next', gameId ? { gameId } : { more, ...(first && !started ? { position: first } : {}) });
+      const next = await nextChance(gameId ? { gameId } : { more, ...(first && !started ? { position: first } : {}) });
+      waiting = await waitingTries();
       if (gone || chance) return;
       if (!next.chance) notice = '';
       found = next;
@@ -167,7 +176,8 @@
     if (uci) line.play(uci);
     status = 'checking';
     try {
-      const got = await api.request('chances.answer', { position: asked.position, uci });
+      const got = await answerChance(asked.position, uci);
+      waiting = await waitingTries();
       if (gone || chance !== asked) return;
       answer = got;
       if (!got.solution) {
@@ -271,7 +281,7 @@
             lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : undefined}
             arrows={explained === fen ? coach.arrows : arrows}
             highlights={explained === fen ? coach.highlights : []}
-            gradeMark={variation.active ? variation.mark : status === 'wrong' ? gradeMark(answer?.move ?? undefined, answer?.move?.grade) : undefined}
+            gradeMark={variation.active ? variation.mark : status === 'wrong' && onTry ? gradeMark(answer?.move ?? undefined, answer?.move?.grade) : undefined}
             onmove={status === 'over' ? explore : submit}
             refusal={status === 'wrong' ? 'Press Try again to take the move back.' : 'One moment: your move is being checked.'}
             label="Second chance board"
@@ -287,7 +297,8 @@
                 {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
               </p>
               {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
-              <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}</p>
+              <p class="muted">{solution.fixed ? 'You found it at once on three different days. It won’t come back.' : whenBack(solution.backIn, 'This one')}
+                {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
               {#if !narrow.on}<div class="row"><button type="button" onclick={nextOne}>Next position</button></div>{/if}
               <dl>
                 <dt>You played <GradeBadge grade={solution.game.move.grade} /></dt>
@@ -302,7 +313,7 @@
                 </dd>
               </dl>
               <!-- The Review would give away the moves still to try. -->
-              {#if !gameId}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
+              {#if !gameId && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game</a>{/if}
             {:else}
               {#if status !== 'wrong'}
                 <p class="lead"><strong>Find a better move for {SIDE_NAMES[side]} than the one you played.</strong></p>
@@ -311,10 +322,11 @@
                 <p role="status">
                   <b>{answer.move.san}</b> <GradeBadge grade={answer.move.grade} />
                   {#if answer.repeated}You played this in the game too.{/if}
-                  {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, Math.max(1, punished.plies - 1))).map((m) => m.label).join(' ')}.` : '')}
+                  {punished?.why.join(' ') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')}
                   {punished?.now}
                 </p>
                 <div class="row"><button type="button" onclick={again}>Try again</button></div>
+                {#if triedLine.length > 1}{@render moves(triedLine, [answer.move.uci, ...answer.replies], 'What happens next')}{/if}
               {:else if status === 'checking'}
                 <p role="status">Checking your move…</p>
               {:else}
@@ -341,9 +353,14 @@
 {:else}
   <section class="screen">
     <h1>Second chances</h1>
-    {#if api.state === 'offline'}
-      <p role="status">Your games are on the desktop. Reconnect to practise your own positions.</p>
-      <a class="button" href="#/puzzles">Try Puzzles instead</a>
+    {#if error && api.state === 'offline'}
+      {#if gameId}
+        <p role="status">This game is on your desktop, which can’t be reached right now.</p>
+        <a class="button" href="#/second-chances">Try your other positions</a>
+      {:else}
+        <p role="status">Your games are on the desktop. Open the app once while it’s on, and your next positions stay on this device for when it isn’t.</p>
+        <a class="button" href="#/puzzles">Try Puzzles instead</a>
+      {/if}
     {:else if error}
       <p class="error" role="alert">{error}</p>
       <button type="button" onclick={load}>Try again</button>
@@ -371,6 +388,7 @@
       <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <a class="button" href="#/engine-game">Play a game</a>
     {/if}
+    {#if waiting && !error}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
   </section>
 {/if}
 

@@ -27,7 +27,7 @@ afterEach(() => {
 const analysis = (fen: string, ...pv: string[]): Analysis =>
   ({ fen, depth: 10, lines: [{ depth: 10, score: { cp: 0 }, pv }] });
 const first = gradeFromAnalyses(1, 'e2e4', analysis(INITIAL_FEN, 'e2e4', 'e7e5', 'g1f3', 'b8c6'), undefined);
-const review: Review = { counted: true, gameId: 1, createdAt: '', moves: [first], moments: [], overview: null };
+const review: Review = { playerSide: 'white', result: '1-0', counted: true, gameId: 1, createdAt: '', moves: [first], moments: [], overview: null };
 
 function deferSearch() {
   let finish!: (result: Analysis) => void;
@@ -43,7 +43,7 @@ function trial(game = review, from = 0) {
   branch.begin(start);
   const reply = vi.fn((uci: string) => branch.play(uci, start));
   function play(uci: string) {
-    const search = opponent.prepare(branch, game, INITIAL_FEN, playUci(branch.fen, uci)!);
+    const search = opponent.prepare(branch, game, game.moves, playUci(branch.fen, uci)!);
     branch.play(uci, start);
     if (search) opponent.respond(branch, search, reply);
   }
@@ -122,7 +122,7 @@ it('cancels an outstanding reply on opting out and remembers the choice on the n
 
 it('on opting back in, answers Black only at the end of the line and only on White’s turn', async () => {
   const { opponent, branch, line, play, reply } = trial(review, 1);
-  const request = () => opponent.prepare(branch, review, INITIAL_FEN);
+  const request = () => opponent.prepare(branch, review, review.moves);
   expect(request()).toBeUndefined();
   opponent.toggle();
   play('e7e5');

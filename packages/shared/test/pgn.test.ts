@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeSimplePgn, movesHash, parsePgnGames, parseSinglePgn, PgnImportError, sideOf } from '../src/pgn.ts';
+import { makeSimplePgn, movesHash, parsePgnGames, parseSinglePgn, splitPgn, PgnImportError, sideOf, withPgnResult } from '../src/pgn.ts';
 import { PGN_FIXTURES } from './golden.ts';
 
 describe('PGN import', () => {
@@ -23,6 +23,14 @@ describe('PGN import', () => {
     ['1. e4 e5 2. N f3 Nc6 3. Bc4 1-0', 'Move 2. N is not a legal move.'],
     ['[Result "1-0"]\n\n1. e4 e5 2. nf3 Nc6 1-0', 'Move 2. nf3 is not a legal move.'],
     ['[Variant "Chess960"]\n\n1. e4 e5 1-0', 'Only standard chess'],
+    ['1. e4 e5 1-0\n1. Nf3 Nf6 0-1', 'more than one game'],
+    ['1. e4 e5 * 2. Nf3 Nf6 0-1', 'more than one game'],
+    ['1. e4 e5 1-0 0-1', 'more than one game'],
+    ['1. e4 e5\n1. Nf3 Nf6 0-1', 'more than one game'],
+    ['[Result "1-0"]\n\n1. e4 d5 {unclosed\n2. exd5 1-0', 'unfinished PGN comment'],
+    ['[Result "1-0"]\n\n1. e4 d5 (1... Nf6', 'unfinished PGN variation'],
+    ['[Result "1-0"]\n\n1. e4 d5 0-1', 'disagree'],
+    ['[Result "0-1"]\n[Result "1-0"]\n\n1. e4 d5 1-0', 'two Result headers'],
     [`${PGN_FIXTURES}`, 'more than one game'],
   ])('refuses %j with a clear error', (text, message) => {
     expect(() => parseSinglePgn(text)).toThrow(PgnImportError);
@@ -71,8 +79,36 @@ describe('PGN import', () => {
     expect(parseSinglePgn('[Result "½-½"]\n\n1. e4 e5 2. Nf3 Nc6 ½–½')).toMatchObject({ result: '1/2-1/2', finished: true });
   });
 
-  it('keeps the result a PGN gives, even where the board would say otherwise', () => {
-    expect(parseSinglePgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 0-1').result).toBe('0-1');
+  it('rejects an impossible result but keeps early resignations and agreed draws', () => {
+    expect(() => parseSinglePgn('1. f3 e5 2. g4 Qh4# 1-0')).toThrow('final position gives 0-1');
+    expect(() => parseSinglePgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 0-1')).toThrow('final position gives 1-0');
+    expect(() => parseSinglePgn('[FEN "7k/8/8/8/8/8/8/6Kr w - - 0 1"]\n\n1. Kxh1 1-0')).toThrow('final position gives 1/2-1/2');
+    for (const result of ['1-0', '0-1', '1/2-1/2']) {
+      expect(parseSinglePgn('1. e4 e5 ' + result).result).toBe(result);
+    }
+  });
+
+  it('accepts scores and delimiters inside comments, headers and nested variations', () => {
+    const score = '[Event "A ; {1-0}"]\n[Result "0-1"]\n\n1. e4 {1-0\n ( ;} (1. d4 d5 (1... Nf6) 1/2-1/2) ; { 1-0\n1... e5 0-1 {1-0}';
+    expect(parseSinglePgn(score)).toMatchObject({ sans: ['e4', 'e5'], result: '0-1' });
+    const corrected = withPgnResult(score, '1-0');
+    expect(parseSinglePgn(corrected)).toMatchObject({ headers: { Event: 'A ; {1-0}', Result: '1-0' }, sans: ['e4', 'e5'], result: '1-0' });
+    expect(corrected).toContain('d4 d5');
+  });
+
+  it('continues through optional claims and ends on a fivefold repetition', () => {
+    const repeated = '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8';
+    expect(parseSinglePgn(repeated)).toMatchObject({ result: '1/2-1/2', finished: true });
+    expect(() => parseSinglePgn(repeated + ' 9. e4 1/2-1/2')).toThrow('after the game ended');
+  });
+
+  it('resets a fifty-move claim after a pawn move and gives mate precedence on half-move 150', () => {
+    for (const clock of [0, 99, 100]) {
+      const text = '[FEN "8/8/8/8/8/4k3/P1Q5/4K3 b - - ' + clock + ' 80"]\n\n80...Kd4 81.a4 Kd5 82.Qc4+ Kxc4 83.a5 Kb5 84.a6 1/2-1/2';
+      expect(parseSinglePgn(text).moves).toHaveLength(8);
+    }
+    expect(parseSinglePgn('[FEN "7k/8/6K1/8/8/8/8/R7 w - - 149 76"]\n\n76. Ra8#').result).toBe('1-0');
+    expect(parseSinglePgn('[FEN "7k/8/6K1/8/8/8/8/R7 w - - 149 76"]\n\n76. Ra6').result).toBe('1/2-1/2');
   });
 
   it('reads "e.p.", the "…" ellipsis and the novelty mark "N" as other sites write them', () => {
@@ -88,7 +124,7 @@ describe('PGN import', () => {
     expect(() => parseSinglePgn('1. e4 1… e5 2. Nf3 2… Kz6 1-0')).toThrow('Move 2... Kz6 is not a legal move.');
   });
 
-  it('identifies a game by its moves, whatever its headers say', () => {
+  it('hashes the same line consistently across different headers', () => {
     const a = parseSinglePgn('[White "a"]\n\n1. e4 e5 2. Nf3 Nc6 1-0');
     const b = parseSinglePgn('[White "b"]\n[Event "x"]\n\n1. e4 e5 2. Nf3 Nc6 1-0');
     const c = parseSinglePgn('1. e4 e5 2. Nf3 Nf6 1-0');
@@ -108,5 +144,35 @@ describe('PGN import', () => {
     const g = parseSinglePgn(pgn);
     expect(g.sans).toHaveLength(7);
     expect(g.headers.White).toBe('You');
+  });
+});
+
+describe('splitPgn', () => {
+  it('splits a site’s export into its games, each reading as it did alone', () => {
+    const games = splitPgn(PGN_FIXTURES);
+    expect(games).toHaveLength(parsePgnGames(PGN_FIXTURES).length);
+    expect(games.map((g) => parseSinglePgn(g).moves)).toEqual(parsePgnGames(PGN_FIXTURES).map((g) => g.moves));
+    expect(splitPgn(PGN_FIXTURES.replaceAll('\n', '\r\n'))).toHaveLength(games.length);
+  });
+
+  it.each([
+    ['one game', '1. e4 e5 2. Nf3 1-0', 1],
+    ['nothing', '', 1],
+    ['games without headers', '1. e4 e5 1-0\n1. d4 d5 0-1\n\n1.c4 e5 ½-½ 1. e4 c5 *', 4],
+    ['games without results, told apart by their headers', '[White "A"]\n\n1. e4 e5\n[White "B"]\n\n1. d4 d5', 2],
+    ['headers with a blank line between them', '[Event "A"]\n\n[White "B"]\n\n1. e4 1-0', 1],
+    ['headers with no moves', '[Event "A"]\n[Event "B"]\n\n1. e4 1-0', 2],
+    ['a comment before and after the moves', '{A note}\n[Event "A"]\n\n1. e4 1-0 {White wins}\n\n[Event "B"]\n\n1. d4 0-1', 2],
+    ['a comment and a variation that look like another game', '[Event "A"]\n\n1. e4 {1-0\n[Event "B"]\n1. d4} (1. d4 d5 1-0 1. c4) e5 1-0', 1],
+    ['move ten after a result', '1. e4 e5 1-0 10. d4', 1],
+    ['a % line', '1. e4 e5 1-0\n% 1. d4\n', 1],
+    ['a ; comment', '1. e4 e5 1-0 ; 1. d4\n', 1],
+  ])('counts %s', (_name, text, count) => {
+    expect(splitPgn(text)).toHaveLength(count);
+  });
+
+  it('keeps a game with an unfinished comment or variation from swallowing the next', () => {
+    const games = splitPgn('[Event "A"]\n\n1. e4 {open\n\n[Event "B"]\n\n1. d4 (1. c4\n\n[Event "C"]\n\n1. e4 1-0');
+    expect(games.map((g) => /Event "(.)"/.exec(g)?.[1])).toEqual(['A', 'B', 'C']);
   });
 });

@@ -14,6 +14,10 @@ case "${1:-}" in
   *) echo "usage: bash scripts/sandbox/prepare.sh [--strict]" >&2; exit 2 ;;
 esac
 
+if [ "$strict" = 0 ]; then
+  echo "prepare: best-effort cloud startup. Use --strict for development and automation so a failed step exits 1."
+fi
+
 failed=0
 fail() {
   echo "prepare: $1 failed"
@@ -23,7 +27,7 @@ fail() {
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || { echo "prepare: could not find the repository"; exit "$strict"; }
 echo "prepare: OpenChessCoach in $(pwd)"
 
-# The minimum Node.js version is package.json's engines.node (">=22.18").
+# The minimum Node.js version is package.json's engines.node (">=22.19").
 if ! node -e '
   const want = require("./package.json").engines.node.replace(/^>=\s*/, "").split(".").map(Number);
   const have = process.versions.node.split(".").map(Number);
@@ -37,7 +41,7 @@ if ! node -e '
   exit "$strict"
 fi
 
-if npm ci --no-audit --no-fund; then
+if npm ci --engine-strict --no-audit --no-fund; then
   # A sandbox image with browsers already in /opt/pw-browsers (Claude Code cloud) keeps them there;
   # elsewhere Playwright uses its own cache folder.
   if [ -z "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ -d /opt/pw-browsers ]; then

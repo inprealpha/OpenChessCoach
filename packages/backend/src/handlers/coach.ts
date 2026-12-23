@@ -1,6 +1,7 @@
 import { MAX_QUESTION_LENGTH, MODEL_JOBS } from '@chess-coach/shared/protocol';
 import { isValidFen } from '@chess-coach/shared/chess';
 import { AppError } from '../errors.ts';
+import { withCoachDeadline } from '../coach/deadline.ts';
 import { gamePitch, type GamePitchFor } from '../game-pitch.ts';
 import { findGame } from '../games.ts';
 import { withReviewScores } from '../reviews.ts';
@@ -10,8 +11,10 @@ import type { Side } from '@chess-coach/shared/chess';
 import type { Db } from '../db.ts';
 import type { HandlerMap } from './index.ts';
 
-export const coachHandlers: HandlerMap<'coach.ask'> = {
-  'coach.ask': async (req, { app, delta, signal }) => {
+export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.retry'> = {
+  'coach.cancel': async ({ requestId }, { cancelCoach }) => ({ cancelled: cancelCoach?.(requestId) ?? false }),
+  'coach.retry': async ({ provider }, { app }) => app.coach.retry(provider),
+  'coach.ask': (req, { app, delta, signal: client }) => withCoachDeadline(req, client, async (signal) => {
     // A Review's overview is the desktop's own: it is made from a Review, never asked for here.
     if (!MODEL_JOBS.includes(req.job)) throw new AppError('bad-request', 'Unknown Coach job.');
     if (typeof req.fen !== 'string' || !isValidFen(req.fen)) throw new AppError('bad-request', 'The position is not valid.');
@@ -20,8 +23,10 @@ export const coachHandlers: HandlerMap<'coach.ask'> = {
     if (req.question && req.question.trim().length > MAX_QUESTION_LENGTH) {
       throw new AppError('bad-request', `A question can be at most ${MAX_QUESTION_LENGTH} characters.`);
     }
+    const provider = app.coach.provider;
     // Check the Coach can answer before spending the Engine's time on the facts.
     await app.coach.assertAvailable();
+    signal.throwIfAborted();
     const playerSide = req.playerSide === 'white' || req.playerSide === 'black' ? req.playerSide : undefined;
     // A Why Question about a game in the game list is pitched as its Review is (#33).
     const { pitch, maia } = pitchOf(app.db, req.gameId, playerSide);
@@ -39,10 +44,12 @@ export const coachHandlers: HandlerMap<'coach.ask'> = {
     // A sample can illustrate an idea. The Coach must name the sides by colour, never as "you".
     if (req.job === 'why' && typeof req.gameId === 'number' && findGame(app.db, req.gameId)?.source === 'sample') facts.pitch = { ...pitch, ownGame: false };
     const ask = await withTempting(facts, guess, app.desktopEngine);
+    signal.throwIfAborted();
+    app.coach.assertProvider(provider);
     return app.coach.ask(ask, (text) => delta(text), {
       signal, engine: app.desktopEngine, onStatus: (status) => delta('', undefined, status),
     });
-  },
+  }),
 };
 
 /**

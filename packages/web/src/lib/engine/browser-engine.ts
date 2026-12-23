@@ -1,10 +1,16 @@
 // Stockfish compiled to WebAssembly, running in a Web Worker so the board never freezes (ADR 0003).
+import type { EngineBuild } from './engine-files.ts';
 import { UciEngine, type UciEngineOptions } from '@chess-coach/shared/uci-engine';
 
+/** Which Stockfish build runs with this many threads. */
+export const buildFor = (threads: number): EngineBuild => (threads > 1 ? 'stockfish-18-lite' : 'stockfish-18-lite-single');
+
 export class BrowserEngine extends UciEngine {
-  constructor(options: UciEngineOptions) {
-    const file = options.threads > 1 ? 'stockfish-18-lite.js' : 'stockfish-18-lite-single.js';
-    const worker = new Worker(`/engine/${file}`);
+  /** `code` is the build's WebAssembly, already on this device (engine-files.ts). */
+  constructor(code: Blob, options: UciEngineOptions) {
+    const address = URL.createObjectURL(code);
+    // Stockfish takes the address of its WebAssembly from the fragment.
+    const worker = new Worker(`/engine/${buildFor(options.threads)}.js#${encodeURIComponent(address)}`);
     super(
       {
         send: (cmd) => worker.postMessage(cmd),
@@ -23,5 +29,7 @@ export class BrowserEngine extends UciEngine {
       // move. Detect it during startup so the single-thread fallback can run.
       { ...options, probeSearch: options.threads > 1 },
     );
+    const release = () => URL.revokeObjectURL(address);
+    this.whenReady().then(release, release);
   }
 }

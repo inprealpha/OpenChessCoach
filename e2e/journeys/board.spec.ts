@@ -141,6 +141,8 @@ test('the Threat button shows the opponent’s threat, follows each move and is 
   // The choice survives a reload.
   await paired.reload();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(threatArrows(paired)).toHaveAccessibleName('Threat: White threatens Qxf7# (h5 to f7)');
+  await newBoard(paired);
   // The start position has none, and the board says so rather than look broken.
   const none = paired.getByRole('status').filter({ hasText: 'No threat' });
   await expect(none).toBeVisible();
@@ -270,7 +272,9 @@ test('the Winning Chances bar stands beside the board, and above it on a phone',
 const PANEL_SIZES = [
   { width: 375, height: 635 },
   { width: 375, height: 812 },
+  { width: 792, height: 745 },
   { width: 1280, height: 800 },
+  { width: 812, height: 320 },
   { width: 390, height: 844 },
   { width: 402, height: 714 },
   { width: 440, height: 790 },
@@ -304,7 +308,7 @@ test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone s
     const lines = paired.getByRole('region', { name: 'Engine lines' });
     await expect(lines.getByText('Depth 10')).toBeAttached();
     await expect(lines.getByRole('listitem')).toHaveCount(1);
-    await expect(lines.getByRole('button', { name: /^More lines/ })).toBeAttached();
+    await expect(lines.getByRole('button', { name: /^More lines/ })).toBeInViewport({ ratio: 1 });
     await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(0);
     expect(await onScreen(paired, lines.getByRole('listitem').first()), `top line at ${size.width}×${size.height}`).toBe(true);
 
@@ -328,12 +332,13 @@ test('the Board’s panel has Lines, Moves and Coach tabs at desktop and phone s
     await paired.reload();
     await expect(paired.getByRole('tab', { name: 'Coach' })).toHaveAttribute('aria-selected', 'true');
     await paired.getByRole('tab', { name: 'Moves' }).click();
+    await newBoard(paired);
   }
 });
 
 test('on the Coach tab of a phone, the set-up form and the New board question keep their buttons in view', async ({ paired, app }) => {
   // A break-it probe: the conversation fills the Coach tab, so check the form and the question still have room.
-  for (const size of [{ width: 440, height: 790 }, { width: 390, height: 664 }]) {
+  for (const size of [{ width: 440, height: 790 }, { width: 375, height: 635 }]) {
     await paired.setViewportSize(size);
     await paired.goto(`${app.url}/#/board`);
     await play(paired, 'e2e4');
@@ -348,24 +353,64 @@ test('on the Coach tab of a phone, the set-up form and the New board question ke
     expect(await onScreen(paired, paired.getByRole('textbox', { name: 'Your Why Question' }))).toBe(true);
     await paired.getByRole('button', { name: 'Cancel' }).click();
     await paired.getByRole('button', { name: 'New board' }).click();
-    expect(await onScreen(paired, paired.getByRole('button', { name: 'Yes, a new board' }))).toBe(true);
-    expect(await onScreen(paired, paired.getByRole('button', { name: 'Keep this board' }))).toBe(true);
-    await paired.getByRole('button', { name: 'Keep this board' }).click();
+    await expect(paired.getByRole('button', { name: 'Yes, a new board' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Keep this board' })).toBeInViewport({ ratio: 1 });
+    await paired.getByRole('button', { name: 'Yes, a new board' }).click();
   }
 });
 
+test('a slow Coach can be cancelled without exposing drafts or resending the question', async ({ paired, app }) => {
+  const normal = app.coach.ask.bind(app.coach);
+  let calls = 0;
+  let aborted = false;
+  app.coach.ask = async (call, show) => {
+    if (++calls > 1) return normal(call, show);
+    show('Brief: draft');
+    await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => { aborted = true; resolve(); }));
+    return { text: 'Late answer.', moves: [], arrows: [], highlights: [], note: null };
+  };
+  await paired.goto(`${app.url}/#/board`);
+  await play(paired, 'e2e4');
+  const question = paired.getByRole('textbox', { name: 'Your Why Question' });
+  const ask = paired.getByRole('button', { name: 'Ask the Coach why' });
+  const log = paired.getByRole('log', { name: 'Coach conversation' });
+  await question.fill('Why e4?');
+  await ask.click();
+  await expect.poll(() => calls).toBe(1);
+  await expect(log).toContainText('Still waiting for the Coach');
+  await expect(log).not.toContainText('Brief:');
+  await paired.getByRole('button', { name: 'Cancel Coach request' }).click();
+  await expect(question).toHaveValue('Why e4?');
+  await expect.poll(() => aborted).toBe(true);
+  await expect(log).toContainText('Coach request cancelled.');
+  await ask.click();
+  await expect(log).toContainText('e4 is graded');
+  await expect(log).not.toContainText('Late answer.');
+  expect(calls).toBe(2);
+});
+
 test('asking the Coach opens the Coach tab, where the answer takes the panel’s room', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 900, height: 800 });
   await paired.goto(`${app.url}/#/board`);
   await play(paired, 'e2e4');
   await paired.getByRole('tab', { name: 'Lines' }).click();
-  await paired.getByRole('textbox', { name: 'Your Why Question' }).fill('Why e4?');
+  const draft = paired.getByRole('textbox', { name: 'Your Why Question' });
+  await draft.fill('Why e4?');
+  // Padding and the step buttons used to leave zero room for the actual text.
+  expect(await draft.evaluate(input => input.scrollWidth <= input.clientWidth)).toBe(true);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await expect(paired.getByRole('tab', { name: 'Coach' })).toHaveAttribute('aria-selected', 'true');
-  await expect(paired.getByLabel('Coach conversation')).toContainText('e4 is graded');
+  await expect(paired.getByRole('log', { name: 'Coach conversation' })).toContainText('e4 is graded');
   // The panel's body is its tabs; the conversation fills the rest, down to the Ask box.
   const panel = (await paired.locator('.side.panel').boundingBox())!;
   const coach = (await coachPanel(paired).boundingBox())!;
   expect(coach.height).toBeGreaterThan(panel.height * 0.6);
+  // A long answer scrolls inside the conversation when the window gets shorter.
+  await draft.blur();
+  await paired.setViewportSize({ width: 375, height: 635 });
+  await expect(draft).not.toHaveClass(/typing/);
+  await expect(paired.getByRole('tab', { name: 'Coach' })).toBeInViewport({ ratio: 1 });
+  await expect(draft).toBeInViewport({ ratio: 1 });
   // Picked by the question, not by the Player: the Board opens on the tab the Player last picked.
   await paired.reload();
   await expect(paired.getByRole('tab', { name: 'Lines' })).toHaveAttribute('aria-selected', 'true');
@@ -579,9 +624,10 @@ test('on a short phone the top Engine line sits whole above the Ask box, and eve
         const last = lines.nth(i).getByRole('button').last();
         await last.scrollIntoViewIfNeeded();
         const b = (await last.boundingBox())!;
-        const row = (await lines.nth(i).locator('.moves').boundingBox())!;
-        expect(b.x, `line ${i + 1}`).toBeGreaterThanOrEqual(row.x - 0.5);
-        expect(b.x + b.width, `line ${i + 1}`).toBeLessThanOrEqual(row.x + row.width + 0.5);
+        const row = (await lines.nth(i).locator('.continuation').boundingBox())!;
+        // Scroll offsets round to pixels, while move and row widths can be fractional.
+        expect(b.x, `line ${i + 1}`).toBeGreaterThanOrEqual(row.x - 1);
+        expect(b.x + b.width, `line ${i + 1}`).toBeLessThanOrEqual(row.x + row.width + 1);
       }
       const label = (await lines.nth(4).getByRole('button').last().getAttribute('aria-label')) ?? '';
       await lines.nth(4).getByRole('button').last().tap();
@@ -603,8 +649,10 @@ test('on a touch phone, tapping an Engine line’s move tries the line on the bo
     await page.getByRole('tab', { name: 'Lines' }).tap();
     const moves = page.getByRole('region', { name: 'Engine lines' }).getByRole('listitem').first().getByRole('button');
     await expect(moves.first()).toHaveText(/^1\. /);
-    // Each move is a full thumb's height.
-    expect((await moves.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Every move is a full thumb's height and width, and the page doesn't scroll sideways.
+    const sizes = await moves.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(moves.nth(2)).toHaveAccessibleName(/^Try 1\. \S+ \S+ 2\. \S+ on the board$/);
     await moves.nth(2).tap();
     await expect(page.getByRole('button', { name: 'Back to the main line' })).toBeVisible();
@@ -889,37 +937,30 @@ test('the Engine’s reply in an Engine Game slides its piece', async ({ paired,
   expect(await slides(paired)).toEqual(['d7-d5', 'e2-e4']);
 });
 
-test('in a Review, a step slides its piece; a jump through the moves and opening or closing a key moment show at once', async ({ paired, app }) => {
+test('in a Review, a step slides its piece; a jump through the moves or to a key moment shows at once', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
   await expect(square(paired, 'e2', 'Review board')).toHaveAccessibleName('e2, white pawn');
   await recordSlides(paired);
   // From the start to 2. Bc4 is three moves: a jump.
-  await paired.getByRole('button', { name: /^Move 2\. Bc4/ }).click();
+  const moves = paired.getByRole('region', { name: 'Game moves' });
+  await moves.getByRole('button', { name: /^2\. Bc4/ }).click();
+  await paired.getByRole('button', { name: 'After', exact: true }).click();
   await expect(square(paired, 'c4', 'Review board')).toHaveAccessibleName('c4, white bishop');
-  expect(await slides(paired)).toEqual([]);
+  await slides(paired);
   await paired.getByRole('button', { name: 'Next move' }).click();
   await expect.poll(() => slides(paired)).toEqual(['b8-c6']);
   await paired.getByRole('button', { name: 'Previous move' }).click();
   await expect.poll(() => slides(paired)).toEqual(['c6-b8']);
-  await paired.getByRole('button', { name: /^Move 11\. Bxf7\+/ }).click();
-  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, white bishop');
-  expect(await slides(paired)).toEqual([]);
-  // A key moment opened from the position after its move shows the one before it, and closing it
-  // shows the one after again: neither is a move, though each is one move away.
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
-  const show = paired.getByRole('button', { name: 'Show moment: move 11. Bxf7+, Mistake' });
-  await expect(show).toBeVisible({ timeout: 90_000 });
-  // Once the Review is done, the moves are on the panel's Moves tab.
-  await paired.getByRole('tab', { name: 'Moves' }).click();
-  await paired.getByRole('button', { name: /^Move 11\. Bxf7\+/ }).click();
-  await paired.getByRole('tab', { name: 'Moments' }).click();
-  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, white bishop');
-  await slides(paired);
-  await show.click();
+  await moves.getByRole('button', { name: /^11\. Bxf7\+/ }).click();
+  await expect(square(paired, 'c4', 'Review board')).toHaveAccessibleName('c4, white bishop');
   await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black pawn');
   expect(await slides(paired)).toEqual([]);
-  await show.click();
-  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, white bishop');
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
+  await slides(paired);
+  // The next key moment is two moves on: a jump, not a slide.
+  await paired.getByRole('button', { name: 'Next moment' }).click();
+  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black rook');
   expect(await slides(paired)).toEqual([]);
 });
 
@@ -1312,9 +1353,31 @@ test.describe('when the Engine can’t start', () => {
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.goto(`${app.url}/#/board`);
     await play(page, 'e2e4');
-    await expect(page.getByRole('alert')).toHaveText(/The Engine couldn’t start in this browser/);
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
     // The board itself keeps working.
     await play(page, 'e7e5');
+    await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+    await page.context().unroute('**/engine/**');
+    await page.getByRole('button', { name: 'Retry Engine' }).click();
+    await expect(page.getByRole('button', { name: /^Move 1… e5, / })).toBeVisible();
+  });
+
+  test('a download that stops is noticed, and starting again works', async ({ page, app }) => {
+    // A phone that loses its connection halfway: the request stays open and nothing more arrives.
+    let asked = 0;
+    await page.context().route('**/engine/*.wasm', (route) => (asked++ === 0 ? undefined : route.continue()));
+    await page.clock.install();
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await play(page, 'e2e4', 'Engine Game board');
+    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Loading the Engine');
+    await expect.poll(() => asked).toBe(1);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.clock.runFor('00:21');
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
+    await page.getByRole('button', { name: 'Retry Engine' }).click();
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
   });
 });
@@ -1536,3 +1599,36 @@ async function recordSearches(page: Page): Promise<void> {
 async function searches(page: Page): Promise<string[]> {
   return page.evaluate(() => [...(window as unknown as { searched: string[] }).searched]);
 }
+
+test('Board keeps the line, grades, cursor and unsent question across a visit, Back and reload', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/board`);
+  for (const uci of ['e2e4', 'e7e5', 'g1f3']) await play(page, uci);
+  const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+  await expect(moves.last()).toHaveAccessibleName(/Nf3, (Best|Good|Inaccuracy|Mistake|Blunder)/);
+  const graded = await moves.last().getAttribute('aria-label');
+  await page.getByRole('button', { name: 'Previous move' }).click();
+  const before = await fenOf(page);
+  const question = page.getByRole('textbox', { name: 'Your Why Question' });
+  await question.fill('Is the other knight safer?');
+  await page.getByRole('link', { name: 'Player Profile' }).click();
+  await expect(page.getByRole('heading', { name: 'Player Profile' })).toBeVisible();
+  await page.goBack();
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await expect(board(page)).toHaveAttribute('data-fen', before);
+    await expect(moves).toHaveCount(3);
+    await expect(moves.last()).toHaveAttribute('aria-label', graded!);
+    await expect(question).toHaveValue('Is the other knight safer?');
+  }
+  await play(page, 'b1c3');
+  const variation = await fenOf(page);
+  await page.reload();
+  await expect(board(page)).toHaveAttribute('data-fen', variation);
+  await page.getByRole('button', { name: 'Back to the main line' }).click();
+  await expect(board(page)).toHaveAttribute('data-fen', before);
+  await newBoard(page);
+  await page.reload();
+  await expect(question).toHaveValue('');
+  await expect(moves).toHaveCount(0);
+  expect(await app.rows('coach_calls')).toHaveLength(0);
+});

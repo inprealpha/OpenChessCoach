@@ -56,7 +56,8 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   desktop Engine's own (`coach.test.ts`).
 - When the Coach is unavailable (`$C coach status --unavailable "Claude Code is logged out"`), the
   panel says why and `Ask the Coach why` is disabled; the board keeps working.
-- `$C coach script --limit` makes the next call fail as if the Claude limit were used up.
+- `$C coach script --limit` makes the next call fail as if the Claude limit were used up. Check again should re-enable the Coach without resending the question.
+- Only checked replies appear. Cancel ends a pending request. A slow Hint falls back to a local clue within ten seconds and a Why Question times out at thirty seconds.
 - Changing Coach code needs the real-Coach check from the desktop as well: see
   `.claude/skills/real-coach-check/SKILL.md`.
 
@@ -85,7 +86,7 @@ $C db get coach_questions                      # each question, the Engine's ans
   client can neither turn the tool on for one request nor send Engine answers (`think-deeper.test.ts`).
 
 - While the Coach asks the Engine, the Coach panel shows "The Coach is checking with the Engine
-  (question 1)…" (a `coach.delta` with `status`), until the answer's text streams (`think-deeper.test.ts`).
+  (question 1)…" (a `coach.delta` with `status`), until the checked answer arrives (`think-deeper.test.ts`).
 - With Why Questions or Reviews on Haiku (the Thrifty preset, or a custom model), the Think deeper
   card warns that on Haiku it makes answers fuller but can add mistakes; Balanced and Best show no
   warning (`first-run.spec.ts`).
@@ -94,8 +95,8 @@ $C db get coach_questions                      # each question, the Engine's ans
   `tempting`, each with its Move Grade, line and facts. Verify mode's fake tempting moves are the
   position's captures and checks. After 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. O-O, the fake Coach adds
   "Many players would reach for … here, but it is graded …" (`board.spec.ts`). Each call's tempting
-  moves are in `coach_tempting` (`source` fake, the moves, and `usage` for an Opus guess). Live
-  Coaching and Lesson turns get none; a Hint gets them only from Maia-3 (`tempting-moves.test.ts`).
+  moves are in `coach_tempting` (`source` fake, the moves and elapsed time). Live Coaching and
+  Lesson turns get none. Without Maia-3 the desktop skips predictions (`tempting-moves.test.ts`).
 - **A move within reach.** With a known rating and local Maia-3, a Why Question can mark one
   unplayed Best or Good candidate with a concrete fact as `withinReach`. Its probability among
   legal moves rose by at least two percentage points at +300, holding the opponent fixed. The

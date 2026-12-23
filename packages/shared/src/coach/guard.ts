@@ -3,7 +3,7 @@
 // desktop's Engine gave the Coach's questions in that call (ADR 0010), or, for a Review's overview,
 // against the graded moves of the game its brief lists. Anything else is stripped. A Hint names no
 // move at all, in its words either (`namedMove`).
-import { legalMoves, piecesOf, playSan, playUci, positionKey } from '../chess.ts';
+import { legalMoves, otherSide, piecesOf, playSan, playUci, positionFromFen, positionKey, sansIn } from '../chess.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
 import type { Arrow, CoachRawReply } from './types.ts';
@@ -174,6 +174,27 @@ export function namedMove(text: string, fen: string, engineMoves: ReadonlySet<st
   return undefined;
 }
 
+// A Hint's words are about one position, so its piece locations and direct recommendations can be
+// checked. A square alone is ambiguous, and a hypothetical line can refer to a later position.
+// Other replies follow the Engine's lines, where this check would take correct words for wrong ones.
+function hintConflicts({ fen }: Brief, text: string): boolean {
+  if (/\b(?:check)?mate (?:on|at) [a-h][1-8]\b/i.test(text)) return true; // The mating square stays back too.
+  if (/\b(will|soon|about to|threatens to)\b.{0,30}\battack\b.{0,15}\bqueen\b/i.test(text)) {
+    // A queen already under attack might still have a winning move.
+    const pos = positionFromFen(fen);
+    if ([...pos.board.pieces(pos.turn, 'queen')].some((sq) => pos.kingAttackers(sq, otherSide(pos.turn), pos.board.occupied).nonEmpty())) return true;
+  }
+  for (const sentence of text.split(/[.!?]/)) {
+    if (/\b(if|after|would|could|then)\b/i.test(sentence)) continue;
+    const word = /^\s*(?:play|try|push|the best move is)\s+([\w=-]+)/i.exec(sentence)?.[1];
+    if (word && (sansIn(word, { pushes: true }).length || /^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(word))) return true;
+    for (const [, side, role, at] of sentence.toLowerCase().matchAll(/\b(?:(black|white)(?:['’]s)? )?(king|queen|rook|bishop|knight|pawn) (?:on|at) ([a-h][1-8])\b/g)) {
+      if (!piecesOf(fen).some((p) => p.role === role && p.square === at && (!side || side === p.color))) return true;
+    }
+  }
+  return false;
+}
+
 export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = []): GuardResult {
   const allowed = brief.hideMoves ? new Set<string>() : allowedMoves(brief);
   const named = brief.hideMoves ? new Set<string>() : askedLineMoves(brief);
@@ -223,14 +244,17 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     const line = raw.note.replace(/\s+/g, ' ').trim();
     if (line) note = line.length > MAX_NOTE ? `${line.slice(0, MAX_NOTE - 1)}…` : line;
   }
-  // A Hint's words name no move either: one that does is not passed on (ADR 0002).
+  // An unlisted move or arrow is stripped above and the words stay: most often they follow the
+  // Engine's own line. Only a Hint's words are replaced, when they name a move (ADR 0002), give the
+  // mating square away or say something the board contradicts.
   let text = raw.text;
   if (brief.hideMoves) {
     const engineMoves = new Set([...brief.candidates, ...(brief.tempting ?? [])].map((c) => c.uci));
     const leak = namedMove(text, brief.fen, engineMoves);
-    if (leak) {
-      stripped.push(`text names ${leak}, which a Hint keeps back`);
+    if (leak || hintConflicts(brief, text)) {
+      stripped.push(leak ? `text names ${leak}, which a Hint keeps back` : 'text gives the mate away or contradicts the board');
       text = HINT_FALLBACK;
+      note = null;
     }
   }
   return { text, moves, arrows, highlights, note, stripped };

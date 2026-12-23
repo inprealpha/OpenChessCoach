@@ -293,7 +293,12 @@ try {
   if ($NoStart) {
     Write-Host "Start it, with no account needed:`n  & '$escapedCmdPath' --background"
   } else {
-    & $cmdPath --background
+    # Started by the shell, as from its icon. A program started from here directly inherits this script's
+    # output, and an agent that runs the script would then wait until the app, or the browser, ends.
+    $start = Start-Process -FilePath $cmdPath -ArgumentList '--background' -WindowStyle Hidden -PassThru
+    if (-not $start.WaitForExit(90000)) { Write-Warning 'The app is slow to start.' }
+    # Says where it runs. If it didn't start, this says why.
+    & $cmdPath --background --no-open
     if ($LASTEXITCODE -ne 0) { throw 'Installed, but the app did not start. The reason is above.' }
   }
 } finally {

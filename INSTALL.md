@@ -18,7 +18,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChe
 
 Allow it 10 minutes. It downloads about 100 MB, checks it against the release's checksums and installs it for this person alone, in their own folder. It adds an icon, starts the app and opens it in their browser. It brings its own Node.js, so install nothing else. The same line updates the app later and keeps the games.
 
-It worked when it says `OpenChessCoach <version> is running`. Nothing more needs checking.
+It worked when it says `running: http://localhost:` and a number. Nothing more needs checking.
 
 ## 2. Tell your owner
 

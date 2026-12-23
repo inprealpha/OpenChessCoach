@@ -174,7 +174,7 @@ async function pastedLine(): Promise<void> {
     const said = await say(true);
     const first = await running('after the pasted line');
     console.log(`✓ The pasted line installed the app and it answers, ${((Date.now() - start) / 1000).toFixed(1)} s without the download.`);
-    assert(said.includes(`OpenChessCoach ${appVersion()} is running: ${first.url}`), 'The line does not say it worked');
+    assert(said.includes(`running: ${first.url}`), 'The line does not say it worked');
     const code = pairingCodeOf(data);
     assert(code && !said.includes(code) && !readFileSync(join(data, 'app.log'), 'utf8').includes(code), 'The pairing code was printed');
 
@@ -214,6 +214,8 @@ async function pastedLine(): Promise<void> {
     } else {
       const windows = execFileSync('powershell.exe', ['-NoProfile', '-Command', '@(Get-Process node, cmd, conhost -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count'], { encoding: 'utf8' }).trim();
       assert.equal(windows, '0', 'A console window stayed open');
+      const browsers = execFileSync('powershell.exe', ['-NoProfile', '-Command', '@(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count'], { encoding: 'utf8' }).trim();
+      console.log(`  No console window left. Browser windows to see: ${browsers}.`);
     }
 
     // The same line again is the update: it stops the running app and starts the new one.

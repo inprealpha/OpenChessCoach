@@ -731,7 +731,8 @@ test('a pawn reaching the last rank offers four full-size pieces and a readable 
     for (const name of ['queen', 'rook', 'bishop', 'knight']) {
       const piece = await dialog.getByRole('button', { name: `Promote to ${name}` }).locator('.piece').boundingBox();
       expect(piece?.width, `${name} at ${size.width}px`).toBeGreaterThanOrEqual(48);
-      expect(piece?.height, `${name} is square at ${size.width}px`).toBe(piece?.width);
+      // Firefox gives sizes in its own fractions of a pixel.
+      expect(piece!.height, `${name} is square at ${size.width}px`).toBeCloseTo(piece!.width, 1);
     }
   }
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
@@ -1369,6 +1370,19 @@ test.describe('when the Engine can’t start', () => {
     await page.context().unroute('**/engine/**');
     await page.getByRole('button', { name: 'Retry Engine' }).click();
     await expect(page.getByRole('button', { name: /^Move 1… e5, / })).toBeVisible();
+  });
+
+  test('the app tries again by itself', async ({ page, app }) => {
+    let failing = true;
+    await page.context().route('**/engine/**', (route) => (failing ? route.abort() : route.continue()));
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/board`);
+    await play(page, 'e2e4');
+    await expect(page.getByRole('alert')).toContainText('The Engine couldn’t start');
+    failing = false;
+    await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
   test('a download that stops is noticed, and starting again works', async ({ page, app }) => {

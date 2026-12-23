@@ -66,7 +66,9 @@ interface Walk {
 async function walk(lesson: LessonData): Promise<Walk> {
   const leaks: string[] = [];
   const grades: MoveGrade[] = [];
-  for (const { part, node } of decisions(lesson)) {
+  for (const { part, node, answers } of decisions(lesson)) {
+    // The Coach isn't asked about the opponent's answer to a tempting move.
+    if (answers) continue;
     const listed = candidatesFrom(await engine.analyse(node.fen)).map((c) => c.uci);
     const unlisted = legalMoves(node.fen).filter((uci) => uci !== node.main && !listed.includes(uci));
     const others = [listed.find((uci) => uci !== node.main), unlisted[0], unlisted.at(-1)].filter((uci, i, all): uci is string => uci !== undefined && all.indexOf(uci) === i);

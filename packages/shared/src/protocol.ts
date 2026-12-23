@@ -473,7 +473,7 @@ export interface RequestMap {
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
-    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string } | null };
+    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
     res: PlayerProfile;
   };
   'profile.deleteNote': { req: { noteId: number }; res: PlayerProfile };
@@ -534,7 +534,6 @@ export interface RequestMap {
   /** Deletes a game with its Review and the Move Grades that Review counted; gives the games left. */
   'games.delete': { req: GameChange; res: { total: number } };
   'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
-  'games.syncOffline': { req: { games: EngineGameRecord[] }; res: { saved: GameSummary[]; duplicates: number } };
 
   /**
    * Grades every move on the desktop's Engine (sending progress), picks the key moments and saves the

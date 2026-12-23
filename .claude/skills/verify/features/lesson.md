@@ -59,6 +59,13 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
   `Back to the Lessons`; the board stays in view and the Ask box is docked under the Lesson's
   panel (see `board-and-engine.md`). Arrow names end in their kind: `(best)`, `(other good move)`,
   `(threat)`, `(went wrong)`, `(reply)` or `(played)`.
+- A tempting move (Blunder check only): the board shows it played, the prompt says "You play f3. Now
+  play Black's best answer." and the opponent's pieces move. The best answer, or one about as good,
+  brings "You found Black's best answer." with its note, then `Continue` to "You know Black's best
+  answer to f3. What do you play?" from the position before it. Another move says "Black has a better
+  answer." with `Try another move` and `Show the best answer`. No Coach call, no thinking box and no
+  `Why not` here, so it is the same without a Coach. In this Lesson any Best or Good move is right:
+  "That is safe too. The Lesson plays Rfe1." with that move's note, and the Lesson goes on from Rfe1.
 - `Hint` then `Show the move`, at the end of the header line, so on a phone the arrow is in
   view with it. After a Hint the focus stays on the button, now Show the move. Show the move gives the Lesson's move ("The Lesson’s move here is X." with an orange
   arrow), never another move the Engine likes as well; it is said once per decision: another click

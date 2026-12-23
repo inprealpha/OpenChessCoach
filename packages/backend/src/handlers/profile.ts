@@ -24,8 +24,13 @@ export const profileHandlers: HandlerMap<'profile.get' | 'profile.update' | 'pro
       if (req.rating.site !== 'lichess' && req.rating.site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
       // What the Player asks for goes before the automatic look for new games.
       await stopLooking(app);
-      const { rating, pool, blitz } = await fetchRating(app.fetch, req.rating.site, req.rating.username, signal);
-      patch.rating = { site: req.rating.site, username: req.rating.username.trim(), rating, pool, ...(blitz ? { blitz } : {}) };
+      const { site, username, later } = req.rating;
+      const found = await fetchRating(app.fetch, site, username, signal).catch((err: unknown) => {
+        // The Player goes on without waiting: the rating comes with their games (`lookForNewGames`).
+        if (later && err instanceof AppError && (err.code === 'rate-limited' || err.code === 'site-unreachable')) return { rating: null };
+        throw err;
+      });
+      patch.rating = { site, username: username.trim(), ...found };
     }
     // The app tells the Player a change wasn't saved when its connection is lost, so a closed one
     // saves nothing. Wait a turn first: a desktop waking from sleep reads a message and the close

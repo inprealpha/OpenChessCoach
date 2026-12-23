@@ -65,13 +65,13 @@ ADR 0001 keeps the app on the owner's desktop because of the Coach: it runs on t
 | Reviews | The grades could, with a deep search for every move. The summary and the explanations are the Coach's |
 | Looking through many games | Slow. A game took the page 12 s in the comparison above, at the machine's full speed, so perhaps 45 s on a phone (calculated, not timed). Forty games are half an hour with the screen on |
 | Games that arrive by themselves | Only while the page is open |
-| Keeping anything | One browser on one device. Safari deletes what a site stored after seven days of use without a visit, unless the site was added to the home screen. Nothing carries over from the phone to the laptop without an account or a file |
+| Keeping anything | One browser on one device. A fetched game takes 2 KB, looking through it about 8 KB and a Review about 50 KB, so 1,000 games with 100 Reviews are about 15 MB. Safari deletes what a site stored after seven days of use without a visit, unless the site was added to the home screen. Nothing carries over from the phone to the laptop without an account or a file |
 | The Coach | No. It needs the desktop, or a key of the visitor's own, or a service somebody pays for |
 
 So the options:
 
 1. **The page as a taste of the app.** What is built. Nothing changes in ADR 0001: no account, no service, no data.
-2. **The app without a Coach, in the browser.** Everything above but the Coach and Reviews in words, kept on one device. It would reach people who won't install anything. The cost is a second way to keep data, and people who lose theirs. ADR 0001 would have to say that an install is needed for the Coach and for keeping history, not for the app.
+2. **The app without a Coach, in the browser.** Everything above but the Coach and Reviews in words, kept on one device. It would reach people who won't install anything. It doesn't need a second way to keep data: in a throwaway test the backend's own request handlers and SQLite ran in a Web Worker, unchanged, behind about 40 lines of adapter. The first run, a Lichess import, second chances, a Review without a Coach and a reload all worked, in Chromium and in WebKit. The costs are a guard for a second tab, a file to save and restore a Player's data, people who lose theirs in Safari, and new words wherever the app says "your desktop". ADR 0001 would have to say that an install is needed for the Coach and for keeping history, not for the app.
 3. **A hosted service.** Accounts, other people's data and a bill. Against ADR 0001, and nothing measured here asks for it.
 
 ## If it is hosted

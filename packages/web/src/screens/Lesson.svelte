@@ -363,7 +363,6 @@
     if (!(step in firstGrades)) firstGrades[step] = g.grade;
     phase = 'feedback';
     // Any checkmate is as good as the Lesson's move. The notes explain the Lesson's own move only.
-    const mated = !answers && givesMate(g);
     const isLessonMove = accepts(g);
     if (!isLessonMove) tried = g;
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
@@ -399,7 +398,6 @@
           opening: lesson.name,
           notes,
           popularity,
-          finalTurn: decisionAfter(decisionList, step, mated) >= decisionList.length,
           isLessonMove,
         },
         ...lessonFocus(current?.part),

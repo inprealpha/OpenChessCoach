@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, stockfishLevel, temperature } from '../src/opponent.ts';
+import { drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, nextOpponent, OPPONENT_RATINGS, opponentName, scoreFor, stockfishLevel, temperature, whyNextOpponent, type NextOpponent } from '../src/opponent.ts';
 
 describe('the opponents of an Engine Game', () => {
   it('are named by their rating, and older games by their level', () => {
@@ -20,6 +20,46 @@ describe('the opponents of an Engine Game', () => {
     }
     expect(stockfishLevel(FULL_STRENGTH)).toMatchObject({ skill: 20, slip: 0 });
     expect([1, 2, 3, FULL_STRENGTH].some(isRatedOpponent)).toBe(false);
+  });
+});
+
+describe('the opponent offered next', () => {
+  /** Games in order, such as '1000 +++-=': won, lost and drawn. */
+  const after = (...played: string[]) =>
+    played.flatMap((run) => {
+      const [strength, games] = run.split(' ') as [string, string];
+      return [...games].map((g) => ({ strength: Number(strength), score: ({ '+': 1, '-': -1, '=': 0 } as const)[g as '+'] }));
+    }).reduce<NextOpponent | null>(nextOpponent, null);
+
+  it('is one stronger after three more wins than losses, and one weaker after three more losses', () => {
+    expect(after('1000 ++')).toEqual({ strength: 1000, ahead: 2 });
+    expect(after('1000 +++')).toEqual({ strength: 1200, ahead: 0, from: 1000 });
+    expect(after('1000 +=-++=+')).toMatchObject({ strength: 1200, from: 1000 });
+    expect(after('1000 ---')).toMatchObject({ strength: 800, from: 1000 });
+  });
+
+  it('starts the count again after a move, and when the Player picks another strength', () => {
+    expect(after('1000 +++', '1200 ++')).toEqual({ strength: 1200, ahead: 2 });
+    expect(after('1000 +++', '1000 ++')).toEqual({ strength: 1000, ahead: 2 });
+    expect(after('1000 ++', '1400 -')).toEqual({ strength: 1400, ahead: -1 });
+  });
+
+  it('stays within the ratings on offer, and full strength and the old levels change nothing', () => {
+    expect(after('2000 +++')).toEqual({ strength: 2000, ahead: 0 });
+    expect(after('800 ---')).toEqual({ strength: 600, ahead: 0, from: 800 });
+    expect(after('400 ---')).toEqual({ strength: 400, ahead: 0 });
+    expect(after('4 ---')).toBeNull();
+    expect(after('1000 ++', '4 -', '2 -', '1000 +')).toMatchObject({ strength: 1200, from: 1000 });
+  });
+
+  it('says why only when the last game moved it', () => {
+    expect(whyNextOpponent(after('1000 +++')!)).toBe('You won three more than you lost at 1000, so here is 1200.');
+    expect(whyNextOpponent(after('1000 ---')!)).toBe('You lost three more than you won at 1000, so here is 800.');
+    expect(whyNextOpponent(after('1000 +++', '1200 =')!)).toBeUndefined();
+  });
+
+  it('reads a result from the Player’s side', () => {
+    expect([scoreFor('white', '1-0'), scoreFor('black', '1-0'), scoreFor('black', '0-1'), scoreFor('white', '1/2-1/2')]).toEqual([1, -1, 1, 0]);
   });
 });
 

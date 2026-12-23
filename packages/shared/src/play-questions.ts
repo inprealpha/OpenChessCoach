@@ -194,6 +194,8 @@ const few = (what: string): PlayAnswer => ({ verdict: 'few', answer: 'Not enough
 /** What each verdict comes to for a question, when it isn't the usual sentence. */
 type Words = Record<'more' | 'less' | 'no', [answer: string, soWhat: string]>;
 const UNSURE = 'Too early to say.';
+/** The numbers beside a "no" show a gap worth asking about, so the answer names it before they do. */
+const ONLY_LUCK = 'Probably not: it looks like luck.';
 
 /** How often luck alone gives a gap at least this big. */
 function luck(gap: number, noise: number): string {
@@ -227,7 +229,8 @@ function fromResults({ games, is, there, words, mean: usual, spread, few: tooFew
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, luck(gap, noise)] };
   // More than luck, and far more than players really differ: say what it looks like, and what to expect.
   if (verdict === 'no' && -gap > 2 * noise) return { verdict, answer: 'It looks that way so far, but it probably isn’t so.', because: [numbers, `${luck(gap, noise)} ${real} Expect most of this gap to go with more games.`] };
-  const [answer, soWhat] = words[verdict];
+  const [usually, soWhat] = words[verdict];
+  const answer = verdict === 'no' && -gap >= MATTERS.points ? ONLY_LUCK : usually;
   const meaning = verdict === 'no' ? `${Math.abs(gap) >= 0.03 ? `${luck(gap, noise)} ` : ''}${real}` : luck(gap, noise);
   return { verdict, answer, because: [numbers, `${meaning} ${soWhat}`.trim()] };
 }
@@ -289,7 +292,8 @@ function fromMoves({ record, is, than = () => true, there, words, ...prior }: Mo
   if (!c) return few(waitingFor(record));
   const numbers = `You went wrong on ${c.wrong} of ${count(c.inside, 'move')} ${there} (${percent(c.wrong / c.inside)}). For a player of your strength, going by the rest of your moves, it would be ${percent(c.expected)}.`;
   if (c.verdict === 'unsure') return { verdict: 'unsure', answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  const [answer, soWhat] = words[c.verdict];
+  const [usually, soWhat] = words[c.verdict];
+  const answer = c.verdict === 'no' && c.wrong / c.inside >= c.expected * Math.exp(MATTERS.times) ? ONLY_LUCK : usually;
   return { verdict: c.verdict, answer, because: [numbers, soWhat].filter(Boolean) };
 }
 

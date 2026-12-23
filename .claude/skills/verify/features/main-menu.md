@@ -13,7 +13,7 @@ Close an open question or description first.
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game
   verify mode seeds) with `games.importSample`, as source `sample` with the Player as White, and
   opens its Review, which says "A sample game: it doesn’t count towards your Player Profile."
-  Its Review adds no Move Grade counts and no Coach note. The game list names it `(sample)`.
+  Its Review has `counted` 0. The game list names it `(sample)`.
   A second try (another device) finds the same game and opens it: no duplicate. Disabled offline.
   Keep `Try a sample Review` visible whether the library is empty, sample-only or populated.
   A sample alone leaves the import prompt in place. Check the whole button at 320 × 568.
@@ -79,7 +79,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
 - With `empty`, `Try a sample Review` opens `#/review/<id>?view=score` for bijean vs ikatsca.
   Start the Review and check all four key moments in Review options → Game summary.
   `coachctl db get games` then has exactly one row (`source: sample`,
-  `player_side: white`), however many times it is tried, and `grade_counts` stays empty. Back on
+  `player_side: white`), however many times it is tried. Back on
   `#/menu`, the region `Import your games` still offers `Try a sample Review`.
 - With `default`, check `Import more` and the `Latest game` link to `#/review/1?view=score` for
   ikatsca. Reopen the menu after making the Review. The link now says `Open Review`.

@@ -165,10 +165,11 @@ export class RecordingCoach implements CoachPort {
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
-    const answers: EngineAnswer[] = [];
+    // What the app looked at first counts as an answer too (ADR 0028).
+    const answers: EngineAnswer[] = call.looked ? [JSON.parse(call.looked) as EngineAnswer] : [];
     const engine = call.engine && recordAnswers(call.engine, answers);
     const raw = await this.inner.ask({ ...call, model: this.model, ...(engine ? { engine } : {}) }, onText);
-    this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine ? { answers } : {}) });
+    this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine || call.looked ? { answers } : {}) });
     return raw;
   }
 }
@@ -178,6 +179,9 @@ function recordAnswers(engine: CoachEngine, answers: EngineAnswer[]): CoachEngin
   return {
     maxQuestions: engine.maxQuestions,
     maxCalls: engine.maxCalls,
+    get questionsLeft() {
+      return engine.questionsLeft;
+    },
     get exhausted() {
       return engine.exhausted;
     },
@@ -264,7 +268,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
       recentMoves: ['e4', 'e5', 'Nf3', 'Nc6'],
       playerSide: 'white',
       moveUci: uciOf(ITALIAN_BEFORE_BC4, 'Bc4'),
-      lesson: { lessonId: lesson.id, opening: lesson.name, notes: node?.notes?.text ?? '', popularity: (node?.popular.casual ?? []).map((p) => ({ san: p.san, percent: p.percent })), finalTurn: false },
+      lesson: { lessonId: lesson.id, opening: lesson.name, notes: node?.notes?.text ?? '', popularity: (node?.popular.casual ?? []).map((p) => ({ san: p.san, percent: p.percent })) },
       lessonFocus: focusOf(lesson, lesson.parts[0]),
       opening: lesson.name,
     }),
@@ -280,7 +284,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     recentMoves: fork.recentMoves,
     playerSide: fork.part.side,
     moveUci: fork.node.main,
-    lesson: { lessonId: forks.id, opening: forks.name, notes: fork.node.notes?.text ?? '', popularity: [], finalTurn: false, isLessonMove: true },
+    lesson: { lessonId: forks.id, opening: forks.name, notes: fork.node.notes?.text ?? '', popularity: [], isLessonMove: true },
     lessonFocus: focusOf(forks, fork.part),
   };
   out.push({ job: 'lesson-turn', reply: await client.request('coach.ask', forkTurn) });
@@ -319,10 +323,10 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     throw Object.assign(new Error('The real Coach left the Review unfinished.'), { code: 'coach-unavailable' });
   }
   if (review.overview) {
-    out.push({ job: 'review-overview', reply: { text: review.overview.text, moves: [], arrows: [], highlights: [], note: null, stripped: 0, model: '', engineQuestions: 0 } });
+    out.push({ job: 'review-overview', reply: { text: review.overview.text, moves: [], arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
   for (const m of review.moments) {
-    out.push({ job: 'review-moment', reply: { text: m.explanation, moves: [], arrows: [], highlights: [], note: null, stripped: 0, model: '', engineQuestions: 0 } });
+    out.push({ job: 'review-moment', reply: { text: m.explanation, moves: [], arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
 
   // Think deeper (ADR 0010): a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.

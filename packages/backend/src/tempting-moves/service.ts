@@ -117,6 +117,24 @@ export class TemptingMovesService {
     return packWeights(weightsOfOnnx(this.local.downloader.readModel()));
   }
 
+  /**
+   * What people would play, most likely first, with the share of them who would (ADR 0028). Empty
+   * without a model, or when it fails.
+   */
+  async shares(req: TemptingMovesRequest): Promise<{ uci: string; share: number }[]> {
+    try {
+      const model = this.model ?? await this.ready();
+      if (!model) return [];
+      const { moves, probabilities } = await model.suggest(req);
+      // The fake has an order but no shares.
+      return moves.map((uci, i) => ({ uci, share: probabilities ? probabilities.get(uci) ?? 0 : 1 / (i + 2) }));
+    } catch (err) {
+      if (req.signal?.aborted) throw err;
+      this.switchOff(err);
+      return [];
+    }
+  }
+
   /** Practice must never start a remote guess, even if the local model fails mid-request.
    * A picker with an instant fallback can also skip loading the model from disk. */
   async suggestMaia(req: TemptingMovesRequest, options?: { skipColdStart: boolean }): Promise<TemptingMoves | undefined> {

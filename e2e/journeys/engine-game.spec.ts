@@ -23,6 +23,16 @@ async function moveAndWaitForReply(page: Page, uci: string, plies: number): Prom
   await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
 }
 
+/** Engine Games the Player lost earlier, as the app saves them. */
+async function lostGames(app: AppFixture, strength: number, count: number): Promise<void> {
+  const client = await CoachClient.connect(app.url, app.token);
+  for (let i = 1; i <= count; i++) {
+    const at = `2026-01-0${i}T10:00:00.000Z`;
+    await client.request('games.saveEngineGame', { game: { clientId: `lost-before-${i}`, playerSide: 'white', strength, moves: ['e2e4'], result: '0-1', termination: 'resignation', startedAt: at, finishedAt: at } });
+  }
+  client.close();
+}
+
 /** Puts an Engine Game in progress on the device, as the app saves it, and opens it: a journey starts from a known position. */
 async function resumeGame(page: Page, url: string, playerSide: 'white' | 'black', moves: string[]): Promise<void> {
   await putGameOnDevice(page, url, playerSide, moves);
@@ -324,6 +334,46 @@ test('the opponent offered first follows the Player’s linked rating', async ({
     await expect(paired.getByRole('radio', { name: 'Strong' })).toBeInViewport({ ratio: 1 });
     await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
+});
+
+test('after losing three more games than they won at one strength, the Player is offered the next one down', async ({ paired, app }) => {
+  await lostGames(app, 1000, 2);
+  await paired.goto(`${app.url}/#/engine-game`);
+  const strength = (name: string) => paired.getByRole('radio', { name });
+  const why = paired.getByText('You lost three more than you won at 1000, so here is 800.');
+  // Where they left off, whatever their level.
+  await expect(strength('About 1000')).toBeChecked();
+  await expect(why).toBeHidden();
+  // A pick stays over a game that is never finished.
+  await strength('About 1400').check();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await gameMenu(paired, 'New game');
+  await expect(strength('About 1400')).toBeChecked();
+
+  // Picked by hand and lost, with Live Coaching on as it is by default.
+  await strength('About 1000').check();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await resign(paired);
+  await paired.getByRole('button', { name: 'New game' }).click();
+  await expect(strength('About 800')).toBeChecked();
+  await expect(why).toBeVisible();
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
+    await paired.setViewportSize({ width, height });
+    await expect(strength('Strong')).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Start the Engine Game' })).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+
+  // The Player would rather stay at 1000: the reason goes, and the next form keeps their choice.
+  await strength('About 1000').check();
+  await expect(why).toBeHidden();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await resign(paired);
+  await paired.getByRole('button', { name: 'New game' }).click();
+  await expect(strength('About 1000')).toBeChecked();
+  await expect(why).toBeHidden();
+  await paired.reload();
+  await expect(strength('About 1000')).toBeChecked();
 });
 
 test('offering a draw early is declined, and the Engine moves first when the Player is Black', async ({ paired, app }) => {

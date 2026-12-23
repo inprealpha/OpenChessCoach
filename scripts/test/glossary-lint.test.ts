@@ -65,10 +65,10 @@ describe('the Coach\'s instructions', () => {
         candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5', 'd8d5'] }],
         replies: [{ uci: 'd5e4', san: 'dxe4', score: { cp: 120 }, pv: ['d5e4'] }],
         question: 'Why not Nf3?',
-        lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }], finalTurn: true },
+        lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }] },
         opening: 'Scandinavian Defence',
       },
-      profile: { level: 'casual', rating: 1450, goals: ['Learn the Scandinavian Defence'], notes: [] },
+      profile: { level: 'casual', rating: 1450, goals: ['Learn the Scandinavian Defence'] },
       summary: 'Player asked about d5.',
     });
     const keys = new Set<string>();

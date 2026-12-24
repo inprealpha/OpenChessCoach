@@ -27,7 +27,10 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   rest.
 - `coach_calls` has one row per call with `job: why`, the brief (under 3,500 characters) and the model.
 - In the browser, the scripted non-Engine arrow never appears on the board (`board.spec.ts`).
-- The brief's `winningChances` are the numbers the Winning Chances bar shows either side of the
+- The brief has `winningChances` only when the question, or a Wish, asks for a number ("what are my
+  winning chances?", "how much did it cost?"). Otherwise `move.standing` says who stands better in a
+  word ("White is better"), and neither is there where the screen hides the bar (`coach.test.ts`).
+- Those `winningChances` are the numbers the Winning Chances bar shows either side of the
   move, and the fake Coach repeats them ("Before it, White’s winning chances: 54%. After it, …").
   On the Board they are the Engine's best line in each position: 54% and 54% around 3. Bc4
   (`board.spec.ts`). From a Review the request carries `gameId`, and the desktop scores both

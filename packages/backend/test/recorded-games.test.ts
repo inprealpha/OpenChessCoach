@@ -34,7 +34,7 @@ describe('the draw rules in a recorded game', () => {
         expect(brief.move?.draw).toContain('Black can claim a draw by threefold repetition');
         expect(brief.move?.draw).toContain('94. Rd1 Kf8 95. Rd8#');
         expect(brief.move?.evaluationAfter).toBe('+0.00');
-        expect(brief.winningChances?.after).toBe('50%');
+        expect(brief.move?.standing).toBe('the game is about level');
         expect(brief.replies).toBeUndefined();
         expect(answer.text).toContain('Black can claim a draw');
       }

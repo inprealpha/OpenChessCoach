@@ -62,6 +62,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   that asked for it. Reopened while it is being made (`review.get` says `beingMade`), the screen
   asks again, which joins it: "Grading move N of 48…" from where it has got to, then the key
   moments, with no `Start the Review`.
+- The last opening note in a game's first ten half-moves ends with what strong players often do next with
+  the Player's side, in 27 openings: at `2. Nc3` in the Closed Sicilian, "As White, strong players often push
+  the f-pawn to f4 soon." An earlier note never has it. On a phone the note shows two lines, and a tap the rest.
 - With the desktop away, the note "Reviews live on your desktop, which can’t be reached right
   now. This one opens here once it is back." with the game's line from the list this device kept,
   instead of "Loading the game…"; the Review opens by itself when the desktop is back.

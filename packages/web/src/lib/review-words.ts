@@ -1,10 +1,11 @@
 // Write about this move on this board. The game's eventual opening is unknown
 // at an earlier position. No game id, result, player profile or search is needed.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, piecesOf, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { moveTrace } from './move-trace.ts';
 import notes from './opening-notes.json' with { type: 'json' };
+import plans from './opening-plans.json' with { type: 'json' };
 
 // Only replay the small group ending in this move, once per shared client.
 const groups = new Map<string, Map<string, string>>();
@@ -27,6 +28,27 @@ export function openingNote(history: readonly PlayedMove[], ply: number): string
   const id = key(move);
   if (history.slice(0, ply - 1).some(other => key(other) === id)) return;
   return book.get(id);
+}
+
+const noteOf = new Map(notes.map((n) => [n.moves, n.text]));
+/** The games behind the plans were sorted by the last note in their first ten half-moves. */
+const SETTLED = 10;
+const ROLES: Partial<Record<string, string>> = { N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
+
+/**
+ * What strong players often do next with this side, counted in real games (docs/research/opening-plans.md).
+ * Only at the last note of the opening: after an earlier one the game went another way, where the step
+ * may not fit. Nothing once one of the pieces already stands there.
+ */
+export function openingPlan(history: readonly PlayedMove[], ply: number, side: Side): string | undefined {
+  const note = ply <= SETTLED && openingNote(history, ply);
+  if (!note) return;
+  for (let later = ply + 1; later <= Math.min(SETTLED, history.length); later++) if (openingNote(history, later)) return;
+  const plan = plans.find((p) => p.side === side && noteOf.get(p.moves) === note);
+  if (!plan) return;
+  const pieces = piecesOf(history[ply - 1]!.fenAfter);
+  const there = plan.steps.some((step) => pieces.some((p) => p.color === side && p.square === step.slice(-2) && p.role === (ROLES[step[0]!] ?? 'pawn')));
+  return there ? undefined : plan.text;
 }
 
 /** If a natural recapture allows immediate mate on that very square, prove it
@@ -96,14 +118,14 @@ export function shortMate(history: readonly PlayedMove[], ply: number, m: Graded
 
 /** A short observation for an ordinary move, visible with the resulting position.
  * Never let an unrelated attack become an explanation of a mistake. */
-export function boardNote(history: readonly GradedMove[], ply: number): string | undefined {
+export function boardNote(history: readonly GradedMove[], ply: number, side?: Side | null): string | undefined {
   const m = history[ply - 1];
   if (!m || !isSoundGrade(m.grade)) return;
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
   const finish = shortMate(history, ply, m);
   if (finish || m.playedScore?.mate === -1) return finish;
   const opening = openingNote(history, ply);
-  if (opening) return opening;
+  if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');
   return recaptureMate(history, ply)?.text ?? moveTrace(m, history[ply - 2])?.text;
 }
 

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 import { instance } from './helpers.ts';
 
 const MAIN = fileURLToPath(new URL('../src/coachctl/main.ts', import.meta.url));
@@ -64,8 +65,27 @@ describe('coachctl', () => {
     expect((await ctl('settings', ...target)).json).toMatchObject({ ok: true, settings: { coachProvider: 'claude', quality: 'best' } });
   });
 
+  it('sends any request, and passes on why one was refused', async () => {
+    const app = await instance();
+    const target = ['--url', app.url, '--token', app.token];
+    expect((await ctl('request', 'games.get', '--body', '{"gameId":1}', ...target)).json).toMatchObject({ ok: true, type: 'games.get', reply: { id: 1, playerSide: 'white' } });
+    expect((await ctl('request', 'games.dance', ...target)).json).toMatchObject({ ok: false, fix: expect.stringContaining('protocol.ts') });
+    expect((await ctl('request', 'games.get', '--body', '[1]', ...target)).json).toMatchObject({ ok: false, error: '--body is not a JSON object.' });
+  });
+
+  it('lives through days of Second chances: what the Player missed is back the next day', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'pgn-')), 'games.pgn');
+    writeFileSync(file, SEED_GAME_PGN);
+    const live = async (found: string) => {
+      const app = await instance({ seed: 'empty' });
+      return (await ctl('days', '--file', file, '--names', 'bijean', '--days', '2', '--found', found, '--url', app.url, '--token', app.token)).json;
+    };
+    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'nn', found: 0 }, { day: 2, sitting: 'bb', found: 0 }] });
+    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'nn', found: 2 }, { sitting: '', found: 0 }] });
+  });
+
   it('every command has --help, and errors name the fix', async () => {
-    for (const cmd of ['doctor', 'pair', 'play', 'import-pgn', 'review', 'ask-why', 'settings', 'db', 'screenshot', 'snapshot', 'coach', 'clock', 'cleanup']) {
+    for (const cmd of ['doctor', 'pair', 'play', 'import-pgn', 'review', 'ask-why', 'request', 'days', 'settings', 'db', 'screenshot', 'snapshot', 'coach', 'clock', 'cleanup']) {
       const out = await new Promise<string>((resolve) => execFile(process.execPath, [MAIN, cmd, '--help'], (_e, stdout) => resolve(stdout)));
       expect(out, cmd).toMatch(/^Usage: coachctl /);
     }

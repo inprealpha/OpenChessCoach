@@ -57,6 +57,13 @@ interface Entry extends Waiting {
 }
 
 const mistakeIn = (row: Row) => JSON.parse(row.data) as KnownMistake;
+/** What `isPlain` said, by a row's data: it plays the Engine's line through, and every request asks about every position. */
+const plain = new Map<string, boolean>();
+function plainIn({ data }: Row): boolean {
+  const known = plain.get(data) ?? isPlain(JSON.parse(data) as KnownMistake);
+  plain.set(data, known);
+  return known;
+}
 const heldIn = (row: Row) => mistakeIn(row).held;
 /** Held once and gone wrong in another time: it is a mistake to put right. */
 const isHeld = (rows: readonly Row[]) => rows.length > 0 && rows.every(heldIn);
@@ -113,7 +120,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     held,
     tries: tries.get(position) ?? [],
     times: held ? 0 : new Set(rows.map((r) => r.same)).size,
-    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && isPlain(mistakeIn(r))))),
+    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && plainIn(r)))),
     // Too hard for nearly every player of the Player's strength: the Review can explain it instead.
     inReach: rows.some((r) => (r.reach ?? 1) >= MIN_REACH),
   }));

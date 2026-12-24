@@ -1,6 +1,6 @@
 // Winning Chances: what players of the Player's rating score from a position, as the percentage the
 // Player reads. The Move Grades use Lichess's formula for strong players (grader.ts), which says how
-// good a move is, not how games between ordinary players end: it was 10 to 30 points off for them
+// good a move is, not how games between ordinary players end: it was 10 to 15 points off for players around 1000
 // (ADR 0032). One formatter for every screen and the Coach's brief, so nothing phrases or rounds them
 // differently.
 import { otherSide, SIDE_NAMES, type Side } from './chess.ts';
@@ -9,17 +9,18 @@ import { formatScore, negateScore, scoreToCp } from './grader.ts';
 
 /**
  * Measured on whole days of Lichess games between players within 100 points of each other
- * (docs/research/winning-chances.md): right within 5 points from 800 to 2000, in blitz and rapid.
+ * (docs/research/winning-chances.md), from 800 to 2000, in blitz and rapid. The evaluations are this
+ * app's Engine's. Lichess's are half as large again from two pawns on, and need other numbers.
  */
-const AT_1400 = 2.1;
-const PER_400 = 0.36;
+const AT_1400 = 3;
+const PER_400 = 0.5;
 /** Further ahead than this, players score no more. */
-const CEILING_CP = 1500;
+const CEILING_CP = 1000;
 /** Ratings the formula was checked for. */
 const LOWEST = 400;
 const HIGHEST = 2400;
 /** Right after a move, how much the position it left counts; the rest is the position before it, because the opponent often misses the best reply. */
-const AFTER = 5 / 8;
+const AFTER = 0.65;
 
 /** What players of `rating` score from a position, 0 to 1, for the side whose point of view the score is from. */
 function expected(score: Score, rating: number): number {

@@ -24,10 +24,10 @@ describe('the score of a Review position', () => {
     expect(chances?.text).toBe('White’s winning chances: 50%');
   });
 
-  it('after 12. Bg5, the Player’s Mistake, is White 36% (-3.88)', () => {
+  it('after 12. Bg5, the Player’s Mistake, is White 30% (-3.88)', () => {
     const chances = whiteChances('i425hmuv', 23);
     expect(chances?.evaluation).toBe('-3.88');
-    expect(chances?.short).toBe('36%');
+    expect(chances?.short).toBe('30%');
   });
 
   it('at the start, is the Engine’s best line there', () => {

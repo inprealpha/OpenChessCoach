@@ -93,13 +93,13 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   Board that asks for numbers quotes White's Winning Chances, as its bar and lines name them, after a Black move too
   (`chancesSide: 'white'` in the Coach request; the brief's `winningChances` are then White's).
 - `Lines` holds the region `Engine lines` with the Engine's top lines. Each line leads with White's
-  Winning Chances after it ("52%", or a mate phrase such as "Black mates in 1"), whoever is to move,
+  Winning Chances after it ("53%", or a mate phrase such as "Black mates in 1"), whoever is to move,
   as on the bar, with the evaluation ("+0.38") smaller beside it, then its
   first six moves with their numbers, as a scoresheet writes them ("14. Nxd5 Qxd5 15. c4", "14… Qxd5"
   when Black starts; `engineLineView` in `packages/shared/src/engine-lines.ts`). Only the top line
   shows until `More lines (4)` (remembered on the device; `Fewer lines` folds them again); under the
   lines, "White’s winning chances at your level · Depth 10". A line's accessible name reads
-  `Engine line 1: 1. e4, White’s winning chances: 52%, +0.38`. Each move is a button named like
+  `Engine line 1: 1. e4, White’s winning chances: 53%, +0.38`. Each move is a button named like
   `Try 1. e4 e5 2. Nf3 on the board`. The first move of the best line is orange. Pointing at a move
   with a mouse (or focusing it) shows the position after it on the board, with the header line
   reading `Engine line: 1. e4 e5 2. Nf3`, a hidden status "On the board: 1. e4 e5 2. Nf3", and no
@@ -118,7 +118,7 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   Winning Chances come from the shared formatter `packages/shared/src/winning-chances.ts`: what
   players of about the Player's rating score from there (ADR 0032). The Move Grades use Lichess's formula.
 - While waiting for a score, the bar is a status. With a score, the meter
-  `Winning Chances bar: White’s winning chances: 52%` stands beside the board. White
+  `Winning Chances bar: White’s winning chances: 53%` stands beside the board. White
   and Black fill it in proportion to the position's Winning Chances, with each side's percentage
   at its end ("47%" at the top, "53%" at the bottom; a mate shows "M1" at the winner's end only).
   On the Board its name is always White's, as on the Engine lines (its `names` prop, #52), while its
@@ -190,8 +190,8 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
 - A threat query costs one more search at verify mode's depth (the position itself is already
   analysed): about 90 ms on average on the golden positions, single-threaded.
 - At the start position in verify mode, `Engine line 1` is named
-  `Engine line 1: 1. e4, White’s winning chances: 52%, +0.38`; after 1. e4 it is
-  `Engine line 1: 1… e6, White’s winning chances: 52%, +0.37` (`board.spec.ts`, "the Engine lines
+  `Engine line 1: 1. e4, White’s winning chances: 53%, +0.38`; after 1. e4 it is
+  `Engine line 1: 1… e6, White’s winning chances: 53%, +0.37` (`board.spec.ts`, "the Engine lines
   lead with White’s Winning Chances whoever is to move, …"). With Black to move from a `?fen=` link
   (the board turned to Black's side) the bar and line 1 give the same White's percentage ("with
   Black to move, the bar and the Engine lines both give White’s Winning Chances").
@@ -227,15 +227,15 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   `Engine’s best: 1… e6` after 1. e4 ("the best line’s first move is drawn as the Engine’s-best arrow
   while the Lines tab is open"). After a Why Question check one `data-kind="best"` arrow per tab.
   It comes from the Coach on `Coach` and `Moves` and the Engine on `Lines`.
-- After 3… Bc5 the Coach says "Bc5 is graded …. Before it, White’s winning chances: 52%. After it,
+- After 3… Bc5 the Coach says "Bc5 is graded …. Before it, White’s winning chances: 53%. After it,
   White’s winning chances: N%.", N the bar's, and never "Black’s winning chances" ("the Coach
   quotes the Winning Chances the bar shows either side of the move").
-- The Winning Chances bar reads `Winning Chances bar: White’s winning chances: 52%` at the start
+- The Winning Chances bar reads `Winning Chances bar: White’s winning chances: 53%` at the start
   and after 1. e4, matches `Engine line 1` after 1. e4 g5, follows `Previous move`, `First
   position` and `Last position` with no `coach_calls` row, and after `Flip board` still names
   White's while Black fills it from the bottom (`board.spec.ts`, "the Winning Chances bar beside the
   board matches the Engine lines, follows the moves and fills from the bottom side when flipped").
-  After 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 it reads `White’s winning chances: 49%` on two separate
+  After 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 it reads `White’s winning chances: 48%` on two separate
   runs ("the Engine grades every move, and finds the threat, the same way on every run"). After
   1. f3 e5 2. g4 it reads `Black mates in 1` with "M1" on it ("a mate shows on the Winning Chances
   bar as a mate, …"). At 390 px wide it lies above the board, as wide as the board ("the Winning

@@ -491,11 +491,11 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   expect((await app.rows('graded_moves')).length).toBe(48);
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
-  // took White from 49% to 45%.
-  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% → 45%/);
+  // took White from 49% to 42%.
+  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% → 42%/);
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
-  expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '49%', after: '45%' });
+  expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '49%', after: '42%' });
 
   // Jump to a moment: the board shows the position before the move, and the text says why.
   const board = paired.getByRole('group', { name: 'Review board' });
@@ -505,12 +505,12 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(summary).toHaveCount(0);
   await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
   // One number for the move played and one for the best: the table has the rest.
-  await expect(comparison).toContainText(/Mistake\s*45%/);
+  await expect(comparison).toContainText(/Mistake\s*42%/);
   await expect(comparison).not.toContainText('→');
   await paired.getByRole('button', { name: 'Compare moves', exact: true }).click();
   await expect(comparison.getByRole('button', { name: 'Try axb4, best move' })).toBeVisible();
   await expect(compared.first()).toHaveAccessibleName(/^Try 11\. axb4, best\./);
-  await expect(compared.filter({ hasText: 'Ng5' })).toContainText('48%');
+  await expect(compared.filter({ hasText: 'Ng5' })).toContainText('47%');
   await expect(paired.getByRole('region', { name: 'Move details' })).toContainText('Bxf7+ was a mistake. The rook can take the bishop, and the pawn on e4 still attacks the knight.');
 
   // Move Grade symbols sit on the square each graded move landed on, and follow the steps.
@@ -529,18 +529,18 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 
   // One number per position: the list, the comparison and the Coach's brief all read the score that
   // graded 12. Bg5 (-3.88), not the next search's, one ply deeper.
-  await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 36%');
+  await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 30%');
   await listed(paired, /^12\. Bg5,/).click();
-  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*36%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*30%/);
   await paired.getByLabel('Your Why Question').fill('How much did it cost?');
   await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 41%. After it, White’s winning chances: 36%.');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 38%. After it, White’s winning chances: 30%.');
 
   // Reopen: the saved Review comes back on its costliest key moment with no Coach call and no Engine run.
   const asked = (await app.rows('coach_calls')).length;
   await paired.reload();
-  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*36%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*30%/);
   await expect((await openSummary(paired)).getByRole('listitem')).toHaveCount(count);
   expect(await app.rows('coach_calls')).toHaveLength(asked);
   expect((await app.rows('graded_moves')).length).toBe(48);
@@ -681,7 +681,7 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   await listed(paired, /^16… Nc6,/).click();
   await expect(paired.locator('main')).toContainText('Black chances');
   await expect(paired.locator('main')).not.toContainText('White chances');
-  await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 55%');
+  await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 58%');
   await paired.getByRole('button', { name: 'Last position' }).click();
   await paired.getByLabel('Your Why Question').fill('What are my winning chances now?');
   await paired.getByLabel('Your Why Question').press('Enter');

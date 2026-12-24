@@ -201,7 +201,7 @@ position. To have the Engine reply while the Player looks back, the journeys hol
   twice end the game "Draw by threefold repetition." (`engine-game.spec.ts`). A queen up after
   3. Qxg5, the knight shuffle's 7. Ng1 reads `Move 7. Ng1, Blunder` and the bar
   `White’s winning chances: 50%`; `$C review` of that game lists 7. Ng1 as a key moment.
-- The Winning Chances bar reads `White’s winning chances: 52%` at the start as White, then the
+- The Winning Chances bar reads `White’s winning chances: 53%` at the start as White, then the
   desktop Engine's verdict on the position after 1. e4 and the Engine's reply; as Black it names
   Black and Black fills it from the bottom (`engine-game.spec.ts`, "the Winning Chances bar
   follows an Engine Game …").

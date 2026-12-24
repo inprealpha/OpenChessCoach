@@ -1541,7 +1541,7 @@ test('Show the move adds the Engine’s move to the Coach log once per position'
 test('the Winning Chances bar follows an Engine Game from the browser Engine, the Player’s side at the bottom', async ({ paired, app }) => {
   const bar = paired.getByRole('meter', { name: /^Winning Chances bar/ });
   await startGame(paired, app.url);
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   // The same verdict as the desktop's Engine on the same position (ADR 0007: one Engine build).
   const fen = await fenOf(paired, BOARD);

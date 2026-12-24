@@ -25,14 +25,14 @@ describe('Winning Chances', () => {
     expect(best).toEqual({ cp: 38 });
     const white = read(best, 'white');
     expect(white.side).toBe('white');
-    expect(white.percent).toBeCloseTo(51.82, 2);
-    expect(white.text).toBe('White’s winning chances: 52%');
-    expect(white.short).toBe('52%');
+    expect(white.percent).toBeCloseTo(52.61, 2);
+    expect(white.text).toBe('White’s winning chances: 53%');
+    expect(white.short).toBe('53%');
     expect(white.evaluation).toBe('+0.38');
     expect(white.mate).toBeUndefined();
     const black = read(best, 'white', 'black');
-    expect(black.percent).toBeCloseTo(48.18, 2);
-    expect(black.text).toBe('Black’s winning chances: 48%');
+    expect(black.percent).toBeCloseTo(47.39, 2);
+    expect(black.text).toBe('Black’s winning chances: 47%');
     // The evaluation is always from White's point of view, as most chess sites show it (#32).
     expect(black.evaluation).toBe('+0.38');
   });
@@ -42,16 +42,16 @@ describe('Winning Chances', () => {
     const m = move('iinnkv77', 29);
     const best = m.candidates[0]?.score ?? { cp: NaN };
     expect(best).toEqual({ cp: 245 });
-    expect(read(best, m.side).text).toBe('White’s winning chances: 62%');
-    expect(read(best, m.side, 'black').text).toBe('Black’s winning chances: 38%');
+    expect(read(best, m.side).text).toBe('White’s winning chances: 66%');
+    expect(read(best, m.side, 'black').text).toBe('Black’s winning chances: 34%');
   });
 
   it('reads the key moments of the seeded Italian Game before and after the Player’s move', () => {
-    // 11. Bxf7+ (Mistake): the position was 49% for White, the move left 45%.
+    // 11. Bxf7+ (Mistake): the position was 49% for White, the move left 42%.
     const m = move('i425hmuv', 21);
     expect(m.san).toBe('Bxf7+');
     expect(read(m.candidates[0]?.score ?? { cp: NaN }, m.side).text).toBe('White’s winning chances: 49%');
-    expect(read(m.playedScore, m.side, m.side, m.candidates[0]?.score).text).toBe('White’s winning chances: 45%');
+    expect(read(m.playedScore, m.side, m.side, m.candidates[0]?.score).text).toBe('White’s winning chances: 42%');
   });
 
   it('reads a forced mate for the side to move as a mate, not a percentage', () => {
@@ -112,20 +112,20 @@ describe('Winning Chances are what players of the rating score', () => {
 
   it('gives a weaker player more from a lost position, and less from a won one', () => {
     // Lichess's own formula says 14% for five pawns behind, at every level.
-    expect([800, 1200, 1600, 2000].map((r) => Math.round(percent(-500, r)))).toEqual([31, 28, 24, 21]);
-    expect([800, 1200, 1600, 2000].map((r) => Math.round(percent(500, r)))).toEqual([69, 72, 76, 79]);
+    expect([800, 1200, 1600, 2000].map((r) => Math.round(percent(-500, r)))).toEqual([25, 20, 16, 13]);
+    expect([800, 1200, 1600, 2000].map((r) => Math.round(percent(500, r)))).toEqual([75, 80, 84, 87]);
   });
 
   it('counts the position before the last move too, because the opponent can miss the reply', () => {
-    // A piece hung in a level game: players of 1200 still score 39 from there, and 33 once it has been taken.
-    expect(Math.round(percent(-370, 1200, 0))).toBe(39);
-    expect(Math.round(percent(-370, 1200))).toBe(33);
+    // A piece hung in a level game: players of 1200 still score 35 from there, and 27 once it has been taken.
+    expect(Math.round(percent(-370, 1200, 0))).toBe(35);
+    expect(Math.round(percent(-370, 1200))).toBe(27);
   });
 
-  it('stops where the measurement does: 400 to 2400, and fifteen pawns', () => {
+  it('stops where the measurement does: 400 to 2400, and ten pawns', () => {
     expect(percent(-300, 100)).toBe(percent(-300, 400));
     expect(percent(-300, 2900)).toBe(percent(-300, 2400));
-    expect(percent(-3000, 1200)).toBe(percent(-1500, 1200));
+    expect(percent(-3000, 1200)).toBe(percent(-1000, 1200));
   });
 
   it('never rise with a mistake, and always fall with a Blunder', () => {

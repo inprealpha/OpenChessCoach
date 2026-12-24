@@ -33,14 +33,14 @@ describe('Engine lines on the Board', () => {
   });
 
   it('gives White’s Winning Chances when Black is to move, as the bar and the graph do', () => {
-    // After 1. e4 in verify mode, Black's best line is -0.37 from Black's side: 48% for Black, so 52% for White.
+    // After 1. e4 in verify mode, Black's best line is -0.37 from Black's side: 47% for Black, so 53% for White.
     const line = engineLineView(after(['e2e4']), { pv: ['e7e6'], score: { cp: -37 } }, 1200);
     expect(line.chances.side).toBe('white');
-    expect(line.chances.short).toBe('52%');
-    expect(line.chances.text).toBe('White’s winning chances: 52%');
+    expect(line.chances.short).toBe('53%');
+    expect(line.chances.text).toBe('White’s winning chances: 53%');
     expect(line.chances.evaluation).toBe('+0.37');
     // With White to move the same: White's.
-    expect(engineLineView(INITIAL_FEN, { pv: ['e2e4'], score: { cp: 38 } }, 1200).chances.text).toBe('White’s winning chances: 52%');
+    expect(engineLineView(INITIAL_FEN, { pv: ['e2e4'], score: { cp: 38 } }, 1200).chances.text).toBe('White’s winning chances: 53%');
   });
 
   it('reads a mate for Black as next to nothing for White, named as Black’s mate', () => {
@@ -54,8 +54,8 @@ describe('Engine lines on the Board', () => {
   });
 
   it('gives the bar White’s Winning Chances whichever side’s point of view the score is from', () => {
-    expect(boardChances({ cp: 245 }, 'white', 1200).text).toBe('White’s winning chances: 62%');
-    expect(boardChances({ cp: -245 }, 'black', 1200).text).toBe('White’s winning chances: 62%');
-    expect(boardChances({ cp: 245 }, 'black', 1200).text).toBe('White’s winning chances: 38%');
+    expect(boardChances({ cp: 245 }, 'white', 1200).text).toBe('White’s winning chances: 66%');
+    expect(boardChances({ cp: -245 }, 'black', 1200).text).toBe('White’s winning chances: 66%');
+    expect(boardChances({ cp: 245 }, 'black', 1200).text).toBe('White’s winning chances: 34%');
   });
 });

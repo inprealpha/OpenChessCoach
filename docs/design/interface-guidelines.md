@@ -126,7 +126,7 @@ defaults below. In the Scoresheet give the selected move and its alternatives ro
 | Element | Default | Why |
 | --- | --- | --- |
 | Review overview | In **Game summary**, with the key moments. It opens by itself at the game's first position | One moment at a time, the whole game one tap away |
-| Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("49% → 45%") | One moment at a time, and no two numbers for one position |
+| Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("49% → 42%") | One moment at a time, and no two numbers for one position |
 | Better moves | The best one as a move button; the others behind **Compare moves**, closed on every screen until the Player opens it, then open for the rest of the visit | The fix, then the choices |
 | One thing more at a key moment | At most one line under the better move (ADR 0030) | Why it failed and what was better come first |
 | Questions for the Player's own key moment | Behind "Questions to ask about this move" | A prompt, not a form |
@@ -157,7 +157,7 @@ games, ADR 0003; it is the wrong place for this.)
   Coach is a value, not a label.
 - **One number for each move.** In an open moment the move played and the best move each have their own
   Winning Chances, once. The best move's number is what the position was worth, so no "before" stands
-  beside it. A summary row, with no best move in it, keeps both ("49% → 45%").
+  beside it. A summary row, with no best move in it, keeps both ("49% → 42%").
 - **One explanation at a time.** The app's own reason is there at once. The Coach's words take its
   place, and the place of what the app says about the better move (ADR 0021).
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.

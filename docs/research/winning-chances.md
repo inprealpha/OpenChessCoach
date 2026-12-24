@@ -59,7 +59,7 @@ On 9,600 games of 1 October that nobody had analysed, one random move each, with
 | 80 to 89% | +10 (±3) | +4 (±3) | | |
 | 90 to 100% | +8 (±3) | +3 (±3) | | |
 
-No group of the new number is over 5 for certain, five of the old one's are. After a mistake these games are too few to say more than that the new number isn't far off. The place to watch is the same as above: a mistake that still leaves the player ahead, where the number may be too high.
+No group of the new number is over 5 for certain, four of the old one's are. After a mistake these games are too few to say more than that the new number isn't far off. The place to watch is the same as above: a mistake that still leaves the player ahead, where the number may be too high.
 
 ## Does "decided" hide lost pieces?
 

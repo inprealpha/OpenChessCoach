@@ -30,7 +30,7 @@ Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-p
 
 ## What the Coach is told and may say
 
-Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
+Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `prompts`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
 
 - A move the Engine didn't give is taken out of the Coach's answer (0002).
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
@@ -39,12 +39,13 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - When the Player's question names moves, the Engine plays them out before the Coach is asked (0028).
 - While the Player may still find the better move, the Coach's words never give it away, in any wording. The app's own words take that answer's place (0002, 0012, `docs/research/kept-back-words.md`).
 - The Coach may look at the Engine and Maia-3 three times for a Why Question and twice for a Review moment, within a fixed time (0010, 0028).
+- The Coach gets a new instruction only when answers are worse without it (0035).
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).
-- Moves that tempt people reach the Coach only with their grade, and only for Why Questions, Review moments and Hints (0011).
+- Moves that tempt people reach the Coach only with their grade, only for Why Questions, Review moments and Hints (0011).
 - A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
 - The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
-- The Coach thinks at the effort it was measured at, whatever the owner's Claude Code is set to.
+- The Coach thinks at the effort it was measured at, whatever Claude Code is set to.
 
 ## Reasons the app gives without the Coach
 
@@ -105,7 +106,7 @@ Tests: `content`, `course` in `packages/shared/test/`; `lesson-engine-1`, `lesso
 - Every move a Lesson asks for is graded Best or Good (0008, 0012).
 - Every Lesson has a track, a level, a goal and earlier Lessons it builds on. A key idea names none of the moves asked for (0012).
 - Nothing is locked (0012).
-- After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). The same goes for a Puzzle's move (0009). Once a Lesson's move is out, the Coach isn't told the next decision's answer (0012).
+- After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). So with a Puzzle's move (0009). Once a Lesson's move is out, the Coach isn't told the next decision's answer (0012).
 - Every Coach call in a Lesson carries the Lesson's goal, and the key idea unless it would give the move away (0012).
 - The Player finds the best answer to a tempting move first, with no Coach call (0022).
 - The app's own words come first, and going on never waits for the Coach (0012).

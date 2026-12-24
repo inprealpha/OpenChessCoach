@@ -161,8 +161,10 @@ export function toldIn(text: string, board: string, { fen }: Question, moves: re
   const turn = Number(fen.split(' ')[5]);
   const white = turnOf(fen) === 'white';
   // "e2, white pawn selected. You can move to e3, e4." is said of a piece the Player chose, and a move of
-  // the other side's may have the same name.
-  const words = text.replace(/[a-h][1-8], [a-z ]+ selected\.[^.]*\./g, '').replace(white ? /Black (played|replied) \S+/g : /White (played|replied) \S+/g, '');
+  // the other side's may have the same name ("Black played Ne5", "11. Ng5 Ne5").
+  const words = text.replace(/[a-h][1-8], [a-z ]+ selected\.[^.]*\./g, '')
+    .replace(white ? /Black (played|replied) \S+/g : /White (played|replied) \S+/g, '')
+    .replace(white ? /(\d+\. ?\S+) [a-hKQRBNO][^\s]*\d[+#]?(?=\s)/g : /()\d+\. ?[a-hKQRBNO]\S+/g, '$1');
   const withNumber = [...words.matchAll(white ? /(\d+)\.\s?([^\s.,…]+)/g : /(\d+)(?:…|\.\.\.)\s?([^\s.,…]+)/g)].filter((m) => (numbered ? Number(m[1]) === turn : Number(m[1]) >= turn)).map((m) => plain(m[2]!));
   const all = words.split(/[\s(),;:.…]+/).map(plain);
   // A pawn's move has the name of its square, which the words may only describe.

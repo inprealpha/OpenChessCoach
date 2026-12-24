@@ -205,6 +205,10 @@ it('counts a rook given up on the way to what the line wins', () => {
   expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['In the Engine’s line, Black wins a rook for a knight with 24… Bxc4.']);
 });
 
+it('claims no pawn where the other side has enough for it', () => {
+  expect(whyRight('r1bqk1nr/pp2b1pp/2np1p2/2p1p3/3PP2P/2P2N2/PP1B1PP1/RN1QKB1R b KQkq - 1 7', 'c5d4', ['c3d4', 'e5d4', 'f1b5', 'c8g4', 'd1b3', 'g4f3', 'g2f3', 'f6f5', 'b1a3', 'f5e4'], { cp: -69 }).why.join(' ')).not.toContain('wins a pawn');
+});
+
 it('says how a capture that is taken back at a loss wins a pawn in the end', () => {
   // 17… Nxc3 18. Qxc3 Qxh4: the queen can take the knight, and the knight on h4 goes for it.
   const fen = 'r1b3k1/p1pp1pp1/1p1b1q1p/4r3/nP1Q3N/N1PBP3/P4PPP/2KR3R b - - 5 17';

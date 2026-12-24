@@ -29,9 +29,8 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
   const chance = chanceMissed(m);
-  const mate = longMate(m, replies);
-  if (mate && !saysMore(m, whyWrong(m, replies, chance, game, 'named').why)) return { fails: mate, works: '' };
   const { why: fails, now } = whyItFails(m, replies, chance, game, 'named');
+  if (fails.length && fails[0] === longMate(m, replies)) return { fails: fails[0]!, works: '' };
   // The grade and the chances stand beside it: only what is missing on the board is new.
   const why = fails.length && / down\b/.test(now) ? [...fails, now] : fails;
   const does = whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why;
@@ -39,11 +38,14 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
 }
 
 /**
- * Why a Mistake or a Blunder fails, once the better move is out. Where `whyWrong` has nothing, or only
- * "In the Engine's line …", in the words of a wrong try: what the reply takes, or the pawn that goes.
+ * Why a Mistake or a Blunder fails, once the better move is out. A long mate comes first, unless material
+ * goes as well. Where `whyWrong` has nothing, or only "In the Engine's line …", in the words of a wrong
+ * try: what the reply takes, or the pawn that goes.
  */
 export function whyItFails(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'], further: LinePoint, answer: 'hidden' | 'named' | 'shown', pawn = pawnIn(m)): Reasons {
   const said = whyWrong(m, replies, chance, further, answer);
+  const mate = longMate(m, replies);
+  if (mate && !saysMore(m, said.why)) return { ...said, why: [mate] };
   if (said.why.some((s) => !s.startsWith(IN_THE_LINE))) return said;
   const tried = whyTryFails(m, { replies: [...replies], chance, ...(!chance && pawn ? { pawn: true as const } : {}), further });
   const down = / down\b/.test(tried.now);

@@ -92,7 +92,7 @@
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? solution?.game);
   // What the best move gives stands above the game's move, and below the usual mistake.
-  const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? []) >= 0) : undefined);
+  const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */

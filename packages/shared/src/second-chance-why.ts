@@ -211,13 +211,15 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
 const KEEPS_PLIES = 8;
 
 /** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
-export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candidates[0]?.pv ?? []) >= 0;
+export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candidates[0]?.pv ?? [], m.candidates[0]?.score) >= 0;
 
 /** The place in a line of the capture that wins the side that starts it a pawn, soon and for good; -1 where none does. */
-export function winsPawn(fen: string, line: readonly string[]): number {
+export function winsPawn(fen: string, line: readonly string[], score?: Score): number {
   const plies = readLine(fen, line);
   const side = turnOf(fen);
   const start = balance(fen, side);
+  // A pawn ahead and still worse: the other side has enough for it, and often takes it back later.
+  if (start >= 0 && (score?.cp ?? 0) < 0) return -1;
   const first = plies.findIndex((p) => p.side === side && takes(p));
   if (first < 0 || first >= 2 * THREAT_MOVES + 1) return -1;
   const after = plies.filter((p, i) => i >= first && i < first + KEEPS_PLIES && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === side));

@@ -372,9 +372,9 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
 }
 
 /** "Bxa3 wins a pawn.", or with the later move of the line that takes it. */
-function pawnSentence(fen: string, line: readonly string[]): string | undefined {
+function pawnSentence(fen: string, line: readonly string[], score: Score): string | undefined {
   const plies = readLine(fen, line);
-  const at = winsPawn(fen, line);
+  const at = winsPawn(fen, line, score);
   const take = plies[at];
   if (!take) return undefined;
   const wins = behind(take.side, fen) > 0 ? 'wins back a pawn' : 'wins a pawn';
@@ -408,7 +408,7 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   if (!tell) why.push(...whatElse(fen, move.san, [uci, ...line], move.side, does ? { ...further, threat: undefined } : further).slice(0, 2 - why.length));
   // Too long to follow, but there.
   if (!why.length && (score.mate ?? 0) > LONGEST_MATE) why.push(`${move.san} starts a forced checkmate.`);
-  const pawn = tell || same || free || score.mate ? undefined : pawnSentence(fen, [uci, ...line]);
+  const pawn = tell || same || free || score.mate ? undefined : pawnSentence(fen, [uci, ...line], score);
   if (pawn?.startsWith(move.san) && (!why.length || /^\S+ takes [^,]* pawn on [a-h][1-8]\b/.test(why[0]!))) why.splice(0, 1, pawn);
   // It wins nothing itself: what it does about the reply to the other move.
   const instead = !why.length ? prevents(fen, [uci, ...line], failed) : undefined;

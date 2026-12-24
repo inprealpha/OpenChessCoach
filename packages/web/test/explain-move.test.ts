@@ -29,6 +29,10 @@ it('names the first move of a mate too long to follow, missed or allowed', () =>
     ['f4h3', 'g1h1', 'h3f2', 'h1g1', 'f6h4', 'a7f7', 'g8f7', 'f1f2', 'h4f2', 'g1h1'])).toEqual({ fails: 'a4 allows a forced checkmate that starts with Nxh3+.', works: '' });
   expect(explain('r1b2rk1/pppp1ppp/2n5/4p1N1/2Bb4/3P4/PPP3PP/R2Q1K1R w - - 1 11', 'd1f3', { cp: 394 }, ['d1h5', 'h7h6', 'c4f7', 'g8h8', 'h5g6', 'f8f7', 'g5f7', 'h8g8', 'f7h6'], { mate: 10 },
     ['d7d5', 'c4d5', 'd4b2', 'f3h5', 'c8f5', 'd5f7', 'g8h8', 'f1e2', 'c6d4', 'e2d2']).fails).toBe('Qf3 misses a forced checkmate that starts with Qh5.');
+  // In a second chance too, where the reply only seems to take a pawn.
+  const replies = ['h5h2', 'g1f1', 'g7g3', 'c4e6', 'c5e6', 'f1e1', 'h2f2', 'c1c7', 'e6c7', 'd4c5', 'g3g1', 'e1f2', 'h6h2'];
+  const [m] = mistake('2k5/2p3rp/1p1p3q/pPn2p1r/P1QBbP2/4P1P1/7P/2R2RK1 w - - 1 31', 'f1f2', { mate: -7 }, ['d4g7'], { cp: -440 }, replies);
+  expect(whyItFails({ ...m!, candidates: [] }, replies, null, {}, 'shown').why).toEqual(['Rf2 allows a forced checkmate that starts with Rxh2.']);
 });
 
 it('says what the move stopped guarding once the answer is out, and not before', () => {

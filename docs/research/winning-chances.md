@@ -1,6 +1,6 @@
 # What do ordinary players score from a position?
 
-A one-off measurement, 24 December 2026, before changing the percentage a Player reads (ADR 0032). Scripts, plan and full tables are kept outside the repository, with the project's evidence (`true-winning-chances`). The marks were written down before looking.
+A one-off measurement, 24 December 2026, before changing the percentage a Player reads (ADR 0033). Scripts, plan and full tables are kept outside the repository, with the project's evidence (`true-winning-chances`). The marks were written down before looking.
 
 ## Method
 

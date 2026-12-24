@@ -116,7 +116,7 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   `Engine’s best: 1. e4` (`bestLineArrow` in `lib/arrows.ts`), and the Coach's arrows wait for the
   other tabs, so one best move shows at a time.
   Winning Chances come from the shared formatter `packages/shared/src/winning-chances.ts`: what
-  players of about the Player's rating score from there (ADR 0032). The Move Grades use Lichess's formula.
+  players of about the Player's rating score from there (ADR 0033). The Move Grades use Lichess's formula.
 - While waiting for a score, the bar is a status. With a score, the meter
   `Winning Chances bar: White’s winning chances: 53%` stands beside the board. White
   and Black fill it in proportion to the position's Winning Chances, with each side's percentage

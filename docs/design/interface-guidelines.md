@@ -149,7 +149,7 @@ games, ADR 0003; it is the wrong place for this.)
 - **One sign convention.** In **Compare moves**, **Win %** names the reviewed side. **Pawns**
   uses White's point of view, even with Black at the bottom. A plus sign favours White on every
   screen (`packages/shared/src/winning-chances.ts`).
-- **Winning Chances are the Player's level's** (ADR 0032): what players of about their rating score
+- **Winning Chances are the Player's level's** (ADR 0033): what players of about their rating score
   from there. Say so where numbers are compared, once: under **Compare moves**, and at the foot of the
   Board's lines. A mate stays a mate.
 - **A label never repeats inside its value.** "Black's winning chances: 68%" is a label and a value;

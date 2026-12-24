@@ -1,7 +1,7 @@
 // Winning Chances: what players of the Player's rating score from a position, as the percentage the
 // Player reads. The Move Grades use Lichess's formula for strong players (grader.ts), which says how
 // good a move is, not how games between ordinary players end: it was 10 to 15 points off for players around 1000
-// (ADR 0032). One formatter for every screen and the Coach's brief, so nothing phrases or rounds them
+// (ADR 0033). One formatter for every screen and the Coach's brief, so nothing phrases or rounds them
 // differently.
 import { otherSide, SIDE_NAMES, type Side } from './chess.ts';
 import type { Score } from './engine.ts';

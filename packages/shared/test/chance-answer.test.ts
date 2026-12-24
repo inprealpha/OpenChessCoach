@@ -1,0 +1,27 @@
+import { expect, it } from 'vitest';
+import { answerTo, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
+import { playUci } from '../src/chess.ts';
+
+// From a Lichess game of October 2026: 21. Kc2 leaves the rook on h8, which White could have taken, for
+// one more move. The line after it goes 21... Ne7 22. Rxh8.
+const fenBefore = '1k1r2nr/p1p5/1p2p3/5pq1/Q2P2p1/2P5/PP1N1PP1/2KR3R w - - 2 21';
+const mistake: KnownMistake = {
+  ply: 41, side: 'white', uci: 'c1c2', san: 'Kc2', fenBefore, fenAfter: playUci(fenBefore, 'c1c2')!.fenAfter,
+  grade: 'Blunder', winLoss: 0.67, playedScore: { cp: 0 },
+  candidates: [
+    { uci: 'h1h8', san: 'Rxh8', score: { cp: 438 }, pv: ['h1h8', 'g4g3'] },
+    { uci: 'f2f4', san: 'f4', score: { cp: 43 }, pv: ['f2f4', 'g5g7'] },
+  ],
+  replies: ['g8e7', 'h1h8', 'd8h8', 'a4d7'],
+};
+const answer = (m: KnownMistake, shown = false) => answerTo(m, shown ? null : { move: m, replies: m.replies }, [], 0, NO_REASONS).answer;
+
+it('says how far the line after a wrong try goes before it plays the answer', () => {
+  expect(answer(mistake).open).toBe(1);
+  // The opponent's own rook going to that square is no answer of the Player's.
+  expect(answer({ ...mistake, replies: ['g8e7', 'a4d7', 'h8h1'] })).not.toHaveProperty('open');
+  // Any other move that works counts, and the one that held in the game.
+  expect(answer({ ...mistake, candidates: [...mistake.candidates, { uci: 'a4d7', san: 'Qd7', score: { cp: 430 }, pv: ['a4d7'] }], replies: ['g8e7', 'c2b1', 'd8c8', 'a4d7'] }).open).toBe(3);
+  // Once it is over there is nothing to keep back.
+  expect(answer(mistake, true)).not.toHaveProperty('open');
+});

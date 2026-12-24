@@ -1,6 +1,12 @@
 <script module lang="ts">
   /** Where the list was when the Player opened a Review, so coming back shows the same games in the same place. */
   let returnTo = { shown: 0, scrollY: 0 };
+  /** Taken once, so a list left while it still loads can't use up the place kept for the next one. */
+  function takePlace(): typeof returnTo {
+    const place = returnTo;
+    returnTo = { shown: 0, scrollY: 0 };
+    return place;
+  }
 </script>
 
 <script lang="ts">
@@ -37,9 +43,7 @@
   let revision = 0;
   let request = 0;
   let loadingMore = $state(false);
-  /** Taken once, so a list left while it still loads can't use up the place kept for the next one. */
-  let place = returnTo;
-  returnTo = { shown: 0, scrollY: 0 };
+  let place = takePlace();
   /** Where the list came from: the desktop, this device's copy while the desktop is away, or not loaded yet. */
   let listFrom = $state<'desktop' | 'device' | null>(null);
   let readable = $state<number[]>([]);

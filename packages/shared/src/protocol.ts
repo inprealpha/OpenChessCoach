@@ -598,6 +598,8 @@ export interface RequestMap {
 
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
   'coach.ask': { req: CoachRequest; res: CoachReply };
+  /** A Why Question about this is being typed: the desktop's Engine looks already, and the Coach isn't asked. */
+  'coach.prepare': { req: CoachRequest; res: Record<string, never> };
   'coach.cancel': { req: { requestId: string }; res: { cancelled: boolean } };
   /** Looks again for the Coaches installed and signed in on the desktop. */
   'coach.find': { req: Record<string, never>; res: CoachProviderInfo[] };

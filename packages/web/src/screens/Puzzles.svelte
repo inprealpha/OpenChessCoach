@@ -18,7 +18,7 @@
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { api } from '../lib/api.svelte.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
   import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
@@ -305,43 +305,22 @@
     line.goTo(cursor);
   }
 
-  async function why(question: string): Promise<void> {
-    if (!puzzle) return;
-    if (variation.active) {
-      // About the Player's own variation: only the moves go, and the desktop's Engine works out the facts (ADR 0007).
-      const { label, ...asked } = variation.question(line.moves);
-      explained = variation.fen;
-      await coach.ask(
-        {
-          job: 'why',
-          ...asked,
-          playerSide: solver,
-          hideWinningChances: true,
-          ...(question ? { question } : {}),
-        },
-        question || label,
-      );
-      return;
-    }
-    // The answer as the board shows it: the solution's move, or another mate the Player found on the last move.
+  /** The Player's own variation, or the answer as the board shows it: the solution's move, or another mate the Player found on the last move. */
+  function whyAbout(): WhyAsk | undefined {
+    // A Puzzle shows no Winning Chances bar, so the Coach quotes none.
+    const about = { playerSide: solver, hideWinningChances: true };
+    if (variation.active) return { ...variation.question(line.moves), ...about };
     const [setup, answer] = line.moves;
-    if (!setup || !answer) return;
+    return setup && answer && { fen: setup.fenAfter, recentMoves: [setup.san], moveUci: answer.uci, ...about, label: `Why is ${answer.san} the answer?` };
+  }
+
+  async function why(question: string): Promise<void> {
+    const about = whyAbout();
+    if (!puzzle || !about) return;
     // The answer is about the Puzzle's position: show it, so the Coach's arrows start on its pieces.
-    line.goTo(1);
-    explained = line.fen;
-    await coach.ask(
-      {
-        job: 'why',
-        fen: setup.fenAfter,
-        recentMoves: [setup.san],
-        playerSide: solver,
-        moveUci: answer.uci,
-        // A Puzzle shows no Winning Chances bar, so the Coach quotes none.
-        hideWinningChances: true,
-        ...(question ? { question } : {}),
-      },
-      question || `Why is ${answer.san} the answer?`,
-    );
+    if (!variation.active) line.goTo(1);
+    explained = variation.active ? variation.fen : line.fen;
+    await coach.why(about, question);
   }
 </script>
 
@@ -442,7 +421,7 @@
           <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
         {#if finished}
-          <AskDock thread={coach} onwhy={why} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'} placeholder={askPlaceholder}
+          <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'} placeholder={askPlaceholder}
             onstep={step} next={{ text: 'Next Puzzle', short: 'Next', go: nextPuzzle }} bind:asking />
         {:else}
           <!-- The Hint, with no Ask box: the answer is still to find. -->

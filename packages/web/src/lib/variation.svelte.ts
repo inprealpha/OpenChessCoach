@@ -9,6 +9,7 @@ import type { GameSoFar, GradedMove } from '@chess-coach/shared/analysis';
 import { outcomeOf, outcomeOfLine, playUci, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { analyseMove } from './engine/engine.svelte.ts';
+import type { WhyAsk } from './coach.svelte.ts';
 import { Line } from './game.svelte.ts';
 import { gradeMark, type GradeMark } from './grades.ts';
 
@@ -25,15 +26,6 @@ export function stepShowing(line: Line, fen: string): number | undefined {
   if (line.startFen === fen) return 0;
   const at = line.moves.findIndex((m) => m.fenAfter === fen);
   return at < 0 ? undefined : at + 1;
-}
-
-/** What a Why Question about the position shown in a variation asks: its last move, or the position itself at its start. */
-export interface VariationQuestion {
-  fen: string;
-  recentMoves: string[];
-  moveUci?: string;
-  /** What the Coach panel shows the Player asked, when they typed nothing. */
-  label: string;
 }
 
 interface BranchPoint {
@@ -137,7 +129,7 @@ export class Variation {
   }
 
   /** A Why Question about the position shown: the game's moves up to the branch, then the variation's, and the move that reached it. */
-  question(game: readonly PlayedMove[]): VariationQuestion {
+  question(game: readonly PlayedMove[]): WhyAsk {
     const before = game.slice(0, this.from ?? 0).map((m) => m.san);
     const moves = this.line.moves.slice(0, this.line.cursor);
     const last = moves.at(-1);

@@ -18,7 +18,7 @@ This began as "Think deeper", a switch in Settings. A Player couldn't weigh it, 
 - **Every answer is the Engine's judgement** (ADR 0002). A move from an answer may be drawn when it is played on the board the Player sees. The moves of the Coach's own question aren't an answer.
 - **Only the desktop builds it** (ADR 0007). Nothing a client sends turns it on or adds a move.
 - **Code holds it to its limits**, not the prompt. Once an answer ran to 130,000 tokens over ten minutes, so every answer also has a limit on its length and its time. A question past the limit is refused, and the Coach answers from what it has.
-- **What the Coach writes before it asks is thinking aloud.** The Player never sees it.
+- **What the Coach writes outside its reply is thinking aloud.** The Player never sees it.
 
 ## What we measured
 
@@ -27,4 +27,4 @@ On 25 positions, with every claim checked by the Engine at depth 18, the tool ma
 Two things came out of that:
 
 - **The line's last move gets its own facts.** Without them the Coach described it from the facts of the moves after it, and its false claims doubled.
-- **On a first question the Coach is told to ask at least once.** Told to ask only when the brief falls short, Haiku never asked, because a brief always looks complete to it.
+- **A brief always looks complete to Haiku.** Told to ask only when it falls short, it never asked. So it was told to ask at least once, until the app itself looked first (ADR 0028).

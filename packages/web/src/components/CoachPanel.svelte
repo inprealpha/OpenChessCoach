@@ -6,7 +6,7 @@
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import type { CoachThread, Entry } from '../lib/coach.svelte.ts';
+  import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
   interface Props {
     thread: CoachThread;
@@ -16,6 +16,8 @@
     onrestore?: (question: string) => void;
     /** Called with the Player's Why Question. */
     onwhy?: (question: string) => void | Promise<void>;
+    /** What a question asked now is about: the desktop looks at it as soon as the Player begins to type. */
+    whyAbout?: () => WhyAsk | undefined;
     /** Shows a line the Engine checked on the board, from the position the question was asked in. Without it, the lines are only read. */
     online?: (fen: string, moves: string[]) => void;
     /** A Review can keep the board and draft while visiting Settings. */
@@ -43,7 +45,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -204,6 +206,7 @@
         {entry.text}{#if entry.streaming}<span class="cursor" aria-hidden="true">▍</span>{/if}
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
+      {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">
@@ -259,6 +262,7 @@
             id="why-input"
             bind:this={whyInput}
             bind:value={question}
+            onbeforeinput={() => { if (!question) thread.prepare(whyAbout?.()); }}
             placeholder={closed ? closedPlaceholder ?? closed : placeholder}
             title={closed}
             disabled={!available || Boolean(closed)}

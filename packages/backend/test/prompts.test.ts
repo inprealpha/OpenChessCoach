@@ -20,7 +20,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
 };
 
 const instructions = ({ brief, looked, people, tool }: (typeof CALLS)[string]): string =>
-  `${systemPromptFor({ brief, looked, people, ...(tool ? { engine } : {}) })}\n\n${userPrompt(brief, looked)}`.replace(JSON.stringify(brief), '');
+  `${systemPromptFor({ looked, people, ...(tool ? { engine } : {}) })}\n\n${userPrompt(brief, looked)}`.replace(JSON.stringify(brief), '');
 
 describe('the Coach’s instructions', () => {
   // Over the limit? Say it shorter, or take out a rule that no measurement asks for. Raise it only when

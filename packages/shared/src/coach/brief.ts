@@ -146,6 +146,8 @@ export interface Brief {
   game?: {
     opening: string;
     result: string;
+    /** What the result doesn't show about how the game ended. */
+    ending?: string;
     /** Each side's Move Grade counts, as "Best 12, Good 20, Inaccuracy 3, Mistake 2, Blunder 0". */
     grades: { player: string; opponent: string };
     /** The Player's moves the Review's key moments walk through, each with the Engine's best move instead. */
@@ -423,10 +425,14 @@ function countsText(counts: GradeCounts): string {
 }
 
 /** The overview's facts about the whole game, for the Player on `playerSide`. */
+/** Without it the Coach says that the Player's Mistakes cost them the game. */
+const RAN_OUT = 'The Player was winning on the board and lost because their time ran out: no move cost them the game. The app says so right above your text, so don\'t say it again.';
+
 function gameBrief(game: GameFacts, playerSide: Side): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
+    ...(game.ranOutWinning ? { ending: RAN_OUT } : {}),
     grades: { player: countsText(game.grades[playerSide]), opponent: countsText(game.grades[otherSide(playerSide)]) },
     moments: game.moments.map((m) => ({
       move: m.label,

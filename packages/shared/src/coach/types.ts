@@ -86,6 +86,8 @@ export interface GameFacts {
   moments: (GameMoveFact & { better?: { uci: string; san: string } })[];
   /** The moves that stood out on both sides, other than the key moments (see `pickStandouts`). */
   standouts: (GameMoveFact & { only: boolean })[];
+  /** The Player lost on time while winning, which the app says above the overview. */
+  ranOutWinning?: boolean;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine (ADR 0002). */

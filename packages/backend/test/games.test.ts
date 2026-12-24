@@ -902,6 +902,19 @@ describe('Reviews', () => {
     expect(brief.game?.standouts.length).toBeGreaterThan(0);
   });
 
+  it('tells the Coach that no move lost a game the Player lost on time while winning', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    // Black gives a queen away, then White's time runs out.
+    const moves = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Qg5 4. Nxg5 Nf6 5. d3';
+    for (const [how, last] of [['Time forfeit', 'a6'], ['Normal', 'b6']]) {
+      const { game } = await c.request('games.importPgn', { pgn: `[White "Alex"]\n[Black "${how}"]\n[Termination "${how}"]\n\n${moves} ${last} 0-1`, playerSide: 'white' });
+      await reviewed(c, game.id);
+    }
+    const endings = rows<{ brief: string }>(app, "SELECT brief FROM coach_calls WHERE job = 'review-overview' ORDER BY id").map((r) => (JSON.parse(r.brief) as Brief).game?.ending);
+    expect(endings).toEqual([expect.stringContaining('no move cost them the game'), undefined]);
+  });
+
   it('makes no overview of a game with no moves', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);

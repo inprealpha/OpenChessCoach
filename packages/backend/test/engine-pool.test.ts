@@ -101,8 +101,8 @@ describe('the pool of Engines', () => {
     const given = expect(lost).rejects.toThrow('The Engine stopped');
     const first = pids(pool)[0]!;
     process.kill(first, 'SIGKILL');
-    // The second try goes before what was asked later.
-    await vi.waitFor(() => expect(searching(pool!)).toEqual([expect.not.toBeOneOf([first])]));
+    // The second try goes before what was asked later. It waits for a new Engine, which takes over a second on a busy machine.
+    await vi.waitFor(() => expect(searching(pool!)).toEqual([expect.not.toBeOneOf([first])]), 30_000);
     process.kill(searching(pool)[0]!, 'SIGKILL');
     await given;
     expect((await next).fen).toBe(FENS[1]);

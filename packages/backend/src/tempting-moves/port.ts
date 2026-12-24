@@ -6,7 +6,7 @@ export interface TemptingMovesRequest {
   /** The position the game started from and the moves (UCI) that lead to the position asked about. */
   startFen: string;
   moves: readonly string[];
-  /** The rating of the side to move and of its opponent, when known; Maia-3 reads both. */
+  /** The rating of the Player, when known. Maia-3 reads one for each side, and both get this one. */
   rating?: number;
   /** How many moves to return; 3 by default. */
   count?: number;

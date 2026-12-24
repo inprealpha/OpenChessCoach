@@ -39,27 +39,28 @@ describe.skipIf(!existsSync(modelPath))('Maia-3 parity with the original model',
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/maia3-parity.json', import.meta.url), 'utf8')) as {
       positions: { id: string; moves: string; rating: number; opponentRating: number; top3: string }[];
     };
-    const maia = new MaiaTemptingMoves(readFileSync(modelPath));
+    const desktop = new MaiaNetwork(weightsOfOnnx(readFileSync(modelPath)));
     // What a phone keeps: the same weights in 8 bits.
     const phone = new MaiaNetwork(unpackWeights(packWeights(weightsOfOnnx(readFileSync(modelPath))).buffer));
     const different: string[] = [];
     const drift: number[] = [];
     for (const p of fixture.positions) {
       const question = { startFen: INITIAL_FEN, moves: p.moves ? p.moves.split(' ') : [], rating: p.rating, opponentRating: p.opponentRating };
-      const { moves, probabilities } = await maia.suggest(question);
-      if (moves.join(' ') !== p.top3) different.push(`${p.id}: ${moves.join(' ')} instead of ${p.top3}`);
+      const chances = maiaChances(desktop, question);
+      const top3 = [...chances.keys()].slice(0, 3).join(' ');
+      if (top3 !== p.top3) different.push(`${p.id}: ${top3} instead of ${p.top3}`);
       const packed = maiaChances(phone, question);
-      drift.push([...probabilities!].reduce((sum, [uci, chance]) => sum + Math.abs(chance - packed.get(uci)!), 0) / 2);
+      drift.push([...chances].reduce((sum, [uci, chance]) => sum + Math.abs(chance - packed.get(uci)!), 0) / 2);
     }
     // How much of the chances the phone's copy gives to other moves: half a percent, never over 3%.
     expect(drift.reduce((a, b) => a + b, 0) / drift.length).toBeLessThan(0.007);
     expect(Math.max(...drift)).toBeLessThan(0.03);
-    const position = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'], opponentRating: 800 };
-    const a = await maia.suggest({ ...position, rating: 800 });
-    const b = await maia.suggest({ ...position, rating: 1100 });
-    expect([...a.probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1);
-    expect(a.probabilities!.get('g1f3')).toBeCloseTo(0.465);
-    expect(b.probabilities!.get('g1f3')).toBeCloseTo(0.569);
+    const position = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'] };
+    // The app knows only the Player's rating, and gives both sides that one.
+    const { probabilities } = await new MaiaTemptingMoves(readFileSync(modelPath)).suggest({ ...position, rating: 800 });
+    expect([...probabilities!.values()].reduce((sum, p) => sum + p, 0)).toBeCloseTo(1);
+    expect(probabilities!.get('g1f3')).toBeCloseTo(0.465);
+    expect(maiaChances(desktop, { ...position, rating: 1100, opponentRating: 800 }).get('g1f3')).toBeCloseTo(0.569);
     expect(fixture.positions).toHaveLength(408);
     expect(different).toEqual([]);
   }, 600_000);

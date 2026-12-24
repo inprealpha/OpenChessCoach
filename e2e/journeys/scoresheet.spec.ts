@@ -93,6 +93,7 @@ test('keyboard returns restore the launcher and a move’s source square', async
   const draft = page.getByLabel('Your Why Question');
   await draft.fill('Does the rook have to take?');
   const back = btn(page, 'Back to Review');
+  await btn(page, 'Compare moves').click();
   for (const phone of [false, true]) {
     if (phone) {
       await page.setViewportSize({ width: 393, height: 659 });
@@ -146,7 +147,10 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   const scores = page.getByRole('region', { name: 'Game moves' });
   await expect(scores.getByRole('button', { name: /^11\. Bxf7\+, Mistake.*35%/ })).toHaveAttribute('aria-current', 'step');
   await expect(page.getByRole('heading', { name: 'Italian Game' })).toBeVisible();
+  // The other moves wait until they are asked for, on a desktop too.
   const choices = page.getByRole('region', { name: 'Compare moves' });
+  await expect(choices.getByRole('button', { name: /^Try / })).toHaveCount(0);
+  await btn(page, 'Compare moves').click();
   await expect(choices.getByRole('button', { name: /^Try / })).toHaveCount(6);
   await expect(choices.getByRole('button', { name: /played.*35%/ })).toBeInViewport({ ratio: 1 });
   await expect(btn(page, /Showing White chances/)).toBeVisible();
@@ -209,7 +213,7 @@ test('return from a comparison, change moments and explore another move without 
   const saved = await app.rows('reviews');
   await compare(page);
   await btn(page, 'Next moment').click();
-  await expect(page.getByText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.')).toBeVisible();
+  await expect(page.getByText(/Ng5 gets the knight away from the pawn on e4/).first()).toBeVisible();
   await btn(page, /, Show the move played$/).click();
   const after = await fenOf(page);
   await btn(page, /^Try Ng5, best move/).click();
@@ -239,10 +243,13 @@ test('a short window still shows choices and never cuts a move into different no
   await start(page, app);
   await fits(page);
   const choices = page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
+  const compare = btn(page, 'Compare moves');
+  await compare.press('Enter');
+  await expect(compare).toHaveAttribute('aria-expanded', 'true');
   await expect(choices.first()).toBeInViewport({ ratio: 1 });
-  await btn(page, 'Show the move comparison table').press('Enter');
   await expect(choices.last()).toBeInViewport({ ratio: 1 });
-  await btn(page, 'Back to the move explanation').press('Enter');
+  await compare.press('Enter');
+  await expect(choices).toHaveCount(0);
   await expect(btn(page, '11. Bxf7+?, Show the move played')).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -331,7 +338,7 @@ test.describe('reading and playing in a mobile browser', () => {
     const before = await fenOf(page);
     await why.tap();
     await expect(note(page)).toContainText('Bxe7 Rxe7');
-    await expect(note(page)).toContainText('Black’s rook on f7');
+    await expect(note(page)).toContainText('attacks the rook on f7');
     await expect(note(page)).not.toContainText(/graded|the Engine/i);
     expect(await fenOf(page)).toBe(before);
     await btn(page, 'Done').tap();
@@ -388,8 +395,9 @@ test.describe('reading and playing in a mobile browser', () => {
     await start(page, app);
     await caption(page).tap();
     const panel = note(page);
-    const paragraph = panel.getByText(/chances are estimates/);
+    const paragraph = panel.getByText('Questions to ask about this move');
     const offset = () => panel.evaluate(el => el.scrollTop);
+    await btn(page, 'Compare moves').tap();
     await btn(page, /Showing White chances/).tap();
     await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await expect(paragraph).toBeInViewport({ ratio: 1 });
@@ -438,25 +446,19 @@ test.describe('reading and playing in a mobile browser', () => {
       await inside(btn(page, 'Ask why'));
       if (width === 393) {
         await reach(btn(page, 'Why axb4 first?'));
-        const jump = btn(page, 'Show the move comparison table');
-        await reach(jump);
-        await jump.tap();
+        const compare = btn(page, 'Compare moves');
+        await reach(compare);
+        await compare.tap();
         const choices = page.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
         await expect(choices).toHaveCount(6);
         await inside(choices.first());
         await btn(page, /Showing White chances/).tap();
         await inside(btn(page, /Showing White evaluation/));
-        // A finger can leave the table a few pixels short of the top; the button still goes back.
-        await note(page).evaluate((e) => { e.scrollTop -= 5; });
-        await btn(page, 'Back to the move explanation').tap();
-        await expect.poll(() => note(page).evaluate((e) => e.scrollTop)).toBe(0);
-        await reach(jump);
         await choices.last().scrollIntoViewIfNeeded();
         await inside(choices.last());
-      } else if (height < 600) {
-        const heading = btn(page, 'Show the move comparison table');
-        await expect(heading).toBeVisible();
-        await expect(heading).not.toBeInViewport();
+        await compare.tap();
+        await expect(choices).toHaveCount(0);
+        await inside(compare);
       }
       await note(page).evaluate((e) => { e.scrollTop = e.scrollHeight; });
       const smaller = (await board(page).boundingBox())!;
@@ -643,6 +645,7 @@ test.describe('reading and playing in a mobile browser', () => {
     }
     await caption(page).tap();
     await compare(page);
+    await btn(page, 'Compare moves').tap();
     await btn(page, /^Try .*Bxf7.*played/).tap();
     await expect(page.getByText('After 11. Bxf7+', { exact: true })).toBeVisible();
     await btn(page, 'Show reply').tap();
@@ -750,6 +753,7 @@ test('no key moments and a setup starting with Black still allow a move from the
     await expect(board(page)).toHaveAttribute('data-orientation', 'black');
     await expect(page.getByRole('button', { name: /^40… Kd3,/ })).toBeVisible();
     await btn(page, 'Next move').click();
+    await btn(page, 'Compare moves').click();
     await expect(btn(page, /Showing Black chances/)).toBeVisible();
     await btn(page, 'First position').click();
     await page.setViewportSize({ width: 320, height: 568 });
@@ -772,14 +776,10 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     const words = page.getByRole('region', { name: 'Move comparison' });
     await expect(words).toContainText('Bxf7+ puts the bishop where Black’s rook can take it.');
     await expect(words).toContainText('axb4 takes Black’s bishop on b4, an even trade.');
-    // A question to take to the next game, where the reason has one.
-    const habit = words.getByText('Before a move like this, ask:');
-    await expect(habit).toContainText('Who can take my piece on its new square?');
     // The desktop searches for what the quiet reply threatens.
     await btn(page, 'Next moment').click();
     await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');
     await expect(words).toContainText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.');
-    await expect(habit).toHaveCount(0);
     // Not a key moment, and nothing on the board shows a reason: the reply to look at.
     await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^16… Nc6,/ }).click();
     await expect(words).toContainText(/White’s best reply is 17\.\s\S+\./);

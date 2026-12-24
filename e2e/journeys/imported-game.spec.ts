@@ -504,9 +504,10 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await moments.first().getByRole('button').click();
   await expect(summary).toHaveCount(0);
   await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
-  // The open moment gives each move one number: what it leaves the Player with.
+  // One number for the move played and one for the best: the table has the rest.
   await expect(comparison).toContainText(/Mistake\s*35%/);
   await expect(comparison).not.toContainText('→');
+  await paired.getByRole('button', { name: 'Compare moves', exact: true }).click();
   await expect(comparison.getByRole('button', { name: 'Try axb4, best move' })).toBeVisible();
   await expect(compared.first()).toHaveAccessibleName(/^Try 11\. axb4, best\./);
   await expect(compared.filter({ hasText: 'Ng5' })).toContainText('44%');
@@ -530,7 +531,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // graded 12. Bg5 (-3.88), not the next search's, one ply deeper.
   await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 19%');
   await listed(paired, /^12\. Bg5,/).click();
-  await expect(comparison).toContainText(/Mistake\s*19%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 19%.');
@@ -538,7 +539,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // Reopen: the saved Review comes back on its costliest key moment with no Coach call and no Engine run.
   const asked = (await app.rows('coach_calls')).length;
   await paired.reload();
-  await expect(comparison).toContainText(/Mistake\s*19%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
   await expect((await openSummary(paired)).getByRole('listitem')).toHaveCount(count);
   expect(await app.rows('coach_calls')).toHaveLength(asked);
   expect((await app.rows('graded_moves')).length).toBe(48);

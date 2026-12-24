@@ -44,6 +44,8 @@ Now one that came back and a new one take turns, until the day's five new ones a
 
 ## Amendment: a checked reason can end with a question to take along
 
+> **Taken out in December 2026** (ADR 0030). A Haiku judge had liked these questions, but the owner, choosing blind between pairs of explanations, preferred ending on the better move to ending on a question or a habit, three times out of three, and the same comparison showed that such a judge agrees with the owner no more often than a coin. A moment already ends on the better move. What follows is kept for whoever thinks of it again.
+
 What made the Coach's answers more useful in our tests was one closing question to ask before such a move (ADR 0009, last amendment). The checked reason knows which kind of thing went wrong, so code can choose that question with no Coach. Three kinds of reason have one:
 
 | The reason | The question |

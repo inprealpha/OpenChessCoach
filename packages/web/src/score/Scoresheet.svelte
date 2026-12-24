@@ -41,7 +41,7 @@
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
-  import { askYourself, explainMove, whyAnswerFails } from './reasons.ts';
+  import { explainMove, whyAnswerFails } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -71,7 +71,7 @@
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
     /** The key moments opened so far, by ply. */
     opened: ReadonlySet<number>;
-    bookmark: { ply: number; top: number; pawns: boolean };
+    bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
     page?: 'summary' | 'switch' | 'why'; onpage: (page: 'summary' | 'switch' | 'why', source?: string) => void; onclose: () => void;
@@ -101,6 +101,7 @@
   // read through the game. An active trial has its own concealed history.
   const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
+  const ownMoments = $derived(reviewingOwnSide ? review.moments.map((m) => m.ply).filter((ply) => review.moves[ply - 1]?.side === side) : []);
   const index = $derived(review.moments.findIndex((m) => m.ply === current));
   const prev = $derived(review.moments.findLast((m) => m.ply < current));
   const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
@@ -125,21 +126,21 @@
   // the Engine's lines show.
   const points = $derived(movePointsStore.of(review, current));
   const explained = $derived(focus && explainMove(review.moves, current, points));
-  const common = $derived(points?.common === undefined ? undefined : wentWrongToo(points.common));
-  // Words that arrive while the Player reads the checked reason go below it: nothing being read is
-  // swapped for something else. Opened again, the move leads with them.
-  let openedWithWords = $state(false);
-  $effect.pre(() => {
-    void current;
-    untrack(() => { openedWithWords = !!moment?.explanation; });
+  // The checked reason is there at once. The Coach's words say the same and more, so they take its place (ADR 0021).
+  const reason = $derived(moment?.explanation || explained?.fails);
+  /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
+  const commonest = $derived.by(() => {
+    if (!reviewingOwnSide) return;
+    const all = ownMoments.map((ply) => ({ ply, common: movePointsStore.of(review, ply)?.common ?? 0, known: !!movePointsStore.of(review, ply) }));
+    return all.every((m) => m.known) ? all.reduce<typeof all[number] | undefined>((most, m) => (m.common > (most?.common ?? 0) ? m : most), undefined) : undefined;
   });
-  const later = $derived(!openedWithWords && explained?.fails ? moment?.explanation : undefined);
-  const reason = $derived(later ? explained?.fails : moment?.explanation || explained?.fails);
-  // Beside the checked reason only: the Coach's words may give another one.
-  const habit = $derived(reviewingOwnSide && reason && reason === explained?.fails
-    ? askYourself(review.moves, current, side, (ply) => movePointsStore.of(review, ply)) : undefined);
+  /**
+   * One line more, at most, beside why the move failed and what was better (ADR 0030). A second kind
+   * of line goes after this one, for where it says nothing, and not beside it.
+   */
+  const more = $derived(commonest?.ply === current ? wentWrongToo(commonest.common) : undefined);
   $effect(() => {
-    if (explained && !own && api.state === 'online') void movePointsStore.ask(review, current);
+    if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });
   /** Asked once a game, on one of the Player's own sound moves (ADR 0026). */
   const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
@@ -747,7 +748,7 @@
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     {#if !choosing}
-      <section class="words" class:paired={phone && !!timing} aria-label="Move comparison">
+      <section class="words" class:paired={!!timing} aria-label="Move comparison">
         {#if !phone}
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
@@ -755,15 +756,13 @@
             <b>{value(played)}</b>
           </div>
         {/if}
-        <p>{@render marked(praise ? ['You got this right.', boardChange, praise.usual, praise.why].filter(Boolean).join(' ') : reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
+        <p>{@render marked(praise ? `You got this right. ${praise.usual} ${praise.why}` : reason ?? openNote)}</p>
         {#if praise}
           <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
         {/if}
-        {#if habit}<p class="habit">Before a move like this, ask: <b>{habit}</b></p>{/if}
         {#if moment}
           <div class="coach-words" aria-live="polite">
-            {#if later}<p>{@render marked(later)}</p>
-            {:else}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
+            {#if !moment.explanation}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
           </div>
         {/if}
 
@@ -775,10 +774,10 @@
             <b>{value(best.chances)}</b>
           </div>
           {#if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
-          {:else if explained?.works}<p>{@render marked(explained.works)}</p>
+          {:else if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>
           {:else if !explained && best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
         {/if}
-        {#if !phone}{@render whyFirstButton()}{/if}
+        {#if more}<p class="more">{more}</p>{/if}
       </section>
     {/if}
     {#if testing && (choosing || (testing.ply === current && testingMovesStore.answered(review)))}
@@ -786,8 +785,7 @@
         arrived={cameForTesting} />
     {/if}
     {#if !choosing}
-      <Lines bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={phone && timing ? whyFirstButton : undefined} />
-      <p class="readings">{player}’s chances are estimates. Each row shows one possible line.</p>
+      <Lines bind:open={bookmark.compare} bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={timing ? whyFirstButton : undefined} />
       {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
         <details class="reflection"><summary>Questions to ask about this move</summary>
           {#each REVIEW_REFLECTIONS as question (question)}
@@ -1166,16 +1164,15 @@
   .point small { font-size: 13px; font-weight: 600; }
   .words p { font-size: 15.75px; line-height: 1.32; font-weight: 475; text-wrap: pretty; }
   .words strong { font-weight: 680; }
+  .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }
-  /* Belongs to the reason above it, not to the move below. */
-  .words p.habit { margin-top: -6px; padding-bottom: 16px; }
   .trap { min-height: 40px; margin-block: 8px 16px; }
   .desktop .trap { margin-top: -6px; }
   @media (pointer: coarse) { .trap { min-height: 44px; } }
   .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
-  .compare { justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }
+  .compare { scroll-margin: 4px; justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }
   .compare :global(svg:last-child) { margin-left: auto; }
   .readings { color: var(--muted); font-size: 14px; padding-block: 24px 12px; }
   .start button { min-height: 44px; }
@@ -1367,7 +1364,7 @@
     }
     @container reading (max-height: 198px) {
       .words > p:first-child, .words .point + p { padding-bottom: 0; font-size: 14px; line-height: 1.15; }
-      .words p.habit { margin-top: 5px; padding-bottom: 6px; font-size: 14px; line-height: 1.2; }
+      .words p.more { padding-bottom: 6px; font-size: 14px; line-height: 1.2; }
     }
     p { line-height: 1.32; }
     .ready .lead { border-top: 1px solid var(--line); }

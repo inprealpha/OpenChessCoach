@@ -429,17 +429,17 @@ test.describe('a tab left open across an update', () => {
   });
 
   test('reloads only once when the chunk stays out of reach', async ({ paired, app }) => {
-    let asked = 0;
-    await paired.route(lessonChunk, (route) => {
-      asked++;
-      return route.fulfill({ status: 404, body: 'Not found' });
-    });
+    await paired.route(lessonChunk, (route) => route.fulfill({ status: 404, body: 'Not found' }));
+    // Reloads, not requests for the chunk: the app also asks again when its connection comes back.
+    let reloads = 0;
+    paired.on('request', (r) => { if (r.isNavigationRequest()) reloads++; });
+    const reloaded = paired.waitForEvent('load');
     await paired.goto(`${app.url}/#/lesson/italian-game`);
-    await expect.poll(() => asked).toBe(2);
-    await expect.poll(() => navigationType(paired)).toBe('reload');
+    await reloaded;
     // No reload loop: the page stays put.
     await paired.waitForTimeout(3000);
-    expect(asked).toBe(2);
+    expect(reloads).toBe(1);
+    expect(await navigationType(paired)).toBe('reload');
   });
 
   test('stays in the app when a chunk fails because the desktop is out of reach', async ({ paired, app }) => {

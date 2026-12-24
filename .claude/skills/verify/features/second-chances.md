@@ -58,7 +58,7 @@ mistakes again`, or `#/second-chances`.
 - **Opened and left.** A position on the board adds a `chance_opens` row, once a day; the main menu and Learn add none.
   `npm start -- --counts --data-dir <the run's data folder>` prints four weeks of numbers, with those left without a move.
 - **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
-  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names. A second chance from a reviewed
+  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names, and a move the Player was told or took back in an Engine Game. A second chance from a reviewed
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.

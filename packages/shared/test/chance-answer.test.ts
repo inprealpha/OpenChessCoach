@@ -41,3 +41,12 @@ it('says when a pawn was all there was to win, and not when it was a piece for p
   const piece = at('4rrk1/p1p2ppp/2p1b3/8/4P3/2P1B3/P1P1NKPb/R3R3 w - - 0 17', 'e3a7', 'g2g3 f7f5 f2g2 h2g3 g2g3 e6c4 e3c5 f8f7 e2f4 f5e4 a1d1 g7g5 f4g2', 'g3');
   expect(answer(piece)).not.toHaveProperty('pawn');
 });
+
+it('leaves out a threat that comes after the answer in the line, until the position is over', () => {
+  const threat = (at: number) => ({ at, pv: ['d8d4'], score: { cp: -500 } });
+  const further = (at: number, shown = false) => answerTo(mistake, shown ? null : { move: mistake, replies: mistake.replies }, [], 0, { ...NO_REASONS, further: { threat: threat(at), wins: { from: 0, to: 3 } } }).answer.further;
+  // 21... Ne7 comes before 22. Rxh8, 22... Rxh8 after it.
+  expect(further(0)).toMatchObject({ threat: threat(0) });
+  expect(further(2)).toEqual({ wins: { from: 0, to: 3 } });
+  expect(further(2, true)).toMatchObject({ threat: threat(2) });
+});

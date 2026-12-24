@@ -33,7 +33,7 @@ const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
 const RECENT_PLIES = 16;
 const MAX_QUESTION = 400;
-const MAX_SUMMARY = 600;
+const MAX_SUMMARY = 1500;
 const MAX_NOTES = 700;
 /**
  * Longest Lesson learning goal and key idea (ADR 0012). The Lesson data check holds the data to them,
@@ -621,7 +621,7 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   // The tempting moves the Engine didn't list: their lines short, then their facts but the result.
   (b) => { b.tempting?.forEach((t) => { t.line = t.line.split(' ').slice(0, 2).join(' '); }); },
   (b) => { b.tempting?.forEach((t) => delete t.does); },
-  (b) => { if (b.summary) b.summary = clip(b.summary, 250); },
+  (b) => { if (b.summary) b.summary = b.summary.split(' | ').at(-1)!; },
   (b) => { if (b.lesson) b.lesson.notes = clip(b.lesson.notes, 300); },
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
   (b) => { if (b.threat) b.threat.line = b.threat.line.split(' ').slice(0, 2).join(' '); },

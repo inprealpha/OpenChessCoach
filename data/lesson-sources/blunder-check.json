@@ -108,22 +108,22 @@
   },
   {
    "title": "Now without help",
-   "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
-   "side": "white",
-   "keyIdea": "The piece you move may be standing in the way: ask which line it opens.",
-   "text": "Your knight on d4 can take the pawn on c6. This time the board shows no move for you: picture yours, and find Black's best answer before you play it.",
-   "url": "https://lichess.org/training/904Xc",
-   "line": "Qc4+ Kh8 Nxc6",
+   "fen": "2r2k1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K b - - 3 27",
+   "side": "black",
+   "keyIdea": "You can lose a piece you didn't move: ask what the last move attacks, on the whole board.",
+   "text": "You are Black. White's queen has just moved away from your pawn, to g4. The pawn on e5 can attack the knight on f3. This time the board shows no move for you: picture yours, and find White's best answer first.",
+   "url": "https://lichess.org/training/oGRs7",
+   "line": "Re8 g3 e4",
    "notes": [
     {
      "ply": 0,
-     "san": "Qc4+",
-     "text": "Taking the pawn at once opens the diagonal from Black's queen on e5 to your knight on c3, and the queen takes that knight for nothing. This check comes first, because on c4 your queen guards the knight on c3."
+     "san": "Re8",
+     "text": "The queen on g4 attacks your rook on c8, and nothing guards it: pushing the pawn now loses the rook. On e8 it is safe."
     },
     {
      "ply": 2,
-     "san": "Nxc6",
-     "text": "Now you can take the pawn. The diagonal is open again, but if Black's queen takes the knight on c3, your queen takes back."
+     "san": "e4",
+     "text": "The same pawn move, and now it costs you nothing. Your rook and your pawn on d5 guard e4, and the knight has to move."
     }
    ]
   }

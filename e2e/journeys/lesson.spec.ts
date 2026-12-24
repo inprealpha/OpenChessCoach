@@ -635,6 +635,29 @@ test('Blunder check: the Player plays the opponent’s best answer to a tempting
   expect(sent.map((f) => [f.job, f.lesson?.isLessonMove])).toEqual(steps.filter((s) => !s.answers).map(() => ['lesson-turn', true]));
 });
 
+test('Blunder check’s last position: the move that comes to mind leaves a rook that hung already, and the same move is right once it is safe', async ({ paired, app }) => {
+  const lesson = readLesson('blunder-check');
+  const steps = decisions(lesson);
+  const first = steps.findIndex((s) => s.partIndex === lesson.parts.length - 1);
+  const [save, then] = steps.slice(first).map((s) => s.node);
+  const boardName = `${lesson.name} Lesson board`;
+  saveProgress(app, lesson.id, first, false);
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  await paired.getByRole('button', { name: 'Resume the Lesson' }).click();
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await expect.poll(() => fenOf(paired, boardName)).toBe(save!.fen);
+  await play(paired, then!.main, boardName);
+  await expect(choice).toContainText(`You played ${then!.mainSan}`);
+  await expect(choice).toContainText('The rook on c8 was already under attack, and White’s queen can take it.');
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  await play(paired, save!.main, boardName);
+  await expect(choice).toContainText(save!.notes!.text);
+  await coachIdle(paired);
+  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await play(paired, then!.main, boardName);
+  await expect(choice).toContainText(then!.notes!.text);
+});
+
 test('on a phone with Safari’s bars and no Coach, Blunder check shows the best answer, its note and Continue without scrolling', async ({ paired, app }) => {
   const lesson = readLesson('blunder-check');
   const boardName = `${lesson.name} Lesson board`;

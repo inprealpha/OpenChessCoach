@@ -76,6 +76,29 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief).toEqual(brief);
   });
 
+  it('tells the Coach which move each of the last four answers was about, and the last one nearly whole', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const long = (n: number) => `Answer ${n}. ${'word '.repeat(60)}End ${n}.`;
+    const ask = (question: string, more: Partial<CoachRequest> = {}) => c.request('coach.ask', { ...whyAsk(), threadId: 'one', question, ...more });
+    for (const n of [1, 2, 3, 4]) {
+      app.coach.script({ kind: 'reply', reply: { text: long(n), moves: [], arrows: [] } });
+      await ask(`Question ${n}?`);
+    }
+    const reply = playSan(START, 'e4')!;
+    app.coach.script({ kind: 'reply', reply: { text: long(5), moves: [], arrows: [] } });
+    await ask('And my reply?', { fen: reply.fenAfter, recentMoves: ['e4'], moveUci: 'c7c5' });
+    await ask('Back to the first move.');
+    const summaries = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => (JSON.parse(r.brief) as Brief).summary);
+    expect(summaries[0]).toBeUndefined();
+    const parts = summaries.at(-1)!.split(' | ');
+    expect(parts.map((p) => p.slice(0, 40))).toEqual([
+      ...[2, 3, 4].map((n) => `About 1. e4: Player asked: Question ${n}? Coach said`.slice(0, 40)),
+      'About 1… c5: Player asked: And my reply?',
+    ]);
+    expect(parts.map((p) => /End \d/.test(p))).toEqual([false, false, false, true]);
+  });
+
   it('quotes the Board’s Winning Chances bar either side of the move: the Engine’s best line in each position', async () => {
     const app = await instance();
     const c = await client(app);

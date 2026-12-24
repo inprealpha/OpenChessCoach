@@ -136,7 +136,8 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
     await client.close();
     await page.goto(`${app.url}/#/review/${game.id}?view=score`);
     await page.getByRole('button', { name: 'Start the Review' }).click();
-    await reviewMade(page);
+    // This game has one key moment, so a phone has no "Next key moment" to wait for.
+    await expect(page.getByRole('button', { name: 'Previous key moment' })).toBeVisible({ timeout: 90_000 });
     await page.keyboard.press('Home');
     const forward = page.getByRole('button', { name: 'Next move', exact: true });
     await forward.click();

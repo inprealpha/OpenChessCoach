@@ -87,6 +87,9 @@ export interface NewGames {
 export const GAMES_PAGE_SIZE = 50;
 /** The most games one game list request may ask for, so a refresh of what is shown stays one request. */
 export const GAMES_LIST_MAX = 500;
+/** The longest PGN pasted at once: about 500 games with their clock times, well within what one message may carry. */
+export const MAX_PGNS = 2_000_000;
+export const TOO_MANY_PGNS = 'That is too much at once. Paste about 500 games at a time.';
 
 export interface GameDetail extends GameSummary {
   pgn: string;
@@ -231,6 +234,8 @@ export interface SecondChanceAnswer {
   sound: boolean;
   /** The Engine's line after the move tried, in UCI, starting with the reply. */
   replies: string[];
+  /** While the Player can still try: how many of `replies` they may see. The next one is a move that works in this position. */
+  open?: number;
   /** The Player played the same move again as in the game. */
   repeated: boolean;
   /** What the Player expected the opponent to answer, and whether it is as good as the best answer, give or take an Inaccuracy. */
@@ -429,7 +434,7 @@ export interface EngineGameRecord {
   looks?: BlunderLook[];
 }
 
-/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails; or a Mistake they took back. */
+/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails; or a Mistake they took back or whose better move they were told. */
 export interface BlunderLook {
   /** The position the Blunder was played in; it isn't in the game's moves once it was taken back. */
   position: string;
@@ -439,6 +444,8 @@ export interface BlunderLook {
   reply?: string;
   replyMs?: number;
   takenBack?: true;
+  /** The app named the better move, as Show me and Carry on do. */
+  told?: true;
 }
 
 // ---------- Requests ----------

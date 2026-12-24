@@ -1033,13 +1033,13 @@ test('an illegal move says why when the reason is the Player’s own king: in ch
   // Black's rook on e8 checks the white king: a pawn move doesn't get it out, and e2 is still in check.
   await at('4r1k1/8/8/8/8/8/P7/4K3 w - - 0 1');
   await play(paired, 'a2a3');
-  await expect(status).toHaveText('Your king is in check, and that move doesn’t get it out of check.');
+  await expect(status).toHaveText('White’s king is in check, and that move doesn’t get it out of check.');
   await play(paired, 'e1e2');
-  await expect(status).toHaveText('Your king can’t go to e2: it would be in check there.');
+  await expect(status).toHaveText('White’s king can’t go to e2: it would be in check there.');
   // The knight on e2 shields its king from the rook, so it can't move off the file.
   await at('4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1');
   await play(paired, 'e2c3');
-  await expect(status).toHaveText('Your knight on e2 is pinned to your king by the rook on e8: moving it would put your king in check.');
+  await expect(status).toHaveText('White’s knight on e2 is pinned to its king by the rook on e8: moving it would put that king in check.');
   // Any other reason is about how the piece moves: the plain line.
   await play(paired, 'e2e4');
   await expect(status).toHaveText('That move isn’t legal.');

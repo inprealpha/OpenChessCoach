@@ -1,5 +1,5 @@
 // Starting, opening again and stopping the app without a terminal, with the real start command.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
-import { pairingCodeOf, runningInstance, terminalEnv, withoutSession, type Instance } from '../src/running.ts';
+import { claimFolder, pairingCodeOf, runningInstance, terminalEnv, withoutSession, type Instance } from '../src/running.ts';
 import { client, instance } from './helpers.ts';
 
 const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
@@ -56,6 +56,27 @@ describe('the app without a terminal', () => {
     expect(run('--stop').stdout).toContain('has stopped');
     expect(await running()).toBeUndefined();
     expect(run('--stop').stdout).toContain('is not running');
+  }, 60_000);
+
+  it('is one copy, however quickly it is started twice', async () => {
+    // Looking for a signed-in Claude Code takes seconds on a slow desktop: until then no copy answers yet.
+    const claude = join(dataDir, 'claude');
+    writeFileSync(claude, '#!/bin/sh\nsleep 2\n');
+    chmodSync(claude, 0o755);
+    const start = () => new Promise<string>((resolve) => {
+      const child = spawn(process.execPath, [CLI, '--data-dir', dataDir, '--background', '--no-open', '--host', '127.0.0.1'], { env: { ...process.env, CHESS_COACH_CLAUDE: claude, ANTHROPIC_API_KEY: '' } });
+      let out = '';
+      child.stdout.on('data', (chunk: Buffer) => (out += String(chunk)));
+      child.on('close', () => resolve(out));
+    });
+    const said = await Promise.all([start(), start()]);
+    const { url, pid } = await running();
+    for (const out of said) expect(out).toContain(`is running: ${url}\n`);
+    expect(claimFolder(dataDir)).toBe(false);
+    expect(run('--stop').stdout).toContain('has stopped');
+    expect(() => process.kill(pid, 0)).toThrow();
+    // Nobody is left in it.
+    expect(spawnSync(process.execPath, ['--input-type=module', '-e', `import { claimFolder } from ${JSON.stringify(new URL('../src/running.ts', import.meta.url).href)}; process.exit(claimFolder(${JSON.stringify(dataDir)}) ? 0 : 1)`]).status).toBe(0);
   }, 60_000);
 
   it('takes another port when another program has it, except one asked for by number', async () => {

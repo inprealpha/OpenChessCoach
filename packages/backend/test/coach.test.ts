@@ -11,7 +11,7 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { replySchema, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
+import { replySchema, SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -74,6 +74,31 @@ describe('the Coach port', () => {
     expect(brief).toMatchObject({ job: 'why', level: 'casual', fen: START, question: 'Why e4?', move: { san: 'e4' } });
     expect(brief).not.toHaveProperty('evaluation');
     expect(app.coach.lastBrief).toEqual(brief);
+  });
+
+  it('tells the Coach which move each of the last four answers was about, and the last one nearly whole', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const long = (n: number) => `Answer ${n}. ${'word '.repeat(60)}End ${n}.`;
+    const ask = (question: string, more: Partial<CoachRequest> = {}) => c.request('coach.ask', { ...whyAsk(), threadId: 'one', question, ...more });
+    for (const n of [1, 2, 3, 4]) {
+      app.coach.script({ kind: 'reply', reply: { text: long(n), moves: [], arrows: [] } });
+      await ask(`Question ${n}?`);
+    }
+    const reply = playSan(START, 'e4')!;
+    app.coach.script({ kind: 'reply', reply: { text: long(5), moves: [], arrows: [] } });
+    await ask('And my reply?', { fen: reply.fenAfter, recentMoves: ['e4'], moveUci: 'c7c5' });
+    await ask('Back to the first move.');
+    const briefs = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => JSON.parse(r.brief) as Brief);
+    expect(briefs.map((b) => userPrompt(b).includes('The summary names the move'))).toEqual([false, true, true, true, true, true]);
+    const summaries = briefs.map((b) => b.summary);
+    expect(summaries[0]).toBeUndefined();
+    const parts = summaries.at(-1)!.split(' | ');
+    expect(parts.map((p) => p.slice(0, 40))).toEqual([
+      ...[2, 3, 4].map((n) => `About 1. e4: Player asked: Question ${n}? Coach said`.slice(0, 40)),
+      'About 1… c5: Player asked: And my reply?',
+    ]);
+    expect(parts.map((p) => /End \d/.test(p))).toEqual([false, false, false, true]);
   });
 
   it('quotes the Board’s Winning Chances bar either side of the move: the Engine’s best line in each position', async () => {
@@ -608,6 +633,10 @@ describe('the Coach port', () => {
     expect(brief.move?.san).toBe('a3');
     expect(brief.replies?.length).toBeGreaterThan(0);
     expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
+    // One point and a question, not every reply; words of the Player's own get their answer instead.
+    expect(userPrompt(brief)).toMatch(/find the crux.*40 words at most/);
+    expect(userPrompt({ ...brief, question: 'it guards b4' })).not.toContain('40 words at most');
+    expect(userPrompt({ ...brief, lesson: { ...brief.lesson!, isLessonMove: undefined } })).not.toContain('40 words at most');
     // The fake Coach explains a3 and the reply, offers both ways on, and names no other move for
     // White, nor the key idea.
     expect(reply.text).toMatch(/^You chose a3, graded (Best|Good|Inaccuracy|Mistake|Blunder)/);

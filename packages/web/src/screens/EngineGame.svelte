@@ -17,7 +17,7 @@
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
-  import type { EngineGameRecord } from '@chess-coach/shared/protocol';
+  import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -605,6 +605,13 @@
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
     l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
+  /** What is kept about the move the offer is about. */
+  function keepLook(m: PlayedMove, offer: NonNullable<Saved['offer']>, what: Pick<BlunderLook, 'takenBack' | 'told'>): void {
+    const look = lookAt(m);
+    if (look) Object.assign(look, what);
+    else game!.looks = [...(game!.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), grade: offer.grade, ...what }];
+  }
+
   /** What the Player plays as the opponent's best answer, and then what the Engine says to it. */
   async function expect(uci: string): Promise<void> {
     const offer = game?.offer;
@@ -683,6 +690,7 @@
   async function showBetter(): Promise<void> {
     if (!game?.offer?.better || game.offer.shown) return;
     game.offer.shown = true;
+    keepLook(line.lastMove!, game.offer, { told: true });
     sayBetter(game.offer.better);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();
@@ -694,10 +702,8 @@
     if (!game || !awaitingChoice) return;
     const shown = game.offer?.shown ? game.offer.better : undefined;
     const m = line.lastMove!;
-    const look = lookAt(m);
-    if (look) look.takenBack = true;
     // It was played: it counts after the game, and comes back in Second chances.
-    else if (game.offer) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), grade: game.offer.grade, takenBack: true }];
+    if (game.offer) keepLook(m, game.offer, { takenBack: true });
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -716,6 +722,7 @@
     if (!game || !awaitingChoice) return;
     // The move is behind them, so what they missed no longer spoils a second try.
     const missed = game.offer?.shown ? undefined : game.offer?.better;
+    if (missed) keepLook(line.lastMove!, game.offer!, { told: true });
     delete game.offer;
     awaitingChoice = false;
     coach.drop();

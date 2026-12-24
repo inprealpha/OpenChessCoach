@@ -1,5 +1,6 @@
 // Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
 // port, move guard.
+import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
@@ -7,7 +8,7 @@ import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
 import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
-import { all, type Db } from '../db.ts';
+import { all, getMeta, setMeta, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { openingByMoves } from '../openings.ts';
 import { getProfile } from '../profile.ts';
@@ -43,6 +44,22 @@ const WHY_DEADLINE_MS = 45_000;
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
 const MAX_THREADS = 200;
+/** How many of the last answers a follow-up's brief still tells the Coach about. */
+const REMEMBERED_TURNS = 4;
+
+/** One question to the Coach and its answer. */
+interface Turn {
+  /** The move it was about, or the position. */
+  about: string;
+  question?: string;
+  answer: string;
+}
+
+/** The conversation as a follow-up's brief tells it: the last answer nearly whole, since a follow-up is most often about that. */
+function summaryOf(turns: readonly Turn[]): string {
+  return turns.map(({ about, question, answer }, i) =>
+    `About ${about}: ${question ? `Player asked: ${question.slice(0, 120)} ` : ''}Coach said: ${answer.slice(0, i === turns.length - 1 ? 400 : 100)}`).join(' | ');
+}
 /** How long the Coach waits out a usage limit with no reset estimate. */
 const LIMIT_WAIT_MS = 15 * 60_000;
 /**
@@ -53,6 +70,8 @@ export const COACH_LIMITS = [
   { calls: 120, ms: 60 * 60_000, per: 'an hour' },
   { calls: 400, ms: 24 * 60 * 60_000, per: 'a day' },
 ] as const;
+/** The meta key: when the calls of the last day started, as JSON. */
+const STARTED_KEY = 'coach_started';
 /** Each call is a program of its own on the desktop, of 150 MB or more. Further ones wait their turn. */
 export const CALLS_AT_ONCE = 4;
 /** How long a stopped call keeps its place, for its program to end. */
@@ -67,7 +86,7 @@ export class CoachService {
   private readonly db: Db;
   private readonly clock: Clock;
   readonly coach: CoachPort;
-  private readonly threads = new Map<string, string>();
+  private readonly threads = new Map<string, readonly Turn[]>();
   private readonly limits = new Map<CoachSelection, { until: Date; reason: string }>();
   /** When the calls of the last day started, oldest first. */
   private started: number[];
@@ -85,8 +104,9 @@ export class CoachService {
     this.clock = clock;
     this.coach = coach;
     this.onStatus = onStatus;
-    // Restarting the desktop is no way round the limits.
-    this.started = all<{ at: string }>(db, 'SELECT at FROM coach_calls ORDER BY id').map((c) => Date.parse(c.at));
+    // Restarting the desktop is no way round the limits. Before 0.6 only the calls that ended were kept, in the log.
+    const started = getMeta(db, STARTED_KEY);
+    this.started = started ? (JSON.parse(started) as number[]) : all<{ at: string }>(db, 'SELECT at FROM coach_calls ORDER BY id').map((c) => Date.parse(c.at));
     this.stopWatchingClock = clock.onChange?.(() => this.resetIfDue());
     coach.watch?.(() => {
       if (this.closed) return;
@@ -136,7 +156,10 @@ export class CoachService {
         throw await this.setLimit(provider, new Date(first + ms), (time) => `The app asks the Coach at most ${calls} times in ${per}. Ask again after ${time}. Everything else still works.`);
       }
     }
-    this.started.push(now);
+    // Saved before the call: one that the Player leaves, or that a crash ends, was asked too.
+    const started = [...this.started, now];
+    setMeta(this.db, STARTED_KEY, JSON.stringify(started));
+    this.started = started;
   }
 
   /** Waits for one of the `CALLS_AT_ONCE` places. Gives what frees it. */
@@ -369,7 +392,7 @@ export class CoachService {
     const guarded = guardReply(brief, raw, tool?.moves);
     this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
-    if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask.question, guarded.text);
+    if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, guarded.text);
     if (!brief.hideMoves) onText(guarded.text);
     return {
       text: guarded.text,
@@ -393,7 +416,7 @@ export class CoachService {
         ask: wishes.length ? { ...ask, ...openingOf(ask) } : ask,
         profile: getProfile(this.db),
         wishes,
-        ...(thread && this.threads.has(thread) ? { summary: this.threads.get(thread) as string } : {}),
+        ...(thread && this.threads.has(thread) ? { summary: summaryOf(this.threads.get(thread)!) } : {}),
       });
       assertBriefWithinBudget(brief);
       return brief;
@@ -403,13 +426,16 @@ export class CoachService {
     }
   }
 
-  /** Follow-ups are carried by a short summary, never the full history (ADR 0004). */
-  private remember(threadId: string, question: string | undefined, answer: string): void {
-    const turn = `${question ? `Player asked: ${question.slice(0, 120)}. ` : ''}Coach said: ${answer.slice(0, 160)}`;
-    const previous = this.threads.get(threadId);
-    const summary = previous ? `${previous} | ${turn}` : turn;
+  /**
+   * Follow-ups are carried by a short summary, never the full history (ADR 0004). Each part names the
+   * move it was about: the Player asks about one move, then another, and what was true on one board
+   * isn't on the next.
+   */
+  private remember(threadId: string, ask: CoachAsk, answer: string): void {
+    const about = ask.move ? moveLabel(ask.fen, ask.move.san) : `the position at move ${moveNumberOf(ask.fen)}`;
+    const turns = [...(this.threads.get(threadId) ?? []), { about, ...(ask.question ? { question: ask.question } : {}), answer }].slice(-REMEMBERED_TURNS);
     this.threads.delete(threadId);
-    this.threads.set(threadId, summary.slice(-600));
+    this.threads.set(threadId, turns);
     if (this.threads.size > MAX_THREADS) this.threads.delete(this.threads.keys().next().value as string);
   }
 

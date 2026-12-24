@@ -255,13 +255,15 @@ export function illegalReason(fen: string, from: string, to: string): string | u
   if (!piece || piece.color !== pos.turn || ctx.king === undefined || pos.dests(f, ctx).has(t)) return undefined;
   // Where the piece could go if its king didn't matter: any other square breaks how the piece moves.
   if (!pos.dests(f, { ...ctx, king: undefined }).has(t)) return undefined;
-  if (piece.role === 'king') return `Your king can’t go to ${to}: it would be in check there.`;
-  if (ctx.checkers.nonEmpty()) return 'Your king is in check, and that move doesn’t get it out of check.';
+  // By colour: a Player who looks for the opponent's answer moves the other side too.
+  const side = SIDE_NAMES[piece.color];
+  if (piece.role === 'king') return `${side}’s king can’t go to ${to}: it would be in check there.`;
+  if (ctx.checkers.nonEmpty()) return `${side}’s king is in check, and that move doesn’t get it out of check.`;
   // Not in check, so the move uncovers an attack on the king: the piece behind it is the pinner.
   const pinner = pos.kingAttackers(ctx.king, opposite(pos.turn), pos.board.occupied.without(f).with(t)).without(t).first();
   const by = pinner === undefined ? undefined : pos.board.get(pinner);
   if (pinner === undefined || !by) return undefined;
-  return `Your ${piece.role} on ${from} is pinned to your king by the ${by.role} on ${makeSquare(pinner)}: moving it would put your king in check.`;
+  return `${side}’s ${piece.role} on ${from} is pinned to its king by the ${by.role} on ${makeSquare(pinner)}: moving it would put that king in check.`;
 }
 
 /** FEN without the move counters, used as a key for positions reached by any move order. */

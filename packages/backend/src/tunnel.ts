@@ -1,11 +1,12 @@
 // Away-from-home access through a Cloudflare quick tunnel (ADR 0001). Off by default. Pairing
 // applies exactly as on the LAN: the tunnel only forwards to the same port.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync } from 'node:fs';
+import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { TunnelState } from '@chess-coach/shared/protocol';
+import { savingProblem } from './errors.ts';
 
 export interface RunningTunnel {
   url: string;
@@ -14,8 +15,8 @@ export interface RunningTunnel {
   onExit(cb: () => void): void;
 }
 
-/** Starts a tunnel to `localUrl` and resolves once its public HTTPS address is known. */
-export type TunnelStarter = (localUrl: string, dataDir: string, log: (line: string) => void) => Promise<RunningTunnel>;
+/** Starts a tunnel to `localUrl` and resolves once its public HTTPS address is known. Until then `signal` ends it. */
+export type TunnelStarter = (localUrl: string, dataDir: string, log: (line: string) => void, signal: AbortSignal) => Promise<RunningTunnel>;
 
 interface Options {
   localUrl: string;
@@ -25,11 +26,14 @@ interface Options {
   starter?: TunnelStarter;
 }
 
+/** A tunnel that held this long counts as one that works: when it stops, it isn't one that keeps stopping. */
+const SETTLED_MS = 60_000;
+
 export class TunnelManager {
   private readonly options: Options;
   private current: RunningTunnel | undefined;
   private status: TunnelState = { enabled: false, status: 'off', url: null };
-  private wanted = false;
+  private starting: AbortController | undefined;
   private restarts = 0;
 
   constructor(options: Options) {
@@ -41,23 +45,24 @@ export class TunnelManager {
   }
 
   async start(): Promise<void> {
-    this.wanted = true;
     if (this.current) return;
+    this.starting?.abort();
+    const { signal } = (this.starting = new AbortController());
     this.set({ enabled: true, status: 'starting', url: null });
     try {
       const starter = this.options.starter ?? startCloudflared;
-      const tunnel = await starter(this.options.localUrl, this.options.dataDir, this.options.log);
-      if (!this.wanted) {
+      const tunnel = await starter(this.options.localUrl, this.options.dataDir, this.options.log, signal);
+      if (signal.aborted) {
         await tunnel.stop();
         return;
       }
       this.current = tunnel;
-      this.restarts = 0;
+      const since = Date.now();
       this.set({ enabled: true, status: 'running', url: tunnel.url });
       tunnel.onExit(() => {
         if (this.current !== tunnel) return;
         this.current = undefined;
-        if (!this.wanted) return;
+        if (Date.now() - since > SETTLED_MS) this.restarts = 0;
         // A quick tunnel gets a new address every time it starts; the new QR code follows the change event.
         if (this.restarts++ < 3) {
           this.options.log('The tunnel stopped; starting a new one.');
@@ -65,13 +70,15 @@ export class TunnelManager {
         } else this.set({ enabled: true, status: 'error', url: null, error: 'The tunnel keeps stopping. Untick and tick the box to try again.' });
       });
     } catch (err) {
-      this.set({ enabled: true, status: 'error', url: null, error: err instanceof Error ? err.message : String(err) });
+      if (signal.aborted) return;
+      this.set({ enabled: true, status: 'error', url: null, error: savingProblem(err) ?? (err instanceof Error ? err.message : String(err)) });
       throw err;
     }
   }
 
   async stop(): Promise<void> {
-    this.wanted = false;
+    this.starting?.abort();
+    this.restarts = 0;
     const t = this.current;
     this.current = undefined;
     if (t) await t.stop();
@@ -94,7 +101,7 @@ function cloudflaredAsset(): { name: string; archive: boolean } {
 }
 
 /** Finds cloudflared on PATH or in the data folder, downloading it on first use. */
-export async function ensureCloudflared(dataDir: string, log: (line: string) => void): Promise<string> {
+export async function ensureCloudflared(dataDir: string, log: (line: string) => void, signal?: AbortSignal): Promise<string> {
   const exe = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
   const local = join(dataDir, 'bin', exe);
   if (existsSync(local)) return local;
@@ -104,25 +111,50 @@ export async function ensureCloudflared(dataDir: string, log: (line: string) => 
   mkdirSync(join(dataDir, 'bin'), { recursive: true });
   const asset = cloudflaredAsset();
   log(`Downloading cloudflared (${asset.name}) for the away-from-home tunnel…`);
-  const res = await fetch(`${RELEASES}/${asset.name}`);
+  const res = await fetch(`${RELEASES}/${asset.name}`, signal ? { signal } : {}).catch(() => {
+    throw new Error('Couldn’t download cloudflared, the program behind the tunnel. Check the desktop’s internet connection, then try again.');
+  });
   if (!res.ok || !res.body) throw new Error(`Could not download cloudflared (HTTP ${res.status}).`);
   const tmp = `${local}.download${asset.archive ? '.tgz' : ''}`;
   await pipeline(Readable.fromWeb(res.body as import('node:stream/web').ReadableStream), createWriteStream(tmp));
   if (asset.archive) {
     await new Promise<void>((resolve, reject) => {
       const tar = spawn('tar', ['-xzf', tmp, '-C', join(dataDir, 'bin')]);
-      tar.on('exit', (code) => (code === 0 ? resolve() : reject(new Error('Could not unpack cloudflared.'))));
+      tar.on('error', reject).on('exit', (code) => (code === 0 ? resolve() : reject(new Error('Could not unpack cloudflared.'))));
     });
   } else renameSync(tmp, local);
   if (process.platform !== 'win32') chmodSync(local, 0o755);
   return local;
 }
 
-export const startCloudflared: TunnelStarter = async (localUrl, dataDir, log) => {
-  const bin = await ensureCloudflared(dataDir, log);
-  const child: ChildProcess = spawn(bin, ['tunnel', '--no-autoupdate', '--url', localUrl], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+/** A cloudflared that the system won't run, as when an antivirus blocks it. The app's own copy goes, so the next try downloads a new one. */
+function blocked(dataDir: string, bin: string, err: NodeJS.ErrnoException): Error {
+  if (bin.startsWith(join(dataDir, 'bin'))) rmSync(bin, { force: true });
+  return new Error(`This desktop doesn’t let cloudflared run, the program behind the tunnel (${err.code ?? err.message}). An antivirus can be the reason.`);
+}
+
+export const startCloudflared: TunnelStarter = async (localUrl, dataDir, log, signal) => {
+  const bin = await ensureCloudflared(dataDir, log, signal);
+  signal.throwIfAborted();
+  let child: ChildProcess;
+  try {
+    child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', localUrl], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  } catch (err) {
+    throw blocked(dataDir, bin, err as Error);
+  }
   const url = await new Promise<string>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('The tunnel did not start within 45 seconds.')), 45_000);
+    const giveUp = (why: Error) => {
+      clearTimeout(timer);
+      child.kill();
+      reject(why);
+    };
+    const timer = setTimeout(() => giveUp(new Error('The tunnel did not start within 45 seconds.')), 45_000);
+    signal.addEventListener('abort', () => giveUp(new Error('The tunnel was turned off.')), { once: true });
+    // Heard for as long as it runs: an error nobody hears stops the app.
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      reject(blocked(dataDir, bin, err));
+    });
     const scan = (chunk: Buffer) => {
       const m = String(chunk).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
       if (m) {

@@ -1,6 +1,8 @@
 // Feature map: Second chances, the Player's own mistakes again on later days (ADR 0016).
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { importPgn } from '../../packages/backend/src/games.ts';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
@@ -90,6 +92,8 @@ for (const width of [1280, 390, 320]) {
 
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
+    // The reason is read without scrolling, on the smallest phone too.
+    await expect(page.locator('.words p').nth(1)).toBeInViewport({ ratio: 1 });
     // No day is named: with many waiting, what is due tomorrow is asked weeks later (ADR 0016).
     await expect(page.getByText('This one will be back.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
@@ -173,6 +177,49 @@ for (const width of [1280, 390]) {
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
     expect(await app.rows('coach_calls')).toEqual([]);
+  });
+}
+
+test('the line after a wrong try stops before it plays the answer, until the position is over', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const start = await fenOf(page);
+  const mistake = await answerTo(app, start);
+  const best = mistake.candidates[0]!;
+  // The desktop saves the game's positions once more when it has looked through all of it.
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBeGreaterThan(0);
+  // Often the opponent lets the chance stand for a move, and the Engine's line then takes it.
+  const reply = legalMoves(mistake.fenAfter).find((uci) => legalMoves(playUci(mistake.fenAfter, uci)!.fenAfter).includes(best.uci))!;
+  const [there, taken] = playLine(mistake.fenAfter, [reply, best.uci]).map((m) => m.san);
+  const row = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
+  app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...JSON.parse(row.data), replies: [reply, best.uci] }), row.position);
+
+  await tryMove(page, mistake.uci, reply);
+  const next = page.getByRole('group', { name: 'What happens next' });
+  await expect(next.getByRole('button')).toHaveText([mistake.san, there!].map((san) => new RegExp(san.replace(/\W/g, '\\$&'))));
+  await expect(page.getByText(taken!, { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText(`${best.san} was the move.`)).toBeVisible();
+});
+
+// Two games of the public Lichess database. In the first the cost names its line, in the second a threat comes late in it.
+for (const [white, position, uci, reply, says, best] of [
+  ['metrolog', '1r3rk1/p1p3pp/2p5/2Pp4/1P1Pq3/P3p1bP/2BKQ1P1/R1B4R w - -', 'e2e3', 'e4g2', 'White loses a rook for a pawn', 'Kc3'],
+  ['bijean', 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - -', 'c1e3', 'e4f3', 'The knight on f3 was already under attack', 'axb4'],
+] as const) {
+  test(`after a wrong try in the game of ${white}, the words don’t name ${best}, which works`, async ({ paired: page, app }) => {
+    const games = readFileSync('packages/shared/test/fixtures/lichess-games.pgn', 'utf8').split(/\n+(?=\[Event )/);
+    const desktop = await CoachClient.connect(app.url, app.token);
+    await desktop.request('games.importPgns', { pgn: games.find((game) => game.includes(`[White "${white}"]`))!, names: [white] });
+    await expect.poll(async () => (await app.rows<ChanceRow>('second_chances')).some((row) => row.position === position)).toBe(true);
+    await desktop.close();
+    await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(position)}`);
+    await expect.poll(async () => (await fenOf(page)).startsWith(position)).toBe(true);
+    await tryMove(page, uci, reply);
+    const words = page.getByRole('region', { name: 'Second chance' });
+    await expect(words).toContainText(says);
+    await expect(words).not.toContainText(best);
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await expect(words).toContainText(`${best} was the move.`);
   });
 }
 

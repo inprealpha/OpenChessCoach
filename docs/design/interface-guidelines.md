@@ -328,6 +328,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - Between the board and the prompt, the **Game** row up to the gap. After a miss, the **Yours** row
   replaces it with the reply that punishes the move, and **Try again** is the main button. Once
   found, **Game** and **Best** stand under each other.
+- On a phone the reason comes before these rows once the Player has answered, and why their own move
+  works before anything else: the first reason is read without scrolling at 390x664 and 320x568.
 - The board keeps its size through all of it. The answer appears only when found or asked for with **Show me**.
 - Before a game's Review, say how the game went in large type, and offer its positions first, in
   the bar above **Start the Review**, which stays at the bottom edge. Until the last
@@ -385,6 +387,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ### Puzzle
 
+- After a wrong move, say why it fails under "is not the move", in view without scrolling, and leave
+  it there while the Player tries again. Never name the Puzzle's move or what it wins.
 - The Puzzle's Theme in the header line, a Hint before "Show the solution", and the solved position
   free to explore.
 

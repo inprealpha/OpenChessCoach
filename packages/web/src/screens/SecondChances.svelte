@@ -127,13 +127,19 @@
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
   const invite = $derived(idea && `What was your idea with ${idea.move.san}?`);
+  /** On a phone two or three rows of moves left half a sentence of the reason in view, so the rows stand under it. */
+  const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
   /** The Player's move while they look for the answer to it, and that answer while both are checked. */
   const lookLine = $derived(chance?.asksReply && (status === 'answering' || status === 'checking') ? line.moves.slice(root) : []);
   const trapLine = $derived(solution?.held ? playLine(rootFen, [solution.held.trap.move.uci, ...solution.held.trap.replies].slice(0, plies(inGame?.plies))) : []);
-  const triedLine = $derived(status === 'wrong' && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(punished?.plies))) : []);
+  /** The line after a move that failed, up to where the Player would play a move that works here: they may still try. */
+  const tried = $derived(status === 'wrong' && answer?.move ? [answer.move.uci, ...answer.replies.slice(0, answer.open)] : []);
+  /** The moves of that line in brackets go too, once it reaches such a move. */
+  const untold = (words: string) => (answer?.open === undefined ? words : words.replace(/ \([^()]*\)/g, ''));
+  const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
@@ -366,6 +372,29 @@
     current={!variation.active && line.cursor > root && line.moves.slice(root, line.cursor).every((x, j) => x.uci === ucis[j]) ? line.cursor - root - 1 : undefined} />
 {/snippet}
 
+<!-- One row per line of play, under the board: where the Player's move goes, then what it
+     leads to, then their game's move over the best one. -->
+{#snippet rows()}
+  <div class="rows">
+    {#if status === 'over' && solution}
+      {#if !solution.held}{@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}{/if}
+      {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
+      {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
+      {@render row('Best', bestLine, solution.best, 'The best line', true)}
+    {:else if status === 'wrong' && answer?.move}
+      {@render row('Yours', triedLine, tried, 'What happens next')}
+    {:else if lookLine.length}
+      <MoveRow name="Yours" label="Your move" moves={lookLine}>
+        {#if status === 'answering'}<span class="gap"><span class="visually-hidden">The answer goes here</span><span aria-hidden="true">{moveNumberOf(line.fen)}{side === 'white' ? '…' : '.'} ?</span></span>{/if}
+      </MoveRow>
+    {:else}
+      <MoveRow name="Game" label="The moves before" moves={before}>
+        <span class="gap" class:busy={status === 'checking'}><span class="visually-hidden">Your move goes here</span><span aria-hidden="true">{where}{side === 'white' ? '.' : '…'} ?</span></span>
+      </MoveRow>
+    {/if}
+  </div>
+{/snippet}
+
 <!-- Why the move that goes wrong here does. -->
 {#snippet reason()}{inGame ? [...inGame.why, inGame.now].join(' ') : ''}{/snippet}
 
@@ -403,26 +432,7 @@
         {#if status === 'over' && variation.active}<VariationBar place="panel" back="Back to the position" onback={() => variation.leave()} />{/if}
         <div class="panel-body" hidden={phoneAsking}>
           <section aria-label="Second chance">
-            <!-- One row per line of play, under the board: where the Player's move goes, then what it
-                 leads to, then their game's move over the best one. -->
-            <div class="rows">
-              {#if status === 'over' && solution}
-                {#if !solution.held}{@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}{/if}
-                {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
-                {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
-                {@render row('Best', bestLine, solution.best, 'The best line', true)}
-              {:else if status === 'wrong' && answer?.move}
-                {@render row('Yours', triedLine, [answer.move.uci, ...answer.replies], 'What happens next')}
-              {:else if lookLine.length}
-                <MoveRow name="Yours" label="Your move" moves={lookLine}>
-                  {#if status === 'answering'}<span class="gap"><span class="visually-hidden">The answer goes here</span><span aria-hidden="true">{moveNumberOf(line.fen)}{side === 'white' ? '…' : '.'} ?</span></span>{/if}
-                </MoveRow>
-              {:else}
-                <MoveRow name="Game" label="The moves before" moves={before}>
-                  <span class="gap" class:busy={status === 'checking'}><span class="visually-hidden">Your move goes here</span><span aria-hidden="true">{where}{side === 'white' ? '.' : '…'} ?</span></span>
-                </MoveRow>
-              {/if}
-            </div>
+            {#if !wordsFirst}{@render rows()}{/if}
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
             <div class="words" role="status" aria-atomic="false">
               {#if status === 'over' && solution}
@@ -430,15 +440,15 @@
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
+                <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
+                {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
+                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
-                  <!-- What went right comes first: on a phone the rest is a scroll away. -->
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}
                     {goWrongWhereHeld(danger)}, most often with <b>{trap.move.san}</b>.</p>
                   <p>{@render reason()}</p>
                 {/if}
-                {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
-                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own || solution.held}<b class="san">{bestLine[0]?.san}</b>{/if}{(own || solution.held ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
                 {#if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
@@ -455,7 +465,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {(answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : ''))}
+                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')))}
                     {punished?.now}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>
@@ -477,6 +487,7 @@
               {/if}
               {#if error}<p class="error" role="alert">{error}</p>{/if}
             </div>
+            {#if wordsFirst}{@render rows()}{/if}
           </section>
         </div>
         {#if status === 'over'}
@@ -558,6 +569,7 @@
   /* The board keeps one size from the question to the answer. */
   .chances { --panel-room: 14.5rem; }
   .rows { border-bottom: 1px solid var(--text); }
+  .words + .rows { border-top: 1px solid var(--text); border-bottom: 0; }
   .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 760; }
   .gap.busy { opacity: 0.55; }
   .words { padding-top: 0.8rem; }
@@ -586,7 +598,8 @@
     .chances .side.panel > .panel-body { padding-block: 0; }
     .chances .side.panel { border-top: 0; }
     .rows { margin-inline: -0.75rem; padding-inline: 0.75rem; }
-    .words { padding-top: 0.65rem; }
+    .words { padding-top: 0.5rem; }
+    .words .lead { margin-bottom: 0.3rem; }
     /* The row under the board names the reply that the arrow shows. */
     .chances :global(.legend) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .chances :global(.under:has(.legend):not(:has(.feedback))) { margin: 0; }

@@ -35,7 +35,9 @@ mistakes again`, or `#/second-chances`.
   (`packages/shared/src/second-chance-why.ts`): what the reply threatens, what the Engine's line wins a few
   moves on, and which threat the best move stops or makes. A threat the best move allows as well is left out.
   When none of these shows, only the Engine's reply is given. The moves after the try are buttons to step
-  through. `Show me` gives the answer, once a move was tried.
+  through, up to where the Player would play a move that works in the position (`open` in the answer). `Show me` gives
+  the answer, once a move was tried. On a phone the words stand above the rows of moves once the Player has answered,
+  with why their own move works first, so the reason is in view without scrolling.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
 - **The Player's idea.** With a Coach on, the answered position asks `What was your idea with Bg5?`, about the move
@@ -53,7 +55,7 @@ mistakes again`, or `#/second-chances`.
 - **Opened and left.** A position on the board adds a `chance_opens` row, once a day; the main menu and Learn add none.
   `npm start -- --counts --data-dir <the run's data folder>` prints four weeks of numbers, with those left without a move.
 - **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
-  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names. A second chance from a reviewed
+  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names, and a move the Player was told or took back in an Engine Game. A second chance from a reviewed
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.

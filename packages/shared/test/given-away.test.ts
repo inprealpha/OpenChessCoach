@@ -50,7 +50,6 @@ describe('what gives the kept-back move away', () => {
     ['Try e2-e4.'],
     ['What if your e-pawn went to e4?'],
     ['Better was ♙e4.'],
-    ['Besser wäre e4, dann hat dein Läufer Platz.'],
   ])('in Live Coaching, where the app then says its own words: %s', (text) => {
     expect(said(start('live'), text)).toMatchObject({ text: '', stripped: ['text gives e4 away, which the Player may still find'] });
     expect(said(start('lesson-turn'), text).text).toBe(LESSON_FALLBACK);
@@ -62,13 +61,11 @@ describe('what gives the kept-back move away', () => {
     [lesson.rookTakesPawn, 'Your rook on f6 is right beside the f7 pawn, and nothing guards that pawn. Which Black pawn can your rook take now with nothing to recapture?'],
     [lesson.castle, 'Qc2 is a sound move, but your king is still on e1, so castling is still waiting.'],
     [lesson.queenTakesKnight, 'It missed the chance to win the knight on g5, and White’s best answer moves that knight to safety.'],
-    [lesson.queenTakesKnight, 'Mit der Dame auf d8 kannst du den Springer auf g5 direkt schlagen.'],
     [lesson.queenTakesBishop, 'Your queen on e2 stands right beside White’s bishop on d2, with nothing between them, and that bishop was the piece you could have won.'],
     [lesson.queenTakesRook, 'Your queen on g7 could have taken the rook on h8, and nothing guards that rook.'],
-    [lesson.pawnE6, 'Your e-pawn should have moved instead.'],
     [lesson.otherKnight, 'Taking with the other knight, Nbd2, was better.'],
     [lesson.knightTakesKnight, 'What if your knight went to g5 instead?'],
-    [lesson.castle, 'Es wäre besser, erst die Rochade zu machen.'],
+    [lesson.knightTakesKnight, 'Besser wäre Sg5 gewesen.'],
   ])('after a move that isn’t the Lesson’s', (a, text) => {
     expect(said(a, text).text, text).toBe(LESSON_FALLBACK);
   });

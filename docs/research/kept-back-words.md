@@ -15,7 +15,7 @@ The brief never held the move. The model found it on the board ("Which Black paw
 
 ## The check
 
-`packages/shared/src/coach/given-away.ts` reads the answer for each kept-back move: the Engine's sound moves, and the Lesson's own. It looks for the move in notation, as its squares, as a piece and a square, by what it takes, and by the piece that should have moved. An answer that gives one away isn't shown. In a game the app says what it says without a Coach, and in a Lesson a line stands in its place.
+`packages/shared/src/coach/given-away.ts` reads the answer for each kept-back move: the Engine's sound moves, and the Lesson's own. It looks for the move in notation, as its squares, as a piece and a square, and by what it takes. An answer that gives one away isn't shown. In a game the app says what it says without a Coach, and in a Lesson a line stands in its place.
 
 It was written on half of the first answers and judged on answers it hadn't seen, each round on fresh ones. The made-up giveaways are Haiku's, asked to give the move away in eight ways (notation, plain words, only what it takes, only the piece, a kind question, in passing, odd spellings, German).
 
@@ -27,7 +27,9 @@ It was written on half of the first answers and judged on answers it hadn't seen
 | 4, narrowed | not run again | 3 of 119 |
 | 5, narrowed again | not run again | 2 of 117 |
 
-The last few rules were added after round 5 and are only tested on the answers they came from. On the 400 made-up giveaways of the first three rounds the final check catches 362, among them every one that names the move in notation or by its square, some of them only since that round. What gets through describes the move without naming a square: "the back rook should have slid to the seventh rank". A closing question that names a piece ("where should your rook stand?") goes through on purpose: refusing those is what replaced 7 true answers in round 3.
+Then the check was made smaller. A rule for the piece that should have moved ("your knight should have gone first") caught 78 more made-up giveaways and one real answer in 550, and it is what replaced 7 true answers in round 3. It took the longest list of patterns, so it went, with the German words. A few rules were added after round 5 and are only tested on the answers they came from.
+
+What is left catches 10 of the 11 real answers, and 270 of the 400 made-up giveaways. In English it catches every one that names the move in notation or by its square, except two that get the move wrong or only point at it. 14 in German got through with the square named. The rest say only which piece to move or describe the way ("the back rook should have slid to the seventh rank"), which one real answer did ("which of your pawns could you offer?").
 
 The app's own 1,588 sentences after other Lesson moves all pass it, which is where "misses a chance to win a rook" had to be told from "win the rook on g5".
 
@@ -39,4 +41,4 @@ The app's own 1,588 sentences after other Lesson moves all pass it, which is whe
 
 ## Limits
 
-One person's reading. Only Haiku and Opus. Other languages than English and German are checked for notation only.
+One person's reading. Only Haiku and Opus. Other languages than English are checked for notation only.

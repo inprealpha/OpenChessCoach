@@ -24,20 +24,17 @@ export const lettersForFigurines = (text: string): string => text.replace(/[♔�
 
 export const SAN_PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
 
-/** The pieces' names, as patterns: in English, and in German, the language typed questions were tried in besides it. */
-const NAMES: Record<string, string> = { king: 'kings?|könig', queen: 'queens?|dame', rook: 'rooks?|turm', bishop: 'bishops?|läufer', knight: 'knights?|springer', pawn: 'pawns?|bauern?' };
-const ANY_PIECE = Object.values(NAMES).join('|');
-const roleOf = (word: string): string => Object.keys(NAMES).find((role) => new RegExp(`^(?:${NAMES[role]})$`, 'i').test(word)) ?? word;
+const ANY_PIECE = 'king|queen|rook|bishop|knight|pawn';
 
 /** Words that put one move in place of another. */
-const RATHER = /\b(instead|better|best(?! (?:answer|reply|move for))|stronger|should|could|try|play|what if|how about|consider|rather|would have|let|bring|compare|compared|cleaner|sounder|the key|needs? to|missed|passes up|lieber|stattdessen|besser|zieh\w*|spiel\w*|gehört|kannst|könnte\w*)\b/i;
+const RATHER = /\b(instead|better|best(?! (?:answer|reply|move for))|stronger|should|could|try|play|what if|how about|consider|rather|would have|let|bring|compare|compared|cleaner|sounder|the key|needs? to|missed|passes up)\b/i;
 /** What comes before a square that is somewhere to go. */
-const GOING = /\b(to|on|onto|into|toward|towards|is|play|played|with|just|try|nach|auf|wäre|ist)\s+(?:the )?$/i;
+const GOING = /\b(to|on|onto|into|toward|towards|is|play|played|with|just|try)\s+(?:the )?$/i;
 /** What comes before a square that is a place, and not a pawn's push to it. */
-const PLACE = /\b(on|at|to|from|of|in|into|onto|off|via|over|near|across|behind|between|through|reach\w*|squares?|guard\w*|defend\w*|attack\w*|cover\w*|control\w*|hits?|eye\w*|targets?|leav\w+|left|pawns?|a|or|[a-h][1-8](?:,| and| or)|auf|nach|von|deckt|greift)\s+(?:the )?$/i;
+const PLACE = /\b(on|at|to|from|of|in|into|onto|off|via|over|near|across|behind|between|through|reach\w*|squares?|guard\w*|defend\w*|attack\w*|cover\w*|control\w*|hits?|eye\w*|targets?|leav\w+|left|pawns?|a|or|[a-h][1-8](?:,| and| or))\s+(?:the )?$/i;
 /** Taking something, as the side that could do it. */
-const TAKES = /\b(take|took|taken|taking|won|capture|captured|capturing|grab|grabbing|win|snap|recapture|trade(?! of)|trading|schl[aä]g\w*|nimm|nehmen)\b/i;
-const THEIRS = /\b(white|black|their|opponent|enemy|weiß\w*|schwarz\w*|gegner\w*)(?:[’']s)?\s+(?:\w+[- ]){0,2}$/i;
+const TAKES = /\b(take|took|taken|taking|won|capture|captured|capturing|grab\w*|win|snap|recapture|trade(?! of)|trading)\b/i;
+const THEIRS = /\b(white|black|their|opponent|enemy)(?:[’']s)?\s+(?:\w+[- ]){0,2}$/i;
 
 /** A move as it may be written in the brief. */
 const SAN = /(?:[KQRBN][a-h]?[1-8]?x?|[a-h]x)?[a-h][1-8](?:=[QRBN])?[+#]?|O-O(?:-O)?[+#]?/g;
@@ -104,8 +101,8 @@ function keptMove(brief: Brief, uci: string): Kept | undefined {
 }
 
 function piecesSaid(s: string, shown: Shown): Said[] {
-  return [...s.matchAll(new RegExp(`\\b(?:[a-h]-)?(${ANY_PIECE})\\b(?:,? (?:now )?(?:on|at|auf) (?:the )?([a-h][1-8])\\b)?`, 'gi'))].map((m) => {
-    const role = roleOf(m[1]!);
+  return [...s.matchAll(new RegExp(`\\b(?:[a-h]-)?(${ANY_PIECE})s?\\b(?:,? (?:now )?(?:on|at) (?:the )?([a-h][1-8])\\b)?`, 'gi'))].map((m) => {
+    const role = m[1]!.toLowerCase();
     return { role, ...(m[2] && shown.stands.has(`${role} ${m[2]}`) ? { at: m[2] } : {}), index: m.index, theirs: THEIRS.test(s.slice(0, m.index)) || Boolean(m[2] && shown.theirs.has(m[2])) };
   });
 }
@@ -125,7 +122,7 @@ function asSquares(text: string, k: Kept, shown: Shown): boolean {
  * language the piece's letter can be any ("Sf3").
  */
 function inNotation(s: string, k: Kept, shown: Shown, english: boolean): boolean {
-  if (k.san.startsWith('O-O') && /\bcastl(e|es|ing)\b|\brochier|\brochade/i.test(s) && !/\b(before you can|right to) castl/i.test(s)) return true;
+  if (k.san.startsWith('O-O') && /\bcastl(e|es|ing)\b/i.test(s) && !/\b(before you can|right to) castl/i.test(s)) return true;
   const names = [...k.exact.map(escapeRegExp), ...(!english && k.mover !== 'pawn' ? [`[A-Z][a-h1-8]?[x:]?${k.to}`] : [])];
   if (!names.length) return false;
   return [...s.matchAll(new RegExp(`(?<![A-Za-z0-9])(?:${names.join('|')})(?![A-Za-z0-9])`, 'g'))].some(({ 0: w, index }) => {
@@ -145,8 +142,8 @@ function asPieceAndSquare(s: string, k: Kept, said: readonly Said[], shown: Show
     const before = s.slice(0, index);
     if (k.mover === 'pawn' && !k.taken && !PLACE.test(before)) return true;
     // "The knight on c3" and "the h7 pawn" are where they stand.
-    if (/^[- ](?:pawn|bauer)/i.test(s.slice(index + 2))) return false;
-    if (new RegExp(`\\b(?:${ANY_PIECE}),? (?:now )?(?:on|at|auf) (?:the )?$`, 'i').test(before) && said.some((p) => p.at === k.to)) return false;
+    if (/^[- ]pawn/i.test(s.slice(index + 2))) return false;
+    if (new RegExp(`\\b(?:${ANY_PIECE})s?,? (?:now )?(?:on|at) (?:the )?$`, 'i').test(before) && said.some((p) => p.at === k.to)) return false;
     return (GOING.test(before) || !before.trim()) && (mine || (k.mover === 'pawn' && rather));
   });
 }
@@ -155,44 +152,21 @@ function asPieceAndSquare(s: string, k: Kept, said: readonly Said[], shown: Show
 function asCapture(s: string, text: string, k: Kept, said: readonly Said[], shown: Shown): boolean {
   if (!k.taken) return false;
   // "Your rook is beside the f7 pawn. Which pawn can your rook take?"
-  if (text.includes(k.to) && new RegExp(`\\b(?:can|could) your (?:[\\w-]+[ -])?(?:${NAMES[k.mover]}) (?:take|capture|win)\\b`, 'i').test(s)) return true;
+  if (text.includes(k.to) && new RegExp(`\\b(?:can|could) your (?:[\\w-]+[ -])?${k.mover} (?:take|capture|win)\\b`, 'i').test(s)) return true;
   // "Your queen stands beside White's bishop on d2. That bishop was the piece you could have won."
-  if (text.includes(k.to) && new RegExp(`\\b(?:${NAMES[k.taken]}) (?:was|is) (?:the (?:piece|one) )?you could have (?:won|taken|captured)\\b`, 'i').test(s)) return true;
+  if (text.includes(k.to) && new RegExp(`\\b${k.taken} (?:was|is) (?:the (?:piece|one) )?you could have (?:won|taken|captured)\\b`, 'i').test(s)) return true;
   // "It stands next to White's knight on e4 and can take it."
-  if (said.some((p) => p.role === k.taken && p.at === k.to && p.theirs && /^.{0,40}\b(?:and can (?:take|capture|win) it|schlagen)\b/i.test(s.slice(p.index)))) return true;
+  if (said.some((p) => p.role === k.taken && p.at === k.to && p.theirs && /^.{0,40}\band can (?:take|capture|win) it\b/i.test(s.slice(p.index)))) return true;
   const verb = TAKES.exec(s);
   if (!verb || /\b(be|been|is|are|was|get|gets|got)\s+$/i.test(s.slice(0, verb.index))) return false;
   const before = s.slice(0, verb.index);
   const by = said.filter((p) => p.index < verb.index).at(-1);
   if (by?.theirs || shown.replies.some((san) => before.includes(san)) || /\b(white|black)\s+(?:can|could|to|is|has|then|simply|just|would|will)\b/i.test(before)) return false;
   const object = said.find((p) => p.index > verb.index && p.index < verb.index + 45 && p.role === k.taken);
-  if (!object || /\b(your|an?|two)\b/i.test(s.slice(verb.index, object.index)) || /\b(back|again|zurück)\b/i.test(s.slice(verb.index, object.index + 25))) return false;
+  if (!object || /\b(your|an?|two)\b/i.test(s.slice(verb.index, object.index)) || /\b(back|again)\b/i.test(s.slice(verb.index, object.index + 25))) return false;
   const rather = RATHER.test(s);
   if (k.to === shown.playedTo && !rather) return false;
   return object.at === k.to || (!object.at && (rather || verb.index === 0 || /^simply\b|\b(can|chance)\b/i.test(s)));
-}
-
-/**
- * By the piece that should have moved ("what if your knight …", "it was your king that should have stepped
- * forward"). Where the Player moved that piece, naming it says nothing new.
- */
-function asPiece(s: string, previous: string, k: Kept, said: readonly Said[], playedFrom: string | undefined): boolean {
-  if (playedFrom === k.from) return false;
-  const piece = `(?:${NAMES[k.mover]})\\b`;
-  const one = `(?:[\\w-]+[ -])?${piece}`;
-  const has = (pattern: string, words = s) => new RegExp(pattern, 'i').test(words);
-  if (/^(?:(?:it|he|she) should|(?:bring|move|slide) (?:it|her|him))\b/i.test(s) && has(`\\b(?:your|the) ${one}`, previous)) return true;
-  if (!said.some((p) => p.role === k.mover && !p.theirs && (!p.at || p.at === k.from))) return false;
-  return (
-    has(`\\b${piece}[^.;?]{0,80}\\b(?:should have|needed to)\\b`) ||
-    // "Ask yourself which part of the board your king should cut off" is a question, not the move.
-    (!/\?|\b(which|what|where|how|whether)\b/i.test(s) && has(`\\b${piece}[^.;]{0,80}\\b(?:should|belongs)\\b|\\bshould\\b[^.,;]{0,30}\\b${piece}`)) ||
-    has(`\\byour ${one} (?:can|could)\\b[^.;?]*\\b(?:better|stronger|instead)\\b`) ||
-    has(`\\b(?:what if|how about|instead,?) (?:your|the|my) ${one}`) ||
-    has(`^(?:bring|let|move|walk|use|slide|push|put|swing|advance|retreat|develop|tuck|better (?:was|is|would)[^.;?]{0,20}) (?:(?:your|the|that) ${one}|the (?:one|piece) on ${k.from}\\b)`) ||
-    has(`ing (?:your|the) ${one}[^.;?]*\\b(?:better|stronger|more)\\b`) ||
-    (k.mover === 'pawn' && has(`\\b(?:offer|sacrifice) (?:your|the) ${k.from[0]}-pawn\\b`))
-  );
 }
 
 /**
@@ -211,9 +185,9 @@ export function givenAway(text: string, brief: Brief, kept: readonly string[]): 
     const k = uci === brief.move?.uci || brief.candidates.some((c) => c.uci === uci) ? undefined : keptMove(brief, uci);
     if (!k) continue;
     if (asSquares(plain, k, shown)) return k.san;
-    for (const [i, s] of sentences.entries()) {
+    for (const s of sentences) {
       const said = piecesSaid(s, shown);
-      if (inNotation(s, k, shown, english) || asPieceAndSquare(s, k, said, shown) || asCapture(s, plain, k, said, shown) || asPiece(s, sentences[i - 1] ?? '', k, said, brief.move?.uci.slice(0, 2))) return k.san;
+      if (inNotation(s, k, shown, english) || asPieceAndSquare(s, k, said, shown) || asCapture(s, plain, k, said, shown)) return k.san;
     }
   }
   return undefined;

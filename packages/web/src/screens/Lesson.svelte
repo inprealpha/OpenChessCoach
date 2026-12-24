@@ -413,6 +413,7 @@
           notes,
           popularity,
           isLessonMove,
+          ...(isLessonMove ? {} : { answer: node.main }),
           ...(own ? { shown: own } : {}),
         },
         ...lessonFocus(current?.part),

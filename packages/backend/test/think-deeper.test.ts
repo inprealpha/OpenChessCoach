@@ -208,10 +208,10 @@ describe('Think deeper', () => {
     expect(new Set(calls.filter((x) => x.answer).map((x) => JSON.stringify(x.question))).size).toBe(MAX_REVIEW_MOMENT_QUESTIONS);
     expect(calls.at(-1)?.refused).toContain('Answer now from the brief');
     // A Why Question must ask; a key moment asks only when its facts don't show the main reason.
-    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, { job: 'why' })).toContain('ask the Engine at least once');
+    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, { job: 'why' })).toContain('Use it at least once');
     const moment = engineToolPrompt(MAX_REVIEW_MOMENT_QUESTIONS, { job: 'review-moment' });
     expect(moment).not.toContain('at least once');
-    expect(moment).toContain(`Ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} times`);
+    expect(moment).toContain(`at most ${MAX_REVIEW_MOMENT_QUESTIONS} times`);
   });
 
   it('refuses a question the Engine can’t answer, without spending one, and the Coach still answers', async () => {

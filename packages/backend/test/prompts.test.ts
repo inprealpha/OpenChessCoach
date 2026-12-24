@@ -1,0 +1,52 @@
+// The Coach's instructions stay short enough to read in one go, and each rule goes only to the calls
+// that need it. How a real Coach follows them shows only in a real-Coach check.
+import { describe, expect, it } from 'vitest';
+import type { Brief } from '@chess-coach/shared/coach/brief';
+import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
+import { SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
+
+const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
+const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, hideMoves: false, ...more });
+const lesson = { opening: 'Italian Game', notes: '', popularity: '' };
+
+const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
+  'a Hint': { brief: brief({ job: 'hint', hideMoves: true }) },
+  'Live Coaching': { brief: brief({ job: 'live' }) },
+  'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
+  'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
+  'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
+  'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', lesson: { ...lesson, isLessonMove: false } }) },
+  'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
+  'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
+};
+
+const instructions = ({ brief, looked, people, tool }: (typeof CALLS)[string]): string =>
+  `${systemPromptFor({ brief, looked, people, ...(tool ? { engine } : {}) })}\n\n${userPrompt(brief, looked)}`.replace(JSON.stringify(brief), '');
+
+describe('the Coach’s instructions', () => {
+  // Over the limit? Say it shorter, or take out a rule that no measurement asks for. Raise it only when
+  // answers of the real Coach show that a longer text is better.
+  it.each(Object.entries(CALLS))('for %s can be read in one go', (name, call) => {
+    expect(instructions(call).split(/\s+/).length).toBeLessThanOrEqual(name.startsWith('the longest') ? 800 : 500);
+  });
+
+  it('keep the better move back only while the Player may still find it', () => {
+    const keepsBack = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('The Player may still try another move')).map(([name]) => name);
+    expect(keepsBack).toEqual(['Live Coaching', 'a Lesson turn after another move']);
+  });
+
+  it('call the sides White and Black only in a game that isn’t the Player’s', () => {
+    expect(userPrompt(brief({ ownGame: false }))).toContain('Call the sides White and Black');
+    expect(userPrompt(brief({}))).not.toContain('White and Black');
+  });
+
+  it('are never shown as an answer', () => {
+    expect(containsInternalText(`Sure. ${SYSTEM_PROMPT}`)).toBe(true);
+  });
+});
+
+it('takes a wish as lasting unless the Player said it is only for now', () => {
+  expect(lastingWish({ wish: 'shorter please', onlyNow: null })).toEqual({ wish: 'shorter please' });
+  expect(lastingWish({ wish: 'ask me first', onlyNow: 'just this move' })).toEqual({});
+  expect(lastingWish({ wish: ' ', onlyNow: null })).toEqual({});
+});

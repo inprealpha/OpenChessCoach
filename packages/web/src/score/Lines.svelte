@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { tick } from 'svelte';
   import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { value, type Option } from './score.ts';
   import Icon from './Icon.svelte';
 
   // Closed until the Player asks for it: the explanation above gives the move played and the best one.
-  let { options, side, ontry, panel, why, open = $bindable(), pawns = $bindable() }: {
-    open: boolean; pawns: boolean; panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void; why?: Snippet;
+  let { options, side, ontry, panel, open = $bindable(), pawns = $bindable() }: {
+    open: boolean; pawns: boolean; panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void;
   } = $props();
   let heading = $state<HTMLHeadingElement>();
   let table = $state<HTMLElement>();
@@ -22,8 +22,7 @@
 </script>
 
 {#if options.length}
-  <section aria-label="Compare moves" class:paired={!!why} bind:this={table}>
-    {#if why}<div class="why">{@render why()}</div>{/if}
+  <section aria-label="Compare moves" bind:this={table}>
     <header>
       <h2 bind:this={heading}>
         <button type="button" class="jump" aria-expanded={open} onclick={toggle}>
@@ -75,14 +74,10 @@
     {/each}
     {/if}
   </section>
-{:else if why}
-  {@render why()}
 {/if}
 
 <style>
   section { border-top: 1px solid var(--text); container-type: inline-size; }
-  .paired { border-top: 0; }
-  .why { border-bottom: 1px solid var(--text); }
   h2 { margin: 0; font-size: 17px; font-weight: 725; letter-spacing: -.045em; }
   header { display: flex; justify-content: space-between; align-items: center; }
   header button { display: flex; gap: 5px; align-items: center; min-height: 42px; padding-left: 8px; font-size: 13px; font-weight: 470; color: var(--muted); }
@@ -129,18 +124,6 @@
   }
   @media (pointer: coarse), (max-width: 820px) {
     .option, header button { min-height: 44px; }
-  }
-  /* Keep both ways into the analysis in one complete row above the
-     fixed buttons. The units and every move stay in the same scroll. */
-  @container reading (max-height: 270px) {
-    .paired { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
-    .paired header { display: contents; }
-    .paired .why, .paired h2 { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-    .paired h2 { font-size: 15px; font-weight: 615; letter-spacing: -.025em; }
-    .paired h2::before { content: ''; height: 22px; border-left: 1px solid var(--line); }
-    .paired .jump { flex: 1; justify-content: space-between; padding-left: 12px; }
-    .paired .units, .paired .ranks, .paired .option { grid-column: 1 / -1; }
-    .paired .units { justify-content: end; }
   }
   /* With large text there is room for the move, its reply and the number, not for the bar between them. */
   :global(html.page-scrolls) {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import type { Analysis } from '@chess-coach/shared/engine';
-import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
+import type { Review } from '@chess-coach/shared/protocol';
 import { analyse } from '../src/lib/engine/engine.svelte.ts';
 import { Variation } from '../src/lib/variation.svelte.ts';
 import { AutoReply, savedReply } from '../src/score/auto-reply.svelte.ts';
@@ -50,18 +50,8 @@ function trial(game = review, from = 0) {
   return { opponent, branch, line: branch.line, play, reply };
 }
 
-it('prefers a legal checked reply only when the check found this exact continuation weaker', () => {
-  function pick(reply: string, weaker?: string) {
-    const checked: KeyMoment = {
-      ...first, arrows: [], betterOptions: [], explanation: '',
-      checkedReplies: [{ move: first.uci, reply, weaker: weaker ? { uci: weaker, grade: 'Mistake' } : undefined }],
-    };
-    return savedReply({ ...review, moments: [checked] }, 0, [first]);
-  }
-  expect(pick('c7c5', 'e7e5')).toBe('c7c5');
-  expect(pick('c7c5')).toBe('e7e5');
-  expect(pick('c7c5', 'd7d5')).toBe('e7e5');
-  expect(pick('e7e4', 'e7e5')).toBe('e7e5');
+it('takes the reply from the saved line, and none once the line has gone another way', () => {
+  expect(savedReply(review, 0, [first])).toBe('e7e5');
   expect(savedReply(review, 0, playLine(INITIAL_FEN, ['e2e4', 'c7c5', 'g1f3']))).toBeUndefined();
 });
 

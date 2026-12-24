@@ -36,8 +36,6 @@ export interface AskOptions {
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
-  /** Only the Engine checks from the successful attempt at explaining this Review moment. */
-  onReviewChecks?: (calls: readonly EngineCall[]) => void;
 }
 
 /** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
@@ -304,7 +302,6 @@ export class CoachService {
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask.question, guarded.text);
     if (!brief.hideMoves) onText(guarded.text);
-    if (ask.job === 'review-moment' && tool?.questions && !signal?.aborted) options.onReviewChecks?.(tool.calls);
     return {
       text: guarded.text,
       moves: guarded.moves,

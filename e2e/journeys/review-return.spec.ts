@@ -154,14 +154,11 @@ test.describe('on a phone', () => {
     await enter(p, app);
     for (const viewport of [{ width: 393, height: 659 }, { width: 812, height: 375 }, { width: 320, height: 568 }]) {
       await p.setViewportSize(viewport);
-      for (const name of ['Switch sides', 'Why axb4 first?']) {
-        if (name.startsWith('Why')) await button(p, name).tap();
-        else await tool(p, name);
-        const back = await exitAtStart(p);
-        await expect(board(p)).toBeInViewport({ ratio: 1 });
-        await back.tap();
-        await expect(button(p, 'Review options')).toBeVisible();
-      }
+      await tool(p, 'Switch sides');
+      const back = await exitAtStart(p);
+      await expect(board(p)).toBeInViewport({ ratio: 1 });
+      await back.tap();
+      await expect(button(p, 'Review options')).toBeVisible();
     }
     await p.setViewportSize({ width: 393, height: 659 });
     // A move picked in the summary is the new place, and Back doesn't undo it.
@@ -193,20 +190,17 @@ test.describe('on a phone', () => {
     await expect(p).toHaveURL(/#\/games$/);
   });
 
-  test('the browser can leave a timing comparison without losing the explanation or the position', async ({ paired: p, app }) => {
+  test('the browser can leave Switch sides without losing the position', async ({ paired: p, app }) => {
     await enter(p, app);
     const prior = await fenOf(p);
-    await button(p, /^Bxf7\+ was a mistake/).tap();
-    await button(p, 'Why axb4 first?').tap();
-    await expect(board(p, 'Timing board')).toBeVisible();
+    await tool(p, 'Switch sides');
+    await expect(board(p, 'Switch sides board')).toBeVisible();
     await p.goBack();
-    await expect(button(p, 'Done')).toBeVisible();
+    await expect(button(p, 'Review options')).toBeVisible();
     await expect(board(p)).toHaveAttribute('data-fen', prior);
     await p.goForward();
-    await expect(board(p, 'Timing board')).toBeVisible();
+    await expect(board(p, 'Switch sides board')).toBeVisible();
     await (await exitAtStart(p)).tap();
-    await expect(button(p, 'Done')).toBeVisible();
-    await button(p, 'Done').tap();
     await tool(p, 'Settings');
     await (await exitAtStart(p)).tap();
     await expect(board(p)).toHaveAttribute('data-fen', prior);

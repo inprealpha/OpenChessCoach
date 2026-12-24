@@ -44,44 +44,6 @@ async function reach(control: Locator) {
   await inside(control);
 }
 
-async function compare(page: Page) {
-  await btn(page, 'Why axb4 first?').click();
-  await expect(board(page)).toHaveAccessibleName('Timing board');
-  const current = page.locator('.timing [aria-current="step"]');
-  await expect(current).toHaveText('Qxf3');
-  await expect(page.getByText('Rxf7', { exact: true })).toHaveCSS('text-decoration-line', 'underline');
-  await expect(page.locator('main')).not.toContainText('Rxf3');
-  await fits(page);
-  await play(page, 'f7f3');
-  await expect(current).toHaveText('13… Rxf3');
-  await expect(square(page, 'f3')).toHaveAccessibleName(/black rook/);
-  await expect(page.getByText(/rook took White’s queen on f3\. If White plays gxf3, it’s a queen for a rook/)).toBeVisible();
-  await expect(square(page, 'g2')).toHaveAccessibleName(/white pawn/);
-  await btn(page, 'Compare first').click();
-  await expect(current).toHaveText('Qxf3');
-  await play(page, 'd8d4');
-  await expect(page.getByText(/Before Qxd4, no Black piece could take on f3/)).toBeVisible();
-  await page.getByRole('button', { name: /^First / }).click();
-  await btn(page, 'Show why').click();
-  await expect(page.getByText(/pawn on f7 blocks the rook/)).toBeVisible();
-  await btn(page, 'Change reply').click();
-  await expect(page.getByText('After 13. Qxf3+')).toBeVisible();
-  await expect(current).toHaveText('Qxf3+');
-  await expect(page.getByText('Kxf7', { exact: true })).toHaveCSS('text-decoration-line', 'underline');
-  await btn(page, 'Show why').click();
-  await expect(page.getByText(/king on f7 blocks the rook/)).toBeVisible();
-  const changed = await fenOf(page);
-  await btn(page, 'Play from here').click();
-  await expect(board(page)).toHaveAccessibleName('Review board');
-  expect(await fenOf(page)).toBe(changed);
-  await page.goBack();
-  await expect(board(page)).toHaveAttribute('data-fen', first);
-  await page.goForward();
-  await expect(board(page)).toHaveAttribute('data-fen', changed);
-  await btn(page, 'Back to Review').click();
-  await expect(board(page)).toHaveAttribute('data-fen', first);
-}
-
 test('keyboard returns restore the launcher and a move’s source square', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);
@@ -94,11 +56,6 @@ test('keyboard returns restore the launcher and a move’s source square', async
       await page.setViewportSize({ width: 393, height: 659 });
       await caption(page).press('Enter');
     }
-    await btn(page, 'Why axb4 first?').press('Enter');
-    await back.press('Enter');
-    await expect(btn(page, 'Why axb4 first?')).toBeFocused();
-    await expect(btn(page, 'Why axb4 first?')).toBeInViewport({ ratio: 1 });
-    await expect(board(page)).toBeInViewport({ ratio: 1 });
     if (phone) {
       // The explanation and the action bar can both offer the same move.
       const footer = btn(page, 'Try axb4');
@@ -170,12 +127,6 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   await square(page, 'c4').press('f');
   await expect(board(page)).toHaveAttribute('data-orientation', 'black');
   await btn(page, 'Flip board').click();
-  const why = btn(page, 'Why axb4 first?');
-  await why.focus();
-  await why.press('Enter');
-  await expect(board(page)).toHaveAccessibleName('Timing board');
-  await page.keyboard.press('Escape');
-  await expect(why).toBeFocused();
   const tryIt = btn(page, 'Try this position');
   await tryIt.press('Enter');
   await expect(page.getByRole('switch', { name: 'Auto reply' })).toBeChecked();
@@ -201,12 +152,11 @@ for (const phone of [false, true]) test(`a line the Coach checked opens beside t
   await expect(board(page)).toHaveAttribute('data-fen', first);
 });
 
-test('return from a comparison, change moments and explore another move without editing the Review', async ({ paired: page, app }) => {
+test('change moments and explore another move without editing the Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);
   const calls = await app.rows('coach_calls');
   const saved = await app.rows('reviews');
-  await compare(page);
   await btn(page, 'Next moment').click();
   await expect(page.getByText(/Ng5 gets the knight away from the pawn on e4/).first()).toBeVisible();
   await btn(page, /, Show the move played$/).click();
@@ -227,10 +177,9 @@ test('return from a comparison, change moments and explore another move without 
   expect(await app.rows('reviews')).toEqual(saved);
 });
 
+/** A line that leaves the game at Black's first reply, with both sides played by hand. */
 async function changeReply(page: Page) {
-  for (const name of ['Why axb4 first?', 'Show the move', 'Compare first', 'Show why', 'Change reply', 'Show why', 'Play from here']) {
-    await btn(page, name).click();
-  }
+  for (const move of ['c4f7', 'g8f7', 'a3b4', 'e4f3', 'd1f3']) await play(page, move);
 }
 
 test('a short window still shows choices and never cuts a move into different notation', async ({ paired: page, app }) => {
@@ -248,6 +197,7 @@ test('a short window still shows choices and never cuts a move into different no
   await expect(btn(page, '11. Bxf7+?, Show the move played')).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 1024, height: 768 });
+  await bothSides(page);
   await changeReply(page);
   await play(page, 'f7g8');
   const prior = btn(page, /^Your line, 13\. Qxf3\+/);
@@ -328,7 +278,7 @@ test.describe('reading and playing in a mobile browser', () => {
     expect(await app.rows('coach_calls')).toEqual(calls);
   });
 
-  test('the ribbon identifies the position and the note links straight to the move order', async ({ paired: page, app }) => {
+  test('the ribbon identifies the position, before and after the move', async ({ paired: page, app }) => {
     await start(page, app);
     const move = page.getByRole('navigation', { name: 'Game moves' }).locator('[aria-current="step"]');
     await expect(move).toHaveText('Before 11. Bxf7+?');
@@ -343,17 +293,6 @@ test.describe('reading and playing in a mobile browser', () => {
     const width = (item: Locator) => item.evaluate(el => Number(el.getAttribute('stroke-width')));
     expect(await width(arrows.locator(':scope > path[aria-hidden]'))).toBeGreaterThan(await width(arrows.locator('[data-kind="best"]')));
 
-    const why = btn(page, 'Why axb4 first?');
-    await inside(why);
-    await why.tap();
-    await btn(page, 'Show the move').tap();
-    await expect(square(page, 'f3')).toHaveAccessibleName(/black rook/);
-    await expect(page.getByText(/If White plays gxf3, it’s a queen for a rook/)).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(why).toBeFocused();
-    await expect(note(page)).toHaveCount(0);
-    expect(await fenOf(page)).toBe(first);
-
     await btn(page, /^Show after 11/).tap();
     await expect(move).toHaveText('After 11. Bxf7+?');
     await expect(square(page, 'f7')).toHaveAccessibleName(/white bishop/);
@@ -361,10 +300,8 @@ test.describe('reading and playing in a mobile browser', () => {
       expect(await square(page, name).evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toContain('linear-gradient');
     }
     await btn(page, /^Show before 11/).tap();
-    await inside(why);
     await fits(page);
     await page.setViewportSize({ width: 375, height: 812 });
-    await inside(why);
     await inside(caption(page));
   });
 
@@ -423,7 +360,6 @@ test.describe('reading and playing in a mobile browser', () => {
       await inside(btn(page, 'Done'));
       await inside(btn(page, 'Ask why'));
       if (width === 393) {
-        await reach(btn(page, 'Why axb4 first?'));
         const compare = btn(page, 'Compare moves');
         await reach(compare);
         await compare.tap();
@@ -452,8 +388,6 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Show after move').tap();
     await expect(square(page, 'f7')).toHaveAccessibleName(/white bishop/);
     await btn(page, 'Show before move').tap();
-    await compare(page);
-    await expect(note(page)).toBeVisible();
     await square(page, 'a3').tap();
     await square(page, 'b4').tap();
     const tried = await fenOf(page);
@@ -519,7 +453,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await fits(page);
   });
 
-  test('a dot opens its own move, and either Engine reply can be played without a new search by the Coach', async ({ paired: page, app }) => {
+  test('a dot opens its own move, and either reply to the better move can be played without changing the Review or asking the Coach', async ({ paired: page, app }) => {
     endWithQf3(app);
     await start(page, app);
     await bothSides(page);
@@ -536,28 +470,14 @@ test.describe('reading and playing in a mobile browser', () => {
     await reviewMade(page);
     const before = await fenOf(page);
     await btn(page, /^Try Qe2, best/).tap();
-    const comparison = page.getByRole('group', { name: 'Two replies' });
-    await expect(comparison).toBeVisible();
-    const position = await fenOf(page);
-    await comparison.getByRole('button', { name: /Nxd4.*Review line/ }).tap();
+    await expect(btn(page, 'Your line, 18. Qe2')).toBeVisible();
+    await play(page, 'c6d4');
     await expect(square(page, 'd4')).toHaveAccessibleName(/black knight/);
-    await btn(page, 'Compare replies').press('Enter');
-    expect(await fenOf(page)).toBe(position);
-    await expect(comparison.getByRole('button').first()).toBeFocused();
-    await comparison.getByRole('button', { name: /Qd6.*Coach’s check/ }).tap();
+    await btn(page, 'Your line, 18. Qe2').tap();
+    await play(page, 'd7d6');
     await expect(square(page, 'd6')).toHaveAccessibleName(/black queen/);
-    await square(page, 'e2').tap();
-    await square(page, 'c4').tap();
+    await play(page, 'e2c4');
     const other = await fenOf(page);
-    await inside(btn(page, /Try Qc4 after 18… Nxd4/));
-    await btn(page, /Try Qc4 after 18… Nxd4/).tap();
-    await expect(square(page, 'd4')).toHaveAccessibleName(/black knight/);
-    await expect(square(page, 'c4')).toHaveAccessibleName(/white queen/);
-    await btn(page, /queen on c4 attacks the knight/).tap();
-    await expect(page.getByText(/pins the rook on f7 to the king on g8/)).toBeVisible();
-    await btn(page, 'Done').tap();
-    await page.getByRole('group', { name: 'Same move after two replies' }).getByRole('button', { name: /after 18… Qd6/ }).tap();
-    expect(await fenOf(page)).toBe(other);
     await fits(page);
     // Once a line is longer, returning to this position can't erase its tail.
     await square(page, 'g8').tap();
@@ -565,11 +485,8 @@ test.describe('reading and playing in a mobile browser', () => {
     const longer = await fenOf(page);
     expect(longer).not.toBe(other);
     await btn(page, 'Your line, 19. Qc4').tap();
-    await expect(btn(page, /Try Qc4 after 18… Nxd4/)).toHaveCount(0);
-    await btn(page, 'Your line, 18… Qd6').tap();
-    await expect(btn(page, 'Compare replies')).toHaveCount(0);
+    expect(await fenOf(page)).toBe(other);
     await btn(page, 'Your line, 18. Qe2').tap();
-    await expect(comparison).toHaveCount(0);
     await btn(page, 'Your line, 19… Kh8').tap();
     expect(await fenOf(page)).toBe(longer);
     await btn(page, 'Back to Review').tap();
@@ -622,7 +539,6 @@ test.describe('reading and playing in a mobile browser', () => {
       await btn(page, 'Done').tap();
     }
     await caption(page).tap();
-    await compare(page);
     await btn(page, 'Compare moves').tap();
     await btn(page, /^Try .*Bxf7.*played/).tap();
     await expect(page.getByText('After 11. Bxf7+', { exact: true })).toBeVisible();

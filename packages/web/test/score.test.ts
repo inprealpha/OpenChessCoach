@@ -3,7 +3,7 @@ import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import { ranOutWinning } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, checkedPair, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
+import { chances, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
 
 const sample = 'r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 4 18';
 const assessed = (fen: string, cp: number, ...pv: string[]) =>
@@ -11,7 +11,7 @@ const assessed = (fen: string, cp: number, ...pv: string[]) =>
 const after = playUci(sample, 'd4d5')!.fenAfter;
 const first = gradeFromAnalyses(1, 'd4d5', assessed(sample, -400, 'd1e2', 'c6d4', 'e2c4'), assessed(after, 600, 'd7d6'));
 const second = gradeFromAnalyses(2, 'c6e5', assessed(after, 600, 'd7d6'), assessed(playUci(after, 'c6e5')!.fenAfter, -580, 'd1e2'));
-const turn: KeyMoment = { ...first, arrows: [], betterOptions: [], explanation: '', checkedReplies: [{ move: 'd1e2', reply: 'd7d6' }] };
+const turn: KeyMoment = { ...first, arrows: [], betterOptions: [], explanation: '' };
 const review: Review = { playerSide: 'white', result: '1-0', counted: true, gameId: 23, createdAt: '', moves: [first, second], moments: [turn], overview: null };
 
 it('keeps a move missed by the top candidates, taking its reply from the next search, never the actual reply', () => {
@@ -30,22 +30,9 @@ it('keeps a move missed by the top candidates, taking its reply from the next se
   expect(chances(review, 5, 'white')).toBeUndefined();
 });
 
-it('binds a comparison to the checked position, matching first move, legal reply and available line', () => {
+it('goes on with a saved line only from its own position and moves', () => {
   const lines = options(review, first, 'white');
   const [m, answer] = lines[0]!.moves;
-  expect(checkedPair(turn, m, lines)?.map(o => [o.label, o.source])).toEqual([['18… Nxd4', 'Review line'], ['18… Qd6', 'Coach’s check']]);
-  const warned = (uci: string) => checkedPair({
-    ...turn, checkedReplies: [{ move: 'd1e2', reply: 'd7d6', weaker: { uci, grade: 'Mistake' } }],
-  }, m, lines);
-  expect(warned('c6d4')?.map(o => o.weaker)).toEqual(['Mistake', undefined]);
-  expect(warned('c6e5')?.map(o => o.weaker)).toEqual([undefined, undefined]);
-  expect(checkedPair(undefined, m, lines)).toBeUndefined();
-  expect(checkedPair(turn, first, lines)).toBeUndefined();
-  expect(checkedPair({ ...turn, fenBefore: INITIAL_FEN }, m, lines)).toBeUndefined();
-  for (const reply of ['c6d4', 'e2e3', 'bogus']) {
-    expect(checkedPair({ ...turn, checkedReplies: [{ move: 'd1e2', reply }] }, m, lines)).toBeUndefined();
-  }
-  expect(checkedPair(turn, m, [])).toBeUndefined();
   expect(continuation(lines, [m!, answer!])?.san).toBe('Qc4');
   expect(continuation(lines, [m!, playUci(m!.fenAfter, 'd7d6')!])).toBeUndefined();
   expect(continuation(lines, [{ ...m!, fenBefore: INITIAL_FEN }])).toBeUndefined();

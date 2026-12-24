@@ -6,9 +6,8 @@ import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
-import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
+import type { GameDetail, Review } from '@chess-coach/shared/protocol';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
-import type { BoardArrow } from '../lib/arrows.ts';
 import { GRADE_LOOK } from '../lib/grades.ts';
 
 export function notation(grade?: MoveGrade): string {
@@ -96,28 +95,6 @@ export function options(review: Review, move: GradedMove, side: Side): Option[] 
     });
   }
   return options.filter((o) => o.moves.length);
-}
-
-/** A top reply in a fresh search can differ from the continuation
- * recorded during the Review. Only offer a comparison on the exact
- * branch that was checked, and only with two legal, different replies. */
-export function checkedPair(moment: KeyMoment | undefined, move: PlayedMove | undefined, choices: Option[]) {
-  if (!moment?.checkedReplies?.length || !move || move.fenBefore !== moment.fenBefore) return;
-  const pv = choices.find((o) => o.moves[0]?.uci === move.uci)?.moves[1];
-  if (pv?.fenBefore !== move.fenAfter) return;
-  const different = moment.checkedReplies.find((pair) => pair.move === move.uci && pair.reply !== pv.uci);
-  if (!different) return;
-  const moves = [pv.uci, different.reply].map((uci) => numberedMoves(move.fenAfter, [uci])[0]);
-  if (!moves[0] || !moves[1]) return;
-  return [moves[0], moves[1]].map(({ uci, label }, i) => {
-    const source = i === 0 ? 'Review line' : 'Coach’s check';
-    const arrow: BoardArrow = {
-      kind: i === 0 ? 'reply' : 'alt', from: uci.slice(0, 2), to: uci.slice(2, 4),
-      label: `${source}, ${label}`,
-    };
-    const weaker = i === 0 && different.weaker?.uci === uci ? different.weaker.grade : undefined;
-    return { uci, label, source, arrow, weaker };
-  });
 }
 
 /** A suggestion is valid only on its exact branch. Matching a final

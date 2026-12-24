@@ -535,7 +535,7 @@
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
     const better = betterThan(g);
     game.offer = { san: m.san, grade: g.grade, ...(better ? { better } : {}), ...question };
-    if (question) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), reason: question.comment }];
+    if (question) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), grade: g.grade, reason: question.comment }];
     await persist();
     if (game !== playing || game.result) return;
     // The choice is about the move just played: a look back taken while it was graded ends, so the
@@ -543,6 +543,8 @@
     const wasAway = away;
     backToGame();
     thinking = false;
+    // What was said before is about another move: this one stands first, also on a phone.
+    coach.fold();
     awaitingChoice = true;
     if (wasAway) void statusInView();
     askedAt = performance.now();
@@ -601,6 +603,10 @@
 
   /** The question already asked about a Blunder, in this game. */
   const lookAt = (m: PlayedMove) => game?.looks?.findLast((l) => l.position === m.fenBefore && l.uci === m.uci);
+
+  /** The Move Grades of the moves taken back, unless the same move was played again and kept. */
+  const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
+    l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
   /** What the Player plays as the opponent's best answer, and then what the Engine says to it. */
   async function expect(uci: string): Promise<void> {
@@ -690,8 +696,11 @@
   async function takeBack(): Promise<void> {
     if (!game || !awaitingChoice) return;
     const shown = game.offer?.shown ? game.offer.better : undefined;
-    const look = lookAt(line.lastMove!);
+    const m = line.lastMove!;
+    const look = lookAt(m);
     if (look) look.takenBack = true;
+    // It was played: it counts after the game, and comes back in Second chances.
+    else if (game.offer) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), grade: game.offer.grade, takenBack: true }];
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -1093,7 +1102,7 @@
           <div class="card game-status" class:ended={finished} data-outcome={game.result ? outcomeOf(game) : undefined}>
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
-                <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} />
+                <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
               {:else if asking}
                 <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
                 <p>{game.offer?.san} is a Blunder. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>

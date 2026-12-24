@@ -31,8 +31,8 @@ export interface Saved {
    * `found` is what is said instead of `comment` when they find it.
    */
   offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string } };
-  /** The Blunders after which the Player was asked for the opponent's best answer, each with why it fails: the same move again gets the same reason. */
-  looks?: (BlunderLook & { reason: string })[];
+  /** The Blunders after which the Player was asked for the opponent's best answer, each with why it fails: the same move again gets the same reason. And every move taken back. */
+  looks?: (BlunderLook & { grade?: MoveGrade; reason?: string })[];
   startedAt: string;
   /** When the game was last changed; games kept before this was added don't say. */
   playedAt?: string;
@@ -51,7 +51,7 @@ export function recordOf(g: Saved): EngineGameRecord {
     result: g.result, termination: g.termination, startedAt: g.startedAt,
     // Older clients did not keep the finish time.
     finishedAt: g.finishedAt ?? g.startedAt,
-    ...(g.looks?.length ? { looks: g.looks.map(({ reason: _, ...look }) => look) } : {}),
+    ...(g.looks?.length ? { looks: g.looks.map(({ reason: _, grade: __, ...look }) => look) } : {}),
   };
 }
 

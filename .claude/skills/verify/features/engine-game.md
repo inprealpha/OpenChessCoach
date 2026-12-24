@@ -251,7 +251,8 @@ position. To have the Engine reply while the Player looks back, the journeys hol
   Coaching › once the game ends, nothing the Coach said during play is left in the panel").
 - After 2. Ba6 taken back, 2. exd5 and a resignation, the card reads "2 moves · 1 Blunder (taken
   back)" and Second chances has the position with Ba6 ("Live Coaching › a Blunder taken back still
-  counts after the game"). At 390×664, after a Hint and two Blunders, the reason for the second is in
+  counts after the game"), from the next day on. The same after `Show me` or `Carry on`, which name the
+  better move ("a better move the app named during the game isn’t asked for as new that day"). At 390×664, after a Hint and two Blunders, the reason for the second is in
   view and the older words are behind `Earlier` ("Live Coaching › after a Hint and two Blunders").
 - With Threat on, 1.e4 (the Engine answers 1...d5) shows `Threat: Black threatens dxe4 (d5 to e4)`,
   and 2.exd5 Nf6 shows `Threat: Black threatens Nxd5 (f6 to d5)` (`engine-game.spec.ts`).

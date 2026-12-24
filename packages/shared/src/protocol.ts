@@ -438,7 +438,7 @@ export interface EngineGameRecord {
   looks?: BlunderLook[];
 }
 
-/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails; or a Mistake they took back. */
+/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails; or a Mistake they took back or whose better move they were told. */
 export interface BlunderLook {
   /** The position the Blunder was played in; it isn't in the game's moves once it was taken back. */
   position: string;
@@ -448,6 +448,8 @@ export interface BlunderLook {
   reply?: string;
   replyMs?: number;
   takenBack?: true;
+  /** The app named the better move, as Show me and Carry on do. */
+  told?: true;
 }
 
 // ---------- Requests ----------

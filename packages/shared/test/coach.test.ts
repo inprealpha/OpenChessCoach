@@ -84,6 +84,13 @@ describe('the Coach brief', () => {
     expect(briefSize(buildBrief({ ask: { ...ask, ownGame: false }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
+  it('keeps the last part of the conversation when the brief is too big for all of it', () => {
+    const parts = [1, 2, 3, 4].map((n) => `About ${n}. e4: ${'y'.repeat(300)}`);
+    const brief = buildBrief({ ask: { ...longGameAsk(), question: 'x'.repeat(400) }, profile, wishes: Array.from({ length: 5 }, () => 'z'.repeat(150)), summary: parts.join(' | ') });
+    expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
+    expect(brief.summary).toBe(parts[3]);
+  });
+
   it('stays within its budget for a long game, with a huge question and summary', () => {
     const brief = buildBrief({ ask: longGameAsk(), profile, summary: 'y'.repeat(5000) });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);

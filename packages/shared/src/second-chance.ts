@@ -31,9 +31,10 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 5: plainly punished mistakes count double.
  * 6: so do missed chances to win something.
  * 7: what came back and what is new take turns.
- * 8: so do other people's positions, and nothing is asked on a fourth day.
+ * 8: a better move the Player was told, or left to find, during the game waits until the next day.
+ * 9: so do other people's positions, and nothing is asked on a fourth day.
  */
-export const CHANCE_RULES = 8;
+export const CHANCE_RULES = 9;
 
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;

@@ -92,7 +92,7 @@ Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `look
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
 - The next opponent is one strength up or down once the Player is three games ahead or behind. A strength the Player picks stays (0018).
-- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names a sound move they could still play (0009).
+- Live Coaching says what a Blunder allows. Only `Show me` or `Carry on` names a sound move they could still play (0009).
 - A Hint says what to look at, never the move or its square. Neither asks the Coach (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).

@@ -60,6 +60,7 @@ The app bundles Latin WOFF2 files from Fontsource. Both faces are under the SIL 
 | The texts earlier Lessons adapted from Wikibooks and Wikipedia, kept to check that no Lesson text reuses them without credit (ADR 0012) | `data/open-texts.json` | [Wikibooks, Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory), Chess/Tactics and Chess/The Endgame, and the Wikipedia articles above; each text names its page | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Wikibooks and Wikipedia contributors. Shared under the same licence. |
 | How often players at each level choose each move | `data/lesson-stats.json`, `data/lessons/` | [Lichess games database](https://database.lichess.org/), rated games from January 2013, July 2014, January 2015 and June 2015 | CC0 1.0 |
 | Puzzles | `data/puzzles.json`, `data/theme-puzzles.json` | [Lichess puzzle database](https://database.lichess.org/#puzzles) | CC0 1.0 |
+| Positions to try between the Player's own | `data/new-positions.json` | [Lichess games database](https://database.lichess.org/), rated games of October and November 2026 | CC0 1.0 |
 | Opening names | `data/openings.json`, and the ECO codes of the opening Lessons | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 1.0 |
 | Golden-test games | `packages/shared/test/fixtures/` | Lichess games database, January 2013 | CC0 1.0 |
 

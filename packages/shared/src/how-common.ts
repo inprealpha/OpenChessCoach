@@ -21,10 +21,15 @@ export function wentWrongToo(estimate: number): string | undefined {
 /** From this estimate on, about half of the others went wrong where the Player held. */
 export const HARD_TO_HOLD = 0.5;
 
+/** Under this share it is no longer a third. */
+const A_THIRD = 0.35;
+
 /**
  * The same where the Player held. That they did is itself a sign that the position is easier than the
- * estimate: from HARD_TO_HOLD on, about half of the others went wrong, however high it was.
+ * estimate: from HARD_TO_HOLD on, about half of the others went wrong, however high it was. With
+ * `level`, about other people's position.
  */
-export function goWrongWhereHeld(estimate: number): string {
-  return `${estimate >= HARD_TO_HOLD ? 'About half the' : 'About a third of the'} players at your level go wrong here`;
+export function goWrongWhereHeld(estimate: number, level?: number): string {
+  const share = estimate >= HARD_TO_HOLD ? 'About half the' : estimate >= A_THIRD ? 'About a third of the' : 'Some';
+  return `${share} players ${level === undefined ? 'at your level' : `rated about ${level}`} go wrong here`;
 }

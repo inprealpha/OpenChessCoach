@@ -136,7 +136,7 @@
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = false;
     const ask = async () => {
-      const r = await nextChance({}).catch(() => undefined);
+      const r = await nextChance({ own: true }).catch(() => undefined);
       if (left) return;
       found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;

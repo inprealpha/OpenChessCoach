@@ -427,6 +427,10 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (day, name)
   );
   `,
+  // Other people's positions in Second chances: the rating they are for, null for the Player's own.
+  `
+  ALTER TABLE chance_tries ADD COLUMN level INTEGER;
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */

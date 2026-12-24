@@ -10,7 +10,7 @@ export interface DaysOptions {
   /** The Player's games, each a PGN, oldest first. */
   games: string[];
   names: string[];
-  /** Games there on the first day, and new ones each day after it. */
+  /** Games there on the first day, and new ones each day after it: 0.5 is one every other day. */
   start: number;
   perDay: number;
   days: number;
@@ -22,7 +22,7 @@ export interface DaysOptions {
 export interface Day {
   day: number;
   games: number;
-  /** The positions in order: n is new, b came back. */
+  /** The positions in order: n is new, b came back, o is from other people's games. */
   sitting: string;
   found: number;
   /** After the sitting: those that wait to come back today, and new ones not tried yet. */
@@ -55,10 +55,12 @@ function finds(position: string, day: number, found: number): boolean {
 export async function liveDays(client: CoachClient, advance: (ms: number) => Promise<unknown>, options: DaysOptions): Promise<{ days: Day[]; problems: string[] }> {
   const days: Day[] = [];
   const problems: string[] = [];
+  /** On how many days each position was asked. */
+  const asked = new Map<string, number>();
   let given = 0;
   for (let day = 1; day <= options.days; day++) {
     if (day > 1) await advance(DAY);
-    const games = options.games.slice(given, day === 1 ? options.start : given + options.perDay);
+    const games = options.games.slice(given, options.start + Math.floor((day - 1) * options.perDay));
     given += games.length;
     if (games.length) {
       const got = await client.request('games.importPgns', { pgn: games.join('\n\n'), names: options.names });
@@ -75,14 +77,18 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
     let sitting = '';
     let found = 0;
     while (next.chance && seen.size < options.positions) {
-      const { position, gameId, ply, moves, startFen, tried } = next.chance;
-      const where = `Day ${day}, game ${gameId}, half-move ${ply}`;
+      const { position, gameId, ply, moves, startFen, tried, level } = next.chance;
+      const other = level !== undefined;
+      const where = other ? `Day ${day}, other people's ${position}` : `Day ${day}, game ${gameId}, half-move ${ply}`;
       if (seen.has(position)) {
         problems.push(`${where}: asked again on the same day, after its answer.`);
         break;
       }
       seen.add(position);
-      sitting += tried ? 'b' : 'n';
+      sitting += other ? 'o' : tried ? 'b' : 'n';
+      const times = (asked.get(position) ?? 0) + 1;
+      asked.set(position, times);
+      if (times > (other ? 1 : 3)) problems.push(`${where}: asked on day number ${times}.`);
       await client.request('chances.opened', { position });
       const fen = playLine(startFen, moves).at(-1)?.fenAfter ?? startFen;
       if (finds(position, day, options.found)) {
@@ -91,6 +97,16 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
         if (answer.sound) found++;
         else {
           problems.push(`${where}: the Engine's best move ${best} was refused.`);
+          await client.request('chances.answer', { position, uci: null });
+        }
+      } else if (other) {
+        // As a device away from the desktop knows it.
+        const kept = (await client.request('chances.keep', {})).positions.find((k) => k.chance.position === position);
+        const trap = kept?.mistakes[0]?.held?.trap.move.uci;
+        const answer = trap && (await client.request('chances.answer', { position, uci: trap }));
+        if (answer && answer.sound) problems.push(`${where}: the trap ${trap} was accepted.`);
+        else {
+          if (answer && answer.solution) problems.push(`${where}: a wrong move gave the answer away.`);
           await client.request('chances.answer', { position, uci: null });
         }
       } else {

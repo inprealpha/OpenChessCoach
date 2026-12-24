@@ -18,6 +18,12 @@ mistakes again`, or `#/second-chances`.
   the screen says how many go wrong there and shows the usual mistake. Held again, it doesn't return.
 - **The order.** Costly mistakes within the Player's reach come first; those punished by a plain capture, check or mate count double, and so do missed chances to win something. A day's new positions come from different games while there are enough of them. Where one game
   gives two in a day's five, its earlier move comes first, because the later position shows it.
+- **Other people's positions** (`data/new-positions.json`, `packages/backend/src/new-positions.ts`). They take turns with what came
+  back and what is new until eight positions were tried that day, nearest to the Player's rating first, each once. Half have a trap.
+  The question has no opponent and no opening; after the answer the screen says how many go wrong there or `No trap here`, and
+  `From somebody else’s game on Lichess.` There is no game to open. Their `chance_tries` rows have a `level`, and nothing that
+  counts the Player's mistakes reads those. The main menu never shows one (`own` in `chances.next`). A Player with no games
+  gets eight on the first evening. Verify mode has them only with `npm run verify` or `newPositions` in a test's options.
 - **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
 - **How it works is said at first only.** On the first five positions a Player ever tries (`everTried` in
@@ -63,9 +69,9 @@ mistakes again`, or `#/second-chances`.
   Player's level make says so after `You played this in the game.`: `About 6 in 10 players at your level go wrong here
   too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
-  and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
-  One that came back and a new one take turns, the first that came back first, until the day's five new ones are done;
-  then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
+  and the count starts again. After the third day it is done, fixed or not: `You have had three goes at this one.` Left after a wrong move, it is there again until it is solved or shown.
+  One that came back, a new one and one of other people's take turns, the first that came back first. Five new ones a day,
+  and other people's while fewer than eight were tried; then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
   The screen says `This one will be back.` and names no day: with many waiting, it is asked later than it is due.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
@@ -74,7 +80,7 @@ mistakes again`, or `#/second-chances`.
   IndexedDB). It chooses and answers as the desktop would; a move the desktop's Engine didn't list is
   graded by the browser's. Tries wait in `chance-tries` and are sent when the desktop is back, which
   grades them again and puts them in the order they were made. A device that never kept any says so.
-- With no games it links to the import.
+- With no games, other people's positions come first; once they are done it links to the import.
 
 ## Drive
 

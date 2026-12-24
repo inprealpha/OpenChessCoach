@@ -7,6 +7,7 @@ const { pairUrl } = await import('../network.ts');
 const { startVerifyInstance } = await import('./instance.ts');
 const { readRun, writeRun } = await import('./runs.ts');
 type Seed = import('./runs.ts').Seed;
+type NewPosition = import('../new-positions.ts').NewPosition;
 
 const { flags } = parseArgs(process.argv.slice(2));
 const runFile = String(flags['run-file']);
@@ -25,7 +26,9 @@ try {
     const [{ remembering, memoryOnDisk }, { EnginePool }, { desktopThreads }] = await Promise.all([import('./remembered-engine.ts'), import('../engine/pool.ts'), import('../engine/node-engine.ts')]);
     return remembering(await EnginePool.start(desktopThreads() + 1), memoryOnDisk(String(memory)));
   };
+  const { default: newPositions } = await import('../../../../data/new-positions.json', { with: { type: 'json' } });
   const instance = await startVerifyInstance({
+    newPositions: newPositions.positions as unknown as NewPosition[],
     ...(coachPort ? { coachPort } : {}),
     ...(memory ? { engineStarter } : {}),
     seed: run.seed as Seed,

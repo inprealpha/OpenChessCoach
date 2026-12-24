@@ -14,6 +14,8 @@ export interface KnownMistake extends GradedMove {
   replies: string[];
   /** Only for a sound move, played where many at the Player's rating go wrong (ADR 0019). */
   held?: Held;
+  /** From other people's games, for players of about this rating: the move is the best one, and `held` the trap when there is one. */
+  level?: number;
 }
 
 export interface Held {
@@ -104,12 +106,14 @@ export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried:
   const { fenBefore } = mistake;
   const best = mistake.candidates[0]!;
   const fails = ({ move, replies }: TriedMove) => whyFails(analyse, fenBefore, move.uci, { pv: replies, score: negateScore(move.playedScore) }, best);
-  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore }, (mistake.held?.trap.move ?? mistake).fenAfter);
+  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore }, (mistake.held?.trap.move ?? (mistake.level === undefined ? mistake : undefined))?.fenAfter);
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const further = !tried ? {} : await (sound ? works : fails)(tried);
   if (tried && !sound) return { ...NO_REASONS, further };
   // Where the Player's move was sound, the one to explain is the one that goes wrong for others.
   const wrong = mistake.held?.trap ?? { move: mistake, replies: mistake.replies };
+  // Nothing goes wrong here for others.
+  if (wrong.move.uci === best.uci) return { ...NO_REASONS, further, best: await whyWorks(analyse, fenBefore, best) };
   const { game, best: solution } = await movePoints(analyse, { ...wrong.move, candidates: mistake.candidates }, wrong.replies);
   return { further, game, best: solution };
 }
@@ -133,7 +137,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       replies: tried?.replies ?? [],
       ...(open === undefined ? {} : { open }),
       sound,
-      repeated: tried?.move.uci === mistake.uci,
+      repeated: mistake.level === undefined && tried?.move.uci === mistake.uci,
       ...(tried?.expected ? { expected: tried.expected } : {}),
       chance: chanceIn(mistake),
       further: told ? { ...why.further, threat: undefined } : why.further,
@@ -146,7 +150,9 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             bestScore: mistake.candidates[0]!.score,
             bestFurther: why.best,
             alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
-            fixed: plan.fixed,
+            // Other people's are asked once.
+            fixed: plan.fixed && mistake.level === undefined,
+            done: plan.done || mistake.level !== undefined,
           }
         : null,
     },

@@ -9,6 +9,7 @@ import { FakeClock } from '../clock.ts';
 import { FakeCoach } from '../coach/fake.ts';
 import { CoachRouter } from '../coach/router.ts';
 import { openDb } from '../db.ts';
+import type { NewPosition } from '../new-positions.ts';
 import { appVersion, webRoot } from '../runtime.ts';
 import { startApp, type AppOptions, type RunningApp } from '../server.ts';
 import type { TunnelStarter } from '../tunnel.ts';
@@ -40,6 +41,8 @@ export interface VerifyOptions {
   coachPort?: CoachPort;
   /** Where the tempting moves come from; the fixed fake by default (ADR 0011). */
   temptingMoves?: TemptingMovesService;
+  /** Other people's positions for Second chances; none by default, so a test meets the seeded games alone. */
+  newPositions?: readonly NewPosition[];
   /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
   usageAddress?: string;
 }
@@ -109,6 +112,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     // Imports by username answer from recordings (see recordings/sites.json), never the network.
     fetch: options.fetch ?? recordedFetch(),
     ...(options.usageAddress ? { usageAddress: options.usageAddress } : {}),
+    ...(options.newPositions ? { newPositions: options.newPositions } : {}),
     ...(options.temptingMoves ? { temptingMoves: options.temptingMoves } : {}),
   };
   const app = await startApp(appOptions);

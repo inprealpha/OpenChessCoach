@@ -11,7 +11,7 @@ body:
     attributes:
       label: What are you using?
       description: Paste only the summary line from `npm start -- --support` in the preview folder if available. Otherwise tell us your operating system and app version.
-      placeholder: Windows 11, OpenChessCoach 0.6.0-rc.1
+      placeholder: Windows 11, OpenChessCoach 0.6.0
     validations:
       required: true
   - type: dropdown

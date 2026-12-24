@@ -141,12 +141,18 @@ async function pastedLine(): Promise<void> {
     ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '',
     CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
   };
-  const lines = [...readFileSync(new URL('../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]!);
-  assert.equal(lines.length, 2, 'INSTALL.md has one line for macOS and Linux and one for Windows');
-  const line = lines[win ? 1 : 0]!.replace('https://github.com/inprealpha/OpenChessCoach/releases/latest/download', from);
-  assert(line.includes(from), 'INSTALL.md points at the latest release');
-  const say = async (shell: string | true, more = '') => {
-    const child = spawn(line + more, { shell, env, cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
+  const written = (file: string, after = '') => {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert(text.includes(after), `${file} has “${after}”`);
+    const lines = [...text.slice(text.indexOf(after)).matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]!);
+    const line = lines[win ? 1 : 0]?.replace('https://github.com/inprealpha/OpenChessCoach/releases/latest/download', from);
+    assert(line?.includes(from), `${file} has one line for macOS and Linux and one for Windows, for the latest release`);
+    return line;
+  };
+  const line = written('INSTALL.md');
+  const removal = written('README.md', '## Remove the app');
+  const say = async (shell: string | true, more = '', said = line) => {
+    const child = spawn(said + more, { shell, env, cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
     let text = '';
     child.stdout.on('data', (d) => (text += String(d)));
     child.stderr.on('data', (d) => (text += String(d)));
@@ -223,18 +229,16 @@ async function pastedLine(): Promise<void> {
     const third = await running('after the update');
     assert.notEqual(third.id, second.id);
     console.log('✓ The same line updated the running app and started it again.');
+    await say(true, '', removal);
     if (win) {
-      const removed = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(folder, 'install.ps1'), '-Uninstall'], { env, encoding: 'utf8' });
-      assert.equal(removed.status, 0, removed.stderr);
       assert(!shortcut().exists, 'Its icon stayed');
     } else {
-      execFileSync('bash', [join(folder, 'install.sh'), '--uninstall'], { env, stdio: 'pipe' });
       const icon = mac ? join(own, 'Applications', 'OpenChessCoach.app') : join(own, '.local', 'share', 'applications', 'openchesscoach.desktop');
       assert(!existsSync(icon), 'Its icon stayed');
     }
     assert.equal(await runningInstance(data), undefined, 'The removed app still runs');
     assert(existsSync(join(data, 'coach.sqlite')), 'Removal deleted the games');
-    console.log('✓ Removed while running, with its icon. The games stayed.');
+    console.log('✓ The README’s line removed it while it was running, with its icon. The games stayed.');
   } finally {
     const left = await runningInstance(data);
     if (left) process.kill(left.pid);

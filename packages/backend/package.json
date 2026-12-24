@@ -1,6 +1,6 @@
 {
   "name": "openchesscoach",
-  "version": "0.6.0-rc.1",
+  "version": "0.6.0",
   "description": "Replay a mistake and find the reply you missed. Local Stockfish reviews with optional explanations from Claude, Codex, Pi or OpenCode.",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/inprealpha/OpenChessCoach#readme",

@@ -27,14 +27,13 @@ test('a phone visitor can solve both sides before setup and choose a desktop sys
   await expect(page.getByText(/^Choose the system on your desktop/)).toBeVisible();
   await expect(page.getByRole('tab')).toHaveText(['Windows', 'macOS', 'Linux']);
   await page.getByRole('tab', { name: 'Windows' }).click();
-  await expect(page.locator('#commands')).toHaveText('npm.cmd ci\nnpm.cmd run build\nnpm.cmd start');
+  await expect(page.locator('#commands')).toContainText('releases/latest/download/install.ps1');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(url + '#macos');
   await page.reload();
   await expect(page.getByRole('tab', { name: 'macOS' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#terminal')).toContainText('On macOS');
-  await expect(page.getByRole('link', { name: /source ZIP/ })).toHaveAttribute('href', /\/archive\/refs\/heads\/main\.zip$/);
-  await expect(page.locator('#commands')).toHaveText('npm ci\nnpm run build\nnpm start');
+  await expect(page.locator('#terminal')).toContainText('Open Terminal on macOS');
+  await expect(page.locator('#commands')).toContainText('releases/latest/download/install.sh');
   await expect(page.getByRole('tabpanel')).toContainText('Try a sample Review');
   await page.getByText('How do I remove it or report a bug?').click();
   await expect(page.getByText(/Keep terminal screenshots, QR codes, pairing codes, private addresses/)).toBeVisible();

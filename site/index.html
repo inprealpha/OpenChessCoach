@@ -78,14 +78,12 @@
           <button id="tab-linux" role="tab" aria-controls="steps" aria-selected="false" tabindex="-1">Linux</button>
         </div>
         <div id="steps" role="tabpanel" aria-labelledby="tab-windows" tabindex="0">
-          <h3>Run the 0.6 preview from source</h3>
-          <p><a href="https://github.com/inprealpha/OpenChessCoach/archive/refs/heads/main.zip">Download the 0.6.0-rc.1 source ZIP</a> and extract it. Install <a href="https://nodejs.org/en/download">Node.js 22.19 or later</a> with npm. The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.</p>
-          <p id="terminal">Open PowerShell in the extracted folder.</p>
-          <div class="commands"><pre id="commands">npm.cmd ci
-npm.cmd run build
-npm.cmd start -- --coach off</pre><button id="copy" class="button">Copy</button></div>
-          <p>When the browser opens, choose <strong>I’ll do it later</strong> if asked about phone setup. Pick your level, then choose <strong>Skip to the main menu</strong> → <strong>Try a sample Review</strong> → <strong>Start the Review</strong>.</p>
-          <p class="small">Keep the terminal open while playing. To stop, press Ctrl+C. Next time, run just the last line in the same folder.</p>
+          <h3>Install it with one line</h3>
+          <p id="terminal">Open PowerShell on Windows, paste this line and press Enter.</p>
+          <div class="commands"><pre id="commands">powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"</pre><button id="copy" class="button">Copy</button></div>
+          <p>It downloads about 100 MB and adds an icon, and the app opens in your browser. If you use Claude Code or Codex, you can <a href="https://github.com/inprealpha/OpenChessCoach#install">paste one sentence there</a> instead.</p>
+          <p>Choose <strong>I’ll do it later</strong> if asked about phone setup. Pick your level, then choose <strong>Skip to the main menu</strong> → <strong>Try a sample Review</strong> → <strong>Start the Review</strong>.</p>
+          <p class="small">Next time, open it from its icon. To stop it, choose <strong>Settings → Stop the app</strong>.</p>
           <button class="text" id="link">Copy setup link</button>
           <p role="status" id="copied"></p>
         </div>
@@ -94,18 +92,19 @@ npm.cmd start -- --coach off</pre><button id="copy" class="button">Copy</button>
         <summary>What stays on my desktop?</summary>
         <p>This two-position puzzle runs in your browser. In the desktop app, the game library and Player Profile live on your desktop. Paired browsers keep some progress and recent Reviews locally. Clearing browser data removes that device’s copy, including any unsynced work.</p>
         <p>To play on your phone, scan the desktop’s private QR code on the same Wi-Fi. Keep the desktop running.</p>
-        <p>With <code>--coach off</code>, no questions go to a Coach provider. Username imports contact the chess site you choose. A public tunnel is optional. The app tells its makers nothing about how you use it unless you say yes. Treat the pairing code and private links like passwords.</p>
+        <p>With the Coach off, as after a new install, no questions go to a Coach provider. Username imports contact the chess site you choose. A public tunnel is optional. The app tells its makers nothing about how you use it unless you say yes. Treat the pairing code and private links like passwords.</p>
       </details>
       <details>
         <summary>How do I turn on Coach explanations?</summary>
-        <p>Choose a configured Claude Code, Codex, Pi or OpenCode installation when starting the app. For example, replace <code>--coach off</code> with <code>--coach opencode</code>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
-        <p>The chosen service can process your position, moves, Engine lines, questions, goals and profile notes. It can make mistakes. When a Coach is configured, the app can also download the optional Maia model for local predictions.</p>
+        <p>The first steps offer the Coaches you are signed in to: Claude Code, Codex, Pi or OpenCode. You can change it in <strong>Settings</strong>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
+        <p>The chosen service can process your position, moves, Engine lines and questions, with your level, your rating and how you asked to be taught. It can make mistakes.</p>
+        <p>The desktop downloads Maia once from GitHub (21 MB) for its rated opponents and to predict moves. No moves leave your devices for it.</p>
       </details>
       <details>
         <summary>How do I remove it or report a bug?</summary>
-        <p>Stop the app, then remove the extracted preview folder. The default data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
+        <p>Follow <a href="https://github.com/inprealpha/OpenChessCoach#remove-the-app">these steps</a>. The data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
         <p>To <a href="https://github.com/inprealpha/OpenChessCoach/issues/new/choose">report an issue</a>, use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words.</p>
-        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, replace <code>--coach off</code> with <code>--support</code> in the last command. Review it before sharing.</p>
+        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, run <code>openchesscoach --support</code> in a terminal. Review it before sharing.</p>
       </details>
     </section>
   </main>

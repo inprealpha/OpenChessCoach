@@ -81,20 +81,12 @@ const bare = (m: GradedMove): GradedMove => {
  * How many of the replies come before the Player's next move is one that works in the position itself: a
  * chance they missed is often still there a move later, now and then for a piece that comes from elsewhere.
  */
-<<<<<<< HEAD
 function beforeAnswer(mistake: KnownMistake, { move, replies }: TriedMove): number | undefined {
-=======
-function beforeAnswer(mistake: KnownMistake, { move, replies }: TriedMove): { open?: number } {
->>>>>>> origin/main
   const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
   const name = (san: string | undefined) => san?.replace(/[+#]/, '');
   const names = works.map((uci) => uci && name(playUci(mistake.fenBefore, uci)?.san));
   const at = playLine(move.fenAfter, replies).findIndex((p, i) => i % 2 === 1 && (works.includes(p.uci) || names.includes(name(p.san))));
-<<<<<<< HEAD
   return at < 0 ? undefined : at;
-=======
-  return at < 0 ? {} : { open: at };
->>>>>>> origin/main
 }
 
 /** The reasons beyond the first moves of each line: see `SecondChanceAnswer`. */

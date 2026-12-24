@@ -45,7 +45,7 @@ const OFFLINE_REASON = 'Your desktop can’t be reached, so the Coach is unavail
 const QUIET_MS = 10_000;
 /** How long the desktop has to answer that check before the connection counts as lost. */
 const ANSWER_MS = 5_000;
-/** Changes made on another device within this time are read once. */
+/** Changes within this time are read once. */
 const CHANGES_MS = 1_000;
 /** How long a reconnect waits for the desktop before trying again later. */
 const CONNECT_MS = 10_000;
@@ -63,7 +63,7 @@ class Api {
   updateRequired = $state(false);
   /** Increments every time the connection comes back, so screens can resync. */
   reconnects = $state(0);
-  /** Increments then, when the Player did something on another device and when games kept here have reached the desktop: a screen left open reads again what it shows. */
+  /** Increments then, and when the Player did something on any device: a screen left open reads again what it shows. */
   changes = $state(0);
   /** Increments every time pairing is reset, so a screen showing the QR code shows the new one and asks for the phone again. */
   pairingResets = $state(0);
@@ -348,7 +348,7 @@ class Api {
       if (e.kind === 'chances') this.onChances?.();
       if (e.kind === 'play-answers') this.playAnswers++;
       // One device can send a whole evening at once.
-      if (e.kind === 'elsewhere') this.changed ??= setTimeout(() => {
+      if (e.kind === 'changed') this.changed ??= setTimeout(() => {
         this.changed = undefined;
         this.changes++;
       }, CHANGES_MS);

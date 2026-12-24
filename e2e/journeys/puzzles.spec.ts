@@ -222,7 +222,6 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   await expect.poll(() => storedOnDevice(paired, 'puzzlesMissed')).not.toContain(again.id);
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByRole('region', { name: 'Lesson progress' })).toContainText(`Puzzles: 0 solved first time out of ${count}.`);
-  expect(await app.rows('puzzle_attempts')).toHaveLength(count);
 });
 
 test('the Player chooses what to practise: every Lesson mixed, or one Theme, opening or endgame', async ({ paired, app }) => {

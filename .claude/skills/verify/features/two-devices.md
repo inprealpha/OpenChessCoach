@@ -14,7 +14,7 @@ once, at the time it was done, and the other shows it without a reload.
 - A better move read in a Review kept on the phone isn't asked for as new that day.
 - A desktop waking from sleep drops a try whose sender has gone; the device sends it again with its time.
 - A menu, list or Player Profile left open reads again within a second or two of a change made on
-  another device (event `elsewhere`), and when games kept on this device have been sent.
+  another device (event `changed`), and when games kept on this device have been sent.
 - An Engine Game in progress stays on its device; only a finished one is shared.
 
 ## Drive
@@ -24,7 +24,7 @@ once, at the time it was done, and the other shows it without a reload.
 
 ## Proof
 
-- One row in `puzzle_attempts` for each Puzzle, with the first attempt made and its time;
-  `puzzle_retries` says how a Puzzle tried again went the last time.
+- `puzzle_attempts` has every attempt with the time it was made: the earliest at a Puzzle is the one the
+  Player Profile counts, the last says whether it is still missed.
 - One row in `chance_tries` for each try, in order, and none at the hour the desktop woke.
 - Main menu, Games, Puzzles and Player Profile say the same on both devices, neither reloaded.

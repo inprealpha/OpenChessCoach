@@ -554,7 +554,7 @@ it('tells every device when the second chances changed', async () => {
   const { chance } = await c.request('chances.next', {});
   await c.request('chances.answer', { position: chance!.position, uci: null, at: 1_000_000_000_000 });
   await c.request('chances.answer', { position: chance!.position, uci: null, at: 1_000_000_000_000 });
-  expect(events).toEqual(['chances']);
+  expect(events.filter((kind) => kind === 'chances')).toHaveLength(1);
 });
 
 /** Maia-3 as if it were on this desktop: six players in ten make `usual` where it is legal, the others the game's own move. */

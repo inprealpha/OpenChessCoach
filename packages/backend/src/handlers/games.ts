@@ -83,7 +83,7 @@ export const gameHandlers: HandlerMap<
 
   'games.new': async (req, { app }) => {
     const arrived = req.look === true ? await lookForNewGames(app) : 0;
-    if (arrived) app.broadcast({ kind: 'elsewhere' });
+    if (arrived) app.broadcast({ kind: 'changed' });
     return { ...newGames(app), arrived };
   },
 

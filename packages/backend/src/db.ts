@@ -427,11 +427,6 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (day, name)
   );
   `,
-  // Whether a Puzzle tried again was solved the last time, so that every device offers the same missed
-  // ones again. The first attempt, in puzzle_attempts, stays what counts.
-  `
-  CREATE TABLE IF NOT EXISTS puzzle_retries (puzzle_id TEXT PRIMARY KEY, solved INTEGER NOT NULL);
-  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -450,7 +445,6 @@ export const READABLE_TABLES = [
   'testing_moves',
   'lesson_progress',
   'puzzle_attempts',
-  'puzzle_retries',
   'practice_turns',
   'practice_offers',
   'game_scans',

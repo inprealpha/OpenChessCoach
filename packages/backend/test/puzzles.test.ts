@@ -24,11 +24,8 @@ describe('Puzzle attempts', () => {
     // Tried again from the missed queue and solved cleanly: still missed first time, and still one Puzzle.
     expect(await c.request('puzzles.record', { puzzleId: 'aaa01', ...missed, solved: true })).toEqual({ attempted: 2, solved: 0 });
     expect((await c.request('profile.get', {})).puzzles).toEqual({ attempted: 2, solved: 0 });
-    // The desktop keeps only the first attempt.
-    expect(rows(app, 'SELECT puzzle_id, solved FROM puzzle_attempts ORDER BY id')).toEqual([
-      { puzzle_id: 'aaa01', solved: 0 },
-      { puzzle_id: 'bbb02', solved: 0 },
-    ]);
+    // Solved since, it needs no more practice.
+    expect(await c.request('puzzles.progress', {})).toEqual({ done: ['aaa01', 'bbb02'], missed: ['bbb02'] });
   });
 
   it('count retries an install already holds, say from a second device, by each Puzzle’s first attempt', async () => {
@@ -55,9 +52,8 @@ describe('Puzzle attempts', () => {
     expect(await c.request('puzzles.record', missed)).toEqual({ attempted: 1, solved: 0 });
     // One made later changes nothing.
     await c.request('puzzles.record', { ...base, puzzleId: 'aaa01', solved: true, at: now - 10 * minute, now });
-    expect(rows(app, 'SELECT puzzle_id, solved, mistakes, attempted_at FROM puzzle_attempts')).toEqual([
-      { puzzle_id: 'aaa01', solved: 0, mistakes: 2, attempted_at: new Date(now - 30 * minute).toISOString() },
-    ]);
+    expect((await c.request('profile.get', {})).puzzles).toEqual({ attempted: 1, solved: 0 });
+    expect(rows(app, 'SELECT solved, attempted_at FROM puzzle_attempts ORDER BY attempted_at LIMIT 1')).toEqual([{ solved: 0, attempted_at: new Date(now - 30 * minute).toISOString() }]);
     await c.request('puzzles.record', { ...base, puzzleId: 'bbb02', solved: true });
     // Solved on the desktop after that miss, the Puzzle needs no more practice; missed again, it does.
     expect(await c.request('puzzles.progress', {})).toEqual({ done: ['aaa01', 'bbb02'], missed: [] });
@@ -71,13 +67,13 @@ describe('Puzzle attempts', () => {
   });
 });
 
-it('tells the Player’s other devices that something changed, not the one it was done on', async () => {
+it('tells every device of the Player that something changed', async () => {
   const app = await instance();
   const phone = await client(app);
   const desktop = await client(app);
-  await phone.request('puzzles.record', { puzzleId: 'aaa01', opening: 'fork', solved: true, mistakes: 0 });
-  await expect.poll(() => desktop.events).toContainEqual({ kind: 'elsewhere' });
+  await phone.request('puzzles.progress', {});
   await desktop.request('puzzles.progress', {});
-  await phone.request('profile.get', {});
-  expect(phone.events).not.toContainEqual({ kind: 'elsewhere' });
+  expect(desktop.events).not.toContainEqual({ kind: 'changed' });
+  await phone.request('puzzles.record', { puzzleId: 'aaa01', opening: 'fork', solved: true, mistakes: 0 });
+  for (const device of [phone, desktop]) await expect.poll(() => device.events).toContainEqual({ kind: 'changed' });
 });

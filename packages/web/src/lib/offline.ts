@@ -46,10 +46,7 @@ export async function syncOfflineGames(): Promise<void> {
   if (api.state !== 'online') return;
   // One acknowledgement at a time. An old, deleted or unreadable record
   // must never keep other games from reaching the desktop.
-  let saved = false;
-  for (const game of await pendingGames()) saved = typeof (await saveFinishedEngineGame(game)) === 'object' || saved;
-  // A screen open here read the desktop's games before these were among them.
-  if (saved) api.changes++;
+  for (const game of await pendingGames()) await saveFinishedEngineGame(game);
 }
 
 /** Away from the desktop: the opponent it last named, moved on by the games finished since. */

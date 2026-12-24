@@ -1,6 +1,5 @@
-// The retry list changes after every attempt. The desktop hears of the first one and of a retry that
-// went otherwise, and says what the Player's devices did together.
-import type { RequestBody, ResponseBody } from '@chess-coach/shared/protocol';
+// The desktop hears of every attempt at a Puzzle and says what the Player's devices did together.
+import type { RequestBody } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { profile } from './profile.svelte.ts';
 import { editStore, store } from './storage.ts';
@@ -9,8 +8,8 @@ type Attempt = Omit<RequestBody<'puzzles.record'>, 'now'>;
 const PENDING = 'puzzlesUnsent';
 const DONE = 'puzzlesDone';
 const MISSED = 'puzzlesMissed';
-/** What the desktop last said of all devices together: only what changed since is taken over, so a Puzzle offered again here stays offered. */
-const TOLD = 'puzzlesTold';
+/** Done Puzzles this device offers again: it is alone in that until they are done once more. */
+const AGAIN = 'puzzlesAgain';
 /** The Puzzle on the board and the wrong moves in it so far. */
 const WRONG = 'puzzleWrong';
 
@@ -26,20 +25,29 @@ export async function mistakesIn(id: string): Promise<number> {
 
 export async function savePuzzleProgress(attempt: Attempt) {
   const id = attempt.puzzleId;
-  const progress = await editStore([PENDING, DONE, MISSED, WRONG], (get, set) => {
+  const progress = await editStore([PENDING, DONE, MISSED, AGAIN, WRONG], (get, set) => {
     const attempts = get<Attempt[]>(PENDING) ?? [];
-    if (attempts.findLast((a) => a.puzzleId === id)?.solved !== attempt.solved) set(PENDING, [...attempts, { ...attempt, at: Date.now() }]);
+    set(PENDING, [...attempts, { ...attempt, at: Date.now() }]);
     const done = get<string[]>(DONE) ?? [];
     if (!done.includes(id)) done.push(id);
     const missed = (get<string[]>(MISSED) ?? []).filter((i) => i !== id);
     if (!attempt.solved) missed.push(id);
     set(DONE, done);
     set(MISSED, missed);
+    set(AGAIN, (get<string[]>(AGAIN) ?? []).filter((i) => i !== id));
     set(WRONG, null);
     return { done, missed };
   });
   void syncPuzzleProgress();
   return progress;
+}
+
+/** Lets done Puzzles be picked again on this device. */
+export function offerAgain(ids: readonly string[]): Promise<void> {
+  return editStore([DONE, AGAIN], (get, set) => {
+    set(DONE, (get<string[]>(DONE) ?? []).filter((id) => !ids.includes(id)));
+    set(AGAIN, [...(get<string[]>(AGAIN) ?? []), ...ids]);
+  });
 }
 
 let syncing = Promise.resolve();
@@ -57,25 +65,13 @@ export function syncPuzzleProgress(): Promise<void> {
         set(PENDING, (get<Attempt[]>(PENDING) ?? []).filter((a) => a.puzzleId !== attempt.puzzleId || a.at !== attempt.at));
       });
     }
-    // What the Player did on another device: a Puzzle done there isn't new here, nor one solved there still missed.
-    const now = await api.request('puzzles.progress', {});
-    await editStore([PENDING, DONE, MISSED, TOLD], (get, set) => {
-      const done = new Set(get<string[]>(DONE));
-      const missed = new Set(get<string[]>(MISSED));
-      const told = get<ResponseBody<'puzzles.progress'>>(TOLD) ?? { done: [...done], missed: now.missed };
-      const newer = new Set((get<Attempt[]>(PENDING) ?? []).map((a) => a.puzzleId));
-      const sent = new Set(pending.map((a) => a.puzzleId));
-      const before = { done: new Set(told.done), missed: new Set(told.missed) };
-      const after = new Set(now.missed);
-      for (const id of now.done) {
-        if (newer.has(id) || (before.done.has(id) && before.missed.has(id) === after.has(id) && !sent.has(id))) continue;
-        if (!before.done.has(id)) done.add(id);
-        if (after.has(id)) missed.add(id);
-        else missed.delete(id);
-      }
-      set(DONE, [...done]);
-      set(MISSED, [...missed]);
-      set(TOLD, now);
+    // What the Player did on any device. A Puzzle the desktop hasn't heard of stays as this device has it.
+    const all = await api.request('puzzles.progress', {});
+    await editStore([PENDING, DONE, MISSED, AGAIN], (get, set) => {
+      if (get<Attempt[]>(PENDING)?.length) return;
+      const again = get<string[]>(AGAIN) ?? [];
+      set(DONE, [...new Set([...(get<string[]>(DONE) ?? []), ...all.done])].filter((id) => !again.includes(id)));
+      set(MISSED, [...(get<string[]>(MISSED) ?? []).filter((id) => !all.done.includes(id)), ...all.missed]);
     });
   }).catch(() => {
     // Try again on reconnect, or the next time a Puzzle is completed.

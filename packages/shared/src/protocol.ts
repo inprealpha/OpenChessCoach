@@ -695,8 +695,8 @@ export type ServerEvent =
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
   | { kind: 'play-answers' }
-  /** The Player did or changed something on another device, so what this one shows may be out of date. */
-  | { kind: 'elsewhere' }
+  /** The Player did or changed something, on this device or another, so what a screen shows may be out of date. */
+  | { kind: 'changed' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };
 

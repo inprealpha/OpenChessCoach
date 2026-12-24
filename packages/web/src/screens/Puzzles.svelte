@@ -28,7 +28,7 @@
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
-  import { mistakesIn, savePuzzleProgress, syncPuzzleProgress, wrongMove } from '../lib/puzzle-progress.ts';
+  import { mistakesIn, offerAgain, savePuzzleProgress, syncPuzzleProgress, wrongMove } from '../lib/puzzle-progress.ts';
   import { askAbout } from '../lib/ask.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { whatFollows } from '../lib/other-move.ts';
@@ -298,9 +298,8 @@
   }
 
   /** Lets the Puzzles in `ids` be picked again, then shows the next one. */
-  async function offerAgain(ids: readonly string[]): Promise<void> {
-    const doneBefore = (await store.get<string[]>('puzzlesDone')) ?? [];
-    await store.set('puzzlesDone', doneBefore.filter((id) => !ids.includes(id)));
+  async function tryAgain(ids: readonly string[]): Promise<void> {
+    await offerAgain(ids);
     status = 'loading';
     await nextPuzzle();
   }
@@ -417,9 +416,9 @@
       <p>You have done every {lessonName ? `${lessonName} ` : ''}Puzzle.</p>
       <div class="row">
         {#if here.missed.length}
-          <button type="button" onclick={() => offerAgain(here.missed)}>Try the {here.missed.length} you missed again</button>
+          <button type="button" onclick={() => tryAgain(here.missed)}>Try the {here.missed.length} you missed again</button>
         {/if}
-        <button type="button" class="secondary" onclick={() => offerAgain(pool)}>Start {lessonName ? 'these' : 'all the'} Puzzles again</button>
+        <button type="button" class="secondary" onclick={() => tryAgain(pool)}>Start {lessonName ? 'these' : 'all the'} Puzzles again</button>
       </div>
       <p>
         {#if lesson}<a href="#/puzzles">Puzzles from every Lesson</a>{:else}<a href="#/lessons">Lessons</a>{/if}

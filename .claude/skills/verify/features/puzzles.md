@@ -88,7 +88,7 @@ the guard at work, script the fake Coach with a Hint that names the solution (`a
 
 - `puzzle_attempts` has the Puzzle, with its Lesson id in `opening`, and `solved: 1, mistakes: 0` for a clean solve, or
   `solved: 0` with the mistake count after a retry or `Show the solution`. A Puzzle tried again
-  keeps its first row and adds none.
+  adds a row; the first one made is the one that counts.
 - The status reads "Solved without a wrong move." or "Solved after N wrong tries.", or "Here is the solution."
   after `Show the solution`. A wrong move still counts after the page is loaded again. A Puzzle missed on
   another device and solved here reads "Solved without a wrong move.", while the Player Profile keeps its first try.

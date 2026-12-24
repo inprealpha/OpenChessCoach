@@ -2,6 +2,7 @@
 // is done on one while it is away counts once, when it was done, and the other shows it without a reload.
 import { readFileSync } from 'node:fs';
 import type { Browser, Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { legalMoves, playUci } from '../../packages/shared/src/chess.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
@@ -85,8 +86,10 @@ test('a Puzzle missed on the phone and then solved on the desktop counts as miss
   await expect(desktop.getByText(/1 of [\d,]+ done\./)).toBeVisible();
 
   await back();
-  await expect.poll(async () => (await app.rows('puzzle_attempts')).length).toBe(2);
-  expect(await app.rows('puzzle_attempts')).toMatchObject([{ puzzle_id: missed, solved: 0, mistakes: 1 }, { puzzle_id: second, solved: 1 }]);
+  const reader = await CoachClient.connect(app.url, app.token);
+  const stats = async () => (await reader.request('profile.get', {})).puzzles;
+  await expect.poll(stats).toEqual({ attempted: 2, solved: 1 });
+  await reader.close();
   // The desktop hears of it with its screen open, and both say the same: the miss has been solved since.
   for (const page of [desktop, phone]) await expect(page.getByText(/2 of [\d,]+ done\./)).toBeVisible();
   await desktop.getByRole('button', { name: 'Next Puzzle' }).click();

@@ -29,6 +29,22 @@ If it says that an older version is still open, ask your owner to press Ctrl+C i
 - Tomorrow, open **OpenChessCoach** from its icon: in Launchpad on a Mac, the Start Menu on Windows or the applications menu on Linux. Name only the one this computer has. No terminal is needed.
 - It keeps running so that their phone can reach it. **Settings → Stop the app** ends it.
 
+## Remove the app
+
+Only when your owner asks. These lines stop the app and remove it with its icon. The games stay.
+
+macOS and Linux:
+
+```sh
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh --uninstall
+```
+
+Windows:
+
+```sh
+powershell -ExecutionPolicy Bypass -c "& ([scriptblock]::Create((irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1))) -Uninstall"
+```
+
 ## Leave alone
 
 - **Sign-ins.** Don't sign in or out of anything, and don't read or copy any key or login.

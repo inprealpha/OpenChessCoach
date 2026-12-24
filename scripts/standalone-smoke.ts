@@ -150,7 +150,7 @@ async function pastedLine(): Promise<void> {
     return line;
   };
   const line = written('INSTALL.md');
-  const removal = written('README.md', '## Remove the app');
+  const removal = written('INSTALL.md', '## Remove the app');
   const say = async (shell: string | true, more = '', said = line) => {
     const child = spawn(said + more, { shell, env, cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
     let text = '';
@@ -241,7 +241,7 @@ async function pastedLine(): Promise<void> {
     // A stopped app holds no file open, which only Windows would mind: the README says to stop it before moving the folder.
     renameSync(data, `${data} moved`);
     renameSync(`${data} moved`, data);
-    console.log('✓ The README’s line removed it while it was running, with its icon. The games stayed.');
+    console.log('✓ The line in INSTALL.md removed it while it was running, with its icon. The games stayed.');
   } finally {
     const left = await runningInstance(data);
     if (left) process.kill(left.pid);

@@ -386,7 +386,7 @@ test('a Puzzle offers a Hint before Show the solution, from the Engine’s line,
   expect(brief).toMatchObject({ job: 'hint', fen: set, hideMoves: true, playerSide: turnOf(set) });
   expect(brief).not.toHaveProperty('winningChances');
   expect(brief.candidates[0]?.uci).toBe(answer.uci);
-  expect(JSON.parse(calls[0]!.raw_reply)).toMatchObject({ moves: [], arrows: [] });
+  expect(JSON.parse(calls[0]!.raw_reply)).toMatchObject({ arrows: [] });
   await expect(ask).toHaveCount(0);
 
   // The same button now shows the solution.
@@ -483,7 +483,7 @@ test('a Hint whose words name the solution reaches the Player as a general Hint,
   const puzzle = await current(paired);
   const [, answer] = playLine(puzzle.fen, puzzle.moves);
   const said = `Play ${answer!.san} now, it wins.`;
-  await app.script({ kind: 'reply', reply: { text: said, moves: [answer!.uci], arrows: [{ uci: answer!.uci, brush: 'green' }], highlights: [answer!.uci.slice(2, 4)] } });
+  await app.script({ kind: 'reply', reply: { text: said, arrows: [{ uci: answer!.uci, brush: 'green' }], highlights: [answer!.uci.slice(2, 4)] } });
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();
   await coachIdle(paired);
   const conversation = paired.getByLabel('Coach conversation');
@@ -506,7 +506,7 @@ test('a Hint that says the solution in words, or with a figurine, reaches the Pl
     const [word, figurine] = pieces[answer!.san[0] ?? ''] ?? ['pawn', ''];
     const to = answer!.uci.slice(2, 4);
     const said = style === 'words' ? `The ${word} belongs on ${to}, so look there.` : `Try ${figurine}${answer!.san.slice(word === 'pawn' ? 0 : 1)} now.`;
-    await app.script({ kind: 'reply', reply: { text: said, moves: [], arrows: [], highlights: [] } });
+    await app.script({ kind: 'reply', reply: { text: said, arrows: [], highlights: [] } });
     await paired.getByRole('button', { name: 'Hint', exact: true }).click();
     await coachIdle(paired);
     const conversation = paired.getByLabel('Coach conversation');

@@ -32,7 +32,7 @@ const result = {
   num_turns: 2,
   total_cost_usd: 0.0123,
   modelUsage: { 'claude-haiku-5-5': {} },
-  structured_output: { text: 'Develop a knight.', moves: [], arrows: [], highlights: [] },
+  structured_output: { text: 'Develop a knight.', arrows: [], highlights: [] },
   usage: { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 30, cache_creation_input_tokens: 40 },
 };
 

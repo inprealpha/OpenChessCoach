@@ -170,10 +170,9 @@ export interface CoachAsk {
   chancesSide?: Side;
 }
 
-/** What a Coach implementation returns before the guard. Moves are always data, never only prose. */
+/** What a Coach implementation returns before the guard. */
 export interface CoachRawReply {
   text: string;
-  moves: string[];
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
   /** What the Coach took for a lasting wish in the Player's message (ADR 0031). */
@@ -199,11 +198,9 @@ export interface CoachUsage {
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
-  /** Every move the Coach shows, in UCI, each one checked against the Engine's output. */
-  moves: string[];
   arrows: Arrow[];
   highlights: string[];
-  /** How many moves or arrows the guard removed. */
+  /** How many things the guard removed. */
   stripped: number;
   model: string;
   /** How many questions the Coach asked the Engine while it answered, with Think deeper on (ADR 0010). */

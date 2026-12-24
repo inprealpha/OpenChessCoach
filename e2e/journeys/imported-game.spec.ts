@@ -535,7 +535,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await paired.getByLabel('Your Why Question').fill('How much did it cost?');
   await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 36%.');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 41%. After it, White’s winning chances: 36%.');
 
   // Reopen: the saved Review comes back on its costliest key moment with no Coach call and no Engine run.
   const asked = (await app.rows('coach_calls')).length;

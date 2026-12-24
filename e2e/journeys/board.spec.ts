@@ -200,7 +200,7 @@ test('the Winning Chances bar beside the board matches the Engine lines, follows
   await paired.goto(`${app.url}/#/board`);
   const bar = chancesBar(paired);
   await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
-  await expect(bar).toHaveAttribute('aria-valuenow', '53');
+  await expect(bar).toHaveAttribute('aria-valuenow', '52');
   await expect(bar.getByTestId('bar-percent')).toHaveText(['48%', '52%']);
 
   // The same value as the Engine's first candidate move for the same position.

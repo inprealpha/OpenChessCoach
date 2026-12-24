@@ -5,7 +5,7 @@
 ![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/site/og.png)
 
 - **Your mistakes come back.** You look for a better move in a position from your own game. Solve it at the first try on three different days and it is fixed.
-- **A game can stop at a Mistake or Blunder.** The app says what the move allows, and you can take it back.
+- **A game can stop at a Blunder.** The app says what the move allows, and you can take it back. Smaller mistakes wait until the game is over.
 - **Opponents play like people** rated 400 to 2000 on Lichess.
 - **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
 - **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.

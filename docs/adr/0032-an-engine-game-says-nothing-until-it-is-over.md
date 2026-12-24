@@ -8,7 +8,7 @@ So we decided:
 
 1. **No bar and no Move Grades while the game is on**, on the board and in the move list, for every Player and with no setting. They come with the result.
 2. **What the Player asks for once stays:** Hint, and Analyze on a line of their own, which brings the bar and the grades for that line. **Show threat goes.** Switched on once, it drew the opponent's threat on every turn: on 47% (41 to 52) of the turns that mattered in the games above, and on 18% (14 to 23) of 322 others. It stays on the Board and in a Review.
-3. **The stop at a Mistake stays a choice**, as ADR 0024 has it: the Live Coaching switch.
+3. **The stop at a Blunder stays a choice**, as ADR 0024 has it: the Live Coaching switch. A Mistake isn't mentioned, and nothing on the screen gives it away.
 4. **The moves are still graded during the game**, for that stop and for the card at the end.
 
 ## Considered options
@@ -20,7 +20,7 @@ So we decided:
 
 ## Consequences
 
-- A beginner who had switched Show threat on loses a warning. What is left is Hint, the stop at a Mistake with the move back, and opponents from 400.
+- A beginner who had switched Show threat on loses a warning. What is left is Hint, the stop at a Blunder with the move back, and opponents from 400.
 - Whether Players look at the board more without the bar isn't shown. The players counted here were Maia-3, which sees no bar.
 - The board moves by the width of the bar when the bar arrives, at the end of the game or with Analyze.
 - The browser's Engine no longer searches a position only for the bar, so its next search starts sooner.

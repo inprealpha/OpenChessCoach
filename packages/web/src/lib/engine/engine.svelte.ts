@@ -2,7 +2,7 @@
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
 import { positionKey, recordedGameStatus } from '@chess-coach/shared/chess';
 import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
-import { noMistake } from '@chess-coach/shared/quick-look';
+import { noBlunder } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { EngineCrashed } from '@chess-coach/shared/uci-engine';
 import { api } from '../api.svelte.ts';
@@ -201,12 +201,12 @@ export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
  * Grades a move the Engine way: the analyses before and after it, nothing else (ADR 0002). The one
  * after is needed only for a move the one before didn't list. With the game so far, a move that
  * repeats a position a third time is graded as the draw it is. `onFine` is called as soon as the
- * move can't turn out a Mistake or Blunder any more.
+ * move can't turn out a Blunder any more.
  */
 export async function gradeMove(ply: number, fenBefore: string, uci: string, fenAfter: string, game?: GameSoFar, onFine?: () => void): Promise<GradedMove> {
-  const before = await analyse(fenBefore, onFine && ((soFar) => { if (noMistake(uci, soFar, undefined, game)) onFine(); }));
+  const before = await analyse(fenBefore, onFine && ((soFar) => { if (noBlunder(uci, soFar, undefined, game)) onFine(); }));
   const listed = before.lines.some((l) => l.pv[0] === uci);
-  const after = listed ? undefined : await analyse(fenAfter, onFine && ((soFar) => { if (noMistake(uci, before, soFar, game)) onFine(); }));
+  const after = listed ? undefined : await analyse(fenAfter, onFine && ((soFar) => { if (noBlunder(uci, before, soFar, game)) onFine(); }));
   return gradeFromAnalyses(ply, uci, before, after, game);
 }
 

@@ -283,7 +283,7 @@ function chanceMissed(m: GradedMove): SecondChanceAnswer['chance'] {
 const onlyMisses = (m: GradedMove, said: string) => said.startsWith(`${m.san} misses a `);
 
 /** The reply to look at, when nothing shows why a move fails. */
-function bestReply(m: GradedMove, replies: readonly string[]): string | undefined {
+export function bestReply(m: GradedMove, replies: readonly string[]): string | undefined {
   const [reply] = readLine(m.fenAfter, replies);
   return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
 }

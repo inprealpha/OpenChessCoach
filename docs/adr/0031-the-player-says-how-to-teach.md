@@ -33,11 +33,12 @@ Marks written down before the run, on 40 positions from real games and 480 messa
 - **Only a field in Settings.** Simpler, and it was the plan for the case that noticing failed. It stays as the way to see and change the lines, but few people look there for something they have just said.
 - **Keep it without asking.** One message in 50 would then change every later answer for no reason the Player could see.
 - **A list of teaching styles.** The app would have to foresee them. Ten of the kinds tested aren't named in the instructions and were noticed as well.
+- **Also offer what they keep asking for**, from their last ten questions ("You often ask for this. Always do it?"). Built, and measured on 60 invented Players (24 December 2026). Of the 20 who kept wanting one thing, the question above already reached 13 on Haiku and 14 on Opus. The mark for building it was 8 left without; most of those left ask for the plan. Not worth a second question and more instructions in every typed question.
 - **Sort every message into three kinds.** Haiku noticed 32 of 39, and took two "just this once" for always.
 
 ## Consequences
 
 - The Players were simulated. This shows that the Coach does what it is asked, not that people ask, nor that they learn more.
-- Hints, Live Coaching, Lesson turns and a Review's overview don't get the Wishes: that wasn't measured. Nor were Sonnet, Codex, Pi and OpenCode, which get the same instructions.
+- Lesson turns and a Review's overview don't get the Wishes: that wasn't measured. Nor were Sonnet, Codex, Pi and OpenCode, which get the same instructions.
 - What the Coach already wrote in a Review stays as it was.
 - A change to the Coach's instructions can break this without a test failing. The Coach's words are checked only by asking a real one.

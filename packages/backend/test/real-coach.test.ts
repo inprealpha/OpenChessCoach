@@ -22,7 +22,6 @@ const brief: Brief = {
   recentMoves: '',
   candidates: [],
   maxWords: 150,
-  hideMoves: false,
 };
 const engine: CoachEngine = { maxQuestions: 3, questionsLeft: 3, maxCalls: 5, exhausted: false, ask: async () => ({ text: '{}', refused: false }) };
 const result = {
@@ -85,7 +84,7 @@ describe('the real Coach', () => {
     try {
       const seen: Options[] = [];
       const coach = new RealCoach({ query: fakeQuery(seen) });
-      await coach.ask({ job: 'hint', model: 'haiku', brief }, () => {});
+      await coach.ask({ job: 'lesson-turn', model: 'haiku', brief }, () => {});
       await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
       expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium']);
     } finally {

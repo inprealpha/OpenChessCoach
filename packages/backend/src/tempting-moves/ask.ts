@@ -13,11 +13,9 @@ import type { TemptingMovesResult, TemptingMovesService } from './service.ts';
 
 /**
  * The jobs whose brief gets tempting moves. Why Questions and Review moments, where the Coach has
- * room to say why the obvious move fails; Hints, only from the local model, to point at a trap
- * without naming it; never Live Coaching, which must stay short, nor Lesson turns, which have the
- * players' own popularity list.
+ * room to say why the obvious move fails; never Lesson turns, which have the players' own popularity list.
  */
-export const TEMPTING_JOBS: readonly CoachJob[] = ['why', 'review-moment', 'hint'];
+export const TEMPTING_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
 /** How many tempting moves a brief gets. */
 export const TEMPTING_COUNT = 3;
 
@@ -87,17 +85,15 @@ export function historyFromSans(fen: string, sans: readonly unknown[]): Guess['h
 
 /**
  * The ask with its tempting moves graded by the Engine: an Engine candidate as it is, any other as
- * `gradeAsked` grades a move the Player asks about, cached like the brief's other searches. A Hint,
- * which must stay quick, keeps only those among the Engine's candidates: no search of its own.
+ * `gradeAsked` grades a move the Player asks about, cached like the brief's other searches.
  * Records where they came from for the call log.
  */
 export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesResult> | undefined, engine: EngineService, signal?: AbortSignal): Promise<CoachAsk> {
   if (!guess) return ask;
   const result = await guess;
   if (result.source === 'off') return ask;
-  const moves = ask.job === 'hint' ? result.moves.filter((uci) => ask.candidates.some((c) => c.uci === uci)) : result.moves;
   const tempting: Candidate[] = await Promise.all(
-    moves.map(async (uci) => ask.candidates.find((c) => c.uci === uci) ?? (await engine.gradeAsked(ask.fen, uci, signal)).move),
+    result.moves.map(async (uci) => ask.candidates.find((c) => c.uci === uci) ?? (await engine.gradeAsked(ask.fen, uci, signal)).move),
   );
   return {
     ...ask,

@@ -26,7 +26,6 @@ const BRIEF: Brief = {
   candidates: [{ san: 'Bb5', uci: 'f1b5', evaluation: '+0.30', grade: 'Best', line: 'Bb5 a6 Ba4' }],
   question: 'Why Bb5?',
   maxWords: 80,
-  hideMoves: false,
 };
 
 function makeAssistantInfo(overrides: Partial<AssistantMessage> = {}): AssistantMessage {

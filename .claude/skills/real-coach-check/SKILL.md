@@ -29,7 +29,7 @@ A run makes 15 small calls, on Claude with the latest Haiku. OpenCode without a 
 It asks for one of everything the Coach does, and looks at what can be checked by code:
 
 - Every move and arrow is legal and came from the Engine, and every piece move in the words was in the brief.
-- A Hint names no move. A Lesson turn after another move doesn't name the Lesson's, and Live Coaching doesn't name the better one.
+- A Lesson turn after another move doesn't name the Lesson's.
 - No answer is more than a quarter over its length.
 - No answer speaks as "an AI" or "an assistant", or of "the user".
 

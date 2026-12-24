@@ -168,20 +168,6 @@ export function templateReply(brief: Brief): CoachRawReply {
   switch (brief.job) {
     case 'review-overview':
       return overviewReply(brief);
-    case 'hint':
-      text = brief.threat
-        ? 'First see what your opponent threatens, and find the move that deals with it while keeping your pieces working.'
-        : 'Look at which of your pieces is doing the least, and find the move that brings it into the game while keeping your king safe.';
-      return { text, moves: [], arrows: [], highlights: [] };
-    case 'live': {
-      // What the move allows, and never the better move, which the brief keeps back.
-      text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)}`;
-      if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can answer ${reply.san}${reviewReason(reply)}.`;
-      if (brief.move?.missed) text += ` It passes up ${brief.move.missed}.`;
-      if (brief.move) add(brief.move, 'red');
-      add(reply, 'yellow');
-      break;
-    }
     case 'lesson-turn': {
       const popular = brief.lesson?.popularity ? ` Players at your level play: ${brief.lesson.popularity}.` : '';
       const grade = brief.move?.grade ?? 'Good';

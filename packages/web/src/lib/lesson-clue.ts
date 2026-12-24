@@ -1,30 +1,11 @@
 // Local prompts for the move being considered. No provider is needed.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { legalMoves, otherSide, piecesOf, playSan, SIDE_NAMES, turnOf, uciToSan, type PlayedMove } from '@chess-coach/shared/chess';
+import { legalMoves, otherSide, piecesOf, SIDE_NAMES, uciToSan, type PlayedMove } from '@chess-coach/shared/chess';
 import { describeFact, loosePieces, moveFacts, openingControl, VALUE, type MoveFact } from '@chess-coach/shared/coach/explain';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { whatItAllows, whatToLookAt } from '../score/reasons.ts';
-
-/** Describe the kind of move to look for without naming a piece or square. */
-export function localHint(fen: string, san: string): string {
-  const clue = san.endsWith('#') ? 'Look for a check that leaves the king no escape.'
-    : san.endsWith('+') ? 'Which checks would force a reply?'
-    : san.includes('x') ? 'Look at your captures. What could your opponent take back?'
-    : savesPiece(fen, san) ? 'Your opponent could take one of your pieces. Which one, and where is it safe?'
-    : 'Look beyond checks and captures. Can a quiet move improve your position?';
-  return 'Hint · ' + clue;
-}
-
-/** Whether the move takes a piece worth more than a pawn away from a square where it could be taken for nothing or for less. */
-function savesPiece(fen: string, san: string): boolean {
-  const move = playSan(fen, san);
-  if (!move) return false;
-  const side = turnOf(fen);
-  const open = (at: string, position: string) => loosePieces(position).some((l) => l.piece.side === side && l.piece.role !== 'pawn' && l.piece.square === at);
-  return open(move.uci.slice(0, 2), fen) && !open(move.uci.slice(2, 4), move.fenAfter);
-}
 
 /** What a quiet or simple move does, said about a sound move that isn't the Lesson's. */
 const PLAIN: readonly MoveFact['kind'][] = ['takes', 'promotes', 'check', 'develops', 'answers-check', 'double-attack'];

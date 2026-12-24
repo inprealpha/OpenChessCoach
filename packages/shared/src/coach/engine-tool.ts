@@ -10,7 +10,7 @@ import { GRADE_WORDS, negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
 import { readLine } from './explain.ts';
 
-/** The Coach jobs that may ask the Engine. Hints and Live Coaching must stay short; Lessons have their own notes. */
+/** The Coach jobs that may ask the Engine. Lessons have their own notes. */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
 /** How many questions one Coach answer may ask the Engine. A question past it is refused, and the Coach answers. */
 export const MAX_ENGINE_QUESTIONS = 3;

@@ -203,11 +203,6 @@ describe('the move guard with the Engine tool’s answers', () => {
   it('accepts nothing from an answer whose move isn’t legal where it says it is played', () => {
     expect(guardReply(brief, reply({ moves: ['a1a8'] }), [{ fen: m.fenBefore, uci: 'a1a8' }]).moves).toEqual([]);
   });
-
-  it('shows no move at all in a Hint, whatever an answer holds', () => {
-    const hint = { ...brief, hideMoves: true };
-    expect(guardReply(hint, reply({ moves: [asked.uci] }), answerMoves(rootAnswer)).moves).toEqual([]);
-  });
 });
 
 describe('the first look', () => {

@@ -35,7 +35,7 @@ The brief (ADR 0004, ADR 0009) covers the position, the Engine's best moves, the
 The Coach explains better with the Engine at hand, so Think deeper is now on by default. Installs that stored "off" get the new default once: saving any setting stored every setting until now, so a stored "off" was almost always the old default rather than a choice, and the two can't be told apart. From now on only the settings a Player changes are stored, so a later default change needs no such reset. A Player who turns it off again keeps it off. To keep the cost down now that every Review uses it:
 
 - A Review's key moment may ask at most 2 questions (a Why Question still 3), and asking there is the Coach's call: it asks when the brief's facts don't show the main reason for the Move Grade or why the better move is better. The Review's shared three minutes for the tool are unchanged. (Gone since ADR 0021: each moment has the call's own 90 seconds.) A Why Question still asks at least once, as it is the Player's own deeper study.
-- Hints, Live Coaching and Lesson turns still never get the tool.
+- Lesson turns still never get the tool. (Nor did Hints and Live Coaching, while the Coach gave them.)
 - The Haiku warning on the Think deeper card stays: on Haiku the tool made answers fuller but added false claims. Whether Haiku is good enough for Hints and Live Coaching is measured separately (#34).
 
 ## Amendment: it follows the Coach quality, and is no setting of its own

@@ -26,7 +26,7 @@ it('says what a check wins, not that it is a check', () => {
 it('says why the usual wrong answer fails, and names the reply where nothing shows it', () => {
   const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
   expect(whyAnswerFails(m, ['d5e5', 'g1e2', 'e5a1'], {})).toMatch(/^Black plays Qe5\+/);
-  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. White went from better to level.');
+  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. After it the game is level.');
 });
 
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';

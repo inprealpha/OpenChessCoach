@@ -301,10 +301,15 @@ function bestReply(m: GradedMove, replies: readonly string[]): string | undefine
   return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
 }
 
-/** Why the wrong answer most players give fails. Where nothing shows it, the reply that proves it and what it changes. */
+/**
+ * Why the wrong move most players make fails. Where nothing shows it, the reply that proves it and
+ * where that leaves them: nobody played it in this game, so nothing "went" anywhere.
+ */
 export function whyAnswerFails(m: GradedMove, replies: readonly string[], further: LinePoint): string {
-  const { why, now } = whyWrong(m, replies, null, further);
-  return (why.length ? why : [bestReply(m, replies), now]).filter(Boolean).join(' ');
+  const { why } = whyWrong(m, replies, null, further);
+  if (why.length) return why.join(' ');
+  const left = standing(winningChances(m.playedScore));
+  return [bestReply(m, replies), left === 'level' ? 'After it the game is level.' : `After it ${SIDE_NAMES[m.side]} is ${left}.`].filter(Boolean).join(' ');
 }
 
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */

@@ -268,8 +268,8 @@ first key moment. With no moments, start at the game's initial position, on its 
   game's last position, which says which game this is. The card that starts the
   Review stands where the explanation will be, on a phone under the board, in the first screen. While the Review is made, that
   card says how far it is and streams what the Coach writes.
-- **Game summary.** The Coach's overview, then the key moments as one-line rows, then **Switch
-  sides**. A phone adds every move of the game. It shows at the game's first position, and from
+- **Game summary.** The Coach's overview, then the key moments as one-line rows, the
+  hardest move the Player got right where there is one, then **Switch sides**. A phone adds every move of the game. It shows at the game's first position, and from
   **Review options** at any move, over the same board; picking a move goes there. Name it
   **Summary and all moves** on a phone.
 - **Switch sides.** The opponent's reply to the key moment being read, answered on a board of its own.

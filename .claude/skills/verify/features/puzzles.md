@@ -33,7 +33,11 @@ from the Coach first, naming no move, and only then the solution.
   best move for <side>". The board stays in view and, once the Puzzle is over, the Ask box is docked. Once solved
   it reads "You found the best move for <side>."; after `Show the solution`, "The solution for
   <side> is on the board."
-- A wrong move: "<move> is not the move. Try again." and it is taken back.
+- A wrong move: "<move> is not the move. Try again." and it is taken back. Under it, once the Engine has looked
+  (half a second to a few seconds), why it fails, with no Coach call (`packages/web/src/lib/puzzle-reason.ts`):
+  what the board shows it loses or allows, or else the best reply and where that leaves the Player ("Black’s best
+  reply is 12… Ke7. After it White is worse, a bishop down for a pawn."). It names neither the Puzzle's move nor
+  what that would win, and stays until the next move, a Hint or the solution. It works away from the desktop.
 - `Hint` then `Show the solution`, one button at the end of the header line, as a Lesson's Hint then
   Show the move. The Hint is the Coach's `hint` job: the desktop's Engine works out the facts of the
   Puzzle's position (its best move is the solution's), the brief has `hideMoves: true` and no
@@ -85,8 +89,11 @@ the guard at work, script the fake Coach with a Hint that names the solution (`a
 - `puzzle_attempts` has the Puzzle, with its Lesson id in `opening`, and `solved: 1, mistakes: 0` for a clean solve, or
   `solved: 0` with the mistake count after a retry or `Show the solution`. A Puzzle tried again
   keeps its first row and adds none.
-- The status reads "Solved first time!" or "Solved after N wrong tries.", or "Here is the solution."
-  after `Show the solution`.
+- The status reads "Solved without a wrong move." or "Solved after N wrong tries.", or "Here is the solution."
+  after `Show the solution`. A Puzzle missed on another device and solved here reads "Solved without a wrong move.",
+  while the Player Profile keeps its first try.
+- After a wrong move the reason is whole in view at 390×664 and 320×568, without the solution's move, and gone after the
+  next move ("a wrong move says why it fails, in view and without the Puzzle’s move, until the next one").
 - Before a Hint there is no `Show the solution` and no Ask box. After `Hint` the conversation names
   none of the position's legal moves, the board has no arrows, and `coach_calls` has one `hint`
   call whose brief is the Puzzle as set with `hideMoves: true`, no `winningChances` and the

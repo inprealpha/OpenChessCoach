@@ -90,6 +90,8 @@ for (const width of [1280, 390, 320]) {
 
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
+    // The reason is read without scrolling, on the smallest phone too.
+    await expect(page.locator('.words p').nth(1)).toBeInViewport({ ratio: 1 });
     // No day is named: with many waiting, what is due tomorrow is asked weeks later (ADR 0016).
     await expect(page.getByText('This one will be back.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);

@@ -45,7 +45,7 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   // No Winning Chances bar in a Puzzle: it would give the answer away.
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveCount(0);
   await solveStepwise(paired, first.moves);
-  await expect(paired.getByText('Solved first time!')).toBeVisible();
+  await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   // A solved Puzzle no longer asks for the move.
   await expect(region).not.toContainText('Find the best move');
   await expect(region).toContainText(/You found the best move for (White|Black)\./);
@@ -88,6 +88,29 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   await expect(region).toContainText(/The solution for (White|Black) is on the board\./);
 });
 
+for (const [width, height] of [[390, 664], [320, 568]] as const) {
+  test(`at ${width}x${height}, a wrong move says why it fails, in view and without the Puzzle’s move, until the next one`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles/italian-game`);
+    const puzzle = await current(paired);
+    const fen = await fenOf(paired, BOARD);
+    const answer = playUci(fen, puzzle.moves[1] as string)!;
+    const isMate = (m: string) => outcomeOf(playUci(fen, m)!.fenAfter)?.reason === 'checkmate';
+    await play(paired, legalMoves(fen).find((m) => m !== answer.uci && !isMate(m)) as string, BOARD);
+    await expect(paired.getByText(/is not the move\. Try again\./)).toBeInViewport({ ratio: 1 });
+    const reason = paired.getByText(/best reply is|can take it|plays |can give checkmate|mates in|sound move|In the Engine/);
+    await expect(reason).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Hint' })).toBeInViewport({ ratio: 1 });
+    expect((await reason.innerText()).replace(/[+#]/g, '').split(/[\s,.…]+/)).not.toContain(answer.san.replace(/[+#]/g, ''));
+    // It stays while the Player looks for a better one, and goes with the next move.
+    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', fen);
+    await expect(reason).toBeVisible();
+    await solveStepwise(paired, puzzle.moves);
+    await expect(paired.getByText('Solved after 1 wrong try.')).toBeVisible();
+    await expect(reason).toHaveCount(0);
+  });
+}
+
 test('a Theme Lesson has its own Puzzles', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/forks`);
   await expect(paired.getByRole('heading', { name: 'Forks Puzzles' })).toBeVisible();
@@ -95,7 +118,7 @@ test('a Theme Lesson has its own Puzzles', async ({ paired, app }) => {
   expect(puzzle.lessonId).toBe('forks');
   expect(puzzle.themes).toContain('fork');
   await solveStepwise(paired, puzzle.moves);
-  await expect(paired.getByText('Solved first time!')).toBeVisible();
+  await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   await expect
     .poll(async () => (await app.rows<{ puzzle_id: string; opening: string }>('puzzle_attempts')).map((r) => [r.puzzle_id, r.opening]))
     .toEqual([[puzzle.id, 'forks']]);
@@ -192,7 +215,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
 
   // Solved on its second go, it still counts as missed first time, and as one Puzzle.
   await solveStepwise(paired, again.moves);
-  await expect(paired.getByText('Solved first time!')).toBeVisible();
+  await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   // On this device it is done and no longer missed.
   await expect(paired.getByText(`Two Knights Defence: 1 of ${count} done.`)).toBeVisible();
   // Off the missed list on this device, so the desktop has been told.
@@ -229,7 +252,7 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
 
   // Progress follows the Player: one solved, one shown.
   await solveStepwise(paired, puzzle.moves);
-  await expect(paired.getByText('Solved first time!')).toBeVisible();
+  await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   await expect(paired.getByText(`Pins: 1 of ${count('pins')} done.`)).toBeVisible();
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   const second = await current(paired, puzzle.id);
@@ -532,7 +555,7 @@ test.describe('while the Coach gives a Hint', () => {
     await coachIdle(paired);
     await expect(paired.getByRole('region', { name: 'Coach' }).getByText('Coach ready')).toBeAttached();
     await solveStepwise(paired, puzzle.moves);
-    await expect(paired.getByText('Solved first time!')).toBeVisible();
+    await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   });
 });
 
@@ -542,7 +565,7 @@ test('another mate on the last move: the Ask box and the Why Question both take 
   const puzzle = await current(paired);
   const set = playUci(puzzle.fen, puzzle.moves[0] as string)!.fenAfter;
   await play(paired, 'f7e8r', BOARD);
-  await expect(paired.getByText('Solved first time!')).toBeVisible();
+  await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   const mine = playUci(set, 'f7e8r')!;
   expect(mine.san).toBe('fxe8=R#');
   const ask = paired.getByLabel('Your Why Question');

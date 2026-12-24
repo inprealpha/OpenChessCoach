@@ -1,13 +1,13 @@
 // Play questions (ADR 0020): what a Player wonders about themselves, counted from their own games on the
 // desktop. The answer is worked out each time it is asked for and never kept, so new games change it
 // and nothing here can go stale. No Coach call, no upload.
-import { ABOUT, answerTopic, inOrder, PLAY_TOPICS, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/play-questions';
+import { ABOUT, answerTopic, PLAY_TOPICS, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/play-questions';
 import type { GameSource, PlayQuestionAnswer } from '@chess-coach/shared/protocol';
 import type { Side } from '@chess-coach/shared/chess';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { gameRatings, ownersGame, pgnHeaders } from './game-record.ts';
-import { getGame, headerDate } from './games.ts';
+import { gameRatings, ownersGame } from './game-record.ts';
+import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { getProfile } from './profile.ts';
 import { copiesOf, toTry } from './second-chances.ts';
@@ -20,7 +20,6 @@ const RESULT_GAMES = 1000;
 /** How many of those the Engine looks through once a question needs it. */
 const LOOK_GAMES = 100;
 
-
 interface Row {
   id: number;
   source: GameSource;
@@ -30,7 +29,6 @@ interface Row {
   black: string;
   player_side: Side;
   result: string;
-  opening: string;
 }
 
 const SCORE: Record<string, number> = { '1-0': 1, '0-1': 0, '1/2-1/2': 0.5 };
@@ -43,38 +41,30 @@ const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
 function ownRows(db: Db): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
-  return all<Row>(db, `SELECT id, source, pgn, moves, white, black, player_side, result, opening FROM games
+  return all<Row>(db, `SELECT id, source, pgn, moves, white, black, player_side, result FROM games
     WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, RESULT_GAMES)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
 function played(g: Row): PlayedGame | undefined {
-  const { white, black, site, pool } = gameRatings(g);
+  const { white, black } = gameRatings(g);
   if (!white || !black) return undefined;
-  const headers = pgnHeaders(g.pgn);
-  const date = headerDate(headers);
   const isWhite = g.player_side === 'white';
   return {
-    at: date && headers.UTCTime ? Date.parse(date) : null,
     white: isWhite, score: scoreOf(g), rating: isWhite ? white : black, opponent: isWhite ? black : white,
-    moves: Math.ceil(g.moves.split(' ').length / 2), opening: g.opening, pool: `${site ?? ''} ${pool ?? ''}`,
+    moves: Math.ceil(g.moves.split(' ').length / 2),
   };
 }
 
 function recordOf(db: Db, rows: readonly Row[]): PlayRecord {
-  const games = rows.flatMap((g) => played(g) ?? []).reverse();
+  const games = rows.flatMap((g) => played(g) ?? []);
   const turns = new Map(all<{ game_id: number; turns: string }>(db, 'SELECT game_id, turns FROM game_turns').map((t) => [t.game_id, t.turns]));
   const looked: LookedGame[] = rows.slice(0, LOOK_GAMES).flatMap((g) => (turns.has(g.id) ? [{ score: scoreOf(g), turns: readTurns(turns.get(g.id)!) }] : []));
-  const ratings = games.slice(-20).map((g) => g.rating).sort((a, b) => a - b);
+  const ratings = games.slice(0, 20).map((g) => g.rating).sort((a, b) => a - b);
   return {
     games, looked,
     rating: knownPlayerMaiaRating(db) ?? ratings[ratings.length >> 1] ?? DEFAULT_RATING,
-    hour: (at) => new Date(at).getHours(),
   };
-}
-
-export function playQuestions({ db }: AppContext): PlayTopic[] {
-  return inOrder(recordOf(db, ownRows(db)));
 }
 
 export function answerPlay(app: AppContext, topic: PlayTopic): PlayQuestionAnswer {

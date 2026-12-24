@@ -30,3 +30,9 @@ So we decided:
 - What is typical was measured with this app's Engine at its quick depth, and has to be measured again when the Engine, that depth or the Mistake threshold changes. The first try used Lichess's evaluations and was wrong for the app: it told Players they were good at endgames.
 - How far players differ comes from Lichess's evaluations of 2014 and is assumed to hold for this Engine and for today.
 - Looking through 100 games takes a desktop a few minutes, once. Second chances has done 40 of them already.
+
+## Amendment: only questions whose answers differ
+
+There were fifteen questions. We gave the newest 100 games of 109 people rated 800 to 2000 to the app's own code (`docs/research/play-questions.md`). Ten questions told fewer than 1 in 20 of them of a difference: Black, after a loss, late in a sitting, the time of day, the opening, stronger opponents, endgames, after a mistake, while worse, and the opponent's mistakes. An answer that is the same for everybody isn't about the Player's games. "When do my mistakes happen?" named a difference for 12 people, and the question about the first ten moves had told each of them already.
+
+Four are left, always in the same order: won games, pieces left to be taken, the first ten moves and long games. What is lost: a Player who believes they are worse with Black is no longer told that it looks like luck. A new question has to pass the same mark.

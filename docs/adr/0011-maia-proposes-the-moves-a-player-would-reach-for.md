@@ -40,7 +40,8 @@ Tempting moves describe what players at the Player's level reach for, so a posit
 - **The rating.** Maia-3 learned Lichess blitz ratings. The Player Profile shows the rating of the first pool the Player has played on Lichess or chess.com, rapid first. The desktop also records which pool that is, and the Player's blitz rating on that site (the `rating_pools` table). Maia-3 gets, in this order:
   1. The blitz rating, when the Player has one: Lichess as it is, or chess.com converted.
   2. The Profile's rating when its pool converts soundly: Lichess rapid as it is (the nearest pool on the same site), or chess.com rapid converted.
-  3. Otherwise 1500. That covers Lichess classical, bullet and correspondence, chess.com daily and bullet, and a rating linked before the desktop recorded its pool.
+  3. The level read from their Engine Games, once they have finished one (`docs/research/level-from-moves.md`).
+  4. Otherwise 1500. That covers Lichess classical, bullet and correspondence, chess.com daily and bullet, and a rating linked before the desktop recorded its pool.
 
   The conversions use ChessGoals' rating comparison (July 2026, <https://chessgoals.com/rating-comparison/>), with straight lines between its rows: for example chess.com rapid 1500 → 1620, and chess.com blitz 1390 → 1681. The comparison stops at chess.com rapid 815 and blitz 500; below 400 the rows come from those players' own moves (`docs/research/low-ratings.md`). The opponent's rating isn't known, so it is taken as the Player's.
 

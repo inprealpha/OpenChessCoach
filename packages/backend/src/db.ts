@@ -427,6 +427,13 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (day, name)
   );
   `,
+  // What Maia-3 made of the Player's moves in an Engine Game: `LevelGame.moves`, as JSON.
+  `
+  CREATE TABLE IF NOT EXISTS game_levels (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    moves TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -454,6 +461,7 @@ export const READABLE_TABLES = [
   'day_counts',
   'game_turns',
   'game_looks',
+  'game_levels',
   'coach_calls',
   'coach_questions',
   'coach_tempting',

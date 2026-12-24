@@ -88,10 +88,8 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
 test('games finished away from the desktop count towards the next opponent too', async ({ page }) => {
   const app: VerifyInstance = await startVerifyInstance();
   try {
-    for (const i of [1, 2]) {
-      const at = `2026-01-0${i}T10:00:00.000Z`;
-      saveEngineGame(app.app.db, app.app.context.clock, { clientId: `lost-before-${i}`, playerSide: 'white', strength: 1000, moves: ['e2e4'], result: '0-1', termination: 'resignation', startedAt: at, finishedAt: at });
-    }
+    const at = '2026-01-01T10:00:00.000Z';
+    saveEngineGame(app.app.db, app.app.context.clock, { clientId: 'lost-before', playerSide: 'white', strength: 1000, moves: ['e2e4'], result: '0-1', termination: 'resignation', startedAt: at, finishedAt: at });
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.evaluate(() => navigator.serviceWorker.ready);
@@ -108,7 +106,7 @@ test('games finished away from the desktop count towards the next opponent too',
     await resign(page);
     await page.getByRole('button', { name: 'New game' }).click();
     await expect(strength('About 800')).toBeChecked();
-    await expect(page.getByText('You lost three more than you won at 1000, so here is 800.')).toBeVisible();
+    await expect(page.getByText('800 should be a more even game for you than 1000.')).toBeVisible();
   } finally {
     await app.stop();
   }

@@ -10,6 +10,8 @@ mistakes again`, or `#/second-chances`.
 - **Finding them.** The desktop looks through the 40 newest games when it is idle: no Coach call
   (`coach_calls` stays as it was), one Engine search at a time, taking turns with what the Player asks.
   A game the Engine can't get through is skipped and tried again after ten minutes; when none works, the screen says so. The sample game and games the Player didn't play are left out. The screen shows how far it has got.
+  A Mistake or Blunder taken back in an Engine Game (`game_looks.taken_back`) counts too, at the ply it was played,
+  unless the move kept there went wrong as well.
 - **Held positions** (ADR 0019). One new position in three is one the Player played well where players of their
   rating often don't, by Maia-3 and the Engine. `game_scans.held` counts them (null without Maia-3, so in
   verify mode), and their row in `second_chances` has `held` in its `data`. The question is the same. Afterwards
@@ -79,6 +81,7 @@ npm run verify -- --seed default
 C="npm run -s coachctl --"
 $C screenshot --route "#/second-chances" --width 390 --height 844
 $C db get second_chances
+$C days --file games.pgn --names <name>   # a month of sittings without a browser (SKILL.md, section 3)
 ```
 
 `second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px, with the desktop and without it, and playing on from 1. e4 e5

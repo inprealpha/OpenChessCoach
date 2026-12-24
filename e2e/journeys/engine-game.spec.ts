@@ -1305,6 +1305,32 @@ test.describe('Live Coaching', () => {
     });
   }
 
+  test('after a Hint and two Blunders, a phone shows what the second one allows, not the older words', async ({ paired, app }) => {
+    await paired.setViewportSize({ width: 390, height: 664 });
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await paired.getByRole('button', { name: 'Hint' }).click();
+    await coachIdle(paired);
+    await blunder(paired);
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await play(paired, 'd1g4', BOARD);
+    await paired.getByRole('button', { name: 'Show me' }).click();
+    await expect(paired.getByText(/Qg4 puts the queen where Black’s bishop can take it/)).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByText(/Ba6 puts/)).toBeHidden();
+  });
+
+  test('a Blunder taken back still counts after the game, and comes back in Second chances', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await moveAndWaitForReply(paired, 'e4d5', 4);
+    await resign(paired);
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('2 moves · 1 Blunder (taken back)');
+    await paired.goto(`${app.url}/#/second-chances`);
+    await expect.poll(async () => (await app.rows<{ data: string }>('second_chances')).map((c) => (JSON.parse(c.data) as { uci: string }).uci)).toContain('f1a6');
+  });
+
   test('once the game ends, nothing the Coach said during play is left in the panel', async ({ paired, app }) => {
     await paired.setViewportSize({ width: 402, height: 714 });
     await startGame(paired, app.url);

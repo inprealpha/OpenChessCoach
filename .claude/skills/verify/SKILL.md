@@ -63,7 +63,9 @@ What verify mode gives you:
   receives (`coachctl db get coach_calls`) and can be scripted (`coachctl coach script`).
 - **The Engine at a fixed depth** (depth 10, 5 lines, one thread), so the same position always gets
   the same evaluation and Move Grades in the browser, on the desktop's Engine (which grades
-  Reviews and works out every Coach brief's facts, ADR 0007) and in coachctl alike.
+  Reviews and works out every Coach brief's facts, ADR 0007) and in coachctl alike. What the
+  desktop's Engine found is kept in `.verify/engine-memory.sqlite`, so a later run repeats it
+  at once. `--fresh-engine` searches again, one position at a time, for screens shown while the Engine works.
 - **A fake clock** (`coachctl clock --set` / `--advance`).
 - **A fresh data folder** in the system temp folder, seeded: `default` is a Player who finished
   first run (level casual, a phone paired) with one Imported Game (an Italian Game, game
@@ -95,9 +97,15 @@ Open the feature map, `features/index.md`, find every feature your change touche
 file: how a Player reaches it, how to drive it and the end state that proves it works. "The page
 loaded" is never proof; a database row, a Move Grade, a list of key moments is.
 
-Two ways to drive, both against the same instance:
+Two ways to drive, both against the same instance. Pick by what you changed:
 
-- **coachctl**, for the backend and the protocol. JSON output, `--help` on every command:
+| Changed | Drive with |
+| --- | --- |
+| What the desktop decides: which position comes next, grades, days, saved rows, briefs | coachctl |
+| Anything a Player sees, reads or presses, and anything in `packages/web` | the browser: coachctl shows none of it |
+| Both | coachctl while you work, the browser once at the end |
+
+- **coachctl**, for the backend and the protocol, without a browser. JSON output, `--help` on every command:
 
   ```bash
   C="npm run -s coachctl --"
@@ -105,9 +113,21 @@ Two ways to drive, both against the same instance:
   $C import-pgn --file game.pgn --side white   # an Imported Game
   $C review --game 1                           # graded on the desktop; prints positionsGraded, key moments
   $C ask-why --fen "<fen>" --move Nf3          # a Why Question
+  $C request chances.next --body '{"more":true}'   # any request a device can send (packages/shared/src/protocol.ts)
   $C db get games --where source=pgn           # read any table back
   $C coach script --reply '{"text":"…","moves":["a2a4"]}'   # the fake Coach's next reply
   ```
+
+  Whether a change to Second chances still works after weeks of use:
+
+  ```bash
+  curl -H 'Accept: application/x-chess-pgn' -o games.pgn "https://lichess.org/api/games/user/<name>?max=70"
+  npm run verify -- --seed empty
+  $C days --file games.pgn --names <name> --days 30   # n: new, b: came back, and what is left waiting
+  ```
+
+  A month takes two to three minutes the first time and under half a minute after that. The same
+  games give the same days, so run it on `main` and on your branch and compare.
 
 - **The browser**, for what a Player sees. Open `pairUrl` to pair the browser, then drive by
   accessible name, never by screen position: every square is a button named like `e2, white pawn`
@@ -120,9 +140,19 @@ Two ways to drive, both against the same instance:
   $C snapshot --route "#/games"                     # the accessibility tree, as YAML
   ```
 
+**Then try to break it.** Run what the change does with what it wasn't written for, and keep what you
+saw as evidence: nothing there yet (`--seed empty`), far too much (`--seed many-games`), the same press twice,
+Back or a reload halfway, the desktop gone, the Coach off or at its limit (`coachctl coach`), Black's side,
+and a day later (`coachctl clock`). A check that can't fail proves nothing: undo your change once and see it fail.
+
 If your change adds or changes a Player-facing feature, add or update its journey in
 `e2e/journeys/` and its file in `features/`. A journey the seed data can't satisfy should fail,
 not be weakened: extend the seed in `packages/backend/src/verify/seed.ts` instead.
+
+**The whole app.** CI runs every journey in Chromium, and the main ones in Safari's engine and Firefox, on every PR that
+can reach the app. Journeys don't notice what is ugly, slow or badly said. So before a release, walk
+the feature map from top to bottom in the real app (`npm start` with a data folder of its own and a
+real player's games, not verify mode), at desktop and iPhone sizes, and look at each screen.
 
 ## 4. Evidence
 

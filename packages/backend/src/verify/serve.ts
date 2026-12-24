@@ -19,8 +19,15 @@ if (!run) {
 try {
   // The real Coach only when the run asked for it (npm run verify -- --real-coach).
   const coachPort = run.coach === 'real' ? new (await import('../coach/real.ts')).RealCoach() : undefined;
+  // Several Engines and what earlier runs found: the same answers as one Engine, sooner.
+  const memory = flags['engine-memory'];
+  const engineStarter = async () => {
+    const [{ remembering, memoryOnDisk }, { EnginePool }, { desktopThreads }] = await Promise.all([import('./remembered-engine.ts'), import('../engine/pool.ts'), import('../engine/node-engine.ts')]);
+    return remembering(await EnginePool.start(desktopThreads() + 1), memoryOnDisk(String(memory)));
+  };
   const instance = await startVerifyInstance({
     ...(coachPort ? { coachPort } : {}),
+    ...(memory ? { engineStarter } : {}),
     seed: run.seed as Seed,
     dataDir: run.dataDir,
     ...(flags.port ? { port: Number(flags.port) } : {}),

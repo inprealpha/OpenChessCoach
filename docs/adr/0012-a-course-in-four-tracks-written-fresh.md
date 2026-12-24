@@ -18,15 +18,19 @@ What the app knows itself shows at once: the Lesson's note after its move, and a
 
 When the Player typed something with the move, the answer is about that: what is true in it, what isn't, and what it left out. The brief then carries what the board shows about the pieces and squares they named (who attacks them, who guards them, and what the move changed), because the Coach otherwise agreed with wrong claims or said it could not check them. It also says who stands better and only the best reply, since a list of replies crowded out the answer.
 
+After a move alone that isn't the Lesson's, the Coach says the one thing on the board the Player did not see and closes with one question they can answer by looking at it, in 40 words at most. Its brief has only the best reply too.
+
 A Player who asks "why can't I just take the rook?" names a move, mostly not in SAN. The desktop reads it from their words and the Engine grades it, so the Coach can answer. Before, it said that it couldn't tell, or argued against the move even when it was the Lesson's own. Words that name the Lesson's move need no Coach: the Player found it, so the app sends them back to play it. A sound move that isn't the Lesson's goes into the brief as sound and no more.
 
 We tested this blind on 261 positions from the Lessons, with simulated learners and with bars set first (December 2026):
 
 - **The Coach stays on every Lesson turn.** The app's words alone were clearly less useful than with the Coach's below them, after every kind of move, typed or not, on Haiku and on Opus.
-- **Move alone, the Coach's instructions stay as they were.** A shorter answer to a move without words was less useful on Opus.
+- **Move alone, the Coach's instructions stayed as they were.** A judge found a shorter answer to a move without words less useful on Opus. We changed this after another move than the Lesson's on 24 December 2026 (below).
 - **On Opus the answers are about as useful as before.** What changes is that the first words come at once, that a typed thought is settled more often, and that a named move gets an answer.
 
 Simulated learners show that an answer is wrong or beside the point, not that anyone learned.
+
+The answer after another move became short because the judge behind that finding was an AI. Tried on 17 blind picks of the owner's own, such judges agreed 8 to 10 times, about a coin toss, and the owner asks for one plain point. Read as a player would, 37 of 40 fresh answers on Opus had a fault, mostly a list of two or three replies nobody has to follow. With the new instructions 4 of 40 had one, in 35 words instead of 114. A simulated Player then found the Lesson's move on the next try as often as before (78 of 200 against 81). The turn after the Lesson's own move wasn't read, and stays as it was.
 
 ## Nothing is locked
 

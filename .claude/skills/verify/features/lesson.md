@@ -96,7 +96,9 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     brief then has no candidates but the moves the typed words name (`asked`; a sound one without its line), no notes, only the move's own popularity
     (`lesson: { …, isLessonMove: false }`), a `focus` with no `keyIdea`, and nothing of the Engine's lines past the replies: each
     reply's `line` and the threat's are empty, and `move.result` names no move; the prompt tells the
-    Coach to explain the move and what it allows, never another move for the Player.
+    Coach to explain the move and what it allows, never another move for the Player. `replies` holds the best
+    one only, and with nothing typed the prompt is `LESSON_OTHER_MOVE`: the one thing the Player did not
+    see and a question to answer from the board, in 40 words at most (`maxWords: 50`).
   - Words typed with another move that name the Lesson's own ("why cant i just play rb8?", after Kxd3 in
     Back-rank mate) say "You thought of Rb8+ yourself, and it is a sound move here. Take this move back
     and try it.", with no Coach call. Any other move named goes to the Coach with the Engine's grade,

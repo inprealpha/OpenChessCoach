@@ -243,8 +243,7 @@
       <p class="muted">
         {#if step === 'where'}It works on its own, and gets a Coach you can talk to if you have Claude or Codex.
         {:else if step === 'level'}Pick a level. You can change it later.
-        {:else if step === 'coach'}You can change this in Settings.
-        {:else}Most people play chess on their phone.{/if}
+        {:else if step === 'coach'}You can change this in Settings.{/if}
       </p>
       {#if later.length}<span class="meta">Step {later.indexOf(step) + 2} of {later.length + 1}</span>{/if}
     </div>
@@ -264,7 +263,7 @@
     {/if}
     <section class="card phone-step" aria-labelledby="phone-step-title">
       <h2 id="phone-step-title" tabindex="-1" bind:this={phoneHeading}>Play on your phone</h2>
-      <p>Use the same Wi-Fi as this desktop. Keep your pairing code private.</p>
+      <p>Keep your pairing code private.</p>
       <PhonePairing info={phone.info} />
       <div class="next">
         {#if phone.info.phone.paired}

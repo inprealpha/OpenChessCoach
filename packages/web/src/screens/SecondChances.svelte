@@ -197,7 +197,7 @@
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
     if (!tried) return 'No move of yours in this game is waiting for another try.';
     const score = tried === 1 ? (right ? 'You found it at the first try.' : 'You will get another go at that one.') : `You found ${right || 'none'} of ${tried} at the first try.`;
-    return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')} Now see what the Review says about the game.`;
+    return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')}`;
   });
 
   function whenBack(days: number | null, what: string): string {
@@ -465,7 +465,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')))}
+                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply && (!answer.expected || answer.expected.good && answer.expected.san !== bestAnswer) ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')))}
                     {punished?.now}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>

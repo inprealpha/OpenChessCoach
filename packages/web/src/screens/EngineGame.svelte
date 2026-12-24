@@ -138,7 +138,7 @@
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
-    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess: the same kinds of mistakes, about as often.`;
+    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
     const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
     return `The Engine, set to about ${strength} on Lichess. ${why}`;
   });
@@ -797,7 +797,7 @@
     // first action, Review this game (or New game while the game waits on this device).
     await statusInView();
     const focusLost = !document.activeElement || document.activeElement === document.body;
-    if (focusLost) (retrySave ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
+    if (focusLost) (retrySave ?? screen?.querySelector<HTMLElement>('.action-bar a.primary') ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
   }
 
   /** New game is safe as soon as the queue commits. A late answer only
@@ -1044,7 +1044,7 @@
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'}</p>
+      {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}

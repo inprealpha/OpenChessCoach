@@ -61,7 +61,7 @@ async function resumeGame(page: Page, url: string, playerSide: 'white' | 'black'
 }
 
 /** Saves an Engine Game on the device, as the app does while it is on, with the Move Grades given so far, and opens it. */
-async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = []): Promise<void> {
+async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = [], looks: object[] = []): Promise<void> {
   await page.goto(`${url}/#/engine-game`);
   await page.evaluate(
     (game) =>
@@ -75,7 +75,7 @@ async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'b
           tx.onerror = () => reject(tx.error);
         };
       }),
-    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, live: false, startedAt: new Date().toISOString() },
+    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live: false, startedAt: new Date().toISOString() },
   );
   await page.reload();
 }
@@ -520,7 +520,28 @@ test('a finished game ends on one card: the result, how the Player’s moves wer
   await expect(status.getByRole('link')).toHaveCount(0);
   await expect(status.getByRole('button')).toHaveCount(0);
   await card.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+  // It was asked for once: no second button starts it.
+  await expect(paired.getByRole('region', { name: 'Game summary' })).toBeVisible();
+});
+
+test('from the end of a game to trying its worst moment is one press, for what the Player wasn’t told', async ({ paired, app }) => {
+  // 2. g4 allows mate, and Live Coaching was off.
+  const game = [['f2f3', 'e7e5', 'g2g4', 'd8h4'], ['Inaccuracy', undefined, 'Blunder']] as const;
+  await putGameOnDevice(paired, app.url, 'white', [...game[0]], [...game[1]]);
+  const worst = paired.getByRole('link', { name: 'Try your worst moment' });
+  await expect(worst).not.toHaveClass(/secondary/);
+  await expect(paired.getByRole('link', { name: 'Review this game' })).toHaveClass(/secondary/);
+  await worst.click();
+  await expect(paired.getByRole('group', { name: 'Second chance board' })).toHaveAttribute('data-fen', fenAfter(['f2f3', 'e7e5']));
+  // From the main menu the next game can start at once; Back still finds the one that ended.
+  await paired.goto(`${app.url}/#/`);
+  await paired.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /Play a game/ }).click();
+  await expect(paired.getByRole('button', { name: 'Start the Engine Game' })).toBeVisible();
+
+  // Told the better move during the game, there is nothing left to find: the Review leads.
+  await putGameOnDevice(paired, app.url, 'white', [...game[0]], [...game[1]], [{ position: fenAfter(['f2f3', 'e7e5']), uci: 'g2g4', at: new Date().toISOString(), told: true }]);
+  await expect(paired.getByRole('link', { name: 'Review this game' })).not.toHaveClass(/secondary/);
+  await expect(worst).toHaveCount(0);
 });
 
 /** Ways a game ends, each with the Move Grades that make its summary line long. */
@@ -591,6 +612,7 @@ for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] a
           status.getByText(ending.summary),
           card.getByRole('link', { name: 'Review this game' }),
           card.getByRole('button', { name: 'New game' }),
+          paired.getByRole('link', { name: 'Try your worst moment' }),
         ]) {
           await expect(part, `${ending.headline} ${part}`).toBeInViewport({ ratio: 1 });
         }
@@ -604,7 +626,7 @@ for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] a
 }
 
 // A finished game reopened shows its whole card too (the Verdict's note on #72): after a reload, and
-// coming back to it with Back, Forward and the main menu. The move list once scrolled the panel to the
+// coming back to it with Back. The move list once scrolled the panel to the
 // last move as the screen opened, which hid the result under the panel's top edge.
 for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] as const) {
   test(`on a phone at ${width}×${height}, a finished game reopened shows its whole end-of-game card`, async ({ paired, app }) => {
@@ -629,10 +651,6 @@ for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] a
     await expect(paired.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     await paired.goBack();
     await wholeCard('after Back');
-    await paired.goForward();
-    await expect(paired.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
-    await paired.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /Play a game/ }).click();
-    await wholeCard('from the main menu');
   });
 }
 

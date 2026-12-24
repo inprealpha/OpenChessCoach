@@ -51,8 +51,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   disposable copy never shows it: `testing-move.spec.ts` stands in for the model.
 - `Switch sides` is in Review options and in the summary. It opens at the key moment being read, or
   the first. Only moments with at least two graded replies qualify. In game 1, play
-  Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
-  with Rxf7's 65% for Black. Play on after either as White, ask why, and go back without changing
+  Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 55%
+  with Rxf7's 62% for Black. Play on after either as White, ask why, and go back without changing
   the game: the first Back is the replies, the second the Review. `e2e/journeys/switch-sides.spec.ts`
   covers desktop and phone. Verify mode has no
   local Maia prediction. The comparison says “Engine’s second choice” or identifies Maia when
@@ -186,7 +186,7 @@ then `Next move`.
 - `reviews` has one row for the game; reopening adds no `review-overview` or `review-moment` rows to
   `coach_calls`.
 - After a double click on `Start the Review`: no alert, one `reviews` row.
-- The moment 11. Bxf7+ shows 35%, axb4 as best with 48% and, once `Compare moves` is open, Ng5 and Ne5 at 44%,
+- The moment 11. Bxf7+ shows 42%, axb4 as best with 49% and, once `Compare moves` is open, Ng5 at 47% and Ne5 at 46%,
   before and after a reopen (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
   The fake Coach explains axb4 as a Mistake without recommending it. In `games.test.ts`, "only
   recommends sound moves …", the brief still has all five candidates, and an older Review saved
@@ -199,8 +199,8 @@ then `Next move`.
   `Engine’s best: axb4` (kind `best`), and the legend lists `played`, `best`; before `5. d4` one arrow,
   `Move played: d4, Best, the Engine’s best`. A Why Question swaps them for the Coach's arrows. The
   browser sends no `engine.*` request for any of it.
-- One number per position: `12. Bg5` (the Engine's fourth line) reads 19% in the move list, the
-  comparison ("Mistake 19%") and the Coach's answer (`imported-game.spec.ts`, "a Review lists key moments …").
+- One number per position: `12. Bg5` (the Engine's fourth line) reads 30% in the move list, the
+  comparison ("Mistake 30%") and the Coach's answer (`imported-game.spec.ts`, "a Review lists key moments …").
 - With Threat on, after 9… d5 of game 1 the arrow names Black's dxc4 or dxe4, exactly what
   `engine.threat` answers for that position (`imported-game.spec.ts`).
 - From the open moment 11. Bxf7+, `Next move` shows `Mistake on f7`; from the open

@@ -13,9 +13,9 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 ## Read a move
 
 - At 1280 × 800 the selected move in **Game moves** is 11. Bxf7+ (Mistake). Its dot on the
-  graph marks White's 35% **after** the move. The board starts **before** the move with the
+  graph marks White's 42% **after** the move. The board starts **before** the move with the
   bishop on c4 and White to play. Check the arrows to f7 and b4 against the played move and
-  the Engine's best move, 11. axb4 (48%). The arrow to f7 has an open head. The solid
+  the Engine's best move, 11. axb4 (49%). The arrow to f7 has an open head. The solid
   arrow to b4 has a dark edge across both dark squares. **After** puts the bishop on f7
   with corner marks on c4 and f7. **Before** returns it.
 - Select 11… Rxf7 in the list. Check for a white bishop on f7. Press → once to see the black
@@ -33,7 +33,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    see **After 11. Bxf7+?**, the bishop on f7 and Black to play. Tap again to return.
    Tap the words “Bxf7+ was a mistake” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
-   opens **Move details** with 35% beside the move, 48% beside axb4 and the explanation about the pawn on e4.
+   opens **Move details** with 42% beside the move, 49% beside axb4 and the explanation about the pawn on e4.
    Use **Done** between taps. Tap **Compare moves** to open the table, switch units and scroll to
    the last move. On shorter screens scroll the explanation to reach it.
 2. Scroll the explanation to the end. All 64 squares must stay in view.

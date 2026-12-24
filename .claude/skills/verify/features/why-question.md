@@ -32,9 +32,9 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   word ("White is better"), and neither is there where the screen hides the bar (`coach.test.ts`).
 - Those `winningChances` are the numbers the Winning Chances bar shows either side of the
   move, and the fake Coach repeats them ("Before it, White’s winning chances: 53%. After it, …").
-  On the Board they are the Engine's best line in each position: 54% and 54% around 3. Bc4
+  On the Board they are the Engine's best line in each position: 53% and 53% around 3. Bc4
   (`board.spec.ts`). From a Review the request carries `gameId`, and the desktop scores both
-  positions from the Review's graded moves, as its bar and key moments do: 35% and 19% around
+  positions from the Review's graded moves, as its bar and key moments do: 38% and 30% around
   12. Bg5 (`imported-game.spec.ts`, `coach.test.ts`). A mate counts as the bar counts it, from the
   position after the move: "White mates in 1" after 17. Qd6+ (`coach.test.ts`). Where the screen
   hides the bar, in a Lesson or a Puzzle, the request says so (`hideWinningChances`) and the brief

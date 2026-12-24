@@ -1,14 +1,12 @@
 // Imports, Reviews and Engine Games through the protocol seam.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import WebSocket from 'ws';
 import { gradeGame } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { BRIEF_BUDGET, type Brief } from '@chess-coach/shared/coach/brief';
-import { GAMES_PAGE_SIZE, PROTOCOL_VERSION, type EngineGameRecord } from '@chess-coach/shared/protocol';
+import { GAMES_PAGE_SIZE, type EngineGameRecord } from '@chess-coach/shared/protocol';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { FakeClock } from '../src/clock.ts';
 import { recordingKey } from '../src/coach/fake.ts';
@@ -20,13 +18,7 @@ import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';
-import { REAL_ENGINE, withoutLaterTables, client, instance, reviewed, rows } from './helpers.ts';
-
-/** A finished client frame (1 text, 8 close), masked as clients must, with a zero key so the payload reads as sent. */
-function clientFrame(opcode: number, payload: Buffer): Buffer {
-  if (payload.length >= 126) throw new Error('Keep test frames under 126 bytes');
-  return Buffer.concat([Buffer.from([0x80 | opcode, 0x80 | payload.length]), Buffer.alloc(4), payload]);
-}
+import { REAL_ENGINE, withoutLaterTables, client, instance, reviewed, rows, sentAsleep } from './helpers.ts';
 
 const PGNS = readFileSync(new URL('../../shared/test/fixtures/lichess-games.pgn', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim().split(/\n\n(?=\[Event )/);
 
@@ -416,17 +408,7 @@ describe('importing by username', () => {
 
   it('saves nothing that arrives together with its connection’s close, as a desktop waking from sleep reads them', async () => {
     const app = await instance();
-    const ws = new WebSocket(`${app.url.replace(/^http/, 'ws')}/ws?token=${encodeURIComponent(app.token)}`);
-    await new Promise((resolve, reject) => {
-      ws.once('open', resolve);
-      ws.once('error', reject);
-    });
-    // The app gave up on this save and closed the connection while the desktop was asleep: on
-    // waking, the desktop reads the save and the close in one go.
-    const save = Buffer.from(JSON.stringify({ v: PROTOCOL_VERSION, id: '1', type: 'profile.update', level: 'club' }));
-    const closed = new Promise((resolve) => ws.once('close', resolve));
-    (ws as unknown as { _socket: Socket })._socket.write(Buffer.concat([clientFrame(1, save), clientFrame(8, Buffer.from([0x03, 0xe8]))]));
-    await closed;
+    await sentAsleep(app, 'profile.update', { level: 'club' });
     const other = await client(app);
     expect(await other.request('profile.get', {})).toMatchObject({ level: 'casual' });
     expect(rows(app, 'SELECT level FROM profile')).toEqual([{ level: 'casual' }]);
@@ -1098,6 +1080,27 @@ describe('Engine Games', () => {
     termination: 'checkmate',
     startedAt: '2026-01-01T10:00:00.000Z',
     finishedAt: '2026-01-01T10:05:00.000Z',
+  });
+
+  it('puts a game played away when it ended, however wrong that device’s clock is', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    const now = app.clock.now().getTime();
+    const HOUR = 3_600_000;
+    // The phone is an hour ahead: by its own clock this game ended two hours before it is sent.
+    const phone = now + HOUR;
+    const time = (ms: number) => new Date(ms).toISOString();
+    const looks = [{ position: INITIAL_FEN, uci: 'f2f3', at: time(phone - 2.5 * HOUR), told: true as const }];
+    await c.request('games.saveEngineGame', { game: { ...record('client-away'), finishedAt: time(phone - 2 * HOUR), looks }, now: phone });
+    // Sent as it ends, a game ended now; an app from before says nothing about its clock.
+    await c.request('games.saveEngineGame', { game: { ...record('client-here'), finishedAt: time(phone - 500) }, now: phone });
+    await c.request('games.saveEngineGame', { game: { ...record('client-old'), finishedAt: time(phone) } });
+    expect(rows(app, 'SELECT source_id, played_at FROM games ORDER BY id')).toEqual([
+      { source_id: 'client-away', played_at: time(now - 2 * HOUR) },
+      { source_id: 'client-here', played_at: time(now) },
+      { source_id: 'client-old', played_at: time(phone) },
+    ]);
+    expect(rows(app, 'SELECT at FROM game_looks')).toEqual([{ at: time(now - 2.5 * HOUR) }]);
   });
 
   it('saves a finished game once', async () => {

@@ -110,7 +110,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 - The Puzzle's id is on its region as `data-puzzle-id`, and its moves are in `data/puzzles.json` or `data/theme-puzzles.json`.
 - A Hint that names a move is replaced by a general one: script one to see it.
-- Only the first try counts. The device remembers which Puzzles are done, so wait for the id to change.
+- Only the first try counts. The app remembers which Puzzles are done, so wait for the id to change.
 
 ## Exploring a position
 
@@ -133,6 +133,13 @@ Any screen with the desktop stopped. Journeys: `offline`, `second-chances`.
 - `offline.spec.ts` stops the app and starts it again on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` the run you started, and `kill -CONT <pid>` later.
 - A service worker needs https or `127.0.0.1`, so the plain Wi-Fi address gets no offline app.
 - Each address keeps its own token and its own waiting games. A quick tunnel's address changes at every start.
+
+## Two devices
+
+The app open on a phone and a desktop at once. Journey: `two-devices`.
+
+- Pair a second browser context, cut its connection with `routeWebSocket`, act on both, bring it back.
+- An Engine Game in progress stays on its device. Only a finished one is shared.
 
 ## The shape of the screen
 

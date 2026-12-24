@@ -1,5 +1,5 @@
 // The Threat button's choice, remembered on the device, and the threat shown for a board's position.
-// Off by default, so it never plays an Engine Game for the Player.
+// Only on the Board and in a Review: in an Engine Game the Player looks for themselves (ADR 0032).
 import type { Threat } from '@chess-coach/shared/threat';
 import { isCheck, legalMoves, otherSide, outcomeOf, recordedGameStatus, SIDE_NAMES, turnOf, uciToSan } from '@chess-coach/shared/chess';
 import { store } from './storage.ts';
@@ -35,11 +35,9 @@ export class ThreatView {
   threat = $derived(this.finding?.threat);
   private fen: string | null = null;
   private readonly find: (fen: string) => Promise<Threat | undefined>;
-  private readonly showMate: boolean;
 
-  constructor(find: (fen: string) => Promise<Threat | undefined>, mode: 'analysis' | 'play' = 'play') {
+  constructor(find: (fen: string) => Promise<Threat | undefined>) {
     this.find = find;
-    this.showMate = mode === 'analysis';
   }
 
   /** Shows the threat for this position, or none for null. An answer for a position no longer shown is dropped. */
@@ -56,19 +54,16 @@ export class ThreatView {
       this.finding = { label, detail: label };
       return;
     }
-    // In analysis, a mate available right now matters before the threat
-    // after a pass. In an Engine Game never give away the Player's move.
-    if (this.showMate) {
-      for (const uci of legalMoves(fen)) {
-        const san = uciToSan(fen, uci);
-        if (!san?.endsWith('#')) continue;
-        this.finding = {
-          threat: { side, uci, san, now: true },
-          label: `${SIDE_NAMES[side]} now`,
-          detail: `${SIDE_NAMES[side]} can mate now with ${san}.`,
-        };
-        return;
-      }
+    // A mate available right now matters before the threat after a pass.
+    for (const uci of legalMoves(fen)) {
+      const san = uciToSan(fen, uci);
+      if (!san?.endsWith('#')) continue;
+      this.finding = {
+        threat: { side, uci, san, now: true },
+        label: `${SIDE_NAMES[side]} now`,
+        detail: `${SIDE_NAMES[side]} can mate now with ${san}.`,
+      };
+      return;
     }
     if (canClaim) {
       this.finding = { label: 'Draw claim', detail: `${SIDE_NAMES[side]} can claim a draw under the 50-move rule.` };

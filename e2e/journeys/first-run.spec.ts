@@ -269,10 +269,12 @@ test.describe('a site that is slow to answer', () => {
 });
 
 test('the game list fills its import with the linked account once the Player Profile arrives, unless the Player typed one', async ({ paired, app }) => {
+  // Linked on another device while this one has the app closed: an open app would hear of it at once.
+  await paired.goto('about:blank');
   const desktop = await CoachClient.connect(app.url, app.token);
   await desktop.request('profile.update', { rating: { site: 'chesscom', username: 'coachverify' } });
   await desktop.close();
-  // Hold the Player Profile back after a reload, as a desktop that is slow to answer would.
+  // Hold the Player Profile back when the app opens, as a desktop that is slow to answer would.
   let holding = true;
   const held: (() => void)[] = [];
   await paired.routeWebSocket(/\/ws\b/, (ws) => {
@@ -291,7 +293,6 @@ test('the game list fills its import with the linked account once the Player Pro
   });
   const form = paired.getByRole('form', { name: 'Import by username' });
   await paired.goto(`${app.url}/#/games`);
-  await paired.reload();
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await expect.poll(() => held.length).toBeGreaterThan(0);
   await form.getByLabel('Username').fill('someone');

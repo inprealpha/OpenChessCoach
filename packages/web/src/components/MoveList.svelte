@@ -6,7 +6,6 @@
   import { moveNumberOf, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import GradeBadge from './GradeBadge.svelte';
   import { reveal } from '../lib/reveal.ts';
-  import { notation } from '../score/score.ts';
   import { arrangeStrip } from '../score/strip.ts';
 
   interface Props {
@@ -60,7 +59,6 @@
   $effect(() => {
     if (!list || !strip) return;
     void moves.length;
-    void grades[cursor - 1];
     return arrangeStrip(list, `[data-ply="${cursor}"] button`);
   });
 
@@ -102,7 +100,7 @@
       <button type="button" onclick={() => ongoto?.(i + 1)} aria-label={`Move ${label(m)} ${m.san}${grades[i] ? `, ${grades[i]}` : ''}`}>
         <span class="no" aria-hidden="true">{label(m)}</span>
         <span class="san">{m.san}</span>
-        {#if grades[i] && strip}<span class="mark">{notation(grades[i])}</span>{:else if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}
+        {#if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}
       </button>
     </li>
     {#if variation && anchor === i + 1}{@render branch(variation)}{/if}
@@ -163,13 +161,13 @@
   .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
   .san { font-weight: 600; }
   /* One line, with the chosen move in the middle. A label cut by the edge could read as another move, so it waits. */
-  .strip { display: flex; position: relative; max-height: none; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
+  /* The end's pixel: a strip scrolls by whole pixels, which would shave the newest move. */
+  .strip { display: flex; position: relative; max-height: none; padding-inline-end: 1px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
   .strip > li { flex: none; border: 0; padding: 0; }
   .strip > .white { padding: 0; }
   .strip button { width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: 0.97rem; letter-spacing: -.027em; }
   .strip .no { min-width: 0; margin-right: 3px; color: inherit; font-weight: 500; }
   .strip .san { font-weight: 500; padding-block: 3px; }
-  .strip .mark { font-weight: 700; }
   .strip .current button { background: none; font-weight: 700; }
   .strip .current button .san { font-weight: 740; box-shadow: 0 2px var(--text); }
   .strip button:focus-visible { outline-offset: -2px; }

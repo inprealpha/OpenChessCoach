@@ -18,7 +18,6 @@
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
-  import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -207,7 +206,7 @@
   // The Player's last graded move keeps its symbol through the Engine's reply, unless the reply
   // landed on that square. Stepping through the game's moves, this follows the step shown.
   const mark = $derived.by(() => {
-    if (!game) return undefined;
+    if (!game || !finished) return undefined;
     const moves = line.moves.slice(0, gameCursor);
     for (let i = moves.length - 1; i >= Math.max(0, moves.length - 2); i--) {
       const m = moves[i] as PlayedMove;
@@ -248,7 +247,13 @@
     threats.follow(threatSetting.on && playerToMove && !away ? line.fen : null);
   });
 
-  /** The browser Engine's analysis of the position on the board, for the Winning Chances bar (ADR 0007). */
+  /**
+   * Winning Chances and Move Grades wait until the game is over: after the opponent's move the bar
+   * gave away more than one in three of the turns where something was there to see (ADR 0032). The
+   * Player's own line shows them once they press Analyze.
+   */
+  const barShown = $derived(finished || (variation.active && variation.analyzed));
+  /** The browser Engine's analysis of the position on the board: for the bar, and for the reply that punishes a Blunder (ADR 0007). */
   let analysis = $state<Analysis | null>(null);
   // A drawn game reads level: a repetition or an agreed draw is one the position alone doesn't show.
   const position = $derived(game?.result === '1/2-1/2' && !variation.active ? { score: { cp: 0 }, pov: turnOf(line.fen) } : scoreFromAnalysis(boardFen, analysis));
@@ -260,17 +265,9 @@
       // A search starting over on a position the bar already has doesn't set it back.
       if (boardFen === fen && !(analysis?.fen === fen && analysis.depth > a.depth)) analysis = a;
     };
-    const search = () => void analyse(fen, show).then(show);
-    const m = line.moves.at(-1);
-    if (away || finished || awaitingChoice || !m || turnOf(m.fenBefore) !== game.playerSide) return search();
-    // While the opponent is to answer, the search before the Player's move has usually looked at
-    // that move: enough for the bar and the Move Grade. The Engine is then free for the next position.
-    void analyse(m.fenBefore).then((before) => {
-      if (boardFen !== fen) return;
-      const known = analysisAfter(before, m.uci);
-      if (known) show(known);
-      else search();
-    });
+    if (barShown || awaitingChoice) void analyse(fen, show).then(show);
+    // The search that grades the Player's move is under way while they think.
+    else if (turnOf(line.fen) === game.playerSide) void analyse(line.fen);
   });
 
   void restore();
@@ -1047,7 +1044,7 @@
       <div class="board-col">
         <div class="board-and-bar">
           <div class="with-bar">
-            <WinningChancesBar score={unanalyzed ? null : (position?.score ?? null)} pov={position?.pov ?? 'white'} {orientation} waiting={unanalyzed ? 'press Analyze to see them' : undefined} />
+            {#if barShown}<WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} />{/if}
             <Board
               fen={boardFen}
               {orientation}
@@ -1159,7 +1156,7 @@
             strip={narrow.on && !finished && !variation.active}
             followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
             moves={line.moves}
-            grades={game.grades}
+            grades={finished ? game.grades : undefined}
             cursor={gameCursor}
             ongoto={awaitingChoice ? undefined : pickMove}
             variation={variation.active

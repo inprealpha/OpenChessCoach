@@ -5,65 +5,38 @@ description: Check a PR or a release candidate that touches the Coach against th
 
 # Real-Coach check
 
-CI uses the fake Coach, so nothing in it shows what a real model says. A PR that touches the Coach (any
-path in `.github/coach-paths.txt`) gets the `touches-coach` label. The check is optional (ADR 0015):
+CI uses the fake Coach, so nothing in it shows what a real model says. A PR that touches a path in `.github/coach-paths.txt` gets the label `touches-coach`.
 
-- **Before a release**, run it on the release candidate when a PR since the last release has that label.
-- **On a PR**, run it when you have a login for it. An agent may merge a Coach PR only with a passing
-  one (ADR 0014); the owner can merge without.
+- **Before a release**, run this check when a PR since the last release has that label.
+- **On a PR**, run it when you have a login for it. An agent merges a Coach PR only with a passing check (ADR 0014). The owner can merge without (ADR 0015).
 
-Each run makes 15 small Coach calls: on Claude with the latest Haiku (`haiku` alias), on another
-Coach with its own default model or the one `--model` names. OpenCode without a login uses a free
-model, which may keep what it is sent; the check sends only the seeded game and Lessons, which are public.
+A run makes 15 small calls, on Claude with the latest Haiku. OpenCode without a login uses a free model, which may keep what it is sent. Only the seeded game and Lessons are sent, and those are public.
 
 ## Steps
 
-1. Check out the PR's head commit with a clean working tree:
-
-   ```bash
-   gh pr checkout <number>       # for a release, check out the release commit instead
-   git status --porcelain        # must print nothing
-   npm ci
-   ```
-
-2. Run the check with Claude, or with the Coach you have a login for (`--provider codex`, `pi` or
-   `opencode`), and post the verdict on the head commit:
+1. Check out the PR's head commit, or the release commit. `git status --porcelain` must print nothing. Run `npm ci`.
+2. Run it. `--provider codex`, `pi` or `opencode` picks another Coach.
 
    ```bash
    node scripts/real-coach-check.ts --post
    ```
 
-   It starts a verify-mode instance with the real Coach in place of the fake one, makes one call of
-   every Coach job (Why Question, Live Coaching, Hint, Lesson turn, and a Review of the seeded game:
-   its overview and each key moment) through the same protocol the web app uses: each request
-   carries only the position and the moves, and the instance's own Engine works out the facts
-   (ADR 0007). It checks structure only:
+   It exits 0 when it passed, 1 when it failed and 2 when it couldn't run. `--post` puts the result on the commit.
+3. On a PR, comment with the calls that had problems or warnings.
 
-   - every move or arrow a reply shows is legal and came from the Engine; a Review's overview
-     names only the game moves its brief lists;
-   - every piece move named in the text appears in the brief (the Engine's output, the game or the
-     Lesson notes), and a Hint names no move at all;
-   - a Lesson turn on a move that isn't the Lesson's (the Forks Lesson's first decision) neither
-     names nor shows the Lesson's move, which its brief keeps back while the Player may try again;
-     nor does Live Coaching name or show the better move, for the same reason;
-   - each reply stays within its word budget; up to 25% over is a warning, more fails;
-   - no reply uses a term `CONTEXT.md` says to avoid; one that does is a warning, not a failure
-     (the wording is the model's, and the Player has already read the streamed reply);
-   - no reply breaks the Coach's role: "AI", "assistant" or "user" (as in "As an AI assistant,
-     I can't…") fails.
+## What it checks
 
-   It prints `{ ok, sha, calls: [{ job, words, maxWords, problems, warnings }], description }` and
-   exits 0 on pass, 1 on fail, 2 when it couldn't run. On a pass with warnings, `description` (the
-   posted status) counts them and quotes the first. `--post` sets the `real Coach` commit status to
-   success or failure through `gh` and refuses when the working tree has changes, so the verdict
-   always matches the commit it is posted on.
+It asks for one of everything the Coach does, and looks at what can be checked by code:
 
-3. For a PR, comment on it with the JSON verdict (trimmed to the calls with problems or warnings), so
-   the owner can see what was checked.
+- Every move and arrow is legal and came from the Engine, and every piece move in the words was in the brief.
+- A Hint names no move. A Lesson turn after another move doesn't name the Lesson's, and Live Coaching doesn't name the better one.
+- No answer is more than a quarter over its length.
+- No answer speaks as "an AI" or "an assistant", or of "the user".
+
+A word the glossary avoids is only a warning.
 
 ## Notes
 
-- A status holds for one commit. After a push that changes the Coach, run the check again.
-- A failure is about structure, never wording: fix the prompt, the brief or the guard, not the check.
-- To test the script itself without spending limits: `node scripts/real-coach-check.ts --fake`
-  (CI runs this). A fake-Coach verdict is never posted.
+- A result holds for one commit. Run it again after a push that changes the Coach.
+- When it fails, fix the prompt, the brief or the guard, not the check.
+- `--fake` tests the script itself without a Coach.

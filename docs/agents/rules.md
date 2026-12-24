@@ -32,13 +32,14 @@ Tests: `grader`, `maia` in `packages/shared/test/`; `engine-pool`, `tempting-mov
 
 ## What the Coach is told and may say
 
-Tests: `coach`, `explain`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
+Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
 
 - A move the Engine didn't give is taken out of the Coach's answer (0002).
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
 - A move made in check is explained as the answer to the check. A move that stops guarding a piece names that as the cause (0009).
 - A move or square the Player names is read off the board by code, not by the Coach (0009).
 - When the Player's question names moves, the Engine plays them out before the Coach is asked (0028).
+- While the Player may still find the better move, the Coach's words never give it away, in any wording. The app's own words take that answer's place (0002, 0012, `docs/research/kept-back-words.md`).
 - The Coach may look at the Engine and Maia-3 three times for a Why Question and twice for a Review moment, within a fixed time (0010, 0028).
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).

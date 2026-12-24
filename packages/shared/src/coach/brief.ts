@@ -370,6 +370,18 @@ function betterMoves(ask: CoachAsk): BriefCandidate[] {
 }
 
 /**
+ * The moves a Coach call keeps back, for the guard and never for the brief: in Live Coaching and after
+ * a move that isn't the Lesson's, the Engine's sound ones and the Lesson's own. Empty for every other job.
+ */
+export function keptBack(ask: CoachAsk): string[] {
+  const other = ask.job === 'lesson-turn' && ask.lesson?.isLessonMove === false;
+  if (!ask.move || !(ask.job === 'live' || other)) return [];
+  const moves = betterMoves(ask).map((c) => c.uci);
+  if (other && ask.lesson?.answer) moves.push(ask.lesson.answer);
+  return [...new Set(moves)].filter((uci) => uci !== ask.move?.uci);
+}
+
+/**
  * The line after a reply (`pv` starts with it), in SAN, up to where the Player would play one of the
  * `better` moves: often still their best move a move later.
  */

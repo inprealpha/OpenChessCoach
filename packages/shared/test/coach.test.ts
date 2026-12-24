@@ -29,6 +29,7 @@ import { game, golden } from './golden.ts';
 const profile = {
   level: 'casual' as const,
   rating: 1450,
+  lichessRating: 1450,
 };
 
 /** A Review moment late in a long real game, the largest brief the app builds. */
@@ -427,7 +428,7 @@ describe('the Coach brief', () => {
     const bar = (fen: string, lines: readonly Candidate[]) => {
       const shown = scoreFromAnalysis(fen, analysisOf(fen, lines));
       // The brief has the bar's numbers, without its label (#32).
-      return shown ? winningChancesFor(shown.score, shown.pov, 'white').short : undefined;
+      return shown ? winningChancesFor(shown.score, shown.pov, 'white', { rating: 1450 }).short : undefined;
     };
     const differ: string[] = [];
     let compared = 0;
@@ -463,7 +464,7 @@ describe('the Coach brief', () => {
     const [before, after] = [scoreAfterPly(g.moves, ply - 1), scoreAfterPly(g.moves, ply)];
     if (!before || !after) throw new Error('fixture too short');
     const brief = buildBrief({ ask: { ...longGameAsk(), positionBefore: before, positionAfter: after }, profile });
-    expect(brief.winningChances).toEqual({ side: 'white', before: winningChancesFor(before.score, before.pov, 'white').short, after: winningChancesFor(after.score, after.pov, 'white').short });
+    expect(brief.winningChances).toEqual({ side: 'white', before: winningChancesFor(before.score, before.pov, 'white', { rating: 1450 }).short, after: winningChancesFor(after.score, after.pov, 'white', { rating: 1450, before: after.before }).short });
   });
 
   it('counts mate from the position shown in a Review’s Why Question, keeping the full candidate line', () => {
@@ -498,7 +499,7 @@ describe('the Coach brief', () => {
     // White's best reply is +0.55, so the after-position is -0.55 for Black, the mover.
     expect(brief.move?.evaluationAfter).toBe('-0.55');
     expect(white?.side).toBe('white');
-    expect(white?.before).toBe(winningChancesFor(best.score, 'black', 'white').short);
+    expect(white?.before).toBe(winningChancesFor(best.score, 'black', 'white', { rating: 1450 }).short);
     // The Player's side is not changed by it: the brief speaks to the Player as before.
     expect(buildBrief({ ask: { ...ask, chancesSide: 'white' }, profile }).playerSide).toBeUndefined();
     // Where a screen doesn't say, the side to move's, as before.
@@ -545,7 +546,7 @@ describe('the Coach brief', () => {
     const brief = buildBrief({ ask: { ...rest, job: 'why' }, profile });
     const best = rest.candidates[0];
     if (!best) throw new Error('fixture has no candidates');
-    expect(brief.winningChances).toEqual({ side: turnOf(rest.fen), before: winningChancesFor(best.score, turnOf(rest.fen)).short });
+    expect(brief.winningChances).toEqual({ side: turnOf(rest.fen), before: winningChancesFor(best.score, turnOf(rest.fen), turnOf(rest.fen), { rating: 1450 }).short });
   });
 
   it('keeps the recent moves numbered from the current position', () => {

@@ -35,7 +35,7 @@ The Engine's verdict on a single move, based on how much it gives away compared 
 _Avoid_: Accuracy, rating, score, is graded
 
 **Winning Chances**:
-The Engine's estimate, as a percentage, of how the game is going for a side, from the same evaluation the Move Grades use.
+What players of about the Player's rating score from a position, as a percentage with a draw counting half, from the Engine's evaluation of it.
 _Avoid_: Win probability, odds, eval
 
 ### Teaching

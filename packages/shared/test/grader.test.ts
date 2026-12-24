@@ -84,6 +84,18 @@ describe('the material floor', () => {
   });
 });
 
+describe('a side that is mated whatever it plays', () => {
+  it('gives no material away by being mated sooner', () => {
+    // 100 a move of distance made mate in 7 instead of 10 look like 300 centipawns: a Mistake that cost nothing.
+    const played = (mate: number) => gradeMove({ best: { mate: -10 }, played: { mate }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade;
+    expect([-9, -7, -1].map(played)).toEqual(['Good', 'Good', 'Good']);
+  });
+
+  it('still makes a Mistake by walking into a mate that wasn’t there', () => {
+    expect(gradeMove({ best: { cp: -900 }, played: { mate: -3 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade).toBe('Mistake');
+  });
+});
+
 describe('a slower mate', () => {
   /** An analysis of a position from its lines' first moves and scores, as the Engine reported them. */
   const analysis = (fen: string, lines: [string, Score][]): Analysis => ({ fen, depth: 10, lines: lines.map(([uci, score]) => ({ pv: [uci], score, depth: 10 })) });

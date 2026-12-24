@@ -7,7 +7,7 @@ import { buildBrief, keptBack } from '../src/coach/brief.ts';
 import { guardReply, LESSON_FALLBACK } from '../src/coach/guard.ts';
 import type { CoachAsk } from '../src/coach/types.ts';
 
-const profile = { level: 'casual' as const, rating: null };
+const profile = { level: 'casual' as const, rating: null, lichessRating: 1200 };
 
 /** The Player plays `move` where `better` was the Engine's best one (and in a Lesson, the Lesson's). */
 function ask(job: 'live' | 'lesson-turn', fen: string, move: string, reply: string, better: string): CoachAsk {

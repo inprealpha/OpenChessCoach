@@ -27,6 +27,7 @@
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
+  import { profile } from '../lib/profile.svelte.ts';
   import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
@@ -211,7 +212,7 @@
   // The grade names the decision. The score must agree with the board
   // now, including a mate distance that shortened with the reply.
   const evaluated = $derived(!end && variation.shownGrade ? scoreAfterPly([variation.shownGrade], 1) : undefined);
-  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
+  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side, { rating: profile.lichessRating, before: evaluated.before }) : undefined);
 
   const asking = $derived(!!questions.shown);
   let ask = $state<HTMLElement>();
@@ -605,6 +606,11 @@
   {/if}
 {/snippet}
 
+{#snippet whose(chance: ReturnType<typeof winningChancesFor>)}
+  <!-- After the opponent's move the better one leaves the Player less, which needs their colour beside the number. -->
+  <b>{focus?.side === side || chance.mate ? '' : `${player} `}{value(chance)}</b>
+{/snippet}
+
 {#snippet pair()}
   {#if focus && played}
     <div class="pair" class:single={!first || !best || best.played}>
@@ -649,7 +655,7 @@
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
             <small>{focus.grade}</small>
-            <b>{value(played)}</b>
+            {@render whose(played)}
           </div>
         {/if}
         {#if words}<p>{@render marked(words)}</p>{/if}
@@ -667,7 +673,7 @@
             <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
               aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
             <small>{comparable ? 'Also good' : 'Best'}</small>
-            <b>{value(best.chances)}</b>
+            {@render whose(best.chances)}
           </div>
           {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>{/if}
         {/if}

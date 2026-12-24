@@ -14,6 +14,8 @@ export const COUNTS = {
   found: '  found at the first try',
   lessonsFinished: 'Lessons finished',
   lessonsPartWay: 'Lessons stopped partway',
+  lessonWords: 'Coach answers in Lessons',
+  lessonWordsLeft: '  left before they arrived',
   puzzles: 'New Puzzles tried',
   questions: 'Questions to the Coach',
   aboutMistakes: '  about your own Mistakes and Blunders',
@@ -121,6 +123,7 @@ const WHOLE: Partial<Record<CountName, string>> = {
   left: 'Second chances left without a move',
   firstTries: 'Second chances tried for the first time',
   found: 'Second chances found at the first try',
+  lessonWordsLeft: 'Coach answers in Lessons left before they arrived',
   aboutMistakes: 'Questions about your own Mistakes and Blunders',
 };
 

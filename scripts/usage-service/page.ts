@@ -82,7 +82,7 @@ div{overflow-x:auto}table{border-collapse:collapse}th,td{text-align:left;padding
 ${table(['Week', 'Used the app'], weeksAfter(all, today).map((w) => [w.week, `${w.used} of ${w.of}`]))}
 <h2>Where do they stop?</h2><p>How far each one got, ever.</p>
 ${table(['Step', 'Installs'], all.length ? STEPS.map(([name, did]) => [name, `${all.filter(did).length} of ${all.length}`]) : [])}
-<p>Of ${total('chances')} second chances opened, ${total('left')} were left without a move. Lessons finished: ${total('lessonsFinished')}. Days a Lesson was left partway: ${total('lessonsPartWay')}.</p>
+<p>Of ${total('chances')} second chances opened, ${total('left')} were left without a move. Lessons finished: ${total('lessonsFinished')}. Days a Lesson was left partway: ${total('lessonsPartWay')}. Of ${total('lessonWords')} answers the Coach was writing in Lessons, ${total('lessonWordsLeft')} were left before they arrived.</p>
 <p>The last screen of the ${gone.length} who haven’t used the app for 14 days or more:</p>
 ${table(['Last screen', 'Installs'], tally(gone.map((t) => (last(t).last ? SCREENS[last(t).last!] : 'none'))))}
 <h2>What do they use, and what do they skip?</h2>

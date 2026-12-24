@@ -58,3 +58,22 @@ It stands under the reason in a Review, on the Player's own Mistakes and Blunder
 - **Two more kinds were tried and left out.** "Can they attack one of my pieces with their next move?" barely beat a wrong question in either run, and too few mistakes had the other kind.
 - **Not where the Coach's words stand in the reason's place.** Under them the fitting question was no better than a wrong one (+0.09, interval -0.06 to 0.23): the Coach often gives another reason.
 - That a Player asks it in the next game, and blunders less, is not shown.
+
+## Amendment: once it is over, the app asks what the Player's idea was
+
+A second chance says what a move did, and never hears why the Player chose it. We compared three ways to spend ten minutes on the same real mistakes, with 48 simulated Players who each held one or two wrong ideas, such as "guarded means safe" (72 in all):
+
+| | A Coach that leads | Fixed order, the Coach answers | Second chances, no Coach |
+| --- | --- | --- | --- |
+| Wrong ideas cleared up, Haiku | 83% | 95% | 27% |
+| The same on Opus 5.6 at low effort (12 and 24 Players) | 78% | 94% | |
+| Coach calls | 11 | 6 | 0 |
+
+The Coach that leads chose the positions and the questions itself and could look with the Engine and Maia-3. It had to clear up a third more than the fixed order to be worth building, and cleared up fewer.
+
+So with a Coach on, once a second chance is over, the screen asks "What was your idea with Bg5?" and the Ask box starts the sentence (ADR 0009).
+
+- **After the answer, never before.** Asking first would say what was played in the game. In the test the thought came first; the Coach answers from the same facts and words either way.
+- **About the move that just failed**, when there is one: that thought is fresh. Otherwise about the game's move. A position the Player held and found again has no such move, so nothing is asked.
+- **It asks once and nothing waits for it.** `Next position` stays the main button, and without a Coach the screen is unchanged.
+- **Not shown:** that real Players answer, or that it changes how they play. The simulated Players fell for the same kind of mistake in new positions a little less often after the fixed order than after no practice (84% against 93%), and no less often than after Second chances without a Coach (87%, a difference chance explains).

@@ -13,7 +13,6 @@ const BRIEF: Brief = {
   recentMoves: '1. e4',
   candidates: [],
   maxWords: 60,
-  hideMoves: false,
 };
 
 function stubPort(
@@ -97,10 +96,9 @@ describe('CoachRouter', () => {
       show('Late answer.');
       return { text: 'Late answer.', arrows: [], highlights: [] };
     };
-    const ask = (job: 'hint' | 'why') => service.ask({ ...question, job, candidates: [] }, (s) => deltas.push(s), { deadlineMs: 20 });
-    expect(await ask('hint')).toMatchObject({ model: 'local', arrows: [] });
-    await expect(ask('why')).rejects.toMatchObject({ code: 'coach-error' });
-    expect(calls.map((x) => x.signal?.aborted)).toEqual([true, true]);
+    const ask = service.ask({ ...question, job: 'why', candidates: [] }, (s) => deltas.push(s), { deadlineMs: 20 });
+    await expect(ask).rejects.toMatchObject({ code: 'coach-error' });
+    expect(calls.map((x) => x.signal?.aborted)).toEqual([true]);
     expect(deltas).toEqual([]);
     expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   });

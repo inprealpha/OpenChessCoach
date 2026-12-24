@@ -42,6 +42,8 @@ export interface VerifyOptions {
   temptingMoves?: TemptingMovesService;
   /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
   usageAddress?: string;
+  /** Where to ask for the newest version; by default nobody is asked. */
+  latestRelease?: string;
 }
 
 export interface VerifyInstance {
@@ -109,6 +111,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     // Imports by username answer from recordings (see recordings/sites.json), never the network.
     fetch: options.fetch ?? recordedFetch(),
     ...(options.usageAddress ? { usageAddress: options.usageAddress } : {}),
+    ...(options.latestRelease ? { latestRelease: options.latestRelease } : {}),
     ...(options.temptingMoves ? { temptingMoves: options.temptingMoves } : {}),
   };
   const app = await startApp(appOptions);

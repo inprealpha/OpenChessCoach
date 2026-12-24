@@ -1,28 +1,28 @@
-// Whether a Coach's words give away the move the Player may still find (ADR 0002): in Live Coaching and
-// after a Lesson move that isn't the Lesson's. How it was measured, and on what: docs/research/kept-back-words.md.
+// Whether a Coach's words give away the move the Player may still find (ADR 0002), after a Lesson move
+// that isn't the Lesson's. How it was measured, and on what: docs/research/kept-back-words.md.
 import { piecesOf, playUci, turnOf } from '../chess.ts';
 import type { Brief } from './brief.ts';
 
 const SQUARE = /^[a-h][1-8]$/;
 
-export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\=-]/g, '\\$&');
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\=-]/g, '\\$&');
 
-/** How a move may be written: its SAN with or without x, = and + or #, the piece and square alone, or its UCI. */
-export function spellings(san: string, uci: string): { exact: string[]; anyCase: string[] } {
+/** How a move may be written: its SAN with or without x, = and + or #, or the piece and square alone. */
+function spellings(san: string): string[] {
   const base = san.replace(/[+#!?]+$/, '');
   const exact = new Set([base, base.replace('x', ''), base.replace('=', ''), base.replace('x', '').replace('=', '')]);
   // A piece move without the letter or number that tells two pieces apart: Rd1 for Rdd1.
   const piece = /^([KQRBN])[a-h]?[1-8]?(x?)([a-h][1-8])$/.exec(base);
   if (piece) for (const x of ['', 'x']) exact.add(`${piece[1]}${x}${piece[3]}`);
   if (base.startsWith('O-O')) exact.add(base.replace(/O/g, '0'));
-  return { exact: [...exact], anyCase: [uci, `${uci.slice(0, 2)}-${uci.slice(2)}`] };
+  return [...exact];
 }
 
 /** Figurines read as SAN's letters: ♗xc6 is Bxc6, and a pawn's ♙e4 is e4. */
 const FIGURINES: Record<string, string> = { '♔': 'K', '♚': 'K', '♕': 'Q', '♛': 'Q', '♖': 'R', '♜': 'R', '♗': 'B', '♝': 'B', '♘': 'N', '♞': 'N', '♙': '', '♟': '' };
-export const lettersForFigurines = (text: string): string => text.replace(/[♔♕♖♗♘♙♚♛♜♝♞♟]/g, (f) => FIGURINES[f] ?? f);
+const lettersForFigurines = (text: string): string => text.replace(/[♔♕♖♗♘♙♚♛♜♝♞♟]/g, (f) => FIGURINES[f] ?? f);
 
-export const SAN_PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+const SAN_PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
 
 const ANY_PIECE = 'king|queen|rook|bishop|knight|pawn';
 
@@ -97,7 +97,7 @@ function keptMove(brief: Brief, uci: string): Kept | undefined {
   const { san } = move;
   const [from, to] = [uci.slice(0, 2), uci.slice(2, 4)];
   const taken = san.startsWith('O') ? undefined : piecesOf(brief.fen).find((p) => p.square === to)?.role ?? (san.includes('x') ? 'pawn' : undefined);
-  return { san, from, to, mover: san.startsWith('O') ? 'king' : SAN_PIECES[san[0] ?? ''] ?? 'pawn', ...(taken ? { taken } : {}), exact: spellings(san, uci).exact.filter((s) => !SQUARE.test(s)) };
+  return { san, from, to, mover: san.startsWith('O') ? 'king' : SAN_PIECES[san[0] ?? ''] ?? 'pawn', ...(taken ? { taken } : {}), exact: spellings(san).filter((s) => !SQUARE.test(s)) };
 }
 
 function piecesSaid(s: string, shown: Shown): Said[] {
@@ -170,7 +170,7 @@ function asCapture(s: string, text: string, k: Kept, said: readonly Said[], show
 }
 
 /**
- * The move of `kept` that `text` gives away, or undefined. Unlike a Hint, these words may name other
+ * The move of `kept` that `text` gives away, or undefined. These words may name other
  * moves and speak of the position after the Player's move, so each check leaves out what the brief
  * itself says: its moves, where its pieces stand, and what the opponent takes. A move the Player asked
  * about is in the brief (`candidates`), so the Coach may answer about it.

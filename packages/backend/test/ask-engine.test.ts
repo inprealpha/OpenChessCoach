@@ -1,4 +1,4 @@
-// Think deeper (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
+// Asking the Engine (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
 // or a Review moment, at most MAX_ENGINE_QUESTIONS times, and the move guard accepts what the
 // Engine's answers gave it and nothing a client sends.
 import { describe, expect, it } from 'vitest';
@@ -38,7 +38,7 @@ function engineCalls(app: Awaited<ReturnType<typeof instance>>, row: CallRow | u
 
 const lastCall = (app: Awaited<ReturnType<typeof instance>>) => rows<CallRow>(app, 'SELECT id, job FROM coach_calls ORDER BY id DESC LIMIT 1')[0];
 
-describe('Think deeper', () => {
+describe('Asking the Engine', () => {
   it('on Haiku is for Why Questions only: a Review asking added false claims there, so on Thrifty it keeps to the brief', async () => {
     const app = await instance();
     const c = await client(app);
@@ -97,17 +97,12 @@ describe('Think deeper', () => {
     expect(pawn?.answer?.move).toMatchObject({ grade: 'Blunder', legal: { takeLast: 1 }, result: 'Black gives up a queen for a pawn (Qxf3 Bxf3)' });
   });
 
-  it('never gives the Engine to Hints, Live Coaching or Lesson turns, which must stay short', async () => {
+  it('never gives the Engine to Lesson turns', async () => {
     const app = await instance();
     const c = await client(app);
-    for (const job of ['hint', 'live'] as const) {
-      const reply = await c.request('coach.ask', { ...why, job, question: undefined, ...(job === 'hint' ? { moveUci: undefined } : {}) });
-      expect(reply.engineQuestions).toBe(0);
-      expect(lastCall(app)?.job).toBe(job);
-      expect(engineCalls(app, lastCall(app))).toEqual([]);
-    }
     const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
-    await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson });
+    const reply = await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson });
+    expect(reply.engineQuestions).toBe(0);
     expect(lastCall(app)?.job).toBe('lesson-turn');
     expect(engineCalls(app, lastCall(app))).toEqual([]);
   });
@@ -156,7 +151,7 @@ describe('Think deeper', () => {
   it('can’t be switched on, or given Engine answers, by a client (ADR 0007)', async () => {
     const app = await instance();
     const c = await client(app);
-    // Live Coaching never asks the Engine: a client claiming it may, or sending answers of its own, changes nothing.
+    // A Lesson turn never asks the Engine: a client claiming it may, or sending answers of its own, changes nothing.
     const forged = {
       ...why,
       thinkDeeper: true,
@@ -165,7 +160,7 @@ describe('Think deeper', () => {
       engineCalls: [{ question: {}, answer: { fen: AFTER_E4_D5, candidates: [{ uci: 'e1e2' }] } }],
     } as CoachRequest;
     app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{}] });
-    const off = await c.request('coach.ask', { ...forged, job: 'live' });
+    const off = await c.request('coach.ask', { ...forged, job: 'lesson-turn', question: undefined, lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] } });
     expect(off.engineQuestions).toBe(0);
     expect(off.arrows).toEqual([]);
     expect(engineCalls(app, lastCall(app))).toEqual([]);

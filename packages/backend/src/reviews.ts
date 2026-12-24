@@ -5,6 +5,7 @@
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
+import { otherSide } from '@chess-coach/shared/chess';
 import { gameFacts, namedMoves, ranOutWinning } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
 import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
@@ -12,8 +13,10 @@ import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { sampleGrades } from './sample-review.ts';
-import { ownersGame } from './game-record.ts';
+import { gameRatings, ownersGame } from './game-record.ts';
 import { getGame } from './games.ts';
+import { openingMoment } from './opening-moment.ts';
+import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { getProfile } from './profile.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
@@ -77,6 +80,9 @@ export interface ReviewDeps {
   tempting?: TemptingMovesService;
 }
 
+/** What grading a game needs: never the Coach (ADR 0021). */
+type GradingDeps = Pick<ReviewDeps, 'db' | 'clock' | 'engine' | 'tempting'>;
+
 /** A Review being graded, the requests waiting for it, and how far it has got, for a request that joins late. */
 interface Making {
   made: Promise<Review>;
@@ -119,7 +125,7 @@ export function dropReview(db: Db, gameId: number): void {
  * with its connection leaves it to finish and be saved.
  */
 export async function startReview(
-  deps: Pick<ReviewDeps, 'db' | 'clock' | 'engine'>,
+  deps: GradingDeps,
   gameId: number,
   progress: (done: number, total: number) => void,
   signal?: AbortSignal,
@@ -166,11 +172,11 @@ function queueCommentary(db: Db, gameId: number, moments: number, plies: number)
 }
 
 /** Never count the first part of a game or lose grades to a failed Coach call. */
-function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]): void {
+function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[], first?: number): void {
   if (graded.length !== game.moves.length || graded.some((m, i) => m.ply !== i + 1 || m.uci !== game.moves[i])) {
     throw new AppError('engine-unavailable', 'The Engine couldn’t grade the whole game. Start the Review again.');
   }
-  const moments = pickKeyMoments(graded, game.playerSide).map(localMoment);
+  const moments = pickKeyMoments(graded, game.playerSide).map((m) => ({ ...localMoment(m), ...(m.ply === first ? { first: true as const } : {}) }));
   const counts = game.source !== 'sample' && ownersGame(getProfile(db), game);
   transaction(db, () => {
     // A stale, incomplete Review goes first.
@@ -187,7 +193,7 @@ function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]
 }
 
 async function makeReview(
-  { db, clock, engine }: Pick<ReviewDeps, 'db' | 'clock' | 'engine'>,
+  { db, clock, engine, tempting }: GradingDeps,
   gameId: number,
   progress: (done: number, total: number) => void,
   signal?: AbortSignal,
@@ -197,7 +203,10 @@ async function makeReview(
   if (cached) progress(cached.length + 1, cached.length + 1);
   const graded = cached ?? await engine.gradeGame(game.moves, game.startFen, progress, signal);
   signal?.throwIfAborted();
-  saveGrades(db, clock, game, graded);
+  const opponent = gameRatings(game)[otherSide(game.playerSide)] ?? knownPlayerMaiaRating(db) ?? DEFAULT_RATING;
+  const first = tempting && await openingMoment(pickKeyMoments(graded, game.playerSide), graded, async (ply) =>
+    (await tempting.suggestMaia({ startFen: game.startFen, moves: game.moves.slice(0, ply), rating: opponent, ...(signal ? { signal } : {}) }))?.probabilities);
+  saveGrades(db, clock, game, graded, first);
   return getReview(db, gameId)!;
 }
 
@@ -304,7 +313,7 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
     arrows: reply.arrows,
   };
   return saveWords(deps, review, () => {
-    const moments = getReview(db, gameId)!.moments.map((x) => (x.ply === ply ? explained : x));
+    const moments = getReview(db, gameId)!.moments.map((x) => (x.ply === ply ? { ...x, ...explained } : x));
     db.prepare('UPDATE reviews SET moments = ? WHERE game_id = ?').run(JSON.stringify(moments), gameId);
   });
 }

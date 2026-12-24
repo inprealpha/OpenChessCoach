@@ -1,5 +1,6 @@
 // The Coach's instructions, in words a person can read once and follow. Changing this file touches
 // the Coach, so the PR needs the real-Coach check (ADR 0006).
+import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
@@ -43,11 +44,6 @@ Write a move as its "move" field does, with the number: "24… Nxf2". No arrows 
 
   'lesson-turn': `This is one decision in a Lesson. The Player chose "move" and has already read "lesson.notes".
 Say why the move is good or bad, what the opponent can do next, and how popular it is when "popularity" says so. Stop before the Player's own next move: the Lesson asks for it next.`,
-
-  hint: `Give a Hint in one or two short sentences: the idea behind the best move, in words, without naming or showing a move, a square or what to take.`,
-
-  live: `The Player has just made a mistake in the middle of a game. In one or two short sentences, say what it allows: the opponent's best reply, what that does and what it wins.
-If the brief gives no reason, name the reply and ask one short question about it.`,
 };
 
 /** A Lesson turn with something typed. */
@@ -61,7 +57,7 @@ Say the one thing they didn't see, as something that happens: "The queen takes y
 Then ask one short question they can answer by looking at the board, from what the Lesson teaches.
 Two or three short sentences, 40 words at most.`;
 
-/** The Player may take the move back, or try again. */
+/** In a Lesson the Player may try again. */
 const KEEP_BACK = `The Player may still try another move, so the brief leaves out the better one. Don't name it, draw it or hint at it, and don't say which piece to move.`;
 
 const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White and Black, never "you".`;
@@ -109,15 +105,28 @@ export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCal
   ].filter(Boolean).join('\n\n');
 }
 
+/**
+ * After a move that wasn't the Player's. The brief starts before it: "What should I do here?" is about
+ * the position after it, and "What was better there?" is about the move.
+ */
+function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMove }: Brief): string {
+  if (job !== 'why' || !question || !move || !replies?.length || playerSide === sideToMove) return '';
+  const { san } = move;
+  const side = SIDE_NAMES[otherSide(sideToMove)];
+  const now = playerSide && ownGame !== false ? `${san}, the opponent's move, and it is the Player's turn, with ${side}` : `${san}, and it is ${side}'s turn`;
+  return `The board now shows the position after ${now}. If they ask what to do now, answer with one of the "replies". If they ask about ${san} or what was better, answer about ${SIDE_NAMES[sideToMove]}'s move: ${san} and the "candidates".`;
+}
+
 /** What this call asks for, and the brief. */
 export function userPrompt(brief: Brief, looked?: string): string {
   const otherMove = brief.lesson?.isLessonMove === false;
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job !== 'lesson-turn' ? JOBS[brief.job] : brief.question ? LESSON_WORDS : otherMove ? OTHER_LESSON_MOVE : JOBS['lesson-turn'];
   return [
     job,
-    (brief.job === 'live' || otherMove) && KEEP_BACK,
+    otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
     brief.wishes && WISHES,
+    whoseTurn(brief),
     `Brief:\n${JSON.stringify(brief)}`,
     looked && `looked:\n${looked}`,
     noticesWish(brief) && NOTICE_WISH,

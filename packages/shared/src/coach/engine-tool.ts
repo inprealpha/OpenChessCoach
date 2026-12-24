@@ -10,12 +10,12 @@ import { GRADE_WORDS, negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
 import { readLine } from './explain.ts';
 
-/** The Coach jobs that may ask the Engine. Hints and Live Coaching must stay short; Lessons have their own notes. */
+/** The Coach jobs that may ask the Engine. Lessons have their own notes. */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
 /** How many questions one Coach answer may ask the Engine. A question past it is refused, and the Coach answers. */
 export const MAX_ENGINE_QUESTIONS = 3;
 /**
- * A Review's key moment asks fewer: with Think deeper on by default, every Review asks for each of
+ * A Review's key moment asks fewer: every Review asks for each of
  * its moments, while a Why Question is the Player's own deeper study (#32).
  */
 export const MAX_REVIEW_MOMENT_QUESTIONS = 2;

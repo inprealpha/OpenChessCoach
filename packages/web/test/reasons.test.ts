@@ -5,7 +5,9 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { explainMove, ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { whatIsLeft } from '../src/lib/wrong-try.ts';
+import { explainMove } from '../src/score/explain-move.ts';
+import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -204,10 +206,14 @@ it('counts a rook given up on the way to what the line wins', () => {
   expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['In the Engine’s line, Black wins a rook for a knight with 24… Bxc4.']);
 });
 
-it('gives no reason for a capture that is taken back at a loss', () => {
+it('claims no pawn where the other side has enough for it', () => {
+  expect(whyRight('r1bqk1nr/pp2b1pp/2np1p2/2p1p3/3PP2P/2P2N2/PP1B1PP1/RN1QKB1R b KQkq - 1 7', 'c5d4', ['c3d4', 'e5d4', 'f1b5', 'c8g4', 'd1b3', 'g4f3', 'g2f3', 'f6f5', 'b1a3', 'f5e4'], { cp: -69 }).why.join(' ')).not.toContain('wins a pawn');
+});
+
+it('says how a capture that is taken back at a loss wins a pawn in the end', () => {
   // 17… Nxc3 18. Qxc3 Qxh4: the queen can take the knight, and the knight on h4 goes for it.
   const fen = 'r1b3k1/p1pp1pp1/1p1b1q1p/4r3/nP1Q3N/N1PBP3/P4PPP/2KR3R b - - 5 17';
-  expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual([]);
+  expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual(['Nxc3 wins a pawn (17… Nxc3 18. Qxc3 Qxh4).']);
 });
 
 it('says nothing when nothing shows why a move fails', () => {
@@ -321,8 +327,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? ''].join(' ').trim();
-        if (!text) continue;
+        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? '', whatIsLeft(m, line, savedPoints(m, line).game).replace(`${m.san} `, '')].join(' ').trim();
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {

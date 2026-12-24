@@ -6,17 +6,16 @@ import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
 import { SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
-const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, hideMoves: false, ...more });
+const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, ...more });
 const lesson = { opening: 'Italian Game', notes: '', popularity: '' };
 
 const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
-  'a Hint': { brief: brief({ job: 'hint', hideMoves: true }) },
-  'Live Coaching': { brief: brief({ job: 'live' }) },
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
   'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', lesson: { ...lesson, isLessonMove: false } }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
+  'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
 };
 
@@ -32,7 +31,7 @@ describe('the Coach’s instructions', () => {
 
   it('keep the better move back only while the Player may still find it', () => {
     const keepsBack = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('The Player may still try another move')).map(([name]) => name);
-    expect(keepsBack).toEqual(['Live Coaching', 'a Lesson turn after another move']);
+    expect(keepsBack).toEqual(['a Lesson turn after another move']);
   });
 
   it('call the sides White and Black only in a game that isn’t the Player’s', () => {

@@ -21,7 +21,7 @@
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { costliestMoment, partsToAsk } from '../lib/coach-parts.ts';
+  import { openingMoment, partsToAsk } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -174,7 +174,7 @@
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
     // A game lost on time while winning wasn't lost by a move: it opens on the summary, which says so.
-    const first = example || (ranOutWinning(game, saved) ? undefined : costliestMoment(saved));
+    const first = example || (ranOutWinning(game, saved) ? undefined : openingMoment(saved));
     goto(first ? first.ply : 0, true);
   }
 
@@ -303,7 +303,7 @@
     return () => clearTimeout(timer);
   });
 
-  /** Shows a Review being made until it is done, then opens its costliest key moment. */
+  /** Shows a Review being made until it is done, then opens the key moment that cost most. */
   async function follow(r: ReviewRun): Promise<void> {
     run = r;
     error = '';
@@ -328,7 +328,7 @@
   // A reply about the position we left belongs behind Earlier, even if it
   // is still arriving. Its arrows and estimates must not follow the board.
   function leavePosition(): void {
-    coach.settle(0, { includeStreaming: true });
+    coach.settle({ includeStreaming: true });
   }
 
   function leaveVariation(): void {

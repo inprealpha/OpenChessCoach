@@ -7,6 +7,7 @@ import type { EngineService } from '../engine/service.ts';
 import type { EngineConfig } from '../server.ts';
 import type { TemptingMovesService } from '../tempting-moves/service.ts';
 import type { TunnelManager } from '../tunnel.ts';
+import type { NewestVersion } from '../newest.ts';
 import type { Usage } from '../usage.ts';
 import { coachHandlers } from './coach.ts';
 import { engineHandlers } from './engine.ts';
@@ -35,6 +36,7 @@ export interface AppContext {
   localUrl: string;
   tunnel: TunnelManager;
   usage: Usage;
+  newest: NewestVersion;
   fetch: typeof fetch;
   broadcast: (event: ServerEvent) => void;
   /** Closes connections whose token is no longer valid. */

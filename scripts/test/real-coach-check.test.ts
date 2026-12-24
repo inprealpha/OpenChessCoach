@@ -30,7 +30,6 @@ const brief: Brief = {
   ],
   replies: [{ san: 'dxe4', uci: 'd5e4', evaluation: '+1.20', grade: 'Best', line: 'Ng5' }],
   maxWords: 40,
-  hideMoves: false,
 };
 const raw: CoachRawReply = { text: '', arrows: [], highlights: [] };
 const good: CoachReply = {
@@ -90,10 +89,6 @@ describe('the real-Coach check', () => {
     expect(check({ text: 'Bb5+ was the move.' }).problems).toEqual(['the text names Bb5, which is not in the brief']);
   });
 
-  it('fails a Hint that names a move', () => {
-    expect(check({ text: 'Think about exd5.', arrows: [] }, { job: 'hint', hideMoves: true }).problems).toEqual(['the Hint names the move exd5']);
-  });
-
   it('warns just over the length budget and fails well over it', () => {
     const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
     expect(check({ text: words(45) })).toMatchObject({ problems: [], warnings: ['45 words, over the 40-word budget'] });
@@ -119,7 +114,7 @@ describe('the real-Coach check', () => {
     expect(checkCall({ job: 'why', brief, raw }, { ...good, text: 'The user should take back with exd5.' }, contextTerms).problems).toEqual(['the text uses "user", so the Coach broke role']);
   });
 
-  it('accepts moves and names from the Engine’s answers with Think deeper on, drawn only on the board’s position', () => {
+  it('accepts moves and names from the Engine’s answers, drawn only on the board’s position', () => {
     // The Coach asked what Black plays after exd5: Qxd5, which the brief doesn't have.
     const answer: EngineAnswer = {
       after: 'exd5',
@@ -174,13 +169,13 @@ describe('the real-Coach check', () => {
     };
     const coach = new RecordingCoach(inner);
     await coach.ask({ job: 'why', model: 'sonnet', brief }, () => {});
-    await coach.ask({ job: 'hint', model: 'haiku', brief }, () => {});
+    await coach.ask({ job: 'lesson-turn', model: 'opus', brief }, () => {});
     expect(CHECK_MODEL).toBe('haiku');
     expect(models).toEqual(['haiku', 'haiku']);
-    expect(coach.calls.map((c) => c.job)).toEqual(['why', 'hint']);
+    expect(coach.calls.map((c) => c.job)).toEqual(['why', 'lesson-turn']);
   });
 
-  it('keeps the Engine’s answers in a call with Think deeper on', async () => {
+  it('keeps the Engine’s answers in a call', async () => {
     const answer = { after: 'the brief’s position', fen: AFTER_E4_D5, sideToMove: 'white', candidates: [], questionsLeft: 2 };
     const inner: CoachPort = {
       name: 'fake',

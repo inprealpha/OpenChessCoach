@@ -146,6 +146,8 @@ export interface CoachAsk {
      * A client that doesn't send it gets the brief as before.
      */
     isLessonMove?: boolean;
+    /** The Lesson's move, in UCI, after another one: the guard keeps it out of the answer, and the brief never holds it. */
+    answer?: string;
     /** What the app has already said about a move that isn't the Lesson's, for the Coach not to repeat. */
     shown?: string;
   };

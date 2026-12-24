@@ -133,7 +133,11 @@
   /** The Player's move while they look for the answer to it, and that answer while both are checked. */
   const lookLine = $derived(chance?.asksReply && (status === 'answering' || status === 'checking') ? line.moves.slice(root) : []);
   const trapLine = $derived(solution?.held ? playLine(rootFen, [solution.held.trap.move.uci, ...solution.held.trap.replies].slice(0, plies(inGame?.plies))) : []);
-  const triedLine = $derived(status === 'wrong' && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(punished?.plies))) : []);
+  /** The line after a move that failed, up to where the Player would play a move that works here: they may still try. */
+  const tried = $derived(status === 'wrong' && answer?.move ? [answer.move.uci, ...answer.replies.slice(0, answer.open)] : []);
+  /** The moves of that line in brackets go too, once it reaches such a move. */
+  const untold = (words: string) => (answer?.open === undefined ? words : words.replace(/ \([^()]*\)/g, ''));
+  const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
@@ -412,7 +416,7 @@
                 {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
                 {@render row('Best', bestLine, solution.best, 'The best line', true)}
               {:else if status === 'wrong' && answer?.move}
-                {@render row('Yours', triedLine, [answer.move.uci, ...answer.replies], 'What happens next')}
+                {@render row('Yours', triedLine, tried, 'What happens next')}
               {:else if lookLine.length}
                 <MoveRow name="Yours" label="Your move" moves={lookLine}>
                   {#if status === 'answering'}<span class="gap"><span class="visually-hidden">The answer goes here</span><span aria-hidden="true">{moveNumberOf(line.fen)}{side === 'white' ? '…' : '.'} ?</span></span>{/if}
@@ -455,7 +459,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {(answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : ''))}
+                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')))}
                     {punished?.now}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>

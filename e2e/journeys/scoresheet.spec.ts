@@ -507,10 +507,10 @@ test.describe('reading and playing in a mobile browser', () => {
     await page.getByRole('menuitem', { name: 'Flip board' }).tap();
     await square(page, 'd8').tap();
     await square(page, 'd5').tap();
-    const warning = btn(page, /Your king is in check/);
+    const warning = btn(page, /’s king is in check/);
     expect((await inside(warning)).y).toBeGreaterThan((await square(page, 'g8').boundingBox())!.y);
     await warning.tap();
-    await expect(note(page).getByText(/Your king is in check/)).toBeVisible();
+    await expect(note(page).getByText(/’s king is in check/)).toBeVisible();
     await fits(page);
     await btn(page, 'Done').tap();
     await square(page, 'f8').tap();

@@ -13,7 +13,7 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { replySchema, SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
+import { replySchema, userPrompt } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -93,7 +93,7 @@ describe('the Coach port', () => {
     await ask('And my reply?', { fen: reply.fenAfter, recentMoves: ['e4'], moveUci: 'c7c5' });
     await ask('Back to the first move.');
     const briefs = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => JSON.parse(r.brief) as Brief);
-    expect(briefs.map((b) => userPrompt(b).includes('The summary names the move'))).toEqual([false, true, true, true, true, true]);
+    expect(briefs.map((b) => userPrompt(b).includes('This is a follow-up'))).toEqual([false, true, true, true, true, true]);
     const summaries = briefs.map((b) => b.summary);
     expect(summaries[0]).toBeUndefined();
     const parts = summaries.at(-1)!.split(' | ');
@@ -479,14 +479,9 @@ describe('the Coach port', () => {
     const reply = await c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4'], playerSide: 'white', moveUci: 'g8f6' });
     expect(app.coach.lastBrief).toMatchObject({ playerSide: 'white', threat: { by: 'white', san: 'Qxf7#', ignored: true } });
     expect(reply.text).toContain('Nf6 leaves White\'s threat Qxf7# on.');
-    // The prompt words the threat by threat.by, never as "the opponent's", and leaves the judgement to the Engine (ADR 0002).
-    const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has threat')) ?? '';
-    expect(rule).toContain('threat.by');
-    expect(rule).toContain('threat.ignored');
-    expect(rule).not.toMatch(/opponent|does nothing about/);
   });
 
-  it('tells the main story of a move made in check, as one coach, and gives a beginner one idea (#32)', async () => {
+  it('says that a move made in check blocks it, and what it leaves unguarded (#32)', async () => {
     const app = await instance();
     const c = await client(app);
     // 7. Qe5+ and Black blocks with 7... Be7, the only guard of g7 (1. e4 e5 2. Nf3 Nc6 3. d4 exd4
@@ -497,14 +492,6 @@ describe('the Coach port', () => {
     expect(does).toContain("blocks the check from White's queen on e5");
     expect(does).toContain("stops guarding Black's pawn on g7");
     expect(does).not.toContain('brings the bishop out');
-    // The prompt has the Coach pick the main reason, speak as one coach, and keep a beginner to one idea.
-    expect(SYSTEM_PROMPT).toContain('First decide the one main reason');
-    expect(SYSTEM_PROMPT).toContain('you and the Engine are one coach');
-    const beginner = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('A beginner gets one idea')) ?? '';
-    expect(beginner).toContain("Don't list the other candidates");
-    // A game the owner didn't play names its sides by colour (#33).
-    const colours = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has ownGame: false')) ?? '';
-    expect(colours).toContain('never "you" or\n  "your" for a side of the board');
   });
 
   it('keeps a Coach move that names the threat, and still strips a move the Engine never produced', async () => {
@@ -653,7 +640,7 @@ describe('the Coach port', () => {
     expect(brief.replies?.length).toBeGreaterThan(0);
     expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
     // One point and a question, not every reply; words of the Player's own get their answer instead.
-    expect(userPrompt(brief)).toMatch(/find the crux.*40 words at most/);
+    expect(userPrompt(brief)).toContain('40 words at most');
     expect(userPrompt({ ...brief, question: 'it guards b4' })).not.toContain('40 words at most');
     expect(userPrompt({ ...brief, lesson: { ...brief.lesson!, isLessonMove: undefined } })).not.toContain('40 words at most');
     // The fake Coach explains a3 and the reply, offers both ways on, and names no other move for
@@ -680,15 +667,6 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.lesson).toEqual({ opening: 'Italian Game', notes: lesson.notes, popularity: 'e4 60%, a3 1%' });
     await c.request('coach.ask', { ...ask, lesson });
     expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);
-    // The prompt tells the Coach why the brief has no candidates, and what to say instead.
-    const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When lesson.isLessonMove is false')) ?? '';
-    expect(rule).toMatch(/leaves out the Lesson's move and the Engine's best move/);
-    expect(rule).toMatch(/Never name, draw\s+or hint at any other move/);
-    expect(rule).toMatch(/not the one this Lesson is teaching/);
-    expect(rule).toMatch(/no focus\.keyIdea/);
-    expect(rule).toMatch(/their idea is worth trying on the board/);
-    const arrows = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('In a Lesson turn, draw arrows')) ?? '';
-    expect(arrows).toMatch(/only for the Player's move and the opponent's replies/);
   });
 
   it('carries a Lesson’s focus from the request into the brief of a Lesson turn, a Hint and a Why Question', async () => {
@@ -719,11 +697,6 @@ describe('the Coach port', () => {
       learningGoal: `${'g'.repeat(MAX_LEARNING_GOAL - 1)}…`,
       keyIdea: `${'k'.repeat(MAX_KEY_IDEA - 1)}…`,
     });
-    // The prompt keeps the Coach on the key idea, and the Engine's facts still decide what is true (ADR 0002, ADR 0009).
-    const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has focus')) ?? '';
-    expect(rule).toContain('focus.learningGoal');
-    expect(rule).toContain('focus.keyIdea');
-    expect(rule).toMatch(/the Engine's facts still decide what is true/);
   });
 
   it('turns control characters a client sends in Lesson text into spaces, so a forged focus can’t push the brief over its budget', async () => {

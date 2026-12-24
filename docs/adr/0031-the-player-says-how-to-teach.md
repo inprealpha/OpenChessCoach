@@ -4,7 +4,7 @@ The app should learn how to teach the person using it. Everything we tried to in
 
 So we decided:
 
-1. **The Coach notices, the Player decides.** When a typed Why Question asks for a way of being taught, the reply carries that part of the message in its field `wish`, and the app asks "Always answer like this?" under the answer. Only `Always` keeps it. "Just this once" in the message means no question at all.
+1. **The Coach notices, the Player decides.** When a typed Why Question asks for a way of being taught, the Coach copies that part of the message into the reply's field `wish`, and into `onlyNow` any words that limit it to this answer. The app decides from the two, and asks "Always answer like this?" under the answer. Only `Always` keeps it. "Just this once" in the message means no question at all.
 2. **It is kept in the Player's own words**, as a Wish. The app offers no line whose words the Player didn't write, and none it already has. There is no list of styles to choose from, and nothing about how to teach them is inferred from what they do.
 3. **Eight lines at most, of 120 characters.** Settings shows every line, deletes it, and takes one typed there. The last one wins where two disagree.
 4. **Review moments and Why Questions get them all**, with the opening's name, which many ask for. They come before the instructions on length, order, language and endings. They never change what is true: every fact still comes from the brief, and a Lesson's move stays kept back.

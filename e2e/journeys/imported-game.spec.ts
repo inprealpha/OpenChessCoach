@@ -43,12 +43,10 @@ test('a pasted PGN is imported once, and a broken one shows an error', async ({ 
   await expect(dateless.getByRole('cell').first()).toHaveText('Unknown');
   await expect(dateless.getByRole('link', { name: 'Review: Sam, date unknown' })).toBeVisible();
 
-  // Same line, different players. The paste stays editable while the Player decides.
+  // The same moves against somebody else are another game.
   const other = '[White "Chris"]\n[Black "Alex"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 1/2-1/2';
   await paired.getByLabel('PGN', { exact: true }).fill(other);
   await paired.getByRole('button', { name: 'Import PGN' }).click();
-  await expect(paired.getByLabel('PGN', { exact: true })).toHaveValue(other);
-  await paired.getByRole('button', { name: 'Import as a separate game' }).click();
   await paired.getByRole('radio', { name: 'Black' }).check();
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(table.getByRole('row').filter({ hasText: 'Chris (PGN)' })).toContainText('Drew with Black');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeSimplePgn, movesHash, parsePgnGames, parseSinglePgn, splitPgn, PgnImportError, sideOf, withPgnResult } from '../src/pgn.ts';
+import { makeSimplePgn, movesHash, parsePgnGames, parseSinglePgn, splitPgn, PgnImportError, sideOf } from '../src/pgn.ts';
 import { PGN_FIXTURES } from './golden.ts';
 
 describe('PGN import', () => {
@@ -90,10 +90,7 @@ describe('PGN import', () => {
 
   it('accepts scores and delimiters inside comments, headers and nested variations', () => {
     const score = '[Event "A ; {1-0}"]\n[Result "0-1"]\n\n1. e4 {1-0\n ( ;} (1. d4 d5 (1... Nf6) 1/2-1/2) ; { 1-0\n1... e5 0-1 {1-0}';
-    expect(parseSinglePgn(score)).toMatchObject({ sans: ['e4', 'e5'], result: '0-1' });
-    const corrected = withPgnResult(score, '1-0');
-    expect(parseSinglePgn(corrected)).toMatchObject({ headers: { Event: 'A ; {1-0}', Result: '1-0' }, sans: ['e4', 'e5'], result: '1-0' });
-    expect(corrected).toContain('d4 d5');
+    expect(parseSinglePgn(score)).toMatchObject({ headers: { Event: 'A ; {1-0}' }, sans: ['e4', 'e5'], result: '0-1' });
   });
 
   it('continues through optional claims and ends on a fivefold repetition', () => {

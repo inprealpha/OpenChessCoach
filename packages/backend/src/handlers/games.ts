@@ -2,10 +2,10 @@ import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type EngineGa
 import { AppError } from '../errors.ts';
 import { madeAt, type Clock } from '../clock.ts';
 import { transaction, type Db } from '../db.ts';
-import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
+import { countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
 import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
-import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
+import { coachWriting, dropReview, explainReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
 import { judgeLooks } from '../looks.ts';
 import type { HandlerMap } from './index.ts';
@@ -37,16 +37,7 @@ export const gameHandlers: HandlerMap<
 > = {
   'games.importPgn': async (req, { app }) => {
     if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
-    const match = importPgn(app.db, app.clock, req.pgn, req.playerSide, req.resolution);
-    if (req.resolution?.action !== 'correct' || !match.conflict?.canCorrect) return match;
-    const { id } = match.game;
-    const { result } = match.conflict;
-    notReviewing(app.db, id);
-    return transaction(app.db, () => {
-      const game = correctResult(app.db, id, result);
-      invalidateCommentary(app.db, id);
-      return { game, duplicate: true, corrected: true };
-    });
+    return importPgn(app.db, app.clock, req.pgn, req.playerSide);
   },
 
   'games.importPgns': async (req, { app, progress }) => {

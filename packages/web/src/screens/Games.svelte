@@ -123,10 +123,13 @@
     window.scrollTo(0, y);
   }
 
+  /** How many games the read under way shows. A newer read takes its place and shows as many: a press of Show more isn't lost. */
+  let wanted = 0;
+
   /** Rereads the games shown (at least a page), plus `added` new ones that join the top of the list. */
   async function refresh(added = 0): Promise<void> {
     const ticket = ++request;
-    const wanted = Math.max(GAMES_PAGE_SIZE, untrack(() => games.length) + added, returnTo.shown);
+    wanted = Math.max(GAMES_PAGE_SIZE, Math.max(wanted, untrack(() => games.length)) + added, returnTo.shown);
     // A sleeping desktop must not hide an available list behind a network timeout.
     const cached = await keptGames();
     if (ticket !== request) return;
@@ -147,6 +150,8 @@
         return;
       } catch {
         // fall back to the cached list
+      } finally {
+        if (ticket === request) wanted = 0;
       }
     }
     if (ticket !== request || api.state === 'starting') return;
@@ -160,12 +165,15 @@
   async function showMore(): Promise<void> {
     error = '';
     loadingMore = true;
+    const ticket = ++request;
+    wanted = Math.max(wanted, games.length) + GAMES_PAGE_SIZE;
     try {
-      await readList(games.length + GAMES_PAGE_SIZE, ++request, true);
+      await readList(wanted, ticket, true);
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Couldn’t load more games.';
     } finally {
       loadingMore = false;
+      if (ticket === request) wanted = 0;
     }
   }
 

@@ -19,7 +19,7 @@ With them, the real Coach named the move the player had actually made in 7 of 12
 ## What Maia-3 reads
 
 - **The game's last 8 positions**, because they improve its guesses. For a position set up by hand it reads that position alone and guesses less well.
-- **A rating on the Lichess blitz scale**, which it learned from: the Player's blitz rating, otherwise their rapid rating, otherwise 1500. Chess.com ratings are converted with ChessGoals' comparison (July 2026, <https://chessgoals.com/rating-comparison/>), and below its lowest rows with those players' own moves (`docs/research/low-ratings.md`). The opponent is taken to have the same rating.
+- **A rating on the Lichess blitz scale**, which it learned from: the Player's blitz rating, otherwise their rapid rating, otherwise the level read from their Engine Games (`docs/research/level-from-moves.md`), otherwise 1500. Chess.com ratings are converted with ChessGoals' comparison (July 2026, <https://chessgoals.com/rating-comparison/>), and below its lowest rows with those players' own moves (`docs/research/low-ratings.md`). The opponent is taken to have the same rating.
 - **Whose game it is.** A game the owner didn't play is told by colour, "White" or "Black", never "you". Pitching a Review at the rating in the game's record was tried and dropped: readers couldn't tell the answers apart.
 
 ## How it runs

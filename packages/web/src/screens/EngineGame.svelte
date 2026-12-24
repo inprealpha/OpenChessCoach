@@ -15,7 +15,8 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
@@ -39,7 +40,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { nextOpponentAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
+  import { levelAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
   import { startReview } from '../lib/review-runs.svelte.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
@@ -81,26 +82,24 @@
   /** Whether the Player is asked for the opponent's best answer after a Blunder, until the desktop knows they nearly always find it. */
   let asksReply = true;
   let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
-  /** The opponent the Player's finished games lead to; null before the first. */
+  /** The opponent to offer; null until it is known. */
   let next = $state<NextOpponent | null>(null);
   let strength = $state<number>(RATING_FOR_LEVEL.casual);
-  /** An opponent the Player picked stays, unless a game they finished against it is what moves the next one. */
-  let picked: 'to play' | 'played' | undefined;
+  /** An opponent the Player picked stays until they leave this screen. */
+  let picked = false;
   const over = $derived(Boolean(saved));
   // Asked again once a game is over: it counts too.
   $effect(() => {
-    if (over && picked) picked = 'played';
+    void [over, profile.level];
     let current = true;
-    const offer = (n: NextOpponent | null) => {
-      if (!current) return;
-      if (picked === 'played' && n?.from === strength) picked = undefined;
-      next = n;
+    const offer = (level: LevelRecord) => {
+      if (current) next = offeredOpponent(level);
     };
     if (api.state !== 'online') {
       opponents = null;
       void store.get<boolean>('asksReplyInPlay').then((r) => (asksReply = r ?? true));
       void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
-      void nextOpponentAway().then(offer);
+      void levelAway().then(offer);
     } else {
       syncOfflineGames().then(() => api.request('opponent.info', {})).then(
         (info) => {
@@ -110,8 +109,10 @@
           // A desktop from before these were added doesn't say.
           asksReply = info.asksReply ?? true;
           void store.set('asksReplyInPlay', asksReply);
-          offer(info.next ?? null);
-          void store.set('nextOpponent', info.next ?? null);
+          // Nor about the level.
+          if (!info.level) return void levelAway().then(offer);
+          offer(info.level);
+          void store.set('levelRecord', info.level);
         },
         () => (opponents = null),
       );
@@ -119,8 +120,7 @@
     return () => (current = false);
   });
   $effect(() => {
-    const own = opponentFor(next, ownRating, profile.level);
-    if (!picked) strength = own;
+    if (next && !picked) strength = next.strength;
   });
   const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
   // In memory only while there is an opponent to play.
@@ -983,7 +983,7 @@
         <div class="options">
           {#each [...OPPONENT_RATINGS, FULL_STRENGTH] as value (value)}
             <label>
-              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (picked = 'to play')} />
+              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (picked = true)} />
               {#if isRatedOpponent(value)}<i class="visually-hidden">About</i> {value}{:else}{opponentName(value)}{/if}
             </label>
           {/each}

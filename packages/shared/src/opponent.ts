@@ -54,46 +54,21 @@ export function opponentName(strength: number): string | undefined {
 /** What stands in for the rating of a Player who has none, by the level they chose. */
 export const RATING_FOR_LEVEL = { beginner: 800, casual: 1200, club: 1600 } as const;
 
-/** The opponent to offer: the one the Player's games lead to, else the nearest to their rating, else by the level they chose. */
-export const opponentFor = (next: NextOpponent | null, rating: number | null, level: keyof typeof RATING_FOR_LEVEL): number =>
-  next?.strength ?? (rating === null ? RATING_FOR_LEVEL[level] : nearestOpponent(rating));
-
 /** The opponent nearest to a rating. */
 export function nearestOpponent(rating: number): number {
   return OPPONENT_RATINGS.reduce((best, r) => (Math.abs(r - rating) < Math.abs(best - rating) ? r : best));
 }
 
-/** The opponent offered next, from the Engine Games finished so far. */
+/** The opponent to offer (player-level.ts). */
 export interface NextOpponent {
   strength: number;
-  /** Games won minus games lost in a row of games at this strength. */
-  ahead: number;
-  /** The strength it moved from, when the last game is what moved it. */
+  /** The one in the last game, when it is another. */
   from?: number;
 }
 
-/** So many more games won than lost at one strength, or lost than won, move the opponent by one. */
-const MOVE_AFTER = 3;
-
-/**
- * The opponent to offer after a finished game: the same again, or the next one up or down once the
- * Player is three games ahead or behind there. The count starts again after each move, and when the
- * Player picks another strength. A game against the Engine at full strength changes nothing.
- * How the rule was chosen: docs/research/human-opponent.md.
- */
-export function nextOpponent(now: NextOpponent | null, game: { strength: number; score: 1 | 0 | -1 }): NextOpponent | null {
-  const at = (OPPONENT_RATINGS as readonly number[]).indexOf(game.strength);
-  if (at < 0) return now;
-  const ahead = (now?.strength === game.strength ? now.ahead : 0) + game.score;
-  if (Math.abs(ahead) < MOVE_AFTER) return { strength: game.strength, ahead };
-  const next = OPPONENT_RATINGS[at + Math.sign(ahead)];
-  return next ? { strength: next, ahead: 0, from: game.strength } : { strength: game.strength, ahead: 0 };
-}
-
-/** Why the opponent moved, or undefined when it didn't. */
+/** Why the opponent isn't the last one again, or undefined when it is. */
 export function whyNextOpponent({ strength, from }: NextOpponent): string | undefined {
-  if (!from) return undefined;
-  return `You ${strength > from ? 'won three more than you lost' : 'lost three more than you won'} at ${from}, so here is ${strength}.`;
+  return from ? `${strength} should be a more even game for you than ${from}.` : undefined;
 }
 
 /** How a game went for the Player: won, drawn or lost. */

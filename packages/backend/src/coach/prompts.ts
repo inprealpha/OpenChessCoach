@@ -307,8 +307,12 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
   live: 'This is Live Coaching during an Engine Game. The Player\'s move was graded Mistake or Blunder. In one or two short sentences, say what it allows: the opponent\'s best reply, what that reply does, and what it wins when the move has a result. When the move has missed, say that it passes up that chance, and nothing about how. When the facts give no reason, name the reply and end with one short question about that reply, such as what it prepares, and leave it at that: no guess at a reason, and no word about what the Engine shows or doesn\'t. The Player is "you", and may still take the move back, so never talk about their next move. Draw at most the move and the best reply.',
 };
 
-/** Only with a conversation behind it: on a first question the Coach's answers got 11 words longer with it. */
-const FOLLOW_UP = ' The summary names the move each earlier answer was about. When the Player comes back to one of those answers, say what it said and which move it was about, even if the brief\'s lines don\'t cover it.';
+/**
+ * Joined to the "why" instructions only with a conversation behind it: on a first question the
+ * Coach's answers got 11 words longer with it. It stands where it was tested.
+ */
+const NEW_QUESTION = 'On a follow-up, answer only the new question.';
+const EARLIER_ANSWERS = ' The summary names the move each earlier answer was about. When the Player comes back to one of those answers, say what it said and which move it was about, even if the brief\'s lines don\'t cover it.';
 
 export function userPrompt(brief: Brief, looked?: string): string {
   const style = brief.job === 'why'
@@ -316,8 +320,8 @@ export function userPrompt(brief: Brief, looked?: string): string {
     : '';
   const job = brief.job !== 'lesson-turn' ? JOB_INSTRUCTIONS[brief.job]
     : brief.question ? LESSON_THOUGHT : brief.lesson?.isLessonMove === false ? LESSON_OTHER_MOVE : JOB_INSTRUCTIONS[brief.job];
-  const followUp = brief.job === 'why' && brief.summary ? FOLLOW_UP : '';
-  return `${job}${followUp}${style}${brief.wishes ? `\n\n${WISH_LINE}` : ''}\n\nBrief:\n${JSON.stringify(brief)}${looked ? `\n\nlooked:\n${looked}` : ''}${noticesWish(brief) ? WISH_AGAIN : ''}`;
+  const instructions = brief.job === 'why' && brief.summary ? job.replace(NEW_QUESTION, `${NEW_QUESTION}${EARLIER_ANSWERS}`) : job;
+  return `${instructions}${style}${brief.wishes ? `\n\n${WISH_LINE}` : ''}\n\nBrief:\n${JSON.stringify(brief)}${looked ? `\n\nlooked:\n${looked}` : ''}${noticesWish(brief) ? WISH_AGAIN : ''}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */

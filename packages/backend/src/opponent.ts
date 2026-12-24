@@ -3,11 +3,13 @@
 // takes the worst ones out: Maia-3 makes no more of them than people do (docs/research/human-opponent.md).
 // A device that keeps the model does the same itself (packages/web/src/lib/maia/on-device.svelte.ts).
 import { INITIAL_FEN, isValidFen, outcomeOf, playLine } from '@chess-coach/shared/chess';
-import { drawMove, isRatedOpponent, temperature, type NextOpponent } from '@chess-coach/shared/opponent';
+import { drawMove, isRatedOpponent, temperature } from '@chess-coach/shared/opponent';
+import type { LevelRecord } from '@chess-coach/shared/player-level';
 import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { opponentAfterGames } from './games.ts';
-import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
+import { levelRecord } from './player-level.ts';
+import { getProfile } from './profile.ts';
+import { linkedRating } from './tempting-moves/rating.ts';
 import type { TemptingMovesService } from './tempting-moves/service.ts';
 
 /** Far past any real game, so a client can't ask for an endless replay. */
@@ -32,11 +34,12 @@ export async function opponentMove(
 }
 
 /**
- * For the start form: whether opponents play like people here, the Player's own rating on their
- * scale and the opponent to offer next. It also has the model loaded, so the first move doesn't wait for it.
+ * For the start form: whether opponents play like people here, the Player's linked rating on their
+ * scale and what is known about their level. It also has the model loaded, so the first move doesn't wait for it.
  */
-export function opponentInfo(temptingMoves: TemptingMovesService, db: Db): { human: boolean; rating: number | null; next: NextOpponent | null } {
+export function opponentInfo(temptingMoves: TemptingMovesService, db: Db): { human: boolean; rating: number | null; level: LevelRecord } {
   const human = temptingMoves.status().source === 'maia';
   if (human) void temptingMoves.suggestMaia({ startFen: INITIAL_FEN, moves: [] }).catch(() => undefined);
-  return { human, rating: knownPlayerMaiaRating(db) ?? null, next: opponentAfterGames(db) };
+  const profile = getProfile(db);
+  return { human, rating: linkedRating(db, profile) ?? null, level: levelRecord(db, profile) };
 }

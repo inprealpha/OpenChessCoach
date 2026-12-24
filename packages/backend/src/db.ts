@@ -486,7 +486,7 @@ function migrate(db: Db): void {
       db.prepare('UPDATE schema_version SET version = ?').run(version);
       db.exec('COMMIT');
     } catch (err) {
-      db.exec('ROLLBACK');
+      if (db.isTransaction) db.exec('ROLLBACK');
       throw err;
     }
   }
@@ -518,7 +518,8 @@ export function transaction<T>(db: Db, fn: () => T): T {
     db.exec('RELEASE app_write');
     return out;
   } catch (err) {
-    db.exec('ROLLBACK TO app_write; RELEASE app_write');
+    // On a full disk SQLite may have undone it all already.
+    if (db.isTransaction) db.exec('ROLLBACK TO app_write; RELEASE app_write');
     throw err;
   }
 }

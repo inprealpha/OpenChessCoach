@@ -416,6 +416,13 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
   });
+  // A Mistake taken back during the game isn't among its moves. Where the move kept went wrong too, that one stands for the position.
+  for (const { position, uci } of all<{ position: string; uci: string }>(db, 'SELECT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1', game.id)) {
+    const ply = [game.startFen, ...swept.map((m) => m.fenAfter)].indexOf(position) + 1;
+    if (!ply || found.some((f) => f.move.ply === ply) || legalMoves(position).length < 2) continue;
+    const { move, replies } = await desktopEngine.grade(position, uci, ply, stopping, 'nobody');
+    if (isBadGrade(move.grade) && !isDecided(move)) found.push({ move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) });
+  }
   const decisions = swept.filter((m) => m.side === game.playerSide && !isDecided(m)).length;
   const held = await heldPositions(app, game, swept, new Set(found.map((f) => f.move.ply)));
   transaction(db, () => {

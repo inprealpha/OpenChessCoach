@@ -1,4 +1,4 @@
-import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
+import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { transaction, type Db } from '../db.ts';
 import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
@@ -8,9 +8,6 @@ import { coachWriting, dropReview, explainReview, getReview, invalidateCommentar
 import { checkReply } from '../check-reply.ts';
 import { judgeLooks } from '../looks.ts';
 import type { HandlerMap } from './index.ts';
-
-/** About 500 games with their clock times, well within what one message may carry. */
-const MAX_PGNS = 2_000_000;
 
 export const gameHandlers: HandlerMap<
   | 'games.importPgn'
@@ -45,7 +42,7 @@ export const gameHandlers: HandlerMap<
   'games.importPgns': async (req, { app, progress }) => {
     if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
     if (req.names !== undefined && !(Array.isArray(req.names) && req.names.every((n) => typeof n === 'string'))) throw new AppError('bad-request', 'Pick your names from the list.');
-    if (req.pgn.length > MAX_PGNS) throw new AppError('invalid-pgn', 'That is too much at once. Paste about 500 games at a time.');
+    if (req.pgn.length > MAX_PGNS) throw new AppError('invalid-pgn', TOO_MANY_PGNS);
     return importPgns(app.db, app.clock, req.pgn, req.names, progress);
   },
 

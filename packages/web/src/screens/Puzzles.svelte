@@ -7,7 +7,7 @@
   // Stuck, the Player gets a Hint first, as in a Lesson: the Coach's nudge from the Engine's line, naming no move, and
   // only then Show the solution.
   import { tick } from 'svelte';
-  import { moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import { TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
@@ -30,6 +30,9 @@
   import { store } from '../lib/storage.ts';
   import { savePuzzleProgress } from '../lib/puzzle-progress.ts';
   import { askAbout } from '../lib/ask.ts';
+  import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
+  import { whatFollows } from '../lib/other-move.ts';
+  import { whyNotThePuzzleMove } from '../lib/puzzle-reason.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { opening }: { opening?: string | undefined } = $props();
@@ -40,6 +43,10 @@
   let mistakes = $state(0);
   let status = $state<'loading' | 'solving' | 'solved' | 'shown' | 'empty'>('loading');
   let feedback = $state('');
+  /** Why the last wrong move fails, once the Engine has looked: it stays while the Player tries again. */
+  let reason = $state('');
+  /** Counts up whenever the Player goes on, so a reason that comes late is dropped. */
+  let looks = 0;
   let busy = $state(false);
   /** Puzzles this device finished without solving them first time, so they can be tried again. */
   let missed = $state<string[]>([]);
@@ -144,6 +151,7 @@
     explained = null;
     hintedAt = null;
     feedback = '';
+    forgetReason();
     mistakes = 0;
     if (!p) {
       puzzle = null;
@@ -173,8 +181,10 @@
     // Any mating move solves the last step, as on Lichess.
     const correct = played.uci === expected || (isLast && outcomeOf(played.fenAfter)?.reason === 'checkmate');
     line.play(uci);
+    forgetReason();
     if (!correct) {
       mistakes++;
+      void explain(played);
       feedback = `${played.san} is not the move. Try again.`;
       busy = true;
       await pause(600);
@@ -196,10 +206,28 @@
     if (index >= puzzle.moves.length) await finish(true);
   }
 
+  function forgetReason(): void {
+    looks++;
+    reason = '';
+  }
+
+  /** Says why a wrong move fails, naming neither the Puzzle's move nor what it wins. */
+  async function explain({ fenBefore, uci, fenAfter }: PlayedMove): Promise<void> {
+    const look = looks;
+    const solution = playUci(fenBefore, puzzle!.moves[index]!)!.san;
+    try {
+      const g = await gradeForCoach(1, fenBefore, uci, fenAfter);
+      const { pv, further } = await whatFollows(g);
+      if (look === looks) reason = whyNotThePuzzleMove(g, pv, further, solution);
+    } catch {
+      // Without an Engine the Player knows that it isn't the move, as before.
+    }
+  }
+
   async function finish(found: boolean): Promise<void> {
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
-    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : 'Solved first time!') : 'Here is the solution.';
+    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : 'Solved without a wrong move.') : 'Here is the solution.';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0, mistakes };
     try {
       const progress = await savePuzzleProgress(attempt);
@@ -222,6 +250,7 @@
       return;
     }
     hintedAt = index;
+    forgetReason();
     if (!api.coachReady) {
       // Use the Puzzle's own line. A local clue belongs to this decision
       // and disappears with it, leaving the solution's moves in view.
@@ -245,6 +274,7 @@
 
   async function showSolution(): Promise<void> {
     if (!puzzle) return;
+    forgetReason();
     busy = true;
     while (index < puzzle.moves.length) {
       line.play(puzzle.moves[index] as string);
@@ -419,6 +449,7 @@
               </strong>
             </p>
             <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
+            <p role="status" aria-live="polite" class="reason">{reason}</p>
           </section>
           <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
@@ -445,13 +476,17 @@
   .lead strong { font-weight: 780; }
   .panel-body section p { margin: 0 0 0.4rem; }
   .action-bar { border-top: 1px solid var(--line); }
+  .reason:empty { display: none; }
   .credit { margin: 0; }
-  /* On a phone the Hint takes the place of the credit line, with room for four lines of it. */
+  /* On a phone the Hint, or why a move fails, takes the place of the credit line. A Hint has room for four lines. */
   @media (max-width: 820px) {
     .side:has(.action-bar) > :global(.coach:not(.reading) .log) { max-height: 5.8em; }
     .side:has(.action-bar):has(> :global(.coach .entry)) .credit { display: none; }
+    .side:has(.reason:not(:empty)) .credit { display: none; }
     .side:has(.hint) .panel-body { flex: 0 1 auto; }
     .action-bar { margin-top: auto; }
+    /* Three lines of a reason fit under the board of a small phone. */
+    .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
   }
   /* The picker's line sits between the header line and the frame. */
   @media (min-width: 821px) {

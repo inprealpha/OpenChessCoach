@@ -90,6 +90,8 @@ for (const width of [1280, 390, 320]) {
 
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
+    // The reason is read without scrolling, on the smallest phone too.
+    await expect(page.locator('.words p').nth(1)).toBeInViewport({ ratio: 1 });
     // No day is named: with many waiting, what is due tomorrow is asked weeks later (ADR 0016).
     await expect(page.getByText('This one will be back.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
@@ -175,6 +177,27 @@ for (const width of [1280, 390]) {
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 }
+
+test('the line after a wrong try stops before it plays the answer, until the position is over', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const start = await fenOf(page);
+  const mistake = await answerTo(app, start);
+  const best = mistake.candidates[0]!;
+  // The desktop saves the game's positions once more when it has looked through all of it.
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBeGreaterThan(0);
+  // Often the opponent lets the chance stand for a move, and the Engine's line then takes it.
+  const reply = legalMoves(mistake.fenAfter).find((uci) => legalMoves(playUci(mistake.fenAfter, uci)!.fenAfter).includes(best.uci))!;
+  const [there, taken] = playLine(mistake.fenAfter, [reply, best.uci]).map((m) => m.san);
+  const row = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
+  app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...JSON.parse(row.data), replies: [reply, best.uci] }), row.position);
+
+  await tryMove(page, mistake.uci, reply);
+  const next = page.getByRole('group', { name: 'What happens next' });
+  await expect(next.getByRole('button')).toHaveText([mistake.san, there!].map((san) => new RegExp(san.replace(/\W/g, '\\$&'))));
+  await expect(page.getByText(taken!, { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText(`${best.san} was the move.`)).toBeVisible();
+});
 
 test('a Player who nearly always finds the answer is asked only now and then', async ({ paired: page, app }) => {
   const add = app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES (?, '2025-12-01T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");

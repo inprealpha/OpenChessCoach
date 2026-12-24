@@ -5,7 +5,7 @@ import type { NewGames, PlayerProfile } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
 import { MIN_REACH } from '@chess-coach/shared/second-chance';
 import { all, getMeta, one, setMeta } from '../db.ts';
-import { AppError } from '../errors.ts';
+import { AppError, savingProblem } from '../errors.ts';
 import { getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
@@ -98,7 +98,10 @@ export function fetchPastYear(app: AppContext): boolean {
   const first = running.get(app)?.done;
   if (!first && !stretch(app, account)) return false;
   const stop = new AbortController();
-  const done = Promise.resolve(first).then(() => pastYear(app, account, stop.signal)).finally(() => {
+  const done = Promise.resolve(first).then(() => pastYear(app, account, stop.signal)).catch((err: unknown) => {
+    // Nobody waits for it, so what couldn't be saved, as on a full disk, is only said here. It is fetched another time.
+    if (!app.stopping.aborted) app.log(`Games of the past year: ${savingProblem(err) ?? String(err)}`);
+  }).finally(() => {
     past.delete(app);
     if (!app.stopping.aborted) app.broadcast({ kind: 'play-answers' });
   });

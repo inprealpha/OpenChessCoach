@@ -390,7 +390,7 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
 
 /** A move of a Review that wasn't sound, explained with no Coach call. */
 export interface Explained {
-  /** Why it fails, or when the board shows no reason, the reply to look at. */
+  /** Why it fails; empty when nothing true can be said about it (docs/research/reasons-or-nothing.md). */
   fails: string;
   /** What the better move does; empty when the board shows nothing worth saying. */
   works: string;
@@ -407,8 +407,16 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
   const { why } = whyWrong(m, replies, chanceMissed(m), game, 'named');
+  const mate = why.length ? undefined : longMateMissed(m);
+  if (mate) return { fails: mate, works: '' };
   const does = whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why;
-  return { fails: why.join(' ') || (bestReply(m, replies) ?? ''), works: notTwice(m, replies, why, does).join(' ') };
+  return { fails: why.join(' '), works: notTwice(m, replies, why, does).join(' ') };
+}
+
+/** A missed mate too long to follow (`LONGEST_MATE`): that it was there is the point, and its first move is all there is to say. */
+function longMateMissed(m: GradedMove): string | undefined {
+  const best = m.candidates[0];
+  return (best?.score.mate ?? 0) > LONGEST_MATE && (m.playedScore.mate ?? 0) <= 0 ? `${m.san} misses a forced checkmate that starts with ${best!.san}.` : undefined;
 }
 
 /** What the better move `does`, without what `why` the move fails has said already. */

@@ -128,10 +128,3 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');
   return recaptureMate(history, ply)?.text ?? moveTrace(m, history[ply - 2])?.text;
 }
-
-/** When there is a real choice, invite a comparison in place of reciting a grade. */
-export function comparePrompt(move: GradedMove): string {
-  const other = move.candidates.find(c => c.uci !== move.uci);
-  if (other) return `What changes if ${SIDE_NAMES[move.side]} plays ${other.san} instead of ${move.san}?`;
-  return `See the line after ${move.san}.`;
-}

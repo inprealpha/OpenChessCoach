@@ -28,7 +28,7 @@
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
   import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
-  import { boardNote, comparePrompt, recaptureMate, shortMate } from '../lib/review-words.ts';
+  import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
@@ -117,7 +117,7 @@
   const points = $derived(movePointsStore.of(review, current));
   const explained = $derived(focus && explainMove(review.moves, current, points));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place (ADR 0021).
-  const reason = $derived(moment?.explanation || explained?.fails);
+  const reason = $derived(moment?.explanation || explained?.fails || undefined);
   /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
   const commonest = $derived.by(() => {
     if (!reviewingOwnSide) return;
@@ -252,7 +252,7 @@
       if (end) return end;
       if (stored) {
         const at = (variation.from ?? 0) + path.cursor;
-        return boardNote(review.moves, at, side) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
+        return boardNote(review.moves, at, side) ?? (path.lastMove ? '' : 'Choose a move in either line to compare.');
       }
       if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
       if (hideReply) return 'Find a way out of check.';
@@ -275,7 +275,7 @@
       }
       if (hideMove && path.lastMove) return moveTrace(path.lastMove, history.at(-2))?.text ?? `What would you play as ${turn}?`;
       if (tried && !reply && !isSoundGrade(tried.grade)) {
-        return consequence(tried, tried.replyUci) ?? comparePrompt(tried);
+        return consequence(tried, tried.replyUci) ?? '';
       }
       if (path.lastMove && (reply || (tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)))) {
         const fact = moveTrace(path.lastMove, history.at(-2));
@@ -289,13 +289,17 @@
     if (reason) return reason;
     if (praise) return `You got this right. ${praise.usual}`;
     if (boardChange) return boardChange;
-    if (focus) return comparePrompt(focus);
+    // Nothing true to say about the move: the better one can still speak, and otherwise the grade and the chances do.
+    if (focus) return explained?.works ?? '';
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
     if (ranOutWinning(game, review)) return RAN_OUT_WINNING;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
   });
+
+  /** What stands under the move in the panel, where the better move has its own words below it. */
+  const words = $derived(praise ? `You got this right. ${praise.usual} ${praise.why}` : reason ?? (explained ? '' : openNote));
 
   // Read here, the position can't be asked as new in Second chances today. One stepped over isn't read.
   const READING = 1000;
@@ -309,7 +313,7 @@
   const spoken = $derived.by(() => {
     if (warning) return warning;
     if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
-    return (moment || praise) && !choosing && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}` : '';
+    return (moment || praise) && !choosing && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
   });
 
   function pick(ply: number, pre = true): void {
@@ -648,7 +652,7 @@
             <b>{value(played)}</b>
           </div>
         {/if}
-        <p>{@render marked(praise ? `You got this right. ${praise.usual} ${praise.why}` : reason ?? openNote)}</p>
+        {#if words}<p>{@render marked(words)}</p>{/if}
         {#if praise}
           <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
         {/if}
@@ -665,8 +669,7 @@
             <small>{comparable ? 'Also good' : 'Best'}</small>
             <b>{value(best.chances)}</b>
           </div>
-          {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>
-          {:else if !explained && best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
+          {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>{/if}
         {/if}
         {#if more}<p class="more">{more}</p>{/if}
       </section>
@@ -818,7 +821,7 @@
   {:else if path.cursor && tried === undefined}
     <p role="status">Checking {decisionLabel}…</p>
   {/if}
-  {#if !warning}<p class="branch-note">{openNote}</p>{/if}
+  {#if !warning && openNote}<p class="branch-note">{openNote}</p>{/if}
   {@render nextMove(false)}
   {#if stored}
     <p class="readings">Choose a move in Yours to switch back. Playing here starts a new line.</p>
@@ -882,7 +885,7 @@
           <div class="summary">
             <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
               <span class:warning={!!warning}>
-                {openNote}
+                {openNote || (own ? 'Your line in detail' : 'Compare moves')}
               </span>
               <Icon name="right" size={16} />
             </button>

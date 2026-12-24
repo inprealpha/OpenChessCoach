@@ -210,15 +210,23 @@ it('gives no reason for a capture that is taken back at a loss', () => {
   expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual([]);
 });
 
-it('names the reply to look at when nothing shows why a move fails', () => {
+it('says nothing when nothing shows why a move fails', () => {
   const pawns = reviewed('8/8/5k2/7p/6PP/5K2/8/8 w - - 0 48', 'g4h5', 0, ['f6g7', 'f3e4', 'g7h6', 'e4e3'], { pv: ['g4g5', 'f6f5', 'f3e2', 'f5e6'], cp: 605 });
-  expect(explainMove(pawns, 1)).toEqual({ fails: 'Black’s best reply is 48… Kg7.', works: '' });
+  expect(explainMove(pawns, 1)).toEqual({ fails: '', works: '' });
 });
 
 it('does not prefer a move for taking what the move played took as well', () => {
   const bishop = reviewed('r2qkb1r/pp3p1p/2np1pp1/2p5/2P4P/P4b2/1PQPPPP1/R1B1KB1R w KQkq - 0 9', 'e2f3', -152, ['f8g7', 'd2d3', 'c6d4', 'c2a4'],
     { pv: ['g2f3', 'f8g7', 'f1g2', 'e8g8', 'f3f4', 'c6d4', 'c2d3'], cp: -17 });
-  expect(explainMove(bishop, 1)).toEqual({ fails: 'Black’s best reply is 9… Bg7.', works: '' });
+  expect(explainMove(bishop, 1)).toEqual({ fails: '', works: '' });
+});
+
+it('says that a mate too long to follow was missed, and its first move', () => {
+  // 25. Qe3, from a Lichess game: 25. Bc3+ mates in 4. A move that still mates, or a shorter mate, isn't this.
+  const [m] = reviewed('r1b1Q3/5pkp/p2p2p1/1p1P4/q1p5/5N1P/P2BKPP1/R7 w - - 0 25', 'e8e3', 429, ['c8b7', 'e2f1'], { pv: ['d2c3', 'f7f6', 'c3f6', 'g7h6', 'e8e3', 'h6h5', 'e3g5'], cp: 900 });
+  const missed = (mate: number, playedScore: Score = { cp: 429 }) => explainMove([{ ...m!, playedScore, candidates: [{ ...m!.candidates[0]!, score: { mate } }] }], 1);
+  expect(missed(4)).toEqual({ fails: 'Qe3 misses a forced checkmate that starts with Bc3+.', works: '' });
+  expect(missed(4, { mate: 9 })?.fails).toBe('');
 });
 
 it('does not call an offered trade a threat', () => {

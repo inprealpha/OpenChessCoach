@@ -20,6 +20,8 @@ Options:
   --real-coach        Use the real Coach instead of the fake one, through the Claude login or
                       CLAUDE_CODE_OAUTH_TOKEN of the machine it runs on: it spends real usage. For
                       a preview where the Coach is the change (.claude/skills/sandbox/SKILL.md).
+  --fresh-engine      Search every position again, one at a time, instead of repeating what an earlier
+                      run found: to see the app while the Engine is working.
   --state-dir <path>  Where run files go (default: .verify)
   --help              Show this help
 
@@ -31,7 +33,7 @@ function fail(error: string, fix: string): never {
   process.exit(1);
 }
 
-const { flags } = parseArgs(process.argv.slice(2), ['help', 'real-coach']);
+const { flags } = parseArgs(process.argv.slice(2), ['help', 'real-coach', 'fresh-engine']);
 const coach = flags['real-coach'] ? 'real' : 'fake';
 if (flags.help) {
   process.stdout.write(HELP);
@@ -66,7 +68,7 @@ writeRun(runFile, {
 
 const serve = fileURLToPath(new URL('./serve.ts', import.meta.url));
 const out = openSync(logFile, 'a');
-const child = spawn(process.execPath, [serve, '--run-file', runFile, ...(flags.port ? ['--port', String(flags.port)] : [])], {
+const child = spawn(process.execPath, [serve, '--run-file', runFile, ...(flags['fresh-engine'] ? [] : ['--engine-memory', state]), ...(flags.port ? ['--port', String(flags.port)] : [])], {
   detached: true,
   stdio: ['ignore', out, out],
 });

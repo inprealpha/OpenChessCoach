@@ -16,6 +16,8 @@ Commands:
   import-pgn        Import a PGN as an Imported Game
   review            Grade a game and start (or reopen) its Review
   ask-why           Ask the Coach a Why Question about a move
+  request <type>    Send any request a device can send, and print the reply
+  days              Live through weeks of Second chances as a Player, without a browser (verify mode)
   settings          Print the settings
   db get <table>    Read a table back (verify mode)
   screenshot        Save a screenshot of a screen of the web app

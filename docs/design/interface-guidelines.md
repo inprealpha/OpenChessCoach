@@ -221,7 +221,8 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 ## Navigation and the main menu
 
 - Lead with one position to play: the unfinished Engine Game, a second chance that is due, or the
-  next Lesson. The diagram links to where play resumes.
+  next Lesson. The diagram links to where play resumes. Once the card shows a Lesson or a game it stays that way while
+  the menu is open: nothing changes under a finger about to press.
 - Under it, one ruled row for each thing to do: **Second chances**, **Lessons**, **Puzzles**, **Play a
   game** and **Your games**. Never a row that only opens another list. Each says in one line what is
   waiting there (how many positions today, the next Lesson's name), and doesn't repeat the card above: while
@@ -338,6 +339,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
 - Say on the main menu how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
   Then list where to go next in ruled rows, as the main menu does.
+- Say how it works on the first five positions, then stop. After that the screen has the question, the board and what the Player did.
 
 ### Lesson
 

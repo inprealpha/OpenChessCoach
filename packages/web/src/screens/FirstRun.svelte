@@ -111,7 +111,7 @@
   const signedIn = $derived(!setUpBefore && api.coach.provider === 'off' ? (api.coachProviders ?? []).filter((p) => p.available) : []);
   /** Those the Player was asked about, kept once one is chosen. */
   let coaches = $state<CoachProviderInfo[]>([]);
-  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.remind === true));
+  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
   /** What is asked after the first questions, so the steps are numbered. */
   const later = $derived([...(coaches.length || signedIn.length ? ['coach'] : []), ...(phoneAsked ? ['phone'] : [])]);
   let coachHeading = $state<HTMLHeadingElement>();
@@ -156,12 +156,6 @@
     clearDraft();
     router.go(destination);
     void profile.load();
-  }
-
-  async function putPhoneOff(): Promise<void> {
-    busy = true;
-    await phone.later();
-    leave();
   }
 
   /**
@@ -302,7 +296,8 @@
           <p>Carry on there, or here.</p>
           <button type="button" bind:this={continueButton} onclick={leave} disabled={busy}>Continue here</button>
         {:else}
-          <button type="button" class="secondary" onclick={putPhoneOff} disabled={busy}>I’ll do it later</button>
+          <button type="button" class="secondary" onclick={leave}>I’ll do it later</button>
+          <p class="muted">The code is in Settings too.</p>
         {/if}
       </div>
     </section>

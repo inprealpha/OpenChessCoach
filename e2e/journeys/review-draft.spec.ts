@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { coachIdle, expect, finishedReview, openSummary, play, reviewMade, test } from '../fixtures/app.ts';
+import { coachIdle, expect, endWithQf3, finishedReview, openSummary, play, reviewMade, test } from '../fixtures/app.ts';
 
 /** With the replies off, the Player moves for both sides. */
 async function autoReplyOff(page: Page): Promise<void> {
@@ -108,11 +108,10 @@ test.describe('Scoresheet on a phone', () => {
   test('a question about the same move after different replies follows the whole line', async ({ paired: page, app }) => {
     const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     const draft = page.getByRole('textbox', { name: 'Your Why Question' });
+    endWithQf3(app);
     await finishedReview(app);
-    await page.goto(`${app.url}/#/review/1?view=score&ply=21`);
-    await button('Next key moment').tap({ timeout: 90_000 });
-    await button('Next key moment').tap();
-    await button('Review options').tap();
+    await page.goto(`${app.url}/#/review/1?view=score&ply=35`);
+    await button('Review options').tap({ timeout: 90_000 });
     await page.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
     await button(/^Try Qe2, best/).tap();
     await page.getByRole('group', { name: 'Two replies' }).getByRole('button', { name: /Qd6/ }).tap();
@@ -130,7 +129,7 @@ test.describe('Scoresheet on a phone', () => {
     await button('Close question').tap();
     await button('Back to Review').tap();
     await button('Ask why').tap();
-    await expect(draft).toHaveAttribute('placeholder', 'Why 18. d5?');
+    await expect(draft).toHaveAttribute('placeholder', 'I played it because…');
     await expect(draft).toHaveValue('');
   });
 });

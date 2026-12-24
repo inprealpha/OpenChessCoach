@@ -2,7 +2,7 @@
 // must never give control of both colours to the browser.
 import type { Page } from '@playwright/test';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, expect, fenOf, finishedReview, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, endWithQf3, expect, fenOf, finishedReview, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const auto = (page: Page) => page.getByRole('switch', { name: 'Auto reply' });
@@ -10,13 +10,13 @@ const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
 const after = (...moves: string[]) => playLine(first, moves).at(-1)!.fenAfter;
 const at = (page: Page, fen: string) => expect(board(page)).toHaveAttribute('data-fen', fen, { timeout: 18_000 });
 
-async function start(page: Page, app: AppFixture) {
+async function start(page: Page, app: AppFixture, ply = 21) {
   await finishedReview(app);
   await page.goto(app.url + '/#/games');
   // Its first key moment, not the costliest it would open on.
-  await page.goto(`${app.url}/#/review/1?ply=21`);
+  await page.goto(`${app.url}/#/review/1?ply=${ply}`);
   await reviewMade(page);
-  await at(page, first);
+  if (ply === 21) await at(page, first);
 }
 
 test('moving the actual bishop or a move outside the list both get a reply without editing the game', async ({ paired: p, app }) => {
@@ -264,9 +264,8 @@ test.describe('phone trials', () => {
   });
 
   test('a fourth move played automatically keeps the comparison of the same choice available', async ({ paired: p, app }) => {
-    await start(p, app);
-    await button(p, 'Next key moment').tap();
-    await button(p, 'Next key moment').tap();
+    endWithQf3(app);
+    await start(p, app, 35);
     await button(p, /^Try Qe2, best/).tap();
     await button(p, 'Compare replies').tap();
     await button(p, /Qd6.*Coach’s check/).tap();

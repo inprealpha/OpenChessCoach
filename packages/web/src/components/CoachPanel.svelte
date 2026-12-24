@@ -47,7 +47,8 @@
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
-  const off = $derived(api.coach.provider === 'off' && !thread.busy);
+  /** Without a Coach the panel stays quiet while the app works out its own words: nobody is answering. */
+  const off = $derived(api.coach.provider === 'off');
   $effect(() => {
     const shown = thread;
     if (api.state === 'online') untrack(() => shown.clearOffline());

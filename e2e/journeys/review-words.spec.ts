@@ -37,7 +37,7 @@ test('a Review opens once it is graded, and the Coach’s words come for what th
   // Everything but the Coach's words is there, with the reason read from the board.
   await expect(comparison(page)).toContainText(CHECKED);
   await expect(writing(page)).toHaveText('The Coach is writing about this move…');
-  await expect.poll(coach.asked).toEqual(['Bg5', 'd5']);
+  await expect.poll(coach.asked).toEqual(['Bg5', 'Bxf7+']);
   const first = comparison(page).getByText(CHECKED);
   await expect(comparison(page)).toContainText('Ng5 attacks Black’s pawn on e4');
 
@@ -49,32 +49,21 @@ test('a Review opens once it is graded, and the Coach’s words come for what th
   await expect(writing(page)).toHaveCount(0);
 
   // The next moment was read ahead, so its words are there as it opens, first.
-  coach.answer('d5');
-  await expect.poll(async () => JSON.parse((await app.rows<{ moments: string }>('reviews'))[0]!.moments)[2].explanation).toBeTruthy();
+  coach.answer('Bxf7+');
+  await expect.poll(async () => JSON.parse((await app.rows<{ moments: string }>('reviews'))[0]!.moments)[0].explanation).toBeTruthy();
   const next = page.getByRole('button', { name: 'Next moment' });
   await next.click();
-  await expect(comparison(page)).toContainText('The pawn push d5 chases the knight');
+  await expect(comparison(page)).toContainText('Bxf7+ was a mistake.');
   await expect(writing(page)).toHaveCount(0);
-  await expect.poll(coach.asked).toEqual(['Bg5', 'Bxc5', 'd5']);
+  // After the last one, the overview is read ahead, and Next has nowhere left to go.
+  await expect(next).toHaveCount(0);
+  await expect.poll(coach.asked).toEqual(['Bg5', 'Bxf7+', 'review-overview']);
 
   // Back at the costliest, the Coach's words are still there alone.
   await listed(page, /^12\. Bg5,/).click();
   await expect(comparison(page)).toContainText(COACH);
   await expect(first).toHaveCount(0);
 
-  // Next skips what was open, and after the last goes back to the one before the costliest.
-  await next.click();
-  await expect(comparison(page)).toContainText('Bxc5');
-  await expect.poll(coach.asked).toEqual(['Bg5', 'Bxc5', 'd5']);
-  coach.answer('Bxc5');
-  await expect.poll(coach.asked).toEqual(['Bg5', 'Bxc5', 'Bxf7+', 'd5']);
-  coach.answer('Bxf7+');
-  await next.click();
-  await expect(comparison(page)).toContainText('Bxf7+ was a mistake.');
-
-  // After the last one, the overview is read ahead, and Next has nowhere left to go.
-  await expect(next).toHaveCount(0);
-  await expect.poll(coach.asked).toEqual(['Bg5', 'Bxc5', 'Bxf7+', 'd5', 'review-overview']);
   const summary = await openSummary(page);
   await expect(summary).toContainText('The Coach is writing about the whole game…');
   coach.answer('review-overview');
@@ -85,8 +74,8 @@ test('a Review opens once it is graded, and the Coach’s words come for what th
   await page.reload();
   await expect(comparison(page)).toContainText(COACH);
   await page.waitForTimeout(1000);
-  expect(coach.asked()).toHaveLength(5);
-  expect((await app.rows<{ job: string }>('coach_calls'))).toHaveLength(5);
+  expect(coach.asked()).toHaveLength(3);
+  expect((await app.rows<{ job: string }>('coach_calls'))).toHaveLength(3);
 });
 
 test('leaving a Review while the Coach writes costs nothing, and it is there on return', async ({ paired: page, app }) => {
@@ -97,7 +86,7 @@ test('leaving a Review while the Coach writes costs nothing, and it is there on 
   await expect(writing(page)).toBeVisible();
   coach.answer('Bg5');
   await expect(comparison(page)).toContainText(COACH);
-  expect(coach.asked()).toEqual(['Bg5', 'd5']);
+  expect(coach.asked()).toEqual(['Bg5', 'Bxf7+']);
 });
 
 test('a part the Coach fails to write says so and is asked for again only on request', async ({ paired: page, app }) => {
@@ -112,7 +101,7 @@ test('a part the Coach fails to write says so and is asked for again only on req
   await expect(comparison(page)).toContainText(CHECKED);
   // The others don't mind.
   await page.getByRole('button', { name: 'Next moment' }).click();
-  await expect(comparison(page)).toContainText('The pawn push d5 chases the knight');
+  await expect(comparison(page)).toContainText('Bxf7+ was a mistake.');
   await listed(page, /^12\. Bg5,/).click();
   await page.waitForTimeout(1000);
   expect(calls).toBe(1);

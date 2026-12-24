@@ -38,6 +38,9 @@
     first?: string;
   } = $props();
 
+  /** How many positions come with how it works. */
+  const EXPLAINED = 5;
+
   let found = $state.raw<SecondChances>();
   let chance = $state.raw<SecondChance | null>(null);
   let answer = $state.raw<SecondChanceAnswer>();
@@ -166,6 +169,8 @@
   });
 
   const look = $derived(found ? habit(found.answered) : null);
+  /** How it works, on the first few positions only: said every time it was a fifth of the words of a sitting. */
+  const learning = $derived((found?.everTried ?? 0) < EXPLAINED);
 
   /** The same for one game: what is left goes into the Player's second chances. */
   const ofGame = $derived.by(() => {
@@ -438,7 +443,7 @@
                 </div>
               {:else if status === 'answering'}
                 <p class="lead"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
-                <p class="muted">If you don’t like what you see, take your move back.</p>
+                {#if learning}<p class="muted">If you don’t like what you see, take your move back.</p>{/if}
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
@@ -447,7 +452,7 @@
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
                     {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                    {gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}
+                    {#if learning}{gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
               {/if}
@@ -458,7 +463,7 @@
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'} placeholder={askAbout(last, narrow.on)}
             onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
-        {:else}
+        {:else if learning || status === 'wrong' || status === 'answering'}
           <div class="action-bar">
             {#if status === 'wrong'}
               <button type="button" onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
@@ -499,7 +504,7 @@
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>
       <button type="button" onclick={load}>Try again</button>
     {:else if found.scan.running && !found.fresh}
-      <p role="status">Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.</p>
+      <p role="status">{#if today}{today} Your desktop is looking through more of your games.{:else}Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.{/if}</p>
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>

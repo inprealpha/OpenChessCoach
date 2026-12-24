@@ -6,7 +6,7 @@ A habit picked for one Player from their own games did not hold up, so it is the
 
 So we decided:
 
-1. **Before an Engine Game, one line:** "Before you let go of a piece: what can they take?" It is for Players below 1400 by the app's rating, or by the level they chose while there is none.
+1. **Before an Engine Game, one line:** "Before you let go of a piece: what can they take, anywhere on the board?" It is for Players below 1400 by the app's rating, or by the level they chose while there is none. It asks about the whole board because of where the piece usually is: in clean traps from real games it was already hanging before the move in 45%, it is the piece that moved in 29%, and the move uncovered it in 26%.
 2. **After a game, one line:** "2 of your 5 mistakes left something to take." It is on the card after an Engine Game. The summary of any Review says it of its key moments ("2 of these 3 left something to take"), a game from Lichess or chess.com included.
 3. **It counts by the Engine.** A Mistake or Blunder counts when the best reply is a capture that wins two pawns or more, counted from the move itself, or a capture that mates.
 4. **It counts mistakes, never turns.** Of 280 real turns read by hand, 92 in 100 of those named had really left something to take. Of 100 it passes over, 7 had too, and there are many of those: it finds about 6 in 10, and misses mostly pieces left in a game already lost or won. "You left something to take twice" would often be one short.

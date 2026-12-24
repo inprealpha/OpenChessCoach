@@ -1342,7 +1342,7 @@ test.describe('Live Coaching', () => {
   test('a Blunder taken back still counts after the game, and comes back in Second chances', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/engine-game`);
     // The habit asked for before the game (ADR 0034) is counted after it.
-    await expect(paired.getByText('Before you let go of a piece: what can they take?')).toBeVisible();
+    await expect(paired.getByText('Before you let go of a piece: what can they take, anywhere on the board?')).toBeVisible();
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await blunder(paired);

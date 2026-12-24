@@ -211,17 +211,23 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
 const KEEPS_PLIES = 8;
 
 /** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
-export function pawnIn(m: GradedMove): boolean {
-  const plies = readLine(m.fenBefore, m.candidates[0]?.pv ?? []);
-  const start = balance(m.fenBefore, m.side);
-  const first = plies.findIndex((p) => p.side === m.side && takes(p));
-  if (first < 0 || first >= 2 * THREAT_MOVES + 1) return false;
-  const after = plies.filter((p, i) => i >= first && i < first + KEEPS_PLIES && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === m.side));
+export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candidates[0]?.pv ?? [], m.candidates[0]?.score) >= 0;
+
+/** The place in a line of the capture that wins the side that starts it a pawn, soon and for good; -1 where none does. */
+export function winsPawn(fen: string, line: readonly string[], score?: Score): number {
+  const plies = readLine(fen, line);
+  const side = turnOf(fen);
+  const start = balance(fen, side);
+  // A pawn ahead and still worse: the other side has enough for it, and often takes it back later.
+  if (start >= 0 && (score?.cp ?? 0) < 0) return -1;
+  const first = plies.findIndex((p) => p.side === side && takes(p));
+  if (first < 0 || first >= 2 * THREAT_MOVES + 1) return -1;
+  const after = plies.filter((p, i) => i >= first && i < first + KEEPS_PLIES && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === side));
   // Two pieces for a rook count as a pawn more, and are no pawn.
-  const pieces = (fen: string) => balance(fen, m.side, /[nbrq]/i);
-  if (after.length < STAYS_PLIES || pieces(after[0]!.fenAfter) !== pieces(m.fenBefore)) return false;
-  const won = after.map((p) => balance(p.fenAfter, m.side) - start);
-  return won[0] === 1 && won.every((w) => w >= 1);
+  const pieces = (at: string) => balance(at, side, /[nbrq]/i);
+  if (after.length < STAYS_PLIES || pieces(after[0]!.fenAfter) !== pieces(fen)) return -1;
+  const won = after.map((p) => balance(p.fenAfter, side) - start);
+  return won[0] === 1 && won.every((w) => w >= 1) ? first : -1;
 }
 
 /** The Engine's line after move `ply` (1-based) of a graded game: from the search after the move, which scored it. */

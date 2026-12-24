@@ -40,7 +40,8 @@
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
-  import { explainMove, whyAnswerFails } from './reasons.ts';
+  import { explainMove } from './explain-move.ts';
+  import { whyAnswerFails } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';

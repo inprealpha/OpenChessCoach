@@ -50,12 +50,12 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 
 ## Reasons the app gives without the Coach
 
-Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
+Tests: `reasons`, `explain-move`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
 
 - A reason comes only from the board and the Engine's line. When they show none, the app says nothing (0009, 0016).
 - An even trade is no loss, a check alone is no reason, and "it develops a piece" is never one.
-- A better move that wins nothing is explained by what it does about the reply (0009).
-- A mate is a reason only within 3 moves (`docs/research/mates-players-find.md`).
+- A better move that wins nothing is explained by what it does about the reply, or for its own pieces (0009).
+- A mate longer than 3 moves is named with its first move only (`docs/research/mates-players-find.md`).
 - A threat is left out when the best move allows it too.
 - An opening note names no engine and no grade, in 125 characters at most. What strong players do next is said only where real games were counted (`docs/research/opening-plans.md`).
 
@@ -67,7 +67,6 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 - Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
 - After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then. Whether this is asked never depends on the position (0022).
 - While the Player can still try, neither the words nor the line shown give away a move that works (0016).
-- After a wrong try the words say only what the Player can see on the board, or nothing (0016).
 - New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
 - What is done on two devices counts once, at the time it was done, whatever a device's clock says. The desktop grades it again (0007).

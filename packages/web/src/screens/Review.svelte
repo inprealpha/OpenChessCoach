@@ -575,7 +575,7 @@
     return graded && graded.side === game?.playerSide && (graded.grade === 'Mistake' || graded.grade === 'Blunder') ? graded : undefined;
   });
   // The threat in the position on the board, from the desktop's Engine that graded the game (ADR 0007).
-  const threats = new ThreatView(threatOnDesktop, 'analysis');
+  const threats = new ThreatView(threatOnDesktop);
   const momentFen = $derived(beforeMove ? line.lastMove?.fenBefore : undefined);
   /** The game's position on the board: the one before the selected move, or after it. */
   const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);

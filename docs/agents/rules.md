@@ -84,7 +84,7 @@ Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local
 - A key moment says why the move failed, what was better, and one line more at most (0030).
 - A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
 - A game lost on time while winning says so first, and nothing says that a move lost it.
-- The Ask box invites the Player to say why they moved only on their own mistakes, and nothing waits for the answer (0009).
+- The Ask box asks why the Player moved only on their own mistakes, and nothing waits (0009).
 
 ## Engine Games
 

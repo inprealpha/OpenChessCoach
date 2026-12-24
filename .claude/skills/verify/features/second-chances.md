@@ -69,7 +69,7 @@ mistakes again`, or `#/second-chances`.
   Player's level make says so after `You played this in the game.`: `About 6 in 10 players at your level go wrong here
   too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
-  and the count starts again. After the third day it is done, fixed or not: `You have had three goes at this one.` Left after a wrong move, it is there again until it is solved or shown.
+  and the count starts again. After the third day it is done, fixed or not: `That was your third go. It won’t come back.` Left after a wrong move, it is there again until it is solved or shown.
   One that came back, a new one and one of other people's take turns, the first that came back first. Five new ones a day,
   and other people's while fewer than eight were tried; then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
   The screen says `This one will be back.` and names no day: with many waiting, it is asked later than it is due.

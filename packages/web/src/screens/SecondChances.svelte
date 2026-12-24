@@ -460,7 +460,7 @@
                 {/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                {#if !others || waiting}<p class="muted">{others ? '' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'You have had three goes at this one. It won’t come back.' : 'This one will be back.'}
+                {#if !others || waiting}<p class="muted">{others ? '' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
                   {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>{/if}
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
@@ -534,7 +534,7 @@
       <p>{ofGame}</p>
       <a class="button" href={`#/review/${gameId}?view=score`}>Open the Review</a>
     {:else if !found.scan.total}
-      <p>{today} Positions where you went wrong in your own games come back here until you get them right. Import a game or play one first.</p>
+      <p>{today} Positions where you went wrong in your own games come back here. Import a game or play one first.</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>

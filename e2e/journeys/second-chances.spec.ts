@@ -518,6 +518,24 @@ test('how it works is said on the first five positions only', async ({ paired: p
   await expect(page.getByRole('button', { name: 'Show me' })).toBeInViewport();
 });
 
+test('missed on three days, a position is let go, and the screen says so', async ({ paired: page, app }) => {
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await page.goto(`${app.url}/#/second-chances`);
+  await page.reload();
+  const start = await fenOf(page);
+  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'That was your third go. It won’t come back.'].entries()) {
+    if (day) app.clock.advance(DAY);
+    await page.reload();
+    await expect.poll(() => fenOf(page)).toBe(start);
+    await giveUp(page, app);
+    await expect(page.getByText(said)).toBeVisible();
+  }
+  app.clock.advance(30 * DAY);
+  await page.reload();
+  await expect(board(page)).toBeVisible();
+  expect(await fenOf(page)).not.toBe(start);
+});
+
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);
   await page.getByRole('button', { name: 'Start the Review' }).click();

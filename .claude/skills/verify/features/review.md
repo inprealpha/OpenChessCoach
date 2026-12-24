@@ -9,7 +9,10 @@ From **Your games** choose **Review** or **Open Review**. The game list, **Lates
 with or without `?view=score`: there is one Review screen, the [Scoresheet](scoresheet.md), before,
 during and after the Review is made. Choose **Start the Review** for a game without one. Once made,
 it opens before the key moment that lost the most, or on its summary at the start of the game if none
-qualify. **Next moment** goes on to those not opened yet, then back to any before it.
+qualify. A game the Player lost on time while winning opens on its summary too, which starts with "You were winning when your
+time ran out." (on a phone the line under the board says it). It takes a `Termination` of "Time forfeit" (Lichess) or
+"… won on time" (chess.com), and about three pawns or more for the Player both before and after the last move
+(`imported-game.spec.ts`, "a game lost on time while winning"). **Next moment** goes on to those not opened yet, then back to any before it.
 
 **Review options** → **Game summary** (on a phone **Summary and all moves**) opens the region
 `Game summary`: the overview, the key moments and **Switch sides**, on a phone every move too. It

@@ -841,6 +841,27 @@ test('a Review with no key moments says so in a way that fits how the game ended
   await expect(region).not.toContainText('decided');
 });
 
+test('a game lost on time while winning opens on its summary, which says so', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  // White goes wrong at move 4, then wins Black's queen, and loses on time.
+  const pgn = '[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[Termination "Time forfeit"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Bxf7+ Ke7 6. O-O Qxe5 7. Bxg8 Rxg8 8. c3 Nc6 9. d4 Qxe4 10. Re1 Kd8 11. Rxe4 d6 0-1';
+  const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
+  await desktop.request('review.start', { gameId: game.id });
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toBeVisible({ timeout: 90_000 });
+  await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
+  // The key moments are all still there, from the first.
+  await summary.getByRole('listitem').first().getByRole('button').click();
+  await expect(summary).toHaveCount(0);
+  await expect(paired.getByText('You were winning when your time ran out.')).toHaveCount(0);
+  // On a phone the line under the board says it, and leads to the summary.
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await paired.reload();
+  await paired.getByRole('button', { name: 'You were winning when your time ran out.' }).click();
+  await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
+});
+
 test.describe('a Review being made', () => {
   test('keeps going while the Player looks elsewhere, and shows its progress when they come back', async ({ page: paired, app }) => {
     const starts: string[] = [];

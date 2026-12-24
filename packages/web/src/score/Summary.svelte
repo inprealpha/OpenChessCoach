@@ -4,7 +4,7 @@
   // takes the board to it.
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { overviewSegments } from '@chess-coach/shared/overview';
+  import { overviewSegments, RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
@@ -62,6 +62,7 @@
 {#snippet part(name: string)}<svelte:element this={withMoves ? 'h2' : 'h3'} class="part">{name}</svelte:element>{/snippet}
 
 <section aria-label="Game summary">
+  {#if ranOutWinning(game, review)}<p>{RAN_OUT_WINNING}</p>{/if}
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}

@@ -647,6 +647,12 @@ function overviewAsk(id: string, playerSide: 'white' | 'black' = 'white', game: 
 }
 
 describe('a Review overview’s brief', () => {
+  it('says that no move lost a game the Player lost on time while winning', () => {
+    const ask = overviewAsk('i425hmuv');
+    expect(buildBrief({ ask, profile }).game?.ending).toBeUndefined();
+    expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, ranOutWinning: true } }, profile }).game?.ending).toContain('no move cost them the game');
+  });
+
   it('carries both sides’ Move Grade counts, the key moments and the standout moves, and no position facts', () => {
     const brief = buildBrief({ ask: overviewAsk('i425hmuv'), profile });
     expect(brief.game).toEqual({

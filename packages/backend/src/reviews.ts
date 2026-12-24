@@ -8,7 +8,7 @@ import { changesContinuation } from '@chess-coach/shared/reply-comparison';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
-import { gameFacts, namedMoves } from '@chess-coach/shared/overview';
+import { gameFacts, namedMoves, ranOutWinning } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
 import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from './clock.ts';
@@ -295,7 +295,7 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
   const { pitch } = gamePitch(db, game);
-  const facts = gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!));
+  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!)), ranOutWinning: ranOutWinning(game, review) };
   const reply = await coach.ask(
     {
       job: 'review-overview',

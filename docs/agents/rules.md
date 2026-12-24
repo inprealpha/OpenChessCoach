@@ -63,7 +63,7 @@ Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/t
 Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `new-positions`, `looks` in `packages/backend/test/`; `wrong-try` in `packages/web/test/`; `second-chances.spec.ts`, `two-devices.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
 
 - They come from the Player's own games first, with no Coach call. Any move graded Best or Good solves one (0016).
-- Other people's positions fill a day up to eight. Each is asked once, and changes no number about the Player (0016).
+- Other people's fill a day up to eight. Each is asked once and changes no number about the Player (0016).
 - Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
 - After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then. Whether this is asked never depends on the position (0022).
 - While the Player can still try, neither the words nor the line shown give away a move that works (0016).

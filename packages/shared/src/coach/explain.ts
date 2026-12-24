@@ -834,7 +834,7 @@ function pieceList(group: readonly PieceAt[]): string {
 }
 
 /** "a knight and two pawns". */
-function pieces(roles: readonly Role[]): string {
+export function pieces(roles: readonly Role[]): string {
   const order: Role[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
   return list(
     order

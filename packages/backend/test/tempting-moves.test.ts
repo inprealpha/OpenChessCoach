@@ -382,6 +382,9 @@ describe('the rating Maia-3 is given', () => {
     expect(maiaRating({ rating: 1000, site: 'chesscom', pool: 'chess_rapid' })).toBe(1229);
     expect(maiaRating({ rating: 600, site: 'chesscom', pool: 'chess_rapid' })).toBe(875);
     expect(maiaRating({ rating: 2500, site: 'chesscom', pool: 'chess_rapid' })).toBe(2815);
+    // Under 400 there, measured on those players' own moves: both pools lead the same people to about the same level.
+    expect([100, 200, 300, 400].map((rating) => maiaRating({ rating, site: 'chesscom', pool: 'chess_rapid' }))).toEqual([530, 607, 660, 675]);
+    expect([100, 200, 300, 400].map((blitz) => maiaRating({ rating: 400, site: 'chesscom', pool: 'chess_rapid', blitz }))).toEqual([590, 683, 770, 930]);
     // Pools with no sound conversion, and a rating linked before its pool was recorded: 1500.
     expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'classical' })).toBeUndefined();
     expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'correspondence' })).toBeUndefined();

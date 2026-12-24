@@ -22,7 +22,7 @@ So we decided:
 ## Consequences
 
 - The numbers beside a grade look smaller. In 200 games of players from 800 to 1400, a Mistake at a key moment takes off 6 points in the middle case and a Blunder 14 (it was 12 and 26). That is what they cost at that level.
-- The Board and a game in progress show the position itself, without the position before it. So right after a mistake there the number is up to 9 points too low.
+- The Board and an Engine Game show the position itself, without the position before it. So right after a mistake there the number is up to 9 points too low.
 - It assumes an opponent of about the same rating. Against the Engine at full strength it is far too kind.
 - A mate the Engine sees is still said as a mate.
 - The formula is for this app's Engine. Lichess's evaluations are half as large again from two pawns on, so its numbers can't be copied from there or tested on them.

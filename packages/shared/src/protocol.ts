@@ -107,12 +107,6 @@ export interface GameChange {
   dropReview?: boolean;
 }
 
-export interface PgnResolution {
-  action: 'separate' | 'correct';
-  gameId: number;
-  previousResult: string;
-}
-
 export interface KeyMoment {
   ply: number;
   san: string;
@@ -436,7 +430,7 @@ export interface EngineGameRecord {
   looks?: BlunderLook[];
 }
 
-/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails; or a Mistake they took back. */
+/** One Blunder in an Engine Game, and what the Player played as the best answer to it before the app said why it fails; or a Mistake they took back or whose better move they were told. */
 export interface BlunderLook {
   /** The position the Blunder was played in; it isn't in the game's moves once it was taken back. */
   position: string;
@@ -446,6 +440,8 @@ export interface BlunderLook {
   reply?: string;
   replyMs?: number;
   takenBack?: true;
+  /** The app named the better move, as Show me and Carry on do. */
+  told?: true;
 }
 
 // ---------- Requests ----------
@@ -497,14 +493,8 @@ export interface RequestMap {
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
 
   'games.importPgn': {
-    req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
-    res: {
-      game: GameSummary;
-      duplicate: boolean;
-      /** No write. The same moves appear with different details. */
-      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean };
-      corrected?: boolean;
-    };
+    req: { pgn: string; playerSide?: Side };
+    res: { game: GameSummary; duplicate: boolean };
   };
   /**
    * Imports every finished game of a PGN that holds several. The Player's side comes from the names

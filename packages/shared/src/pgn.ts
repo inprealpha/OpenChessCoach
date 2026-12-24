@@ -1,7 +1,7 @@
 // PGN parsing for imports. Every move is replayed with the move rules, so a game that
 // parses is a game every screen can show.
 import { makeFen } from 'chessops/fen';
-import { makePgn, parsePgn as parseGames, startingPosition, type PgnNodeData, type Game } from 'chessops/pgn';
+import { parsePgn as parseGames, startingPosition, type PgnNodeData, type Game } from 'chessops/pgn';
 import { INITIAL_FEN, moveNumberOf, outcomeOf, playSan, positionKey, recordedGameStatus, standardPosition, turnOf, type Side } from './chess.ts';
 
 export interface ParsedGame {
@@ -87,14 +87,6 @@ export function splitPgn(text: string): string[] {
     afterBlank = blank;
   }
   return starts.map((start, i) => text.slice(start, starts[i + 1]).trim());
-}
-
-/** Rewrite only the result of an old score, preserving tags, variations and move comments. */
-export function withPgnResult(pgn: string, result: string): string {
-  const game = parseGames(asStandardPgn(pgn))[0];
-  if (!game || !RESULT.test(result)) throw new PgnImportError('Check the PGN and its result.');
-  game.headers.set('Result', result);
-  return makePgn(game);
 }
 
 // A move the novelty mark "N" can follow without making it a different move: a piece move, castling,

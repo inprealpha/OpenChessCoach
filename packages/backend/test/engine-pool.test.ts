@@ -18,6 +18,7 @@ const pids = (p: EnginePool) => {
   const { idle, searching, starting } = p as unknown as { idle: { pid: number }[]; searching: Map<{ pid: number }, unknown>; starting: Set<{ pid: number }> };
   return [...idle, ...searching.keys(), ...starting].map((w) => w.pid);
 };
+const searching = (p: EnginePool) => [...(p as unknown as { searching: Map<{ pid: number }, unknown> }).searching.keys()].map((w) => w.pid);
 const alive = (pid: number) => {
   try {
     return process.kill(pid, 0);
@@ -82,12 +83,28 @@ describe('the pool of Engines', () => {
     expect((await next).fen).toBe(FENS[2]);
   });
 
-  it('replaces an Engine that broke off: its search fails, the others are done', async () => {
+  it('grades a whole game though an Engine breaks off, and gives up on a position that ends two', async () => {
+    pool = await EnginePool.start(2);
+    let killed = 0;
+    const graded = new EngineService(async () => pool!, AT).gradeGame(MOVES, undefined, (done) => {
+      if (done !== 2) return;
+      killed = pids(pool!).at(-1)!;
+      process.kill(killed, 'SIGKILL');
+    });
+    expect(await graded).toEqual(await new EngineService(() => createNodeEngine(1), AT).gradeGame(MOVES));
+    expect(killed).toBeGreaterThan(0);
+    pool.dispose();
+
     pool = await EnginePool.start(1);
     const lost = pool.analyse(INITIAL_FEN, { depth: 60, multiPv: 5 });
     const next = pool.analyse(FENS[1]!, AT);
-    process.kill(pids(pool)[0]!, 'SIGKILL');
-    await expect(lost).rejects.toThrow('The Engine stopped');
+    const given = expect(lost).rejects.toThrow('The Engine stopped');
+    const first = pids(pool)[0]!;
+    process.kill(first, 'SIGKILL');
+    // The second try goes before what was asked later. It waits for a new Engine, which takes over a second on a busy machine.
+    await vi.waitFor(() => expect(searching(pool!)).toEqual([expect.not.toBeOneOf([first])]), 30_000);
+    process.kill(searching(pool)[0]!, 'SIGKILL');
+    await given;
     expect((await next).fen).toBe(FENS[1]);
 
     // The same for one that ends while it waits for work.

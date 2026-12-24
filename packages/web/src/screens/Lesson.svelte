@@ -252,7 +252,9 @@
   /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson (ADR 0012). */
   function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus'> {
     if (!lesson || !p) return {};
-    return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea } };
+    // The desktop ends the Engine's lines before the next decision's answer.
+    const next = phase !== 'done' ? decisionList[step + 1] : undefined;
+    return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...(next?.part === p ? { next: next.node.mainSan } : {}) } };
   }
 
   /**
@@ -413,6 +415,7 @@
           notes,
           popularity,
           isLessonMove,
+          ...(isLessonMove ? {} : { answer: node.main }),
           ...(own ? { shown: own } : {}),
         },
         ...lessonFocus(current?.part),

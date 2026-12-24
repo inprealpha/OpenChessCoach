@@ -62,6 +62,7 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     typeof value.notes !== 'string' ||
     (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
     (value.shown !== undefined && typeof value.shown !== 'string') ||
+    (value.answer !== undefined && typeof value.answer !== 'string') ||
     !Array.isArray(value.popularity) ||
     !value.popularity.every(isEntry)
   ) {
@@ -77,6 +78,8 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
     ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
     ...(typeof value.shown === 'string' ? { shown: plainText(value.shown) } : {}),
+    // Only the guard reads it, and only if it is a legal move.
+    ...(typeof value.answer === 'string' ? { answer: value.answer } : {}),
   };
 }
 
@@ -88,7 +91,12 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
   if (!isRecord(value) || typeof value.lesson !== 'string' || typeof value.learningGoal !== 'string' || typeof value.keyIdea !== 'string') {
     throw new AppError('bad-request', 'The Lesson focus is not valid.');
   }
-  return { lesson: plainText(value.lesson), learningGoal: plainText(value.learningGoal), keyIdea: plainText(value.keyIdea) };
+  return {
+    lesson: plainText(value.lesson),
+    learningGoal: plainText(value.learningGoal),
+    keyIdea: plainText(value.keyIdea),
+    ...(typeof value.next === 'string' ? { next: value.next } : {}),
+  };
 }
 
 export class EngineService {

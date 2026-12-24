@@ -85,6 +85,13 @@ describe('the Coach brief', () => {
     expect(briefSize(buildBrief({ ask: { ...ask, ownGame: false }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
+  it('keeps the last part of the conversation when the brief is too big for all of it', () => {
+    const parts = [1, 2, 3, 4].map((n) => `About ${n}. e4: ${'y'.repeat(300)}`);
+    const brief = buildBrief({ ask: { ...longGameAsk(), question: 'x'.repeat(400) }, profile, wishes: Array.from({ length: 5 }, () => 'z'.repeat(150)), summary: parts.join(' | ') });
+    expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
+    expect(brief.summary).toBe(parts[3]);
+  });
+
   it('stays within its budget for a long game, with a huge question and summary', () => {
     const brief = buildBrief({ ask: longGameAsk(), profile, summary: 'y'.repeat(5000) });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
@@ -195,13 +202,16 @@ describe('the Coach brief', () => {
     // The move, what it allows and the Lesson's learning goal stay: that is what the Coach explains
     // from. The key idea goes: it can all but name the Lesson's move.
     // Nothing of the lines past the replies does: the Lesson's move is often still the best one there.
-    expect(other.move).toEqual(lessonMove.move);
-    expect(other.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.map((r) => r.san));
-    // With words of the Player's to answer: who stands better, since the Coach guessed it from the Move
-    // Grade alone, and only the best reply, since listing three crowded out the answer.
-    const typed = buildBrief({ ask: { ...ask, question: 'it guards e5', lesson: { ...lesson, isLessonMove: false } }, profile });
-    expect(typed.move).toEqual({ ...lessonMove.move, standing: 'the game is about level' });
-    expect(typed.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.slice(0, 1).map((r) => r.san));
+    // It says who stands better, since the Coach guessed that from the Move Grade alone, and only the best
+    // reply, since the Coach listed three and what goes wrong was lost among them.
+    expect(lessonMove.replies?.length).toBeGreaterThan(1);
+    for (const question of [undefined, 'it guards e5']) {
+      const turn = buildBrief({ ask: { ...ask, ...(question ? { question } : {}), lesson: { ...lesson, isLessonMove: false } }, profile });
+      expect(turn.move).toEqual({ ...lessonMove.move, standing: 'the game is about level' });
+      expect(turn.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.slice(0, 1).map((r) => r.san));
+      // Two or three short sentences, unless there are words of the Player's to answer.
+      expect(turn.maxWords).toBe(question ? 130 : 50);
+    }
     expect(lessonMove.replies?.every((r) => r.line)).toBe(true);
     expect(other.replies?.every((r) => r.line === '')).toBe(true);
     expect(lessonMove.focus).toEqual({ learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Aim the bishop at f7.' });

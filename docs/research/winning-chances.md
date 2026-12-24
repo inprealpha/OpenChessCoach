@@ -29,7 +29,7 @@ Blitz is up to 5 points worse in most of these. On 1 November the worst was 24.
     curve(cp) = 1 / (1 + exp(-(3 + 0.5 × (rating - 1400) / 400) × cp / 1000))
     chances   = 0.65 × curve(after the last move) + 0.35 × curve(before it)
 
-Evaluations stop at 10 pawns, and mates count as the Move Grades count them. Without a last move, or where the screen shows a position by itself (the Board, a game in progress), it is the curve alone.
+Evaluations stop at 10 pawns, and mates count as the Move Grades count them. Without a last move, or where the screen shows a position by itself (the Board, an Engine Game), it is the curve alone.
 
 On 1 October, groups more than 5 points off, and the worst one:
 

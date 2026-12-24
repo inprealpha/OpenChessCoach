@@ -22,6 +22,19 @@ it('says how far the line after a wrong try goes before it plays the answer', ()
   expect(answer({ ...mistake, replies: ['g8e7', 'a4d7', 'h8h1'] })).not.toHaveProperty('open');
   // Any other move that works counts, and the one that held in the game.
   expect(answer({ ...mistake, candidates: [...mistake.candidates, { uci: 'a4d7', san: 'Qd7', score: { cp: 430 }, pv: ['a4d7'] }], replies: ['g8e7', 'c2b1', 'd8c8', 'a4d7'] }).open).toBe(3);
+  // So does one of the same name, by a king that stands elsewhere by then.
+  const king = '1r6/2Rbkppp/4P3/8/8/1P2B3/1K3PPP/8 b - - 0 27';
+  const elsewhere: KnownMistake = { ...mistake, side: 'black', uci: 'e7d6', san: 'Kd6', fenBefore: king, fenAfter: playUci(king, 'e7d6')!.fenAfter, candidates: [{ uci: 'e7e6', san: 'Kxe6', score: { cp: -61 }, pv: ['e7e6'] }], replies: ['c7d7', 'd6e6', 'd7c7'] };
+  expect(answer(elsewhere).open).toBe(1);
   // Once it is over there is nothing to keep back.
   expect(answer(mistake, true)).not.toHaveProperty('open');
+});
+
+it('leaves out a threat that comes after the answer in the line, until the position is over', () => {
+  const threat = (at: number) => ({ at, pv: ['d8d4'], score: { cp: -500 } });
+  const further = (at: number, shown = false) => answerTo(mistake, shown ? null : { move: mistake, replies: mistake.replies }, [], 0, { ...NO_REASONS, further: { threat: threat(at), wins: { from: 0, to: 3 } } }).answer.further;
+  // 21... Ne7 comes before 22. Rxh8, 22... Rxh8 after it.
+  expect(further(0)).toMatchObject({ threat: threat(0) });
+  expect(further(2)).toEqual({ wins: { from: 0, to: 3 } });
+  expect(further(2, true)).toMatchObject({ threat: threat(2) });
 });

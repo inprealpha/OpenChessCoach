@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, legalMoves, playUci } from '@chess-coach/shared/chess';
 import { EngineCancelled, type Engine } from '@chess-coach/shared/engine';
-import type { CoachRequest } from '@chess-coach/shared/coach/types';
+import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { pairDevice } from '../src/client.ts';
 import type { CoachCall, CoachPort } from '../src/coach/port.ts';
 import { CALLS_AT_ONCE, COACH_LIMITS, CoachService } from '../src/coach/service.ts';
@@ -102,6 +102,28 @@ describe('the most the app spends on the Coach', () => {
     const b = await client(app);
     void b.request('coach.ask', why()).catch(() => undefined);
     await vi.waitFor(() => expect(seen.calls).toBe(CALLS_AT_ONCE + 1));
+  });
+
+  it('counts the questions the Player left, also after a restart', async () => {
+    const { seen, coachPort } = counting(({ signal }) => new Promise((_resolve, reject) => { signal!.addEventListener('abort', () => reject(new Error('stopped'))); }));
+    const app = await instance({ coachPort });
+    const ask: CoachAsk = { job: 'why', fen: INITIAL_FEN, recentMoves: [], candidates: [] };
+    const leave = async (service: CoachService) => {
+      const stop = new AbortController();
+      const before = seen.calls;
+      const asked = service.ask(ask, () => undefined, { signal: stop.signal });
+      asked.catch(() => undefined);
+      await vi.waitFor(() => expect(seen.calls).toBe(before + 1), { interval: 1 });
+      stop.abort();
+      await expect(asked).rejects.toMatchObject({ code: 'cancelled' });
+    };
+    const service = new CoachService(app.app.db, app.clock, coachPort);
+    for (let i = 0; i < COACH_LIMITS[0].calls; i++) await leave(service);
+    service.close();
+    const restarted = new CoachService(app.app.db, app.clock, coachPort);
+    await expect(restarted.ask(ask, () => undefined)).rejects.toMatchObject({ code: 'coach-limit' });
+    restarted.close();
+    expect(seen.calls).toBe(COACH_LIMITS[0].calls);
   });
 
   it('stops at the hour’s and the day’s limit, also after a restart, and goes on later', async () => {

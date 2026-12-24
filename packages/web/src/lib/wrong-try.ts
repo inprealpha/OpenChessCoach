@@ -11,7 +11,7 @@ import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { whyWrong, type Reasons } from '../score/reasons.ts';
 import { atRest, behind, down, ROLES } from './material-down.ts';
 
-/** How far into the line nothing may go, for "nothing is lost" to be said. */
+/** How long the line must be, at least, and nothing go in all of it, for "nothing is lost" to be said. */
 const SAFE_PLIES = 8;
 const BAD: readonly string[] = ['worse', 'losing'];
 
@@ -51,9 +51,8 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
 
 /** Whether the Player is never short of anything at a quiet moment of the line that they had before the move. */
 function staysEven(m: GradedMove, plies: readonly LinePly[]): boolean {
-  const near = plies.slice(0, SAFE_PLIES);
-  const quiet = near.filter((p, i) => !p.captured && !near[i + 1]?.captured);
-  return near.length === SAFE_PLIES && quiet.length > 0 && quiet.every((p) => behind(m.side, p.fenAfter) <= behind(m.side, m.fenBefore));
+  const quiet = plies.filter((p, i) => !p.captured && !plies[i + 1]?.captured);
+  return plies.length >= SAFE_PLIES && quiet.length > 0 && quiet.every((p) => behind(m.side, p.fenAfter) <= behind(m.side, m.fenBefore));
 }
 
 /** "Black loses the knight on e2 a few moves on.": only a piece the Player sees where it is taken. */

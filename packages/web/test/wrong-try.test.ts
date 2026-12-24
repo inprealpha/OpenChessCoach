@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import { pawnIn } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../src/lib/wrong-try.ts';
 
 // Second chances of real games, tried by Maia-3, with the desktop's answers: the better moves never come with them.
@@ -60,4 +61,17 @@ it('says that a pawn was there to win, or to win back, and not that it is a pawn
   // The Player who found the reply hears what it costs.
   const taken = said('4rb1r/5n2/2k5/2pp2p1/p3P3/P3NPBP/1PP5/R3K2R w KQ - 0 31', 'e1c1', 80, 0.27, 'd5e4 d1f1 f7d6 f3f4 g5f4 g3f4 f8e7 f4d6 e7d6', { pawn: true });
   expect(taken).toMatchObject({ why: ['Black’s pawn takes the pawn on e4.'], cost: 'White loses a pawn.' });
+});
+
+it('takes two pieces for a rook for no pawn', () => {
+  const fen = 'r4rk1/pp1nb1p1/2p1pn1p/6B1/2P5/2N5/PP2BPPP/R2R2K1 w - - 0 14';
+  const best = { uci: 'd1d7', san: 'Rxd7', score: { cp: 378 }, pv: 'd1d7 f6d7 g5e7 f8f7 e7d6 a8d8 c4c5 f7f5 g2g4 f5f7 c3e4 d7f6 e4f6 g7f6'.split(' ') };
+  expect(pawnIn({ ...playUci(fen, 'g5f6')!, ply: 1, side: 'white', grade: 'Blunder', winLoss: 0.3, playedScore: { cp: -1 }, candidates: [best] })).toBe(false);
+});
+
+it('says "loses nothing" only when nothing goes in the whole line', () => {
+  // Level for eight plies, and then the rook on h7 has cost White the exchange.
+  const fen = '2kr2r1/1pp1bp1p/p1q2n1R/3p4/6PQ/2P1P3/PP3PP1/RNB1K1N1 w Q - 3 17';
+  const line = 'd5d4 g1f3 c6e4 b1d2 f6h7 d2e4 e7h4 f3h4 g8g4 h4f3 g4e4 c3d4 f7f5 c1d2 h7f6 g2g3 f6g4';
+  expect(said(fen, 'h6h7', 44, 0.3, line).why).toEqual([]);
 });

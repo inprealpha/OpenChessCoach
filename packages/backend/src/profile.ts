@@ -34,12 +34,15 @@ export function getProfile(db: Db): PlayerProfile {
   };
 }
 
+/** The first attempt made at each Puzzle, the one that counts. */
+export const FIRST_ATTEMPTS = `puzzle_attempts a
+  WHERE NOT EXISTS (SELECT 1 FROM puzzle_attempts b WHERE b.puzzle_id = a.puzzle_id AND (b.attempted_at, b.id) < (a.attempted_at, a.id))`;
+
 /** Puzzles tried and solved first time, each Puzzle counted once by its first attempt. */
 export function getPuzzleStats(db: Db): PuzzleStats {
   const stats = one<{ attempted: number; solved: number }>(
     db,
-    `SELECT COUNT(*) AS attempted, COALESCE(SUM(solved), 0) AS solved FROM puzzle_attempts
-     WHERE id IN (SELECT MIN(id) FROM puzzle_attempts GROUP BY puzzle_id)`,
+    `SELECT COUNT(*) AS attempted, COALESCE(SUM(solved), 0) AS solved FROM ${FIRST_ATTEMPTS}`,
   ) ?? { attempted: 0, solved: 0 };
   return { attempted: Number(stats.attempted), solved: Number(stats.solved) };
 }

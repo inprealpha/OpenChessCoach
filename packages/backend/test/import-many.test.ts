@@ -42,15 +42,14 @@ describe('importing a PGN with several games', () => {
       '1. f4 e5 0-1',
     ].join('\n\n');
     const r = await c.request('games.importPgns', { pgn, names: ['Me'] });
-    expect(r).toMatchObject({ imported: 1, duplicates: 1, notYours: 0 });
+    expect(r).toMatchObject({ imported: 2, duplicates: 1, notYours: 0 });
     expect(r.ask ? [] : r.left).toEqual([
       { index: 0, white: 'Me', black: 'Ann', reason: 'Move 2. Ke3 is not legal in that position.' },
       { index: 1, white: 'Me', black: 'Ann', reason: expect.stringContaining('That game has no result.') },
-      { index: 2, white: 'Me', black: 'Ann', reason: expect.stringContaining('A saved game has the same moves') },
       { index: 5, white: 'White', black: 'Black', reason: expect.stringContaining('It doesn’t name the players.') },
     ]);
     // Nothing about the saved game changed.
-    expect(rows(app, 'SELECT result FROM games ORDER BY id')).toEqual([{ result: '1-0' }, { result: '0-1' }]);
+    expect(rows(app, 'SELECT result FROM games ORDER BY id')).toEqual([{ result: '1-0' }, { result: '0-1' }, { result: '0-1' }]);
   });
 
   it('leaves a game between two of the Player’s names to them', async () => {

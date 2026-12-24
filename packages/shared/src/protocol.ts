@@ -45,6 +45,8 @@ export interface PlayerProfile {
   onboarded: boolean;
   level: PlayerLevel;
   rating: number | null;
+  /** The Player's rating on Lichess's scale, or what their level stands for: whose games Winning Chances describe. */
+  lichessRating: number;
   ratingSource: { site: RatingSite; username: string } | null;
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
@@ -103,12 +105,6 @@ export interface GameChange {
   gameId: number;
   expectedSide?: Side;
   dropReview?: boolean;
-}
-
-export interface PgnResolution {
-  action: 'separate' | 'correct';
-  gameId: number;
-  previousResult: string;
 }
 
 export interface KeyMoment {
@@ -242,6 +238,8 @@ export interface SecondChanceAnswer {
   expected?: { uci: string; san: string; good: boolean };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
+  /** Where `chance` is null: the best move wins a pawn, or wins one back. */
+  pawn?: true;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
   /** Only once the position is over: found, or shown. */
@@ -294,14 +292,6 @@ export interface KeptChances {
   answered: Answered;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
-}
-
-/** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
-export interface CheckedReply {
-  uci: string;
-  san: string;
-  score: Score;
-  grade: MoveGrade;
 }
 
 /**
@@ -500,22 +490,15 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
-  /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
-  'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
+  /** A question a Player asks about their own play, answered from the games they have now (ADR 0020). */
   'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first (ADR 0025). `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
 
   'games.importPgn': {
-    req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
-    res: {
-      game: GameSummary;
-      duplicate: boolean;
-      /** No write. The same moves appear with different details. */
-      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean };
-      corrected?: boolean;
-    };
+    req: { pgn: string; playerSide?: Side };
+    res: { game: GameSummary; duplicate: boolean };
   };
   /**
    * Imports every finished game of a PGN that holds several. The Player's side comes from the names
@@ -558,7 +541,8 @@ export interface RequestMap {
   'games.setSide': { req: GameChange & { playerSide: Side }; res: GameSummary };
   /** Deletes a game with its Review; gives the games left. */
   'games.delete': { req: GameChange; res: { total: number } };
-  'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
+  /** `now` is the device's own time as it sends the game: its clock can be wrong, but not about how long ago the game ended. */
+  'games.saveEngineGame': { req: { game: EngineGameRecord; now?: number }; res: { game: GameSummary; duplicate: boolean } };
 
   /**
    * Grades every move on the desktop's Engine (sending progress), picks the key moments and saves the
@@ -572,13 +556,6 @@ export interface RequestMap {
   'review.explain': { req: { gameId: number; ply?: number }; res: ReviewWords };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
-  'review.reply': {
-    req: { gameId: number; ply: number; uci: string };
-    /** Engine's best first, then a comparison, then the attempt if different from both. */
-    res: { replies: CheckedReply[]; maiaFirst: string | null; comparisonSource: 'maia' | 'engine' };
-  };
-
-
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
   /**
@@ -597,15 +574,15 @@ export interface RequestMap {
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,
    * with `more`). With `gameId`, the next one in that game the Player has neither tried nor read the
-   * answer to, in the order of the game: everything counted is then about that game alone, and
+   * answer to, the costliest first: everything counted is then about that game alone, and
    * `scan.total` is 0 for a game that isn't theirs to learn from. With `position`, that one first
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
    */
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
   /** This second chance is on the board. The desktop only counts it, once a day. */
   'chances.opened': { req: { position: string }; res: Record<string, never> };
-  /** The Player read, in a game's Review, what they should have played at `ply`. */
-  'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
+  /** The Player read, in a game's Review, what they should have played at `ply`. `at` as in `chances.answer`. */
+  'chances.seen': { req: { gameId: number; ply: number; at?: number }; res: Record<string, never> };
   /**
    * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
    * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place
@@ -618,7 +595,10 @@ export interface RequestMap {
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
 
-  'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number }; res: PuzzleStats };
+  /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. */
+  'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number; at?: number; now?: number }; res: PuzzleStats };
+  /** The Puzzles finished on any device, and those of them that took a wrong move or the solution the last time. */
+  'puzzles.progress': { req: Record<string, never>; res: { done: string[]; missed: string[] } };
 
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
   'coach.ask': { req: CoachRequest; res: CoachReply };
@@ -703,6 +683,8 @@ export type ServerEvent =
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
   | { kind: 'play-answers' }
+  /** The Player did or changed something, on this device or another, so what a screen shows may be out of date. */
+  | { kind: 'changed' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };
 

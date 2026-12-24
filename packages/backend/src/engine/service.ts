@@ -91,7 +91,12 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
   if (!isRecord(value) || typeof value.lesson !== 'string' || typeof value.learningGoal !== 'string' || typeof value.keyIdea !== 'string') {
     throw new AppError('bad-request', 'The Lesson focus is not valid.');
   }
-  return { lesson: plainText(value.lesson), learningGoal: plainText(value.learningGoal), keyIdea: plainText(value.keyIdea) };
+  return {
+    lesson: plainText(value.lesson),
+    learningGoal: plainText(value.learningGoal),
+    keyIdea: plainText(value.keyIdea),
+    ...(typeof value.next === 'string' ? { next: value.next } : {}),
+  };
 }
 
 export class EngineService {

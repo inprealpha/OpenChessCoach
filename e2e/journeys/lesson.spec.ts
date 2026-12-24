@@ -12,7 +12,7 @@ import type { Page } from '@playwright/test';
 import { legalMoves, moveLabel, piecesOf, playUci, sanLine } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import { canSkip, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
-import { BANDS, decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
+import { BANDS, decisions, TRACKS, type Decision, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { LessonProgress } from '../../packages/shared/src/protocol.ts';
 import { coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, test } from '../fixtures/app.ts';
 
@@ -523,7 +523,7 @@ test('the Lesson intro says what the Player will learn and links the Lessons it 
 
 test('every Coach call in a Lesson carries the Lesson’s learning goal and the part’s key idea', async ({ paired, app }) => {
   const lesson = readLesson('italian-game');
-  const { node, part } = decisions(lesson)[0]!;
+  const [{ node, part }, next] = decisions(lesson) as [Decision, Decision];
   await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
   const sent = await watchCoachAsks(paired);
   await paired.getByRole('button', { name: 'Hint' }).click();
@@ -534,10 +534,10 @@ test('every Coach call in a Lesson carries the Lesson’s learning goal and the 
   await coachIdle(paired);
 
   // The page sends it with a Hint, a Lesson turn and a Why Question alike (ADR 0012).
-  const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea };
+  const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan };
   expect(sent.map((f) => f.job)).toEqual(['hint', 'lesson-turn', 'why']);
   expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus, focus]);
-  // The desktop puts it in each brief as `focus`.
+  // The desktop puts it in each brief as `focus`, without the next decision's answer.
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, focus: JSON.parse(c.brief).focus }));
   expect(briefs.map((b) => b.job)).toEqual(['hint', 'lesson-turn', 'why']);
   expect(briefs.map((b) => b.focus)).toEqual(briefs.map((b) => briefFocus(lesson, b.job, part.keyIdea)));
@@ -578,7 +578,9 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   const last = steps[steps.length - 1]!.part;
   const parts = [steps[0]!.part, ...steps.map((s) => s.part), last];
   expect(sent.map((f) => f.job)).toEqual(['hint', ...steps.map(() => 'lesson-turn'), 'why']);
-  expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea })));
+  // Each names the part's next answer, for the brief's lines to stop before; the last has none left.
+  const nexts = [0, ...steps.keys()].map((i) => (steps[i + 1]?.partIndex === steps[i]!.partIndex ? { next: steps[i + 1]!.node.mainSan } : {}));
+  expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p, i) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...nexts[i] })));
   expect(sent[sent.length - 1]).not.toHaveProperty('moveUci');
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, brief: JSON.parse(c.brief) as { fen: string; focus?: unknown; move?: unknown } }));
   expect(briefs.map((b) => b.job)).toEqual(sent.map((f) => f.job));
@@ -849,6 +851,9 @@ test('once the Lesson’s move is out, Why not asks the Coach what the Player’
   expect(brief.candidates.find((c) => c.uci === node.main)).toMatchObject({ asked: true });
   expect(brief).not.toHaveProperty('winningChances');
   expect(sent.filter((f) => f.job === 'why').map((f) => f.moveUci)).toEqual(['g2g4', 'g2g4']);
+  // Its lines stop before the next decision's answer, which the Player hasn't been asked for yet.
+  const coming = [...brief.candidates.flatMap((c) => c.line.split(' ').filter((_, i) => i % 2 === 1)), ...(brief.replies ?? []).flatMap((r) => r.line.split(' ').filter((_, i) => i % 2 === 0))];
+  expect(coming).not.toContain(steps[1]!.node.mainSan);
 
   // The next decision starts afresh. A Player who then finds the Lesson's move on a second try is offered it too.
   await go.click();

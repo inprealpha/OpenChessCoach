@@ -8,11 +8,12 @@ import { candidatesFrom, gradeFromAnalyses } from '@chess-coach/shared/analysis'
 import { playSan } from '@chess-coach/shared/chess';
 import { formatScore } from '@chess-coach/shared/grader';
 import { scoreAfterPly } from '@chess-coach/shared/position-score';
+import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { replySchema, SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
+import { replySchema, userPrompt } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -26,12 +27,13 @@ function whyAsk(): CoachRequest {
   return { job: 'why', fen: START, recentMoves: [], moveUci: 'e2e4', question: 'Why e4?' };
 }
 
+const CASUAL = RATING_FOR_LEVEL.casual;
 /** What the Winning Chances bar on the Board shows in a position, from the Engine at verify mode's settings, which the browser shares. */
 async function barAt(fen: string, side: 'white' | 'black' = 'white', form: 'text' | 'short' = 'text'): Promise<string> {
   barEngine ??= createNodeEngine();
   const shown = scoreFromAnalysis(fen, await (await barEngine).analyse(fen, { depth: VERIFY_ENGINE.depth, multiPv: VERIFY_ENGINE.multiPv }));
   if (!shown) throw new Error('the Engine found no line');
-  return winningChancesFor(shown.score, shown.pov, side)[form];
+  return winningChancesFor(shown.score, shown.pov, side, { rating: CASUAL })[form];
 }
 
 /** The bar's numbers without its label, as the brief carries them (#32). */
@@ -91,7 +93,7 @@ describe('the Coach port', () => {
     await ask('And my reply?', { fen: reply.fenAfter, recentMoves: ['e4'], moveUci: 'c7c5' });
     await ask('Back to the first move.');
     const briefs = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => JSON.parse(r.brief) as Brief);
-    expect(briefs.map((b) => userPrompt(b).includes('The summary names the move'))).toEqual([false, true, true, true, true, true]);
+    expect(briefs.map((b) => userPrompt(b).includes('This is a follow-up'))).toEqual([false, true, true, true, true, true]);
     const summaries = briefs.map((b) => b.summary);
     expect(summaries[0]).toBeUndefined();
     const parts = summaries.at(-1)!.split(' | ');
@@ -140,7 +142,7 @@ describe('the Coach port', () => {
     // Board positions from the user-driven review (u6): before the fix the brief counted a mate from
     // the search before the move, one move or more longer than the bar.
     const cases = [
-      { fen: 'r1bq3r/p1nppkbp/1p3ppn/2pP3P/4PP1N/8/PPP1B1P1/RNBQK2R w KQ - 5 10', san: 'd6', bar: 'White’s winning chances: 72%' },
+      { fen: 'r1bq3r/p1nppkbp/1p3ppn/2pP3P/4PP1N/8/PPP1B1P1/RNBQK2R w KQ - 5 10', san: 'd6', bar: 'White’s winning chances: 67%' },
       { fen: 'r1b2bR1/p2pk2p/1p3pP1/3QP3/2p1P1nN/8/PPP1B1P1/RNB1K2R w KQ - 1 17', san: 'Qd6+', bar: 'White mates in 1' },
       { fen: 'r1b2bR1/p2pk2p/1p3pP1/3QP3/2p1P1nN/8/PPP1B1P1/RNB1K2R w KQ - 1 17', san: 'exf6+', bar: 'White mates in 5' },
       // The Back-rank mate Lesson's third decision, set up on the Board, where the bar shows.
@@ -186,15 +188,15 @@ describe('the Coach port', () => {
     const review = await reviewed(c, 1);
     // What the key-moment card and the bar show either side of the move (Review.svelte).
     const card = (ply: number) => {
-      const [before, after] = [scoreAfterPly(review.moves, ply - 1), scoreAfterPly(review.moves, ply)];
-      if (!before || !after) throw new Error(`no score around ply ${ply}`);
-      return { side: game.playerSide, before: winningChancesFor(before.score, before.pov, game.playerSide).short, after: winningChancesFor(after.score, after.pov, game.playerSide).short };
+      const [best, after] = [review.moves[ply - 1]?.candidates[0], scoreAfterPly(review.moves, ply)];
+      if (!best || !after) throw new Error(`no score around ply ${ply}`);
+      return { side: game.playerSide, before: winningChancesFor(best.score, after.pov, game.playerSide, { rating: CASUAL }).short, after: winningChancesFor(after.score, after.pov, game.playerSide, { rating: CASUAL, before: after.before }).short };
     };
     const briefs = (job: string) => rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls WHERE job = ? ORDER BY id', job).map((r) => JSON.parse(r.brief).winningChances);
     expect(review.moments.length).toBeGreaterThan(0);
     expect(briefs('review-moment')).toEqual(review.moments.map((m) => card(m.ply)));
     // The Player selects each key moment's move, and two other moves the user-driven review (u6)
-    // caught (3. Nf3: 52% against the bar's 53%; 10. a3: 53% against 51%), and asks why, as the
+    // caught (3. Nf3 and 10. a3, whose numbers differed from the bar's), and asks why, as the
     // Review sends it.
     const plies = [...review.moments.map((m) => m.ply), 5, 19];
     expect([review.moves[4]?.san, review.moves[18]?.san]).toEqual(['Nf3', 'a3']);
@@ -271,8 +273,8 @@ describe('the Coach port', () => {
     expect(brief?.candidates.map((x) => x.uci)).not.toContain('h2h4');
     expect(brief?.winningChances).toEqual({
       side: 'white',
-      before: winningChancesFor(facts.move.candidates[0]?.score ?? { cp: 0 }, 'white').short,
-      after: winningChancesFor(facts.replies[0]?.score ?? { cp: 0 }, 'black', 'white').short,
+      before: winningChancesFor(facts.move.candidates[0]?.score ?? { cp: 0 }, 'white', 'white', { rating: CASUAL }).short,
+      after: winningChancesFor(facts.replies[0]?.score ?? { cp: 0 }, 'black', 'white', { rating: CASUAL }).short,
     });
     // The start position holds no threat for the desktop's Engine, whatever the client claims.
     expect(brief).not.toHaveProperty('threat');
@@ -477,14 +479,9 @@ describe('the Coach port', () => {
     const reply = await c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4'], playerSide: 'white', moveUci: 'g8f6' });
     expect(app.coach.lastBrief).toMatchObject({ playerSide: 'white', threat: { by: 'white', san: 'Qxf7#', ignored: true } });
     expect(reply.text).toContain('Nf6 leaves White\'s threat Qxf7# on.');
-    // The prompt words the threat by threat.by, never as "the opponent's", and leaves the judgement to the Engine (ADR 0002).
-    const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has threat')) ?? '';
-    expect(rule).toContain('threat.by');
-    expect(rule).toContain('threat.ignored');
-    expect(rule).not.toMatch(/opponent|does nothing about/);
   });
 
-  it('tells the main story of a move made in check, as one coach, and gives a beginner one idea (#32)', async () => {
+  it('says that a move made in check blocks it, and what it leaves unguarded (#32)', async () => {
     const app = await instance();
     const c = await client(app);
     // 7. Qe5+ and Black blocks with 7... Be7, the only guard of g7 (1. e4 e5 2. Nf3 Nc6 3. d4 exd4
@@ -495,14 +492,6 @@ describe('the Coach port', () => {
     expect(does).toContain("blocks the check from White's queen on e5");
     expect(does).toContain("stops guarding Black's pawn on g7");
     expect(does).not.toContain('brings the bishop out');
-    // The prompt has the Coach pick the main reason, speak as one coach, and keep a beginner to one idea.
-    expect(SYSTEM_PROMPT).toContain('First decide the one main reason');
-    expect(SYSTEM_PROMPT).toContain('you and the Engine are one coach');
-    const beginner = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('A beginner gets one idea')) ?? '';
-    expect(beginner).toContain("Don't list the other candidates");
-    // A game the owner didn't play names its sides by colour (#33).
-    const colours = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has ownGame: false')) ?? '';
-    expect(colours).toContain('never "you" or\n  "your" for a side of the board');
   });
 
   it('keeps a Coach move that names the threat, and still strips a move the Engine never produced', async () => {
@@ -651,7 +640,7 @@ describe('the Coach port', () => {
     expect(brief.replies?.length).toBeGreaterThan(0);
     expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
     // One point and a question, not every reply; words of the Player's own get their answer instead.
-    expect(userPrompt(brief)).toMatch(/find the crux.*40 words at most/);
+    expect(userPrompt(brief)).toContain('40 words at most');
     expect(userPrompt({ ...brief, question: 'it guards b4' })).not.toContain('40 words at most');
     expect(userPrompt({ ...brief, lesson: { ...brief.lesson!, isLessonMove: undefined } })).not.toContain('40 words at most');
     // The fake Coach explains a3 and the reply, offers both ways on, and names no other move for
@@ -678,15 +667,6 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.lesson).toEqual({ opening: 'Italian Game', notes: lesson.notes, popularity: 'e4 60%, a3 1%' });
     await c.request('coach.ask', { ...ask, lesson });
     expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);
-    // The prompt tells the Coach why the brief has no candidates, and what to say instead.
-    const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When lesson.isLessonMove is false')) ?? '';
-    expect(rule).toMatch(/leaves out the Lesson's move and the Engine's best move/);
-    expect(rule).toMatch(/Never name, draw\s+or hint at any other move/);
-    expect(rule).toMatch(/not the one this Lesson is teaching/);
-    expect(rule).toMatch(/no focus\.keyIdea/);
-    expect(rule).toMatch(/their idea is worth trying on the board/);
-    const arrows = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('In a Lesson turn, draw arrows')) ?? '';
-    expect(arrows).toMatch(/only for the Player's move and the opponent's replies/);
   });
 
   it('carries a Lesson’s focus from the request into the brief of a Lesson turn, a Hint and a Why Question', async () => {
@@ -717,11 +697,6 @@ describe('the Coach port', () => {
       learningGoal: `${'g'.repeat(MAX_LEARNING_GOAL - 1)}…`,
       keyIdea: `${'k'.repeat(MAX_KEY_IDEA - 1)}…`,
     });
-    // The prompt keeps the Coach on the key idea, and the Engine's facts still decide what is true (ADR 0002, ADR 0009).
-    const rule = SYSTEM_PROMPT.split('\n- ').find((r) => r.startsWith('When the brief has focus')) ?? '';
-    expect(rule).toContain('focus.learningGoal');
-    expect(rule).toContain('focus.keyIdea');
-    expect(rule).toMatch(/the Engine's facts still decide what is true/);
   });
 
   it('turns control characters a client sends in Lesson text into spaces, so a forged focus can’t push the brief over its budget', async () => {

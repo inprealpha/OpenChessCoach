@@ -27,6 +27,7 @@
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
+  import { profile } from '../lib/profile.svelte.ts';
   import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
@@ -47,7 +48,7 @@
 
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
-    onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
+    onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
     questionStep: questions, writing, onwrite, opened,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
@@ -71,8 +72,8 @@
     bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
-    page?: 'summary' | 'switch'; onpage: (page: 'summary' | 'switch', source?: string) => void; onclose: () => void;
-    onask: (question: string) => void; onflip: () => void; onskip?: () => void; movable: boolean;
+    page?: 'summary'; onpage: (page: 'summary', source?: string) => void; onclose: () => void;
+    onask: (question: string) => void; onflip: () => void; movable: boolean;
   } = $props();
 
   const compact = new MediaQuery('(max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait)');
@@ -211,7 +212,7 @@
   // The grade names the decision. The score must agree with the board
   // now, including a mate distance that shortened with the reply.
   const evaluated = $derived(!end && variation.shownGrade ? scoreAfterPly([variation.shownGrade], 1) : undefined);
-  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
+  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side, { rating: profile.lichessRating, before: evaluated.before }) : undefined);
 
   const asking = $derived(!!questions.shown);
   let ask = $state<HTMLElement>();
@@ -295,7 +296,7 @@
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
     if (ranOutWinning(game, review)) return RAN_OUT_WINNING;
     if (review.overview) return review.overview.text;
-    return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
+    return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
   });
 
   /** What stands under the move in the panel, where the better move has its own words below it. */
@@ -465,12 +466,10 @@
 {#snippet menu()}
   <MenuButton bind:this={menuButton} text="⋯" label="Review options">
     {#if !own && !waiting && (phone || current)}<button type="button" role="menuitem" onclick={() => summarise()}>{phone ? 'Summary and all moves' : 'Game summary'}</button>{/if}
-    {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
       <a role="menuitem" href="#/lessons" onclick={onutility}>Lessons</a>
-      <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
     {/if}
@@ -515,7 +514,6 @@
       {#if phone}{@render title()}{:else}
         <Places route="review" onpractice={onutility} />
         <nav class="tools" aria-label="Tools">
-          <a href="#/board" onclick={onutility} aria-label="Board" title="Board"><Icon name="board" size={21} /></a>
           <a href="#/profile" onclick={onutility} aria-label="Player Profile" title="Player Profile"><Icon name="person" size={22} /></a>
           <a href="#/settings" onclick={onutility} aria-label="Settings" title="Settings"><Icon name="sliders" size={21} /></a>
         </nav>
@@ -605,6 +603,11 @@
   {/if}
 {/snippet}
 
+{#snippet whose(chance: ReturnType<typeof winningChancesFor>)}
+  <!-- After the opponent's move the better one leaves the Player less, which needs their colour beside the number. -->
+  <b>{focus?.side === side || chance.mate ? '' : `${player} `}{value(chance)}</b>
+{/snippet}
+
 {#snippet pair()}
   {#if focus && played}
     <div class="pair" class:single={!first || !best || best.played}>
@@ -640,7 +643,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     {#if !choosing}
@@ -649,7 +652,7 @@
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
             <small>{focus.grade}</small>
-            <b>{value(played)}</b>
+            {@render whose(played)}
           </div>
         {/if}
         {#if words}<p>{@render marked(words)}</p>{/if}
@@ -667,7 +670,7 @@
             <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
               aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
             <small>{comparable ? 'Also good' : 'Best'}</small>
-            <b>{value(best.chances)}</b>
+            {@render whose(best.chances)}
           </div>
           {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>{/if}
         {/if}

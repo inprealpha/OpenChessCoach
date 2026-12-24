@@ -20,7 +20,7 @@ const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(`../../../d
 const lessons = read<{ id: string }[]>('index.json').map(({ id }) => read<LessonData>(`${id}.json`));
 // A low depth keeps the walk quick; the replies and the lines still run several moves on.
 const engine = new EngineService(() => createNodeEngine(1), { depth: 6, multiPv: 5 });
-const profile = { level: 'beginner' as const, rating: null };
+const profile = { level: 'beginner' as const, rating: null, lichessRating: 1200 };
 
 /**
  * The brief's text where the Lesson's move would give it away. Left out: the position and the moves
@@ -109,9 +109,38 @@ function walked(lesson: LessonData): Promise<Walk> {
   return walks.get(lesson.id)!;
 }
 
+/** Where the brief after the Lesson's own move still names the next decision's answer as a move to come. */
+async function nextNamed(lesson: LessonData): Promise<string[]> {
+  const found: string[] = [];
+  const all = decisions(lesson);
+  for (const [i, { part, node, answers }] of all.entries()) {
+    const next = all[i + 1];
+    if (answers || next?.part !== part) continue;
+    const ask = await engine.factsFor({
+      job: 'why',
+      fen: node.fen,
+      recentMoves: [],
+      playerSide: part.side,
+      moveUci: node.main,
+      lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan },
+    });
+    const { candidates, tempting = [], replies = [], threat, move } = buildBrief({ ask, profile });
+    const bare = (san: string) => san.replace(/[+#]$/, '');
+    const players = (line: string, from: 0 | 1) => line.split(' ').filter((_, at) => at % 2 === from).map(bare);
+    const coming = [...[...candidates, ...tempting].flatMap((c) => players(c.line, 1)), ...[...replies, ...(threat ? [threat] : [])].flatMap((r) => players(r.line, 0))];
+    const results = [move, ...candidates, ...tempting, ...replies].flatMap((m) => /\((.*)\)/.exec(m?.result ?? '')?.[1]?.split(' ').slice(1).map(bare) ?? []);
+    if ([...coming, ...results].includes(bare(next.node.mainSan))) found.push(`${next.node.mainSan} after ${node.mainSan}`);
+  }
+  return found;
+}
+
 describe('a Lesson turn that keeps the answer back', () => {
   it.each(lessons.map((l) => [l.id, l] as const))('never names the Lesson’s move in %s', async (_id, lesson) => {
     expect((await walked(lesson)).leaks).toEqual([]);
+  });
+
+  it.each(lessons.map((l) => [l.id, l] as const))('ends its lines before the next decision’s answer in %s', async (_id, lesson) => {
+    expect(await nextNamed(lesson)).toEqual([]);
   });
 
   it('was tried with poor moves too', async () => {

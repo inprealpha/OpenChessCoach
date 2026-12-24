@@ -1,6 +1,6 @@
 // Feature map: Main menu and navigation. A Continue card that follows the Player (an Engine Game
 // in progress, or their next Lesson), everything there is to do in five rows (Second chances, Lessons, Puzzles, Play a game, Your games),
-// an import prompt while the Player has no games, and the Board, Settings and the Player Profile
+// an import prompt while the Player has no games, and Settings and the Player Profile
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
@@ -233,9 +233,13 @@ test('each thing to do opens in one step; the Board opens from the header', asyn
     await paired.goBack();
   }
 
-  await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-  await paired.getByRole('banner').getByRole('link', { name: 'Board', exact: true }).click();
+  // The Board is where games come in, not beside the five.
+  await expect(paired.getByRole('banner').getByRole('link', { name: 'Board', exact: true })).toHaveCount(0);
+  await choice(paired, 'Your games').getByRole('link', { name: /^Your games/ }).click();
+  await paired.getByRole('link', { name: 'open the Board' }).click();
   await expect(paired.getByRole('heading', { name: 'Board', exact: true })).toBeVisible();
+  await paired.getByRole('link', { name: 'Games', exact: true }).last().click();
+  await expect(paired.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
 });
 
 test('an old link to the Learn screen opens the main menu', async ({ paired, app }) => {
@@ -344,7 +348,8 @@ test.describe('on a phone', () => {
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });
     expect((await importMore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await paired.getByRole('banner').getByRole('link', { name: 'Board' }).tap();
+    await importMore.tap();
+    await paired.getByRole('link', { name: 'open the Board' }).tap();
     await square(paired, 'e2').tap();
     await square(paired, 'e4').tap();
     await expect(paired.getByRole('list', { name: 'Moves' })).toContainText('e4');

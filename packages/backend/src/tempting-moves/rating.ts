@@ -7,7 +7,7 @@
 //     pool on the same site), chess.com rapid converted;
 //   - else 1500: Lichess classical, bullet or correspondence, chess.com daily or bullet, and a
 //     rating linked before the desktop recorded its pool.
-import type { RatingSite } from '@chess-coach/shared/protocol';
+import type { PlayerProfile, RatingSite } from '@chess-coach/shared/protocol';
 import type { Db } from '../db.ts';
 import { getProfile } from '../profile.ts';
 
@@ -16,13 +16,18 @@ type Table = readonly (readonly [number, number])[];
 /**
  * chess.com rapid and blitz against Lichess blitz, from ChessGoals' rating comparison (updated July
  * 2026, https://chessgoals.com/rating-comparison/): its two tables keyed on chess.com blitz, with
- * chess.com rapid (N=10,156) and Lichess blitz (N=1,935), joined on that key, every other row.
+ * chess.com rapid (N=10,156) and Lichess blitz (N=1,935), joined on that key, every other row. The
+ * comparison ends where the first row from it stands (rapid 815, blitz 500). The rows below that were
+ * measured: the level at which Maia-3 finds those players' own moves likeliest
+ * (docs/research/low-ratings.md).
  */
 const CHESSCOM_RAPID_TO_LICHESS_BLITZ: Table = [
+  [150, 580], [300, 660], [400, 675],
   [815, 1090], [995, 1225], [1170, 1360], [1340, 1490], [1500, 1620], [1655, 1755], [1800, 1885],
   [1935, 2015], [2055, 2145], [2165, 2275], [2260, 2410], [2340, 2540], [2430, 2745],
 ];
 const CHESSCOM_BLITZ_TO_LICHESS_BLITZ: Table = [
+  [150, 640], [300, 770],
   [500, 1090], [700, 1225], [900, 1360], [1100, 1490], [1300, 1620], [1500, 1755], [1700, 1885],
   [1900, 2015], [2100, 2145], [2300, 2275], [2500, 2410], [2700, 2540], [3000, 2745],
 ];
@@ -59,7 +64,11 @@ export function maiaRating({ rating, site, pool, blitz }: PlayerRating): number 
 
 /** The Player's rating for Maia-3, from the Player Profile and the pools the desktop recorded. */
 export function knownPlayerMaiaRating(db: Db): number | undefined {
-  const profile = getProfile(db);
+  return lichessRating(db, getProfile(db));
+}
+
+/** The same, for a Profile being read. */
+export function lichessRating(db: Db, profile: Pick<PlayerProfile, 'rating' | 'ratingSource'>): number | undefined {
   const pools = db.prepare('SELECT pool, blitz FROM rating_pools WHERE id = 1').get() as { pool: string | null; blitz: number | null } | undefined;
   return maiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
 }

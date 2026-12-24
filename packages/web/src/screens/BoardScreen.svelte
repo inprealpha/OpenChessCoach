@@ -120,7 +120,7 @@
   let setupBox = $state<HTMLTextAreaElement>();
   let setupButton = $state<HTMLButtonElement>();
 
-  const threats = new ThreatView(threat, 'analysis');
+  const threats = new ThreatView(threat);
   /**
    * The board's arrows: the threat, then the Lines tab's Engine's best or, on the other tabs, the
    * Coach's, never both, so at most one green arrow shows (guidelines, Arrows and marks). None over
@@ -456,7 +456,7 @@
 {/snippet}
 
 <section class="screen board-screen board-free">
-  <Mast bind:this={mast} title="Board" back={{ href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'Board options', text: '⋯' }} items={narrow.on ? items : undefined} onflip={flip}>
+  <Mast bind:this={mast} title="Board" back={{ href: '#/games', text: 'Games' }} menu={{ label: 'Board options', text: '⋯' }} items={narrow.on ? items : undefined} onflip={flip}>
     {#snippet line()}
       <p class="head-line" class:previewing={preview}>
         {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}

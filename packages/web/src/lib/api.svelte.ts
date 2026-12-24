@@ -46,6 +46,8 @@ const OFFLINE_REASON = 'Your desktop can’t be reached, so the Coach is unavail
 const QUIET_MS = 10_000;
 /** How long the desktop has to answer that check before the connection counts as lost. */
 const ANSWER_MS = 5_000;
+/** Changes within this time are read once. */
+const CHANGES_MS = 1_000;
 /** How long a reconnect waits for the desktop before trying again later. */
 const CONNECT_MS = 10_000;
 
@@ -65,6 +67,8 @@ class Api {
   updateRequired = $state(false);
   /** Increments every time the connection comes back, so screens can resync. */
   reconnects = $state(0);
+  /** Increments then, and when the Player did something on any device: a screen left open reads again what it shows. */
+  changes = $state(0);
   /** Increments every time pairing is reset, so a screen showing the QR code shows the new one and asks for the phone again. */
   pairingResets = $state(0);
   /** Hears whether a phone is paired each time a device pairs, so a screen showing the QR code says when the phone has paired. */
@@ -81,6 +85,7 @@ class Api {
   private nextId = 1;
   private retryMs = 500;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private changed: ReturnType<typeof setTimeout> | undefined;
   private connecting: string | null = null;
   private onlineWaiters: (() => void)[] = [];
   /** When the desktop last sent anything, and when the app last checked on it without an answer yet. */
@@ -233,6 +238,7 @@ class Api {
         this.watch(ws);
         this.state = 'online';
         this.reconnects++;
+        this.changes++;
         this.onlineWaiters.splice(0).forEach((w) => w());
       } catch (err) {
         if (this.ws !== ws) return;
@@ -348,6 +354,11 @@ class Api {
       if (e.kind === 'newer-version') this.newer = e.newer;
       if (e.kind === 'chances') this.onChances?.();
       if (e.kind === 'play-answers') this.playAnswers++;
+      // One device can send a whole evening at once.
+      if (e.kind === 'changed') this.changed ??= setTimeout(() => {
+        this.changed = undefined;
+        this.changes++;
+      }, CHANGES_MS);
       return;
     }
     const p = this.pending.get(msg.id);

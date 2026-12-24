@@ -13,8 +13,8 @@ export const BOARD_SIDE: Side = 'white';
  * Winning Chances as a board shows them, on the bar and in the Engine lines: White's, from an
  * Engine score seen from `pov`'s point of view (the side to move, for an Engine line).
  */
-export function boardChances(score: Score, pov: Side): WinningChances {
-  return winningChancesFor(score, pov, BOARD_SIDE);
+export function boardChances(score: Score, pov: Side, rating: number): WinningChances {
+  return winningChancesFor(score, pov, BOARD_SIDE, { rating });
 }
 
 /** One move of an Engine line, ready to show and to play. */
@@ -53,7 +53,7 @@ export function numberedMoves(fen: string, ucis: readonly string[]): LineMove[] 
 export const SHOWN_PLIES = 6;
 
 /** An Engine line from `fen` as the Board shows it: its first moves, numbered, and White's Winning Chances. */
-export function engineLineView(fen: string, line: Pick<EngineLine, 'pv' | 'score'>, plies = SHOWN_PLIES): EngineLineView {
+export function engineLineView(fen: string, line: Pick<EngineLine, 'pv' | 'score'>, rating: number, plies = SHOWN_PLIES): EngineLineView {
   const moves = numberedMoves(fen, line.pv.slice(0, plies));
-  return { moves, text: moves.map((m) => m.label).join(' '), chances: boardChances(line.score, turnOf(fen)) };
+  return { moves, text: moves.map((m) => m.label).join(' '), chances: boardChances(line.score, turnOf(fen), rating) };
 }

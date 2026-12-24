@@ -40,7 +40,7 @@ The QR code at start and in Settings. Journeys: `pairing`, `phone`, `lan`.
 
 ## Board
 
-The small `Board` link in the menu, `#/board`, or `#/board?fen=<FEN>`. Journeys: `board`, `board-keyboard`.
+`open the Board` under Paste a PGN in Games, `#/board`, or `#/board?fen=<FEN>`. Journeys: `board`, `board-keyboard`.
 
 - To see a threat: 1. e4 e5 2. Qh5 Nc6 3. Bc4 with `Show threat` on. To see a mate: 1. f3 e5 2. g4.
 - The Board always names White's winning chances, also after a flip.
@@ -67,7 +67,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 ## Review
 
-`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `switch-sides`, `how-common`, `testing-move`.
+`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `how-common`, `testing-move`.
 
 - `coachctl review --game 1` makes one. `?ply=21` opens it at 11. Bxf7+.
 - It opens as soon as it is graded, with no Coach call. The Coach then writes the open moment and the next one, so count the rows in `coach_calls`.
@@ -110,7 +110,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 - The Puzzle's id is on its region as `data-puzzle-id`, and its moves are in `data/puzzles.json` or `data/theme-puzzles.json`.
 - A Hint that names a move is replaced by a general one: script one to see it.
-- Only the first try counts. The device remembers which Puzzles are done, so wait for the id to change.
+- Only the first try counts. The app remembers which Puzzles are done, so wait for the id to change.
 
 ## Exploring a position
 
@@ -133,6 +133,13 @@ Any screen with the desktop stopped. Journeys: `offline`, `second-chances`.
 - `offline.spec.ts` stops the app and starts it again on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` the run you started, and `kill -CONT <pid>` later.
 - A service worker needs https or `127.0.0.1`, so the plain Wi-Fi address gets no offline app.
 - Each address keeps its own token and its own waiting games. A quick tunnel's address changes at every start.
+
+## Two devices
+
+The app open on a phone and a desktop at once. Journey: `two-devices`.
+
+- Pair a second browser context, cut its connection with `routeWebSocket`, act on both, bring it back.
+- An Engine Game in progress stays on its device. Only a finished one is shared.
 
 ## The shape of the screen
 

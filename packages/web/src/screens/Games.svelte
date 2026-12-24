@@ -7,12 +7,12 @@
   // Imported Games and Engine Games in one list, with PGN paste and import by username.
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary, type PgnResolution, type PgnsImported, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
+  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary, type PgnsImported, type RatingSite } from '@chess-coach/shared/protocol';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
   import { profile } from '../lib/profile.svelte.ts';
-  import { outcome, RESULT } from '../lib/game-words.ts';
+  import { outcome } from '../lib/game-words.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { keepGames, keptGames } from '../lib/kept-games.ts';
   import { forgetReview } from '../lib/kept-review.ts';
@@ -70,9 +70,6 @@
   /** The account just fetched from, while no account is linked: the Player may have its new games arrive by themselves. */
   let offered = $state<{ site: RatingSite; username: string } | null>(null);
   let linking = $state(false);
-  let match = $state<{ game: GameSummary; conflict: NonNullable<ResponseBody<'games.importPgn'>['conflict']> } | null>(null);
-  let matchPanel = $state<HTMLDivElement>();
-  let resolution = $state<PgnResolution>();
   let error = $state('');
   let busy = $state(false);
   /** Games fetched so far by the import by username that is running, or null when none is. */
@@ -174,7 +171,7 @@
 
   let arrived = newGames.arrived;
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void api.state;
     const added = newGames.arrived - arrived;
     arrived = newGames.arrived;
@@ -191,8 +188,6 @@
     message = '';
     receipt = null;
     offered = null;
-    match = null;
-    resolution = undefined;
     error = '';
     needsSide = false;
     side = null;
@@ -208,7 +203,7 @@
 
   async function importPgn(e?: SubmitEvent): Promise<void> {
     e?.preventDefault();
-    if (busy || match) return;
+    if (busy) return;
     if (pasted > 1) return importPgns();
     error = '';
     message = '';
@@ -216,23 +211,10 @@
     busy = true;
     importedFrom = document.activeElement;
     try {
-      const r = await api.request('games.importPgn', { pgn, resolution, ...(needsSide && side ? { playerSide: side } : {}) });
-      resolution = undefined;
-      if (r.conflict) {
-        match = { game: r.game, conflict: r.conflict };
-        await tick();
-        matchPanel?.focus();
-        return;
-      }
-      if (r.corrected) {
-        message = `Corrected the result to ${r.game.result}.`;
-        await forgetReview(r.game.id);
-        void profile.load();
-      } else {
-        message = r.duplicate ? 'You already imported that game.' : `Imported: ${r.game.white} vs ${r.game.black}.`;
-      }
+      const r = await api.request('games.importPgn', { pgn, ...(needsSide && side ? { playerSide: side } : {}) });
+      message = r.duplicate ? 'You already imported that game.' : `Imported: ${r.game.white} vs ${r.game.black}.`;
       receipt = r.game;
-      if (!r.duplicate || r.corrected) pgn = '';
+      if (!r.duplicate) pgn = '';
       needsSide = false;
       side = null;
       await refresh(r.duplicate ? 0 : 1);
@@ -244,7 +226,6 @@
         await tick();
         sideQuestion?.querySelector('input')?.focus();
       } else {
-        resolution = undefined;
         error = err instanceof ApiError ? err.message : 'Import failed.';
         await showResult();
       }
@@ -293,13 +274,6 @@
       busy = false;
       importing = null;
     }
-  }
-
-  function resolveMatch(action: PgnResolution['action']): void {
-    if (!match) return;
-    resolution = { action, gameId: match.game.id, previousResult: match.game.result };
-    match = null;
-    void importPgn();
   }
 
   async function importUser(e: SubmitEvent): Promise<void> {
@@ -670,30 +644,8 @@
             </div>
           </fieldset>
         {/if}
-        {#if match}
-          {@const saved = match.game}
-          <div class="card match" bind:this={matchPanel} role="group" aria-labelledby="same-line" tabindex="-1">
-            <strong id="same-line">Same moves, different details</strong>
-            <p>
-              <a href={`#/review/${saved.id}?view=score`} onclick={rememberPlace}>{saved.white} vs {saved.black}</a>
-              {saved.date ? ` (${dateOf(saved)})` : ''} is already saved.
-              {RESULT[saved.result]} ({saved.result}).
-            </p>
-            {#if match.conflict.canCorrect}
-              <p>
-                This PGN says {match.conflict.result}.
-                {#if saved.hasReview}Correcting the result keeps the Move Grades and removes the old explanations.{/if}
-              </p>
-              <button type="button" disabled={busy || api.state !== 'online'} onclick={() => resolveMatch('correct')}>Correct result to {match.conflict.result}</button>
-            {/if}
-            {#if match.conflict.canSeparate}
-              <button type="button" class="secondary" disabled={busy || api.state !== 'online'} onclick={() => resolveMatch('separate')}>Import as a separate game</button>
-            {/if}
-            <button class="secondary" type="button" onclick={() => { match = null; notation?.focus(); }}>Cancel</button>
-          </div>
-        {:else}
-          <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side) || (whose !== null && !whose.known && !yourNames.length)}>{pasted > 1 ? `Import ${count(pasted)}` : 'Import PGN'}</button>
-        {/if}
+        <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side) || (whose !== null && !whose.known && !yourNames.length)}>{pasted > 1 ? `Import ${count(pasted)}` : 'Import PGN'}</button>
+        <p class="muted small">For a position or a few moves, <a href="#/board">open the Board</a>.</p>
       </form>
     </div>
   </div>
@@ -707,8 +659,6 @@
   .history:focus { outline: none; }
   .status { display: flex; flex-wrap: wrap; gap: 6px 14px; overflow-wrap: anywhere; }
   .status a { font-weight: 650; }
-  .match { display: grid; gap: 10px; overflow-wrap: anywhere; }
-  .match p { margin: 0; }
   .imports, form { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
   form { gap: 10px; }
   .heading { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--text); min-height: 46px; }

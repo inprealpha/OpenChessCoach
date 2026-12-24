@@ -52,11 +52,11 @@ it('changes the Coach’s instructions only for a Player with wishes, and asks f
   await c.request('coach.ask', why);
   const typed = app.coach.lastBrief!;
   expect(replySchema(typed)).toHaveProperty('properties.wish');
-  expect(systemPromptFor({ brief: typed })).not.toContain('how they want to be taught. The brief');
+  expect(systemPromptFor({ brief: typed })).not.toContain('how they want to be taught');
   await c.request('settings.update', { wishes: ['no arrows'] });
   await c.request('coach.ask', { ...why, question: undefined });
   const kept = app.coach.lastBrief!;
-  expect(systemPromptFor({ brief: kept })).toContain('They change how you explain, never what is true');
+  expect(userPrompt(kept)).toContain('they never change what is true');
   expect(replySchema(kept)).not.toHaveProperty('properties.wish');
 });
 

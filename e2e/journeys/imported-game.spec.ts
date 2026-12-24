@@ -843,8 +843,8 @@ test('a Review with no key moments says so in a way that fits how the game ended
 
 test('a game lost on time while winning opens on its summary, which says so', async ({ paired, app }) => {
   const desktop = await CoachClient.connect(app.url, app.token);
-  // White goes wrong at move 4, then wins Black's queen, and loses on time.
-  const pgn = '[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[Termination "Time forfeit"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Bxf7+ Ke7 6. O-O Qxe5 7. Bxg8 Rxg8 8. c3 Nc6 9. d4 Qxe4 10. Re1 Kd8 11. Rxe4 d6 0-1';
+  // White gives a knight away at move 4, then wins Black's queen, and loses on time.
+  const pgn = '[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[Termination "Time forfeit"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. Nxe5 dxe5 5. d3 Qg5 6. Bxg5 h6 0-1';
   const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
   await desktop.request('review.start', { gameId: game.id });
   await paired.goto(`${app.url}/#/review/${game.id}`);

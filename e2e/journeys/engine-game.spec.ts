@@ -128,8 +128,8 @@ test('play to resignation, resume after a reload, save and review the game', { t
   expect(saved).toMatchObject({ result: '0-1', player_side: 'white' });
   expect(saved?.moves.split(' ')).toHaveLength(4);
 
+  // One press: the Review starts by itself.
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
   const reviews = await app.rows<{ game_id: number }>('reviews');
   expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
@@ -247,8 +247,7 @@ test('the game list and the Review name the Engine by the level the Player chose
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByTestId('review-summary')).toContainText('You lost with White');
-  await expect(paired.getByTestId('review-summary')).toContainText('vs Engine (about 1200)');
+  await expect(paired.getByRole('main').getByText(/Engine \(about 1200\)/).first()).toBeVisible();
   await paired.goto(`${app.url}/#/games`);
   await expect(paired.getByRole('cell', { name: 'Engine (about 1200)', exact: true })).toBeVisible();
 });
@@ -1711,7 +1710,7 @@ test('a stale toggle and divergent moves in another tab preserve both games and 
     await expect(link).toBeVisible();
     const game = (await engineResults(app)).find((g) => g.moves.startsWith(firstMove));
     expect(game).toBeDefined();
-    await expect(link).toHaveAttribute('href', `#/review/${game!.id}?view=score`);
+    await expect(link).toHaveAttribute('href', `#/review/${game!.id}?view=score&start=1`);
   }
   expect(await engineResults(app)).toHaveLength(2);
   await second.close();

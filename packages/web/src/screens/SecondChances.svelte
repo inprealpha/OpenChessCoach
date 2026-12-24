@@ -31,7 +31,7 @@
   import Piece from '../components/Piece.svelte';
   import { ownMove, whatWasExpected, whyRight, whyWrong } from '../score/reasons.ts';
 
-  /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
+  /** Only this game's positions, the costliest first, before its Review explains them (ADR 0017). */
   let { gameId, first }: {
     gameId?: number;
     /** The position the menu showed: it opens, whatever the desktop has found since. */
@@ -527,7 +527,7 @@
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
     {:else if gameId}
       <p>{ofGame}</p>
-      <a class="button" href={`#/review/${gameId}?view=score`}>Open the Review</a>
+      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if !found.scan.total}
       <p>Positions where you went wrong in your own games come back here until you get them right. Import a game or play one first.</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>

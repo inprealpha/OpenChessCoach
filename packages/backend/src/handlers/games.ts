@@ -7,6 +7,7 @@ import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts'
 import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
 import { checkReply } from '../check-reply.ts';
 import { judgeLooks } from '../looks.ts';
+import { lookThrough } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
 
 export const gameHandlers: HandlerMap<
@@ -115,6 +116,8 @@ export const gameHandlers: HandlerMap<
   'games.saveEngineGame': async (req, { app }) => {
     const saved = saveEngineGame(app.db, app.clock, req.game);
     void judgeLooks(app);
+    // Its worst moment is one tap away, so the search for it starts now.
+    void lookThrough(app, saved.game.id);
     return saved;
   },
 

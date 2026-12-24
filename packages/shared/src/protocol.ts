@@ -586,7 +586,7 @@ export interface RequestMap {
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,
    * with `more`). With `gameId`, the next one in that game the Player has neither tried nor read the
-   * answer to, in the order of the game: everything counted is then about that game alone, and
+   * answer to, the costliest first: everything counted is then about that game alone, and
    * `scan.total` is 0 for a game that isn't theirs to learn from. With `position`, that one first
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
    */

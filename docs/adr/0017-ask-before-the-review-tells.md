@@ -20,4 +20,4 @@ So we decided:
 
 - That trying before reading helps in chess is an assumption, as in ADR 0016. It is well supported in other subjects.
 - "Fixed" isn't proof of learning. Among 395 players who met a position again with no practice, 42% found a sound move, most of them in openings.
-- The desktop looks through the game when its Review screen opens. On six games at full depth that took 3 to 22 seconds. **Start the Review** never waits for it.
+- The desktop looks through the game when its Review screen opens, and an Engine Game as soon as it is saved. On six games at full depth that took 3 to 22 seconds. **Start the Review** never waits for it.

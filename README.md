@@ -71,8 +71,8 @@ The first line downloads several hundred MB and can take a few minutes. The app 
 
 Link your Lichess or Chess.com account in the first steps or in your Player Profile, and the games you finish there arrive when you open the app, starting with the last 30 days. For your whole history, or for games you have as text, use **Import your games** or **Import more**. Select Lichess or Chess.com and enter a public username, or paste a PGN with one game or many. Check the side and result before starting. A Review saves the grades first. If a Coach stops halfway through, you can read the grades and choose **Finish explanations** when it’s available again.
 
-Before a Review, you can look for better moves yourself: choose **Try them first**, and the
-Review is made while you try.
+Before a Review, you can look for better moves yourself: choose **Try your worst moment** after a
+game against the Engine, or **Try them first**. The Review is made while you try.
 
 Your mistakes come back in **Second chances**, on the main menu. While it is
 idle, the desktop looks through your 40 newest games with its own Engine. It puts first the big

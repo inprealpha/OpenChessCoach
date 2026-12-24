@@ -7,6 +7,7 @@ import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { coachWriting, dropReview, explainReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { judgeLooks } from '../looks.ts';
+import { lookThrough } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
 
 /** A device's clock can be an hour off, which would put its game before or after the wrong ones, and what was played in it on the wrong day. */
@@ -115,6 +116,8 @@ export const gameHandlers: HandlerMap<
   'games.saveEngineGame': async (req, { app }) => {
     const saved = saveEngineGame(app.db, app.clock, onOurClock(app.clock, req.game, req.now));
     void judgeLooks(app);
+    // Its worst moment is one tap away, so the search for it starts now.
+    void lookThrough(app, saved.game.id);
     return saved;
   },
 

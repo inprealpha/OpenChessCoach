@@ -380,8 +380,9 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   Chances until the Player presses Analyze in the same bar, which grades it, draws the Engine's best
   move and asks the Coach once.
 - The finished game's card: the result, one line ("12 moves · 1 Mistake, 1 Inaccuracy"), then
-  Review this game and New game, all in the first screen of a 390 by 664 phone. Nothing the Coach
-  said during play stays.
+  Review this game and New game, all in the first screen of a 390 by 664 phone. Try your worst
+  moment leads, in the bar at the bottom, while there is one the Player wasn't told about. Nothing
+  the Coach said during play stays.
 
 ### Board
 

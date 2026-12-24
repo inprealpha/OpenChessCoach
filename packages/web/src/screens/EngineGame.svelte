@@ -41,6 +41,7 @@
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { nextOpponentAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
+  import { startReview } from '../lib/review-runs.svelte.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
@@ -135,7 +136,7 @@
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
-    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess: the same kinds of mistakes, about as often.`;
+    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
     const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
     return `The Engine, set to about ${strength} on Lichess. ${why}`;
   });
@@ -291,7 +292,8 @@
     saveFailed = slot.failed;
     // A finished game this device couldn't keep yet comes first: it is the only copy.
     if (from && !(g?.result && (!g.saved || saveFailed))) replaces = Boolean(g && !g.result && g.moves.length);
-    else if (g) {
+    // Asked to play from a link, a game that is over and on the desktop makes room for the next; Back still finds its card.
+    else if (g && !(g.result && typeof g.saved === 'object' && g.saved && !router.returned)) {
       game = g;
       line.reset(g.from && positionAfter(g.from), g.moves);
       if (g.result) {
@@ -596,6 +598,12 @@
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
     l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
+  /** The saved game's id while a Mistake or Blunder in it is left whose better move the Player wasn't told and hasn't looked for (ADR 0017). */
+  const worstToTry = $derived(finished && !saveFailed && saved && typeof saved === 'object' && line.moves.some((m, i) => {
+    const grade = game?.grades[i];
+    return grade && isBadGrade(grade) && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));
+  }) ? saved.id : null);
+
   /** What is kept about the move the offer is about. */
   function keepLook(m: PlayedMove, offer: NonNullable<Saved['offer']>, what: Pick<BlunderLook, 'takenBack' | 'told'>): void {
     const look = lookAt(m);
@@ -780,7 +788,7 @@
     // first action, Review this game (or New game while the game waits on this device).
     await statusInView();
     const focusLost = !document.activeElement || document.activeElement === document.body;
-    if (focusLost) (retrySave ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
+    if (focusLost) (retrySave ?? screen?.querySelector<HTMLElement>('.action-bar a.primary') ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
   }
 
   /** New game is safe as soon as the queue commits. A late answer only
@@ -1025,7 +1033,7 @@
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
+      {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
@@ -1131,7 +1139,7 @@
                 {:else if saved === 'conflict'}
                   <p>This game differs from the one on your desktop.</p>
                 {:else if saved}
-                  <a class="button" href={`#/review/${saved.id}?view=score`}>Review this game</a>
+                  <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
                 {/if}
                 <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
               </div>
@@ -1170,6 +1178,8 @@
             {@render stepsOf('back')}
             {#if !finished && !away}{@render hintButton()}{/if}
             {@render stepsOf('on')}
+            <!-- The Review and the Coach's words are made while the Player tries. -->
+            {#if worstToTry !== null && !variation.active}<a class="button primary" href={`#/second-chances?game=${worstToTry}`} onclick={() => void startReview(worstToTry, line.moves.length).writeAhead().catch(() => undefined)}>Try your worst moment</a>{/if}
           </div>
         {/if}
       </div>

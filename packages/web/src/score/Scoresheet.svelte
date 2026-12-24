@@ -296,7 +296,7 @@
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
     if (ranOutWinning(game, review)) return RAN_OUT_WINNING;
     if (review.overview) return review.overview.text;
-    return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
+    return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
   });
 
   /** What stands under the move in the panel, where the better move has its own words below it. */

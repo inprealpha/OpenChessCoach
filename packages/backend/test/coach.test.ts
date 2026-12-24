@@ -89,7 +89,9 @@ describe('the Coach port', () => {
     app.coach.script({ kind: 'reply', reply: { text: long(5), moves: [], arrows: [] } });
     await ask('And my reply?', { fen: reply.fenAfter, recentMoves: ['e4'], moveUci: 'c7c5' });
     await ask('Back to the first move.');
-    const summaries = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => (JSON.parse(r.brief) as Brief).summary);
+    const briefs = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => JSON.parse(r.brief) as Brief);
+    expect(briefs.map((b) => userPrompt(b).includes('The summary names the move'))).toEqual([false, true, true, true, true, true]);
+    const summaries = briefs.map((b) => b.summary);
     expect(summaries[0]).toBeUndefined();
     const parts = summaries.at(-1)!.split(' | ');
     expect(parts.map((p) => p.slice(0, 40))).toEqual([

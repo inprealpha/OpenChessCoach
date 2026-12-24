@@ -154,9 +154,10 @@ export interface CoachAsk {
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Hint, a Why Question): the Lesson's name,
    * its learning goal and the current part's key idea, so the Coach stays on the Lesson's point
-   * (ADR 0012). The brief's `focus` uses the same names.
+   * (ADR 0012). The brief's `focus` uses the same names. `next` is the answer to the Lesson's next
+   * decision, in SAN: the brief's lines stop before it, and the brief never holds it.
    */
-  lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string };
+  lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string; next?: string };
   /** The opening this game came from, by its moves, for a Player who wishes to hear it. Only the desktop sets it. */
   openingName?: string;
   /** For a Review's overview: the whole game. */

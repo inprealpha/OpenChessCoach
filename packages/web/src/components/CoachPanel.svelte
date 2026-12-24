@@ -20,10 +20,11 @@
     online?: (fen: string, moves: string[]) => void;
     /** A Review can keep the board and draft while visiting Settings. */
     onsettings?: (event: MouseEvent) => void;
-    whyLabel?: string;
     placeholder?: string;
-    /** What the Coach is for, shown until it has said something, so the panel never looks broken. */
+    /** What the panel is for, shown until something is said. */
     empty?: string;
+    /** The words here are all the app's own, so whether the Coach can answer isn't said: an Engine Game. */
+    own?: boolean;
     /** Why the Ask box takes no question right now. */
     closed?: string;
     /** A shorter prompt when the reason won't fit between the step buttons. */
@@ -42,13 +43,14 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, online, onsettings, whyLabel = 'Ask the Coach why', placeholder = 'Why is this move good or bad?', empty, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
-  /** Without a Coach the panel stays quiet while the app works out its own words: nobody is answering. */
   const off = $derived(api.coach.provider === 'off');
+  /** Where the app speaks and the Coach isn't asked, the panel says nothing about the Coach. */
+  const quiet = $derived(off || own);
   $effect(() => {
     const shown = thread;
     if (api.state === 'online') untrack(() => shown.clearOffline());
@@ -171,12 +173,15 @@
   role={tab?.selected ? 'tabpanel' : undefined}
   aria-labelledby={tab?.selected}
 >
-  {#if !off && !boxOnly}
-    <header class:idle={available && !thread.busy && !readingReply}>
-      <h2>Coach</h2>
-      {#if readingReply && !thread.busy}
+  {#if !boxOnly}
+    {#if readingReply && !thread.busy}
+      <header>
+        <h2>Coach</h2>
         <button type="button" class="done" onclick={done}>Done</button>
-      {:else}
+      </header>
+    {:else if !quiet}
+      <header class:idle={available && !thread.busy}>
+        <h2>Coach</h2>
         <span class="status" role="status">
           {#if thread.busy}Answering…{:else if available}Coach ready{:else}Coach unavailable{/if}
         </span>
@@ -185,9 +190,9 @@
         {:else if !available && api.coach.retryable && api.state === 'online'}
           <button type="button" class="secondary" onclick={() => thread.retryCoach()}>Check again</button>
         {/if}
-      {/if}
-    </header>
-    {#if !available}
+      </header>
+    {/if}
+    {#if !quiet && !available}
       <p class="reason">{api.coach.reason ?? 'The Coach is unavailable.'}</p>
     {:else if empty && !thread.entries.length}
       <p class="empty">{empty}</p>
@@ -262,8 +267,8 @@
             aria-describedby="why-chars-left"
           />
           <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
-          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={whyLabel}
-            ><span class="long" aria-hidden="true">{whyLabel}</span><span class="short" aria-hidden="true">Ask</span></button
+          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label="Ask the Coach why"
+            ><span class="long" aria-hidden="true">Ask the Coach why</span><span class="short" aria-hidden="true">Ask</span></button
           >
         </form>
       {/if}

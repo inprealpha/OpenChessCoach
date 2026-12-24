@@ -30,6 +30,18 @@ On Haiku only:
 
 We also tried only the role, "every fact comes from the brief" and a sentence for the job. On the 110 questions we wrote on, 15 to 18 of its answers were really false, against 10 of the simple version's, mostly "hanging", "undefended" and "wins". It recited percentages in 12 answers nobody had asked for them in. So the four lines on what is true and the line on numbers stay. Most other rules changed nothing we could see: the list of words never to say, the rules for each field of the brief, and saying the same thing twice.
 
+## Added since: whose turn it is
+
+The brief starts before the last move. When that was the opponent's, "What should I do here?" is about the position after it, and nothing said so. Code now adds three sentences, only after a move that wasn't the Player's: whose turn it is, where to look for what to do now, and where to look for what was better. In 60 quiet positions from games of players rated 1000 to 1600:
+
+| Of 60 | Haiku before | after | Opus 5.6, low, before | after |
+| --- | --- | --- | --- | --- |
+| "What should I do here?" answered about the turn now | 4 | 60 | 58 | 60 |
+| The answer is sound, true, and leads to a plan strong players follow | 1 | 38 | 47 | 50 |
+| "What was better there?" answered about the last move | 60 | 60 | 60 | 60 |
+
+The last row is why it takes three sentences. A first version said only whose turn it is, and "What was better there?" then went to the wrong move in most answers on Haiku. Try a new rule on the questions it isn't meant for too.
+
 ## What to doubt
 
 The reader of the flags was an AI, and the questions were typed by simulated Players. Codex, Pi and OpenCode get the same instructions and weren't tried. Differences of two or three answers in 110 can be chance.

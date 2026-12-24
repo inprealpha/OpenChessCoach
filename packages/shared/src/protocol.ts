@@ -327,7 +327,7 @@ export interface CoachProviderInfo {
   available: boolean;
   /** Plain-language reason when this backend is not ready. */
   reason?: string;
-  /** Whether this backend supports Think deeper (asking the Engine mid-answer). */
+  /** Whether this backend can ask the Engine mid-answer. */
   supportsEngineTool: boolean;
 }
 
@@ -661,7 +661,7 @@ export type ErrorCode =
 export type ServerMessage =
   | { v: number; id: string; type: 'result'; ok: true; data: unknown }
   | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string }
-  /** A chunk of Coach text for request `id`. `status`, with Think deeper on: what the Coach is doing while no text streams, such as asking the Engine (ADR 0010). */
+  /** A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine (ADR 0010). */
   | { v: number; id: string; type: 'coach.delta'; text: string; status?: string }
   /**
    * How far the desktop has got with request `id`, for example grading a game for a Review or

@@ -1,15 +1,14 @@
 <script lang="ts">
-  // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
-  // person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. Live Coaching speaks up only on a Blunder: it says what the move allows, from the
-  // board and the Engine's line, with no Coach call. After a
-  // Blunder the Player first plays the opponent's best answer themselves (ADR 0024). They may take
-  // the move back and look for a better one, which shows only when they ask or carry on. Hint gives
-  // the idea first and the Engine's move second. The game in progress survives a reload. During
-  // play the steps look back at earlier positions while the game waits at its latest, and a move
-  // there starts the Player's own line, which shows no Move Grades or Winning Chances until they
-  // press Analyze. Once the game is over its board is free: a move on it starts a variation. Back
-  // to the game drops either.
+  // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like
+  // a person where this device or the desktop has the model for it, and is the browser's Engine
+  // otherwise. The game never asks the Coach. Live Coaching speaks up only on a Blunder: it says what
+  // the move allows, from the board and the Engine's line. After a Blunder the Player first plays the
+  // opponent's best answer themselves (ADR 0024). They may take the move back and look for a better
+  // one, which shows only when they ask or carry on. Hint gives the idea first and the Engine's move
+  // second. The game in progress survives a reload. During play the steps look back at earlier
+  // positions while the game waits at its latest, and a move there starts the Player's own line,
+  // which shows no Move Grades or Winning Chances until they press Analyze. Once the game is over its
+  // board is free: a move on it starts a variation. Back to the game drops either.
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
@@ -65,13 +64,8 @@
   let separate = $state(false);
   let saveFailed = $state(false);
   const line = new Line();
+  /** What the app says during the game: Hints, and what a Blunder allows. */
   const coach = new CoachThread();
-  /**
-   * The Coach on the Player's own line, a thread of its own: what it says about a line the game never
-   * played stays out of the game's thread and its briefs (ADR 0009), and an answer still on its way
-   * when the Player leaves the line is dropped with it.
-   */
-  const lineCoach = new CoachThread();
   /** The Player's own moves from a position of the game, graded by the browser's Engine (during play, once they press Analyze). */
   const variation = new Variation();
   /** During play, the earlier position the Player is looking at; the game stays at its latest. */
@@ -194,12 +188,6 @@
   const refusal = $derived(away ? '' : thinking ? 'It’s the Engine’s move.' : awaitingChoice ? 'Take the move back or carry on first.' : '');
   /** Where the Player's own line branches from the game, in words: "after 8. Bb3", or "from the start". */
   const lineFrom = $derived(variation.from ? `after ${positionName(line.moves, variation.from)}` : 'from the start');
-  /** The position the Coach last explained on the Player's own line: Analyze asks once per position. */
-  let explained = $state<string | null>(null);
-  /** The Coach panel's thread: the line's own while the board shows the Player's own line during play. */
-  const shownCoach = $derived(away && variation.active ? lineCoach : coach);
-  /** Analyze is offered until the line is graded and the Coach has explained the position shown. */
-  const analyzeOffered = $derived(variation.active && (!variation.analyzed || (api.coachReady && explained !== variation.fen)));
   // The Player's last graded move keeps its symbol through the Engine's reply, unless the reply
   // landed on that square. Stepping through the game's moves, this follows the step shown.
   const mark = $derived.by(() => {
@@ -225,17 +213,15 @@
     const better = awaitingChoice && game?.offer?.shown ? game.offer.better : undefined;
     return better ? [{ from: better.uci.slice(0, 2), to: better.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${better.san}` }] : [];
   });
-  /** The Coach may draw the reply that punishes the move too: one arrow says it. */
-  const fromCoach = $derived(coach.arrows.filter((a) => !punishing.some((p) => p.from === a.from && p.to === a.to)));
   /** The Engine's best move on the Player's own line once it is analyzed, in green, from the search the bar shows. */
   const bestOnLine = $derived.by((): BoardArrow[] => {
     if (!variation.active || !variation.analyzed || analysis?.fen !== boardFen) return [];
     const best = candidatesFrom(analysis)[0];
     return best ? [{ from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${best.san}` }] : [];
   });
-  // Hint and Coach arrows are about the position to play from: away from it, and once the
-  // game is over, the board shows none of them.
-  const arrows = $derived(away ? bestOnLine : finished ? [] : [...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
+  // A Hint's arrow and the Blunder pause's are about the position to play from: away from it, and
+  // once the game is over, the board shows none of them.
+  const arrows = $derived(away ? bestOnLine : finished ? [] : [...punishing, ...shownBetter, ...(hintArrow ? [hintArrow] : [])]);
 
   /**
    * Winning Chances and Move Grades wait until the game is over: after the opponent's move the bar
@@ -404,10 +390,8 @@
     showGameAt(cursor);
   }
 
-  /** Drops the Player's own line, with what the Coach said about it, an answer still on its way included. */
+  /** Drops the Player's own line. */
   function leaveLine(): void {
-    lineCoach.reset();
-    explained = null;
     variation.leave();
   }
 
@@ -442,16 +426,12 @@
 
   /**
    * Analyze on the Player's own line during play: the browser Engine grades its moves and draws its
-   * best move (ADR 0007), and the Coach answers one Why Question about the position shown, as in a
-   * Review. Moving pieces on the line never calls the Coach; only this does.
+   * best move (ADR 0007), as on the finished game's board.
    */
   async function analyze(): Promise<void> {
-    if (!game || !variation.active || lineCoach.busy) return;
     variation.analyze();
-    if (!api.coachReady || explained === variation.fen) return;
-    explained = variation.fen;
-    const { label, ...asked } = variation.question(line.moves);
-    await lineCoach.ask({ job: 'why', ...asked, playerSide: game.playerSide }, label);
+    await tick();
+    boardAfterButton();
   }
 
   async function onmove(uci: string): Promise<void> {
@@ -462,7 +442,6 @@
     const m = line.play(uci);
     if (!m) return;
     clearHint();
-    coach.clearAnnotations();
     notice = '';
     game.moves = line.moves.map((x) => x.uci);
     const playing = game;
@@ -757,8 +736,8 @@
     confirmingResign = false;
     awaitingChoice = false;
     notice = '';
-    // The finished game's card says how it went: the Coach's lines from during play go, and so do a
-    // look back and a line of the Player's own. The one time the board doesn't stay where the Player
+    // The finished game's card says how it went: what was said during play goes, and so do
+    // a look back and a line of the Player's own. The one time the board doesn't stay where the Player
     // is looking: when the Engine's reply ends the game, it shows the final position the card is about.
     backToGame();
     coach.reset();
@@ -1026,7 +1005,6 @@
               movable={finished || away ? 'both' : asking && !checking ? otherSide(game.playerSide) : playerToMove ? game.playerSide : 'none'}
               lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
               {arrows}
-              highlights={away ? [] : coach.highlights}
               gradeMark={variation.active ? variation.mark : mark}
               {onmove}
               {refusal}
@@ -1050,7 +1028,7 @@
               {/if}
             </p>
             <div class="away-actions">
-              {#if analyzeOffered}<button type="button" class="secondary" onclick={analyze} disabled={lineCoach.busy}>Analyze</button>{/if}
+              {#if unanalyzed}<button type="button" class="secondary" onclick={analyze}>Analyze</button>{/if}
               <button type="button" onclick={backFromBar}>Back to the game</button>
             </div>
           </div>
@@ -1099,7 +1077,7 @@
             {#if switchByTurn}{@render liveSwitch()}{/if}
             <!-- On a phone the reason stands under the question, whole, over the two answers at the foot. -->
             <!-- The region is there first: a screen reader misses words that arrive together with theirs. -->
-            <div class="said" aria-live="polite">{#if awaitingChoice && !asking && narrow.on}<CoachPanel thread={coach} standalone />{/if}</div>
+            <div class="said" aria-live="polite">{#if awaitingChoice && !asking && narrow.on}<CoachPanel thread={coach} own standalone />{/if}</div>
             {#if saveFailed}
               <p class="error" role="alert">Not saved. Keep this tab open and check your device storage.</p>
               <button type="button" bind:this={retrySave} onclick={() => game?.result ? save() : persist()} disabled={saving}>Retry save</button>
@@ -1141,11 +1119,10 @@
         </div>
         <!-- Docked at the panel's foot, as beside every other board, with the step buttons either
              side. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
-             Blunder pause takes the bar for its two answers, offered while the Coach still answers, so
-             a slow Coach never holds up the game. Once the game is over the Coach's lines are gone and the thumb bar keeps the steps. -->
-        {#if !finished && !(awaitingChoice && narrow.on)}<CoachPanel thread={shownCoach} empty={coachIntro} />{/if}
+             Blunder pause takes the bar for its two answers, offered while
+             the reason is still looked for. Once the game is over the bar keeps the steps. -->
+        {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
-          <!-- Offered while the Coach still answers, so a slow Coach never holds up the game. -->
           <div class="action-bar choices">
             {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? tell : showBetter}>Show me</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
@@ -1327,7 +1304,6 @@
     .playing .toggle { flex: none; min-height: 44px; font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
     .playing .toggle i { font-style: normal; }
     .engine-game :global(.wc-bar) { height: 0.94rem; }
-    .engine-game:has(.playing :global(.coach.unavailable .reason)) { --panel-room: 16.25rem; }
     .engine-game:has(.said > :global(.coach)) { --panel-room: 15.25rem; }
     .engine-game:has(.away-bar):has(:global(.variation)) { --panel-room: 15.75rem; }
     /* Looking back, the bar at the top says where the board is: whose move it is waits. */

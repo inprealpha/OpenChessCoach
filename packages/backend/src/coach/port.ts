@@ -10,7 +10,7 @@ export interface CoachCall {
   model: string;
   brief: Brief;
   signal?: AbortSignal;
-  /** With Think deeper on, the desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
+  /** The desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
   engine?: CoachEngine;
   /** What the app already asked the Engine about the line the Player's question names, as JSON for the Coach to read (ADR 0028). */
   looked?: string;
@@ -36,7 +36,7 @@ export interface CoachPort {
   readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake' | 'off';
   /** Which Coach backend this port talks to, when it is a real provider. */
   readonly provider?: CoachSelection;
-  /** Whether this backend supports Think deeper (`ask_engine` tool). Defaults to true when omitted. */
+  /** Whether this backend can ask the Engine mid-answer (the `ask_engine` tool). Defaults to true when omitted. */
   readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
   status(): Promise<CoachStatus>;

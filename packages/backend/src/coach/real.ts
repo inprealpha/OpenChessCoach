@@ -1,7 +1,7 @@
 // The real Coach: Claude through the Claude Agent SDK, on the owner's own Claude Code login
 // (ADR 0001). It has no built-in tools, no file access, no MCP servers of its own or from the
 // claude.ai account's connectors, and no settings from disk. Its only possible tool is the
-// desktop's Engine, as an in-process MCP server, with Think deeper on (ADR 0010).
+// desktop's Engine, as an in-process MCP server (ADR 0010).
 import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';

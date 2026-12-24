@@ -4,11 +4,10 @@
 import type { GradedMove } from './analysis.ts';
 import { moveLabel } from './chess.ts';
 import type { GameFacts, GameMoveFact } from './coach/types.ts';
-import { standing } from './grader.ts';
+import { standing, winningChances } from './grader.ts';
 import { pickStandouts } from './key-moments.ts';
 import { scoreAfterPly } from './position-score.ts';
 import type { GameDetail, GradeCounts, OverviewMove, Review } from './protocol.ts';
-import { winningChancesFor } from './winning-chances.ts';
 
 /** A piece of an overview's text: words, or a move of the game it names. */
 export type OverviewSegment = { text: string; move?: OverviewMove };
@@ -75,7 +74,7 @@ export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review
   if (!/^\[Termination "(?:Time forfeit|.* won on time)"\]/im.test(game.pgn)) return false;
   return [1, 0].every((back) => {
     const at = scoreAfterPly(review.moves, review.moves.length - back);
-    return !!at && standing(winningChancesFor(at.score, at.pov, review.playerSide).percent / 50 - 1) === 'winning';
+    return !!at && standing((at.pov === review.playerSide ? 1 : -1) * winningChances(at.score)) === 'winning';
   });
 }
 

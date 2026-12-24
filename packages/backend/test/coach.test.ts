@@ -8,6 +8,7 @@ import { candidatesFrom, gradeFromAnalyses } from '@chess-coach/shared/analysis'
 import { playSan } from '@chess-coach/shared/chess';
 import { formatScore } from '@chess-coach/shared/grader';
 import { scoreAfterPly } from '@chess-coach/shared/position-score';
+import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
@@ -26,12 +27,13 @@ function whyAsk(): CoachRequest {
   return { job: 'why', fen: START, recentMoves: [], moveUci: 'e2e4', question: 'Why e4?' };
 }
 
+const CASUAL = RATING_FOR_LEVEL.casual;
 /** What the Winning Chances bar on the Board shows in a position, from the Engine at verify mode's settings, which the browser shares. */
 async function barAt(fen: string, side: 'white' | 'black' = 'white', form: 'text' | 'short' = 'text'): Promise<string> {
   barEngine ??= createNodeEngine();
   const shown = scoreFromAnalysis(fen, await (await barEngine).analyse(fen, { depth: VERIFY_ENGINE.depth, multiPv: VERIFY_ENGINE.multiPv }));
   if (!shown) throw new Error('the Engine found no line');
-  return winningChancesFor(shown.score, shown.pov, side)[form];
+  return winningChancesFor(shown.score, shown.pov, side, { rating: CASUAL })[form];
 }
 
 /** The bar's numbers without its label, as the brief carries them (#32). */
@@ -140,7 +142,7 @@ describe('the Coach port', () => {
     // Board positions from the user-driven review (u6): before the fix the brief counted a mate from
     // the search before the move, one move or more longer than the bar.
     const cases = [
-      { fen: 'r1bq3r/p1nppkbp/1p3ppn/2pP3P/4PP1N/8/PPP1B1P1/RNBQK2R w KQ - 5 10', san: 'd6', bar: 'White’s winning chances: 72%' },
+      { fen: 'r1bq3r/p1nppkbp/1p3ppn/2pP3P/4PP1N/8/PPP1B1P1/RNBQK2R w KQ - 5 10', san: 'd6', bar: 'White’s winning chances: 67%' },
       { fen: 'r1b2bR1/p2pk2p/1p3pP1/3QP3/2p1P1nN/8/PPP1B1P1/RNB1K2R w KQ - 1 17', san: 'Qd6+', bar: 'White mates in 1' },
       { fen: 'r1b2bR1/p2pk2p/1p3pP1/3QP3/2p1P1nN/8/PPP1B1P1/RNB1K2R w KQ - 1 17', san: 'exf6+', bar: 'White mates in 5' },
       // The Back-rank mate Lesson's third decision, set up on the Board, where the bar shows.
@@ -186,15 +188,15 @@ describe('the Coach port', () => {
     const review = await reviewed(c, 1);
     // What the key-moment card and the bar show either side of the move (Review.svelte).
     const card = (ply: number) => {
-      const [before, after] = [scoreAfterPly(review.moves, ply - 1), scoreAfterPly(review.moves, ply)];
-      if (!before || !after) throw new Error(`no score around ply ${ply}`);
-      return { side: game.playerSide, before: winningChancesFor(before.score, before.pov, game.playerSide).short, after: winningChancesFor(after.score, after.pov, game.playerSide).short };
+      const [best, after] = [review.moves[ply - 1]?.candidates[0], scoreAfterPly(review.moves, ply)];
+      if (!best || !after) throw new Error(`no score around ply ${ply}`);
+      return { side: game.playerSide, before: winningChancesFor(best.score, after.pov, game.playerSide, { rating: CASUAL }).short, after: winningChancesFor(after.score, after.pov, game.playerSide, { rating: CASUAL, before: after.before }).short };
     };
     const briefs = (job: string) => rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls WHERE job = ? ORDER BY id', job).map((r) => JSON.parse(r.brief).winningChances);
     expect(review.moments.length).toBeGreaterThan(0);
     expect(briefs('review-moment')).toEqual(review.moments.map((m) => card(m.ply)));
     // The Player selects each key moment's move, and two other moves the user-driven review (u6)
-    // caught (3. Nf3: 52% against the bar's 53%; 10. a3: 53% against 51%), and asks why, as the
+    // caught (3. Nf3 and 10. a3, whose numbers differed from the bar's), and asks why, as the
     // Review sends it.
     const plies = [...review.moments.map((m) => m.ply), 5, 19];
     expect([review.moves[4]?.san, review.moves[18]?.san]).toEqual(['Nf3', 'a3']);
@@ -271,8 +273,8 @@ describe('the Coach port', () => {
     expect(brief?.candidates.map((x) => x.uci)).not.toContain('h2h4');
     expect(brief?.winningChances).toEqual({
       side: 'white',
-      before: winningChancesFor(facts.move.candidates[0]?.score ?? { cp: 0 }, 'white').short,
-      after: winningChancesFor(facts.replies[0]?.score ?? { cp: 0 }, 'black', 'white').short,
+      before: winningChancesFor(facts.move.candidates[0]?.score ?? { cp: 0 }, 'white', 'white', { rating: CASUAL }).short,
+      after: winningChancesFor(facts.replies[0]?.score ?? { cp: 0 }, 'black', 'white', { rating: CASUAL }).short,
     });
     // The start position holds no threat for the desktop's Engine, whatever the client claims.
     expect(brief).not.toHaveProperty('threat');

@@ -22,9 +22,9 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` i
 
 ## The Engine and Move Grades
 
-Tests: `grader`, `maia` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
+Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
 
-- Move Grades follow the Lichess formula. No grade is above Best (0002).
+- Move Grades follow the Lichess formula, and none is above Best (0002). The percentage a Player reads is what players of about their rating score from there (0033).
 - What the Player waits for is searched before what the app looks through by itself (0007).
 - A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
 
@@ -136,6 +136,7 @@ Tests: `accessibility.spec.ts`, `phone.spec.ts`, `new-games.spec.ts`, `frame.spe
 Measure again when Maia-3, the Engine, its depth or the Mistake threshold changes. Each page says how.
 
 - Opponent strengths: `docs/research/human-opponent.md` and `low-ratings.md`.
+- Winning chances: `docs/research/winning-chances.md`.
 - How common a mistake is: `docs/research/how-common-is-a-mistake.md`.
 - How hard a reply is to find: `docs/research/testing-moves.md`.
 - What is typical in the questions about play: `docs/research/play-questions.md`.

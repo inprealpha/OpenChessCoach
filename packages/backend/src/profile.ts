@@ -2,8 +2,10 @@
 // Coach concludes about the Player is kept (ADR 0004, ADR 0020).
 import { PLAYER_LEVELS, type PlayerProfile, type PuzzleStats, type RatingSite } from '@chess-coach/shared/protocol';
 import { bandFor } from '@chess-coach/shared/content/lessons';
+import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
+import { lichessRating } from './tempting-moves/rating.ts';
 
 interface ProfileRow {
   onboarded: number;
@@ -16,11 +18,14 @@ interface ProfileRow {
 export function getProfile(db: Db): PlayerProfile {
   const row = one<ProfileRow>(db, 'SELECT * FROM profile WHERE id = 1') as ProfileRow;
   const chosen = (PLAYER_LEVELS as readonly string[]).includes(row.level) ? (row.level as PlayerProfile['level']) : 'beginner';
+  const level = bandFor(chosen, row.rating);
+  const ratingSource = row.rating_site && row.rating_username ? { site: row.rating_site as RatingSite, username: row.rating_username } : null;
   return {
     onboarded: row.onboarded === 1,
-    level: bandFor(chosen, row.rating),
+    level,
     rating: row.rating,
-    ratingSource: row.rating_site && row.rating_username ? { site: row.rating_site as RatingSite, username: row.rating_username } : null,
+    lichessRating: lichessRating(db, { rating: row.rating, ratingSource }) ?? RATING_FOR_LEVEL[level],
+    ratingSource,
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       db,
       'SELECT * FROM lesson_progress ORDER BY updated_at',

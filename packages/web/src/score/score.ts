@@ -9,6 +9,7 @@ import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position
 import type { GameDetail, Review } from '@chess-coach/shared/protocol';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
 import { GRADE_LOOK } from '../lib/grades.ts';
+import { profile } from '../lib/profile.svelte.ts';
 
 export function notation(grade?: MoveGrade): string {
   return grade && grade !== 'Good' && grade !== 'Best' ? GRADE_LOOK[grade].symbol : '';
@@ -22,7 +23,15 @@ export function value(c: WinningChances, pawns = false): string {
 
 export function chances(review: Review, ply: number, side: Side): WinningChances | undefined {
   const at = scoreAfterPly(review.moves, ply);
-  return at ? winningChancesFor(at.score, at.pov, side) : undefined;
+  return at ? winningChancesFor(at.score, at.pov, side, { rating: profile.lichessRating, before: at.before }) : undefined;
+}
+
+/** The mover's Winning Chances with the best move and after the one played: a mistake never raises them. */
+export function change(review: Review, ply: number): [WinningChances | undefined, WinningChances | undefined] {
+  const m = review.moves[ply - 1];
+  const best = m?.candidates[0];
+  if (!best) return [undefined, undefined];
+  return [winningChancesFor(best.score, m.side, m.side, { rating: profile.lichessRating }), chances(review, ply, m.side)];
 }
 
 /** A move of the game, with its grade once the Review has one. */
@@ -77,19 +86,20 @@ export function options(review: Review, move: GradedMove, side: Side): Option[] 
     }
     return branch;
   }
+  const at = { rating: profile.lichessRating, before: move.candidates[0]?.score };
   const options = move.candidates.map((c, i) => {
     const moves = line(c.pv);
     const { score, pov } = moves[0] && c.score.mate
       ? scoreAfterCandidate(move.side, moves[0].fenAfter, c.score)
       : { score: c.score, pov: move.side };
-    return { moves, chances: winningChancesFor(score, pov, side), played: c.uci === move.uci, best: i === 0 };
+    return { moves, chances: winningChancesFor(score, pov, side, at), played: c.uci === move.uci, best: i === 0 };
   });
   if (!options.some((o) => o.played)) {
     const next = review.moves[move.ply];
     const rest = next?.fenBefore === move.fenAfter ? next.candidates[0]?.pv : undefined;
     options.push({
       moves: line([move.uci, ...rest ?? []]),
-      chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side),
+      chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side, at),
       played: true,
       best: false,
     });

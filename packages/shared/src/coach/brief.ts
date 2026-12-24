@@ -11,6 +11,7 @@ import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
 import type { CoachAsk, GameFacts } from './types.ts';
+import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
 export const BRIEF_BUDGET = 3500;
@@ -121,6 +122,10 @@ export interface Brief {
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
   profile?: { goals: string[] };
+  /** How the Player asked to be taught, in their own words, oldest first (ADR 0031). */
+  wishes?: string[];
+  /** With wishes: the opening the game came from. */
+  opening?: string;
   question?: string;
   /** A Lesson turn: what the app has already said about the move, on the screen above the reply. */
   shown?: string;
@@ -192,10 +197,11 @@ export function assertBriefWithinBudget(brief: Brief): void {
 export interface BriefInput {
   ask: CoachAsk;
   profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals'>;
+  wishes?: readonly string[];
   summary?: string;
 }
 
-export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
+export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief {
   const hideMoves = ask.job === 'hint';
   const cheap = CHEAP_JOBS.includes(ask.job);
   // A move that isn't the Lesson's, which the Player may try again: like a Hint, the brief keeps
@@ -338,6 +344,10 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
   const slice = profileSlice(profile, ask.opening ?? ask.lesson?.opening);
   if (slice) brief.profile = slice;
+  if (wishes?.length && WISH_JOBS.includes(ask.job)) {
+    brief.wishes = [...wishes];
+    if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
+  }
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.job === 'lesson-turn' && ask.move) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);

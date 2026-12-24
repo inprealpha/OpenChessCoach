@@ -122,7 +122,9 @@
       return;
     }
     if (last === atStart) return;
-    if (last.getBoundingClientRect().height > log.clientHeight) {
+    // With what stands under it: the checked lines, or a wish to keep, never push the answer out of view.
+    const end = log.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+    if (end - last.getBoundingClientRect().top > log.clientHeight) {
       log.scrollTop = last.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
       atStart = last;
     } else log.scrollTop = log.scrollHeight;
@@ -200,6 +202,21 @@
         </p>
       {:else if entry.engineQuestions}
         <p class="note">Checked with the Engine: {entry.engineQuestions} {entry.engineQuestions === 1 ? 'question' : 'questions'}</p>
+      {/if}
+      {#if entry.wish}
+        {@const { text, state, error } = entry.wish}
+        {#if state === 'asked' || state === 'saving'}
+          <div class="wish" role="group" aria-label="Always answer like this?">
+            <p>Always answer like this? <q>{text}</q></p>
+            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(entry.id, true)}>Always</button>
+            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(entry.id, false)}>Just this time</button>
+          </div>
+        {:else}
+          <p class="note wish" class:error role="status">
+            {state === 'kept' ? 'Kept for Reviews and your questions.' : error}
+            <a href="#/settings" onclick={onsettings} {@attach (link) => link.focus({ preventScroll: true })}>{state === 'kept' ? 'Change it in Settings' : 'Settings'}</a>
+          </p>
+        {/if}
       {/if}
   {/snippet}
   {#if !boxOnly}
@@ -354,6 +371,10 @@
     text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;
   }
   .checked span { font-style: normal; }
+  .wish { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: 0.875rem; }
+  div.wish > p { margin: 0; flex: 1 0 100%; overflow-wrap: anywhere; }
+  .wish button { min-height: var(--tap); }
+  .wish a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; font-style: normal; }
   .cursor { animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */

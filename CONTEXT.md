@@ -111,6 +111,10 @@ _Avoid_: Trappy move, practical chance
 A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.
 _Avoid_: Memory, weakness profile, player model
 
+**Wish**:
+A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
+_Avoid_: Teaching style, learning preference
+
 **Play question**:
 Something a Player wonders about their own play across their games ("Am I worse with Black?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
 _Avoid_: Insight, statistic, weakness report

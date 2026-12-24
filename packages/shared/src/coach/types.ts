@@ -172,6 +172,8 @@ export interface CoachAsk {
   lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string };
   /** Opening or theme, used to pick the relevant slice of the Player Profile. */
   opening?: string;
+  /** The opening this game came from, by its moves, for a Player who wishes to hear it. Only the desktop sets it. */
+  openingName?: string;
   /** For a Review's overview: the whole game. */
   game?: GameFacts;
   /** For a Review, or a Why Question about a game in the game list: who to speak to, at what level (#33). */
@@ -188,6 +190,8 @@ export interface CoachRawReply {
   moves: string[];
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
+  /** What the Coach took for a lasting wish in the Player's message (ADR 0031). */
+  wish?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
 }
@@ -220,4 +224,6 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0028). */
   checked?: CheckedLine[];
+  /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep (ADR 0031). */
+  wish?: string;
 }

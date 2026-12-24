@@ -10,7 +10,7 @@ import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
-import { REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
+import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
 const BASE_TURNS = 3;
@@ -138,7 +138,7 @@ export class RealCoach implements CoachPort {
         // A turn for every call the tool takes, refused ones included; the tool refuses any past
         // them, telling the Coach to answer, before this stops the call.
         maxTurns: BASE_TURNS + (engine ? engine.maxCalls : 0),
-        outputFormat: { type: 'json_schema', schema: REPLY_SCHEMA as unknown as Record<string, unknown> },
+        outputFormat: { type: 'json_schema', schema: replySchema(call.brief) as unknown as Record<string, unknown> },
       },
     });
     let text = '';
@@ -254,5 +254,6 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
     moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
+    ...(typeof data.wish === 'string' && data.wish.trim() ? { wish: data.wish } : {}),
   };
 }

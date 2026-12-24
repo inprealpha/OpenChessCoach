@@ -16,7 +16,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 // ---------- Domain types ----------
 
@@ -351,6 +351,8 @@ export interface Settings {
   quality: CoachQuality;
   liveCoachingDefault: boolean;
   tunnelEnabled: boolean;
+  /** How the Player asked the Coach to teach them, in their own words, oldest first (ADR 0031). */
+  wishes: string[];
 }
 
 /** A change to the settings: only the fields named are changed. */

@@ -1,7 +1,7 @@
 // Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
 // port, move guard.
 import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
-import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
+import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
@@ -389,8 +389,10 @@ export class CoachService {
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
-    const guarded = guardReply(brief, raw, tool?.moves);
+    const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
     this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
+    // It gave the better move away. The app says its own words when no Coach answers (ADR 0015).
+    if (!guarded.text) throw new AppError('coach-error', 'The Coach’s answer gave the better move away.');
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, guarded.text);
     if (!brief.hideMoves) onText(guarded.text);

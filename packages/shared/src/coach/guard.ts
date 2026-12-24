@@ -2,10 +2,12 @@
 // arrow is checked against the Engine's candidates in that call's brief, and the answers the
 // desktop's Engine gave the Coach's questions in that call (ADR 0010), or, for a Review's overview,
 // against the graded moves of the game its brief lists. Anything else is stripped. A Hint names no
-// move at all, in its words either (`namedMove`).
+// move at all, in its words either (`namedMove`), and
+// Live Coaching and a Lesson don't give away the move the Player may still find (`givenAway`).
 import { legalMoves, otherSide, piecesOf, playSan, playUci, positionFromFen, positionKey, sansIn } from '../chess.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
+import { escapeRegExp, givenAway, lettersForFigurines, SAN_PIECES, spellings } from './given-away.ts';
 import type { Arrow, CoachRawReply } from './types.ts';
 
 const SQUARE = /^[a-h][1-8]$/;
@@ -13,7 +15,7 @@ const MAX_ARROWS = 4;
 const MAX_HIGHLIGHTS = 4;
 
 export interface GuardResult {
-  /** The reply's words: a Hint's that name a move become `HINT_FALLBACK`. */
+  /** The reply's words, or the app's own when they gave a move away; empty in Live Coaching, where the app has its own ready. */
   text: string;
   moves: string[];
   arrows: Arrow[];
@@ -101,19 +103,12 @@ export function answeredMoves(brief: Brief, answered: readonly EngineMove[]): { 
  */
 export const HINT_FALLBACK = 'Look at every check, capture and threat in this position, for both sides, before you choose your move.';
 
-/** How a move may be written: its SAN with or without x, = and + or #, the piece and square alone, or its UCI. */
-function spellings(san: string, uci: string): { exact: string[]; anyCase: string[] } {
-  const base = san.replace(/[+#!?]+$/, '');
-  const exact = new Set([base, base.replace('x', ''), base.replace('=', ''), base.replace('x', '').replace('=', '')]);
-  // A piece move without the letter or number that tells two pieces apart: Rd1 for Rdd1.
-  const piece = /^([KQRBN])[a-h]?[1-8]?(x?)([a-h][1-8])$/.exec(base);
-  if (piece) for (const x of ['', 'x']) exact.add(`${piece[1]}${x}${piece[3]}`);
-  if (base.startsWith('O-O')) exact.add(base.replace(/O/g, '0'));
-  return { exact: [...exact], anyCase: [uci, `${uci.slice(0, 2)}-${uci.slice(2)}`] };
-}
+/**
+ * What stands in place of an answer that gives the Lesson's move away. The app's own words about the
+ * Player's move are above it. In Live Coaching the text is empty instead, and the app says its own.
+ */
+export const LESSON_FALLBACK = 'The Coach’s answer would have given the move away. Try another move first.';
 
-/** Figurines read as SAN's letters: ♗xc6 is Bxc6, and a pawn's ♙e4 is e4. */
-const FIGURINES: Record<string, string> = { '♔': 'K', '♚': 'K', '♕': 'Q', '♛': 'Q', '♖': 'R', '♜': 'R', '♗': 'B', '♝': 'B', '♘': 'N', '♞': 'N', '♙': '', '♟': '' };
 const PIECE_WORDS: Record<string, RegExp> = {
   king: /\bkings?\b/i,
   queen: /\bqueens?\b/i,
@@ -123,7 +118,6 @@ const PIECE_WORDS: Record<string, RegExp> = {
   // "the c-pawn" too.
   pawn: /\bpawns?\b/i,
 };
-const SAN_PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
 const CAPTURE_WORDS = /\b(take|takes|taking|took|taken|capture|captures|capturing|captured|grab|grabs|grabbing|snap|snaps|snapping)\b/i;
 const CASTLE_WORDS = /\bcastl(e|es|ed|ing)\b/i;
 
@@ -142,8 +136,7 @@ const CASTLE_WORDS = /\bcastl(e|es|ed|ing)\b/i;
  * A square that only the piece named stands on ("watch your bishop on c6") is no move of it, so passes.
  */
 export function namedMove(text: string, fen: string, engineMoves: ReadonlySet<string>): string | undefined {
-  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\=-]/g, '\\$&');
-  const plain = text.replace(/[♔♕♖♗♘♙♚♛♜♝♞♟]/g, (f) => FIGURINES[f] ?? f);
+  const plain = lettersForFigurines(text);
   const sentences = plain.split(/(?<=[.!?;:])\s+/);
   const board = new Map(piecesOf(fen).map((p) => [p.square, p.role]));
   for (const uci of legalMoves(fen)) {
@@ -152,8 +145,8 @@ export function namedMove(text: string, fen: string, engineMoves: ReadonlySet<st
     const { exact, anyCase } = spellings(played.san, played.uci);
     const words = exact.filter((s) => !SQUARE.test(s) || engineMoves.has(played.uci));
     const written =
-      words.some((s) => new RegExp(`(?<![A-Za-z0-9])${escape(s)}(?![A-Za-z0-9])`).test(plain)) ||
-      anyCase.some((s) => new RegExp(`(?<![A-Za-z0-9])${escape(s)}(?![A-Za-z0-9])`, 'i').test(plain));
+      words.some((s) => new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(s)}(?![A-Za-z0-9])`).test(plain)) ||
+      anyCase.some((s) => new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(s)}(?![A-Za-z0-9])`, 'i').test(plain));
     if (written) return played.san;
     if (played.san.startsWith('O-O')) {
       if (CASTLE_WORDS.test(plain)) return played.san;
@@ -193,7 +186,8 @@ function hintConflicts({ fen }: Brief, text: string): boolean {
   return false;
 }
 
-export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = []): GuardResult {
+/** `kept` are the moves the Player may still find (`keptBack`). */
+export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = [], kept: readonly string[] = []): GuardResult {
   const allowed = brief.hideMoves ? new Set<string>() : allowedMoves(brief);
   const named = brief.hideMoves ? new Set<string>() : askedLineMoves(brief);
   if (!brief.hideMoves) {
@@ -238,8 +232,9 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     : [...new Set(raw.highlights.filter((s) => SQUARE.test(s)))].slice(0, MAX_HIGHLIGHTS);
 
   // An unlisted move or arrow is stripped above and the words stay: most often they follow the
-  // Engine's own line. Only a Hint's words are replaced, when they name a move (ADR 0002), give the
-  // mating square away or say something the board contradicts.
+  // Engine's own line. Words are replaced only when they give away what the Player may still find
+  // (ADR 0002): a Hint's when they name a move, give the mating square away or say something the board
+  // contradicts, and in Live Coaching and a Lesson when they give a kept-back move away.
   let text = raw.text;
   if (brief.hideMoves) {
     const engineMoves = new Set([...brief.candidates, ...(brief.tempting ?? [])].map((c) => c.uci));
@@ -247,6 +242,12 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     if (leak || hintConflicts(brief, text)) {
       stripped.push(leak ? `text names ${leak}, which a Hint keeps back` : 'text gives the mate away or contradicts the board');
       text = HINT_FALLBACK;
+    }
+  } else if (kept.length) {
+    const leak = givenAway(text, brief, kept);
+    if (leak) {
+      stripped.push(`text gives ${leak} away, which the Player may still find`);
+      text = brief.job === 'live' ? '' : LESSON_FALLBACK;
     }
   }
   return { text, moves, arrows, highlights, stripped };

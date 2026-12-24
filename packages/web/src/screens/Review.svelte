@@ -232,6 +232,8 @@
         // An already-saved set of grades can still be waiting on the Coach.
         const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);
         if (running) void follow(running);
+        // "Review this game" after an Engine Game has asked for it already.
+        else if (phase === 'ready' && router.route.query.start === '1') start();
         return;
       } catch (err) {
         if (droppedConnection(err)) {
@@ -587,7 +589,6 @@
   });
 
   const opponentOf = (g: Pick<GameSummary, 'white' | 'black' | 'playerSide'>) => (g.playerSide === 'white' ? g.black : g.white);
-  const movesOf = (plies: number) => `${Math.ceil(plies / 2)} ${plies > 2 ? 'moves' : 'move'}`;
 
   /** How the game went for the Player: "You lost with White". */
   function headline(g: Pick<GameSummary, 'result' | 'playerSide'>): string {
@@ -629,12 +630,10 @@
       {#if game}
         <div data-testid="review-summary">
           <h3>{headline(game)}</h3>
-          <p class="muted">{[/\d/.test(game.result) ? game.result.replaceAll('1/2', '½') : '', `vs ${opponentOf(game)}`, movesOf(line.moves.length)].filter(Boolean).join(' · ')}</p>
         </div>
       {/if}
       {@render tryFirst(false)}
       {#if game?.source === 'sample'}<p class="muted" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
-      <p class="muted">{api.coachReady ? 'Your Coach will explain key moments.' : 'Your desktop grades every move.'}</p>
     {:else if run?.interrupted}
       <p role="status">The connection to your desktop dropped. The Review goes on once it is back.</p>
     {:else if run}
@@ -714,7 +713,7 @@
   h3 { margin: 0 0 0.2rem; font-size: clamp(1.4rem, 6vw, 1.7rem); line-height: 1.1; font-weight: 780; letter-spacing: -.05em; }
   /* On a short phone the names are in the top line: the offer comes straight under how it went. */
   @media (max-width: 820px) { .starting { gap: 0.5rem; padding-block: 0.5rem; } .starting p { line-height: 1.3; } }
-  @media (max-width: 760px) and (max-height: 640px) { [data-testid='review-summary'] p { display: none; } .starting { gap: 0.4rem; padding-block: 0.4rem; } }
+  @media (max-width: 760px) and (max-height: 640px) { .starting { gap: 0.4rem; padding-block: 0.4rem; } }
   .begin { display: grid; flex: 1; gap: 0.5rem; padding-top: 0.5rem; }
   .begin > * { min-height: var(--tap); border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
   .begin a { background: var(--primary); color: var(--primary-text); font-weight: 650; text-decoration: none; }

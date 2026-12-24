@@ -126,7 +126,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
   }));
 }
 
-/** The positions of one game worth trying before its Review: at most a day's share, in the order of the game. */
+/** The positions of one game worth trying before its Review: at most a day's share, the costliest first. */
 function fromGame(db: Db, gameId: number): Entry[] {
   return entries(db, new Set([gameId]))
     .filter((e) => !e.held)
@@ -137,7 +137,7 @@ function fromGame(db: Db, gameId: number): Entry[] {
     })
     .sort((a, b) => b.worth - a.worth)
     .slice(0, NEW_PER_DAY)
-    .sort((a, b) => a.rows[0]!.ply - b.rows[0]!.ply);
+    .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
 }
 
 export function nextChance(app: AppContext, { more = false, gameId, position }: RequestMap['chances.next']['req']): SecondChances {

@@ -240,13 +240,13 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
   expect((await c.request('chances.next', {})).fresh).toBe(2);
 });
 
-it('goes through one game in its own order, with nothing new from the others', async () => {
+it('goes through one game from its worst moment on, with nothing new from the others', async () => {
   const { c } = await scanned();
   const first = await c.request('chances.next', { gameId: 1 });
-  expect(first).toMatchObject({ fresh: 2, scan: { done: 1, total: 1, running: false }, chance: { ply: 21 } });
+  expect(first).toMatchObject({ fresh: 2, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
   await c.request('chances.answer', { position: first.chance!.position, uci: null });
   const second = await c.request('chances.next', { gameId: 1 });
-  expect(second).toMatchObject({ fresh: 1, chance: { ply: 23 }, today: { tried: 1, found: 0 } });
+  expect(second).toMatchObject({ fresh: 1, chance: { ply: 21 }, today: { tried: 1, found: 0 } });
   await c.request('chances.answer', { position: second.chance!.position, uci: null });
   expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 2, found: 0 } });
 });

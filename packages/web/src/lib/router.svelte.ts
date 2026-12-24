@@ -47,6 +47,8 @@ class Router {
   route = $state<Route>(parseRoute(location.hash));
   /** The step showing now. */
   #key = $state('');
+  /** Whether Back, Forward or a reload led to the step showing, and not a link. */
+  returned = false;
   /** The address showing now. */
   #address = location.hash;
   // Only links opened here have parents. Never infer a distance from
@@ -62,6 +64,7 @@ class Router {
   #keeping = true;
 
   constructor() {
+    this.returned = !!stepOf(history.state);
     this.#key = stepOf(history.state)?.key ?? markStep();
     // Back and Forward return to a step at the place the Player had scrolled to. The browser's own
     // restoring can't be relied on: it may put the place back on the screen still showing, and cut it
@@ -102,6 +105,7 @@ class Router {
     // still be on its way (the browser sends them with the next frame), and that one would land on
     // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
     if (!step) this.#remember(this.#key, true);
+    this.returned = !!step;
     const key = step?.key ?? markStep();
     if (!step) this.#parent.set(key, this.#key);
     this.#key = key;

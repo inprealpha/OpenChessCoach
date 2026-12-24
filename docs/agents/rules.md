@@ -43,19 +43,19 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - The Coach gets a new instruction only when answers are worse without it (0035).
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).
-- Moves that tempt people reach the Coach only with their grade, only for Why Questions, Review moments and Hints (0011).
+- Moves that tempt people reach the Coach only with their grade, for Why Questions and Review moments (0011).
 - A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
 - The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
 - The Coach thinks at the effort it was measured at, whatever Claude Code is set to.
 
 ## Reasons the app gives without the Coach
 
-Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
+Tests: `reasons`, `explain-move`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
 
 - A reason comes only from the board and the Engine's line. When they show none, the app says nothing (0009, 0016).
 - An even trade is no loss, a check alone is no reason, and "it develops a piece" is never one.
-- A better move that wins nothing is explained by what it does about the reply (0009).
-- A mate is a reason only within 3 moves (`docs/research/mates-players-find.md`).
+- A better move that wins nothing is explained by what it does about the reply, or for its own pieces (0009).
+- A mate longer than 3 moves is named with its first move only (`docs/research/mates-players-find.md`).
 - A threat is left out when the best move allows it too.
 - An opening note names no engine and no grade, in 125 characters at most. What strong players do next is said only where real games were counted (`docs/research/opening-plans.md`).
 
@@ -67,7 +67,6 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 - Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
 - After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then. Whether this is asked never depends on the position (0022).
 - While the Player can still try, neither the words nor the line shown give away a move that works (0016).
-- After a wrong try the words say only what the Player can see on the board, or nothing (0016).
 - New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
 - What is done on two devices counts once, at the time it was done, whatever a device's clock says. The desktop grades it again (0007).
@@ -77,23 +76,23 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 
 ## Reviews
 
-Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
+Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `opening-moment`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
 
-- A Review opens once it is graded, and the Coach writes one part at a time after that. A part that fails loses nothing else, and no reason is given twice (0021).
+- A Review opens once graded, on the mistake that cost most against people. The Coach then writes one part at a time: one that fails loses nothing else, and no reason is given twice (0021).
 - Key moments are the Player's own Mistakes and Blunders, five at most (0004).
 - A key moment says why the move failed, what was better, and one line more at most (0030).
 - A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
 - A game lost on time while winning says so first, and nothing says that a move lost it.
-- The Ask box invites the Player to say why they moved only on their own mistakes, and nothing waits for the answer (0009).
+- The Ask box asks why the Player moved only on their own mistakes, and nothing waits (0009).
 
 ## Engine Games
 
-Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
+Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on`, `hint` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
 - The next opponent is one strength up or down once the Player is three games ahead or behind. A strength the Player picks stays (0018).
-- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names the better move, or any sound move they could still play (0009).
-- It asks the Coach only when the board shows no reason (0009).
+- Live Coaching says what a Blunder allows. Only `Show me` or `Carry on` names a sound move they could still play (0009).
+- A Hint says what to look at, never the move or its square. Neither asks the Coach (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).
 - While a game is on, no Winning Chances bar and no Move Grade shows. They come with the result, or with `Analyze`. There is no Show threat (0032).

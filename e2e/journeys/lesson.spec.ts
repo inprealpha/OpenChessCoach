@@ -526,20 +526,21 @@ test('every Coach call in a Lesson carries the Lesson’s learning goal and the 
   const [{ node, part }, next] = decisions(lesson) as [Decision, Decision];
   await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
   const sent = await watchCoachAsks(paired);
+  // A Hint is the app's own and asks nobody.
   await paired.getByRole('button', { name: 'Hint' }).click();
-  await coachIdle(paired);
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Hint · ');
   await play(paired, node.main, `${lesson.name} Lesson board`);
   await coachIdle(paired);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
 
-  // The page sends it with a Hint, a Lesson turn and a Why Question alike (ADR 0012).
+  // The page sends it with a Lesson turn and a Why Question alike (ADR 0012).
   const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan };
-  expect(sent.map((f) => f.job)).toEqual(['hint', 'lesson-turn', 'why']);
-  expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus, focus]);
+  expect(sent.map((f) => f.job)).toEqual(['lesson-turn', 'why']);
+  expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus]);
   // The desktop puts it in each brief as `focus`, without the next decision's answer.
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, focus: JSON.parse(c.brief).focus }));
-  expect(briefs.map((b) => b.job)).toEqual(['hint', 'lesson-turn', 'why']);
+  expect(briefs.map((b) => b.job)).toEqual(['lesson-turn', 'why']);
   expect(briefs.map((b) => b.focus)).toEqual(briefs.map((b) => briefFocus(lesson, b.job, part.keyIdea)));
 });
 
@@ -554,8 +555,6 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
   const sent = await watchCoachAsks(paired);
   const choice = paired.getByRole('region', { name: 'Your choice' });
-  await paired.getByRole('button', { name: 'Hint' }).click();
-  await coachIdle(paired);
   for (const [i, { node, part }] of steps.entries()) {
     await expect(paired.getByText(`Decision ${i + 1} of ${steps.length}`)).toBeVisible();
     await expect(paired.getByRole('region', { name: 'Position' })).toContainText(part.title);
@@ -574,12 +573,12 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
 
-  // The Hint and every Lesson turn carry their own part's key idea; the last Why Question, the last part's.
+  // Every Lesson turn carries its own part's key idea; the last Why Question, the last part's.
   const last = steps[steps.length - 1]!.part;
-  const parts = [steps[0]!.part, ...steps.map((s) => s.part), last];
-  expect(sent.map((f) => f.job)).toEqual(['hint', ...steps.map(() => 'lesson-turn'), 'why']);
+  const parts = [...steps.map((s) => s.part), last];
+  expect(sent.map((f) => f.job)).toEqual([...steps.map(() => 'lesson-turn'), 'why']);
   // Each names the part's next answer, for the brief's lines to stop before; the last has none left.
-  const nexts = [0, ...steps.keys()].map((i) => (steps[i + 1]?.partIndex === steps[i]!.partIndex ? { next: steps[i + 1]!.node.mainSan } : {}));
+  const nexts = steps.map((s, i) => (steps[i + 1]?.partIndex === s.partIndex ? { next: steps[i + 1]!.node.mainSan } : {}));
   expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p, i) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...nexts[i] })));
   expect(sent[sent.length - 1]).not.toHaveProperty('moveUci');
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, brief: JSON.parse(c.brief) as { fen: string; focus?: unknown; move?: unknown } }));

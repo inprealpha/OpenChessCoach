@@ -5,7 +5,7 @@
 ![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/site/og.png)
 
 - **Your mistakes come back.** You look for a better move in a position from your own game. Solve it at the first try on three different days and it is fixed.
-- **A game can stop at a Mistake or Blunder.** The app says what the move allows, and you can take it back.
+- **A game can stop at a Blunder.** The app says what the move allows, and you can take it back. Smaller mistakes wait until the game is over.
 - **Opponents play like people** rated 400 to 2000 on Lichess.
 - **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
 - **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.
@@ -39,7 +39,7 @@ The app starts without one, and sends nothing to a Coach until you choose it. Se
 | Claude | [Claude Code](https://claude.com/claude-code), signed in with a paid plan or an API key | Yes, every part |
 | Codex | [Codex CLI](https://developers.openai.com/codex/cli/), signed in with ChatGPT or an API key | Only with a small practice model |
 | Pi | [Pi](https://pi.dev/) with a model | Only with a small practice model |
-| OpenCode | [OpenCode](https://opencode.ai/docs/) with a model. Some are free, with limits. | Only a Hint, with a small practice model |
+| OpenCode | [OpenCode](https://opencode.ai/docs/) with a model. Some are free, with limits. | Not yet |
 
 **What it costs.** With Claude, a month of 12 games, 4 Lessons and 10 questions comes to $4 to $6 at list prices on **Best**, and about 20 cents on **Thrifty**, by our own measurement in December 2026. You pay that with an API key, which Claude Code uses whenever `ANTHROPIC_API_KEY` is set. With a Claude plan it [counts towards your plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). We haven’t measured the others.
 
@@ -54,7 +54,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 ## Your data
 
 - Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux. Stop the app before you copy or move that folder.
-- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating and how you asked to be taught. With a Coach on, Live Coaching can send moves as you play.
+- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating and how you asked to be taught.
 - Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out.
 - How you use the app is sent to nobody.
 

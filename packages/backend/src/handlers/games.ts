@@ -125,7 +125,7 @@ export const gameHandlers: HandlerMap<
   // connection leaves it to finish and be saved, and asking again joins it. It stops only when
   // the desktop app does.
   'review.start': async (req, { app, progress }) =>
-    startReview({ db: app.db, clock: app.clock, engine: app.desktopEngine }, Number(req.gameId), progress, app.stopping),
+    startReview({ db: app.db, clock: app.clock, engine: app.desktopEngine, tempting: app.temptingMoves }, Number(req.gameId), progress, app.stopping),
 
   // The Coach's words outlive the request in the same way: they are paid for, so they are saved.
   'review.explain': async (req, { app }) => {

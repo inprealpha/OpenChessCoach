@@ -226,7 +226,6 @@
         <fieldset class="card" aria-label="Coach backend" data-testid="coach-backend-card">
           <legend>Coach backend</legend>
           <p class="small">The Engine works on your devices. Coaching can send positions, moves, questions and relevant Player Profile details to the provider you choose. Its prices, limits and privacy terms apply.</p>
-          <p class="muted small">Live Coaching can send moves automatically during a game.</p>
           <label class="option">
             <input type="radio" name="coachProvider" value="off" checked={settings.coachProvider === 'off'}
               onchange={() => update('provider', { coachProvider: 'off' })} />
@@ -285,7 +284,7 @@
             </label>
           {/each}
           {@render said('quality')}
-          <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. The Coach checks your Why Questions with the Engine, and on Balanced and Best its Reviews too.</p>
+          <p class="muted small">The Coach checks your Why Questions with the Engine, and on Balanced and Best its Reviews too.</p>
         </fieldset>
       {/if}
 

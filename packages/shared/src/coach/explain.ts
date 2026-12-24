@@ -238,7 +238,7 @@ function materialBalance(fen: string, side: Side): number {
 /** "White wins a knight", "Black gives up a rook for a knight", "White mates in 2 (…)". */
 export function describeOutcome(o: LineOutcome, withMoves = true): string {
   // The moves it happens over, so a loss a few moves on isn't read as the move's own; left out where
-  // no move may be named (a Hint).
+  // no move may be named, as after a move that isn't the Lesson's.
   const over = withMoves && o.line.length > 1 ? ` (${o.line.join(' ')})` : '';
   if (o.stalemate) return `the line ends in stalemate${over}. ${SIDE_NAMES[o.stalemate]} has no legal move and is not in check`;
   if (o.mate) {
@@ -787,6 +787,11 @@ function guards(fen: string, square: string): SquareSet {
   return piece ? attacks(piece, sq, board.occupied) : SquareSet.empty();
 }
 
+/** The squares the piece on `square` attacks in `fen`, by name. */
+export function attackedBy(fen: string, square: string): string[] {
+  return [...guards(fen, square)].map(makeSquare);
+}
+
 /** The pieces that guard the one on `square`, or with `side`, that side's pieces that can take on it; a pinned one is left out where that side is to move. */
 export function guardsOf(fen: string, square: string, side?: Side): PieceAt[] {
   const pos = positionFromFen(fen);
@@ -847,4 +852,22 @@ export function pieces(roles: readonly Role[]): string {
 /** "a, b and c". */
 function list(items: readonly string[]): string {
   return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
+}
+
+/** A piece the long-range piece on `square` attacks, with a dearer one or the king right behind it on the same line. */
+export function pinnedBy(fen: string, square: string): { piece: PieceAt; behind: PieceAt } | undefined {
+  const { board } = positionFromFen(fen);
+  const from = parseSquare(square) as number;
+  const by = board.get(from);
+  if (!by || !['bishop', 'rook', 'queen'].includes(by.role)) return undefined;
+  const reach = attacks(by, from, board.occupied);
+  for (const sq of reach.intersect(board[otherSide(by.color)])) {
+    const piece = board.get(sq)!;
+    for (const far of attacks(by, from, board.occupied.without(sq)).diff(reach).intersect(ray(from, sq)).intersect(board[piece.color])) {
+      const behind = board.get(far)!;
+      if (piece.role === 'pawn' || piece.role === 'king' || rank(behind.role) <= rank(piece.role) || rank(behind.role) <= rank(by.role)) continue;
+      return { piece: { side: piece.color, role: piece.role, square: makeSquare(sq) }, behind: { side: behind.color, role: behind.role, square: makeSquare(far) } };
+    }
+  }
+  return undefined;
 }

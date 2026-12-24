@@ -207,6 +207,19 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
   return outcome.mate ? 'mate' : 'material';
 }
 
+/** How far past the pawn the Engine's line must keep it. */
+const KEEPS_PLIES = 8;
+
+/** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
+export function pawnIn(m: GradedMove): boolean {
+  const plies = readLine(m.fenBefore, m.candidates[0]?.pv ?? []);
+  const start = balance(m.fenBefore, m.side);
+  const first = plies.findIndex((p) => p.side === m.side && takes(p));
+  if (first < 0 || first >= 2 * THREAT_MOVES + 1) return false;
+  const after = plies.filter((p, i) => i >= first && i < first + KEEPS_PLIES && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === m.side)).map((p) => balance(p.fenAfter, m.side) - start);
+  return after.length >= STAYS_PLIES && after[0] === 1 && after.every((won) => won >= 1);
+}
+
 /** The Engine's line after move `ply` (1-based) of a graded game: from the search after the move, which scored it. */
 export function repliesTo(moves: readonly GradedMove[], ply: number): string[] {
   const m = moves[ply - 1];

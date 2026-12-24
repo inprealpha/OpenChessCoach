@@ -1,0 +1,75 @@
+// What is said after a wrong move in a Second chance, while the Player may still try again. Where the
+// reasons of a Review end at "In the Engine's line …" or at the reply's name, this says what the reply
+// takes and where that leaves the Player, that nothing was lost, or nothing at all: the arrow and the
+// row of moves show the reply already. Measured on Maia-3's wrong moves: docs/research/wrong-tries.md.
+import { SIDE_NAMES } from '@chess-coach/shared/chess';
+import { describeOutcome, lineOutcome, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
+import type { GradedMove } from '@chess-coach/shared/analysis';
+import { standing, winningChances } from '@chess-coach/shared/grader';
+import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { LinePoint } from '@chess-coach/shared/second-chance-why';
+import { whyWrong, type Reasons } from '../score/reasons.ts';
+import { atRest, behind, down, ROLES } from './material-down.ts';
+
+/** How far into the line nothing may go, for "nothing is lost" to be said. */
+const SAFE_PLIES = 8;
+const BAD: readonly string[] = ['worse', 'losing'];
+
+export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, open }: Pick<SecondChanceAnswer, 'replies' | 'chance' | 'pawn' | 'further' | 'open'>): Reasons {
+  const { wins, ...soon } = further;
+  const said = whyWrong(m, replies, chance, soon);
+  const plies = readLine(m.fenAfter, replies);
+  const later = pieceLost(m, plies, wins);
+  if (said.why.length && !(later && said.why[0]!.startsWith(`${m.san} misses `))) {
+    // The reply goes for the very piece that is lost: it is more than a threat.
+    if (later?.square && said.why.length === 1 && / attacks /.test(said.why[0]!) && said.why[0]!.includes(` on ${later.square}`)) return { ...said, why: [...said.why, later.words.replace(` on ${later.square}`, '')] };
+    return said.cost === '' && later ? { ...said, cost: later.words } : said;
+  }
+  if (later) return { ...said, why: [later.words], plies: Math.max(said.plies, later.at + 2) };
+
+  const name = SIDE_NAMES[m.side];
+  const [reply, back] = plies;
+  const rest = atRest(m.fenAfter, replies);
+  const short = down(m.side, m.fenAfter, replies, 1);
+  const lost = rest === undefined ? 0 : behind(m.side, rest) - behind(m.side, m.fenBefore);
+  const standsAt = [standing(Math.min(1, winningChances(m.playedScore) + m.winLoss)), standing(winningChances(m.playedScore))] as const;
+  const now = short && lost > 0 && standsAt[0] !== standsAt[1] && BAD.includes(standsAt[1]) ? `${name} went from ${standsAt[0]} to ${standsAt[1]}, ${short}.` : said.now;
+  const level = !BAD.includes(standsAt[1]) && staysEven(m, plies);
+  /** Said whether or not the Player found the reply. */
+  const always = (words: string): Reasons => ({ ...said, why: [words], cost: words, now });
+  if (reply?.captured) {
+    if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short}.`);
+    // The Player's own next move may be the one to find.
+    const taken = back?.capturedAt === reply.to && (open === undefined || open > 1);
+    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back` : ''}.`;
+    if (lost > 0) return { ...said, why: [takes], cost: now === said.now ? `${name} loses a pawn.` : '', now };
+    if (!pawn && !(level && lost <= 0)) return { ...said, why: [takes], cost: '', now };
+  }
+  if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);
+  return level && lost <= 0 ? always(`${m.san} loses nothing, but there is something better.`) : { ...said, now };
+}
+
+/** Whether the Player is never short of anything at a quiet moment of the line that they had before the move. */
+function staysEven(m: GradedMove, plies: readonly LinePly[]): boolean {
+  const near = plies.slice(0, SAFE_PLIES);
+  const quiet = near.filter((p, i) => !p.captured && !near[i + 1]?.captured);
+  return near.length === SAFE_PLIES && quiet.length > 0 && quiet.every((p) => behind(m.side, p.fenAfter) <= behind(m.side, m.fenBefore));
+}
+
+/** "Black loses the knight on e2 a few moves on.": only a piece the Player sees where it is taken. */
+function pieceLost(m: GradedMove, plies: readonly LinePly[], wins: LinePoint['wins']): { words: string; at: number; square?: string } | undefined {
+  if (!wins || plies.length < wins.to) return undefined;
+  const o = lineOutcome(m.side, plies.slice(wins.from));
+  const queen = plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side !== m.side && p.promotion);
+  if (queen > 0 && !o.losses.length && !o.gains.length) return { words: `${SIDE_NAMES[plies[queen]!.side]}’s ${plies[queen]!.from[0]}-pawn becomes a ${plies[queen]!.promotion} a few moves on.`, at: queen };
+  const role = ROLES.find((r) => o.losses.includes(r));
+  if (!role || o.losses.filter((r) => r === role).length > 1 || o.gain >= 0) return undefined;
+  const at = plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side !== m.side && p.captured === role);
+  const square = plies[at]?.capturedAt;
+  if (!square) return undefined;
+  const outcome = describeOutcome(o, false).replace(' gives up ', ' loses ');
+  // Put there only after the try: named by the reply that wins it, if that is the move before.
+  if (plies.slice(0, at).some((p) => p.to === square)) return at === 2 ? { words: `${SIDE_NAMES[plies[0]!.side]} plays ${plies[0]!.san}, and ${outcome}.`, at } : undefined;
+  const words = outcome.replace(` a ${role}`, ` the ${role} on ${square}`);
+  return { words: `${words[0]!.toUpperCase()}${words.slice(1)}${at > 2 ? ' a few moves on' : ''}.`, at, square };
+}

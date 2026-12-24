@@ -242,6 +242,8 @@ export interface SecondChanceAnswer {
   expected?: { uci: string; san: string; good: boolean };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
+  /** Where `chance` is null: the best move wins a pawn, or wins one back. */
+  pawn?: true;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
   /** Only once the position is over: found, or shown. */

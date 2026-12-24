@@ -161,7 +161,8 @@
   .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
   .san { font-weight: 600; }
   /* One line, with the chosen move in the middle. A label cut by the edge could read as another move, so it waits. */
-  .strip { display: flex; position: relative; max-height: none; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
+  /* The end's pixel: a strip scrolls by whole pixels, which would shave the newest move. */
+  .strip { display: flex; position: relative; max-height: none; padding-inline-end: 1px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
   .strip > li { flex: none; border: 0; padding: 0; }
   .strip > .white { padding: 0; }
   .strip button { width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: 0.97rem; letter-spacing: -.027em; }

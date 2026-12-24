@@ -14,6 +14,7 @@
     ".",
     "../playwright.config.ts",
     "../playwright.browsers.config.ts",
+    "../playwright.random.config.ts",
     "../vitest.config.ts",
     "../e2e"
   ]

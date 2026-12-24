@@ -145,6 +145,11 @@ saw as evidence: nothing there yet (`--seed empty`), far too much (`--seed many-
 Back or a reload halfway, the desktop gone, the Coach off or at its limit (`coachctl coach`), Black's side,
 and a day later (`coachctl clock`). A check that can't fail proves nothing: undo your change once and see it fail.
 
+When you changed Second chances, let a random Player loose on it too: `npm run test:random` presses anything, in an
+order that a seed fixes, and fails when a state of the screen tells the answer before the position is over, or when it
+gets stuck. Nine walks take about three minutes. It says which seed: `SEEDS=7 npm run test:random` walks that one again.
+A find that holds up gets a test of its own in `npm test` or the journeys, because CI doesn't walk.
+
 If your change adds or changes a Player-facing feature, add or update its journey in
 `e2e/journeys/` and its file in `features/`. A journey the seed data can't satisfy should fail,
 not be weakened: extend the seed in `packages/backend/src/verify/seed.ts` instead.

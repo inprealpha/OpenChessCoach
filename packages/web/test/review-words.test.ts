@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playSan, playUci, turnOf, positionKey } from '@chess-coach/shared/chess';
-import { boardNote, comparePrompt, openingNote, openingPlan, recaptureMate, shortMate } from '../src/lib/review-words.ts';
+import { boardNote, openingNote, openingPlan, recaptureMate, shortMate } from '../src/lib/review-words.ts';
 import { replyNote } from '../src/score/trial-note.ts';
 import notes from '../src/lib/opening-notes.json' with { type: 'json' };
 import plans from '../src/lib/opening-plans.json' with { type: 'json' };
@@ -85,12 +85,6 @@ it('declines artificial starts and checks the captured piece, even if the final 
   expect(changed.fenAfter).toBe(original.fenAfter);
   expect(openingNote([...game.slice(0, -1), changed], game.length)).toBeUndefined();
   expect(openingNote(game.slice(1), 4)).toBeUndefined();
-});
-
-it('asks about the better move when nothing else can be said', () => {
-  const [bg5] = line(italian + ' c4f7 f8f7 c1g5').slice(-1);
-  const ng5 = { uci: 'f3g5', san: 'Ng5', score: { cp: -179 }, pv: ['f3g5'] };
-  expect(comparePrompt({ ...bg5!, side: 'white', ply: 1, grade: 'Mistake', winLoss: .29, playedScore: { cp: -388 }, candidates: [ng5] })).toContain('Ng5 instead of Bg5');
 });
 
 it('answers the last question of the Italian Game and withholds the claim if a pawn has moved', () => {

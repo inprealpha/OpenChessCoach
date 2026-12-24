@@ -674,9 +674,15 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     await btn(page, 'Next moment').click();
     await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');
     await expect(words).toContainText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.');
-    // Not a key moment, and nothing on the board shows a reason: the reply to look at.
+    // Nothing on the board shows a reason: the moves and their winning chances stand alone, and "Compare moves" stays.
     await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^16… Nc6,/ }).click();
-    await expect(words).toContainText(/White’s best reply is 17\.\s\S+\./);
+    await expect(words).toContainText('16… Nc6');
+    await expect(words).not.toContainText('best reply');
+    // The same for a sound move with nothing to say.
+    await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^13… Nxe5,/ }).click();
+    await expect(words).toContainText('Best');
+    await expect(words).not.toContainText('What changes');
+    await expect(btn(page, 'Compare moves')).toBeVisible();
     // A phone shows the reason without opening anything.
     await page.setViewportSize({ width: 390, height: 664 });
     await btn(page, 'Previous key moment').click();

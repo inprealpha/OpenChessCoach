@@ -43,7 +43,7 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - The Coach gives winning chances only when the Player asks for a number (0009).
 - Moves that tempt people reach the Coach only with their grade, and only for Why Questions, Review moments and Hints (0011).
 - A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
-- The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
+- The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish after the Player's yes, eight at most, and offers once, ever, to keep what they often ask for (0031).
 - The Coach thinks at the effort it was measured at, whatever the owner's Claude Code is set to.
 
 ## Reasons the app gives without the Coach

@@ -55,6 +55,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - `coachctl coach status --unavailable "<why>"` takes the Coach away. `coachctl coach script --limit` acts as if the owner's usage had run out.
 - What the Coach asked the Engine is in `coach_questions`.
 - The Coach offers a Wish only for words that are in the Player's question: script `"wish"` with the same words.
+- "You often ask for this" comes after the third typed question at the earliest, and once, ever: `coachctl db get meta` then has `often_offered`. Script `"often":{"wish":"…","questions":[1,2,3]}`, with the question being asked among the numbers.
 
 ## Your games
 

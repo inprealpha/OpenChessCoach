@@ -112,7 +112,7 @@ A structured, terse record of the Player's current level, how often they go wron
 _Avoid_: Memory, weakness profile, player model
 
 **Wish**:
-A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
+A way of being taught the Player asked for, such as "show me the plan too", kept once they said yes to it: in their own words, or in the Coach's where several of their questions asked for the same.
 _Avoid_: Teaching style, learning preference
 
 **Play question**:

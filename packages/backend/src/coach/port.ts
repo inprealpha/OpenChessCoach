@@ -14,6 +14,8 @@ export interface CoachCall {
   engine?: CoachEngine;
   /** What the app already asked the Engine about the line the Player's question names, as JSON for the Coach to read (ADR 0028). */
   looked?: string;
+  /** The Player's last typed questions, oldest first, the one to answer last, while the Coach still looks for what they keep asking for (ADR 0031). */
+  asked?: readonly string[];
   /** Whether the Engine's answers say what people at the Player's level mostly play. */
   people?: boolean;
   /** With the Engine, how long the call may take: the Coach's own default, or less when a Review has less left. */

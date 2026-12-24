@@ -1,5 +1,5 @@
 // Shared structured-reply parsing and normalization for Coach backends (Claude, Codex, Pi).
-import type { Brush, CoachRawReply } from '@chess-coach/shared/coach/types';
+import type { Brush, CoachRawReply, RepeatedWish } from '@chess-coach/shared/coach/types';
 
 const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
 
@@ -27,7 +27,14 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
   const wish = typeof o.wish === 'string' && o.wish.trim() ? o.wish : undefined;
-  return { text, moves, arrows, highlights, ...(wish ? { wish } : {}) };
+  const often = repeatedWish(o.often);
+  return { text, moves, arrows, highlights, ...(wish ? { wish } : {}), ...(often ? { often } : {}) };
+}
+
+/** What the Coach says the Player keeps asking for, when it has the right form. */
+export function repeatedWish(value: unknown): RepeatedWish | undefined {
+  const { wish, questions } = (value ?? {}) as Record<string, unknown>;
+  return typeof wish === 'string' && Array.isArray(questions) ? { wish, questions: questions.filter((n): n is number => typeof n === 'number') } : undefined;
 }
 
 /**

@@ -178,8 +178,16 @@ export interface CoachRawReply {
   highlights: string[];
   /** What the Coach took for a lasting wish in the Player's message (ADR 0031). */
   wish?: string;
+  /** What the Player keeps asking for, over their last questions (ADR 0031). */
+  often?: RepeatedWish;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
+}
+
+/** A way of being taught the Coach saw in several questions, in the Coach's words, and which questions, counted from 1. */
+export interface RepeatedWish {
+  wish: string;
+  questions: number[];
 }
 
 /** One Coach call's cost: tokens, turns and time, as the Claude Agent SDK reports them. */
@@ -212,4 +220,6 @@ export interface CoachReply {
   checked?: CheckedLine[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep (ADR 0031). */
   wish?: string;
+  /** What several of the Player's last questions asked for, in the Coach's words: the app offers once, ever, to do it always (ADR 0031). */
+  often?: string;
 }

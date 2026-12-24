@@ -203,7 +203,7 @@ export class PiCoach implements CoachPort {
     const engine = call.engine;
     const systemPrompt =
       systemPromptFor(call) +
-      `\n\n${fencedReply(call.brief)}`;
+      `\n\n${fencedReply(call.brief, call.asked)}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
     const session = await this.createSession({
@@ -285,7 +285,7 @@ export class PiCoach implements CoachPort {
 
     try {
       call.signal?.throwIfAborted();
-      await session.prompt(userPrompt(call.brief, call.looked));
+      await session.prompt(userPrompt(call.brief, call.looked, call.asked));
 
       if (late) throw new CoachDeadlineError(deadlineMs);
       if (streamError) this.throwMappedError(streamError);

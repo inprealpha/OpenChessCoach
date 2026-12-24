@@ -3,6 +3,7 @@
 // claude.ai account's connectors, and no settings from disk. Its only possible tool is the
 // desktop's Engine, as an in-process MCP server, with Think deeper on (ADR 0010).
 import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import { repeatedWish } from './parse.ts';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
 import { z } from 'zod';
@@ -126,7 +127,7 @@ export class RealCoach implements CoachPort {
         }, deadlineMs)
       : undefined;
     const stream = this.query({
-      prompt: userPrompt(call.brief, call.looked),
+      prompt: userPrompt(call.brief, call.looked, call.asked),
       options: {
         ...this.callOptions(abort),
         model: call.model,
@@ -138,7 +139,7 @@ export class RealCoach implements CoachPort {
         // A turn for every call the tool takes, refused ones included; the tool refuses any past
         // them, telling the Coach to answer, before this stops the call.
         maxTurns: BASE_TURNS + (engine ? engine.maxCalls : 0),
-        outputFormat: { type: 'json_schema', schema: replySchema(call.brief) as unknown as Record<string, unknown> },
+        outputFormat: { type: 'json_schema', schema: replySchema(call.brief, call.asked) as unknown as Record<string, unknown> },
       },
     });
     let text = '';
@@ -249,11 +250,13 @@ function textDelta(message: SDKMessage): string | undefined {
 export function toRawReply(streamed: string, structured: unknown): CoachRawReply {
   const data = (typeof structured === 'object' && structured !== null ? structured : {}) as Partial<CoachRawReply>;
   const text = typeof data.text === 'string' && data.text.trim() ? data.text.trim() : streamed.trim();
+  const often = repeatedWish(data.often);
   return {
     text,
     moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
     ...(typeof data.wish === 'string' && data.wish.trim() ? { wish: data.wish } : {}),
+    ...(often ? { often } : {}),
   };
 }

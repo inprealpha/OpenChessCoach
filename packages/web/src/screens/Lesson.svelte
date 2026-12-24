@@ -21,6 +21,7 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { CoachRequest } from '@chess-coach/shared/coach/types';
+  import { whyNotQuestion } from '@chess-coach/shared/coach/wishes';
   import { canSkip, decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import {
     BANDS,
@@ -560,7 +561,7 @@
         recentMoves: line.moves.slice(0, node.ply).map((m) => m.san),
         ...whyContext(),
         moveUci: uci,
-        question: `Why not ${san}? What did it miss that playing ${node.mainSan} gets?`,
+        question: whyNotQuestion(san, node.mainSan),
       },
       `Why not ${san}?`,
     );

@@ -73,3 +73,40 @@ it('keeps at most eight short lines, and the longest still fit the brief', async
   expect(app.coach.lastBrief?.wishes).toEqual(lines);
   expect(briefSize(app.coach.lastBrief!)).toBeLessThanOrEqual(BRIEF_BUDGET);
 });
+
+it('looks back on the last questions typed, and offers once, ever, to do always what they keep asking for', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const ask = async (question: string, often?: { wish: string; questions: number[] }) => {
+    if (often) app.coach.script({ kind: 'reply', reply: { often } });
+    const reply = await c.request('coach.ask', { ...why, question });
+    return { reply, asked: app.coach.lastAsked };
+  };
+  // Three questions are the least that can show it. A button's words are not the Player's.
+  expect((await ask('what should i aim for here?')).asked).toBeUndefined();
+  await ask('How could I spot their reply?');
+  expect((await ask('was that a blunder')).asked).toBeUndefined();
+  const third = await ask('and what is the idea now?', { wish: 'Say what the plan is', questions: [1, 3] });
+  expect(third.asked).toEqual(['what should i aim for here?', 'was that a blunder', 'and what is the idea now?']);
+  expect(third.reply).not.toHaveProperty('often');
+  // Nothing in Settings changes by itself, and a second offer never comes.
+  expect((await ask('where do my pieces go?', { wish: 'Say what the plan is', questions: [1, 3, 4] })).reply.often).toBe('Say what the plan is');
+  expect((await c.request('settings.get', {})).wishes).toEqual([]);
+  const after = await ask('what is the plan?', { wish: 'Say what the plan is', questions: [1, 3, 4, 5] });
+  expect(after.asked).toBeUndefined();
+  expect(after.reply).not.toHaveProperty('often');
+});
+
+it('looks back on ten questions at most, and tells the Coach what to look for only then', async () => {
+  const app = await instance();
+  const c = await client(app);
+  for (let i = 1; i <= 12; i++) await c.request('coach.ask', { ...why, question: `question ${i}` });
+  expect(app.coach.lastAsked).toEqual(Array.from({ length: 10 }, (_, i) => `question ${i + 3}`));
+  const brief = app.coach.lastBrief!;
+  const asked = app.coach.lastAsked;
+  expect(systemPromptFor({ brief })).not.toContain('"often"');
+  expect(systemPromptFor({ brief, asked: asked! })).toContain('"often"');
+  expect(userPrompt(brief, undefined, asked)).toMatch(/10\. question 12$/);
+  expect(replySchema(brief)).not.toHaveProperty('properties.often');
+  expect(replySchema(brief, asked)).toHaveProperty('properties.often');
+});

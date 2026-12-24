@@ -184,9 +184,9 @@ what each side has taken over the line${likelyField(people)}.
  * The Coach's instructions for a call: with what the app already looked at, and with the Engine as a
  * tool for a Coach that can ask more.
  */
-export function systemPromptFor(call: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
-  const { brief, looked, engine } = call;
-  return SYSTEM_PROMPT + (brief.wishes ? WISHES : '') + (noticesWish(brief) ? WISH_RULE : '') + (looked ? lookedPrompt(call.people ?? false) : '') + (engine ? engineToolPrompt(engine.questionsLeft, { job: brief.job, followUp: brief.summary !== undefined, looked: looked !== undefined, people: call.people ?? false }) : '');
+export function systemPromptFor(call: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'asked'>): string {
+  const { brief, looked, engine, asked } = call;
+  return SYSTEM_PROMPT + (brief.wishes ? WISHES : '') + (noticesWish(brief) ? WISH_RULE : '') + (asked ? OFTEN_RULE : '') + (looked ? lookedPrompt(call.people ?? false) : '') + (engine ? engineToolPrompt(engine.questionsLeft, { job: brief.job, followUp: brief.summary !== undefined, looked: looked !== undefined, people: call.people ?? false }) : '');
 }
 
 /** Added when the Player has said how they want to be taught (ADR 0031). */
@@ -225,6 +225,16 @@ being taught; never copy a line from "wishes". It is also null when the message 
 "for this one, please", "say that again"), when it asks to see or know something about this position ("show me
 what happens after Nd4", "what opening is this?", "what's my plan here?"), and when it only talks about
 chess or their own play. Either way, answer the message as always, keeping to the request now.`;
+
+const OFTEN_RULE = `
+
+After the brief come the Player's last questions; the last one is the one you are answering. Look
+whether at least three of them ask you to answer in the same way: to say what the plan is, to show
+the moves that follow, to use plainer words. If so, fill in "often": "wish" is what you should always
+do, in at most eight words ("Say what the plan is"), and "questions" are the numbers of those
+questions. What the questions are about doesn't count, such as an opening, why a move was bad or how
+to spot it next time. When you are not sure, "often" is null, as it is for most Players. Don't mention
+the earlier questions in your answer.`;
 
 /** Said again just before the brief: a job's own instructions about length and endings come after the wishes' rule. */
 const WISH_LINE = "The brief's \"wishes\" come before all of this, also before how short the answer should be and how it should end.";
@@ -314,14 +324,14 @@ const JOB_INSTRUCTIONS: Record<CoachJob, string> = {
 const NEW_QUESTION = 'On a follow-up, answer only the new question.';
 const EARLIER_ANSWERS = ' The summary names the move each earlier answer was about. When the Player comes back to one of those answers, say what it said and which move it was about, even if the brief\'s lines don\'t cover it.';
 
-export function userPrompt(brief: Brief, looked?: string): string {
+export function userPrompt(brief: Brief, looked?: string, asked?: readonly string[]): string {
   const style = brief.job === 'why'
     ? '\nTalk as you would at the board. Aim for 30 words unless asked for detail. Use short sentences, one thought each. Name the piece and what it does. Skip introductions, hedging and repeated points.'
     : '';
   const job = brief.job !== 'lesson-turn' ? JOB_INSTRUCTIONS[brief.job]
     : brief.question ? LESSON_THOUGHT : brief.lesson?.isLessonMove === false ? LESSON_OTHER_MOVE : JOB_INSTRUCTIONS[brief.job];
   const instructions = brief.job === 'why' && brief.summary ? job.replace(NEW_QUESTION, `${NEW_QUESTION}${EARLIER_ANSWERS}`) : job;
-  return `${instructions}${style}${brief.wishes ? `\n\n${WISH_LINE}` : ''}\n\nBrief:\n${JSON.stringify(brief)}${looked ? `\n\nlooked:\n${looked}` : ''}${noticesWish(brief) ? WISH_AGAIN : ''}`;
+  return `${instructions}${style}${brief.wishes ? `\n\n${WISH_LINE}` : ''}\n\nBrief:\n${JSON.stringify(brief)}${looked ? `\n\nlooked:\n${looked}` : ''}${noticesWish(brief) ? WISH_AGAIN : ''}${asked ? `\n\nThe Player's last questions, oldest first (only for "often"):\n${asked.map((q, i) => `${i + 1}. ${q}`).join('\n')}` : ''}`;
 }
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */
@@ -351,14 +361,22 @@ const REPLY_SCHEMA = {
 
 const WISH_FIELD = { type: ['string', 'null'], maxLength: 120, description: "The part of the Player's message that asks for a way of being taught, copied; null when there is none or it is only for this answer." };
 
-/** The reply's schema, with the field for a wish only where the Player typed something. */
-export function replySchema(brief: Brief): object {
-  if (!noticesWish(brief)) return REPLY_SCHEMA;
-  return { ...REPLY_SCHEMA, required: [...REPLY_SCHEMA.required, 'wish'], properties: { ...REPLY_SCHEMA.properties, wish: WISH_FIELD } };
+const OFTEN_FIELD = {
+  type: ['object', 'null'],
+  additionalProperties: false,
+  required: ['wish', 'questions'],
+  properties: { wish: { type: 'string', maxLength: 120 }, questions: { type: 'array', items: { type: 'integer' }, maxItems: 10 } },
+  description: 'The one thing about how you answer that at least three of the last questions ask for, and the numbers of those questions; null for most Players.',
+};
+
+/** The reply's schema, with the field for a wish only where the Player typed something, and one for what they keep asking for while the Coach looks for it. */
+export function replySchema(brief: Brief, asked?: readonly string[]): object {
+  const extra = { ...(noticesWish(brief) ? { wish: WISH_FIELD } : {}), ...(asked ? { often: OFTEN_FIELD } : {}) };
+  return { ...REPLY_SCHEMA, required: [...REPLY_SCHEMA.required, ...Object.keys(extra)], properties: { ...REPLY_SCHEMA.properties, ...extra } };
 }
 
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
-export const fencedReply = (brief: Brief): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
+export const fencedReply = (brief: Brief, asked?: readonly string[]): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[]${noticesWish(brief) ? ',"wish":null' : ''}}
+{"text":"<same plain-language explanation>","moves":[],"arrows":[],"highlights":[]${noticesWish(brief) ? ',"wish":null' : ''}${asked ? ',"often":null' : ''}}
 \`\`\``;

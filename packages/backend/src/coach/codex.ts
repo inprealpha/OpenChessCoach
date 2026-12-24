@@ -52,7 +52,7 @@ export interface CodexCoachOptions {
 }
 
 function buildCodexPrompt(call: CoachCall): string {
-  return `${systemPromptFor(call)}\n\nReturn a single JSON object matching the required output schema.\n\n${userPrompt(call.brief, call.looked)}`;
+  return `${systemPromptFor(call)}\n\nReturn a single JSON object matching the required output schema.\n\n${userPrompt(call.brief, call.looked, call.asked)}`;
 }
 
 export class CodexCoach implements CoachPort {
@@ -113,7 +113,7 @@ export class CodexCoach implements CoachPort {
 
     const thread = this.getClient().startThread(threadOptions);
     const turnOptions: TurnOptions = {
-      outputSchema: replySchema(call.brief) as unknown as Record<string, unknown>,
+      outputSchema: replySchema(call.brief, call.asked) as unknown as Record<string, unknown>,
       ...(call.signal ? { signal: call.signal } : {}),
     };
 

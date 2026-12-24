@@ -54,6 +54,8 @@ export class FakeCoach implements CoachPort {
   private readonly scripted: ScriptedReply[] = [];
   /** Every brief received, in order, and the model each call asked for. */
   readonly briefs: Brief[] = [];
+  /** The Player's last questions, as the last call got them, while the Coach looks for what they keep asking for. */
+  lastAsked: readonly string[] | undefined;
   readonly models: string[] = [];
   /** The deadline each call with the Engine was given, if any. */
   readonly deadlines: (number | undefined)[] = [];
@@ -82,6 +84,7 @@ export class FakeCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     this.briefs.push(call.brief);
+    this.lastAsked = call.asked;
     this.models.push(call.model);
     if (call.engine) this.deadlines.push(call.deadlineMs);
     const scripted = this.scripted.shift();

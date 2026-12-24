@@ -75,6 +75,8 @@
   // message (e.g. a Lesson's next prompt) releases it without losing the scroll position.
   let reading = $state<number>();
   const lastId = $derived(latest.at(-1)?.id);
+  /** The latest answer: only that one still offers to keep a wish. */
+  const newest = $derived(latest.at(-1));
   const canExpand = $derived(narrow.on && !fill && !standalone);
   const readingReply = $derived(canExpand && reading !== undefined && reading === lastId);
 
@@ -123,7 +125,7 @@
       return;
     }
     if (last === atStart) return;
-    // With what stands under it: the checked lines, or a wish to keep, never push the answer out of view.
+    // With the checked lines under it: they never push the answer out of view.
     const end = log.lastElementChild?.getBoundingClientRect().bottom ?? 0;
     if (end - last.getBoundingClientRect().top > log.clientHeight) {
       log.scrollTop = last.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
@@ -210,21 +212,6 @@
       {:else if entry.engineQuestions}
         <p class="note">Checked with the Engine: {entry.engineQuestions} {entry.engineQuestions === 1 ? 'question' : 'questions'}</p>
       {/if}
-      {#if entry.wish}
-        {@const { text, state, error } = entry.wish}
-        {#if state === 'asked' || state === 'saving'}
-          <div class="wish" role="group" aria-label="Always answer like this?">
-            <p>Always answer like this? <q>{text}</q></p>
-            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(entry.id, true)}>Always</button>
-            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => justThisTime(entry.id)}>Just this time</button>
-          </div>
-        {:else}
-          <p class="note wish" class:error role="status">
-            {state === 'kept' ? 'Kept for Reviews and your questions.' : error}
-            <a href="#/settings" onclick={onsettings} {@attach (link) => link.focus({ preventScroll: true })}>{state === 'kept' ? 'Change it in Settings' : 'Settings'}</a>
-          </p>
-        {/if}
-      {/if}
   {/snippet}
   {#if !boxOnly}
   <div class="log-wrap" class:blank={!fill && !thread.entries.length}>
@@ -239,6 +226,25 @@
     </div>
     {#if narrow.on && !thread.busy && cut}
       <button type="button" class="read-all" onclick={() => (reading = lastId)}><span>Read all</span></button>
+    {/if}
+  </div>
+  <!-- Outside the log, so a long answer never pushes the buttons out of view. Asking something else answers it with no. -->
+  <div class="offer" aria-live="polite">
+    {#if newest?.wish && (!canExpand || readingReply)}
+      {@const { text, often, state, error } = newest.wish}
+      {@const offer = often ? 'You often ask for this. Always do it?' : 'Always answer like this?'}
+      {#if state === 'asked' || state === 'saving'}
+        <div class="wish" role="group" aria-label={offer}>
+          <p>{offer} <q>{text}</q></p>
+          <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(newest.id, true)}>Always</button>
+          <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => justThisTime(newest.id)}>{often ? 'No' : 'Just this time'}</button>
+        </div>
+      {:else}
+        <p class="note wish" class:error role="status">
+          {state === 'kept' ? 'Kept for Reviews and your questions.' : error}
+          <a href="#/settings" onclick={onsettings} {@attach (link) => link.focus({ preventScroll: true })}>{state === 'kept' ? 'Change it in Settings' : 'Settings'}</a>
+        </p>
+      {/if}
     {/if}
   </div>
   {/if}
@@ -379,6 +385,7 @@
   }
   .checked span { font-style: normal; }
   .wish { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: 0.875rem; }
+  .offer:empty { position: absolute; }
   div.wish > p { margin: 0; flex: 1 0 100%; overflow-wrap: anywhere; }
   .wish button { min-height: var(--tap); }
   .wish a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; font-style: normal; }

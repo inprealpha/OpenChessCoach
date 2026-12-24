@@ -4,7 +4,7 @@ import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
-import { offeredWish } from '@chess-coach/shared/coach/wishes';
+import { MAX_WISHES, offeredWish, oftenWished, RECENT_QUESTIONS, typedByPlayer } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
 import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
@@ -72,6 +72,8 @@ export const COACH_LIMITS = [
 ] as const;
 /** The meta key: when the calls of the last day started, as JSON. */
 const STARTED_KEY = 'coach_started';
+/** When the app offered to do always what the Player keeps asking for: once, ever. */
+const OFTEN_KEY = 'often_offered';
 /** Each call is a program of its own on the desktop, of 150 MB or more. Further ones wait their turn. */
 export const CALLS_AT_ONCE = 4;
 /** How long a stopped call keeps its place, for its program to end. */
@@ -308,6 +310,7 @@ export class CoachService {
     const brief = this.brief(ask);
     const settings = getSettings(this.db);
     const model = modelFor(settings, ask.job);
+    const asked = this.lastQuestions(ask, settings.wishes);
     const { engine, signal } = options;
     // The tool's Engine searches end with the call: when the client cancels, and once the Coach is done or stopped.
     const stop = new AbortController();
@@ -348,6 +351,7 @@ export class CoachService {
           brief,
           ...(signal ? { signal } : {}),
           ...(looked ? { looked: JSON.stringify(seen) } : {}),
+          ...(asked ? { asked } : {}),
           ...(why && options.people ? { people: true } : {}),
           ...(tool && canAsk ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
@@ -394,6 +398,8 @@ export class CoachService {
     // It gave the better move away. The app says its own words when no Coach answers (ADR 0015).
     if (!guarded.text) throw new AppError('coach-error', 'The Coach’s answer gave the better move away.');
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
+    const often = asked && !wish ? oftenWished(raw.often, asked.length, settings.wishes) : undefined;
+    if (often) setMeta(this.db, OFTEN_KEY, iso(this.clock));
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, guarded.text);
     if (!brief.hideMoves) onText(guarded.text);
     return {
@@ -406,6 +412,7 @@ export class CoachService {
       engineQuestions: tool?.questions ?? 0,
       ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
       ...(why && wish ? { wish } : {}),
+      ...(often ? { often } : {}),
     };
   }
 
@@ -426,6 +433,18 @@ export class CoachService {
       if (err instanceof BriefTooLargeError) throw new AppError('brief-too-large', err.message);
       throw err;
     }
+  }
+
+  /**
+   * The questions the Player typed last, oldest first, with this one: for the Coach to see what they keep
+   * asking for (ADR 0031). Nothing once the app has offered to keep one, whatever the Player said then.
+   */
+  private lastQuestions(ask: CoachAsk, wishes: readonly string[]): string[] | undefined {
+    const { job, question } = ask;
+    if (job !== 'why' || !question || !typedByPlayer(question) || wishes.length >= MAX_WISHES || getMeta(this.db, OFTEN_KEY)) return undefined;
+    const before = all<{ question: string }>(this.db, "SELECT json_extract(brief, '$.question') AS question FROM coach_calls WHERE job = 'why' AND question IS NOT NULL ORDER BY id DESC")
+      .map((r) => r.question).filter(typedByPlayer).slice(0, RECENT_QUESTIONS - 1).reverse();
+    return before.length >= 2 ? [...before, question].map((q) => q.trim().slice(0, 200)) : undefined;
   }
 
   /**

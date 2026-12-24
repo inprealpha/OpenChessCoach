@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
@@ -53,7 +54,8 @@
   $effect(() => {
     void api.changes;
     if (api.state !== 'online') return;
-    void profile.load();
+    // First run has saved its answers before its last step, and leads on by itself.
+    if (!untrack(() => needsFirstRun)) void profile.load();
     void syncPuzzleProgress();
   });
 

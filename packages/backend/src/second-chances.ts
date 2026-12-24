@@ -17,7 +17,7 @@ import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { guessAt, howCommon, shareWrong } from './how-common.ts';
-import { goodAnswers } from './looks.ts';
+import { answerSeen, goodAnswers } from './looks.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { keepTurns, turnsIn } from './turns.ts';
@@ -184,7 +184,7 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
   };
 }
 
-const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries')!.n;
+const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries WHERE first = 1')!.n;
 
 /** Positions the Player could try now, from their newest game back. */
 export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
@@ -247,7 +247,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number,
   const now = clock.now().getTime();
   // Already waiting for another day, or no longer coming back: reading it again changes nothing.
   if (plan.fixed || (plan.due !== null && plan.due > now && !isOpen(tries, now))) return;
-  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, NULL, NULL, 0, 0, ?, ?)').run(position, iso(clock), held ? 1 : 0, CHANCE_RULES);
+  answerSeen(db, move.fenBefore, now, held);
   broadcast({ kind: 'chances' });
 }
 

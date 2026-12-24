@@ -7,6 +7,7 @@ import { client, instance, rows } from './helpers.ts';
 
 const position = playLine(INITIAL_FEN, ['e2e4', 'd7d5'])[1]!.fenAfter;
 const at = '2026-01-01T10:01:00.000Z';
+const DAY = 86_400_000;
 /** 2. Ba6 gives the bishop to the knight or the pawn. */
 const look = (more: Partial<BlunderLook> = {}): BlunderLook => ({ position, uci: 'f1a6', at, ...more });
 const game = (clientId: string, looks: unknown): EngineGameRecord => ({
@@ -69,10 +70,40 @@ it('brings a Mistake that was taken back into Second chances, from the position 
     return { found: rows<{ ply: number; data: string }>(app, 'SELECT ply, data FROM second_chances WHERE game_id = ? ORDER BY ply', saved.game.id).map((r) => [r.ply, JSON.parse(r.data).uci]), next: await c.request('chances.next', { gameId: saved.game.id }) };
   };
   const back = look({ takenBack: true });
-  // Ba6 taken back, and exd5 kept. Resigned at once, the position is the game's last.
-  expect(await chances('client-a', ['e2e4', 'd7d5', 'e4d5'], [back])).toMatchObject({ found: [[3, 'f1a6']], next: { chance: { ply: 3, moves: ['e2e4', 'd7d5'] } } });
+  // Ba6 taken back, and exd5 kept: found a moment ago, so it comes back tomorrow. Resigned at once, the position is the game's last.
+  const kept = await chances('client-a', ['e2e4', 'd7d5', 'e4d5'], [back]);
+  expect(kept).toMatchObject({ found: [[3, 'f1a6']], next: { chance: null, backIn: 1 } });
+  app.clock.advance(DAY);
+  expect((await c.request('chances.next', {})).chance).toMatchObject({ ply: 3, moves: ['e2e4', 'd7d5'], tried: 0 });
   expect((await chances('client-b', ['e2e4', 'd7d5'], [back])).found).toEqual([[3, 'f1a6']]);
   // The move kept went wrong too: one position, told by the game's own move. A sound move taken back is no mistake.
   expect((await chances('client-c', ['e2e4', 'd7d5', 'd1g4', 'c8g4'], [back])).found).toEqual([[3, 'd1g4']]);
   expect((await chances('client-d', ['e2e4', 'd7d5', 'e4d5'], [look({ uci: 'b1c3', takenBack: true }), look()])).found).toEqual([]);
+});
+
+it('waits a day with a Mistake whose better move was named during the game, and counts no answer until then', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const played = { ...game('client-a', [look({ told: true })]), moves: ['e2e4', 'd7d5', 'f1a6', 'b8a6'] };
+  const { game: { id } } = await c.request('games.saveEngineGame', { game: played });
+  await c.request('chances.next', { gameId: id });
+  await scanIdle(app.app.context);
+  expect(await c.request('chances.next', { gameId: id })).toMatchObject({ chance: null, fresh: 0 });
+  const next = () => c.request('chances.next', {});
+  expect(await next()).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 0, found: 0 }, everTried: 0 });
+  // Reached all the same, as with an old link: finding it a minute later is no first try.
+  const key = rows<{ position: string }>(app, 'SELECT position FROM second_chances')[0]!.position;
+  expect(await c.request('chances.answer', { position: key, uci: 'e4d5' })).toMatchObject({ sound: true });
+  expect(rows(app, 'SELECT uci, first FROM chance_tries ORDER BY id')).toEqual([{ uci: null, first: 0 }, { uci: 'e4d5', first: 0 }]);
+  app.clock.advance(DAY);
+  expect(await next()).toMatchObject({ chance: { ply: 3, tried: 0 } });
+  await c.request('chances.answer', { position: key, uci: 'e4d5' });
+  expect(await next()).toMatchObject({ chance: null, backIn: 3, today: { tried: 1, found: 1 } });
+  // The same Mistake in a game without Live Coaching is asked about at once.
+  const other = await instance({ seed: 'empty' });
+  const d = await client(other);
+  const quiet = await d.request('games.saveEngineGame', { game: { ...played, looks: undefined as never } });
+  await d.request('chances.next', { gameId: quiet.game.id });
+  await scanIdle(other.app.context);
+  expect(await d.request('chances.next', { gameId: quiet.game.id })).toMatchObject({ chance: { ply: 3 }, fresh: 1 });
 });

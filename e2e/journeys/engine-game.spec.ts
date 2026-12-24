@@ -1331,6 +1331,16 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/Ba6 puts/)).toBeHidden();
   });
 
+  /** The game just played has its position in Second chances, but doesn't ask for it today. */
+  async function nothingToTry(page: Page, app: AppFixture): Promise<void> {
+    await expect.poll(async () => (await app.rows<{ source: string }>('games')).map((g) => g.source)).toContain('engine');
+    const { id } = (await app.rows<{ id: number; source: string }>('games')).find((g) => g.source === 'engine')!;
+    await page.goto(`${app.url}/#/second-chances?game=${id}`);
+    await expect(page.getByText('No move of yours in this game is waiting for another try.')).toBeVisible();
+    expect(await app.rows<{ game_id: number; data: string }>('second_chances')).toContainEqual(expect.objectContaining({ game_id: id, data: expect.stringContaining('"f1a6"') }));
+    expect(await app.rows('chance_tries')).toMatchObject([{ uci: null, first: 0 }]);
+  }
+
   test('a Blunder taken back still counts after the game, and comes back in Second chances', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
@@ -1341,6 +1351,19 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('2 moves · 1 Blunder (taken back)');
     await paired.goto(`${app.url}/#/second-chances`);
     await expect.poll(async () => (await app.rows<{ data: string }>('second_chances')).map((c) => (JSON.parse(c.data) as { uci: string }).uci)).toContain('f1a6');
+    // They looked for the better move a moment ago: it is asked for tomorrow.
+    await nothingToTry(paired, app);
+  });
+
+  test('a better move the app named during the game isn’t asked for as new that day', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
+    await paired.getByRole('button', { name: 'Carry on' }).click();
+    await expect(paired.getByLabel('Coach conversation')).toContainText('The better move was exd5');
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+    await resign(paired);
+    await nothingToTry(paired, app);
   });
 
   test('once the game ends, nothing the Coach said during play is left in the panel', async ({ paired, app }) => {

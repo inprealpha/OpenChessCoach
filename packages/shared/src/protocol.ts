@@ -45,6 +45,8 @@ export interface PlayerProfile {
   onboarded: boolean;
   level: PlayerLevel;
   rating: number | null;
+  /** The Player's rating on Lichess's scale, or what their level stands for: whose games Winning Chances describe. */
+  lichessRating: number;
   ratingSource: { site: RatingSite; username: string } | null;
   lessons: LessonProgress[];
   puzzles: PuzzleStats;

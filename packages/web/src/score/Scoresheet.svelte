@@ -27,6 +27,7 @@
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
+  import { profile } from '../lib/profile.svelte.ts';
   import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
@@ -211,7 +212,7 @@
   // The grade names the decision. The score must agree with the board
   // now, including a mate distance that shortened with the reply.
   const evaluated = $derived(!end && variation.shownGrade ? scoreAfterPly([variation.shownGrade], 1) : undefined);
-  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
+  const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side, { rating: profile.lichessRating, before: evaluated.before }) : undefined);
 
   const asking = $derived(!!questions.shown);
   let ask = $state<HTMLElement>();

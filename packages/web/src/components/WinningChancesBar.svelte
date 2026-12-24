@@ -2,13 +2,13 @@
   // The Winning Chances bar beside the board: White and Black fill it in proportion to the
   // position's Winning Chances, with each side's percentage at its end. The side at the bottom of
   // the board fills it from the bottom, or from the left where the bar lies above the board on a
-  // phone. Its value comes from the shared formatter, so it agrees with the Engine lines and the
-  // Move Grades (ADR 0002). Its name and value are the side `names` says: White's on the Board,
+  // phone. Its value comes from the shared formatter, so it agrees with the Engine lines. Its name and value are the side `names` says: White's on the Board,
   // whoever is at the bottom or to move, as its Engine lines and Lichess show them (#52); the side
   // at the bottom where a screen doesn't say, which is the Player's in a Review and an Engine Game.
   import { otherSide, type Side } from '@chess-coach/shared/chess';
   import type { Score } from '@chess-coach/shared/engine';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
+  import { profile } from '../lib/profile.svelte.ts';
 
   interface Props {
     /** The position's evaluation, or null while there is none yet. */
@@ -25,10 +25,11 @@
 
   let { score, pov, orientation, waiting = 'the Engine is thinking', names }: Props = $props();
 
+  const at = $derived({ rating: profile.lichessRating });
   /** The bottom side's share, which fills the bar from its end. */
-  const bottom = $derived(score ? winningChancesFor(score, pov, orientation) : null);
+  const bottom = $derived(score ? winningChancesFor(score, pov, orientation, at) : null);
   /** What the bar says: the named side's Winning Chances. */
-  const named = $derived(score ? winningChancesFor(score, pov, names ?? orientation) : null);
+  const named = $derived(score ? winningChancesFor(score, pov, names ?? orientation, at) : null);
   /** The fill keeps its last value while the Engine thinks, so the bar doesn't jump to even. */
   let shown = $state(50);
   $effect(() => {
@@ -42,7 +43,7 @@
       const { winner, moves } = bottom.mate;
       return [{ side: winner, label: moves === 0 ? '#' : `M${moves}` }];
     }
-    return ends.map((side) => ({ side, label: winningChancesFor(score, pov, side).short }));
+    return ends.map((side) => ({ side, label: winningChancesFor(score, pov, side, at).short }));
   });
   const name = $derived(`Winning Chances bar: ${named ? named.text : waiting}`);
 </script>

@@ -519,7 +519,7 @@ describe('the tempting moves in the brief', () => {
       job: 'why' as const, fen, recentMoves: QH5.recentMoves, candidates: [candidate('f1c4')],
       tempting: [candidate('h5f7'), candidate('h5e5'), candidate('h5h7')], question: 'x'.repeat(390),
     };
-    const profile = { level: 'casual' as const, rating: null };
+    const profile = { level: 'casual' as const, rating: null, lichessRating: 1200 };
     const brief = buildBrief({ ask, profile });
     expect(brief.tempting?.map((t) => t.uci)).toEqual(['h5f7', 'h5e5', 'h5h7']);
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);

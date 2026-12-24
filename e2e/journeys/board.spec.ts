@@ -7,6 +7,7 @@ import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
 import type { Analysis } from '../../packages/shared/src/engine.ts';
 import { parseSinglePgn } from '../../packages/shared/src/pgn.ts';
 import { engineLineView } from '../../packages/shared/src/engine-lines.ts';
+import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { game, PGN_FIXTURES } from '../../packages/shared/test/golden.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { startVerifyInstance, VERIFY_ENGINE } from '../../packages/backend/src/verify/instance.ts';
@@ -59,7 +60,7 @@ test('the Engine grades every move, and finds the threat, the same way on every 
   const first = await playAndRead(paired, app.url);
   expect(first.lines).toHaveLength(5);
   expect(first.threat).toBe('Threat: White threatens bxc5 (b4 to c5)');
-  expect(first.bar).toBe('Winning Chances bar: White’s winning chances: 48%');
+  expect(first.bar).toBe('Winning Chances bar: White’s winning chances: 49%');
 
   const second = await startVerifyInstance();
   try {
@@ -87,7 +88,7 @@ function asShown(analysis: Analysis): { depth: string; lines: string[] } {
   return {
     depth: `Depth ${analysis.depth}`,
     lines: analysis.lines.map((line, i) => {
-      const { moves, chances } = engineLineView(analysis.fen, line);
+      const { moves, chances } = engineLineView(analysis.fen, line, RATING_FOR_LEVEL.casual);
       return `Engine line ${i + 1}: ${moves[0]?.label ?? ''}, ${chances.text}, ${chances.evaluation} | ${[chances.short, chances.evaluation, ...moves.map((m) => m.label)].join(' ')}`;
     }),
   };
@@ -170,8 +171,8 @@ test('the Engine lines lead with White’s Winning Chances whoever is to move, t
   const section = paired.getByRole('region', { name: 'Engine lines' });
   const first = section.getByRole('listitem').first();
   await expect(section.getByText('Depth 10')).toBeVisible();
-  await expect(first).toHaveAccessibleName('Engine line 1: 1. e4, White’s winning chances: 53%, +0.38');
-  await expect(first.getByTestId('winning-chances')).toHaveText('53%');
+  await expect(first).toHaveAccessibleName('Engine line 1: 1. e4, White’s winning chances: 52%, +0.38');
+  await expect(first.getByTestId('winning-chances')).toHaveText('52%');
   await expect(first.getByTestId('evaluation')).toHaveText('+0.38');
   // The evaluation is kept, smaller, beside the percentage.
   const size = (testId: string) => first.getByTestId(testId).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -182,8 +183,8 @@ test('the Engine lines lead with White’s Winning Chances whoever is to move, t
   await expect(section.getByText('Depth 10')).toBeVisible();
   // With Black to move the percentage stays White's, as on the bar and the Review's graph (#52), and
   // the evaluation from White's point of view, as most chess sites show it (#32).
-  await expect(section.getByRole('listitem').first()).toHaveAccessibleName('Engine line 1: 1… e6, White’s winning chances: 53%, +0.37');
-  await expect(section.getByRole('listitem').first().getByTestId('winning-chances')).toHaveText('53%');
+  await expect(section.getByRole('listitem').first()).toHaveAccessibleName('Engine line 1: 1… e6, White’s winning chances: 52%, +0.37');
+  await expect(section.getByRole('listitem').first().getByTestId('winning-chances')).toHaveText('52%');
   await expect(section.getByRole('listitem').first().getByTestId('evaluation')).toHaveText('+0.37');
   await expect(section).toContainText('White’s winning chances');
   await expect(section).not.toContainText('Black’s winning chances');
@@ -198,20 +199,20 @@ test('the Winning Chances bar beside the board matches the Engine lines, follows
   // The start position and 1. e4 in verify mode: the same seeded Engine facts as the Engine lines journey.
   await paired.goto(`${app.url}/#/board`);
   const bar = chancesBar(paired);
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await expect(bar).toHaveAttribute('aria-valuenow', '53');
-  await expect(bar.getByTestId('bar-percent')).toHaveText(['47%', '53%']);
+  await expect(bar.getByTestId('bar-percent')).toHaveText(['48%', '52%']);
 
   // The same value as the Engine's first candidate move for the same position.
   await paired.getByRole('tab', { name: 'Lines' }).click();
   // Lines 2 to 5 are behind More lines.
   await paired.getByRole('button', { name: /^More lines/ }).click();
   const section = paired.getByRole('region', { name: 'Engine lines' });
-  await expect(section.getByRole('listitem').first()).toHaveAccessibleName('Engine line 1: 1. e4, White’s winning chances: 53%, +0.38');
+  await expect(section.getByRole('listitem').first()).toHaveAccessibleName('Engine line 1: 1. e4, White’s winning chances: 52%, +0.38');
 
   await play(paired, 'e2e4');
-  await expect(section.getByRole('listitem').first()).toHaveAccessibleName('Engine line 1: 1… e6, White’s winning chances: 53%, +0.37');
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(section.getByRole('listitem').first()).toHaveAccessibleName('Engine line 1: 1… e6, White’s winning chances: 52%, +0.37');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
 
   // It follows the board as the Player steps through moves, with no Coach call.
   await play(paired, 'g7g5');
@@ -221,9 +222,9 @@ test('the Winning Chances bar beside the board matches the Engine lines, follows
   expect(white).toBeGreaterThan(53);
   await expect(bar).toHaveAccessibleName(`Winning Chances bar: White’s winning chances: ${white}%`);
   await paired.getByRole('button', { name: 'Previous move' }).click();
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await paired.getByRole('button', { name: 'First position' }).click();
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await paired.getByRole('button', { name: 'Last position' }).click();
   await expect(bar).toHaveAccessibleName(`Winning Chances bar: White’s winning chances: ${white}%`);
   expect(await app.rows('coach_calls')).toHaveLength(0);
@@ -245,7 +246,7 @@ test('the Winning Chances bar beside the board matches the Engine lines, follows
 test('the Winning Chances bar stands beside the board, and above it on a phone', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   const bar = chancesBar(paired);
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   const boxes = async () => {
     const b = await board(paired, 'Chess board').boundingBox();
     const c = await bar.boundingBox();
@@ -426,7 +427,7 @@ test('an Engine line’s moves are numbered buttons: pointing at one shows it on
   const desktop = await CoachClient.connect(app.url, app.token);
   let view: ReturnType<typeof engineLineView>;
   try {
-    view = engineLineView(INITIAL_FEN, (await desktop.request('engine.analyse', { fen: INITIAL_FEN })).lines[0]!);
+    view = engineLineView(INITIAL_FEN, (await desktop.request('engine.analyse', { fen: INITIAL_FEN })).lines[0]!, RATING_FOR_LEVEL.casual);
   } finally {
     await desktop.close();
   }
@@ -675,11 +676,11 @@ test('the best line’s first move is drawn as the Engine’s-best arrow while t
   const best = paired.getByRole('img', { name: /^Engine’s best: / });
   // Not on the Moves tab: the Engine's choice shows once the Player opens its lines.
   await expect(paired.getByRole('tab', { name: 'Moves' })).toHaveAttribute('aria-selected', 'true');
-  await expect(chancesBar(paired)).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(chancesBar(paired)).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await expect(best).toHaveCount(0);
   await paired.getByRole('tab', { name: 'Lines' }).click();
   const first = paired.getByRole('region', { name: 'Engine lines' }).getByRole('listitem').first();
-  await expect(first).toHaveAccessibleName('Engine line 1: 1. e4, White’s winning chances: 53%, +0.38');
+  await expect(first).toHaveAccessibleName('Engine line 1: 1. e4, White’s winning chances: 52%, +0.38');
   await expect(best).toHaveAccessibleName('Engine’s best: 1. e4');
   await expect(best).toHaveAttribute('data-kind', 'best');
   await expect(paired.getByRole('list', { name: 'Arrow colours' })).toContainText('best');
@@ -1277,11 +1278,11 @@ test('asked for the numbers, the Coach quotes the Winning Chances the bar shows 
   await paired.goto(`${app.url}/#/board`);
   for (const uci of MOVES.slice(0, 5)) await play(paired, uci);
   await expect(paired.getByRole('button', { name: /Move 3\. Bc4, / })).toBeVisible();
-  // The bar shows the Engine's best line in the position on the board: 54% after 3. Bc4, and 54% before it.
+  // The bar shows the Engine's best line in the position on the board: 52% after 3. Bc4, and 52% before it.
   const bar = chancesBar(paired);
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await paired.getByRole('button', { name: 'Previous move' }).click();
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await paired.getByRole('button', { name: 'Last position' }).click();
 
   // Asked only why, it isn't given them: the bar already shows them.
@@ -1295,19 +1296,19 @@ test('asked for the numbers, the Coach quotes the Winning Chances the bar shows 
   await box.press('Enter');
   await coachIdle(paired);
   // The fake Coach repeats the brief's Winning Chances word for word, as the real Coach is told to.
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good. Before it, White’s winning chances: 54%. After it, White’s winning chances: 54%.');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good. Before it, White’s winning chances: 52%. After it, White’s winning chances: 52%.');
 
   // A Black move: the Coach still quotes White's, as the bar and the Engine lines name them (#52).
   await play(paired, MOVES[5]!);
   await paired.getByRole('tab', { name: 'Moves' }).click();
   await expect(paired.getByRole('button', { name: /Move 3… Bc5, / })).toBeVisible();
   await paired.getByRole('button', { name: 'Previous move' }).click();
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await paired.getByRole('button', { name: 'Last position' }).click();
   await box.fill('How did the winning chances change?');
   await box.press('Enter');
   await coachIdle(paired);
-  const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 54%\. After it, White’s winning chances: (\d+)%\./;
+  const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 52%\. After it, White’s winning chances: (\d+)%\./;
   await expect(paired.getByLabel('Coach conversation')).toContainText(said);
   const after = said.exec(await paired.getByLabel('Coach conversation').innerText())?.[1];
   // The bar moves while the Engine still searches, and settles on the number the Coach was given.

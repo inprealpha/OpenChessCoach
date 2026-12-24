@@ -7,7 +7,7 @@
 //     pool on the same site), chess.com rapid converted;
 //   - else 1500: Lichess classical, bullet or correspondence, chess.com daily or bullet, and a
 //     rating linked before the desktop recorded its pool.
-import type { RatingSite } from '@chess-coach/shared/protocol';
+import type { PlayerProfile, RatingSite } from '@chess-coach/shared/protocol';
 import type { Db } from '../db.ts';
 import { getProfile } from '../profile.ts';
 
@@ -59,7 +59,11 @@ export function maiaRating({ rating, site, pool, blitz }: PlayerRating): number 
 
 /** The Player's rating for Maia-3, from the Player Profile and the pools the desktop recorded. */
 export function knownPlayerMaiaRating(db: Db): number | undefined {
-  const profile = getProfile(db);
+  return lichessRating(db, getProfile(db));
+}
+
+/** The same, for a Profile being read. */
+export function lichessRating(db: Db, profile: Pick<PlayerProfile, 'rating' | 'ratingSource'>): number | undefined {
   const pools = db.prepare('SELECT pool, blitz FROM rating_pools WHERE id = 1').get() as { pool: string | null; blitz: number | null } | undefined;
   return maiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
 }

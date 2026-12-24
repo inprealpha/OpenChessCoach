@@ -1,6 +1,7 @@
 // Feature map: Engine Game, Live Coaching and Hints.
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
+import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -1540,7 +1541,7 @@ test('Show the move adds the Engine’s move to the Coach log once per position'
 test('the Winning Chances bar follows an Engine Game from the browser Engine, the Player’s side at the bottom', async ({ paired, app }) => {
   const bar = paired.getByRole('meter', { name: /^Winning Chances bar/ });
   await startGame(paired, app.url);
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 52%');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   // The same verdict as the desktop's Engine on the same position (ADR 0007: one Engine build).
   const fen = await fenOf(paired, BOARD);
@@ -1548,7 +1549,7 @@ test('the Winning Chances bar follows an Engine Game from the browser Engine, th
   try {
     const top = (await desktop.request('engine.analyse', { fen })).lines[0];
     if (!top) throw new Error(`No Engine line for ${fen}`);
-    await expect(bar).toHaveAccessibleName(`Winning Chances bar: ${winningChancesFor(top.score, turnOf(fen), 'white').text}`);
+    await expect(bar).toHaveAccessibleName(`Winning Chances bar: ${winningChancesFor(top.score, turnOf(fen), 'white', { rating: RATING_FOR_LEVEL.casual }).text}`);
   } finally {
     await desktop.close();
   }

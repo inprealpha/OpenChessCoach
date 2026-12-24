@@ -111,7 +111,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   (`reviews.overview`, JSON), it reopens with no Coach call; a Review saved before there were
   overviews, or made while Settings could turn them off, has none (`overview: null`).
 - In the summary each key moment is one row: a button with the move, a Move Grade badge and the
-  Player's Winning Chances before and after their move ("48% → 35%", a forced mate as a mate
+  Player's Winning Chances before and after their move ("49% → 45%", a forced mate as a mate
   phrase), which opens the moment on the board. The open moment shows the move played with its own number, the
   explanation and the best move with its number, as a button ("Try axb4, best move"), which plays it as a variation
   from the position before the moment; the other choices are rows of `Compare moves`, which opens with a press. Winning

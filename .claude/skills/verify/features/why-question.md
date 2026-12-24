@@ -31,7 +31,7 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   winning chances?", "how much did it cost?"). Otherwise `move.standing` says who stands better in a
   word ("White is better"), and neither is there where the screen hides the bar (`coach.test.ts`).
 - Those `winningChances` are the numbers the Winning Chances bar shows either side of the
-  move, and the fake Coach repeats them ("Before it, White’s winning chances: 54%. After it, …").
+  move, and the fake Coach repeats them ("Before it, White’s winning chances: 52%. After it, …").
   On the Board they are the Engine's best line in each position: 54% and 54% around 3. Bc4
   (`board.spec.ts`). From a Review the request carries `gameId`, and the desktop scores both
   positions from the Review's graded moves, as its bar and key moments do: 35% and 19% around

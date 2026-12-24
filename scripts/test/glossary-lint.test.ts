@@ -67,7 +67,7 @@ describe('the Coach\'s instructions', () => {
         question: 'Why not Nf3, and how did my winning chances change?',
         lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }] },
       },
-      profile: { level: 'casual', rating: 1450 },
+      profile: { level: 'casual', rating: 1450, lichessRating: 1450 },
       summary: 'Player asked about d5.',
     });
     const keys = new Set<string>();

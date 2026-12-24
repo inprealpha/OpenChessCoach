@@ -97,7 +97,7 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   const calls = await app.rows('coach_calls');
   const saved = await app.rows('reviews');
   const scores = page.getByRole('region', { name: 'Game moves' });
-  await expect(scores.getByRole('button', { name: /^11\. Bxf7\+, Mistake.*35%/ })).toHaveAttribute('aria-current', 'step');
+  await expect(scores.getByRole('button', { name: /^11\. Bxf7\+, Mistake.*45%/ })).toHaveAttribute('aria-current', 'step');
   await expect(page.getByRole('heading', { name: 'Italian Game' })).toBeVisible();
   // The other moves wait until they are asked for, on a desktop too.
   const choices = page.getByRole('region', { name: 'Compare moves' });

@@ -22,6 +22,22 @@ it('says how far the line after a wrong try goes before it plays the answer', ()
   expect(answer({ ...mistake, replies: ['g8e7', 'a4d7', 'h8h1'] })).not.toHaveProperty('open');
   // Any other move that works counts, and the one that held in the game.
   expect(answer({ ...mistake, candidates: [...mistake.candidates, { uci: 'a4d7', san: 'Qd7', score: { cp: 430 }, pv: ['a4d7'] }], replies: ['g8e7', 'c2b1', 'd8c8', 'a4d7'] }).open).toBe(3);
+  // So does one of the same name, by a king that stands elsewhere by then.
+  const king = '1r6/2Rbkppp/4P3/8/8/1P2B3/1K3PPP/8 b - - 0 27';
+  const elsewhere: KnownMistake = { ...mistake, side: 'black', uci: 'e7d6', san: 'Kd6', fenBefore: king, fenAfter: playUci(king, 'e7d6')!.fenAfter, candidates: [{ uci: 'e7e6', san: 'Kxe6', score: { cp: -61 }, pv: ['e7e6'] }], replies: ['c7d7', 'd6e6', 'd7c7'] };
+  expect(answer(elsewhere).open).toBe(1);
   // Once it is over there is nothing to keep back.
   expect(answer(mistake, true)).not.toHaveProperty('open');
+});
+
+it('says when a pawn was all there was to win, and not when it was a piece for pawns', () => {
+  const at = (fen: string, uci: string, pv: string, best: string): KnownMistake => ({
+    ply: 1, side: fen.split(' ')[1] === 'w' ? 'white' : 'black', ...playUci(fen, uci)!, grade: 'Mistake', winLoss: 0.26, playedScore: { cp: -104 },
+    candidates: [{ uci: pv.split(' ')[0]!, san: best, score: { cp: 78 }, pv: pv.split(' ') }], replies: [],
+  });
+  const back = at('rnbqkb1r/ppp2ppp/4pn2/3P4/2B5/3P1Q2/PPP2PPP/RNB1K1NR b KQkq - 0 5', 'e6e5', 'e6d5 c4b3 b8c6 g1e2 f8d6 b1c3 c6e5 f3e3 e8g8', 'exd5');
+  expect(answer(back)).toMatchObject({ chance: null, pawn: true });
+  expect(answer(back, true)).not.toHaveProperty('pawn');
+  const piece = at('4rrk1/p1p2ppp/2p1b3/8/4P3/2P1B3/P1P1NKPb/R3R3 w - - 0 17', 'e3a7', 'g2g3 f7f5 f2g2 h2g3 g2g3 e6c4 e3c5 f8f7 e2f4 f5e4 a1d1 g7g5 f4g2', 'g3');
+  expect(answer(piece)).not.toHaveProperty('pawn');
 });

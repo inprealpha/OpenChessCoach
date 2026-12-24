@@ -34,7 +34,10 @@ mistakes again`, or `#/second-chances`.
   a mate, a draw, or that it missed a chance. When nothing goes at once, the desktop looks further
   (`packages/shared/src/second-chance-why.ts`): what the reply threatens, what the Engine's line wins a few
   moves on, and which threat the best move stops or makes. A threat the best move allows as well is left out.
-  When none of these shows, only the Engine's reply is given. The moves after the try are buttons to step
+  After a wrong try the words name only what the Player can see (`packages/web/src/lib/wrong-try.ts`): what the
+  reply takes, a piece on its square that goes a few moves on, how far a trade leaves them behind, a pawn they could
+  have won, or that nothing was lost and something better is there. When none is true, only the verdict stands: the
+  arrow and the row of moves show the reply. The moves after the try are buttons to step
   through, up to where the Player would play a move that works in the position (`open` in the answer). `Show me` gives
   the answer, once a move was tried. On a phone the words stand above the rows of moves once the Player has answered,
   with why their own move works first, so the reason is in view without scrolling.

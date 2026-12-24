@@ -1,13 +1,13 @@
 // The answer to a move tried in a second chance. The desktop works it out from its database, and a
 // device away from the desktop from the copy it keeps, so both say the same (ADR 0016).
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
-import { outcomeOf, playUci } from './chess.ts';
+import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, type Try } from './second-chance.ts';
-import { chanceIn, movePoints, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
+import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
 export interface KnownMistake extends GradedMove {
@@ -77,10 +77,15 @@ const bare = (m: GradedMove): GradedMove => {
   return { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore, candidates: [] };
 };
 
-/** How many of the replies come before the Player's next move is one that works in the position itself: a chance they missed is often still there a move later. */
-function beforeAnswer(mistake: KnownMistake, replies: readonly string[]): { open?: number } {
+/**
+ * How many of the replies come before the Player's next move is one that works in the position itself: a
+ * chance they missed is often still there a move later, now and then for a piece that comes from elsewhere.
+ */
+function beforeAnswer(mistake: KnownMistake, { move, replies }: TriedMove): { open?: number } {
   const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
-  const at = replies.findIndex((uci, i) => i % 2 === 1 && works.includes(uci));
+  const name = (san: string | undefined) => san?.replace(/[+#]/, '');
+  const names = works.map((uci) => uci && name(playUci(mistake.fenBefore, uci)?.san));
+  const at = playLine(move.fenAfter, replies).findIndex((p, i) => i % 2 === 1 && (works.includes(p.uci) || names.includes(name(p.san))));
   return at < 0 ? {} : { open: at };
 }
 
@@ -118,16 +123,18 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const { held } = mistake;
   const plan = schedule([...tries, logged], !!held);
+  const chance = chanceIn(mistake);
   return {
     logged,
     answer: {
       move: tried && bare(tried.move),
       replies: tried?.replies ?? [],
-      ...(tried && !sound ? beforeAnswer(mistake, tried.replies) : {}),
+      ...(tried && !sound ? beforeAnswer(mistake, tried) : {}),
       sound,
       repeated: tried?.move.uci === mistake.uci,
       ...(tried?.expected ? { expected: tried.expected } : {}),
-      chance: chanceIn(mistake),
+      chance,
+      ...(tried && !sound && !chance && pawnIn(mistake) ? { pawn: true as const } : {}),
       further: why.further,
       solution: sound || !tried
         ? {

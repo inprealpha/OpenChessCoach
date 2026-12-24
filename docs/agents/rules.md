@@ -10,7 +10,7 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | No request, message or address, paired or not, stops the desktop | `packages/backend/test/hostile.test.ts` |
 | Nothing outside the app stops the desktop: a full disk, data in use by another program or a cloudflared that can't run is told to the Player, and the app goes on | `packages/backend/test/keeps-running.test.ts` |
 | One device can't keep the desktop from the others: its open requests are limited, its Engine searches end when it leaves, and a long import lets other requests through as it reads | `packages/backend/test/limits.test.ts`, `packages/backend/test/keeps-running.test.ts` |
-| However many devices ask, the app makes at most 120 Coach calls in an hour, 400 in a day and 4 at a time, also after a restart (ADR 0004) | `packages/backend/test/limits.test.ts` |
+| However many devices ask, the app makes at most 120 Coach calls in an hour, 400 in a day and 4 at a time, the ones the Player left included, also after a restart (ADR 0004) | `packages/backend/test/limits.test.ts` |
 | Text in an imported game is a stranger's: only an opening name the app knows reaches a Coach brief, and names and length are limited | `packages/backend/test/limits.test.ts` |
 | One data folder has one running app, however quickly it is started twice | `packages/backend/test/running.test.ts` |
 | A copy of the app without a terminal never writes the pairing code to its log or to a program that reads its output, and only its data folder's owner can stop it from outside | `packages/backend/test/running.test.ts` |
@@ -58,7 +58,7 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | Opponent strengths are set by measurement: a change is measured again against real moves and simulated players (ADR 0018) | No check, only `docs/research/human-opponent.md`, which says how, and `docs/research/low-ratings.md` for 400 and 600 |
 | The opponent offered next moves by one strength once the Player is three games ahead or behind at one, says why, and never changes a pick made in the form; a changed rule is measured again (ADR 0018) | `packages/shared/test/opponent.test.ts`, `packages/backend/test/opponent.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/offline.spec.ts`; the measuring only in `docs/research/human-opponent.md` |
 | "Play on from here" shows only on a second chance solved while winning, and its game keeps the original game's moves out of its record (ADR 0018) | `packages/web/test/play-on.test.ts`, `packages/backend/test/games.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| On the desktop, what the Player waits for is searched first, and the games it looks through by itself never take every Engine (ADR 0007) | `packages/backend/test/engine-pool.test.ts` |
+| On the desktop, what the Player waits for is searched first, and the games it looks through by itself never take every Engine; a position whose Engine breaks off is searched once more, so a Review doesn't fail with it (ADR 0007) | `packages/backend/test/engine-pool.test.ts` |
 | The backend ignores Engine facts a client sends (ADR 0007) | `packages/backend/test/coach.test.ts` (forged-facts test) |
 | Coach briefs stay within their size budget, replies within their length (ADR 0004) | `packages/shared/test/coach.test.ts`, `scripts/real-coach-check.ts` |
 | The Coach thinks as much as it was measured at (`COACH_EFFORT`), whatever level the owner exports for their own Claude Code | `packages/backend/test/real-coach.test.ts` |

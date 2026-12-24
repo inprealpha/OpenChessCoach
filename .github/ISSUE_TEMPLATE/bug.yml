@@ -10,25 +10,15 @@ body:
     id: version
     attributes:
       label: What are you using?
-      description: Paste only the summary line from `npm start -- --support` in the preview folder if available. Otherwise tell us your operating system and app version.
-      placeholder: Windows 11, OpenChessCoach 1.0.0-beta.1
+      description: The line from Settings → Something wrong? in the app. If the app doesn't start, tell us your operating system and the version.
+      placeholder: OpenChessCoach 1.0.0 | Windows 10.0.26100 x64 | Coach: off | Edge 143 on Windows
     validations:
       required: true
-  - type: dropdown
-    id: coach
-    attributes:
-      label: Which Coach did you choose?
-      options:
-        - "None or unsure"
-        - Claude
-        - Codex
-        - Pi
-        - OpenCode
   - type: textarea
     id: steps
     attributes:
       label: What did you try and what happened?
-      description: Tell us where you got stuck and what you expected. If you saw an error, use your own words or just the short issue code from the support line.
+      description: Tell us where you got stuck and what you expected. If you saw an error, use your own words.
       placeholder: I opened the sample game on my phone. I expected a Review, but the screen stayed blank.
     validations:
       required: true

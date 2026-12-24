@@ -58,6 +58,20 @@ describe('the app without a terminal', () => {
     expect(run('--stop').stdout).toContain('is not running');
   }, 60_000);
 
+  it('takes the place of an older copy, however that one was started', async () => {
+    run('--background', '--no-open', '--host', '127.0.0.1');
+    const old = await running();
+    writeFileSync(join(dataDir, 'instance.json'), JSON.stringify({ ...old, version: '0.6.0-beta.1' }));
+    expect(run('--background', '--no-open', '--host', '127.0.0.1').stdout).toContain('is running: http://localhost:');
+    const now = await running();
+    expect(now.id).not.toBe(old.id);
+    expect(() => process.kill(old.pid, 0)).toThrow();
+    // A newer one stays, as going back could leave its data unread.
+    writeFileSync(join(dataDir, 'instance.json'), JSON.stringify({ ...now, version: '99.0.0' }));
+    expect(run('--no-open').stdout).toContain('OpenChessCoach 99.0.0 is already running');
+    expect((await running()).id).toBe(now.id);
+  }, 60_000);
+
   it('is one copy, however quickly it is started twice', async () => {
     // Looking for a signed-in Claude Code takes seconds on a slow desktop: until then no copy answers yet.
     const claude = join(dataDir, 'claude');

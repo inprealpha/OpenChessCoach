@@ -14,7 +14,7 @@ Nobody has shown yet that it makes you play better, and we don’t claim it.
 
 ## Install
 
-This is the beta of version 1.0. The app brings what it needs, adds an icon and opens in your browser: a 100 MB download.
+This is the 1.0 beta. It brings what it needs, adds an icon and opens in your browser: a 100 MB download.
 
 **With Claude Code or Codex**, paste this and approve both steps:
 
@@ -69,7 +69,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 
 - Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux. Stop the app before you copy or move that folder.
 - A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating and how you asked to be taught. With a Coach on, Live Coaching can send moves as you play.
-- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices.
+- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out.
 - How you use the app is sent to nobody.
 
 ## Not tried yet
@@ -85,7 +85,7 @@ On this version:
 
 **The browser didn’t open, or the port is busy?** Start the app again: it opens the copy that is running. If port 8737 is taken it uses the next free one, and phones have to scan again. `--port 8750` keeps one port.
 
-**Found a bug?** [Report it](https://github.com/inprealpha/OpenChessCoach/issues/new/choose) in your own words, with the line that `--support` prints. The report is public: leave out QR codes, pairing codes, private addresses and pictures of your terminal.
+**Found a bug?** Open **Settings → Something wrong?** If the app doesn’t start, [report it](https://github.com/inprealpha/OpenChessCoach/issues/new/choose) with the line `--support` prints. Reports are public: leave out QR codes, pairing codes, private addresses and pictures of your terminal.
 
 Options: after `openchesscoach` in a terminal, `--port`, `--host` (`127.0.0.1` keeps phones out), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts` (how much you used it), `--support`, `--version`, `--help`.
 

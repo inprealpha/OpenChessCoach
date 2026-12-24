@@ -15,6 +15,7 @@ import { openDb, type Db } from './db.ts';
 import { AppError, savingProblem } from './errors.ts';
 import { handlers, type AppContext, type RequestContext } from './handlers/index.ts';
 import { lanAddress, pairUrl } from './network.ts';
+import { NewestVersion } from './newest.ts';
 import { Pairing, PairingRefused, type Device } from './pairing.ts';
 import { phoneStatus } from './phone.ts';
 import { sameKey, type InstanceKeys } from './running.ts';
@@ -65,6 +66,8 @@ export interface AppOptions {
   instance?: InstanceKeys & { stop: () => void; background: boolean };
   /** Where a day of use goes for a Player who agreed (usage.ts); nowhere by default. */
   usageAddress?: string;
+  /** Where to ask for the newest version (newest.ts); by default nobody is asked. */
+  latestRelease?: string;
 }
 
 export interface RunningApp {
@@ -127,6 +130,14 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     // As it runs now: --coach off isn't saved.
     coach: () => coach.settings().coachProvider,
   });
+  const newest = new NewestVersion({
+    db,
+    clock: options.clock,
+    fetch: options.fetch ?? fetch,
+    address: options.latestRelease ?? '',
+    version: options.version,
+    onNewer: (newer) => broadcast({ kind: 'newer-version', newer }),
+  });
   const stopping = new AbortController();
   const context: AppContext = {
     db,
@@ -143,6 +154,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     localUrl,
     tunnel,
     usage,
+    newest,
     fetch: options.fetch ?? fetch,
     broadcast,
     log,
@@ -191,6 +203,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   if (settings.tunnelEnabled) tunnel.start().catch((err: unknown) => log(`Tunnel failed to start: ${String(err)}`));
 
   usage.start();
+  newest.start();
 
   let closed = false;
   return {
@@ -207,6 +220,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       if (closed) return;
       closed = true;
       await usage.close();
+      await newest.close();
       await tunnel.stop();
       await context.temptingMoves.close();
       for (const s of sockets) s.terminate();

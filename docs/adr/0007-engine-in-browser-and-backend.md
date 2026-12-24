@@ -3,7 +3,7 @@
 This partly supersedes ADR 0003. Stockfish runs in two places, with the same WebAssembly build in both:
 
 - **In the browser (a Web Worker)**: the board, Engine Games and board analysis. Play stays instant with no network wait, and it keeps working when the desktop is off or out of reach.
-- **On the backend (Node)**: every job that involves the Coach, namely grading a whole game for a Review, the Engine facts in each Coach brief, Lesson turns and Hints. These jobs need the desktop anyway because the Coach runs there.
+- **On the backend (Node)**: every job that involves the Coach, namely grading a whole game for a Review, the Engine facts in each Coach brief and Lesson turns. (Hints were on this list until the app gave them itself, ADR 0009.) These jobs need the desktop anyway because the Coach runs there.
 
 Grading a whole game on a phone's single-threaded Engine is slow, while the desktop does it quickly with several Engines. When the backend computes the Engine facts itself, the Coach move guard (ADR 0002) checks Coach moves against facts the backend produced, not facts a client sent. A future client, such as a GNOME app, also gets Engine analysis from the backend without bringing its own Engine.
 
@@ -28,5 +28,5 @@ One thread searches less in the same time, so the desktop's depth went from 14 t
 
 On the 52 games also graded with one thread at depth 15, that missed 83 where three threads missed 66, so 15 is too shallow. A change to the depth is measured the same way first.
 
-- What the Player waits for (a try, a Hint, a Coach question) goes first, then the Review they asked for, then the games the desktop looks through by itself. Those always leave one Engine free, and a Review may use them all.
+- What the Player waits for (a try, a Coach question) goes first, then the Review they asked for, then the games the desktop looks through by itself. Those always leave one Engine free, and a Review may use them all.
 - Each Engine takes about 200 MB. They start with the work and end after five minutes without any.

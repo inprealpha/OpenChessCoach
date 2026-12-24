@@ -303,18 +303,12 @@ export interface KeptChances {
 export const MAX_QUESTION_LENGTH = 300;
 
 /** The Coach jobs a client may ask for. */
-export type ModelJob = 'review-moment' | 'why' | 'lesson-turn' | 'hint' | 'live';
-export const MODEL_JOBS: readonly ModelJob[] = ['review-moment', 'why', 'lesson-turn', 'hint', 'live'];
+export type ClientJob = 'review-moment' | 'why' | 'lesson-turn';
+export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn'];
 /**
- * Every Coach job. A Review's overview is the desktop's own: no client asks for it, and it runs on
- * the Review moments' model (see `modelJobOf`).
+ * Every Coach job. A Review's overview is the desktop's own: no client asks for it.
  */
-export type CoachJob = ModelJob | 'review-overview';
-
-/** The job whose model a Coach job runs on: a Review's overview follows its key moments. */
-export function modelJobOf(job: CoachJob): ModelJob {
-  return job === 'review-overview' ? 'review-moment' : job;
-}
+export type CoachJob = ClientJob | 'review-overview';
 
 /** One choice that sets the Claude model of every Coach job, and whether the Coach may ask the Engine (ADR 0010). */
 export type CoachQuality = 'thrifty' | 'balanced' | 'best';

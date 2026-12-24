@@ -7,8 +7,8 @@ import { describeOutcome, lineOutcome, readLine, type LinePly } from '@chess-coa
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { standing, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import type { LinePoint } from '@chess-coach/shared/second-chance-why';
-import { whyWrong, type Reasons } from '../score/reasons.ts';
+import { chanceIn, pawnIn, type LinePoint } from '@chess-coach/shared/second-chance-why';
+import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
 import { atRest, behind, down, ROLES } from './material-down.ts';
 
 /** How long the line must be, at least, and nothing go in all of it, for "nothing is lost" to be said. */
@@ -48,6 +48,18 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);
   // "White is still better, but by much less" would say the same again.
   return level && lost <= 0 ? { ...always(`${m.san} loses nothing, but there is something better.`), now: standsAt[0] === standsAt[1] ? '' : now } : { ...said, now };
+}
+
+/**
+ * Live Coaching's words where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or
+ * else the reply, and where that leaves the Player. No Coach is asked: with no reason on the board it
+ * filled the gap with a quiz (ADR 0009).
+ */
+export function whatIsLeft(m: GradedMove, replies: readonly string[], further: LinePoint): string {
+  const chance = chanceIn(m);
+  const { why, now } = whyTryFails(m, { replies: [...replies], chance, further, ...(!chance && pawnIn(m) ? { pawn: true } : {}) });
+  const said = why.join(' ');
+  return [said && !namesSound(m)(said) ? said : bestReply(m, replies), now].filter(Boolean).join(' ');
 }
 
 /** Whether the Player is never short of anything at a quiet moment of the line that they had before the move. */

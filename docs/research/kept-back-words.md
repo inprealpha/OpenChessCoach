@@ -1,5 +1,7 @@
 # Does the Coach give away the move it should keep back?
 
+Live Coaching has since stopped asking the Coach (ADR 0009). The check now stands for Lessons only.
+
 December 2026. In Live Coaching, and in a Lesson after a move that isn't the Lesson's, the Player may still find the better move. The brief leaves it out and the guard takes it out of the moves and arrows. This asks whether it comes back in the Coach's words, and whether code can stop that.
 
 ## How often it happens
@@ -15,7 +17,7 @@ The brief never held the move. The model found it on the board ("Which Black paw
 
 ## The check
 
-`packages/shared/src/coach/given-away.ts` reads the answer for each kept-back move: the Engine's sound moves, and the Lesson's own. It looks for the move in notation, as its squares, as a piece and a square, and by what it takes. An answer that gives one away isn't shown. In a game the app says what it says without a Coach, and in a Lesson a line stands in its place.
+`packages/shared/src/coach/given-away.ts` reads the answer for each kept-back move: the Engine's sound moves, and the Lesson's own. It looks for the move in notation, as its squares, as a piece and a square, and by what it takes. An answer that gives one away isn't shown. A line stands in its place.
 
 It was written on half of the first answers and judged on answers it hadn't seen, each round on fresh ones. The made-up giveaways are Haiku's, asked to give the move away in eight ways (notation, plain words, only what it takes, only the piece, a kind question, in passing, odd spellings, German).
 

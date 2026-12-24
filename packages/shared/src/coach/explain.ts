@@ -238,7 +238,7 @@ function materialBalance(fen: string, side: Side): number {
 /** "White wins a knight", "Black gives up a rook for a knight", "White mates in 2 (…)". */
 export function describeOutcome(o: LineOutcome, withMoves = true): string {
   // The moves it happens over, so a loss a few moves on isn't read as the move's own; left out where
-  // no move may be named (a Hint).
+  // no move may be named, as after a move that isn't the Lesson's.
   const over = withMoves && o.line.length > 1 ? ` (${o.line.join(' ')})` : '';
   if (o.stalemate) return `the line ends in stalemate${over}. ${SIDE_NAMES[o.stalemate]} has no legal move and is not in check`;
   if (o.mate) {
@@ -785,6 +785,11 @@ function guards(fen: string, square: string): SquareSet {
   const sq = parseSquare(square) as number;
   const piece = board.get(sq);
   return piece ? attacks(piece, sq, board.occupied) : SquareSet.empty();
+}
+
+/** The squares the piece on `square` attacks in `fen`, by name. */
+export function attackedBy(fen: string, square: string): string[] {
+  return [...guards(fen, square)].map(makeSquare);
 }
 
 /** The pieces that guard the one on `square`, or with `side`, that side's pieces that can take on it; a pinned one is left out where that side is to move. */

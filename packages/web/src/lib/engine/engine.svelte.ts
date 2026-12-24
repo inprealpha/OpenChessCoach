@@ -243,7 +243,7 @@ export function gradeForCoach(ply: number, fenBefore: string, uci: string, fenAf
   );
 }
 
-/** The Engine's lines for Coach work, such as a Hint: from the desktop unless it can't be reached (ADR 0007). */
+/** The Engine's lines for Coach work: from the desktop unless it can't be reached (ADR 0007). */
 export function analyseForCoach(fen: string): Promise<Analysis> {
   return desktopFirst(api.state === 'online', () => api.request('engine.analyse', { fen }), () => analyse(fen));
 }

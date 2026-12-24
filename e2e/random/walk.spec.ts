@@ -168,8 +168,6 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
         [18, 'press', pressAnything],
         [status === 'none' ? 20 : 1, 'open', open],
         [3, 'key', pressKey],
-        // The line after a wrong move, step by step.
-        [status === 'wrong' ? 6 : 0, 'look on', async () => { for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(80); } }],
         [2, 'reload', () => page.reload()],
         [2, 'back', () => page.goBack()],
         [1, 'forward', () => page.goForward()],

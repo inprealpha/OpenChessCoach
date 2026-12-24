@@ -1,8 +1,10 @@
 // The hardest move the Player got right in a game (ADR 0027). The desktop finds it once the Review is
 // open; until it arrives, and away from the desktop, the Review says nothing about it.
+import { positionKey } from '@chess-coach/shared/chess';
 import type { HeldMove, Review } from '@chess-coach/shared/protocol';
 import { SvelteMap } from 'svelte/reactivity';
 import { api } from './api.svelte.ts';
+import { chanceSeen } from './kept-chances.svelte.ts';
 
 /** A re-run Review has its own grades, so it is asked for again. */
 const keyOf = (review: Review) => `${review.gameId} ${review.createdAt}`;
@@ -31,7 +33,8 @@ class HeldMovesStore {
   /** The Player has read it: Second chances doesn't ask for this position as new today. */
   read(review: Review): void {
     const held = this.of(review);
-    if (held && api.state === 'online') void api.request('chances.seen', { gameId: review.gameId, ply: held.ply }).catch(() => undefined);
+    const move = held && review.moves[held.ply - 1];
+    if (move) void chanceSeen(review.gameId, held.ply, positionKey(move.fenBefore));
   }
 }
 

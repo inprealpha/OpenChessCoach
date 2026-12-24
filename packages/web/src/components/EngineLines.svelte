@@ -9,6 +9,7 @@
   import { untrack } from 'svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
+  import { profile } from '../lib/profile.svelte.ts';
 
   interface Props {
     analysis: Analysis | null;
@@ -33,7 +34,7 @@
   let focused = $state<Pointed | null>(null);
   const previewing = $derived((hovered ?? focused)?.key ?? null);
 
-  const views = $derived(analysis && analysis.fen === fen ? analysis.lines.map((line) => engineLineView(fen, line)) : null);
+  const views = $derived(analysis && analysis.fen === fen ? analysis.lines.map((line) => engineLineView(fen, line, profile.lichessRating)) : null);
 
   function toggle(): void {
     more = !more;
@@ -151,7 +152,7 @@
     <div class="foot">
       {#if !narrow.on}{@render lineToggle()}{/if}
       <!-- Under the lines, so a phone's short panel shows the top line first. -->
-      <p class="note muted"><span>White’s winning chances</span> · <span class="depth">Depth {analysis?.depth}</span></p>
+      <p class="note muted"><span>White’s winning chances at your level</span> · <span class="depth">Depth {analysis?.depth}</span></p>
       <p class="hint muted"><span class="by-hover">Point at a move to see it on the board; click to try the line.</span><span class="by-touch">Tap a move to try the line on the board.</span></p>
     </div>
   {/if}

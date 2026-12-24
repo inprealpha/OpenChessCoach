@@ -35,13 +35,14 @@
       </button>{/if}
     </header>
     {#if open}
+    {#if !pawns}<p class="muted">Wins out of 100 games at your level. A draw is half.</p>{/if}
     <div class="ranks" class:pawns aria-hidden="true">
       {#if pawns}
         {#each [0,1,2,3] as i (i)}<span>{options[0]?.moves[i]?.number ?? ''}</span>{/each}
       {:else}
         <span>Move</span><span>Reply</span>
       {/if}
-      <span>{pawns ? 'White' : unit}</span>
+      <span>{pawns ? 'White' : SIDE_NAMES[side]}</span>
     </div>
     {#each options as option (option.moves[0]!.uci)}
       {@const first = option.moves[0]!}
@@ -79,6 +80,7 @@
 <style>
   section { border-top: 1px solid var(--text); container-type: inline-size; }
   h2 { margin: 0; font-size: 17px; font-weight: 725; letter-spacing: -.045em; }
+  p { margin: 0 0 6px; font-size: 13px; }
   header { display: flex; justify-content: space-between; align-items: center; }
   header button { display: flex; gap: 5px; align-items: center; min-height: 42px; padding-left: 8px; font-size: 13px; font-weight: 470; color: var(--muted); }
   .jump { color: var(--text); font: inherit; letter-spacing: inherit; padding: 0; }

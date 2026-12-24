@@ -2,8 +2,10 @@
 // Coach concludes about the Player is kept (ADR 0004, ADR 0020).
 import { PLAYER_LEVELS, type PlayerProfile, type PuzzleStats, type RatingSite } from '@chess-coach/shared/protocol';
 import { bandFor } from '@chess-coach/shared/content/lessons';
+import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
+import { lichessRating } from './tempting-moves/rating.ts';
 
 interface ProfileRow {
   onboarded: number;
@@ -16,11 +18,14 @@ interface ProfileRow {
 export function getProfile(db: Db): PlayerProfile {
   const row = one<ProfileRow>(db, 'SELECT * FROM profile WHERE id = 1') as ProfileRow;
   const chosen = (PLAYER_LEVELS as readonly string[]).includes(row.level) ? (row.level as PlayerProfile['level']) : 'beginner';
+  const level = bandFor(chosen, row.rating);
+  const ratingSource = row.rating_site && row.rating_username ? { site: row.rating_site as RatingSite, username: row.rating_username } : null;
   return {
     onboarded: row.onboarded === 1,
-    level: bandFor(chosen, row.rating),
+    level,
     rating: row.rating,
-    ratingSource: row.rating_site && row.rating_username ? { site: row.rating_site as RatingSite, username: row.rating_username } : null,
+    lichessRating: lichessRating(db, { rating: row.rating, ratingSource }) ?? RATING_FOR_LEVEL[level],
+    ratingSource,
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       db,
       'SELECT * FROM lesson_progress ORDER BY updated_at',
@@ -29,12 +34,15 @@ export function getProfile(db: Db): PlayerProfile {
   };
 }
 
+/** The first attempt made at each Puzzle, the one that counts. */
+export const FIRST_ATTEMPTS = `puzzle_attempts a
+  WHERE NOT EXISTS (SELECT 1 FROM puzzle_attempts b WHERE b.puzzle_id = a.puzzle_id AND (b.attempted_at, b.id) < (a.attempted_at, a.id))`;
+
 /** Puzzles tried and solved first time, each Puzzle counted once by its first attempt. */
 export function getPuzzleStats(db: Db): PuzzleStats {
   const stats = one<{ attempted: number; solved: number }>(
     db,
-    `SELECT COUNT(*) AS attempted, COALESCE(SUM(solved), 0) AS solved FROM puzzle_attempts
-     WHERE id IN (SELECT MIN(id) FROM puzzle_attempts GROUP BY puzzle_id)`,
+    `SELECT COUNT(*) AS attempted, COALESCE(SUM(solved), 0) AS solved FROM ${FIRST_ATTEMPTS}`,
   ) ?? { attempted: 0, solved: 0 };
   return { attempted: Number(stats.attempted), solved: Number(stats.solved) };
 }

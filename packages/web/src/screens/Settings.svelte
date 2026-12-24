@@ -109,7 +109,7 @@
   }
 
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void api.coach.provider;
     if (api.state === 'online') void load();
   });

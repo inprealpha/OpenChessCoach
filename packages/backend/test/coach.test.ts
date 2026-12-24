@@ -11,7 +11,7 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { REPLY_SCHEMA, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
+import { replySchema, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -529,7 +529,7 @@ describe('the Coach port', () => {
     expect(toRawReply('', structured).text).toBe('e4 takes the centre.');
     expect(toRawReply('Streamed text. ', { ...structured, text: '' }).text).toBe('Streamed text.');
     expect(toRawReply('', undefined).text).toBe('');
-    expect(REPLY_SCHEMA.required).toContain('text');
+    expect((replySchema({ job: 'why' } as Brief) as { required: string[] }).required).toContain('text');
   });
 
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {

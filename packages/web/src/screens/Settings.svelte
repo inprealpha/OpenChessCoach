@@ -1,6 +1,7 @@
 <script lang="ts">
   // The Coach and, for Claude, its quality, Live Coaching, pairing (QR code, pairing code and reset)
   // and the away-from-home tunnel.
+  import { tick } from 'svelte';
   import {
     COACH_QUALITIES,
     type CoachProvider,
@@ -11,6 +12,7 @@
     type SettingsPatch,
     type TemptingMovesStatus,
   } from '@chess-coach/shared/protocol';
+  import { MAX_WISH_LENGTH, MAX_WISHES, withWish } from '@chess-coach/shared/coach/wishes';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -19,7 +21,7 @@
   import { usage } from '../lib/usage.svelte.ts';
 
   /** A card on this screen, where the outcome of a change made in it is shown. */
-  type Card = 'pairing' | 'tunnel' | 'provider' | 'quality' | 'usage';
+  type Card = 'pairing' | 'tunnel' | 'provider' | 'quality' | 'usage' | 'wishes';
 
   let settings = $state<Settings | null>(null);
   let predictions = $state<TemptingMovesStatus | null>(null);
@@ -31,6 +33,8 @@
   /** What came of the last change, shown in the card where the Player made it rather than at the foot of the page. */
   let outcome = $state<{ card: Card; text: string; failed: boolean } | null>(null);
   let confirmReset = $state(false);
+  let wish = $state('');
+  let wishesHeading = $state<HTMLElement>();
 
   const code = $derived(pairing ? pairingCode(pairing.pairUrl) : '');
   const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
@@ -151,6 +155,20 @@
     }
   }
 
+  /** Add and Delete go or are switched off once pressed: the keyboard's place moves to the card's name, and stays in the field. */
+  async function keepWishes(wishes: string[]): Promise<boolean> {
+    await update('wishes', { wishes });
+    if (outcome?.failed) return false;
+    await tick();
+    if (document.activeElement?.id !== 'wish') wishesHeading?.focus({ preventScroll: true });
+    return true;
+  }
+
+  async function addWish(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    if (settings && wish.trim() && (await keepWishes(withWish(settings.wishes, wish)))) wish = '';
+  }
+
   async function shareUsage(yes: boolean): Promise<void> {
     try {
       await usage.share(yes);
@@ -266,6 +284,33 @@
           {@render said('quality')}
           <p class="muted small">Hints and Live Coaching always use Haiku, which answers fastest. The Coach checks your Why Questions with the Engine, and on Balanced and Best its Reviews too.</p>
         </fieldset>
+      {/if}
+
+      {#if settings.coachProvider !== 'off' || settings.wishes.length}
+        <section class="card" aria-label="How the Coach teaches you">
+          <h2 tabindex="-1" bind:this={wishesHeading}>How the Coach teaches you</h2>
+          <p class="small">Say it as you would to a person, such as “short answers please” or “show me the plan too”. The Coach goes by it in Reviews and when you ask.</p>
+          {#if settings.wishes.length}
+            <ul class="wishes">
+              {#each settings.wishes as line (line)}
+                <li>
+                  <span>{line}</span>
+                  <button type="button" class="secondary" aria-label="Delete “{line}”" onclick={() => keepWishes(settings!.wishes.filter((w) => w !== line))}>Delete</button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if settings.wishes.length < MAX_WISHES}
+            <form class="add" onsubmit={addWish}>
+              <label class="visually-hidden" for="wish">How you want to be taught</label>
+              <input id="wish" type="text" bind:value={wish} maxlength={MAX_WISH_LENGTH} autocomplete="off" placeholder="How you want to be taught" />
+              <button type="submit" class="secondary" disabled={!wish.trim()}>Add</button>
+            </form>
+          {:else}
+            <p class="muted small">{MAX_WISHES} lines is the most. Delete one to add another.</p>
+          {/if}
+          {@render said('wishes')}
+        </section>
       {/if}
 
       {#if usage.sharing?.available}
@@ -409,6 +454,12 @@
   .option { padding: 9px 0; border-bottom: 1px solid var(--line); }
   .option > span { flex: 1; }
   .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
+  h2:focus { outline: none; }
+  .wishes { list-style: none; margin: 0; padding: 0; }
+  .wishes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .wishes button, .add button { margin: 0; flex: none; }
+  .add { display: flex; gap: 8px; margin-top: 12px; }
+  .settings .add input { flex: 1; min-width: 0; width: auto; height: auto; min-height: var(--tap); cursor: text; }
   .cost { display: block; margin-top: 1px; }
   .outcome { font-weight: 630; scroll-margin-block: 1rem; }
   .warning {

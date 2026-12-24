@@ -59,6 +59,14 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   (`own-thought.spec.ts`). A second chance that is over asks the same (`second-chances.md`). The `why` instructions tell the Coach to answer that thought first, from
   the facts, and to end with the better move; only a real Coach shows that.
 
+- **A Wish (ADR 0031).** When the Coach finds a way of being taught in the typed message, its answer ends with
+  "Always answer like this?", the Player's words, `Always` and `Just this time`. Script it with
+  `$C coach script --reply '{"text":"…","wish":"short answers please"}'` and type those words in the question: words
+  the Player didn't write are never offered. `Always` adds the line to `wishes` in `settings`
+  (`$C db get settings`), and the next brief of a Why Question or a Review moment carries it in `wishes`, with
+  the game's `opening`. Settings lists the lines under `How the Coach teaches you`, adds and deletes them
+  (`wishes.spec.ts`, `wishes.test.ts`).
+
 ## Gotchas
 
 - Engine facts a client adds to `coach.ask` are ignored: the brief in `coach_calls` always has the

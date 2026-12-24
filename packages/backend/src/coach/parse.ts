@@ -26,7 +26,8 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
         .map((a) => ({ uci: a.uci as string, brush: a.brush as Brush }))
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
-  return { text, moves, arrows, highlights };
+  const wish = typeof o.wish === 'string' && o.wish.trim() ? o.wish : undefined;
+  return { text, moves, arrows, highlights, ...(wish ? { wish } : {}) };
 }
 
 /**

@@ -292,14 +292,6 @@ export interface KeptChances {
   everTried: number;
 }
 
-/** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
-export interface CheckedReply {
-  uci: string;
-  san: string;
-  score: Score;
-  grade: MoveGrade;
-}
-
 /**
  * The longest Why Question (or typed Lesson answer) the desktop accepts, in characters. It fits the
  * brief whole: the brief keeps up to 400 characters of a question inside its budget (ADR 0004).
@@ -485,8 +477,7 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
-  /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
-  'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
+  /** A question a Player asks about their own play, answered from the games they have now (ADR 0020). */
   'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first (ADR 0025). `fetching`: their games of the past year are on their way. */
@@ -552,13 +543,6 @@ export interface RequestMap {
   'review.explain': { req: { gameId: number; ply?: number }; res: ReviewWords };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
-  'review.reply': {
-    req: { gameId: number; ply: number; uci: string };
-    /** Engine's best first, then a comparison, then the attempt if different from both. */
-    res: { replies: CheckedReply[]; maiaFirst: string | null; comparisonSource: 'maia' | 'engine' };
-  };
-
-
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
   /**

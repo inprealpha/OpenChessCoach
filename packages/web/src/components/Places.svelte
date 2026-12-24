@@ -11,7 +11,7 @@
     { name: 'Lessons', href: '#/lessons', routes: ['lessons', 'lesson', 'play-out'], practice: true },
     { name: 'Puzzles', href: '#/puzzles', routes: ['puzzles'], practice: true },
     { name: 'Play', href: '#/engine-game', routes: ['engine-game'] },
-    { name: 'Games', href: '#/games', routes: ['games', 'review'] },
+    { name: 'Games', href: '#/games', routes: ['games', 'review', 'board'] },
   ];
 </script>
 

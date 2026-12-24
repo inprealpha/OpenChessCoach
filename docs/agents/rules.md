@@ -115,6 +115,7 @@ Tests: `rating`, `play-questions` in `packages/shared/test/` and `packages/backe
 
 - "Getting better" comes from a year of the linked account's rating, and only past what luck does nine times in ten (0025).
 - A question about play is counted fresh from the games. A gap that luck explains is never called a trait (0020).
+- A question about play is offered only if its answer differs for at least 1 player in 20 with 100 games (0020).
 
 ## Bringing in games
 

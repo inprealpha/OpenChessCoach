@@ -25,14 +25,12 @@ for (const width of [1280, 390, 320]) {
     await page.goto(`${app.url}/#/profile`);
     const region = questions(page);
     await expect(region.getByRole('heading', { level: 3 })).toHaveCount(4);
-    await region.getByRole('button', { name: 'More questions' }).click();
 
-    // Six wins as White and six losses as Black: more than luck, and still no trait.
-    const black = region.getByRole('button', { name: 'Am I worse with Black?' });
-    await black.click();
-    await expect(black).toHaveAttribute('aria-expanded', 'true');
-    await expect(region.getByText('It looks that way so far, but it probably isn’t so.')).toBeVisible();
-    await expect(region.getByText('You scored 0% as Black (6 games).', { exact: false })).toBeVisible();
+    // Results alone: none of the twelve goes past move 40.
+    const long = region.getByRole('button', { name: 'Do I do worse in long games?' });
+    await long.click();
+    await expect(long).toHaveAttribute('aria-expanded', 'true');
+    await expect(region.getByText('It takes at least 5 rated games on each side of move 40.')).toBeVisible();
     // Nothing is looked through for a question about results.
     expect((await app.rows('game_turns')).length).toBeLessThan(12);
 
@@ -44,8 +42,8 @@ for (const width of [1280, 390, 320]) {
     expect(await app.rows('coach_calls')).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-    await black.click();
-    await expect(region.getByText('It looks that way so far, but it probably isn’t so.')).toHaveCount(0);
+    await long.click();
+    await expect(region.getByText('It takes at least 5 rated games on each side of move 40.')).toHaveCount(0);
   });
 }
 
@@ -54,8 +52,7 @@ test('an answer leads to a position of that kind to play again', async ({ paired
   await page.goto(`${app.url}/#/`);
   await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 60_000 }).toBeGreaterThanOrEqual(12);
   await page.goto(`${app.url}/#/profile`);
-  await questions(page).getByRole('button', { name: 'More questions' }).click();
-  await questions(page).getByRole('button', { name: 'When do my mistakes happen?' }).click();
+  await questions(page).getByRole('button', { name: 'Do I go wrong early in the game?' }).click();
   const again = questions(page).getByRole('link', { name: 'Play one of these positions again' });
   const position = decodeURIComponent((await again.getAttribute('href'))!.split('position=')[1]!);
   await again.click();

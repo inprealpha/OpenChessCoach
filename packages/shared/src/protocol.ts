@@ -6,7 +6,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
-import type { NextOpponent } from './opponent.ts';
+import type { LevelRecord } from './player-level.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { RatingStory } from './rating.ts';
 import type { Answered, MistakeRate, Try } from './second-chance.ts';
@@ -615,7 +615,7 @@ export interface RequestMap {
    * (Lichess blitz), when known, whether they are asked for the opponent's best answer after a
    * Blunder, and the opponent their finished Engine Games lead to, if any.
    */
-  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; asksReply: boolean; next: NextOpponent | null } };
+  'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; asksReply: boolean; level: LevelRecord } };
   /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
   'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
 

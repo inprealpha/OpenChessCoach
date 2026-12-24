@@ -345,22 +345,15 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   }
 });
 
-test('after losing three more games than they won at one strength, the Player is offered the next one down', async ({ paired, app }) => {
-  await lostGames(app, 1000, 2);
+test('after a lost game the Player is offered an opponent nearer to their level, and a strength they pick stays', async ({ paired, app }) => {
+  await lostGames(app, 1000, 1);
   await paired.goto(`${app.url}/#/engine-game`);
   const strength = (name: string) => paired.getByRole('radio', { name });
-  const why = paired.getByText('You lost three more than you won at 1000, so here is 800.');
-  // Where they left off, whatever their level.
+  const why = paired.getByText('800 should be a more even game for you than 1000.');
+  // One lost game isn't enough to leave the strength they last played.
   await expect(strength('About 1000')).toBeChecked();
   await expect(why).toBeHidden();
-  // A pick stays over a game that is never finished.
-  await strength('About 1400').check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
-  await gameMenu(paired, 'New game');
-  await expect(strength('About 1400')).toBeChecked();
-
-  // Picked by hand and lost, with Live Coaching on as it is by default.
-  await strength('About 1000').check();
+  // Lost again, with Live Coaching on as it is by default.
   await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
   await resign(paired);
   await paired.getByRole('button', { name: 'New game' }).click();
@@ -373,7 +366,12 @@ test('after losing three more games than they won at one strength, the Player is
     await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
 
-  // The Player would rather stay at 1000: the reason goes, and the next form keeps their choice.
+  // A pick stays over a game that is never finished.
+  await strength('About 1400').check();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await gameMenu(paired, 'New game');
+  await expect(strength('About 1400')).toBeChecked();
+  // And over one that is, however it ends. The reason goes with the pick.
   await strength('About 1000').check();
   await expect(why).toBeHidden();
   await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
@@ -381,8 +379,10 @@ test('after losing three more games than they won at one strength, the Player is
   await paired.getByRole('button', { name: 'New game' }).click();
   await expect(strength('About 1000')).toBeChecked();
   await expect(why).toBeHidden();
+  // The next visit starts from their level again.
   await paired.reload();
-  await expect(strength('About 1000')).toBeChecked();
+  await expect(strength('About 800')).toBeChecked();
+  await expect(why).toBeVisible();
 });
 
 test('offering a draw early is declined, and the Engine moves first when the Player is Black', async ({ paired, app }) => {

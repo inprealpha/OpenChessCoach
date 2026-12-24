@@ -70,6 +70,24 @@ The rule was given a player's first 100 games, then all their later ones, each w
 | Assuming no difference | 25.7 |
 | **Counting from what is typical (what the app does)** | **23.6** |
 
+## Which questions have an answer?
+
+24 December 2026: 109 people picked at random (59 from Lichess, 50 from chess.com), rated 800 to 2000, their newest 40 and 100 games through the app's own Engine and answers. In 100 people, how many hear of a difference, and how many hear "Too early to say":
+
+| | A difference, 40 games | 100 games | Too early, 40 games | 100 games |
+| --- | --- | --- | --- | --- |
+| Leaving pieces to be taken | 28 | 37 | 39 | 25 |
+| The first 10 moves | 13 | 35 | 86 | 38 |
+| Won games | 17 | 27 | 83 | 68 |
+| Long games | 4 | 19 | 84 | 80 |
+| When mistakes happen | 5 | 11 | 0 | 0 |
+| The opponent's mistakes | 1 | 4 | 24 | 24 |
+| While clearly worse | 1 | 2 | 80 | 53 |
+| After a mistake | 0 | 1 | 3 | 12 |
+| Endgames, Black, after a loss, late in a sitting, time of day, openings, stronger players | 0 | 0 | 0 | 0 |
+
+The first four stayed. "When mistakes happen" named the first 10 moves in 11 of its 12 cases, which the question about those moves says too. The tables above keep what was measured for the others.
+
 ## Measure again
 
-When the Engine, its quick depth or the Mistake threshold changes: run `EngineService.sweep` and `turnsIn` over about 2,000 rated games spread over the ratings, and fit each kind of move against the rest with the rating as a slope. Expect about 10 minutes on four cores.
+When the Engine, its quick depth or the Mistake threshold changes: run `EngineService.sweep` and `turnsIn` over about 2,000 rated games spread over the ratings, and fit the first ten moves against the rest with the rating as a slope. Expect about 10 minutes on four cores.

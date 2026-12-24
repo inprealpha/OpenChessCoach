@@ -2,14 +2,11 @@
   // What a Player wonders about their own play, answered from their games (ADR 0020). The desktop counts
   // an answer when its question is opened; nothing here is kept.
   import { untrack } from 'svelte';
-  import { FIRST_QUESTIONS, PLAY_TOPICS, QUESTIONS, type PlayTopic } from '@chess-coach/shared/play-questions';
+  import { PLAY_TOPICS, QUESTIONS, type PlayTopic } from '@chess-coach/shared/play-questions';
   import type { PlayQuestionAnswer } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import Icon from '../score/Icon.svelte';
 
-  /** In the order the desktop gives this Player, once per visit so nothing moves under a finger. */
-  let topics = $state.raw<PlayTopic[] | null>(null);
-  let everything = $state(false);
   let open = $state<PlayTopic[]>([]);
   let answers = $state.raw<Partial<Record<PlayTopic, PlayQuestionAnswer | { error: string }>>>({});
 
@@ -32,11 +29,6 @@
   }
 
   $effect(() => {
-    void api.reconnects;
-    if (topics || api.state !== 'online') return;
-    void api.request('play.questions', {}).then((r) => { topics = r.topics; }, () => { topics = PLAY_TOPICS; });
-  });
-  $effect(() => {
     if (api.playAnswers) untrack(() => open.forEach((t) => void count(t)));
   });
 </script>
@@ -45,7 +37,7 @@
   <h2>Questions about your play</h2>
   <p class="muted">Answered from your own games, and only as surely as they allow.</p>
   <ul>
-    {#each (topics ?? PLAY_TOPICS).slice(0, everything ? undefined : FIRST_QUESTIONS) as t (t)}
+    {#each PLAY_TOPICS as t (t)}
       {@const shown = open.includes(t)}
       {@const a = answers[t]}
       <li>
@@ -65,7 +57,6 @@
       </li>
     {/each}
   </ul>
-  {#if !everything}<button type="button" class="more" onclick={() => (everything = true)}>More questions</button>{/if}
 </section>
 
 <style>
@@ -85,6 +76,5 @@
   .answer strong { font-size: 1.15rem; letter-spacing: -.025em; }
   .answer a { display: inline-flex; align-items: center; min-height: var(--tap); font-size: .9rem; font-weight: 620; color: var(--accent); text-decoration: none; }
   .answer a:hover { text-decoration: underline; }
-  .more { color: var(--accent); font-size: .9rem; font-weight: 620; }
   @media (prefers-reduced-motion: reduce) { li button :global(svg) { transition: none; } }
 </style>

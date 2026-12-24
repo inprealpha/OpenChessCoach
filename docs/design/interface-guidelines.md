@@ -62,7 +62,7 @@ Under the rows, one large line says how it stands, then one paragraph says why.
 
 | The Board on a 375 px phone | After asking why |
 | --- | --- |
-| ‹ Menu · Board, White to move · Show threat · ⋯ | Same line |
+| ‹ Games · Board, White to move · Show threat · ⋯ | Same line |
 | Winning Chances | Winning Chances |
 | Playable board | Same size, still playable |
 | Lines · Moves · Coach | The Coach tab |
@@ -79,7 +79,7 @@ Under the rows, one large line says how it stands, then one paragraph says why.
   above it as a thin band, its two numbers small inside it.
 - The header line is the only one: the app's own header leaves the board screens. The way back is on
   the left, the name in the middle with its context under it, and **⋯** on the right, with Flip
-  board, the screen's other actions, Main menu, Board, Player Profile and Settings. The app says
+  board, the screen's other actions, Main menu, Player Profile and Settings. The app says
   there whether the desktop is connected, and shows a dot on the line when it isn't. A long Lesson
   name is cut short. Every tool is at least 44 px square.
 - **Design for Safari with its bars showing** (390 by 664), not the bare screen: the board, the
@@ -240,11 +240,12 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
   or a site that didn't answer: only what the Player asked for can fail in front of them.
 - On desktop put the import forms beside the game list. On phones put them below the list,
   or first when opening **Import more**. Show the date and opening under the opponent's name.
-- The standard header links to Board, Player Profile and Settings. On a desktop it also names the
+- The standard header links to Player Profile and Settings. The Board, for a position or a line that
+  isn't one of the Player's games, is reached from Your games. On a desktop it also names the
   same five places as the main menu, with a line under the current one. The Scoresheet
   has the same header, and puts the game's name over its moves. **Review options** holds the
-  summary and Switch sides on both layouts, plus Flip board, Show threat, Lessons,
-  Board, Settings, Player Profile and Main menu on a phone.
+  summary on both layouts, plus Flip board, Show threat, Lessons,
+  Settings, Player Profile and Main menu on a phone.
 
 - **Lists are ruled, not boxed.** A 2 px ink rule under a section's heading, hairlines between its
   rows, no cards around them. Small capitals in `--mono` name a group.
@@ -275,10 +276,9 @@ first key moment. With no moments, start at the game's initial position, on its 
   Review stands where the explanation will be, on a phone under the board, in the first screen. While the Review is made, that
   card says how far it is and streams what the Coach writes.
 - **Game summary.** The Coach's overview, then the key moments as one-line rows, the
-  hardest move the Player got right where there is one, then **Switch sides**. A phone adds every move of the game. It shows at the game's first position, and from
+  hardest move the Player got right where there is one. A phone adds every move of the game. It shows at the game's first position, and from
   **Review options** at any move, over the same board; picking a move goes there. Name it
   **Summary and all moves** on a phone.
-- **Switch sides.** The opponent's reply to the key moment being read, answered on a board of its own.
 
 - **Desktop.** Put the moves and a vertical graph of Winning Chances on the left, the board
   between the players' names in the centre, and the explanation and **Compare moves** on the

@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
-import { SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
 import { gameRatings, ownersGame, pgnHeaders, poolOf } from '../src/game-record.ts';
 import { updateProfile } from '../src/profile.ts';
 import { client, instance, rows, reviewed } from './helpers.ts';
@@ -73,17 +72,6 @@ describe('the level a Review is written for', () => {
     const [why] = briefs(app, 'why');
     expect(why).toMatchObject({ level, rating, question, move: { san: 'Nf6' } });
     expect(why?.replies?.[0]?.san).toBe('Qxf7#');
-    expect(SYSTEM_PROMPT).toContain('everyday words at every level');
-    expect(userPrompt(why!)).toContain('Answer the question directly');
-    expect(userPrompt(why!)).toContain('Aim for 30 words unless asked for detail');
-    // A Review moment: the one thing the Player missed, then the better move, and no general advice.
-    const moment = userPrompt(briefs(app, 'review-moment')[0]!);
-    expect(moment).toContain('Find the crux');
-    expect(moment).toContain('40 words at most');
-    for (const prompt of [moment, userPrompt(why!)]) {
-      expect(prompt).toContain('general advice');
-      expect(prompt).not.toMatch(/next time|before such a move/);
-    }
   });
 });
 

@@ -2,40 +2,11 @@
 // that graded it and a few of one line each, with no Coach call. It names neither the Puzzle's move nor
 // what that move would win. Measured on Maia-3's wrong moves: docs/research/wrong-puzzle-moves.md.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { piecesOf, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-import { pieces, readLine, VALUE } from '@chess-coach/shared/coach/explain';
+import { SIDE_NAMES } from '@chess-coach/shared/chess';
 import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, whatItAllows } from '../score/reasons.ts';
-
-type Role = keyof typeof VALUE;
-const ROLES: readonly Role[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
-
-/** What `side` is short of once the captures and checks of the line are over: "a rook down for a bishop". Less than two pawns' worth goes unsaid. */
-function down(side: Side, fen: string, replies: readonly string[]): string | undefined {
-  const plies = readLine(fen, replies);
-  // Not while a piece is still to be taken back, or a check to be answered.
-  const rest = plies.findIndex((p, i) => !p.captured && !p.san.endsWith('+') && !plies[i + 1]?.captured);
-  const at = plies[rest];
-  if (!at) return undefined;
-  const short: Role[] = [];
-  const over: Role[] = [];
-  for (const role of ROLES) {
-    const all = piecesOf(at.fenAfter).filter((p) => p.role === role);
-    const less = all.length - 2 * all.filter((p) => p.color === side).length;
-    (less > 0 ? short : over).push(...Array<Role>(Math.abs(less)).fill(role));
-  }
-  // A bishop against a knight is an even trade.
-  for (const [a, b] of [['bishop', 'knight'], ['knight', 'bishop']] as const) {
-    while (short.includes(a) && over.includes(b)) {
-      short.splice(short.indexOf(a), 1);
-      over.splice(over.indexOf(b), 1);
-    }
-  }
-  const worth = (roles: readonly Role[]) => roles.reduce((n, r) => n + VALUE[r], 0);
-  if (worth(short) - worth(over) < 2) return undefined;
-  return `${pieces(short)} down${over.length ? ` for ${pieces(over)}` : ''}`;
-}
+import { down } from './material-down.ts';
 
 /**
  * What the wrong move loses or allows; where it only misses the chance, the reply that shows it and

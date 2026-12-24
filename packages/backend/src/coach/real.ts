@@ -9,6 +9,7 @@ import { z } from 'zod';
 import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
+import { lastingWish } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
 import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
@@ -254,6 +255,6 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
     moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
-    ...(typeof data.wish === 'string' && data.wish.trim() ? { wish: data.wish } : {}),
+    ...lastingWish(data),
   };
 }

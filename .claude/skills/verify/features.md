@@ -40,7 +40,7 @@ The QR code at start and in Settings. Journeys: `pairing`, `phone`, `lan`.
 
 ## Board
 
-The small `Board` link in the menu, `#/board`, or `#/board?fen=<FEN>`. Journeys: `board`, `board-keyboard`.
+`open the Board` under Paste a PGN in Games, `#/board`, or `#/board?fen=<FEN>`. Journeys: `board`, `board-keyboard`.
 
 - To see a threat: 1. e4 e5 2. Qh5 Nc6 3. Bc4 with `Show threat` on. To see a mate: 1. f3 e5 2. g4.
 - The Board always names White's winning chances, also after a flip.
@@ -67,7 +67,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 ## Review
 
-`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `switch-sides`, `how-common`, `testing-move`.
+`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `how-common`, `testing-move`.
 
 - `coachctl review --game 1` makes one. `?ply=21` opens it at 11. Bxf7+.
 - It opens as soon as it is graded, with no Coach call. The Coach then writes the open moment and the next one, so count the rows in `coach_calls`.

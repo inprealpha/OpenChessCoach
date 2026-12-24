@@ -107,7 +107,7 @@
   function utility(e: MouseEvent, from?: Visit<unknown>): void {
     if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
     const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
-    if (!reviewId || !href || !/^#\/(board|settings|profile|second-chances|lessons|puzzles)$/.test(href)) return;
+    if (!reviewId || !href || !/^#\/(settings|profile|second-chances|lessons|puzzles)$/.test(href)) return;
     e.preventDefault();
     if (from) {
       // A question already owns the step above the Review. Use that
@@ -189,7 +189,6 @@
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
     </span>
     {#if api.state !== 'unpaired'}
-      <a href="#/board" class="icon" aria-label="Board" title="Board" aria-current={route.name === 'board' ? 'page' : undefined}><Icon name="board" size={21} /></a>
       <a href="#/profile" class="icon" aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}><Icon name="person" size={22} /></a>
       <a href="#/settings" class="icon" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}><Icon name="sliders" size={21} /></a>
     {/if}

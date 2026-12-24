@@ -16,7 +16,6 @@
   import { AutoReply } from '../score/auto-reply.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
-  import SwitchSides from '../components/SwitchSides.svelte';
   import TryFirst from '../components/TryFirst.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
@@ -53,15 +52,12 @@
   /** The Player's moves in this game they could try again before the Review explains them. */
   let toTry = $state(0);
   let error = $state('');
-  // One step above the game: its summary, or the opponent's side of a key moment.
-  type Page = 'summary' | 'switch';
+  // One step above the game: its summary.
+  type Page = 'summary';
   const visits = new Visit<Page>('visit');
   const questionStep = new Visit<boolean>('question');
   const page = $derived(visits.shown);
   let desk = $state<ReturnType<typeof Scoresheet>>();
-  // The move after each key moment holds the opponent's Engine lines. Skip forced replies.
-  const defences = $derived(review?.moments.filter((m) => (review?.moves[m.ply]?.candidates.length ?? 0) > 1) ?? []);
-  let defence = $state(0);
   /** The side at the bottom of the board: the Player's, until they flip it. */
   let flipped = $state(false);
   /** Whether the bar offers the Player's own moves to try: until the Review, which would tell, opens. */
@@ -87,12 +83,6 @@
     // A question already occupies one step above the board on a phone.
     if (questionStep.shown) visits.takeOver(questionStep, next);
     else visits.open(next);
-  }
-
-  /** The opponent's side of the key moment being read, or of the first one. */
-  function switchSides(): void {
-    defence = Math.max(0, defences.findIndex((m) => m.ply === line.cursor));
-    visit('switch');
   }
 
   $effect(() => {
@@ -307,7 +297,7 @@
   const READING = 1000;
   $effect(() => {
     const ply = line.cursor;
-    const read = phase === 'done' && !paused && page !== 'switch' && !variation.active ? review?.moves[ply - 1] : undefined;
+    const read = phase === 'done' && !paused && !variation.active ? review?.moves[ply - 1] : undefined;
     if (!read || read.side !== game?.playerSide || !isBadGrade(read.grade) || (api.state !== 'online' && api.state !== 'offline')) return;
     const timer = setTimeout(() => void chanceSeen(gameId, ply, positionKey(read.fenBefore)), READING);
     return () => clearTimeout(timer);
@@ -333,22 +323,6 @@
     } finally {
       if (run === r) run = null;
     }
-  }
-
-  /** Plays on from the opponent's reply the Player looked at, on their own side again. */
-  function playAgainst(ply: number, uci: string): void {
-    if (!game) return;
-    flipped = false;
-    line.goTo(ply);
-    beforeMove = false;
-    const trial = new Variation();
-    trial.begin({ cursor: ply, fen: line.fen, history: { startFen: line.startFen, moves: line.moves.slice(0, ply) }, side: game.playerSide });
-    trial.play(uci, { cursor: ply, fen: line.fen });
-    opponent.played(trial.line.lastMove);
-    trialOpener = '';
-    branchOpen = false;
-    trials.open(trial);
-    leavePosition();
   }
 
   // A reply about the position we left belongs behind Earlier, even if it
@@ -611,7 +585,7 @@
   );
 
   $effect(() => {
-    threats.follow(!paused && (page !== 'switch' || variation.active) && threatSetting.on ? boardFen : null);
+    threats.follow(!paused && threatSetting.on ? boardFen : null);
   });
 
   const opponentOf = (g: Pick<GameSummary, 'white' | 'black' | 'playerSide'>) => (g.playerSide === 'white' ? g.black : g.white);
@@ -687,13 +661,11 @@
 
 {#if paused}
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
-{:else if page === 'switch' && !variation.active && defences.length && review}
-  <SwitchSides {gameId} bind:index={defence} moments={defences} moves={review.moves} onplay={playAgainst} onback={() => visits.close()} />
 {:else if game}
   <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
-    {onutility} onask={why} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? switchSides : undefined}
+    {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}

@@ -77,8 +77,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   connection …" and "… rides out a blip with the desktop still up …".)
 - A game with no key moments says why, in words that fit a win ("A clean game: …"), a short game
   the Player didn't win, under 10 of their moves, such as one resigned in the opening ("A short
-  game, with no key moment to walk through: …"), or a longer loss or draw ("None of your moves was
-  graded Inaccuracy or worse while the game was still open, …").
+  game, with no key moment to walk through: …"), or a longer loss or draw ("You made no mistake
+  or blunder while the game was still open, …").
 - The step buttons step from the position on the board: from an open key moment (the position
   before its move) `Next move` plays that move and `Previous move` goes one move back.
 - On a desktop and on a phone the page is one screen tall and never scrolls. Before the Review the
@@ -151,7 +151,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 ## Drive
 
 ```bash
-$C review --game 1        # positionsGraded: 49, coachCalls: 5, overview, moments: Bxf7+ and Bg5 (Mistake), d5 and Bxc5 (Inaccuracy)
+$C review --game 1        # positionsGraded: 49, coachCalls: 3, overview, moments: Bxf7+ and Bg5 (Mistake)
 $C review --game 1        # reopened: true, coachCalls: 0, the same overview
 $C db get reviews
 $C screenshot --route "#/review/1" --wait 3000
@@ -163,17 +163,16 @@ then `Next move`.
 ## Proof
 
 - `review --game 1` on the default seed reports `positionsGraded: 49` (the start and every move),
-  `coachCalls: 5` and lists exactly those four key moments.
+  `coachCalls: 3` and lists exactly those two key moments. The Inaccuracies 18. d5 and 24. Bxc5 are in `Game moves` only.
 - The overview of game 1 is the fake Coach's recorded reply (`packages/backend/src/verify/recordings/coach.json`),
   starting "Black had little room for error at 9… d5", and names
-  `9… d5 (Best)`, `11. Bxf7+ (Mistake)`, `12. Bg5 (Mistake)`, `18. d5 (Inaccuracy)` and
-  `24. Bxc5 (Inaccuracy)`. Its `coach_calls` row comes first, job `review-overview`, model
+  `9… d5 (Best)`, `11. Bxf7+ (Mistake)` and `12. Bg5 (Mistake)`. Its `coach_calls` row comes first, job `review-overview`, model
   `opus`, its brief within the 3,500-character budget with `game.standouts` =
   `[9… d5, Black, Best, only]`, and `stripped: []` (`games.test.ts`, "opens with the Coach’s
   overview …").
 - In the browser the summary has the overview; `Go to move 9… d5, Best` shows
   `Best on d5`; `Go to move 12. Bg5, Mistake` shows the position before it; after a reload the summary
-  has the same text and five buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
+  has the same text and three buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
   "a Review’s overview › …").
 - A move the overview names that its brief doesn't list is stripped (`games.test.ts`, "strips any
   move the overview names …"); a client can't ask for the `review-overview` job (`coach.test.ts`).
@@ -213,7 +212,7 @@ then `Next move`.
 - Reloading mid-Review, with the desktop's Engine held, reopens on "Grading move N of 48…" (N above
   0), never `Start the Review`; it finishes there with its costliest key moment open (or the one in `ply`), two
   `review.start` frames (the second joined the first), one `reviews` row, and one
-  `review-overview` and four `review-moment` rows in `coach_calls` (`imported-game.spec.ts`,
+  `review-overview` and two `review-moment` rows in `coach_calls` (`imported-game.spec.ts`,
   "a Review being made › goes on through a reload …"). A connection dropped with the desktop up
   gets progress on the new connection and finishes with no alert and one Review (`offline.spec.ts`, "… rides out a blip with the desktop
   still up …"). On the protocol: `games.test.ts`, "asked again on a new connection after a drop

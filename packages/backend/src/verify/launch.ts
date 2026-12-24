@@ -15,8 +15,7 @@ depth, a fresh data folder with seeded data and a free port. Prints JSON once a 
 
 Options:
   --seed <name>       ${SEEDS.join(' or ')} (default: default). "empty" shows the first-run screen;
-                      "many-games" adds 60 games, more than one page of the game list;
-                      "no-phone" has no phone paired, so the main menu asks for one.
+                      "many-games" adds 60 games, more than one page of the game list.
   --port <n>          Port to use (default: a free one, never the owner's 8737)
   --real-coach        Use the real Coach instead of the fake one, through the Claude login or
                       CLAUDE_CODE_OAUTH_TOKEN of the machine it runs on: it spends real usage. For

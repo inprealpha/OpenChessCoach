@@ -76,6 +76,7 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
       scan: { done: kept.games, total: kept.games, running: false, failed: 0 },
       rate: null,
       answered: kept.answered,
+      everTried: Math.max(kept.everTried ?? 0, positions.filter((k) => k.tries.length).length),
     };
   });
 }

@@ -52,7 +52,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 4. **Ask why** opens and focuses **Your Why Question**. Send “Why not Ng5?” and check the
    conversation. **Close question** returns to the details. Choose **Done**.
 5. Tap the dot under 12. Bg5. Check the black rook on f7. The arrows beside the moves step
-   through the game. **Next key moment** skips to 18. d5. Once every key moment has been open,
+   through the game. **Next key moment** goes from 11. Bxf7+ to 12. Bg5. Once both have been open,
    the button leads to **Game summary** instead.
 
 ## Without the Coach

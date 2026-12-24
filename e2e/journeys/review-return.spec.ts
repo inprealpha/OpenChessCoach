@@ -107,13 +107,9 @@ test.describe('on a phone', () => {
 
   test('Next visits every key moment once, then leads to the summary', async ({ paired: p, app }) => {
     await enter(p, app);
-    const seen = [await p.getByRole('group', { name: 'Key moments' }).innerText()];
-    for (let left = 3; left > 0; left--) {
-      await button(p, 'Next key moment').tap();
-      await expect(p.getByRole('group', { name: 'Key moments' })).not.toHaveText(seen.at(-1)!);
-      seen.push(await p.getByRole('group', { name: 'Key moments' }).innerText());
-    }
-    expect(new Set(seen).size).toBe(4);
+    const seen = await p.getByRole('group', { name: 'Key moments' }).innerText();
+    await button(p, 'Next key moment').tap();
+    await expect(p.getByRole('group', { name: 'Key moments' })).not.toHaveText(seen);
     await expect(button(p, 'Next key moment')).toHaveCount(0);
     await button(p, 'Game summary').tap();
     await expect(p.getByRole('region', { name: 'Game summary' })).toBeVisible();

@@ -149,6 +149,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
     scan,
     rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
     answered: answered(known, new Set(games.map((g) => g.id))),
+    everTried: everTried(db),
   };
 }
 
@@ -172,8 +173,11 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
     fixed: known.filter(done).length,
     games: games.size,
     answered: answered(known, games),
+    everTried: everTried(db),
   };
 }
+
+const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries')!.n;
 
 /** Positions the Player could try now, from their newest game back. */
 export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {

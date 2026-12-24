@@ -3,8 +3,7 @@
   // from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
   // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
-  // and the Player Profile are in the header. On a desktop without a phone paired, it asks the
-  // Player to pair one (PhoneReminder).
+  // and the Player Profile are in the header.
   import { untrack } from 'svelte';
   import { INITIAL_FEN, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisions, type Decision } from '@chess-coach/shared/content/lessons';
@@ -17,7 +16,6 @@
   import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import ShareUsage from '../components/ShareUsage.svelte';
-  import PhoneReminder from '../components/PhoneReminder.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gameInProgress, type GameInProgress } from '../lib/game-in-progress.ts';
@@ -95,23 +93,36 @@
   let inProgress = $state<GameInProgress | null>(null);
   $effect(() => {
     void gameInProgress().then((g) => (inProgress = g));
-    void currentGame().then((g) => (lastHere = g));
+    void currentGame().then((g) => (lastHere = g ?? null));
   });
-  let lastHere = $state.raw<Saved>();
+  /** The last Engine Game on this device; undefined until it has been read. */
+  let lastHere = $state.raw<Saved | null>();
 
   /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
-  let chance = $state.raw<SecondChance | null>(null);
-  /** The first answer about a position is in: until then, a game left a while ago isn't offered, so the card never changes under the Player's finger. */
+  let found = $state.raw<SecondChance | null>(null);
+  /** The first answer about a position is in: until then the card offers nothing, so it never changes under the Player's finger. */
   let looked = $state(false);
+  /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
+  let stale = $state(false);
+  /** What the card has offered that isn't a position: a game for today, or a Lesson or a game in progress. It stays what it was, and a position found later waits in its row. */
+  let settled = $state<'game' | 'other'>();
+  const chance = $derived(settled === 'other' ? null : found);
+  // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
+  let slow = $state(false);
+  let long = $state(false);
+  $effect(() => {
+    const timers = [setTimeout(() => (slow = true), 1500), setTimeout(() => (long = true), 20_000)];
+    return () => timers.forEach(clearTimeout);
+  });
   let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
-  const wantsGame = $derived(Boolean(looked && games && chances && offersGame(chances, latest, lastHere)));
+  const wantsGame = $derived(settled ? settled === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
   const offered = $derived(wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !offered)) ? inProgress : null);
-  const playNext = $derived(wantsGame && !playing);
-  const undecided = $derived(Boolean(inProgress?.old) && !looked);
+  /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
+  const undecided = $derived(!playing && !slow && (!looked || (games === null && Boolean(chances?.today.tried))));
   let arrived = newGames.arrived;
   $effect(() => {
     void api.reconnects;
@@ -119,6 +130,7 @@
     // The desktop looks through the games that just arrived. What it finds joins the menu as it
     // goes, but never replaces the position the Player is about to tap.
     let keep = newGames.arrived !== arrived;
+    if (keep) stale = true;
     arrived = newGames.arrived;
     if (api.state !== 'online' && api.state !== 'offline') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -126,8 +138,9 @@
     const ask = async () => {
       const r = await nextChance({}).catch(() => undefined);
       if (left) return;
-      chance = (keep ? chance : null) ?? r?.chance ?? null;
+      found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;
+      stale = false;
       chances = r ?? chances;
       keep = true;
       if (untrack(() => newGames.found.count)) await newGames.refresh();
@@ -145,6 +158,18 @@
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
+  /** The card keeps its place for a position from the Player's games while the first of them come in and are looked through. */
+  const searching = $derived.by(() => {
+    if (offline || playing || offered || settled || long || undecided) return false;
+    const scan = chances?.scan;
+    return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
+  });
+  const playNext = $derived(wantsGame && !playing && !undecided && !searching);
+  $effect(() => {
+    if (settled || undecided || searching || offered || lastHere === undefined) return;
+    if (playNext) settled = 'game';
+    else if (playing || (nextLesson && games !== null)) settled = 'other';
+  });
   /** The positions to try today: those that came back, and what is left of the day's new ones. */
   const today = $derived(chances?.scan.total ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
   /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
@@ -182,7 +207,7 @@
 
   const progress = lessonProgress();
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
-  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance or a new game there leaves its row out. */
+  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
@@ -192,7 +217,7 @@
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} to go over.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !offered) && (c.href !== '#/engine-game' || !playNext)));
+  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext)));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -234,7 +259,18 @@
   {/if}
   <nav aria-label="Main menu">
     {#if undecided}
-      <div class="next" aria-hidden="true"><div class="art"></div></div>
+      <div class="next hold" aria-hidden="true">
+        <h2 style:visibility="hidden">Second chance</h2><span class="measure">&nbsp;</span>
+        <div class="art"></div>
+        <p class="name"></p>
+      </div>
+    {:else if searching}
+      <section class="next hold" aria-labelledby="continue-heading">
+        <h2 id="continue-heading">Second chance</h2>
+        <span class="measure">{chances?.scan.total ? `${chances.scan.done} of ${chances.scan.total} games` : coming ? `From ${site}` : ''}</span>
+        <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
+        <p class="name">{coming ? 'Bringing in your games' : 'Looking through your games'}</p>
+      </section>
     {:else if playing || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
       {@const side = playing?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
@@ -293,10 +329,12 @@
       </ul>
 
       {#if coming}
-        <section class="latest" aria-labelledby="coming-heading">
-          <h2 id="coming-heading">New games</h2>
-          <p class="muted">Bringing them in from {site}…</p>
-        </section>
+        {#if !searching}
+          <section class="latest" aria-labelledby="coming-heading">
+            <h2 id="coming-heading">New games</h2>
+            <p class="muted">Bringing them in from {site}…</p>
+          </section>
+        {/if}
       {:else if games === 'none' || games === 'sample'}
         <section class="import" aria-labelledby="import-heading">
           <h2 id="import-heading">Import your games</h2>
@@ -325,7 +363,6 @@
       <ShareUsage />
     </div>
   </nav>
-  <PhoneReminder />
 </section>
 
 <style>
@@ -385,6 +422,9 @@
     .measure { grid-area: 3 / 2; justify-self: start; text-transform: none; font: 500 14px Inter, sans-serif; letter-spacing: -.015em; margin-top: 6px; }
     .measure span { display: none; }
     .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: 15px; }
+    /* As tall as the card it becomes, with a name over three lines and its button: the rows below stay where they are. */
+    .hold .name { min-height: 3.09em; }
+    .hold::after { content: ''; grid-area: 4 / 2; height: 44px; margin-top: 14px; }
     h1 { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     h2 { font-size: 20px; }
     .main { min-height: 76px; gap: 12px; }

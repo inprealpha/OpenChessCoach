@@ -1,8 +1,8 @@
-// Picks the 3 to 5 key moments of a graded game for a Review (ADR 0004), and the moves that stood
-// out on both sides for the Review's overview.
+// Picks the key moments of a graded game for a Review, at most five (ADR 0004), and the moves that
+// stood out on both sides for the Review's overview.
 import type { GradedMove } from './analysis.ts';
 import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
-import { GRADE_THRESHOLDS, gradeMove, gradeRank, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
+import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
 import type { KeyMoment } from './protocol.ts';
 import { winningChancesFor } from './winning-chances.ts';
 
@@ -37,13 +37,13 @@ export function isDecided(move: GradedMove): boolean {
 }
 
 /**
- * Chooses the Player's moves that lost the most winning chance, skipping moves played
- * when the game was already decided. Returns them in game order, at most five, and fewer
- * when the game had fewer real mistakes.
+ * The Player's Mistakes and Blunders that lost the most winning chance, skipping moves played when the
+ * game was already decided: in game order, at most five, and none in a game without one. An Inaccuracy
+ * keeps its mark in the game's moves but is no key moment: the app has nothing to say about most.
  */
 export function pickKeyMoments(moves: readonly GradedMove[], playerSide: Side): GradedMove[] {
   const candidates = moves.filter(
-    (m) => m.side === playerSide && gradeRank(m.grade) >= gradeRank('Inaccuracy') && !isDecided(m),
+    (m) => m.side === playerSide && isBadGrade(m.grade) && !isDecided(m),
   );
   return [...candidates]
     .sort((a, b) => b.winLoss - a.winLoss || a.ply - b.ply)

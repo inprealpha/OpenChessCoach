@@ -4,7 +4,7 @@ import type { GradedMove } from './analysis.ts';
 import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
 import type { KeyMoment } from './protocol.ts';
-import { winningChancesFor } from './winning-chances.ts';
+import { evaluationOf } from './winning-chances.ts';
 
 export const MAX_KEY_MOMENTS = 5;
 /** Winning chances beyond this mean the game was already decided. */
@@ -24,7 +24,7 @@ export function betterOptions(move: GradedMove): KeyMoment['betterOptions'] {
     })
     .slice(0, 3)
     // Evaluations are always from White's point of view, even when the Player had Black.
-    .map((c) => ({ uci: c.uci, san: c.san, score: winningChancesFor(c.score, move.side).evaluation }));
+    .map((c) => ({ uci: c.uci, san: c.san, score: evaluationOf(c.score, move.side) }));
 }
 
 export function isDecided(move: GradedMove): boolean {

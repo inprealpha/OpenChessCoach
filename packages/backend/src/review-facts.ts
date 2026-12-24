@@ -4,7 +4,9 @@ import { scoreAfterPly } from '@chess-coach/shared/position-score';
 
 /** The scores a Review shows either side of the move at `ply`, so the Coach quotes them. */
 export function reviewScores(graded: readonly GradedMove[], ply: number): Pick<CoachAsk, 'positionBefore' | 'positionAfter'> {
-  const before = scoreAfterPly(graded, ply - 1);
+  const m = graded[ply - 1];
+  const best = m?.candidates[0];
+  const before = m && best && { score: best.score, pov: m.side };
   const after = scoreAfterPly(graded, ply);
   return { ...(before ? { positionBefore: before } : {}), ...(after ? { positionAfter: after } : {}) };
 }

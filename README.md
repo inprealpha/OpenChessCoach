@@ -41,7 +41,7 @@ Open it from its icon next time. **Settings → Stop the app** ends it. The same
 
 **Coming from 0.5?** Sync games you played offline first, and stop the old app. The new one opens the same games, Reviews and pairing, and keeps your Coach. Reload any tab you left open.
 
-If you already have [Node.js 22.19 or newer](https://nodejs.org/en/download), `npx openchesscoach` runs the app without installing it.
+If you already have [Node.js 22.19 or newer](https://nodejs.org/en/download), `npx openchesscoach` runs the app without installing it. It stops when you press Ctrl+C there.
 
 ## Try your first Review
 
@@ -86,7 +86,7 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 - The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines and questions, with your level, your rating and how you asked to be taught. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
 - The app can ask whether you want to share how much you use it with the people who make it. It sends nothing unless you say yes. What it sends is one list of numbers for each day of use, with a random number in place of your name: Lessons finished, screens opened, requests that failed and so on, with the app’s version, your operating system and which Coach is on. Your games, username and words are never in it, and the app shows you the whole list. Turn it off in **Settings**, and what you sent is deleted. This version has nowhere to send it yet, so it doesn’t ask.
 - On a trusted Wi-Fi network, scan the QR code shown on your desktop. Keep the desktop running. Anyone with the pairing code or private link can access your games and use an enabled Coach. **Settings → Reset pairing** signs other devices out.
-- If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. A stable HTTPS address such as Tailscale Serve also works.
+- If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. For an address that stays the same, use [Tailscale](https://tailscale.com/download): sign in to it on the desktop and the phone, run `tailscale serve --bg 8737` on the desktop, open the `https://…ts.net` address it prints on the phone and type the pairing code.
 - Offline reopening requires a previously cached app on localhost or HTTPS. Plain Wi-Fi addresses need the desktop to load the page. Recent Reviews, progress and offline games can live in browser storage. Reconnect to the same address to finish syncing before clearing browser data. The browser also keeps the next week of your second chances, so you can practise them while the desktop is off.
 - Your data is in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `$XDG_DATA_HOME/ai-chess-coach` on Linux (usually `~/.local/share/ai-chess-coach`). Stop the app before backing up or moving that folder.
 

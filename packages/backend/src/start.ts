@@ -11,6 +11,7 @@ import { RealCoach } from './coach/real.ts';
 import { CoachRouter, PROVIDER_LABELS, type FoundCoaches } from './coach/router.ts';
 import { checkCodex } from './codex-check.ts';
 import { countsReport } from './counts.ts';
+import { savingProblem } from './errors.ts';
 import { firewallAdvice, isLoopbackHost, systemPromptWarning } from './firewall.ts';
 import { pairUrl, qrTerminal } from './network.ts';
 import { checkOpenCode } from './opencode-check.ts';
@@ -18,7 +19,7 @@ import { defaultDataDir } from './paths.ts';
 import { checkPi } from './pi-check.ts';
 import { appVersion, startCommand, startOptions, webRoot } from './runtime.ts';
 import { supportOnError } from './support.ts';
-import { hideConsoles, IN_BACKGROUND, newInstanceKeys, pairingCodeOf, problemPage, runningInstance, startInBackground, stopInstance, terminalEnv, writeInstance, type Instance } from './running.ts';
+import { claimOrFind, hideConsoles, IN_BACKGROUND, newInstanceKeys, pairingCodeOf, problemPage, runningInstance, startInBackground, stopInstance, terminalEnv, writeInstance, type Instance } from './running.ts';
 import { startApp } from './server.ts';
 import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
@@ -86,12 +87,11 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  if (running) {
-    process.stdout.write(`\nOpenChessCoach ${running.version} is already running: ${running.url}\n`);
-    if (options.open) openRunning(running);
-    return;
-  }
+  if (running) return openAgain(running, options.open);
   if (options.background) return startWithoutTerminal(dataDir, options.background, options.open);
+  const folder = await claimOrFind(dataDir);
+  if (!folder) throw new Error('Another copy of OpenChessCoach has your games open and doesn’t answer. Restart this desktop, then start the app again.');
+  if (folder !== 'claimed') return openAgain(folder, options.open);
 
   if (inBackground && process.platform === 'win32') hideConsoles();
 
@@ -230,6 +230,11 @@ async function findCoaches(): Promise<FoundCoaches> {
   };
 }
 
+function openAgain(running: Instance, open: boolean): void {
+  process.stdout.write(`\nOpenChessCoach ${running.version} is already running: ${running.url}\n`);
+  if (open) openRunning(running);
+}
+
 /** Opens the running app in the desktop's browser, paired. The link holds the pairing code, so it is never printed. */
 function openRunning({ url, dataDir }: Instance): void {
   const code = pairingCodeOf(dataDir);
@@ -295,6 +300,6 @@ function openBrowser(url: string, otherwise = `  Open ${url} in your browser.`):
 }
 
 main().catch((err: unknown) => {
-  process.stderr.write(`\n✗ ${err instanceof Error ? err.message : String(err)}\n\n${supportOnError('startup-failed')}`);
+  process.stderr.write(`\n✗ ${savingProblem(err) ?? (err instanceof Error ? err.message : String(err))}\n\n${supportOnError('startup-failed')}`);
   process.exit(1);
 });

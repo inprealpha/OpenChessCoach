@@ -3,7 +3,7 @@
 //   node scripts/standalone-smoke.ts dist-standalone/openchesscoach-<target>.<ext>
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
@@ -238,6 +238,9 @@ async function pastedLine(): Promise<void> {
     }
     assert.equal(await runningInstance(data), undefined, 'The removed app still runs');
     assert(existsSync(join(data, 'coach.sqlite')), 'Removal deleted the games');
+    // A stopped app holds no file open, which only Windows would mind: the README says to stop it before moving the folder.
+    renameSync(data, `${data} moved`);
+    renameSync(`${data} moved`, data);
     console.log('✓ The README’s line removed it while it was running, with its icon. The games stayed.');
   } finally {
     const left = await runningInstance(data);

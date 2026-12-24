@@ -164,9 +164,9 @@ export class EngineService {
    * position the desktop already analysed, as every position of a graded game is, costs only the
    * one-line search after the null move.
    */
-  async threat(fen: string): Promise<Threat | undefined> {
+  async threat(fen: string, signal?: AbortSignal): Promise<Threat | undefined> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
-    return findThreat((f, multiPv) => this.analyse(f, multiPv), fen);
+    return findThreat((f, multiPv) => this.analyse(f, multiPv, signal), fen);
   }
 
   /** Grades one move and lists the Engine's replies to it. */
@@ -221,9 +221,10 @@ export class EngineService {
 
   /**
    * Turns a client's Coach request into a full ask with the Engine's facts. Anything a client
-   * sends besides the position and the moves played is ignored (ADR 0007).
+   * sends besides the position and the moves played is ignored (ADR 0007). `signal` drops the searches
+   * of a request nobody waits for any more.
    */
-  async factsFor(req: CoachRequest): Promise<CoachAsk> {
+  async factsFor(req: CoachRequest, signal?: AbortSignal): Promise<CoachAsk> {
     // Trimmed, as the handler measures it, so a question padded with spaces costs no more to read.
     const question = typeof req.question === 'string' ? req.question.trim() : '';
     const ask: CoachAsk = {
@@ -242,10 +243,10 @@ export class EngineService {
     // The opponent's threat in the position: it reuses the analysis of `fen` and costs one
     // more search, after the null move. After a move, the brief keeps it only when the Engine's
     // best reply to the move is that threat.
-    const threat = this.threat(req.fen);
+    const threat = this.threat(req.fen, signal);
     if (req.moveUci) {
-      const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci), threat]);
-      const asked = await this.askedIn(ask, move.candidates, move.uci);
+      const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci, 1, signal), threat]);
+      const asked = await this.askedIn(ask, move.candidates, move.uci, signal);
       return {
         ...ask,
         move: { uci: move.uci, san: move.san, grade: move.grade, playedScore: move.playedScore },
@@ -255,10 +256,10 @@ export class EngineService {
         ...(found ? { threat: found } : {}),
       };
     }
-    const [analysis, found] = await Promise.all([this.analyse(req.fen), threat]);
+    const [analysis, found] = await Promise.all([this.analyse(req.fen, undefined, signal), threat]);
     const candidates = candidatesFrom(analysis);
     if (!candidates.length) throw new AppError('bad-request', 'The game is already over in this position.');
-    const asked = await this.askedIn(ask, candidates);
+    const asked = await this.askedIn(ask, candidates, undefined, signal);
     return { ...ask, candidates, ...(asked.length ? { asked } : {}), ...(found ? { threat: found } : {}) };
   }
 
@@ -268,13 +269,13 @@ export class EngineService {
    * other graded as `grade` grades a move, at the cost of one search after it: the search its Move
    * Grade uses if it is played, so the two always agree. Other jobs pay for none.
    */
-  private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], moveUci?: string): Promise<Candidate[]> {
+  private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], moveUci?: string, signal?: AbortSignal): Promise<Candidate[]> {
     if ((ask.job !== 'why' && ask.job !== 'lesson-turn') || ask.question === undefined) return [];
     const named = ask.job === 'why' ? namedMoves(ask.fen, ask.question, moveUci, ask.playerSide) : movesInWords(ask.fen, ask.question, moveUci, MAX_ASKED);
     return Promise.all(
       named.map(async (uci) => {
         const candidate = candidates.find((c) => c.uci === uci);
-        return candidate ?? (await this.gradeAsked(ask.fen, uci)).move;
+        return candidate ?? (await this.gradeAsked(ask.fen, uci, signal)).move;
       }),
     );
   }

@@ -3,6 +3,7 @@
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, piecesOf, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade } from '@chess-coach/shared/grader';
+import { whyRight } from '../score/reasons.ts';
 import { moveTrace } from './move-trace.ts';
 import notes from './opening-notes.json' with { type: 'json' };
 import plans from './opening-plans.json' with { type: 'json' };
@@ -126,5 +127,12 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (finish || m.playedScore?.mate === -1) return finish;
   const opening = openingNote(history, ply);
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');
-  return recaptureMate(history, ply)?.text ?? moveTrace(m, history[ply - 2])?.text;
+  return recaptureMate(history, ply)?.text ?? (m.san.includes('x') ? captureNote(history, ply) : undefined) ?? moveTrace(m, history[ply - 2])?.text;
+}
+
+/** What a move that takes something took, and whether it is taken back. */
+function captureNote(history: readonly GradedMove[], ply: number): string | undefined {
+  const m = history[ply - 1]!;
+  const line = m.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? history[ply]?.candidates[0]?.pv ?? [];
+  return whyRight(m.fenBefore, m.uci, line, m.playedScore).why.join(' ') || undefined;
 }

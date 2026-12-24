@@ -136,6 +136,16 @@ it('does not demand a reply to a final check in a threefold repetition', () => {
   expect(boardNote(moves, moves.length)).toBeUndefined();
 });
 
+it('says what a capture took and whether it is taken back, from the next move’s line when the move has none of its own', () => {
+  const graded = (moves: string, pvs: string[][] = []) => line(moves).map((m, i) => ({
+    ...m, side: turnOf(m.fenBefore), ply: i + 1, grade: 'Best', winLoss: 0, playedScore: { cp: 0 },
+    candidates: pvs[i] ? [{ uci: pvs[i][0]!, san: '', score: { cp: 0 }, pv: pvs[i] }] : [],
+  } satisfies GradedMove));
+  const swap = 'e2e4 d7d5 e4d5 d8d5';
+  expect(boardNote(graded(swap, [[], [], ['e4d5', 'd8d5', 'b1c3']]), 3)).toBe('exd5 takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade.');
+  expect(boardNote(graded(swap, [[], [], [], ['d8d5', 'b1c3']]), 3)).toBe('exd5 takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade.');
+});
+
 it('recognises a forced reply and mate from either side of the check', () => {
   const moves = line('e2e4 e7e5 g1f3 d7d6 f1c4 c8g4 b1c3 g7g6 f3e5 g4d1 c4f7');
   const before: GradedMove = { ...moves[9]!, ply: 10, side: 'black', grade: 'Blunder', playedScore: { mate: -2 }, winLoss: 1, candidates: [] };

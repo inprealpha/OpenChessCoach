@@ -44,11 +44,11 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
         history,
         signal,
       });
-      const facts = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req));
+      const facts = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req, signal));
       // In someone else's game, the sample game included, the Coach names the sides by colour, never as "you" (#33).
       const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
       if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) facts.ownGame = false;
-      const ask = await withTempting(facts, guess, app.desktopEngine);
+      const ask = await withTempting(facts, guess, app.desktopEngine, signal);
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const people = peopleFrom({ service: app.temptingMoves, rating, history });

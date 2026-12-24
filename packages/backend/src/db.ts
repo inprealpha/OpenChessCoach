@@ -1,5 +1,5 @@
 // One SQLite file in the owner's data folder is the single source of truth (ADR 0003).
-import { mkdirSync } from 'node:fs';
+import { chmodSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
@@ -464,7 +464,10 @@ export type Db = DatabaseSync;
 
 export function openDb(dataDir: string): Db {
   mkdirSync(dataDir, { recursive: true });
-  const db = new DatabaseSync(join(dataDir, DB_FILE));
+  const file = join(dataDir, DB_FILE);
+  const db = new DatabaseSync(file);
+  // It holds the pairing code, so nobody else with an account on this desktop may read it. SQLite gives its other files the same mode.
+  chmodSync(file, 0o600);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   migrate(db);
   return db;

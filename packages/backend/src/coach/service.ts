@@ -7,9 +7,9 @@ import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
 import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
-import type { Db } from '../db.ts';
+import { all, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
-import { openingName } from '../openings.ts';
+import { openingByMoves } from '../openings.ts';
 import { getProfile } from '../profile.ts';
 import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
@@ -45,6 +45,18 @@ const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was check
 const MAX_THREADS = 200;
 /** How long the Coach waits out a usage limit with no reset estimate. */
 const LIMIT_WAIT_MS = 15 * 60_000;
+/**
+ * The most the app spends of the owner's own limits, however many devices ask and whatever goes wrong
+ * in one of them: an answer every 30 seconds for an hour, and more than a day of steady use (ADR 0004).
+ */
+export const COACH_LIMITS = [
+  { calls: 120, ms: 60 * 60_000, per: 'an hour' },
+  { calls: 400, ms: 24 * 60 * 60_000, per: 'a day' },
+] as const;
+/** Each call is a program of its own on the desktop, of 150 MB or more. Further ones wait their turn. */
+export const CALLS_AT_ONCE = 4;
+/** How long a stopped call keeps its place, for its program to end. */
+const STOPPING_MS = 10_000;
 export const MAX_LOGGED_CALLS = 500;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
@@ -56,7 +68,11 @@ export class CoachService {
   private readonly clock: Clock;
   readonly coach: CoachPort;
   private readonly threads = new Map<string, string>();
-  private readonly limits = new Map<CoachSelection, Date>();
+  private readonly limits = new Map<CoachSelection, { until: Date; reason: string }>();
+  /** When the calls of the last day started, oldest first. */
+  private started: number[];
+  private running = 0;
+  private readonly turns = new Set<() => void>();
   private resetTimer: NodeJS.Timeout | undefined;
   private readonly stopWatchingClock?: () => void;
   private closed = false;
@@ -69,6 +85,8 @@ export class CoachService {
     this.clock = clock;
     this.coach = coach;
     this.onStatus = onStatus;
+    // Restarting the desktop is no way round the limits.
+    this.started = all<{ at: string }>(db, 'SELECT at FROM coach_calls ORDER BY id').map((c) => Date.parse(c.at));
     this.stopWatchingClock = clock.onChange?.(() => this.resetIfDue());
     coach.watch?.(() => {
       if (this.closed) return;
@@ -95,17 +113,62 @@ export class CoachService {
     clearTimeout(this.resetTimer);
   }
 
-  private setLimit(provider: CoachSelection, reset?: Date): Date {
+  /** The Coach waits until `reset`, and says why. */
+  private async setLimit(provider: CoachSelection, reset: Date | undefined, why: (time: string) => string): Promise<AppError> {
     const now = this.clock.now().getTime();
     const until = reset && reset.getTime() > now ? reset : new Date(now + LIMIT_WAIT_MS);
-    this.limits.set(provider, until);
-    if (provider === this.provider) this.watchReset();
-    return until;
+    const reason = why(until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    this.limits.set(provider, { until, reason });
+    if (provider === this.provider) {
+      this.watchReset();
+      await this.announce();
+    }
+    return new AppError('coach-limit', reason);
+  }
+
+  /** Counts a call that is about to start, or refuses it once the app has made as many as it may (`COACH_LIMITS`). */
+  private async spend(provider: CoachSelection): Promise<void> {
+    const now = this.clock.now().getTime();
+    this.started = this.started.filter((at) => at <= now && at > now - COACH_LIMITS[1].ms);
+    for (const { calls, ms, per } of COACH_LIMITS) {
+      const first = this.started.filter((at) => at > now - ms).at(-calls);
+      if (first !== undefined) {
+        throw await this.setLimit(provider, new Date(first + ms), (time) => `The app asks the Coach at most ${calls} times in ${per}. Ask again after ${time}. Everything else still works.`);
+      }
+    }
+    this.started.push(now);
+  }
+
+  /** Waits for one of the `CALLS_AT_ONCE` places. Gives what frees it. */
+  private async turn(signal: AbortSignal): Promise<() => void> {
+    while (this.running >= CALLS_AT_ONCE) {
+      await new Promise<void>((resolve) => {
+        const go = () => {
+          this.turns.delete(go);
+          signal.removeEventListener('abort', go);
+          resolve();
+        };
+        this.turns.add(go);
+        signal.addEventListener('abort', go, { once: true });
+      });
+      signal.throwIfAborted();
+    }
+    this.running++;
+    let taken = true;
+    const free = () => {
+      if (!taken) return;
+      taken = false;
+      this.running--;
+      this.turns.values().next().value?.();
+    };
+    // A Coach that doesn't stop when told to must not keep its place for good.
+    signal.addEventListener('abort', () => setTimeout(free, STOPPING_MS).unref(), { once: true });
+    return free;
   }
 
   private watchReset(): void {
     clearTimeout(this.resetTimer);
-    const until = this.limits.get(this.provider);
+    const until = this.limits.get(this.provider)?.until;
     if (!until || this.closed || this.clock.onChange) return;
     // setTimeout treats values greater than 2^31-1 as 1 ms.
     const ms = Math.max(1, Math.min(2_147_483_647, until.getTime() - this.clock.now().getTime()));
@@ -113,7 +176,7 @@ export class CoachService {
   }
 
   private resetIfDue(): void {
-    const until = this.limits.get(this.provider);
+    const until = this.limits.get(this.provider)?.until;
     if (!until || this.closed) return;
     if (until > this.clock.now()) return this.watchReset();
     this.limits.delete(this.provider);
@@ -122,12 +185,12 @@ export class CoachService {
 
   async status(): Promise<CoachStatus> {
     const provider = this.provider;
-    const until = this.limits.get(provider);
-    if (until && until > this.clock.now()) return { state: 'limit-reached', provider, reason: limitMessage(until, provider), retryable: true };
+    const limit = this.limits.get(provider);
+    if (limit && limit.until > this.clock.now()) return { state: 'limit-reached', provider, reason: limit.reason, retryable: true };
     if (this.unavailableReason) return { state: 'unavailable', provider, reason: this.unavailableReason };
     const status = await this.coach.status();
     // Local login checks can outlive a Settings change or a second usage limit.
-    if (provider !== this.provider || until !== this.limits.get(provider)) return this.status();
+    if (provider !== this.provider || limit !== this.limits.get(provider)) return this.status();
     return { ...status, provider };
   }
 
@@ -198,7 +261,14 @@ export class CoachService {
       await this.assertAvailable();
       signal.throwIfAborted();
       this.assertProvider(provider);
-      return this.answer(ask, onText, { ...options, signal }, provider, (reply) => { soFar = reply; });
+      const free = await this.turn(signal);
+      try {
+        await this.spend(provider);
+        signal.throwIfAborted();
+        return await this.answer(ask, onText, { ...options, signal }, provider, (reply) => { soFar = reply; });
+      } finally {
+        free();
+      }
     }, options.deadlineMs, () => soFar?.());
   }
 
@@ -267,9 +337,8 @@ export class CoachService {
       if (signal?.aborted || this.closed) throw new AppError('cancelled', 'Coach request cancelled.');
       this.log(coachName, ask, model, brief, null, [], tool?.calls);
       if (err instanceof CoachLimitError) {
-        const until = this.setLimit(provider, err.resetsAt);
-        if (provider === this.provider) await this.announce();
-        throw new AppError('coach-limit', limitMessage(until, provider));
+        const label = provider === 'off' ? 'Coach' : PROVIDER_LABELS[provider];
+        throw await this.setLimit(provider, err.resetsAt, (time) => `Your ${label} usage limit has been reached. Try again after ${time}.`);
       }
       if (err instanceof CoachUnavailableError) {
         // The old process can finish failing after a successful manual restart.
@@ -373,12 +442,6 @@ export class CoachService {
 
 /** The opening a game came from, for a brief: nothing when its moves reach none, or don't start a game. */
 function openingOf(ask: CoachAsk): Pick<CoachAsk, 'openingName'> {
-  const name = openingName(historyFromSans(ask.fen, ask.recentMoves).moves, undefined, '');
+  const name = openingByMoves(historyFromSans(ask.fen, ask.recentMoves).moves);
   return name ? { openingName: name } : {};
-}
-
-function limitMessage(until: Date, provider: CoachSelection): string {
-  const label = provider === 'off' ? 'Coach' : PROVIDER_LABELS[provider];
-  const time = until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `Your ${label} usage limit has been reached. Try again after ${time}.`;
 }

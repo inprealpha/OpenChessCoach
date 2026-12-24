@@ -83,6 +83,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const db = openDb(options.dataDir);
   const pairing = new Pairing(db, options.clock);
   const sockets = new Set<WebSocket>();
+  const working = new Map<string, number>();
   const broadcast = (event: ServerEvent) => {
     options.onEvent?.(event);
     const msg = JSON.stringify({ v: PROTOCOL_VERSION, type: 'event', event } satisfies ServerMessage);
@@ -159,8 +160,10 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   });
 
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url ?? '/', 'http://x');
-    if (url.pathname !== '/ws') {
+    // Node takes its own handlers off a socket it hands over, and an error nobody hears stops the app.
+    socket.on('error', () => socket.destroy());
+    const url = addressOf(req);
+    if (url?.pathname !== '/ws') {
       socket.destroy();
       return;
     }
@@ -176,7 +179,9 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       tokens.set(ws, token);
       sockets.add(ws);
       ws.on('close', () => sockets.delete(ws));
-      attachSocket(context, ws, device);
+      // A message too large or not a WebSocket frame: `ws` closes the connection itself.
+      ws.on('error', (err) => log(`A connection was closed: ${err.message}`));
+      attachSocket(context, ws, device, working);
     });
   });
 
@@ -231,7 +236,11 @@ async function listen(server: Server, ports: readonly number[], host: string): P
   }
 }
 
-function attachSocket(context: AppContext, ws: WebSocket, device: Device): void {
+/** The most requests one device may have waiting. A screen has a few; without an end, one device could keep the Engine from every other. */
+const MAX_WAITING = 50;
+
+/** `working` counts each device's requests, over all its connections. */
+function attachSocket(context: AppContext, ws: WebSocket, device: Device, working: Map<string, number>): void {
   const inflight = new Map<string, { type: string; abort: AbortController }>();
   const send = (msg: ServerMessage) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
@@ -267,7 +276,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'version-mismatch', message });
       return;
     }
-    const handler = (handlers as Record<string, (req: unknown, ctx: RequestContext) => Promise<unknown>>)[type];
+    // Only its own keys: every object also answers to names such as "constructor".
+    const handler = Object.hasOwn(handlers, type) ? (handlers as Record<string, (req: unknown, ctx: RequestContext) => Promise<unknown>>)[type] : undefined;
     if (!handler) {
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'unknown-type', message: `Unknown message type ${type}.` });
       return;
@@ -276,6 +286,12 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'bad-request', message: 'That request is already running.' });
       return;
     }
+    const waiting = working.get(device.id) ?? 0;
+    if (waiting >= MAX_WAITING && type !== 'coach.cancel') {
+      send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'bad-request', message: 'This device is asking for too much at once. Wait a moment, then try again.' });
+      return;
+    }
+    working.set(device.id, waiting + 1);
     const abort = new AbortController();
     inflight.set(id, { type, abort });
     const ctx: RequestContext = {
@@ -306,7 +322,12 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
           send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: 'Something went wrong on the desktop.' });
         }
       })
-      .finally(() => inflight.delete(id));
+      .finally(() => {
+        inflight.delete(id);
+        const left = working.get(device.id)! - 1;
+        if (left) working.set(device.id, left);
+        else working.delete(device.id);
+      });
   });
 }
 
@@ -320,7 +341,8 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  const url = new URL(req.url ?? '/', 'http://x');
+  const url = addressOf(req);
+  if (!url) return json(res, 400, { error: 'Bad request' });
 
   if (url.pathname === '/api/health' && req.method === 'GET') {
     // In verify mode the process id lets coachctl doctor check the port belongs to its own run.
@@ -385,6 +407,11 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
   serveStatic(options.webRoot, req, res);
 }
 
+/** The address asked for, or undefined for one that is none, such as "//": anyone can send that, paired or not. */
+function addressOf(req: IncomingMessage): URL | undefined {
+  return URL.parse(req.url ?? '/', 'http://x') ?? undefined;
+}
+
 function bearer(req: IncomingMessage): string | undefined {
   const h = req.headers.authorization;
   return h?.startsWith('Bearer ') ? h.slice(7) : undefined;
@@ -405,7 +432,7 @@ export async function readJson(req: IncomingMessage): Promise<unknown> {
   }
   if (!chunks.length) return {};
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) ?? {};
   } catch {
     return {};
   }

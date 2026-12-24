@@ -260,11 +260,12 @@ describe('Think deeper', () => {
     const c = await client(app);
     const signals: AbortSignal[] = [];
     const analyse = app.app.context.desktopEngine.analyse.bind(app.app.context.desktopEngine);
+    const statuses: string[] = [];
     app.app.context.desktopEngine.analyse = (fen, multiPv, signal) => {
-      if (signal) signals.push(signal);
+      // Searches before the Coach's first question are for its brief, and end with the request.
+      if (signal && statuses.length) signals.push(signal);
       return analyse(fen, multiPv, signal);
     };
-    const statuses: string[] = [];
     app.coach.script({ kind: 'reply', reply: {}, questions: [{ line: ['exd5'] }, { move: 'Nc3' }] });
     await c.request('coach.ask', why, (_text, status) => {
       if (status) statuses.push(status);

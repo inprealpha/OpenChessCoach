@@ -123,13 +123,18 @@ test.describe('a phone the desktop\'s firewall keeps out (#31)', () => {
 
   test('after two minutes with no phone, "Connect another way" swaps in the tunnel\'s QR code, and the phone pairs through it', async ({ page, app, browser }) => {
     await page.clock.install();
+    const connection = page.waitForEvent('websocket');
     await page.goto(`${app.url}/#pair=${app.code}`);
     await answerFirstRun(page);
     const step = page.getByRole('region', { name: 'Play on your phone' });
     const qr = step.getByRole('figure', { name: 'Pairing QR code' });
     await expect(qr).toHaveAttribute('data-way', 'wifi');
     // Not before the Player has had time to try.
+    // After a jump the app checks that the desktop is still there: it has 5 seconds by the page's
+    // clock to answer, so the next jump waits for that.
+    const answer = (await connection).waitForEvent('framereceived');
     await page.clock.fastForward('01:50');
+    await answer;
     await expect(step.getByText('Phone can’t open it?')).toHaveCount(0);
     await page.clock.fastForward('00:10');
     await expect(step.getByText('Phone can’t open it?')).toBeVisible();

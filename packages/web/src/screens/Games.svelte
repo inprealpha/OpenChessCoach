@@ -7,7 +7,7 @@
   // Imported Games and Engine Games in one list, with PGN paste and import by username.
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, type GameChange, type GameSummary, type PgnResolution, type PgnsImported, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
+  import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary, type PgnResolution, type PgnsImported, type RatingSite, type ResponseBody } from '@chess-coach/shared/protocol';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
@@ -260,6 +260,11 @@
     const text = pgn;
     const names = whose ? $state.snapshot(yourNames) : undefined;
     edited();
+    // Said here, as the desktop closes the connection on a message that is far too long.
+    if (text.length > MAX_PGNS) {
+      error = TOO_MANY_PGNS;
+      return showResult();
+    }
     busy = true;
     importing = 0;
     try {

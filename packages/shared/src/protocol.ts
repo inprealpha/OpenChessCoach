@@ -87,6 +87,9 @@ export interface NewGames {
 export const GAMES_PAGE_SIZE = 50;
 /** The most games one game list request may ask for, so a refresh of what is shown stays one request. */
 export const GAMES_LIST_MAX = 500;
+/** The longest PGN pasted at once: about 500 games with their clock times, well within what one message may carry. */
+export const MAX_PGNS = 2_000_000;
+export const TOO_MANY_PGNS = 'That is too much at once. Paste about 500 games at a time.';
 
 export interface GameDetail extends GameSummary {
   pgn: string;

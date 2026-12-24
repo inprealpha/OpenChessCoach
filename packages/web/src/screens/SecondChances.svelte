@@ -29,7 +29,7 @@
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
-  import { ownMove, whatWasExpected, whyRight, whyWrong } from '../score/reasons.ts';
+  import { ownMove, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../score/reasons.ts';
 
   /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
   let { gameId, first }: {
@@ -447,7 +447,7 @@
                   {@const { danger, trap } = solution.held}
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}
                     {goWrongWhereHeld(danger)}, most often with <b>{trap.move.san}</b>.</p>
-                  <p>{@render reason()}</p>
+                  <p>{whyAnswerFails(trap.move, trap.replies, trap.further)}</p>
                 {/if}
                 {#if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>

@@ -131,7 +131,7 @@ give a blank box and **Before** should restore the draft. On a phone draft a que
 …Qd6 and Qc4: the question is there again.
 An answer about a position the Player left belongs under **Earlier**.
 
-Use browser Back and Forward from a phone question, **Switch sides** and a summary.
+Use browser Back and Forward from a phone question and a summary.
 Open Lessons. **‹ Review** should return in one step with the same orientation
 and draft. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.

@@ -58,12 +58,12 @@ Close an open question or description first.
   (`menu.spec.ts`). A Lesson, a set of Puzzles and a Review say which: `Lesson: Italian Game`,
   `Puzzles: Forks`, `Review: bijean vs ikatsca` (a Review once its game loads, through `titleFrom`
   in `lib/page-title.svelte.ts`).
-- The standard header links to `Board` (`#/board`), `Player Profile` (`#/profile`) and `Settings`
-  (`#/settings`). The current page has `aria-current="page"`. At 560 px and below, `Connection`
+- The standard header links to `Player Profile` (`#/profile`) and `Settings` (`#/settings`). The Board is
+  reached from Your games, under **Paste a PGN**. The current page has `aria-current="page"`. At 560 px and below, `Connection`
   shows a dot and keeps its words for screen readers.
 - On a desktop the header, the Scoresheet's too, leads to `Second chances`, `Lessons`, `Puzzles`, `Play`
   and `Games`, and marks the open one (`aria-current="page"`). `Review options` holds Player Profile
-  and the connection status on both layouts. On a phone it also holds Flip board, Lessons, Board,
+  and the connection status on both layouts. On a phone it also holds Flip board, Lessons,
   Settings and Main menu.
 - There is no Learn screen: an old link to `#/learn` opens the menu.
 - Arrive from a Review, by the header or by `Lessons` in Review options. On a phone open Second chances and go Back, then open
@@ -99,7 +99,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
   ikatsca. Reopen the menu after making the Review. The link now says `Open Review`.
 - After 1. e4 d5 2. exd5 and the Engine's reply in an Engine Game, the menu's region `Continue` shows `Continue your game` and
   "Your Engine Game: move 3, you play White."; after `Resign` it names the next Lesson instead.
-- Check Board, Player Profile and Settings from the standard header and the Scoresheet.
+- Check Player Profile and Settings from the standard header and the Scoresheet.
 - `#/settings` ends with the region `About`: a `Source code` link to
   `https://github.com/inprealpha/OpenChessCoach` and a `Third-party notices` link, shown even when
   the desktop can't be reached. The Maia-3 model's AGPL asks that every Player on the Wi-Fi or

@@ -694,6 +694,7 @@
         {:else}
           <button type="submit" disabled={busy || !pgn.trim() || api.state !== 'online' || (needsSide && !side) || (whose !== null && !whose.known && !yourNames.length)}>{pasted > 1 ? `Import ${count(pasted)}` : 'Import PGN'}</button>
         {/if}
+        <p class="muted small">For a position or a few moves, <a href="#/board">open the Board</a>.</p>
       </form>
     </div>
   </div>

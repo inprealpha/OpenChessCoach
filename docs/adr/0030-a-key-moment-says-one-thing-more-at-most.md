@@ -39,3 +39,7 @@ Two exercises stood beside a key moment and are gone. We counted where they coul
 - **Compare replies** put the reply in the Review's line beside one from the Coach's own question to the Engine, and asked the Player to tell them apart. It could appear at up to 242, but in 241 of those both replies were Best or Good: two searches had picked differently between sound moves, so there was nothing to tell.
 
 The Player still tries the better move on the board against a reply, plays other replies by hand, and takes the opponent's side with **Switch sides**. What is lost: where a later search found the Review's own reply to be weak, at 1 or 2 of the 470, Auto reply played the stronger one, and now plays the Review's. No real player was asked whether either exercise helped.
+
+## Amendment: Switch sides is gone too
+
+**Switch sides** opened a screen of its own, with the board turned round, to find the opponent's best reply to a key moment. The Review's own board does that: choose **After**, play the reply, and it is graded and answered. A second chance and Live Coaching ask for the opponent's best answer as part of trying a move (ADR 0022, ADR 0024). What is lost: the two replies side by side with their winning chances, and Maia's prediction beside one of them.

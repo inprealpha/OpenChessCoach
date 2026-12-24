@@ -47,7 +47,7 @@
 
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
-    onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
+    onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
     questionStep: questions, writing, onwrite, opened,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
@@ -71,8 +71,8 @@
     bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
-    page?: 'summary' | 'switch'; onpage: (page: 'summary' | 'switch', source?: string) => void; onclose: () => void;
-    onask: (question: string) => void; onflip: () => void; onskip?: () => void; movable: boolean;
+    page?: 'summary'; onpage: (page: 'summary', source?: string) => void; onclose: () => void;
+    onask: (question: string) => void; onflip: () => void; movable: boolean;
   } = $props();
 
   const compact = new MediaQuery('(max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait)');
@@ -465,12 +465,10 @@
 {#snippet menu()}
   <MenuButton bind:this={menuButton} text="⋯" label="Review options">
     {#if !own && !waiting && (phone || current)}<button type="button" role="menuitem" onclick={() => summarise()}>{phone ? 'Summary and all moves' : 'Game summary'}</button>{/if}
-    {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
       <a role="menuitem" href="#/lessons" onclick={onutility}>Lessons</a>
-      <a role="menuitem" href="#/board" onclick={onutility}>Board</a>
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
     {/if}
@@ -515,7 +513,6 @@
       {#if phone}{@render title()}{:else}
         <Places route="review" onpractice={onutility} />
         <nav class="tools" aria-label="Tools">
-          <a href="#/board" onclick={onutility} aria-label="Board" title="Board"><Icon name="board" size={21} /></a>
           <a href="#/profile" onclick={onutility} aria-label="Player Profile" title="Player Profile"><Icon name="person" size={22} /></a>
           <a href="#/settings" onclick={onutility} aria-label="Settings" title="Settings"><Icon name="sliders" size={21} /></a>
         </nav>
@@ -640,7 +637,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     {#if !choosing}

@@ -15,7 +15,7 @@ time ran out." (on a phone the line under the board says it). It takes a `Termin
 (`imported-game.spec.ts`, "a game lost on time while winning"). **Next moment** goes on to those not opened yet, then back to any before it.
 
 **Review options** → **Game summary** (on a phone **Summary and all moves**) opens the region
-`Game summary`: the overview, the key moments and **Switch sides**, on a phone every move too. It
+`Game summary`: the overview and the key moments, on a phone every move too. It
 also shows at the game's first position. `Back to 11. Bxf7+`, **Done** (phone), Escape and browser Back
 return to the move that was open. The question in the Ask box stays (`review-draft.spec.ts`).
 
@@ -49,14 +49,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   `Show it on the board`. The desktop works it out after the Review has opened, in 10 to 20 seconds
   (`testing_moves`: one row, `data` null when the game has none). Verify mode has no Maia-3, so a
   disposable copy never shows it: `testing-move.spec.ts` stands in for the model.
-- `Switch sides` is in Review options and in the summary. It opens at the key moment being read, or
-  the first. Only moments with at least two graded replies qualify. In game 1, play
-  Black after 11. Bxf7+ with no arrows, game continuation or Coach text. Try Kxf7: compare 52%
-  with Rxf7's 65% for Black. Play on after either as White, ask why, and go back without changing
-  the game: the first Back is the replies, the second the Review. `e2e/journeys/switch-sides.spec.ts`
-  covers desktop and phone. Verify mode has no
-  local Maia prediction. The comparison says “Engine’s second choice” or identifies Maia when
-  the local model supplies the alternative.
+- The opponent's side: choose **After** and play a reply for them on the same board. In game 1 at 11. Bxf7+,
+  Kxf7 says "11… Kxf7 · Mistake" and White answers 12. Ng5+; with **Auto reply** off the Player goes on for either
+  side (`auto-reply.spec.ts`).
 - A Review being made goes on while the Player is on another screen: coming back (inside the
   app, no reload) shows its progress again, not `Start the Review`, and it finishes there with no
   second `review.start` (the device keeps the request in `packages/web/src/lib/review-runs.svelte.ts`).

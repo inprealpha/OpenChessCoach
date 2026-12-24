@@ -58,7 +58,6 @@
         {#if onflip}<button type="button" role="menuitem" onclick={onflip}>Flip board</button>{/if}
         <hr />
         <a role="menuitem" href="#/">Main menu</a>
-        <a role="menuitem" href="#/board">Board</a>
         <a role="menuitem" href="#/profile">Player Profile</a>
         <a role="menuitem" href="#/settings">Settings</a>
         <span class="state">{api.state === 'online' ? 'Desktop connected' : 'Desktop offline'}</span>

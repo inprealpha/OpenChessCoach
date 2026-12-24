@@ -12,13 +12,11 @@
   import { chances, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin, testing, ontesting, held, writing, onwrite }: {
+  let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
     onpick: (ply: number) => void;
-    /** Opens the key moments from the opponent's side, when they had a choice of replies. */
-    onskip?: () => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
     /** The Player's own move the Review has a question about (ADR 0026), and opens it. */
@@ -112,10 +110,6 @@
       </li>
     </ol>
   {/if}
-  {#if onskip}
-    <button type="button" class="secondary switch" onclick={onskip}>Switch sides</button>
-    <span class="muted">Find your opponent’s best reply.</span>
-  {/if}
   {#if withMoves}
     {@render part('All moves')}
     <Scores {review} {moves} {game} {current} {through} result="" {onpick} />
@@ -139,7 +133,5 @@
   /* A move the overview names reads as part of its sentence, marked as something to press. */
   .link { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
   .link[aria-current] { font-weight: 650; }
-  .switch { margin-right: 8px; }
-  @media (pointer: coarse) { .switch { min-height: 44px; } }
   :global(html.page-scrolls) .moment { flex-wrap: wrap; padding-block: 8px; }
 </style>

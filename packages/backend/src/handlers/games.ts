@@ -5,7 +5,6 @@ import { correctResult, countGames, deleteGame, getGame, importedThrough, import
 import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
-import { checkReply } from '../check-reply.ts';
 import { judgeLooks } from '../looks.ts';
 import type { HandlerMap } from './index.ts';
 
@@ -23,7 +22,6 @@ export const gameHandlers: HandlerMap<
   | 'review.start'
   | 'review.explain'
   | 'review.get'
-  | 'review.reply'
 > = {
   'games.importPgn': async (req, { app }) => {
     if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
@@ -136,7 +134,6 @@ export const gameHandlers: HandlerMap<
     return { review, beingMade: reviewInProgress(app.db, gameId) };
   },
 
-  'review.reply': async (req, { app, signal }) => checkReply(app, req, signal),
 };
 
 /** A confirmation must cover everything that will be removed, even when another

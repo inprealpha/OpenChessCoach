@@ -126,10 +126,10 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     await page.goto(`${app.url}/#/profile`);
     const lessons = page.getByRole('region', { name: 'Lesson progress' });
-    await expect(lessons).toContainText('No Lessons started yet.');
+    await expect(lessons).toContainText('No Lesson move found yet.');
     await expect(lessons.getByRole('link', { name: 'Browse the Lessons' })).toHaveAttribute('href', '#/lessons');
     await expect(lessons).not.toContainText('not started');
-    await expect(lessons).toContainText('No Puzzles tried yet.');
+    await expect(lessons).toContainText('No Puzzle finished yet.');
   });
 });
 

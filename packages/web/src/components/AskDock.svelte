@@ -101,6 +101,8 @@
   .dock.open { flex: 1 1 auto; border-top-color: var(--text); }
   .dock > :global(.coach) { border: 0; border-radius: 0; background: var(--bg); padding: 0.25rem var(--panel-pad, 0.75rem) 0.6rem; }
   .dock > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* The way on above it is the one main button. */
+  .action-bar + :global(.coach button[type=submit]) { background: var(--inset); color: var(--text); }
   .open > :global(.coach) { flex: 1 1 auto; min-height: 0; }
   header { flex: none; display: flex; align-items: center; justify-content: space-between; padding-left: 0.75rem; }
   h2 { margin: 0; font-size: 1.05rem; font-weight: 720; }

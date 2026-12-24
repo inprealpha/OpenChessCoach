@@ -598,8 +598,11 @@ export interface RequestMap {
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */
   'engine.analyse': { req: { fen: string }; res: Analysis };
-  /** The desktop Engine's Move Grade for one move, with its candidates and the replies to it. */
-  'engine.grade': { req: { fen: string; uci: string; ply?: number }; res: { move: GradedMove; replies: Candidate[] } };
+  /**
+   * The desktop Engine's Move Grade for one move, with its candidates and the replies to it. `ahead`
+   * when nobody waits for it yet: a move of a game whose Review may be asked for later.
+   */
+  'engine.grade': { req: { fen: string; uci: string; ply?: number; ahead?: boolean }; res: { move: GradedMove; replies: Candidate[] } };
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 

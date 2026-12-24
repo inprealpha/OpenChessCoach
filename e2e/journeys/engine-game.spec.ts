@@ -135,6 +135,17 @@ test('play to resignation, resume after a reload, save and review the game', { t
   expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
 });
 
+test('the desktop looks at each move while the game is played, so the Review has little left to grade', async ({ paired, app }) => {
+  const sent: { type: string; uci?: string; ahead?: boolean }[] = [];
+  paired.on('websocket', (ws) => ws.on('framesent', (f) => sent.push(JSON.parse(String(f.payload)))));
+  await paired.reload();
+  await startGame(paired, app.url);
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await moveAndWaitForReply(paired, 'e4d5', 4);
+  const looks = () => sent.filter((m) => m.type === 'engine.grade').map((m) => [m.uci, m.ahead]);
+  await expect.poll(looks).toEqual([['e2e4', true], ['e4d5', true]]);
+});
+
 test('Resign asks first: Keep playing (or Escape) carries on, Yes, resign ends the game', async ({ paired, app }) => {
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);

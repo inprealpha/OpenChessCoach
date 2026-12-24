@@ -24,6 +24,8 @@ import { keepTurns, turnsIn } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: the mistake rate is over the same. */
 export const SCAN_GAMES = RATE_OVER;
+/** How many of them are graded ahead of their Review: about 15 seconds each. */
+const GRADED_AHEAD = 3;
 /** How far down the game list to look for the Player's own games. */
 const LIST_LIMIT = 200;
 /** How long a game the Engine couldn't look through is left alone before the next attempt. */
@@ -359,11 +361,25 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
   if (left.length && !running.has(app) && !app.stopping.aborted) {
     const work = scanGames(app).finally(() => {
       running.delete(app);
-      if (!app.stopping.aborted) app.broadcast({ kind: 'chances' });
+      if (app.stopping.aborted) return;
+      app.broadcast({ kind: 'chances' });
+      void gradeAhead(app).catch((err: unknown) => app.stopping.aborted || app.log(`Grading ahead: ${String(err)}`));
     });
     running.set(app, work);
   }
   return { done: ids.length - unseen.length, total: ids.length, running: running.has(app) && (!first || left.length > 0), failed: unseen.length - left.length };
+}
+
+/**
+ * Grades the newest games before anybody asks for their Review, which then opens at once. Only the
+ * Engine remembers it (engine/service.ts): no Review is saved that the Player didn't ask for.
+ */
+async function gradeAhead(app: AppContext): Promise<void> {
+  for (const { id } of ownGames(app.db).filter((g) => !g.hasReview).slice(0, GRADED_AHEAD)) {
+    if (running.has(app) || app.stopping.aborted) return;
+    const { moves, startFen } = getGame(app.db, id);
+    await app.desktopEngine.gradeGame(moves, startFen, undefined, app.stopping, 'nobody');
+  }
 }
 
 /** Looks through one game before the others, unless that is done already, and resolves once it is or can't be. */

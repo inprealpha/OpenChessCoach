@@ -2,7 +2,7 @@
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { offeredOpponent, READ_AT, readLevel } from '@chess-coach/shared/player-level';
 import type { EngineGameRecord } from '@chess-coach/shared/protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { opponentMove } from '../src/opponent.ts';
 import { updateProfile } from '../src/profile.ts';
 import type { TemptingMovesRequest } from '../src/tempting-moves/port.ts';
@@ -106,7 +106,12 @@ describe('the opponent on the desktop', () => {
     const c = await client(app);
     expect(knownPlayerMaiaRating(app.app.db)).toBeUndefined();
     for (const n of [1, 2, 3]) await c.request('games.saveEngineGame', { game: playedGame(n) });
-    const { level, rating } = await c.request('opponent.info', {});
+    // Several games are read without anybody waiting.
+    const { level, rating } = await vi.waitFor(async () => {
+      const info = await c.request('opponent.info', {});
+      expect(info.level.games.filter((g) => g.moves)).toHaveLength(3);
+      return info;
+    });
     const read = readLevel(level);
     expect(read).toBeLessThan(1000);
     // The number itself moves a little after every game, so only a linked rating is shown as "You are about".

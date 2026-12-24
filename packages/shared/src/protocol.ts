@@ -117,6 +117,8 @@ export interface KeyMoment {
   betterOptions: { uci: string; san: string; score: string }[];
   explanation: string;
   arrows: CoachReply['arrows'];
+  /** The Review opens here: the mistake that cost most against people. On no moment when the desktop couldn't tell. */
+  first?: true;
 }
 
 /** A move of the game a Review's overview names, which the screen links to its place in the game. */

@@ -87,10 +87,10 @@ Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local
 
 ## Engine Games
 
-Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on`, `hint` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
+Tests: `opponent`, `player-level` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on`, `hint` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
-- The next opponent is one strength up or down once the Player is three games ahead or behind. A strength the Player picks stays (0018).
+- The next opponent follows the Player's level, read from moves and results and never shown. A pick stays while the screen is open (0018).
 - Live Coaching says what a Blunder allows. Only `Show me` or `Carry on` names a sound move they could still play (0009).
 - A Hint says what to look at, never the move or its square. Nothing in a game asks the Coach (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).

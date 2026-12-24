@@ -5,10 +5,13 @@
 //   - the blitz rating: Lichess blitz as it is, chess.com blitz converted;
 //   - else the Profile's rating when its pool converts soundly: Lichess rapid as it is (the nearest
 //     pool on the same site), chess.com rapid converted;
-//   - else 1500: Lichess classical, bullet or correspondence, chess.com daily or bullet, and a
+//   - else the level read from the Player's Engine Games (player-level.ts);
+//   - else, before their first one, 1500: Lichess classical, bullet or correspondence, chess.com daily or bullet, and a
 //     rating linked before the desktop recorded its pool.
+import { readLevel } from '@chess-coach/shared/player-level';
 import type { PlayerProfile, RatingSite } from '@chess-coach/shared/protocol';
 import type { Db } from '../db.ts';
+import { levelRecord } from '../player-level.ts';
 import { getProfile } from '../profile.ts';
 
 type Table = readonly (readonly [number, number])[];
@@ -62,13 +65,21 @@ export function maiaRating({ rating, site, pool, blitz }: PlayerRating): number 
   return undefined;
 }
 
-/** The Player's rating for Maia-3, from the Player Profile and the pools the desktop recorded. */
+/** The Player's rating for Maia-3: the linked one, else what their Engine Games show. */
 export function knownPlayerMaiaRating(db: Db): number | undefined {
   return lichessRating(db, getProfile(db));
 }
 
 /** The same, for a Profile being read. */
-export function lichessRating(db: Db, profile: Pick<PlayerProfile, 'rating' | 'ratingSource'>): number | undefined {
+export function lichessRating(db: Db, profile: Pick<PlayerProfile, 'level' | 'rating' | 'ratingSource'>): number | undefined {
+  const linked = linkedRating(db, profile);
+  if (linked) return linked;
+  const record = levelRecord(db, profile);
+  return record.games.length ? readLevel(record) : undefined;
+}
+
+/** The linked rating on that scale, from the Player Profile and the pools the desktop recorded. */
+export function linkedRating(db: Db, profile: Pick<PlayerProfile, 'rating' | 'ratingSource'>): number | undefined {
   const pools = db.prepare('SELECT pool, blitz FROM rating_pools WHERE id = 1').get() as { pool: string | null; blitz: number | null } | undefined;
   return maiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
 }

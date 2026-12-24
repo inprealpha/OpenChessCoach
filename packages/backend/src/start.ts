@@ -77,6 +77,15 @@ async function main(): Promise<void> {
 
   // One copy per data folder: starting the app again opens the one that is running.
   const running = await runningInstance(dataDir);
+  if (running && !running.id) {
+    // A version before 0.6 can't be stopped from here. Opening it would pass for an update that worked.
+    const problem = `OpenChessCoach ${running.version} is still open, so ${appVersion()} can’t start.\n` +
+      'Press Ctrl+C in the terminal where it runs, then start OpenChessCoach again. Your games come with you.';
+    process.stderr.write(`\n✗ ${problem}\n`);
+    if (options.background === 'icon') openBrowser(problemPage(dataDir, problem));
+    process.exitCode = 1;
+    return;
+  }
   if (running) {
     process.stdout.write(`\nOpenChessCoach ${running.version} is already running: ${running.url}\n`);
     if (options.open) openRunning(running);

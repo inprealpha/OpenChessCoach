@@ -1,5 +1,5 @@
 // Starting, opening again and stopping the app without a terminal, with the real start command.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -68,6 +68,24 @@ describe('the app without a terminal', () => {
     const asked = run('--background', '--no-open', '--port', String(port));
     expect(asked.status).toBe(1);
     expect(asked.stderr).toContain(`Port ${port} is already in use`);
+  }, 60_000);
+
+  it('doesn’t open a version before 0.6 that still runs, as if the update had worked', async () => {
+    // It says neither its id nor a stop key. In a process of its own: `run` holds this one up.
+    const old = spawn(process.execPath, ['-e', "require('http').createServer((q, r) => r.end('{\"ok\":true}')).listen(0, '127.0.0.1', function () { console.log(this.address().port); })"]);
+    try {
+      const port = await new Promise<string>((resolve) => old.stdout.once('data', (d) => resolve(String(d).trim())));
+      writeFileSync(join(dataDir, 'instance.json'), JSON.stringify({ pid: old.pid, version: '0.5.3', url: `http://127.0.0.1:${port}`, dataDir }));
+      for (const args of [['--background', '--no-open'], ['--no-open']]) {
+        const started = run(...args);
+        expect(started.status).toBe(1);
+        expect(started.stderr).toContain('OpenChessCoach 0.5.3 is still open');
+        expect(started.stdout).not.toContain('running');
+      }
+      expect(existsSync(join(dataDir, 'coach.sqlite'))).toBe(false);
+    } finally {
+      old.kill();
+    }
   }, 60_000);
 
   it('is not fooled by the file of a copy that is gone', async () => {

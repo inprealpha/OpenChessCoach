@@ -20,6 +20,8 @@ Allow it 10 minutes. It downloads about 100 MB, checks it against the release's 
 
 It worked when it says `running: http://localhost:` and a number. Nothing more needs checking.
 
+If it says that an older version is still open, ask your owner to press Ctrl+C in the terminal where it runs. Then run the line again.
+
 ## 2. Tell your owner
 
 - The app is open in their browser. It asks a few questions, and one of them is which Coach to talk to, such as Claude or Codex. It works through what they have already set up for it.

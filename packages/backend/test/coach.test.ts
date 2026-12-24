@@ -11,7 +11,7 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { replySchema, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
+import { replySchema, SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -608,6 +608,10 @@ describe('the Coach port', () => {
     expect(brief.move?.san).toBe('a3');
     expect(brief.replies?.length).toBeGreaterThan(0);
     expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
+    // One point and a question, not every reply; words of the Player's own get their answer instead.
+    expect(userPrompt(brief)).toMatch(/find the crux.*40 words at most/);
+    expect(userPrompt({ ...brief, question: 'it guards b4' })).not.toContain('40 words at most');
+    expect(userPrompt({ ...brief, lesson: { ...brief.lesson!, isLessonMove: undefined } })).not.toContain('40 words at most');
     // The fake Coach explains a3 and the reply, offers both ways on, and names no other move for
     // White, nor the key idea.
     expect(reply.text).toMatch(/^You chose a3, graded (Best|Good|Inaccuracy|Mistake|Blunder)/);

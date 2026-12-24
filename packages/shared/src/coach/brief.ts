@@ -25,6 +25,9 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   live: 40,
 };
 
+/** A Lesson turn after a move that isn't the Lesson's, with nothing typed: what goes wrong, and what to look for. */
+const OTHER_MOVE_WORDS = 50;
+
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
@@ -213,8 +216,8 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   // Live Coaching keeps it back too: the Player may take the move back and look for a better one.
   const live = ask.job === 'live';
   const keepBack = live || ask.lesson?.isLessonMove === false;
-  /** The Player typed what they were thinking with a move that isn't the Lesson's: the answer is about that. */
-  const thought = keepBack && !live && !!ask.question?.trim();
+  /** A move that isn't the Lesson's: one reply is enough to say what the move allows. */
+  const other = keepBack && !live;
   // The move's own candidate line can differ from the line after the move: the move's facts come from the latter.
   const best = keepBack ? undefined : ask.candidates[0];
   const line = ask.replies?.[0]?.pv ?? [];
@@ -252,7 +255,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     recentMoves: formatRecent(ask.recentMoves, ask.fen),
     candidates,
     ...(temptingOthers.length ? { tempting: temptingOthers } : {}),
-    maxWords: MAX_WORDS[ask.job],
+    maxWords: other && !ask.question?.trim() ? OTHER_MOVE_WORDS : MAX_WORDS[ask.job],
     hideMoves,
   };
   const showChances = !ask.hideWinningChances && ask.job !== 'hint' && ask.job !== 'lesson-turn' && ask.job !== 'review-overview';
@@ -276,11 +279,11 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
         ...(tempting.some((t) => t.uci === played.uci) ? { tempting: true as const } : {}),
       };
-      const missed = (live || (thought && !isSoundGrade(ask.move.grade))) && !brief.move.result ? missedBy(ask) : undefined;
+      const missed = (live || (other && !isSoundGrade(ask.move.grade))) && !brief.move.result ? missedBy(ask) : undefined;
       // A mate that only takes longer now isn't missed.
-      if (missed && !(thought && missed === 'a forced mate' && standing(winningChances(ask.move.playedScore)) === 'winning')) brief.move.missed = missed;
+      if (missed && !(other && missed === 'a forced mate' && standing(winningChances(ask.move.playedScore)) === 'winning')) brief.move.missed = missed;
       // Kept back with no line to read, the Coach guessed who stands better from the Move Grade alone.
-      if (thought) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
+      if (other) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
       // The replies say what they do; what the line leads to is the move's result.
       if (ask.replies?.length) {
         // Kept back in a Lesson, a reply is the opponent's move alone: the line after it is the Player's
@@ -288,7 +291,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
         // there it stops only where it would name a better move.
         const better = live ? betterMoves(ask) : [];
         const shown = (pv: readonly string[]) => (live ? lineBefore(played.fenAfter, pv, better) : '');
-        brief.replies = briefCandidates(played.fenAfter, ask.replies, thought ? 1 : MAX_REPLIES, (r, i) =>
+        brief.replies = briefCandidates(played.fenAfter, ask.replies, other ? 1 : MAX_REPLIES, (r, i) =>
           cheap && i > 0 ? {} : explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: keepBack, exceptTakeBack: Boolean(shown(r.pv)) }, { previous: { fen: ask.fen, uci: played.uci } }),
         );
         // A Review can contrast the two pieces moving away from danger.

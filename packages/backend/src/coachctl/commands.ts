@@ -6,12 +6,13 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { INITIAL_FEN, outcomeOf, outcomeOfLine, playSan, playUci, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { splitPgn } from '@chess-coach/shared/pgn';
-import type { ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
+import type { RequestType, ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
 import type { EngineConfig } from '../server.ts';
 import { CoachClient, pairDevice, ProtocolError } from '../client.ts';
 import { desktopSystem, firewallAdvice, isLoopbackHost } from '../firewall.ts';
 import { defaultDataDir } from '../paths.ts';
 import { appVersion, startCommand } from '../runtime.ts';
+import { liveDays, oldestFirst } from './days.ts';
 import { evidenceRoot, isAlive, listRuns, readRun, runFilePath, stateDir, writeRun, type RunFile } from '../verify/runs.ts';
 
 type Flags = Record<string, string | true>;
@@ -102,6 +103,8 @@ function fixFor(code: string): string {
       return 'Pass --side white or --side black.';
     case 'not-found':
       return 'List games with: coachctl db get games';
+    case 'unknown-type':
+      return 'The requests and what they take are in packages/shared/src/protocol.ts.';
     case 'coach-unavailable':
     case 'coach-limit':
       return 'In verify mode, reset the Coach with: coachctl coach status --ready';
@@ -389,6 +392,49 @@ async function askWhy(flags: Flags): Promise<Result> {
   return { ok: true, ...(m ? { move: m.san } : {}), reply };
 }
 
+// ---------- request ----------
+
+async function request(flags: Flags, positional: string[]): Promise<Result> {
+  const type = positional[0];
+  if (!type) throw new CtlError('No request given.', "Pass its type, for example: coachctl request chances.next --body '{\"more\":true}'");
+  let body: unknown;
+  try {
+    body = JSON.parse(str(flags, 'body') ?? '{}');
+  } catch {
+    body = undefined;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new CtlError('--body is not a JSON object.', `Pass one, for example: --body '{"gameId":1}'`);
+  const t = target(flags);
+  // The desktop checks the type and the body, as it does for any device.
+  return { ok: true, type, reply: await withClient(t, (c) => c.request(type as RequestType, body as never)) };
+}
+
+// ---------- days ----------
+
+function count(flags: Flags, key: string, fallback: number, max: number): number {
+  const n = Number(flags[key] ?? fallback);
+  if (!Number.isInteger(n) || n < 0 || n > max) throw new CtlError(`--${key} is not a whole number from 0 to ${max}.`, `Pass for example: --${key} ${fallback}`);
+  return n;
+}
+
+async function days(flags: Flags): Promise<Result> {
+  const file = str(flags, 'file');
+  const names = str(flags, 'names')?.split(',').map((n) => n.trim());
+  if (!file || !names) throw new CtlError('No games given.', 'Pass --file games.pgn --names "<the Player\'s names, comma-separated>".');
+  const options = {
+    games: oldestFirst(readFileSync(resolve(file), 'utf8')),
+    names,
+    start: count(flags, 'start', 20, 10_000),
+    perDay: count(flags, 'per-day', 1, 1000),
+    days: count(flags, 'days', 30, 1000),
+    positions: count(flags, 'positions', 8, 1000),
+    found: count(flags, 'found', 50, 100),
+  };
+  const t = target(flags);
+  const out = await withClient(t, (c) => liveDays(c, (advanceMs) => verifyRoute(t, '/__verify/clock', { method: 'POST', body: JSON.stringify({ advanceMs }) }), options));
+  return { ok: out.problems.length === 0, ...out };
+}
+
 // ---------- settings ----------
 
 async function settings(flags: Flags): Promise<Result> {
@@ -605,6 +651,25 @@ ${TARGET_HELP}`,
 Asks the Coach a Why Question about a move (or the position when --move is left out).
 ${TARGET_HELP}`,
     run: askWhy,
+  },
+  request: {
+    help: `Usage: coachctl request <type> [--body '<json>']
+
+Sends any request a device can send and prints the desktop's reply. The types and what they take are
+in packages/shared/src/protocol.ts, for example: coachctl request chances.next --body '{"more":true}'
+${TARGET_HELP}`,
+    run: request,
+  },
+  days: {
+    help: `Usage: coachctl days --file games.pgn --names a,b [--days 30] [--positions 8] [--start 20] [--per-day 1] [--found 50]
+
+Lives through days of Second chances as a Player, without a browser (verify mode only). The Player
+has --start games on the first day and --per-day more each day after it, does up to --positions
+second chances a day, and finds a sound move at once in --found of 100. The same input gives the
+same days. Prints each day's sitting (n: new, b: came back) and what is left waiting, and exits 1
+when the desktop refused the best move, accepted the mistake, gave the answer away or asked twice.
+${TARGET_HELP}`,
+    run: days,
   },
   settings: {
     help: `Usage: coachctl settings

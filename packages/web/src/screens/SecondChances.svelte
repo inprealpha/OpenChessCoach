@@ -142,6 +142,8 @@
   const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
+  /** The best move has something of its own to say, next to the Player's: not nothing, and not the same again. */
+  const bestAdds = $derived(!own || (!!best?.why.length && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
   /** The Player's move while they look for the answer to it, and that answer while both are checked. */
   const lookLine = $derived(chance?.asksReply && (status === 'answering' || status === 'checking') ? line.moves.slice(root) : []);
@@ -453,7 +455,7 @@
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
                 {#if own}<p>{told(own)}</p>{/if}
-                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + told(best)}</p>{/if}
+                {#if best && !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + told(best)}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}

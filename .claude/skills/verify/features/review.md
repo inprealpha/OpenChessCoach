@@ -49,7 +49,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   `Show it on the board`. The desktop works it out after the Review has opened, in 10 to 20 seconds
   (`testing_moves`: one row, `data` null when the game has none). Verify mode has no Maia-3, so a
   disposable copy never shows it: `testing-move.spec.ts` stands in for the model.
-- The opponent's side: choose **After** and play a reply for them on the same board. In game 1 at 11. Bxf7+,
+- The opponent's side: choose **After** (on a phone, tap the move played) and play a reply for them on the
+  same board. In game 1 at 11. Bxf7+,
   Kxf7 says "11… Kxf7 · Mistake" and White answers 12. Ng5+; with **Auto reply** off the Player goes on for either
   side (`auto-reply.spec.ts`).
 - A Review being made goes on while the Player is on another screen: coming back (inside the

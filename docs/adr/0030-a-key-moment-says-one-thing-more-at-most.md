@@ -42,4 +42,4 @@ The Player still tries the better move on the board against a reply, plays other
 
 ## Amendment: Switch sides is gone too
 
-**Switch sides** opened a screen of its own, with the board turned round, to find the opponent's best reply to a key moment. The Review's own board does that: choose **After**, play the reply, and it is graded and answered. A second chance and Live Coaching ask for the opponent's best answer as part of trying a move (ADR 0022, ADR 0024). What is lost: the two replies side by side with their winning chances, and Maia's prediction beside one of them.
+**Switch sides** opened a screen of its own, with the board turned round, to find the opponent's best reply to a key moment. The Review's own board does that: choose **After** (on a phone, tap the move played), play the reply, and it is graded and answered. A second chance and Live Coaching ask for the opponent's best answer as part of trying a move (ADR 0022, ADR 0024). What is lost: the two replies side by side with their winning chances, and Maia's prediction beside one of them.

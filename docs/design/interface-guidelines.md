@@ -362,7 +362,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   Live Coaching switch beside whose move it is. The moves are one line that slides sideways, as under
   a Review's board, with the newest in view. The board keeps its size when a Hint comes.
 - While the game is on there is no Winning Chances bar and no Move Grade (ADR 0032).
-- The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
+- The header holds Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
   game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
 - The Blunder pause asks **Take the move back, or carry on?** in large type, with the punishing move
   drawn on the board and the Coach's reason whole under it on a phone. Its answers take the
@@ -372,7 +372,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - During play the step buttons and arrow keys show earlier positions while the game waits at its
   latest. A bar at the top of the panel says "Looking at 8. Bb3", where there is room what the
   Engine played meanwhile, and offers Back to the game; the board stays put when the Engine moves.
-  Hint and Show threat go until the Player is back.
+  Hint goes until the Player is back.
 - A move on an earlier position starts the Player's own line. It shows no Move Grades and no Winning
   Chances until the Player presses Analyze in the same bar, which grades it, draws the Engine's best
   move and asks the Coach once.

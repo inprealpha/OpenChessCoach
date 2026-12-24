@@ -1156,7 +1156,7 @@
                move back above all during play, and once it is over the end-of-game card, whole, also
                when the finished game is reopened. Steps away from it keep their move in view. -->
           <MoveList
-            strip={narrow.on && !finished && !awaitingChoice && !variation.active}
+            strip={narrow.on && !finished && !variation.active}
             followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
             moves={line.moves}
             grades={game.grades}
@@ -1337,6 +1337,8 @@
     .engine-game { --panel-room: 11.75rem; }
     .engine-game .board-layout > .side.panel { --panel-pad: 1rem; border-radius: 0; box-shadow: none; }
     .engine-game .playing .panel-body > .card.game-status { padding-block: 0; border: 0; }
+    /* The row of moves draws the line between them. */
+    .engine-game .side.panel > .panel-body > .card.game-status:has(+ :global(.strip)) { padding-bottom: 0; border-bottom: 0; }
     .engine-game .side.playing > .panel-body { gap: 0.5rem; padding-block: 0.25rem 0.5rem; }
     .engine-game .playing > :global(.coach) { padding-block: 0; border: 0; }
     .engine-game .side.opening > .panel-body { flex: none; }

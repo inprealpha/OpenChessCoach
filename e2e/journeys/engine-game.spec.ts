@@ -1302,6 +1302,12 @@ test.describe('Live Coaching', () => {
       }
       expect(tops.size).toBe(1);
       expect(await paired.evaluate(() => window.scrollY)).toBe(0);
+      if (width < 500) {
+        // The moves keep to one row, with the latest in view.
+        const moves = paired.getByRole('list', { name: 'Moves' });
+        expect((await moves.boundingBox())!.height).toBeLessThan(60);
+        await expect(moves.getByRole('button').last()).toBeInViewport({ ratio: 0.9 });
+      }
     });
   }
 

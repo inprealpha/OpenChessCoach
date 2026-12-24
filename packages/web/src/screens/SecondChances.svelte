@@ -442,7 +442,7 @@
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
                 {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
-                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
+                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + [...best.why, ...(best.now === own?.now ? [] : [best.now])].join(' ')}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}

@@ -102,10 +102,10 @@ export class EngineTool implements CoachEngine {
     return Math.max(0, this.maxQuestions - this.answered);
   }
 
-  /** The lines the Engine looked at, once each, for the Player to play through on the board. */
+  /** The lines the Engine looked at, for the Player to play through on the board. A line that is the start of another is left out. */
   get checked(): CheckedLine[] {
     const lines = this.calls.flatMap((c) => (c.answer ? (checkedLine(this.fen, c.question, c.answer) ?? []) : []));
-    return lines.filter((l, i) => lines.findIndex((o) => o.text === l.text) === i);
+    return lines.filter((l, i) => !lines.some((o, j) => (j < i || o.text !== l.text) && `${o.text} `.startsWith(`${l.text} `)));
   }
 
   /** Whether every further question would be refused. */

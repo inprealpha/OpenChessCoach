@@ -1156,6 +1156,18 @@ test.describe('Live Coaching', () => {
     expect(calls).toHaveLength(1);
   });
 
+  test('a Coach that gives the better move away is not heard: the app names the reply to look at', async ({ paired, app }) => {
+    await startGame(paired, app.url);
+    await app.script({ kind: 'reply', reply: { text: 'That weakens your king. Push your king’s pawn two squares to e4 instead.' } });
+    await play(paired, 'g2g4', BOARD);
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
+    await coachIdle(paired);
+    const said = paired.getByLabel('Coach conversation');
+    await expect(said).toContainText('best reply is');
+    await expect(said).not.toContainText('e4');
+    expect(await app.rows('coach_calls')).toHaveLength(1);
+  });
+
   test('after a Mistake the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);

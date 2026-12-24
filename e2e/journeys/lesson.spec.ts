@@ -796,6 +796,17 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   expect(await lessonBriefs(app)).toHaveLength(1);
 });
 
+test('a Coach that gives the Lesson’s move away is not heard', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/lesson/italian-game`);
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  await app.script({ kind: 'reply', reply: { text: 'g4 opens your king. Put your pawn on e4 and take the centre.' } });
+  await play(paired, 'g2g4', 'Italian Game Lesson board');
+  await coachIdle(paired);
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await expect(choice).toContainText('The Coach’s answer would have given the move away. Try another move first.');
+  await expect(choice).not.toContainText('e4');
+});
+
 test('once the Lesson’s move is out, Why not asks the Coach what the Player’s own move missed', async ({ paired, app }) => {
   const lesson = readLesson('italian-game');
   const steps = decisions(lesson);

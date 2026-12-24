@@ -5,6 +5,7 @@ import {
   type CoachProviderInfo,
   type CoachStatus,
   type ErrorCode,
+  type NewerVersion,
   type PhoneStatus,
   type RequestBody,
   type RequestType,
@@ -54,6 +55,9 @@ class Api {
   coachProviders = $state<CoachProviderInfo[] | null>(null);
   /** The app runs without a terminal on the desktop, so Settings can stop it. */
   canStop = $state(false);
+  /** The desktop's version and system, as it said them last. */
+  about = $state('OpenChessCoach');
+  newer = $state<NewerVersion | null>(null);
   verify = $state(false);
   tunnel = $state<TunnelState | null>(null);
   engine = $state<EngineConfig>({ depth: 16, multiPv: 5, singleThread: false });
@@ -223,6 +227,8 @@ class Api {
         this.coach = hello.coach;
         this.coachProviders = hello.coachProviders ?? null;
         this.canStop = hello.canStop === true;
+        this.about = hello.about;
+        this.newer = hello.newer ?? null;
         this.retryMs = 500;
         this.watch(ws);
         this.state = 'online';
@@ -339,6 +345,7 @@ class Api {
       if (e.kind === 'tunnel') this.tunnel = e.tunnel;
       if (e.kind === 'device-paired') this.onDevicePaired?.(e.phone);
       if (e.kind === 'pairing-reset') this.pairingResets++;
+      if (e.kind === 'newer-version') this.newer = e.newer;
       if (e.kind === 'chances') this.onChances?.();
       if (e.kind === 'play-answers') this.playAnswers++;
       return;

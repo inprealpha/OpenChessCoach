@@ -16,7 +16,8 @@
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { onPhoneOrTablet } from '../lib/this-device.ts';
+  import { onPhoneOrTablet, thisBrowser } from '../lib/this-device.ts';
+  import CopyLine from '../components/CopyLine.svelte';
   import UsageShared from '../components/UsageShared.svelte';
   import { usage } from '../lib/usage.svelte.ts';
 
@@ -37,6 +38,8 @@
   let wishesHeading = $state<HTMLElement>();
 
   const code = $derived(pairing ? pairingCode(pairing.pairUrl) : '');
+  /** What somebody who helps needs to know, and nothing that is the Player's own. */
+  const about = $derived([api.about, api.state !== 'online' ? 'Desktop not reached' : settings && `Coach: ${settings.coachProvider}`, thisBrowser].filter(Boolean).join(' | '));
   const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
 
   // The desktop owns which models each choice sets; this screen only names them and what they use.
@@ -223,7 +226,7 @@
         <fieldset class="card" aria-label="Coach backend" data-testid="coach-backend-card">
           <legend>Coach backend</legend>
           <p class="small">The Engine works on your devices. Coaching can send positions, moves, questions and relevant Player Profile details to the provider you choose. Its prices, limits and privacy terms apply.</p>
-          <p class="muted small">This choice applies to all paired devices. Live Coaching can send moves automatically during a game.</p>
+          <p class="muted small">Live Coaching can send moves automatically during a game.</p>
           <label class="option">
             <input type="radio" name="coachProvider" value="off" checked={settings.coachProvider === 'off'}
               onchange={() => update('provider', { coachProvider: 'off' })} />
@@ -405,6 +408,12 @@
     <p class="muted">Loading…</p>
   {/if}
   {#if message}<p class="error" role="alert">{message}</p>{/if}
+  <section class="card" aria-label="Something wrong?">
+    <h2>Something wrong?</h2>
+    <p class="small">Say what happened, and add this line. Reports on GitHub are public.</p>
+    <CopyLine text={about} label="Copy the line" />
+    <p class="small links"><a href={`https://github.com/inprealpha/OpenChessCoach/issues/new?template=bug.yml&version=${encodeURIComponent(about)}`} target="_blank" rel="noreferrer">Report it on GitHub</a></p>
+  </section>
   <!-- Shown even when the desktop can't be reached: the AGPL asks that everyone using the app over
        a network, on the Wi-Fi or through the tunnel, is offered its source (ADR 0011). -->
   <section class="card about" aria-label="About">

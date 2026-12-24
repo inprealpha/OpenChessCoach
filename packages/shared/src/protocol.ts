@@ -461,6 +461,14 @@ export interface PgnsImported {
   left: { index: number; white: string; black: string; reason: string }[];
 }
 
+/** A version newer than the desktop's own is out. */
+export interface NewerVersion {
+  version: string;
+  /** Updates the app when pasted in `where` on the desktop. */
+  line: string;
+  where: 'Terminal' | 'PowerShell';
+}
+
 export interface RequestMap {
   /** `deviceName`, from the web app, renames this device: the name it paired under may predate today's naming. */
   hello: {
@@ -475,6 +483,9 @@ export interface RequestMap {
       temptingMoves: TemptingMovesStatus;
       /** The app runs without a terminal, so the Player can stop it here. */
       canStop?: boolean;
+      /** The app's version and the desktop's system, for a Player who reports a problem. */
+      about: string;
+      newer?: NewerVersion;
     };
   };
   'app.stop': { req: Record<string, never>; res: { stopping: true } };
@@ -687,6 +698,7 @@ export type ServerEvent =
   | { kind: 'coach-status'; status: CoachStatus }
   | { kind: 'tunnel'; tunnel: TunnelState }
   | { kind: 'pairing-reset' }
+  | { kind: 'newer-version'; newer: NewerVersion }
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */

@@ -15,6 +15,7 @@
   import { opponentName } from '@chess-coach/shared/opponent';
   import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+  import NewerVersion from '../components/NewerVersion.svelte';
   import ShareUsage from '../components/ShareUsage.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -360,6 +361,7 @@
       <!-- Always here, so a screen reader hears the games arrive. -->
       <p class="visually-hidden" role="status">{news}</p>
       {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
+      <NewerVersion />
       <ShareUsage />
     </div>
   </nav>

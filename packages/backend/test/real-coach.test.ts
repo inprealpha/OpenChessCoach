@@ -199,9 +199,9 @@ describe('the real Coach', () => {
     const coach = new RealCoach({ query: fakeQuery(seen) });
     await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
     await coach.ask({ job: 'why', model: 'haiku', brief: { ...brief, summary: 'Player asked: Why Nf3? Coach said: it drops e4.' }, engine }, () => {});
-    expect(seen[0]?.systemPrompt).toContain('ask the Engine at least once');
+    expect(seen[0]?.systemPrompt).toContain('Use it at least once');
     expect(seen[1]?.systemPrompt).not.toContain('at least once');
-    expect(seen[1]?.systemPrompt).toContain('This is a follow-up');
+    expect(seen[1]?.systemPrompt).toContain('ask_engine');
   });
 });
 

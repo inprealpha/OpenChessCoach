@@ -6,6 +6,7 @@ import {
   CLOSE_UNAUTHORISED,
   isClientMessage,
   PROTOCOL_VERSION,
+  type RequestType,
   type ServerEvent,
   type ServerMessage,
 } from '@chess-coach/shared/protocol';
@@ -246,6 +247,12 @@ async function listen(server: Server, ports: readonly number[], host: string): P
 /** The most requests one device may have waiting. A screen has a few; without an end, one device could keep the Engine from every other. */
 const MAX_WAITING = 50;
 
+/** What the Player does that a screen left open, here or on another device, shows too. */
+const CHANGES: ReadonlySet<string> = new Set<RequestType>([
+  'chances.answer', 'chances.seen', 'games.delete', 'games.importPgn', 'games.importPgns', 'games.importUser', 'games.saveEngineGame', 'games.setSide',
+  'lessons.update', 'profile.update', 'puzzles.record', 'review.start', 'settings.update',
+]);
+
 /** `working` counts each device's requests, over all its connections. */
 function attachSocket(context: AppContext, ws: WebSocket, device: Device, working: Map<string, number>): void {
   const inflight = new Map<string, { type: string; abort: AbortController }>();
@@ -318,7 +325,10 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
       setToken: (token) => tokens.set(ws, token),
     };
     handler(parsed, ctx)
-      .then((result) => send({ v: PROTOCOL_VERSION, id, type: 'result', ok: true, data: result }))
+      .then((result) => {
+        send({ v: PROTOCOL_VERSION, id, type: 'result', ok: true, data: result });
+        if (CHANGES.has(type)) context.broadcast({ kind: 'changed' });
+      })
       .catch((err: unknown) => {
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message });
         else {

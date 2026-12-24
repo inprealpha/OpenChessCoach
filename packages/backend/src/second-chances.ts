@@ -10,13 +10,13 @@ import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isSameTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
-import type { AppContext } from './handlers/index.ts';
+import type { AppContext, RequestContext } from './handlers/index.ts';
 import { guessAt, howCommon, shareWrong } from './how-common.ts';
 import { answerSeen, goodAnswers } from './looks.ts';
 import type { OtherPosition } from './new-positions.ts';
@@ -152,7 +152,7 @@ function others(app: AppContext, count: number): Other[] {
   }));
 }
 
-/** The positions of one game worth trying before its Review: at most a day's share, in the order of the game. */
+/** The positions of one game worth trying before its Review: at most a day's share, the costliest first. */
 function fromGame(db: Db, gameId: number): Entry[] {
   return entries(db, new Set([gameId]))
     .filter((e) => !e.held)
@@ -163,7 +163,7 @@ function fromGame(db: Db, gameId: number): Entry[] {
     })
     .sort((a, b) => b.worth - a.worth)
     .slice(0, NEW_PER_DAY)
-    .sort((a, b) => a.rows[0]!.ply - b.rows[0]!.ply);
+    .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
 }
 
 export function nextChance(app: AppContext, { more = false, gameId, position, own = false }: RequestMap['chances.next']['req']): SecondChances {
@@ -261,7 +261,8 @@ export function chanceOpened({ db, clock }: AppContext, position: string): void 
  * right (`review.held`): finding it today would prove nothing, so the position waits until tomorrow,
  * like one they asked to be shown here.
  */
-export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number, ply: number): void {
+export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, at }: RequestMap['chances.seen']['req']): void {
+  checkTime(at);
   const game = getGame(db, gameId);
   const move = getReview(db, gameId)?.moves[ply - 1];
   if (!move || move.side !== game.playerSide || !isOwn(getProfile(db), game)) return;
@@ -269,12 +270,10 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number,
   const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
   if (!isBadGrade(move.grade) && !rows.some((r) => r.game_id === gameId && r.ply === ply && heldIn(r))) return;
   const held = isHeld(rows);
-  const tries = triesOf(db).get(position) ?? [];
-  const plan = schedule(tries, held);
-  const now = clock.now().getTime();
-  // Already waiting for another day, or no longer coming back: reading it again changes nothing.
-  if (plan.done || (plan.due !== null && plan.due > now && !isOpen(tries, now))) return;
-  answerSeen(db, move.fenBefore, now, held);
+  const when = Math.min(at ?? Infinity, clock.now().getTime());
+  const tries = (triesOf(db).get(position) ?? []).filter((t) => t.at <= when);
+  if (!readingCounts(tries, held, when)) return;
+  answerSeen(db, move.fenBefore, when, held);
   broadcast({ kind: 'chances' });
 }
 
@@ -315,10 +314,10 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
   return text ? { explained: text } : {};
 }
 
-export async function answerChance(app: AppContext, { position, uci, at, look }: RequestMap['chances.answer']['req'], signal: AbortSignal): Promise<SecondChanceAnswer> {
+export async function answerChance(app: AppContext, { position, uci, at, look }: RequestMap['chances.answer']['req'], { signal, connected }: Pick<RequestContext, 'signal' | 'connected'>): Promise<SecondChanceAnswer> {
   const { db, clock, desktopEngine } = app;
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
-  if (at !== undefined && !(Number.isFinite(at) && at > 0)) throw new AppError('bad-request', 'That is not a time.');
+  checkTime(at);
   if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
   const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
   const other = rows.length ? undefined : app.newPositions.get(position);
@@ -337,6 +336,9 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
     ? await Promise.all([reasonsFor(analyse, mistake, tried), over && from && !mistake.held ? howCommon(app, getGame(db, from.game_id), mistake, signal) : undefined])
     : [NO_REASONS, undefined];
   if (tried && look) tried.expected = await expecting(analyse, tried, look.reply);
+  // A desktop waking from sleep reads what a device asked hours ago. Its Player has long had an answer
+  // there, and the device sends that try with its own time.
+  if (!connected()) throw new AppError('cancelled', 'The connection closed before that move was checked.');
   const when = Math.min(at ?? Infinity, clock.now().getTime());
   const known = triesOf(db, other ? 'level IS NOT NULL' : undefined).get(position) ?? [];
   const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, from && explained(db, from.game_id, from.ply).explained);
@@ -349,6 +351,10 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
     app.broadcast({ kind: 'chances' });
   }
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
+}
+
+function checkTime(at: number | undefined): void {
+  if (at !== undefined && !(Number.isFinite(at) && at > 0)) throw new AppError('bad-request', 'That is not a time.');
 }
 
 function isLook({ reply, takenBack, moveMs, replyMs }: Look): boolean {

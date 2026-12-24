@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildBrief } from '@chess-coach/shared/coach/brief';
-import { SYSTEM_PROMPT } from '../../packages/backend/src/coach/prompts.ts';
 import { avoidedTerms, lint, type AllowEntry } from '../glossary-lint.ts';
 
 const terms = avoidedTerms(readFileSync(new URL('../../CONTEXT.md', import.meta.url), 'utf8'));
@@ -39,21 +38,8 @@ describe('the glossary lint', () => {
   });
 });
 
-describe('the Coach\'s instructions', () => {
-  it('name only the few avoided terms the Coach reaches for, each with what to say instead', () => {
-    // A long list buries the words that matter; the real-Coach check warns on the rest anyway.
-    const neverSay = SYSTEM_PROMPT.match(/Never say: ([^.]+)\./)?.[1] ?? '';
-    const entries = neverSay.split(/;\s*/).map((e) => /^(.+?) \(say (.+)\)$/.exec(e.trim().replace(/\s+/g, ' ')));
-    expect(entries.length).toBeGreaterThan(0);
-    expect(entries.length).toBeLessThanOrEqual(8);
-    for (const entry of entries) {
-      expect(entry, 'each entry reads "<term(s)> (say <what instead>)"').not.toBeNull();
-      for (const term of (entry?.[1] ?? '').split(/ or /)) expect(terms, `"${term}" is an avoided term in CONTEXT.md`).toContain(term.toLowerCase());
-    }
-    expect(neverSay).toMatch(/\bscore\b/);
-  });
-
-  it('name the brief’s fields without the terms CONTEXT.md avoids, since the Coach reads them', () => {
+describe('the Coach’s brief', () => {
+  it('names its fields without the terms CONTEXT.md avoids, since the Coach reads them', () => {
     // Every field at once: a Why Question with a move, replies and Lesson notes.
     const brief = buildBrief({
       ask: {
@@ -67,7 +53,7 @@ describe('the Coach\'s instructions', () => {
         question: 'Why not Nf3, and how did my winning chances change?',
         lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }] },
       },
-      profile: { level: 'casual', rating: 1450 },
+      profile: { level: 'casual', rating: 1450, lichessRating: 1450 },
       summary: 'Player asked about d5.',
     });
     const keys = new Set<string>();

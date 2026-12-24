@@ -201,7 +201,7 @@ export function assertBriefWithinBudget(brief: Brief): void {
 
 export interface BriefInput {
   ask: CoachAsk;
-  profile: Pick<PlayerProfile, 'level' | 'rating'>;
+  profile: Pick<PlayerProfile, 'level' | 'rating' | 'lichessRating'>;
   wishes?: readonly string[];
   summary?: string;
 }
@@ -313,7 +313,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       }
     }
   }
-  const chances = showChances && winningChancesOf(ask, after);
+  const chances = showChances && winningChancesOf(ask, after, profile.lichessRating);
   // Given the numbers, the Coach recites them. Given neither them nor a word for who stands better, it
   // guessed that from the Move Grade, and told a Player who was winning that the game was lost.
   const inWords = ask.job === 'why' && !brief.move?.san.endsWith('#') && ![ask.question ?? '', ...(wishes ?? [])].some(asksForNumbers);
@@ -350,6 +350,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       ...(keepBack ? {} : { keyIdea: clip(keyIdea, MAX_KEY_IDEA) }),
     };
   }
+  if (focus?.next) stopBefore(brief, focus.next);
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
   if (wishes?.length && WISH_JOBS.includes(ask.job)) {
     brief.wishes = [...wishes];
@@ -370,6 +371,18 @@ function betterMoves(ask: CoachAsk): BriefCandidate[] {
 }
 
 /**
+ * The moves a Coach call keeps back, for the guard and never for the brief: in Live Coaching and after
+ * a move that isn't the Lesson's, the Engine's sound ones and the Lesson's own. Empty for every other job.
+ */
+export function keptBack(ask: CoachAsk): string[] {
+  const other = ask.job === 'lesson-turn' && ask.lesson?.isLessonMove === false;
+  if (!ask.move || !(ask.job === 'live' || other)) return [];
+  const moves = betterMoves(ask).map((c) => c.uci);
+  if (other && ask.lesson?.answer) moves.push(ask.lesson.answer);
+  return [...new Set(moves)].filter((uci) => uci !== ask.move?.uci);
+}
+
+/**
  * The line after a reply (`pv` starts with it), in SAN, up to where the Player would play one of the
  * `better` moves: often still their best move a move later.
  */
@@ -378,6 +391,25 @@ function lineBefore(fen: string, pv: readonly string[], better: readonly BriefCa
   const bare = (san: string) => san.replace(/[+#]$/, '');
   const at = plies.findIndex((p, i) => i % 2 === 1 && better.some((b) => b.uci === p.uci || bare(b.san) === bare(p.san)));
   return plies.slice(1, at < 0 ? undefined : at).map((p) => p.san).join(' ');
+}
+
+/** Ends the brief's lines before the Player's move `next`, the answer to the Lesson's next decision. */
+function stopBefore(brief: Brief, next: string): void {
+  const bare = (san: string) => san.replace(/[+#]$/, '');
+  const isNext = (san: string) => bare(san) === bare(next);
+  const stop = (move: { line?: string; result?: string } | undefined, playersTurn: 0 | 1) => {
+    if (!move) return;
+    const line = move.line?.split(' ') ?? [];
+    const at = line.findIndex((san, i) => i % 2 === playersTurn && isNext(san));
+    if (at >= 0) move.line = line.slice(0, at).join(' ');
+    // A result's moves are in brackets, and what follows them describes the last one.
+    const [moves] = /\(.*\)/.exec(move.result ?? '') ?? [];
+    if (moves?.slice(1, -1).split(' ').slice(1).some(isNext)) move.result = move.result?.replace(/ \(.*$/, '');
+  };
+  for (const c of [...brief.candidates, ...(brief.tempting ?? [])]) stop(c, 1);
+  for (const r of brief.replies ?? []) stop(r, 0);
+  stop(brief.move, 1);
+  stop(brief.threat, 0);
 }
 
 /** Whether these words of the Player's want a number for how the game stands or what a move cost. */
@@ -410,15 +442,15 @@ function missedBy(ask: CoachAsk): Missed | undefined {
  * which the desktop passes as `positionBefore` and `positionAfter`. Where the screen hides the bar so
  * it doesn't give the answer away (a Hint, a Lesson, a Puzzle), the brief leaves them out too.
  */
-function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined): Brief['winningChances'] {
+function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined, rating: number): Brief['winningChances'] {
   // The side the bar names: White on the Board (#52), otherwise the Player's, or the side to move.
   const side = ask.chancesSide ?? ask.playerSide ?? turnOf(ask.fen);
   const before = ask.positionBefore ?? bestLineScore(ask.fen, ask.candidates);
   if (!before) return undefined;
   return {
     side,
-    before: winningChancesFor(before.score, before.pov, side).short,
-    ...(after ? { after: winningChancesFor(after.score, after.pov, side).short } : {}),
+    before: winningChancesFor(before.score, before.pov, side, { rating }).short,
+    ...(after ? { after: winningChancesFor(after.score, after.pov, side, { rating, before: after.before }).short } : {}),
   };
 }
 

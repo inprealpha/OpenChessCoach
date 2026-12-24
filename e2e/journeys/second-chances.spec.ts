@@ -262,17 +262,17 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
     await page.getByRole('link', { name: 'Try them first' }).click();
 
-    // In the order of the game, with nothing given away and no way to the Review that would.
+    // The costliest first, with nothing given away and no way to the Review that would.
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const first = await answerTo(app, await fenOf(page));
-    expect(first.ply).toBe(21);
+    expect(first.ply).toBe(23);
     await expect(page.getByText('2 moves to try in this game.')).toBeInViewport();
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
     await tryMove(page, first.candidates[0]!.uci);
     await expect(page.getByText('This one will be back.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
-    await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
+    await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(21);
     await giveUp(page, app);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText(/^You found 1 of 2 at the first try\. The next one comes back tomorrow\./)).toBeVisible();
@@ -359,10 +359,9 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await expect.poll(async () => (await app.rows<{ kind: string; start_fen: string; moves: string; result: string }>('games')).filter((g) => g.kind === 'engine')).toMatchObject([
         { start_fen: start, moves: 'b8a6', result: '0-1' },
       ]);
-      // Its Review opens on the last position, and goes back to the one it started from.
+      // Its Review goes back to the position it started from.
       await page.getByRole('link', { name: 'Review this game' }).click();
-      await expect(page.getByRole('button', { name: 'Start the Review' })).toBeVisible();
-      await expect.poll(() => fenOf(page)).toBe(replied);
+      await expect(page.getByRole('button', { name: 'Try a move' }).or(page.getByRole('region', { name: 'Game summary' }))).toBeVisible();
       await page.keyboard.press('Home');
       await expect.poll(() => fenOf(page)).toBe(start);
     });

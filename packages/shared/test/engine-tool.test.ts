@@ -18,7 +18,7 @@ import { guardReply } from '../src/coach/guard.ts';
 import type { CoachRawReply } from '../src/coach/types.ts';
 import { game } from './golden.ts';
 
-const profile = { level: 'casual' as const, rating: null };
+const profile = { level: 'casual' as const, rating: null, lichessRating: 1200 };
 const g = game('fzjtms6a');
 
 /** A move of the golden game and the Engine's lines after it, as the desktop's Engine grades them. */
@@ -229,6 +229,12 @@ describe('the first look', () => {
     expect(firstLook(start, 'What if they go Nf6 and I play Nc3?', 'e2e4', 'white')).toEqual({ line: ['e4', 'Nf6'], move: 'Nc3' });
     expect(firstLook(start, 'Why is e4 good?', 'e2e4', 'white')).toBeUndefined();
     expect(firstLook(start, 'Why not d4?', 'e2e4', 'white')).toEqual({ line: ['d4'] });
+  });
+
+  it('reads a question typed in small letters, and "bxf7" as the pawn\'s move or else the bishop\'s', () => {
+    expect(firstLook(start, 'what if i play nf3 and they go nc6', undefined, 'white')).toEqual({ line: ['Nf3'], move: 'Nc6' });
+    expect(firstLook('4k3/5p2/8/8/2B5/8/8/4K3 w - - 0 1', 'but bxf7+ wins a pawn?', undefined, 'white')).toEqual({ line: ['Bxf7+'] });
+    expect(firstLook('4k3/8/8/8/2n5/1P6/4B3/4K3 w - - 0 1', 'why not bxc4', undefined, 'white')).toEqual({ line: ['bxc4'] });
   });
 
   it('leaves a move either side could play to the Coach', () => {

@@ -5,7 +5,7 @@
 import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { playUci } from '@chess-coach/shared/chess';
 import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { chooseToday, isFirst, isSameTry, settle } from '@chess-coach/shared/second-chance';
+import { chooseToday, isFirst, isSameTry, readingCounts, settle } from '@chess-coach/shared/second-chance';
 import { api, ApiError } from './api.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
 import { analyse } from './engine/engine.svelte.ts';
@@ -20,6 +20,8 @@ interface Kept extends KeptChances {
 interface HeldTry extends LoggedTry {
   position: string;
   look?: Look;
+  /** Not a try: the answer was read in this game's Review. */
+  read?: { gameId: number; ply: number };
   /** Whether the desktop has it. */
   sent: boolean;
 }
@@ -57,7 +59,7 @@ const away = (message: string) => new ApiError('offline', message);
 
 /** The next second chance, from the desktop, or from this device while the desktop can't be reached or is missing tries made here. */
 export async function nextChance(req: RequestBody<'chances.next'>): Promise<SecondChances> {
-  const waiting = !req.gameId && (await waitingTries()) > 0 && (await read()) !== null;
+  const waiting = !req.gameId && (await unsent()).length > 0 && (await read()) !== null;
   if (waiting) void syncChances();
   return desktopFirst(api.state === 'online' && !waiting, () => api.request('chances.next', req), async () => {
     const here = req.gameId ? null : await read();
@@ -106,10 +108,28 @@ export async function answerChance(position: string, uci: string | null, look?: 
   });
 }
 
+/** The Player read in a Review what they should have played: it is no longer new to them today, away from the desktop too. */
+export async function chanceSeen(gameId: number, ply: number, position: string): Promise<void> {
+  const here = await read();
+  const known = here?.positions.find((k) => k.chance.position === position);
+  const hold = async (sent: boolean) => {
+    if (!known || !readingCounts(known.tries, !!known.mistakes[0]?.held, here!.now)) return;
+    await change((tries) => [...tries, { position, uci: null, at: here!.now, first: false, sound: false, shown: true, read: { gameId, ply }, sent }]);
+  };
+  await desktopFirst(api.state === 'online', async () => {
+    await api.request('chances.seen', { gameId, ply });
+    await hold(true);
+  }, () => hold(false)).catch(() => undefined);
+}
+
 /** How many tries wait on this device for the desktop. */
 export async function waitingTries(): Promise<number> {
+  return (await unsent()).filter((t) => !t.read).length;
+}
+
+async function unsent(): Promise<HeldTry[]> {
   await writing;
-  return (await held()).filter((t) => !t.sent).length;
+  return (await held()).filter((t) => !t.sent);
 }
 
 let syncing: Promise<void> | undefined;
@@ -123,7 +143,8 @@ export function syncChances(): Promise<void> {
     for (const t of await held()) {
       if (t.sent) continue;
       try {
-        await api.request('chances.answer', { position: t.position, uci: t.uci, at: t.at, ...(t.look ? { look: t.look } : {}) });
+        if (t.read) await api.request('chances.seen', { ...t.read, at: t.at });
+        else await api.request('chances.answer', { position: t.position, uci: t.uci, at: t.at, ...(t.look ? { look: t.look } : {}) });
       } catch (err) {
         // The game is gone, or isn't the Player's any more. Anything else waits for the next time.
         if (!(err instanceof ApiError) || (err.code !== 'not-found' && err.code !== 'bad-request')) break;

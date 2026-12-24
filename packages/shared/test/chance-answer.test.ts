@@ -30,6 +30,18 @@ it('says how far the line after a wrong try goes before it plays the answer', ()
   expect(answer(mistake, true)).not.toHaveProperty('open');
 });
 
+it('says when a pawn was all there was to win, and not when it was a piece for pawns', () => {
+  const at = (fen: string, uci: string, pv: string, best: string): KnownMistake => ({
+    ply: 1, side: fen.split(' ')[1] === 'w' ? 'white' : 'black', ...playUci(fen, uci)!, grade: 'Mistake', winLoss: 0.26, playedScore: { cp: -104 },
+    candidates: [{ uci: pv.split(' ')[0]!, san: best, score: { cp: 78 }, pv: pv.split(' ') }], replies: [],
+  });
+  const back = at('rnbqkb1r/ppp2ppp/4pn2/3P4/2B5/3P1Q2/PPP2PPP/RNB1K1NR b KQkq - 0 5', 'e6e5', 'e6d5 c4b3 b8c6 g1e2 f8d6 b1c3 c6e5 f3e3 e8g8', 'exd5');
+  expect(answer(back)).toMatchObject({ chance: null, pawn: true });
+  expect(answer(back, true)).not.toHaveProperty('pawn');
+  const piece = at('4rrk1/p1p2ppp/2p1b3/8/4P3/2P1B3/P1P1NKPb/R3R3 w - - 0 17', 'e3a7', 'g2g3 f7f5 f2g2 h2g3 g2g3 e6c4 e3c5 f8f7 e2f4 f5e4 a1d1 g7g5 f4g2', 'g3');
+  expect(answer(piece)).not.toHaveProperty('pawn');
+});
+
 it('leaves out a threat that comes after the answer in the line, until the position is over', () => {
   const threat = (at: number) => ({ at, pv: ['d8d4'], score: { cp: -500 } });
   const further = (at: number, shown = false) => answerTo(mistake, shown ? null : { move: mistake, replies: mistake.replies }, [], 0, { ...NO_REASONS, further: { threat: threat(at), wins: { from: 0, to: 3 } } }).answer.further;

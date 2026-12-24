@@ -157,15 +157,6 @@ function localMoment(m: GradedMove): KeyMoment {
   };
 }
 
-/** A corrected result changes the story of the game, never the positions. */
-export function invalidateCommentary(db: Db, gameId: number): void {
-  const review = getReview(db, gameId);
-  if (!review) return;
-  const moments = review.moments.map(m => localMoment(review.moves[m.ply - 1]!));
-  db.prepare('UPDATE reviews SET overview = NULL, moments = ? WHERE game_id = ?').run(JSON.stringify(moments), gameId);
-  queueCommentary(db, gameId, moments.length, review.moves.length);
-}
-
 function queueCommentary(db: Db, gameId: number, moments: number, plies: number): void {
   const overview = plies > 0;
   db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);

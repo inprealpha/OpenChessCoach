@@ -6,7 +6,6 @@
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts).
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import type { Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { habit } from '@chess-coach/shared/second-chance';
@@ -27,11 +26,12 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
+  import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { ownMove, whatWasExpected, whyRight, whyWrong } from '../score/reasons.ts';
 
-  /** Only this game's positions, in the order of the game, before its Review explains them (ADR 0017). */
+  /** Only this game's positions, the costliest first, before its Review explains them (ADR 0017). */
   let { gameId, first }: {
     gameId?: number;
     /** The position the menu showed: it opens, whatever the desktop has found since. */
@@ -86,7 +86,7 @@
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
-  const punished = $derived(status === 'wrong' && answer?.move ? whyWrong(answer.move, answer.replies, answer.chance, answer.further) : undefined);
+  const punished = $derived(status === 'wrong' && answer?.move ? whyTryFails(answer.move, answer) : undefined);
   /** The Engine's answer to the Player's move, by name. */
   const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
@@ -145,7 +145,7 @@
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void sync.count;
     if ((api.state === 'online' || api.state === 'offline') && !chance) void load();
   });
@@ -199,7 +199,7 @@
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
     if (!tried) return 'No move of yours in this game is waiting for another try.';
     const score = tried === 1 ? (right ? 'You found it at the first try.' : 'You will get another go at that one.') : `You found ${right || 'none'} of ${tried} at the first try.`;
-    return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')} Now see what the Review says about the game.`;
+    return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')}`;
   });
 
   function whenBack(days: number | null, what: string): string {
@@ -470,7 +470,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '') || (punished && reply ? `The Engine answers ${numberedMoves(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.label}.` : '')))}
+                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '')))}
                     {punished?.now}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>
@@ -532,7 +532,7 @@
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
     {:else if gameId}
       <p>{ofGame}</p>
-      <a class="button" href={`#/review/${gameId}?view=score`}>Open the Review</a>
+      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if !found.scan.total}
       <p>{today} Positions where you went wrong in your own games come back here. Import a game or play one first.</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>

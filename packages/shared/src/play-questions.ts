@@ -1,13 +1,11 @@
-// Play questions: what a Player wonders about themselves across their games, such as "Am I worse with
-// Black?" (ADR 0020). The answer is counted from their own games and started from how far players
+// Play questions: what a Player wonders about themselves across their games, such as "Do I throw
+// away won games?" (ADR 0020). The answer is counted from their own games and started from how far players
 // really differ, so a gap that luck explains is never told as a trait. No Coach call, and no answer is
 // kept: it is counted again each time, so it can't outlive the games it came from.
 import { GRADE_THRESHOLDS } from './grader.ts';
 
 /** One finished game against a rated opponent, as its record gives it. */
 export interface PlayedGame {
-  /** When it started, in milliseconds; null when the record doesn't give a time of day. */
-  at: number | null;
   white: boolean;
   /** 1 for a win, 0.5 for a draw, 0 for a loss. */
   score: number;
@@ -15,11 +13,7 @@ export interface PlayedGame {
   opponent: number;
   /** Full moves played. */
   moves: number;
-  opening: string;
-  /** The site and time control its ratings belong to. */
-  pool: string;
 }
-
 
 /** One of the Player's own decisions while the game was still open, from the Engine's quick look. */
 export interface Turn {
@@ -28,12 +22,6 @@ export interface Turn {
   before: number;
   /** What the move gave up. */
   loss: number;
-  /** What the opponent's last move gave up. */
-  theirs: number;
-  /** What the Player's own last move gave up. */
-  mine: number;
-  /** Points of material on the board, both sides together. */
-  material: number;
   /** It was a mistake, and the opponent could take something of the Player's and come out ahead. */
   left: boolean;
 }
@@ -44,13 +32,10 @@ export interface LookedGame {
 }
 
 export interface PlayRecord {
-  /** Oldest first. */
   games: readonly PlayedGame[];
   looked: readonly LookedGame[];
   /** The Player's rating on the Lichess scale, which the typical numbers are measured on. */
   rating: number;
-  /** The hour of the day at that time, where the Player is. */
-  hour: (at: number) => number;
 }
 
 /** `more` is the trouble the question asks about; `less` is the opposite; `no`: like other players. */
@@ -64,23 +49,15 @@ export interface PlayAnswer {
   because: string[];
 }
 
-/** The questions, in the order they are offered: first the ones players differ on, or worry about, most. */
+/**
+ * The questions, in the order they are offered. Each has an answer that differs between players: the ones that
+ * told everybody the same are gone, and docs/research/play-questions.md has the counts.
+ */
 export const QUESTIONS = {
   'won-games': 'Do I throw away won games?',
   taken: 'Do I leave pieces to be taken?',
-  'after-loss': 'Do I play worse after a loss?',
   'opening-moves': 'Do I go wrong early in the game?',
-  black: 'Am I worse with Black?',
   'long-games': 'Do I do worse in long games?',
-  when: 'When do my mistakes happen?',
-  openings: 'Which openings suit me?',
-  endgames: 'Am I bad at endgames?',
-  stronger: 'Do I play worse against stronger players?',
-  chances: 'Do I miss my opponent’s mistakes?',
-  'after-mistake': 'Do I fall apart after a mistake?',
-  behind: 'Do I give up when I’m worse?',
-  sitting: 'Do I get worse the longer I play?',
-  'time-of-day': 'Is there a time of day I play badly?',
 } as const;
 export type PlayTopic = keyof typeof QUESTIONS;
 export const PLAY_TOPICS = Object.keys(QUESTIONS) as PlayTopic[];
@@ -90,36 +67,17 @@ export const PLAY_TOPICS = Object.keys(QUESTIONS) as PlayTopic[];
 // games looked through by this app's own Engine at its quick depth, and how far players differ from it
 // from 9.2 million moves of 925 players (docs/research/play-questions.md says how to measure again).
 
-/** A result: how much better or worse everyone scores there, and one standard deviation of players' true differences, in points a game. */
-interface ResultPrior { mean: number; spread: number }
-const RESULTS = {
-  black: { mean: 0, spread: 0.021 },
-  'after-loss': { mean: 0, spread: 0.016 },
-  sitting: { mean: 0, spread: 0.018 },
-  'time-of-day': { mean: 0, spread: 0.02 },
-  stronger: { mean: 0.018, spread: 0.031 },
-  'long-games': { mean: 0, spread: 0.092 },
-  openings: { mean: 0, spread: 0.021 },
-} as const satisfies Partial<Record<PlayTopic, ResultPrior>>;
+/** Results in long games: one standard deviation of players' true differences, in points a game. */
+const LONG_GAMES = 0.092;
 /** How far one game's score is from what the ratings predict, one standard deviation. */
 const GAME_NOISE = 0.453;
 
-/** Mistakes: how many times as often they happen there as elsewhere at 1500 (log), how that changes per 100 points, players' true spread, and how much noisier it is than a coin toss per mistake, because mistakes come together in games. */
-interface MovePrior { at1500: number; per100: number; spread: number; clumps: number }
-const MOVES = {
-  'opening-moves': { at1500: -0.926, per100: -0.103, spread: 0.31, clumps: 1.27 },
-  middlegame: { at1500: 0.757, per100: 0.036, spread: 0.16, clumps: 1.62 },
-  endgames: { at1500: -0.116, per100: 0.028, spread: 0.1, clumps: 1.53 },
-  behind: { at1500: -0.425, per100: 0.044, spread: 0.2, clumps: 1.2 },
-  'after-mistake': { at1500: 0.871, per100: 0.028, spread: 0.12, clumps: 1 },
-  chances: { at1500: 1.506, per100: 0.06, spread: 0.15, clumps: 1 },
-} as const satisfies Record<string, MovePrior>;
+/** Mistakes in the first ten moves: how many times as often they happen there as later at 1500 (log), how that changes per 100 points, players' true spread, and how much noisier it is than a coin toss per mistake, because mistakes come together in games. */
+const EARLY = { at1500: -0.926, per100: -0.103, spread: 0.31, clumps: 1.27 };
 
 /** Beyond this a game is decided, and mistakes in it are rare: rates count the moves before that. */
 const OPEN = 0.7;
 const open = (t: Turn) => Math.abs(t.before) <= OPEN;
-/** Clearly worse. */
-const BEHIND = -0.35;
 /**
  * Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes
  * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md).
@@ -139,8 +97,6 @@ const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 }
 const MATTERS = { points: 0.05, times: Math.log(1.2) };
 /** How sure an answer has to be. */
 const SURE = 0.7;
-/** Three parts of the game are looked at at once, so one that stands out has to be surer. */
-const SURE_OF_THREE = 0.85;
 /** Fewer than this on either side says nothing yet. */
 const MIN_GAMES = 5;
 const MIN_TURNS = 20;
@@ -191,11 +147,7 @@ const percent = (x: number) => `${Math.round(100 * Math.min(1, Math.max(0, x)))}
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const few = (what: string): PlayAnswer => ({ verdict: 'few', answer: 'Not enough games yet.', because: [what] });
 
-/** What each verdict comes to for a question, when it isn't the usual sentence. */
-type Words = Record<'more' | 'less' | 'no', [answer: string, soWhat: string]>;
 const UNSURE = 'Too early to say.';
-/** The numbers beside a "no" show a gap worth asking about, so the answer names it before they do. */
-const ONLY_LUCK = 'Probably not: it looks like luck.';
 
 /** How often luck alone gives a gap at least this big. */
 function luck(gap: number, noise: number): string {
@@ -204,64 +156,32 @@ function luck(gap: number, noise: number): string {
   return inTen >= 1 ? `Luck alone gives a gap that size ${inTen >= 10 ? 'nearly every time' : `about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10`}.` : 'Luck alone seldom gives a gap that size.';
 }
 
-interface ResultQuestion extends ResultPrior {
-  games: readonly PlayedGame[];
-  is: (g: PlayedGame, i: number) => boolean;
-  /** "as Black", "in games that started within an hour of a loss". */
-  there: string;
-  words: Words;
-  few: string;
-}
-
-function fromResults({ games, is, there, words, mean: usual, spread, few: tooFew }: ResultQuestion): PlayAnswer {
-  const inside = games.filter(is);
-  const outside = games.filter((g, i) => !is(g, i));
-  if (inside.length < MIN_GAMES || outside.length < MIN_GAMES) return few(tooFew);
+function longGames(games: readonly PlayedGame[]): PlayAnswer {
+  const long = games.filter((g) => g.moves > 40);
+  const short = games.filter((g) => g.moves <= 40);
+  if (long.length < MIN_GAMES || short.length < MIN_GAMES) return few('It takes at least 5 rated games on each side of move 40.');
   const over = (gs: readonly PlayedGame[]) => mean(gs.map((g) => g.score - expectedScore(g)));
-  const gap = over(inside) - over(outside) - usual;
-  const noise = GAME_NOISE * Math.sqrt(1 / inside.length + 1 / outside.length);
-  const verdict = judge(seenGap(-gap, noise), spread, MATTERS.points);
-  const seen = mean(inside.map((g) => g.score));
-  const expected = mean(inside.map(expectedScore)) + over(outside) + usual;
-  const numbers = `You scored ${percent(seen)} ${there} (${count(inside.length, 'game')}). Going by the ratings and your other games, it would be ${percent(expected)}.`;
-  // Twice the spread: 19 players in 20 are within it.
-  const real = `Over 7 million games, 19 players in 20 were within ${Math.round(200 * spread)} points in 100 games of each other there.`;
-  if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, luck(gap, noise)] };
-  // More than luck, and far more than players really differ: say what it looks like, and what to expect.
-  if (verdict === 'no' && -gap > 2 * noise) return { verdict, answer: 'It looks that way so far, but it probably isn’t so.', because: [numbers, `${luck(gap, noise)} ${real} Expect most of this gap to go with more games.`] };
-  const [usually, soWhat] = words[verdict];
-  const answer = verdict === 'no' && -gap >= MATTERS.points ? ONLY_LUCK : usually;
-  const meaning = verdict === 'no' ? `${Math.abs(gap) >= 0.03 ? `${luck(gap, noise)} ` : ''}${real}` : luck(gap, noise);
-  return { verdict, answer, because: [numbers, `${meaning} ${soWhat}`.trim()] };
+  const gap = over(long) - over(short);
+  const noise = GAME_NOISE * Math.sqrt(1 / long.length + 1 / short.length);
+  const verdict = judge(seenGap(-gap, noise), LONG_GAMES, MATTERS.points);
+  const numbers = `You scored ${percent(mean(long.map((g) => g.score)))} in games past move 40 (${count(long.length, 'game')}). Going by the ratings and your other games, it would be ${percent(mean(long.map(expectedScore)) + over(short))}.`;
+  return {
+    verdict,
+    answer: { more: 'Yes, worse than in short ones.', less: 'No, long games suit you.', no: 'No, about the same.', unsure: UNSURE }[verdict],
+    because: [numbers, luck(gap, noise)],
+  };
 }
 
-/** Points of material at which an endgame starts: about a rook and two pieces each, or less. */
-const ENDGAME = 30;
 const FIRST_MOVES = 20;
-const phaseOf = (t: Turn) => (t.material <= ENDGAME ? 'endgames' : t.ply <= FIRST_MOVES ? 'opening-moves' : 'middlegame');
 
 /** The Player's decisions each question from the moves is about. */
-export const ABOUT = {
+export const ABOUT: Partial<Record<PlayTopic, (t: Turn) => boolean>> = {
   'won-games': (t) => t.before >= WON,
   'opening-moves': (t) => t.ply <= FIRST_MOVES,
-  endgames: (t) => t.material <= ENDGAME,
-  behind: (t) => t.before < BEHIND,
-  'after-mistake': (t) => t.mine >= GRADE_THRESHOLDS.Mistake,
-  chances: (t) => t.theirs >= GRADE_THRESHOLDS.Mistake,
-  when: () => true,
   taken: (t) => t.left,
-} satisfies Partial<Record<PlayTopic, (t: Turn) => boolean>> as Partial<Record<PlayTopic, (t: Turn) => boolean>>;
+};
 
-interface MoveQuestion extends MovePrior {
-  record: PlayRecord;
-  is: (t: Turn) => boolean;
-  than?: (t: Turn) => boolean;
-  /** "in endgames (four or five pieces each at most)". */
-  there: string;
-  words: Words;
-}
-
-/** What is typical for the other questions was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
+/** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
 /** What is missing before a question about the moves can be answered. */
@@ -270,83 +190,28 @@ const waitingFor = ({ looked }: PlayRecord) => {
   return `It takes about ${2 * MIN_GAMES} games with ${MIN_MISTAKES} mistakes in them. Yours come to ${count(looked.length, 'game')} and ${count(mistakes, 'mistake')} so far.`;
 };
 
-/** How far the Player is from typical in one kind of position, on a log scale, and what they'd be expected to do there. */
-function compare(record: PlayRecord, is: (t: Turn) => boolean, than: (t: Turn) => boolean, prior: MovePrior, sure = SURE) {
+function openingMoves(record: PlayRecord): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
-  const inside = turns.filter(is);
-  const outside = turns.filter((t) => !is(t) && than(t));
-  const wrong = [inside, outside].map((ts) => ts.filter(isMistake).length) as [number, number];
-  if (inside.length < MIN_TURNS || outside.length < MIN_TURNS || wrong[0] + wrong[1] < MIN_MISTAKES) return null;
-  const typical = prior.at1500 + (prior.per100 * (clampRating(record.rating) - 1500)) / 100;
-  // Of all the mistakes, how many fall inside depends only on how often they happen there and elsewhere.
-  const odds = (inside.length / outside.length) * Math.exp(typical);
-  const evidence: Evidence = (d) => {
+  const [early, later] = [turns.filter(ABOUT['opening-moves']!), turns.filter((t) => t.ply > FIRST_MOVES)];
+  const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
+  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return few(waitingFor(record));
+  const typical = EARLY.at1500 + (EARLY.per100 * (clampRating(record.rating) - 1500)) / 100;
+  // Of all the mistakes, how many come early depends only on how often they happen there and later.
+  const odds = (early.length / later.length) * Math.exp(typical);
+  const verdict = judge((d) => {
     const share = 1 / (1 + 1 / (odds * Math.exp(d)));
-    return (wrong[0] * Math.log(share) + wrong[1] * Math.log(1 - share)) / prior.clumps;
-  };
-  return { inside: inside.length, wrong: wrong[0], expected: (wrong[1] / outside.length) * Math.exp(typical), verdict: judge(evidence, prior.spread, MATTERS.times, sure) };
-}
-
-function fromMoves({ record, is, than = () => true, there, words, ...prior }: MoveQuestion): PlayAnswer {
-  const c = compare(record, is, than, prior);
-  if (!c) return few(waitingFor(record));
-  const numbers = `You went wrong on ${c.wrong} of ${count(c.inside, 'move')} ${there} (${percent(c.wrong / c.inside)}). For a player of your strength, going by the rest of your moves, it would be ${percent(c.expected)}.`;
-  if (c.verdict === 'unsure') return { verdict: 'unsure', answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  const [usually, soWhat] = words[c.verdict];
-  const answer = c.verdict === 'no' && c.wrong / c.inside >= c.expected * Math.exp(MATTERS.times) ? ONLY_LUCK : usually;
-  return { verdict: c.verdict, answer, because: [numbers, soWhat].filter(Boolean) };
-}
-
-/** Started within an hour of the start of the game before. */
-const HOUR = 3_600_000;
-const follows = (games: readonly PlayedGame[], i: number): boolean => {
-  const [before, at] = [games[i - 1]?.at, games[i]?.at];
-  return before != null && at != null && at - before < HOUR;
-};
-
-const DAY_PARTS = ['at night (midnight to 6)', 'in the morning (6 to noon)', 'in the afternoon (noon to 6)', 'in the evening (6 to midnight)'] as const;
-
-const family = (opening: string) => opening.split(/[:,]/)[0]!.trim();
-
-function openings(games: readonly PlayedGame[]): PlayAnswer {
-  const groups = new Map<string, PlayedGame[]>();
-  for (const g of games) {
-    const name = family(g.opening);
-    if (!name || /^(unknown|\?)/i.test(name)) continue;
-    const key = `${name} as ${g.white ? 'White' : 'Black'}`;
-    groups.set(key, [...(groups.get(key) ?? []), g]);
-  }
-  const most = [...groups].filter(([, gs]) => gs.length >= 2 * MIN_GAMES).sort((a, b) => b[1].length - a[1].length);
-  if (!most.length) return few('No opening has come up in 10 of your rated games.');
-  const over = (gs: readonly PlayedGame[]) => mean(gs.map((g) => g.score - expectedScore(g)));
-  const judged = most.map(([name, gs]) => {
-    const rest = games.filter((g) => !gs.includes(g));
-    if (rest.length < MIN_GAMES) return { name, gs, verdict: 'no' as const };
-    return { name, gs, verdict: judge(seenGap(over(gs) - over(rest), GAME_NOISE * Math.sqrt(1 / gs.length + 1 / rest.length)), RESULTS.openings.spread, MATTERS.points) };
-  });
-  const lines = judged.slice(0, 3).map(({ name, gs }) => `${name}: ${percent(mean(gs.map((g) => g.score)))} in ${count(gs.length, 'game')}, where the ratings say ${percent(mean(gs.map(expectedScore)))}.`);
-  const best = judged.find((j) => j.verdict === 'more');
-  const worst = judged.find((j) => j.verdict === 'less');
-  if (best || worst) {
-    return { verdict: worst ? 'more' : 'less', answer: worst ? `The ${worst.name} costs you points.` : `The ${best!.name} suits you.`, because: [...lines, 'That is more than luck explains.'] };
-  }
+    return (wrong * Math.log(share) + wrongLater * Math.log(1 - share)) / EARLY.clumps;
+  }, EARLY.spread, MATTERS.times);
+  const seen = wrong / early.length;
+  const expected = (wrongLater / later.length) * Math.exp(typical);
+  const numbers = `You went wrong on ${wrong} of ${count(early.length, 'move')} in the first 10 moves (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
+  if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
   return {
-    verdict: 'no',
-    answer: 'None of them makes a real difference.',
-    because: [...lines, 'Over 7 million games, 19 players in 20 were within 4 points in 100 games in any opening, once ratings were counted. Play the ones you like.'],
+    verdict,
+    // The numbers beside a "no" can show a gap, so the answer names it before they do.
+    answer: { more: 'Yes, more than most.', less: 'No, less than most.', no: seen >= expected * Math.exp(MATTERS.times) ? 'Probably not: it looks like luck.' : 'No more than others do.' }[verdict],
+    because: [numbers, { more: 'A few moves you know well in each opening would help here.', less: 'Your first moves hold up: spend your time elsewhere.', no: 'Learning more opening moves wouldn’t change much.' }[verdict]],
   };
-}
-
-function when(record: PlayRecord): PlayAnswer {
-  const wrong = record.looked.flatMap((g) => g.turns).filter((t) => open(t) && isMistake(t));
-  if (wrong.length < MIN_MISTAKES) return few(waitingFor(record));
-  const n = (phase: string) => wrong.filter((t) => phaseOf(t) === phase).length;
-  const numbers = `Of your ${wrong.length} mistakes, ${n('opening-moves')} came in the first 10 moves, ${n('middlegame')} in the middlegame and ${n('endgames')} in the endgame.`;
-  const phases = [['opening-moves', 'in the first 10 moves'], ['middlegame', 'in the middlegame'], ['endgames', 'in the endgame']] as const;
-  const odd = phases.find(([phase]) => compare(record, (t) => phaseOf(t) === phase, () => true, MOVES[phase], SURE_OF_THREE)?.verdict === 'more');
-  return odd
-    ? { verdict: 'more', answer: `More than usual ${odd[1]}.`, because: [numbers, 'That is more than for most players of your strength.'] }
-    : { verdict: 'no', answer: 'Mostly in the middlegame, like everyone’s.', because: [numbers, 'About two in three mistakes come there at every level, because most of the hard moves do.'] };
 }
 
 function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
@@ -384,94 +249,10 @@ function taken(record: PlayRecord): PlayAnswer {
 }
 
 export function answerTopic(topic: PlayTopic, record: PlayRecord): PlayAnswer {
-  const { games } = record;
-  const timed = games.filter((g) => g.at !== null);
   switch (topic) {
-    case 'black':
-      return fromResults({
-        games, is: (g) => !g.white, there: 'as Black', ...RESULTS.black, few: 'It takes at least 5 rated games with each colour.',
-        words: { more: ['Yes, more than most.', ''], less: ['No, you do better with it than most.', ''], no: ['No more than others are.', 'So there is nothing to fix.'] },
-      });
-    case 'after-loss':
-      return fromResults({
-        games: timed, is: (g) => { const i = timed.indexOf(g); return follows(timed, i) && timed[i - 1]!.score === 0; }, there: 'in games you started within an hour of a loss', ...RESULTS['after-loss'],
-        few: 'It takes at least 5 rated games that followed a loss within the hour.',
-        words: { more: ['Yes. Take a break after a loss.', ''], less: ['No, you do better then.', ''], no: ['No more than others do.', 'Stop when you’ve had enough, not because the next game is lost already.'] },
-      });
-    case 'sitting': {
-      const place = new Map<PlayedGame, number>();
-      timed.forEach((g, i) => place.set(g, follows(timed, i) ? place.get(timed[i - 1]!)! + 1 : 1));
-      return fromResults({
-        games: timed, is: (g) => place.get(g)! >= 6, there: 'from the sixth game of a sitting on', ...RESULTS.sitting,
-        few: 'It takes at least 5 rated games played sixth or later in a sitting.',
-        words: { more: ['Yes. Stop after five games.', ''], less: ['No, you get better.', ''], no: ['No more than others do.', 'Your results hold up.'] },
-      });
-    }
-    case 'time-of-day': {
-      const part = (g: PlayedGame) => Math.floor(record.hour(g.at!) / 6);
-      const over = (i: number) => mean(timed.filter((g) => part(g) === i).map((g) => g.score - expectedScore(g)));
-      const worst = [0, 1, 2, 3].filter((i) => timed.filter((g) => part(g) === i).length >= MIN_GAMES).sort((a, b) => over(a) - over(b))[0];
-      return fromResults({
-        games: timed, is: (g) => part(g) === worst, there: `${DAY_PARTS[worst ?? 0]}, your lowest`, ...RESULTS['time-of-day'],
-        few: 'It takes at least 5 rated games at two times of the day.',
-        words: { more: ['Yes, there is.', ''], less: ['No.', ''], no: ['No, not one that matters.', 'Play when you like.'] },
-      });
-    }
-    case 'stronger':
-      return fromResults({
-        games, is: (g) => g.opponent - g.rating >= 100, there: 'against players rated 100 or more above you', ...RESULTS.stronger, few: 'It takes at least 5 rated games against players rated 100 or more above you.',
-        words: { more: ['Yes, worse than you should.', ''], less: ['No, you do better than you should.', ''], no: ['No. You lose more, but only as often as the ratings say.', 'There is no reason to avoid them.'] },
-      });
-    case 'long-games':
-      return fromResults({
-        games, is: (g) => g.moves > 40, there: 'in games past move 40', ...RESULTS['long-games'], few: 'It takes at least 5 rated games on each side of move 40.',
-        words: { more: ['Yes, worse than in short ones.', ''], less: ['No, long games suit you.', ''], no: ['No, about the same.', ''] },
-      });
-    case 'openings': return openings(games);
     case 'won-games': return wonGames(record);
-    case 'when': return when(record);
     case 'taken': return taken(record);
-    case 'opening-moves':
-      return fromMoves({
-        record, is: ABOUT['opening-moves']!, there: 'in the first 10 moves', ...MOVES['opening-moves'],
-        words: { more: ['Yes, more than most.', 'A few moves you know well in each opening would help here.'], less: ['No, less than most.', 'Your first moves hold up: spend your time elsewhere.'], no: ['No more than others do.', 'Learning more opening moves wouldn’t change much.'] },
-      });
-    case 'endgames':
-      return fromMoves({
-        record, is: ABOUT.endgames!, there: 'in endgames', ...MOVES.endgames,
-        words: { more: ['Yes, more than most.', 'The endgame Lessons are the place to start.'], less: ['No, less than most.', 'They are a strength.'], no: ['No worse than at the rest of the game.', 'Most mistakes come earlier in the game, for everyone.'] },
-      });
-    case 'behind':
-      return fromMoves({
-        record, is: ABOUT.behind!, there: 'while you were clearly worse', ...MOVES.behind,
-        words: { more: ['Your moves do get worse then.', 'Games turn around often at every level: look for the move that makes it hardest for them.'], less: ['No, you hold on well.', 'That saves games.'], no: ['No more than others do.', 'A worse position leaves less to lose, so everyone makes fewer mistakes in one.'] },
-      });
-    case 'after-mistake':
-      return fromMoves({
-        record, is: ABOUT['after-mistake']!, there: 'right after a mistake of your own', ...MOVES['after-mistake'],
-        words: { more: ['Yes, more than most.', 'After a mistake, start again as if the position were new.'], less: ['No, you recover better than most.', ''], no: ['No more than others do.', 'One mistake makes the next move harder for everyone.'] },
-      });
-    case 'chances':
-      return fromMoves({
-        record, is: ABOUT.chances!, than: (t) => t.theirs < 0.05, there: 'right after a mistake by your opponent', ...MOVES.chances,
-        words: { more: ['Yes, more than most.', 'After each move of theirs, ask what it stopped guarding.'], less: ['No, you take them better than most.', ''], no: ['No more than others do.', 'Nobody finds them all: they are the hardest moves in a game.'] },
-      });
+    case 'opening-moves': return openingMoves(record);
+    case 'long-games': return longGames(record.games);
   }
-}
-
-/** How many questions are offered before "More questions". */
-export const FIRST_QUESTIONS = 4;
-
-/**
- * The questions in the order this Player is offered them: first the ones their games answer with a
- * difference, then the rest as they stand in QUESTIONS, and last the ones that wait for more games.
- */
-export function inOrder(record: PlayRecord): PlayTopic[] {
-  const rank = (topic: PlayTopic) => {
-    const { verdict } = answerTopic(topic, record);
-    if (verdict === 'few') return 2;
-    return verdict === 'more' || verdict === 'less' ? 0 : 1;
-  };
-  const ranks = new Map(PLAY_TOPICS.map((t) => [t, rank(t)]));
-  return [...PLAY_TOPICS].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
 }

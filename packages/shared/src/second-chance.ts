@@ -103,6 +103,15 @@ export function isFirst(before: readonly Try[], at: number): boolean {
   return !before.length || (due !== null && due <= at);
 }
 
+/**
+ * Whether reading the answer changes when a position comes back. It doesn't when it is waiting for
+ * another day already, or no longer comes back.
+ */
+export function readingCounts(tries: readonly Try[], held: boolean, now: number): boolean {
+  const { due, done } = schedule(tries, held);
+  return !done && (due === null || due <= now || isOpen(tries, now));
+}
+
 /** The same move within this time is one try, sent or counted again because an answer got lost on the way. */
 const SAME_TRY = 60_000;
 export function isSameTry(a: { uci: string | null; at: number }, b: { uci: string | null; at: number }): boolean {

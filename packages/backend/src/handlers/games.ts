@@ -1,13 +1,23 @@
-import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
+import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type EngineGameRecord, type GameChange, type GameSummary } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
+import { madeAt, type Clock } from '../clock.ts';
 import { transaction, type Db } from '../db.ts';
-import { correctResult, countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
+import { countGames, deleteGame, getGame, importedThrough, importPgn, importPgns, importSample, listGames, listRevision, saveEngineGame, setImportedThrough, setPlayerSide } from '../games.ts';
 import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
-import { coachWriting, dropReview, explainReview, getReview, invalidateCommentary, reviewInProgress, startReview } from '../reviews.ts';
-import { checkReply } from '../check-reply.ts';
+import { coachWriting, dropReview, explainReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { judgeLooks } from '../looks.ts';
+import { lookThrough } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
+
+/** A device's clock can be an hour off, which would put its game before or after the wrong ones, and what was played in it on the wrong day. */
+function onOurClock(clock: Clock, game: EngineGameRecord, now: number | undefined): EngineGameRecord {
+  const finished = Date.parse(game.finishedAt);
+  if (!Number.isFinite(now) || !Number.isFinite(finished)) return game;
+  const at = madeAt(clock, finished, now!);
+  const shifted = (time: string) => (Number.isFinite(Date.parse(time)) ? new Date(Date.parse(time) + at.getTime() - finished).toISOString() : time);
+  return { ...game, finishedAt: at.toISOString(), ...(Array.isArray(game.looks) ? { looks: game.looks.map((l) => (l ? { ...l, at: shifted(l.at) } : l)) } : {}) };
+}
 
 export const gameHandlers: HandlerMap<
   | 'games.importPgn'
@@ -23,20 +33,10 @@ export const gameHandlers: HandlerMap<
   | 'review.start'
   | 'review.explain'
   | 'review.get'
-  | 'review.reply'
 > = {
   'games.importPgn': async (req, { app }) => {
     if (typeof req.pgn !== 'string') throw new AppError('bad-request', 'Paste a PGN first.');
-    const match = importPgn(app.db, app.clock, req.pgn, req.playerSide, req.resolution);
-    if (req.resolution?.action !== 'correct' || !match.conflict?.canCorrect) return match;
-    const { id } = match.game;
-    const { result } = match.conflict;
-    notReviewing(app.db, id);
-    return transaction(app.db, () => {
-      const game = correctResult(app.db, id, result);
-      invalidateCommentary(app.db, id);
-      return { game, duplicate: true, corrected: true };
-    });
+    return importPgn(app.db, app.clock, req.pgn, req.playerSide);
   },
 
   'games.importPgns': async (req, { app, progress }) => {
@@ -73,6 +73,7 @@ export const gameHandlers: HandlerMap<
 
   'games.new': async (req, { app }) => {
     const arrived = req.look === true ? await lookForNewGames(app) : 0;
+    if (arrived) app.broadcast({ kind: 'changed' });
     return { ...newGames(app), arrived };
   },
 
@@ -113,8 +114,10 @@ export const gameHandlers: HandlerMap<
   },
 
   'games.saveEngineGame': async (req, { app }) => {
-    const saved = saveEngineGame(app.db, app.clock, req.game);
+    const saved = saveEngineGame(app.db, app.clock, onOurClock(app.clock, req.game, req.now));
     void judgeLooks(app);
+    // Its worst moment is one tap away, so the search for it starts now.
+    void lookThrough(app, saved.game.id);
     return saved;
   },
 
@@ -136,7 +139,6 @@ export const gameHandlers: HandlerMap<
     return { review, beingMade: reviewInProgress(app.db, gameId) };
   },
 
-  'review.reply': async (req, { app, signal }) => checkReply(app, req, signal),
 };
 
 /** A confirmation must cover everything that will be removed, even when another

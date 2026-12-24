@@ -47,28 +47,18 @@ test('browser Back and the visible return lead to the same live decision without
   }
 
   const summary = p.getByRole('region', { name: 'Game summary' });
-  const other = board(p, 'Switch sides board');
-  for (const [name, there, back] of [['Game summary', summary, 'Back to 12. Bg5'], ['Switch sides', other, 'Back to Review']] as const) {
-    await tool(p, name);
-    await expect(there).toBeVisible();
-    await p.goBack();
-    await expect(there).toHaveCount(0);
-    await intact();
-    await p.goForward();
-    await expect(there).toBeVisible();
-    await button(p, back).click();
-    await expect(there).toHaveCount(0);
-    await intact();
-  }
-
-  // From the summary to Switch sides is still one step above the Review.
   await tool(p, 'Game summary');
-  await summary.getByRole('button', { name: 'Switch sides', exact: true }).click();
-  await expect(other).toBeVisible();
-  await button(p, 'Back to Review').click();
+  await expect(summary).toBeVisible();
+  await p.goBack();
+  await expect(summary).toHaveCount(0);
+  await intact();
+  await p.goForward();
+  await expect(summary).toBeVisible();
+  await button(p, 'Back to 12. Bg5').click();
+  await expect(summary).toHaveCount(0);
   await intact();
 
-  for (const name of ['Board', 'Settings', 'Second chances', 'Puzzles', 'Player Profile']) {
+  for (const name of ['Settings', 'Second chances', 'Puzzles', 'Player Profile']) {
     await p.getByRole('link', { name, exact: true }).click();
     await expect(board(p, 'Review board')).toHaveCount(0);
     await button(p, 'Back to Review').click();
@@ -79,8 +69,8 @@ test('browser Back and the visible return lead to the same live decision without
   await button(p, 'Back to Review').click();
   await intact();
   await p.getByRole('link', { name: 'Settings', exact: true }).click();
-  await p.getByRole('link', { name: 'Board', exact: true }).click();
-  await expect(p).toHaveURL(/#\/board$/);
+  await p.getByRole('link', { name: 'Player Profile', exact: true }).click();
+  await expect(p).toHaveURL(/#\/profile$/);
   await p.goBack();
   await expect(p).toHaveURL(/#\/settings\?/);
   await button(p, 'Back to Review').click();
@@ -93,11 +83,14 @@ test('browser Back and the visible return lead to the same live decision without
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
-  test('the Board offers both navigation and a way back to Review', async ({ paired: p, app }) => {
+  test('a Lesson offers both navigation and a way back to Review', async ({ paired: p, app }) => {
     await enter(p, app);
-    await tool(p, 'Board');
+    await tool(p, 'Lessons');
+    await p.getByRole('navigation', { name: 'Tracks' }).getByRole('link', { name: /^Openings/ }).tap();
+    await p.getByRole('link', { name: /^Italian Game/ }).tap();
+    await p.getByRole('button', { name: 'Start the Lesson' }).tap();
     await exitAtStart(p);
-    const menu = button(p, 'Board options');
+    const menu = button(p, 'More');
     await expect(menu).toBeVisible({ timeout: 3000 });
     await menu.tap();
     await p.getByRole('menuitem', { name: 'Settings', exact: true }).tap();
@@ -154,9 +147,8 @@ test.describe('on a phone', () => {
     await enter(p, app);
     for (const viewport of [{ width: 393, height: 659 }, { width: 812, height: 375 }, { width: 320, height: 568 }]) {
       await p.setViewportSize(viewport);
-      await tool(p, 'Switch sides');
+      await tool(p, 'Settings');
       const back = await exitAtStart(p);
-      await expect(board(p)).toBeInViewport({ ratio: 1 });
       await back.tap();
       await expect(button(p, 'Review options')).toBeVisible();
     }
@@ -190,19 +182,18 @@ test.describe('on a phone', () => {
     await expect(p).toHaveURL(/#\/games$/);
   });
 
-  test('the browser can leave Switch sides without losing the position', async ({ paired: p, app }) => {
+  // WebKit crashed here while the app added its steps with `pushState` (docs/agents/rules.md).
+  test('two steps above the Review, a step back and a reload', { tag: '@browsers' }, async ({ paired: p, app }) => {
     await enter(p, app);
     const prior = await fenOf(p);
-    await tool(p, 'Switch sides');
-    await expect(board(p, 'Switch sides board')).toBeVisible();
-    await p.goBack();
-    await expect(button(p, 'Review options')).toBeVisible();
-    await expect(board(p)).toHaveAttribute('data-fen', prior);
-    await p.goForward();
-    await expect(board(p, 'Switch sides board')).toBeVisible();
-    await (await exitAtStart(p)).tap();
+    await button(p, 'Try a move').tap();
+    await expect(button(p, 'Back to Review')).toBeVisible();
     await tool(p, 'Settings');
-    await (await exitAtStart(p)).tap();
+    await expect(p.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await p.goBack();
+    await expect(button(p, 'Back to Review')).toBeVisible();
+    await p.reload();
+    await reviewMade(p);
     await expect(board(p)).toHaveAttribute('data-fen', prior);
   });
 });

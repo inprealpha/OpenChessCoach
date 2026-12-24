@@ -72,7 +72,7 @@ describe('CoachRouter', () => {
     if (result === 'answer') expect((await old).text).toBe('Old answer.');
     else await expect(old).rejects.toMatchObject({ code: result === 'limit' ? 'coach-limit' : 'coach-unavailable' });
     expect(deltas.join('')).toBe(result === 'answer' ? 'Old answer.' : '');
-    expect(c.events.at(-1)).toMatchObject({ kind: 'coach-status', status: { provider: 'codex', state: 'ready' } });
+    expect(c.events.findLast((e) => e.kind === 'coach-status')).toMatchObject({ kind: 'coach-status', status: { provider: 'codex', state: 'ready' } });
     expect((await c.request('coach.ask', question)).text).toBe('Develop a knight.');
     expect((await (await client(app)).request('coach.ask', question)).text).toBe('Develop a knight.');
     const logged = rows<{ coach: string; brief: string }>(app, 'SELECT coach, brief FROM coach_calls ORDER BY id');
@@ -80,9 +80,9 @@ describe('CoachRouter', () => {
     expect(logged[1]?.brief).not.toContain('Old answer.');
     if (result !== 'limit') return;
     await c.request('settings.update', { coachProvider: 'opencode' });
-    expect(c.events.at(-1)).toMatchObject({ status: { provider: 'opencode', state: 'limit-reached' } });
+    expect(c.events.findLast((e) => e.kind === 'coach-status')).toMatchObject({ status: { provider: 'opencode', state: 'limit-reached' } });
     app.clock.advance(2_500);
-    await expect.poll(() => c.events.at(-1)).toMatchObject({ status: { provider: 'opencode', state: 'ready' } });
+    await expect.poll(() => c.events.findLast((e) => e.kind === 'coach-status')).toMatchObject({ status: { provider: 'opencode', state: 'ready' } });
   });
 
   it('stops a hung call without replaying it or sending late answers', async () => {

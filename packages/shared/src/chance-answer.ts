@@ -7,7 +7,7 @@ import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, type Try } from './second-chance.ts';
-import { chanceIn, movePoints, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
+import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
 export interface KnownMistake extends GradedMove {
@@ -127,6 +127,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const { held } = mistake;
   const plan = schedule([...tries, logged], !!held);
+  const chance = chanceIn(mistake);
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
   // A threat that comes later in the line is told with every move before it, the answer included.
   const told = open !== undefined && (why.further.threat?.at ?? 0) > open;
@@ -139,7 +140,8 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       sound,
       repeated: mistake.level === undefined && tried?.move.uci === mistake.uci,
       ...(tried?.expected ? { expected: tried.expected } : {}),
-      chance: chanceIn(mistake),
+      chance,
+      ...(tried && !sound && !chance && pawnIn(mistake) ? { pawn: true as const } : {}),
       further: told ? { ...why.further, threat: undefined } : why.further,
       solution: sound || !tried
         ? {

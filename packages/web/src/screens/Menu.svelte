@@ -65,7 +65,7 @@
   }
 
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void api.state;
     void newGames.arrived;
     void checkForGames();
@@ -74,7 +74,7 @@
   /** Games that came in from the linked account by themselves, until they have a Review. */
   const fresh = $derived(api.state === 'online' ? newGames.found : undefined);
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     if (api.state === 'online') void newGames.refresh().then(() => newGames.look());
   });
 
@@ -125,7 +125,7 @@
   const undecided = $derived(!playing && !slow && (!looked || (games === null && Boolean(chances?.today.tried))));
   let arrived = newGames.arrived;
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void sync.count;
     // The desktop looks through the games that just arrived. What it finds joins the menu as it
     // goes, but never replaces the position the Player is about to tap.

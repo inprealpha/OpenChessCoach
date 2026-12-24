@@ -43,12 +43,10 @@ test('a pasted PGN is imported once, and a broken one shows an error', async ({ 
   await expect(dateless.getByRole('cell').first()).toHaveText('Unknown');
   await expect(dateless.getByRole('link', { name: 'Review: Sam, date unknown' })).toBeVisible();
 
-  // Same line, different players. The paste stays editable while the Player decides.
+  // The same moves against somebody else are another game.
   const other = '[White "Chris"]\n[Black "Alex"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 1/2-1/2';
   await paired.getByLabel('PGN', { exact: true }).fill(other);
   await paired.getByRole('button', { name: 'Import PGN' }).click();
-  await expect(paired.getByLabel('PGN', { exact: true })).toHaveValue(other);
-  await paired.getByRole('button', { name: 'Import as a separate game' }).click();
   await paired.getByRole('radio', { name: 'Black' }).check();
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(table.getByRole('row').filter({ hasText: 'Chris (PGN)' })).toContainText('Drew with Black');
@@ -499,11 +497,11 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   expect((await app.rows('graded_moves')).length).toBe(48);
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
-  // took White from 48% to 35%.
-  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*48% → 35%/);
+  // took White from 49% to 42%.
+  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% → 42%/);
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
-  expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '48%', after: '35%' });
+  expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '49%', after: '42%' });
 
   // Jump to a moment: the board shows the position before the move, and the text says why.
   const board = paired.getByRole('group', { name: 'Review board' });
@@ -513,12 +511,12 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(summary).toHaveCount(0);
   await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
   // One number for the move played and one for the best: the table has the rest.
-  await expect(comparison).toContainText(/Mistake\s*35%/);
+  await expect(comparison).toContainText(/Mistake\s*42%/);
   await expect(comparison).not.toContainText('→');
   await paired.getByRole('button', { name: 'Compare moves', exact: true }).click();
   await expect(comparison.getByRole('button', { name: 'Try axb4, best move' })).toBeVisible();
   await expect(compared.first()).toHaveAccessibleName(/^Try 11\. axb4, best\./);
-  await expect(compared.filter({ hasText: 'Ng5' })).toContainText('44%');
+  await expect(compared.filter({ hasText: 'Ng5' })).toContainText('47%');
   await expect(paired.getByRole('region', { name: 'Move details' })).toContainText('Bxf7+ was a mistake. The rook can take the bishop, and the pawn on e4 still attacks the knight.');
 
   // Move Grade symbols sit on the square each graded move landed on, and follow the steps.
@@ -537,18 +535,18 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 
   // One number per position: the list, the comparison and the Coach's brief all read the score that
   // graded 12. Bg5 (-3.88), not the next search's, one ply deeper.
-  await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 19%');
+  await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 30%');
   await listed(paired, /^12\. Bg5,/).click();
-  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*30%/);
   await paired.getByLabel('Your Why Question').fill('How much did it cost?');
   await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 19%.');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 38%. After it, White’s winning chances: 30%.');
 
   // Reopen: the saved Review comes back on its costliest key moment with no Coach call and no Engine run.
   const asked = (await app.rows('coach_calls')).length;
   await paired.reload();
-  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*30%/);
   await expect((await openSummary(paired)).getByRole('listitem')).toHaveCount(count);
   expect(await app.rows('coach_calls')).toHaveLength(asked);
   expect((await app.rows('graded_moves')).length).toBe(48);
@@ -685,11 +683,19 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   // Black made no Mistake or Blunder, so it opens on its summary, at the start of the game.
-  await expect(paired.getByRole('region', { name: 'Game summary' })).toContainText('A clean game', { timeout: 90_000 });
+  // The Coach's overview says how the game went, so the app's own line isn't there too.
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toContainText('Your Move Grades:', { timeout: 90_000 });
+  await expect(summary).not.toContainText('A clean game');
   await listed(paired, /^16… Nc6,/).click();
   await expect(paired.locator('main')).toContainText('Black chances');
   await expect(paired.locator('main')).not.toContainText('White chances');
-  await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 65%');
+  await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 58%');
+  // On the opponent's move the better one leaves Black less, so the number says whose it is.
+  await listed(paired, /^11\. Bxf7\+,/).click();
+  const comparison = paired.getByRole('region', { name: 'Move comparison' });
+  await expect(comparison).toContainText('Black 58%');
+  await expect(comparison).toContainText('Black 51%');
   await paired.getByRole('button', { name: 'Last position' }).click();
   await paired.getByLabel('Your Why Question').fill('What are my winning chances now?');
   await paired.getByLabel('Your Why Question').press('Enter');
@@ -835,7 +841,10 @@ test('a game set up from a position numbers its moves from that position', async
   expect(await moves.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['40… Kd3', '41. Ra3+', '41… Kc4', '42. Kd2']);
 });
 
-test('a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
+test('without a Coach, a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  await desktop.request('settings.update', { coachProvider: 'off' });
+  await desktop.close();
   // The Player was White, played the Engine's moves and resigned early: no Mistake or Blunder.
   await paired.goto(`${app.url}/#/games`);
   await paired.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n\n1. e4 e5 2. Nf3 Nc6 0-1');
@@ -848,7 +857,6 @@ test('a Review with no key moments says so in a way that fits how the game ended
   // With no moment to open, the Review starts on its summary.
   const region = paired.getByRole('region', { name: 'Game summary' });
   await expect(region).toBeVisible({ timeout: 90_000 });
-  await expect(region.getByRole('button', { name: 'Switch sides' })).toHaveCount(0);
   await expect(region.getByRole('listitem')).toHaveCount(0);
   // Resigned at move 2, in an equal position: a short game, never "decided".
   await expect(region).toContainText('A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.');

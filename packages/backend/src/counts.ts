@@ -10,6 +10,7 @@ import { COUNT_NAMES, COUNTS, type CountName } from '@chess-coach/shared/usage';
 import { systemClock, type Clock } from './clock.ts';
 import { MAX_LOGGED_CALLS } from './coach/service.ts';
 import { all, DB_FILE, MIGRATIONS, one, type Db } from './db.ts';
+import { FIRST_ATTEMPTS } from './profile.ts';
 import { appVersion } from './runtime.ts';
 import { copiesOf } from './second-chances.ts';
 
@@ -64,7 +65,7 @@ export function countsBetween(db: Db, from: string, to: string): WeekCounts {
     // A call the Player left isn't in the log.
     lessonWords: n(`coach_calls WHERE job = 'lesson-turn' AND raw_reply IS NOT NULL AND ${between('at')}`) + lessonWordsLeft,
     lessonWordsLeft,
-    puzzles: n(`puzzle_attempts WHERE ${between('attempted_at')}`),
+    puzzles: n(`${FIRST_ATTEMPTS} AND ${between('attempted_at')}`),
     questions: n(why),
     aboutMistakes: n(`${why} AND json_extract(brief, '$.move.grade') IN ('Mistake', 'Blunder')
       AND json_extract(brief, '$.playerSide') = json_extract(brief, '$.sideToMove') AND json_extract(brief, '$.ownGame') IS NULL`),

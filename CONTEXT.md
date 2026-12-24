@@ -35,7 +35,7 @@ The Engine's verdict on a single move, based on how much it gives away compared 
 _Avoid_: Accuracy, rating, score, is graded
 
 **Winning Chances**:
-The Engine's estimate, as a percentage, of how the game is going for a side, from the same evaluation the Move Grades use.
+What players of about the Player's rating score from a position, as a percentage with a draw counting half, from the Engine's evaluation of it.
 _Avoid_: Win probability, odds, eval
 
 ### Teaching
@@ -116,5 +116,5 @@ A way of being taught the Player asked for, such as "show me the plan too", kept
 _Avoid_: Teaching style, learning preference
 
 **Play question**:
-Something a Player wonders about their own play across their games ("Am I worse with Black?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
+Something a Player wonders about their own play across their games ("Do I throw away won games?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
 _Avoid_: Insight, statistic, weakness report

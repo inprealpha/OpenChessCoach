@@ -18,7 +18,6 @@
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
-  import { analysisAfter } from '@chess-coach/shared/quick-look';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -28,21 +27,21 @@
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import ThreatButton from '../components/ThreatButton.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { api } from '../lib/api.svelte.ts';
-  import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
+  import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay } from '../lib/engine/engine.svelte.ts';
   import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { nextOpponentAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
+  import { startReview } from '../lib/review-runs.svelte.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
@@ -53,7 +52,6 @@
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
   import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
-  import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
@@ -138,7 +136,7 @@
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
-    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess: the same kinds of mistakes, about as often.`;
+    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
     const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
     return `The Engine, set to about ${strength} on Lichess. ${why}`;
   });
@@ -207,7 +205,7 @@
   // The Player's last graded move keeps its symbol through the Engine's reply, unless the reply
   // landed on that square. Stepping through the game's moves, this follows the step shown.
   const mark = $derived.by(() => {
-    if (!game) return undefined;
+    if (!game || !finished) return undefined;
     const moves = line.moves.slice(0, gameCursor);
     for (let i = moves.length - 1; i >= Math.max(0, moves.length - 2); i--) {
       const m = moves[i] as PlayedMove;
@@ -217,9 +215,6 @@
     }
     return undefined;
   });
-  // The Engine's threat, shown while it's the Player's move: finding it is a search of its own
-  // (the opponent's move as if they could move again), which would queue ahead of the Engine's reply.
-  const threats = new ThreatView(threat);
   // The Blunder pause draws the move that punishes the Player's move: the Engine's best reply in
   // the position on the board, from the same search the bar shows (ADR 0007), so it costs nothing.
   const punishing = $derived.by(() => {
@@ -240,15 +235,17 @@
     const best = candidatesFrom(analysis)[0];
     return best ? [{ from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${best.san}` }] : [];
   });
-  // Hint, Coach and threat arrows are about the position to play from: away from it, and once the
+  // Hint and Coach arrows are about the position to play from: away from it, and once the
   // game is over, the board shows none of them.
-  const arrows = $derived(away ? bestOnLine : finished ? [] : [...threatArrows(threats.threat), ...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
+  const arrows = $derived(away ? bestOnLine : finished ? [] : [...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
 
-  $effect(() => {
-    threats.follow(threatSetting.on && playerToMove && !away ? line.fen : null);
-  });
-
-  /** The browser Engine's analysis of the position on the board, for the Winning Chances bar (ADR 0007). */
+  /**
+   * Winning Chances and Move Grades wait until the game is over: after the opponent's move the bar
+   * gave away more than one in three of the turns where something was there to see (ADR 0032). The
+   * Player's own line shows them once they press Analyze.
+   */
+  const barShown = $derived(finished || (variation.active && variation.analyzed));
+  /** The browser Engine's analysis of the position on the board: for the bar, and for the reply that punishes a Blunder (ADR 0007). */
   let analysis = $state<Analysis | null>(null);
   // A drawn game reads level: a repetition or an agreed draw is one the position alone doesn't show.
   const position = $derived(game?.result === '1/2-1/2' && !variation.active ? { score: { cp: 0 }, pov: turnOf(line.fen) } : scoreFromAnalysis(boardFen, analysis));
@@ -260,17 +257,9 @@
       // A search starting over on a position the bar already has doesn't set it back.
       if (boardFen === fen && !(analysis?.fen === fen && analysis.depth > a.depth)) analysis = a;
     };
-    const search = () => void analyse(fen, show).then(show);
-    const m = line.moves.at(-1);
-    if (away || finished || awaitingChoice || !m || turnOf(m.fenBefore) !== game.playerSide) return search();
-    // While the opponent is to answer, the search before the Player's move has usually looked at
-    // that move: enough for the bar and the Move Grade. The Engine is then free for the next position.
-    void analyse(m.fenBefore).then((before) => {
-      if (boardFen !== fen) return;
-      const known = analysisAfter(before, m.uci);
-      if (known) show(known);
-      else search();
-    });
+    if (barShown || awaitingChoice) void analyse(fen, show).then(show);
+    // The search that grades the Player's move is under way while they think.
+    else if (turnOf(line.fen) === game.playerSide) void analyse(line.fen);
   });
 
   void restore();
@@ -303,7 +292,8 @@
     saveFailed = slot.failed;
     // A finished game this device couldn't keep yet comes first: it is the only copy.
     if (from && !(g?.result && (!g.saved || saveFailed))) replaces = Boolean(g && !g.result && g.moves.length);
-    else if (g) {
+    // Asked to play from a link, a game that is over and on the desktop makes room for the next; Back still finds its card.
+    else if (g && !(g.result && typeof g.saved === 'object' && g.saved && !router.returned)) {
       game = g;
       line.reset(g.from && positionAfter(g.from), g.moves);
       if (g.result) {
@@ -608,6 +598,12 @@
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
     l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
+  /** The saved game's id while a Mistake or Blunder in it is left whose better move the Player wasn't told and hasn't looked for (ADR 0017). */
+  const worstToTry = $derived(finished && !saveFailed && saved && typeof saved === 'object' && line.moves.some((m, i) => {
+    const grade = game?.grades[i];
+    return grade && isBadGrade(grade) && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));
+  }) ? saved.id : null);
+
   /** What is kept about the move the offer is about. */
   function keepLook(m: PlayedMove, offer: NonNullable<Saved['offer']>, what: Pick<BlunderLook, 'takenBack' | 'told'>): void {
     const look = lookAt(m);
@@ -792,7 +788,7 @@
     // first action, Review this game (or New game while the game waits on this device).
     await statusInView();
     const focusLost = !document.activeElement || document.activeElement === document.body;
-    if (focusLost) (retrySave ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
+    if (focusLost) (retrySave ?? screen?.querySelector<HTMLElement>('.action-bar a.primary') ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
   }
 
   /** New game is safe as soon as the queue commits. A late answer only
@@ -997,8 +993,6 @@
       {/snippet}
       {#snippet tools()}
         {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
-        <!-- Show threat is about the position to play from, so it goes while the Player looks away from it. -->
-        {#if !finished && !away}<ThreatButton view={threats} />{/if}
       {/snippet}
     </Mast>
   {/if}
@@ -1039,7 +1033,7 @@
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
+      {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
@@ -1047,7 +1041,7 @@
       <div class="board-col">
         <div class="board-and-bar">
           <div class="with-bar">
-            <WinningChancesBar score={unanalyzed ? null : (position?.score ?? null)} pov={position?.pov ?? 'white'} {orientation} waiting={unanalyzed ? 'press Analyze to see them' : undefined} />
+            {#if barShown}<WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} />{/if}
             <Board
               fen={boardFen}
               {orientation}
@@ -1145,7 +1139,7 @@
                 {:else if saved === 'conflict'}
                   <p>This game differs from the one on your desktop.</p>
                 {:else if saved}
-                  <a class="button" href={`#/review/${saved.id}?view=score`}>Review this game</a>
+                  <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
                 {/if}
                 <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
               </div>
@@ -1159,7 +1153,7 @@
             strip={narrow.on && !finished && !awaitingChoice && !variation.active}
             followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
             moves={line.moves}
-            grades={game.grades}
+            grades={finished ? game.grades : undefined}
             cursor={gameCursor}
             ongoto={awaitingChoice ? undefined : pickMove}
             variation={variation.active
@@ -1184,6 +1178,8 @@
             {@render stepsOf('back')}
             {#if !finished && !away}{@render hintButton()}{/if}
             {@render stepsOf('on')}
+            <!-- The Review and the Coach's words are made while the Player tries. -->
+            {#if worstToTry !== null && !variation.active}<a class="button primary" href={`#/second-chances?game=${worstToTry}`} onclick={() => void startReview(worstToTry, line.moves.length).writeAhead().catch(() => undefined)}>Try your worst moment</a>{/if}
           </div>
         {/if}
       </div>

@@ -32,10 +32,9 @@ const brief: Brief = {
   maxWords: 40,
   hideMoves: false,
 };
-const raw: CoachRawReply = { text: '', moves: ['e4d5'], arrows: [], highlights: [] };
+const raw: CoachRawReply = { text: '', arrows: [], highlights: [] };
 const good: CoachReply = {
   text: 'Nf3 leaves the e4 pawn hanging, so dxe4 wins it. Take back first with exd5 and keep the pawn.',
-  moves: ['e4d5'],
   arrows: [{ from: 'e4', to: 'd5', brush: 'green' }],
   highlights: [],
   stripped: 0,
@@ -46,22 +45,22 @@ const terms = ['accuracy', 'tutor', 'computer'];
 const check = (reply: Partial<CoachReply>, b: Partial<Brief> = {}) => checkCall({ job: 'why', brief: { ...brief, ...b }, raw }, { ...good, ...reply }, terms);
 
 describe('the real-Coach check', () => {
-  it('passes a reply whose moves and text all come from the brief', () => {
+  it('passes a reply whose arrows and text all come from the brief', () => {
     expect(check({}).problems).toEqual([]);
   });
 
   it('fails a move that is not legal, or that the Engine never suggested', () => {
-    expect(check({ moves: ['e2e5'] }).problems).toEqual(['the reply shows e2e5, which is not legal here']);
+    expect(check({ arrows: [{ from: 'e2', to: 'e5', brush: 'green' }] }).problems).toEqual(['the reply shows e2e5, which is not legal here']);
     expect(check({ arrows: [{ from: 'a2', to: 'a4', brush: 'green' }] }).problems).toEqual(['the reply shows a2a4, which the Engine never suggested']);
   });
 
   it('accepts the threat’s move where the guard does: after a pass, in a question about the position', () => {
     const position: Partial<Brief> = { move: undefined, replies: undefined, threat: { by: 'black', san: 'dxe4', uci: 'd5e4', line: 'd4 Nf6' } };
-    const shows: Partial<CoachReply> = { text: 'Black threatens dxe4.', moves: ['d5e4'], arrows: [{ from: 'd5', to: 'e4', brush: 'red' }] };
+    const shows: Partial<CoachReply> = { text: 'Black threatens dxe4.', arrows: [{ from: 'd5', to: 'e4', brush: 'red' }] };
     expect(check(shows, position).problems).toEqual([]);
     // After 2. exd5 the pawn is gone, so a reply that still shows dxe4 fails.
     const exd5: Partial<Brief> = { ...position, move: { san: 'exd5', uci: 'e4d5', grade: 'Best', evaluationAfter: '+0.60' } };
-    expect(check(shows, exd5).problems).toEqual(['the reply shows d5e4, which is not legal here', 'the reply shows d5e4, which is not legal here']);
+    expect(check(shows, exd5).problems).toEqual(['the reply shows d5e4, which is not legal here']);
   });
 
   it('checks a Review’s overview against the game moves its brief lists, not one position', () => {
@@ -80,11 +79,10 @@ describe('the real-Coach check', () => {
         standouts: [{ move: '9… d5', uci: 'd7d5', by: 'black', grade: 'Best', only: true }],
       },
     };
-    const said = { text: 'It turned on 11. Bxf7+, where axb4 held; your opponent found 9… d5.', moves: ['c4f7', 'd7d5', 'a3b4'], arrows: [] };
-    const record = { job: 'review-overview' as const, brief: overview, raw: { ...raw, moves: ['c4f7', 'd7d5'] } };
+    const said = { text: 'It turned on 11. Bxf7+, where axb4 held; your opponent found 9… d5.', arrows: [] };
+    const record = { job: 'review-overview' as const, brief: overview, raw };
     expect(checkCall(record, { ...good, ...said }, terms).problems).toEqual([]);
     // Bxf7 is legal nowhere near the final position, and still passes; a move the brief doesn't list fails.
-    expect(checkCall(record, { ...good, ...said, moves: ['g1f3'] }, terms).problems).toEqual(["the overview shows g1f3, which its brief doesn't list"]);
     expect(checkCall(record, { ...good, ...said, text: `${said.text} Then 30. Qxh7 won.` }, terms).problems).toEqual(['the text names Qxh7, which is not in the brief']);
   });
 
@@ -93,7 +91,7 @@ describe('the real-Coach check', () => {
   });
 
   it('fails a Hint that names a move', () => {
-    expect(check({ text: 'Think about exd5.', moves: [], arrows: [] }, { job: 'hint', hideMoves: true }).problems).toEqual(['the Hint names the move exd5']);
+    expect(check({ text: 'Think about exd5.', arrows: [] }, { job: 'hint', hideMoves: true }).problems).toEqual(['the Hint names the move exd5']);
   });
 
   it('warns just over the length budget and fails well over it', () => {
@@ -131,25 +129,22 @@ describe('the real-Coach check', () => {
       questionsLeft: 2,
     };
     const text = 'After exd5, the Engine answers Qxd5, taking the pawn back.';
-    const record = (answers?: EngineAnswer[]) => ({ job: 'why' as const, brief, raw: { ...raw, moves: ['d8d5'] }, ...(answers ? { answers } : {}) });
-    // Without the answer, Qxd5 is no move the reply may show.
-    expect(checkCall(record(), { ...good, text, moves: ['d8d5'] }, terms).problems).toEqual(['the reply shows d8d5, which is not legal here']);
-    expect(checkCall(record([answer]), { ...good, text, moves: ['d8d5'] }, terms).problems).toEqual([]);
+    const record = (answers?: EngineAnswer[]) => ({ job: 'why' as const, brief, raw, ...(answers ? { answers } : {}) });
+    expect(checkCall(record([answer]), { ...good, text }, terms).problems).toEqual([]);
     // Deeper than the board, an answer's move is named, not drawn.
-    expect(checkCall(record([answer]), { ...good, text, moves: [], arrows: [{ from: 'd8', to: 'd5', brush: 'yellow' }] }, terms).problems).toEqual([
+    expect(checkCall(record([answer]), { ...good, text, arrows: [{ from: 'd8', to: 'd5', brush: 'yellow' }] }, terms).problems).toEqual([
       'the reply shows d8d5, which is not legal here',
     ]);
   });
 
-  it('fails a reply that gives away the Lesson’s move the brief keeps back, in its text, moves or arrows', () => {
+  it('fails a reply that gives away the Lesson’s move the brief keeps back, in its text or arrows', () => {
     // 2. Nf3 was not the Lesson's move, 2. exd5 was: the brief keeps exd5 back.
     const keptBack: Partial<Brief> = { job: 'lesson-turn', candidates: [], lesson: { opening: 'Scandinavian', notes: '', popularity: '', isLessonMove: false } };
     const hidden = [{ uci: 'e4d5', san: 'exd5' }];
-    const reply = (r: Partial<CoachReply>) => checkCall({ job: 'lesson-turn', brief: { ...brief, ...keptBack }, raw }, { ...good, moves: [], arrows: [], ...r }, terms, hidden);
-    expect(reply({ text: 'Nf3 leaves the e4 pawn hanging: dxe4 takes it. Try another move.', moves: ['d5e4'] }).problems).toEqual([]);
+    const reply = (r: Partial<CoachReply>) => checkCall({ job: 'lesson-turn', brief: { ...brief, ...keptBack }, raw }, { ...good, arrows: [], ...r }, terms, hidden);
+    expect(reply({ text: 'Nf3 leaves the e4 pawn hanging: dxe4 takes it. Try another move.' }).problems).toEqual([]);
     const gives = 'the reply gives away exd5, which the brief keeps back';
     expect(reply({ text: 'Nf3 leaves the pawn hanging.', arrows: [{ from: 'e4', to: 'd5', brush: 'green' }] }).problems).toContain(gives);
-    expect(reply({ text: 'Nf3 leaves the pawn hanging.', moves: ['e4d5'] }).problems).toContain(gives);
     expect(reply({ text: 'Take back first with exd5.' }).problems).toEqual(['the text names exd5, which is not in the brief', gives]);
   });
 

@@ -919,17 +919,17 @@ describe('Reviews', () => {
     ]);
   });
 
-  it('strips any move the overview names that its brief doesn’t list, and draws nothing', async () => {
+  it('links only the overview’s moves that its brief lists, and draws nothing', async () => {
     const app = await instance();
     const c = await client(app);
     app.coach.script({
       kind: 'reply',
-      reply: { text: 'It went wrong with 11. Bxf7+, not 1. e4.', moves: ['c4f7', 'e2e4'], arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'] },
+      reply: { text: 'It went wrong with 11. Bxf7+, not 1. e4.', arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'] },
     });
     const review = await reviewed(c, 1);
     expect(review.overview?.moves.map((m) => m.label)).toEqual(['11. Bxf7+']);
     const [call] = rows<{ stripped: string }>(app, "SELECT stripped FROM coach_calls WHERE job = 'review-overview'");
-    expect(JSON.parse(call?.stripped as string)).toEqual(["move e2e4 is not in the Engine's output", 'arrow c4f7: an overview draws no arrows']);
+    expect(JSON.parse(call?.stripped as string)).toEqual(['arrow c4f7: an overview draws no arrows']);
   });
 
   it('leaves a Review made without an overview, when Settings could still turn it off, as it is', async () => {

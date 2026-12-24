@@ -32,7 +32,15 @@ We also tried only the role, "every fact comes from the brief" and a sentence fo
 
 ## Added since: whose turn it is
 
-The brief starts before the last move. When that was the opponent's, "What should I do here?" is about the position after it, and nothing said so. In 60 quiet positions from games of players rated 1000 to 1600, Haiku answered about the player's own turn in 4. With one sentence that says whose turn it is, in all 60. Answers that were sound, true and led to a plan strong players follow went from 1 to 41 on Haiku and from 47 to 52 on Opus 5.6 at low effort. Questions about the opponent's move were still answered about that move. Code writes the sentence, and only after a move that wasn't the Player's.
+The brief starts before the last move. When that was the opponent's, "What should I do here?" is about the position after it, and nothing said so. Code now adds three sentences, only after a move that wasn't the Player's: whose turn it is, where to look for what to do now, and where to look for what was better. In 60 quiet positions from games of players rated 1000 to 1600:
+
+| Of 60 | Haiku before | after | Opus 5.6, low, before | after |
+| --- | --- | --- | --- | --- |
+| "What should I do here?" answered about the turn now | 4 | 60 | 58 | 60 |
+| The answer is sound, true, and leads to a plan strong players follow | 1 | 38 | 47 | 50 |
+| "What was better there?" answered about the last move | 60 | 60 | 60 | 60 |
+
+The last row is why it takes three sentences. A first version said only whose turn it is, and "What was better there?" then went to the wrong move in most answers on Haiku. Try a new rule on the questions it isn't meant for too.
 
 ## What to doubt
 

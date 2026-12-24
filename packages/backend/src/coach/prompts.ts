@@ -110,14 +110,16 @@ export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCal
   ].filter(Boolean).join('\n\n');
 }
 
-/** After the opponent's move: the brief starts before it, and "What should I do here?" is about the position after it. */
+/**
+ * After a move that wasn't the Player's. The brief starts before it: "What should I do here?" is about
+ * the position after it, and "What was better there?" is about the move.
+ */
 function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMove }: Brief): string {
   if (job !== 'why' || !question || !move || !replies?.length || playerSide === sideToMove) return '';
+  const { san } = move;
   const side = SIDE_NAMES[otherSide(sideToMove)];
-  const now = playerSide && ownGame !== false
-    ? `${move.san}, the opponent's move. It is the Player's turn, and the Player has ${side}.`
-    : `${move.san}. It is ${side}'s turn.`;
-  return `The board now shows the position after ${now} A question about what to do now is about ${side}'s next move: choose from "replies".`;
+  const now = playerSide && ownGame !== false ? `${san}, the opponent's move, and it is the Player's turn, with ${side}` : `${san}, and it is ${side}'s turn`;
+  return `The board now shows the position after ${now}. If they ask what to do now, answer with one of the "replies". If they ask about ${san} or what was better, answer about ${SIDE_NAMES[sideToMove]}'s move: ${san} and the "candidates".`;
 }
 
 /** What this call asks for, and the brief. */

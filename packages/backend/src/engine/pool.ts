@@ -13,6 +13,8 @@ interface Job {
   options: Omit<AnalyseOptions, 'signal' | 'waiting'>;
   waiting: Waiting;
   signal: AbortSignal | undefined;
+  /** An Engine ended while it searched this. */
+  lost?: boolean;
   resolve: (a: Analysis) => void;
   reject: (err: unknown) => void;
 }
@@ -28,6 +30,9 @@ const REST_MS = 5 * 60_000;
 /** In the npm package the worker is a bundle beside this one (scripts/build.ts). */
 const WORKER = ['./pool-worker.js', './pool-worker.ts'].map((file) => fileURLToPath(new URL(file, import.meta.url))).find((path) => existsSync(path))!;
 
+/** An Engine's process ended before it answered, for instance because the system was out of memory. */
+class EngineLost extends Error {}
+
 /** The next message from an Engine's process, or an error if it ends first. While it is awaited, it keeps the app running. */
 function reply(worker: ChildProcess): Promise<Reply> {
   return new Promise((resolve, reject) => {
@@ -38,7 +43,7 @@ function reply(worker: ChildProcess): Promise<Reply> {
       then();
     };
     const onMessage = (msg: unknown) => settle(() => resolve(msg as Reply));
-    const onExit = (why: unknown) => settle(() => reject(new Error(`The Engine stopped (${why instanceof Error ? why.message : String(why)}).`)));
+    const onExit = (why: unknown) => settle(() => reject(new EngineLost(`The Engine stopped (${why instanceof Error ? why.message : String(why)}).`)));
     worker.on('message', onMessage).on('exit', onExit).on('error', onExit);
   });
 }
@@ -52,6 +57,7 @@ export class EnginePool implements Engine {
   private readonly searching = new Map<ChildProcess, Waiting>();
   private readonly starting = new Set<ChildProcess>();
   private resting: ReturnType<typeof setTimeout> | undefined;
+  private disposed = false;
 
   private constructor(lanes: number, restMs: number) {
     this.lanes = lanes;
@@ -116,7 +122,12 @@ export class EnginePool implements Engine {
     const due = this.due();
     for (const job of due.splice(0, this.idle.length)) {
       this.queue.splice(this.queue.indexOf(job), 1);
-      void this.run(this.idle.pop()!, job).then(job.resolve, job.reject);
+      void this.run(this.idle.pop()!, job).then(job.resolve, (err: unknown) => {
+        // Another Engine searches it once more, so a Review doesn't fail with one of them. Only once: the position itself may be what ends it.
+        if (!(err instanceof EngineLost) || job.lost || this.disposed) return job.reject(err);
+        this.queue.unshift({ ...job, lost: true });
+        this.pump();
+      });
     }
     for (let i = this.starting.size; i < due.length; i++) {
       void this.add().catch((err: unknown) => {
@@ -166,6 +177,7 @@ export class EnginePool implements Engine {
   }
 
   dispose(): void {
+    this.disposed = true;
     clearTimeout(this.resting);
     for (const job of this.queue.splice(0)) job.reject(new EngineCancelled());
     for (const worker of [...this.idle.splice(0), ...this.searching.keys(), ...this.starting]) worker.kill();

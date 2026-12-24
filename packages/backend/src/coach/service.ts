@@ -7,7 +7,7 @@ import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
 import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
-import { all, type Db } from '../db.ts';
+import { all, getMeta, setMeta, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { openingByMoves } from '../openings.ts';
 import { getProfile } from '../profile.ts';
@@ -53,6 +53,8 @@ export const COACH_LIMITS = [
   { calls: 120, ms: 60 * 60_000, per: 'an hour' },
   { calls: 400, ms: 24 * 60 * 60_000, per: 'a day' },
 ] as const;
+/** The meta key: when the calls of the last day started, as JSON. */
+const STARTED_KEY = 'coach_started';
 /** Each call is a program of its own on the desktop, of 150 MB or more. Further ones wait their turn. */
 export const CALLS_AT_ONCE = 4;
 /** How long a stopped call keeps its place, for its program to end. */
@@ -85,8 +87,9 @@ export class CoachService {
     this.clock = clock;
     this.coach = coach;
     this.onStatus = onStatus;
-    // Restarting the desktop is no way round the limits.
-    this.started = all<{ at: string }>(db, 'SELECT at FROM coach_calls ORDER BY id').map((c) => Date.parse(c.at));
+    // Restarting the desktop is no way round the limits. Before 0.6 only the calls that ended were kept, in the log.
+    const started = getMeta(db, STARTED_KEY);
+    this.started = started ? (JSON.parse(started) as number[]) : all<{ at: string }>(db, 'SELECT at FROM coach_calls ORDER BY id').map((c) => Date.parse(c.at));
     this.stopWatchingClock = clock.onChange?.(() => this.resetIfDue());
     coach.watch?.(() => {
       if (this.closed) return;
@@ -136,7 +139,10 @@ export class CoachService {
         throw await this.setLimit(provider, new Date(first + ms), (time) => `The app asks the Coach at most ${calls} times in ${per}. Ask again after ${time}. Everything else still works.`);
       }
     }
-    this.started.push(now);
+    // Saved before the call: one that the Player leaves, or that a crash ends, was asked too.
+    const started = [...this.started, now];
+    setMeta(this.db, STARTED_KEY, JSON.stringify(started));
+    this.started = started;
   }
 
   /** Waits for one of the `CALLS_AT_ONCE` places. Gives what frees it. */

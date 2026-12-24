@@ -1211,6 +1211,8 @@ test.describe('Live Coaching', () => {
     // Black's knight takes on e4 after 5. Bc4; each of the good moves guards the pawn.
     await paired.goto(`${app.url}/#/engine-game?side=white&moves=e2e4+d7d6+g1f3+g7g6+d2d4+f8g7+c1g5+g8f6`);
     await paired.getByRole('button', { name: 'Play on' }).click();
+    // Until the browser's Engine is here the Coach answers instead.
+    await engineIdle(paired);
     await play(paired, 'f1c4', BOARD);
     const showMe = paired.getByRole('button', { name: 'Show me' });
     const said = paired.getByLabel('Coach conversation');

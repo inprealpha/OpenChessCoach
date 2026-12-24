@@ -105,12 +105,6 @@ export interface GameChange {
   dropReview?: boolean;
 }
 
-export interface PgnResolution {
-  action: 'separate' | 'correct';
-  gameId: number;
-  previousResult: string;
-}
-
 export interface KeyMoment {
   ply: number;
   san: string;
@@ -497,14 +491,8 @@ export interface RequestMap {
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
 
   'games.importPgn': {
-    req: { pgn: string; playerSide?: Side; resolution?: PgnResolution };
-    res: {
-      game: GameSummary;
-      duplicate: boolean;
-      /** No write. The same moves appear with different details. */
-      conflict?: { result: string; canSeparate: boolean; canCorrect: boolean };
-      corrected?: boolean;
-    };
+    req: { pgn: string; playerSide?: Side };
+    res: { game: GameSummary; duplicate: boolean };
   };
   /**
    * Imports every finished game of a PGN that holds several. The Player's side comes from the names

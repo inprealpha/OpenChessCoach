@@ -1,8 +1,10 @@
 // Protocol test helpers: a verify-mode instance per test and a client that speaks the same
 // WebSocket protocol as the web app. Database readback goes straight to the instance's database.
+import type { Socket } from 'node:net';
 import { afterEach } from 'vitest';
+import WebSocket from 'ws';
 import type { Analysis } from '@chess-coach/shared/engine';
-import type { Review } from '@chess-coach/shared/protocol';
+import { PROTOCOL_VERSION, type RequestBody, type RequestType, type Review } from '@chess-coach/shared/protocol';
 import { CoachClient } from '../src/client.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { quietSqliteWarning } from '../src/runtime.ts';
@@ -41,6 +43,25 @@ export async function client(i: VerifyInstance, token = i.token): Promise<CoachC
   const c = await CoachClient.connect(i.url, token);
   clients.push(c);
   return c;
+}
+
+/** A finished client frame (1 text, 8 close), masked as clients must, with a zero key so the payload reads as sent. */
+function clientFrame(opcode: number, payload: Buffer): Buffer {
+  const size = payload.length < 126 ? Buffer.from([0x80 | payload.length]) : Buffer.from([0x80 | 126, payload.length >> 8, payload.length & 255]);
+  return Buffer.concat([Buffer.from([0x80 | opcode]), size, Buffer.alloc(4), payload]);
+}
+
+/** The app gave up on a request and closed the connection while the desktop was asleep: on waking, the desktop reads both in one go. */
+export async function sentAsleep<T extends RequestType>(i: VerifyInstance, type: T, body: RequestBody<T>): Promise<void> {
+  const ws = new WebSocket(`${i.url.replace(/^http/, 'ws')}/ws?token=${encodeURIComponent(i.token)}`);
+  await new Promise((resolve, reject) => {
+    ws.once('open', resolve);
+    ws.once('error', reject);
+  });
+  const request = Buffer.from(JSON.stringify({ v: PROTOCOL_VERSION, id: '1', type, ...body }));
+  const closed = new Promise((resolve) => ws.once('close', resolve));
+  (ws as unknown as { _socket: Socket })._socket.write(Buffer.concat([clientFrame(1, request), clientFrame(8, Buffer.from([0x03, 0xe8]))]));
+  await closed;
 }
 
 /** Reviews a game as a Player who reads all of it does: graded, then the Coach's overview and each key moment. */

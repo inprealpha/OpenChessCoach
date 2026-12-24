@@ -94,7 +94,7 @@ function withUnsent(list: readonly LessonProgress[]): LessonProgress[] {
 export function lessonProgress(): { readonly list: LessonProgress[] } {
   let fetched = $state<LessonProgress[] | null>(null);
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     if (api.state === 'online') {
       // Progress kept on this device goes first, so the desktop's answer includes it.
       void syncLessonProgress()

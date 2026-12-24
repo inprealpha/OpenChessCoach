@@ -143,7 +143,7 @@
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void sync.count;
     if ((api.state === 'online' || api.state === 'offline') && !chance) void load();
   });

@@ -90,8 +90,8 @@ the guard at work, script the fake Coach with a Hint that names the solution (`a
   `solved: 0` with the mistake count after a retry or `Show the solution`. A Puzzle tried again
   keeps its first row and adds none.
 - The status reads "Solved without a wrong move." or "Solved after N wrong tries.", or "Here is the solution."
-  after `Show the solution`. A Puzzle missed on another device and solved here reads "Solved without a wrong move.",
-  while the Player Profile keeps its first try.
+  after `Show the solution`. A wrong move still counts after the page is loaded again. A Puzzle missed on
+  another device and solved here reads "Solved without a wrong move.", while the Player Profile keeps its first try.
 - After a wrong move the reason is whole in view at 390×664 and 320×568, without the solution's move, and gone after the
   next move ("a wrong move says why it fails, in view and without the Puzzle’s move, until the next one").
 - Before a Hint there is no `Show the solution` and no Ask box. After `Hint` the conversation names

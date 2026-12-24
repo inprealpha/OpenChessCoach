@@ -28,7 +28,7 @@
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
-  import { savePuzzleProgress } from '../lib/puzzle-progress.ts';
+  import { mistakesIn, savePuzzleProgress, syncPuzzleProgress, wrongMove } from '../lib/puzzle-progress.ts';
   import { askAbout } from '../lib/ask.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { whatFollows } from '../lib/other-move.ts';
@@ -101,7 +101,7 @@
   const groups = $derived(TRACKS.map((track) => ({ track, label: TRACK_NAMES[track].name, sets: sets.filter((s) => s.track === track) })).filter((g) => g.sets.length));
 
   /**
-   * This device's progress on some Puzzles. Missed counts only Puzzles that are done: tried again, a missed Puzzle is
+   * The Player's progress on some Puzzles. Missed counts only Puzzles that are done: tried again, a missed Puzzle is
    * neither until it is finished again. Ids the Puzzle data no longer has count for nothing.
    */
   function progressOn(ids: readonly string[]): { count: number; done: string[]; missed: string[] } {
@@ -140,10 +140,20 @@
     await nextPuzzle();
   }
 
-  async function nextPuzzle(): Promise<void> {
-    flipped = false;
+  async function readProgress(): Promise<void> {
     done = (await store.get<string[]>('puzzlesDone')) ?? [];
     missed = (await store.get<string[]>('puzzlesMissed')) ?? [];
+  }
+
+  // Puzzles done on another device count here too. The one on the board stays.
+  $effect(() => {
+    void api.changes;
+    void syncPuzzleProgress().then(readProgress);
+  });
+
+  async function nextPuzzle(): Promise<void> {
+    flipped = false;
+    await readProgress();
     const target = profile.profile?.rating ?? LEVEL_PUZZLE_RATING[profile.profile?.level ?? 'beginner'];
     const [p] = pickPuzzles(all, target, { ...(lesson ? { lessonId: lesson.id } : {}), exclude: new Set(done), count: 1 });
     coach.reset();
@@ -159,6 +169,7 @@
       return;
     }
     puzzle = p;
+    mistakes = await mistakesIn(p.id);
     line.reset(p.fen);
     status = 'solving';
     busy = true;
@@ -184,6 +195,7 @@
     forgetReason();
     if (!correct) {
       mistakes++;
+      void wrongMove(puzzle.id, mistakes);
       void explain(played);
       feedback = `${played.san} is not the move. Try again.`;
       busy = true;
@@ -402,7 +414,7 @@
     <p class="muted">Loading Puzzles…</p>
   {:else if status === 'empty'}
     <section class="card" aria-label="No more Puzzles">
-      <p>You have done every {lessonName ? `${lessonName} ` : ''}Puzzle on this device.</p>
+      <p>You have done every {lessonName ? `${lessonName} ` : ''}Puzzle.</p>
       <div class="row">
         {#if here.missed.length}
           <button type="button" onclick={() => offerAgain(here.missed)}>Try the {here.missed.length} you missed again</button>

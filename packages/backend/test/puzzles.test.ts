@@ -40,4 +40,44 @@ describe('Puzzle attempts', () => {
     const c = await client(app);
     expect((await c.request('profile.get', {})).puzzles).toEqual({ attempted: 2, solved: 1 });
   });
+
+  it('count the attempt made first, whichever device reaches the desktop first', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const now = app.clock.now().getTime();
+    const minute = 60_000;
+    const base = { opening: 'fork', mistakes: 0 };
+    // Solved on the desktop, while the phone, an hour ahead, had missed it on the train half an hour before.
+    await c.request('puzzles.record', { ...base, puzzleId: 'aaa01', solved: true, at: now, now });
+    const phone = now + 60 * minute;
+    const missed = { ...base, puzzleId: 'aaa01', solved: false, mistakes: 2, at: phone - 30 * minute, now: phone };
+    expect(await c.request('puzzles.record', missed)).toEqual({ attempted: 1, solved: 0 });
+    expect(await c.request('puzzles.record', missed)).toEqual({ attempted: 1, solved: 0 });
+    // One made later changes nothing.
+    await c.request('puzzles.record', { ...base, puzzleId: 'aaa01', solved: true, at: now - 10 * minute, now });
+    expect(rows(app, 'SELECT puzzle_id, solved, mistakes, attempted_at FROM puzzle_attempts')).toEqual([
+      { puzzle_id: 'aaa01', solved: 0, mistakes: 2, attempted_at: new Date(now - 30 * minute).toISOString() },
+    ]);
+    await c.request('puzzles.record', { ...base, puzzleId: 'bbb02', solved: true });
+    // Solved on the desktop after that miss, the Puzzle needs no more practice; missed again, it does.
+    expect(await c.request('puzzles.progress', {})).toEqual({ done: ['aaa01', 'bbb02'], missed: [] });
+    app.clock.advance(minute);
+    await c.request('puzzles.record', { ...missed, now: phone + minute, at: phone + minute });
+    expect(await c.request('puzzles.progress', {})).toEqual({ done: ['aaa01', 'bbb02'], missed: ['aaa01'] });
+    app.clock.advance(minute);
+    await c.request('puzzles.record', { ...base, puzzleId: 'aaa01', solved: true });
+    expect(await c.request('puzzles.progress', {})).toMatchObject({ missed: [] });
+    expect((await c.request('profile.get', {})).puzzles).toEqual({ attempted: 2, solved: 1 });
+  });
+});
+
+it('tells the Player’s other devices that something changed, not the one it was done on', async () => {
+  const app = await instance();
+  const phone = await client(app);
+  const desktop = await client(app);
+  await phone.request('puzzles.record', { puzzleId: 'aaa01', opening: 'fork', solved: true, mistakes: 0 });
+  await expect.poll(() => desktop.events).toContainEqual({ kind: 'elsewhere' });
+  await desktop.request('puzzles.progress', {});
+  await phone.request('profile.get', {});
+  expect(phone.events).not.toContainEqual({ kind: 'elsewhere' });
 });

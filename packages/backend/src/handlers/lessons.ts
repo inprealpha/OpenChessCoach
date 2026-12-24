@@ -1,11 +1,11 @@
 import type { LessonProgress } from '@chess-coach/shared/protocol';
-import { iso } from '../clock.ts';
+import { iso, madeAt } from '../clock.ts';
 import { all, one } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { getPuzzleStats } from '../profile.ts';
 import type { HandlerMap } from './index.ts';
 
-export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'puzzles.record'> = {
+export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'puzzles.record' | 'puzzles.progress'> = {
   'lessons.progress': async (_req, { app }) => ({
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       app.db,
@@ -39,14 +39,26 @@ export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 
 
   'puzzles.record': async (req, { app }) => {
     if (!/^[A-Za-z0-9]{3,12}$/.test(String(req.puzzleId))) throw new AppError('bad-request', 'Unknown Puzzle.');
-    // Only a Puzzle's first attempt counts: one tried again, from the missed list or on another device, is not stored.
-    app.db
-      .prepare(
-        `INSERT INTO puzzle_attempts (puzzle_id, opening, solved, mistakes, attempted_at)
-         SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM puzzle_attempts WHERE puzzle_id = ?)`,
-      )
-      .run(req.puzzleId, String(req.opening).slice(0, 64), req.solved ? 1 : 0, Math.max(0, Number(req.mistakes) || 0), iso(app.clock), req.puzzleId);
+    // Only a Puzzle's first attempt counts; of one tried again, how it went is all that is stored. The
+    // first made is the first, though one made away from the desktop can arrive after a later one.
+    const at = Number.isFinite(req.at) && Number.isFinite(req.now) ? madeAt(app.clock, req.at!, req.now!).toISOString() : iso(app.clock);
+    const attempt = [String(req.opening).slice(0, 64), req.solved ? 1 : 0, Math.max(0, Number(req.mistakes) || 0), at] as const;
+    const first = one<{ id: number; solved: number; attempted_at: string }>(app.db, 'SELECT id, solved, attempted_at FROM puzzle_attempts WHERE puzzle_id = ? ORDER BY id', req.puzzleId);
+    if (!first) app.db.prepare('INSERT INTO puzzle_attempts (opening, solved, mistakes, attempted_at, puzzle_id) VALUES (?, ?, ?, ?, ?)').run(...attempt, req.puzzleId);
+    else {
+      const earlier = at < first.attempted_at;
+      if (earlier) app.db.prepare('UPDATE puzzle_attempts SET opening = ?, solved = ?, mistakes = ?, attempted_at = ? WHERE id = ?').run(...attempt, first.id);
+      const retry = app.db.prepare(`INSERT INTO puzzle_retries (puzzle_id, solved) VALUES (?, ?) ON CONFLICT (puzzle_id) DO ${earlier ? 'NOTHING' : 'UPDATE SET solved = excluded.solved'}`);
+      if (at !== first.attempted_at) retry.run(req.puzzleId, (earlier ? first.solved : req.solved) ? 1 : 0);
+    }
     return getPuzzleStats(app.db);
+  },
+
+  'puzzles.progress': async (_req, { app }) => {
+    const rows = all<{ puzzle_id: string; missed: number }>(app.db, `
+      SELECT puzzle_id, NOT COALESCE(r.solved, a.solved) AS missed FROM puzzle_attempts a LEFT JOIN puzzle_retries r USING (puzzle_id)
+      WHERE a.id IN (SELECT MIN(id) FROM puzzle_attempts GROUP BY puzzle_id)`);
+    return { done: rows.map((r) => r.puzzle_id), missed: rows.flatMap((r) => (r.missed ? [r.puzzle_id] : [])) };
   },
 };
 

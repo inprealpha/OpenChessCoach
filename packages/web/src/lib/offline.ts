@@ -19,7 +19,7 @@ export async function forgetEngineGame(clientId: string): Promise<void> {
 
 async function send(game: EngineGameRecord): Promise<Receipt> {
   try {
-    const result = await api.request('games.saveEngineGame', { game });
+    const result = await api.request('games.saveEngineGame', { game, now: Date.now() });
     const saved = { id: result.game.id };
     // If even this write fails, the next delivery gets the same receipt.
     await settleGame(game.clientId, saved).catch(() => undefined);
@@ -46,7 +46,10 @@ export async function syncOfflineGames(): Promise<void> {
   if (api.state !== 'online') return;
   // One acknowledgement at a time. An old, deleted or unreadable record
   // must never keep other games from reaching the desktop.
-  for (const game of await pendingGames()) await saveFinishedEngineGame(game);
+  let saved = false;
+  for (const game of await pendingGames()) saved = typeof (await saveFinishedEngineGame(game)) === 'object' || saved;
+  // A screen open here read the desktop's games before these were among them.
+  if (saved) api.changes++;
 }
 
 /** Away from the desktop: the opponent it last named, moved on by the games finished since. */

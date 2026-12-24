@@ -5,7 +5,7 @@ import type { SecondChance } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
-import { client, instance, rows, reviewed } from './helpers.ts';
+import { client, instance, rows, reviewed, sentAsleep } from './helpers.ts';
 
 const DAY = 86_400_000;
 const fenOf = (c: SecondChance) => playLine(c.startFen, c.moves).at(-1)?.fenAfter ?? c.startFen;
@@ -471,6 +471,34 @@ it('takes in tries made away in the order they were made, once each, and grades 
   await c.request('chances.answer', { position: b!.position, uci: b!.best, at: at(9999) });
   expect(rows(app, 'SELECT at FROM chance_tries WHERE position = ?', b!.position)).toEqual([{ at: app.clock.now().toISOString() }]);
   await expect(c.request('chances.answer', { position: b!.position, uci: b!.best, at: Number.NaN })).rejects.toThrow('not a time');
+});
+
+it('counts no try or answer read that the desktop finds on waking, hours after its Player went on', async () => {
+  const { app, c } = await scanned();
+  await reviewed(c, 1);
+  const { chance } = await c.request('chances.next', {});
+  await sentAsleep(app, 'chances.answer', { position: chance!.position, uci: null });
+  await sentAsleep(app, 'chances.seen', { gameId: 1, ply: 23 });
+  // Grading takes a moment; the same request again is answered after it.
+  await c.request('chances.next', {});
+  await new Promise((r) => setTimeout(r, 300));
+  expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
+});
+
+it('takes in an answer read away at its own time, once, before the tries made after it', async () => {
+  const { app, c } = await scanned();
+  await reviewed(c, 1);
+  const { position } = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!;
+  const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data).candidates[0].uci;
+  const at = app.clock.now().getTime();
+  app.clock.advance(3 * 3_600_000);
+  for (let i = 0; i < 2; i++) await c.request('chances.seen', { gameId: 1, ply: 21, at });
+  await c.request('chances.answer', { position, uci: best, at: at + 60_000 });
+  expect(rows(app, 'SELECT at, first FROM chance_tries ORDER BY at')).toEqual([
+    { at: new Date(at).toISOString(), first: 0 },
+    { at: new Date(at + 60_000).toISOString(), first: 0 },
+  ]);
+  await expect(c.request('chances.seen', { gameId: 1, ply: 21, at: Number.NaN })).rejects.toThrow('not a time');
 });
 
 it('keeps what the Player expected the opponent to answer, and says no to a good answer only when it isn\'t one', async () => {

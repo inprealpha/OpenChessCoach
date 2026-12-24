@@ -6,6 +6,7 @@ import {
   CLOSE_UNAUTHORISED,
   isClientMessage,
   PROTOCOL_VERSION,
+  type RequestType,
   type ServerEvent,
   type ServerMessage,
 } from '@chess-coach/shared/protocol';
@@ -84,10 +85,10 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const pairing = new Pairing(db, options.clock);
   const sockets = new Set<WebSocket>();
   const working = new Map<string, number>();
-  const broadcast = (event: ServerEvent) => {
+  const broadcast = (event: ServerEvent, except?: WebSocket) => {
     options.onEvent?.(event);
     const msg = JSON.stringify({ v: PROTOCOL_VERSION, type: 'event', event } satisfies ServerMessage);
-    for (const s of sockets) if (s.readyState === s.OPEN) s.send(msg);
+    for (const s of sockets) if (s !== except && s.readyState === s.OPEN) s.send(msg);
   };
   const coach = new CoachService(db, options.clock, options.coach, (status) => broadcast({ kind: 'coach-status', status }));
   const desktopEngine = new EngineService(
@@ -182,7 +183,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
       ws.on('close', () => sockets.delete(ws));
       // A message too large or not a WebSocket frame: `ws` closes the connection itself.
       ws.on('error', (err) => log(`A connection was closed: ${err.message}`));
-      attachSocket(context, ws, device, working);
+      attachSocket(context, ws, device, working, () => broadcast({ kind: 'elsewhere' }, ws));
     });
   });
 
@@ -242,8 +243,14 @@ async function listen(server: Server, ports: readonly number[], host: string): P
 /** The most requests one device may have waiting. A screen has a few; without an end, one device could keep the Engine from every other. */
 const MAX_WAITING = 50;
 
-/** `working` counts each device's requests, over all its connections. */
-function attachSocket(context: AppContext, ws: WebSocket, device: Device, working: Map<string, number>): void {
+/** What the Player does on one device that a screen left open on another shows too. */
+const SHOWN_ELSEWHERE: ReadonlySet<string> = new Set<RequestType>([
+  'chances.answer', 'chances.seen', 'games.delete', 'games.importPgn', 'games.importPgns', 'games.importUser', 'games.saveEngineGame', 'games.setSide',
+  'lessons.update', 'profile.update', 'puzzles.record', 'review.start', 'settings.update',
+]);
+
+/** `working` counts each device's requests, over all its connections. `tellOthers` says that something changed to every connection but this one. */
+function attachSocket(context: AppContext, ws: WebSocket, device: Device, working: Map<string, number>, tellOthers: () => void): void {
   const inflight = new Map<string, { type: string; abort: AbortController }>();
   const send = (msg: ServerMessage) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
@@ -314,7 +321,10 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
       setToken: (token) => tokens.set(ws, token),
     };
     handler(parsed, ctx)
-      .then((result) => send({ v: PROTOCOL_VERSION, id, type: 'result', ok: true, data: result }))
+      .then((result) => {
+        send({ v: PROTOCOL_VERSION, id, type: 'result', ok: true, data: result });
+        if (SHOWN_ELSEWHERE.has(type)) tellOthers();
+      })
       .catch((err: unknown) => {
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message });
         else {

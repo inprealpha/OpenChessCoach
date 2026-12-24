@@ -43,13 +43,18 @@
     void api.reconnects;
     if (api.state === 'online') {
       retryEngine();
-      void profile.load();
       void usage.load();
       void syncOfflineGames();
       void syncLessonProgress();
-      void syncPuzzleProgress();
       void syncChances();
     } else if (api.state === 'offline' && !profile.loaded) void profile.load();
+  });
+
+  $effect(() => {
+    void api.changes;
+    if (api.state !== 'online') return;
+    void profile.load();
+    void syncPuzzleProgress();
   });
 
   // Opening the app, or linking an account in it, brings in the games played on the site since.

@@ -27,6 +27,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Engine Game, with Hints, Live Coaching and looking back | Main menu → Play a game | `engine-game.spec.ts` | [engine-game.md](engine-game.md) |
 | Exploring a position (variations, Back to the game) | a move on the Review board, a complete Lesson's, a finished Puzzle's or Engine Game's, an Engine Game's earlier position during play, or the Board after stepping back or from an Engine line | `explore.spec.ts` | [explore.md](explore.md) |
 | Offline mode | any screen while the desktop is unreachable | `offline.spec.ts` | [offline-mode.md](offline-mode.md) |
+| Two devices (one Player on a phone and a desktop) | the app open on both | `two-devices.spec.ts` | [two-devices.md](two-devices.md) |
 
 The seed (`packages/backend/src/verify/seed.ts`): `default` is a casual-level Player with a
 paired phone and one Imported Game (game 1, an Italian Game, the Player as White, with two key moments for White,

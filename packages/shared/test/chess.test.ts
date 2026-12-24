@@ -71,6 +71,12 @@ describe('sansIn', () => {
     }
     expect(sansIn('Why not Bb5 instead of putting it on c4?', { pushes: true })).toEqual(['Bb5']);
   });
+
+  it('reads moves typed in small letters', () => {
+    expect(sansIn('ok but why not qxc6, or bb5+ then o-o? nbd7 was fine')).toEqual(['Qxc6', 'Bb5', 'O-O', 'Nbd7']);
+    expect(sansIn('why not bxf7+? or exd8=q')).toEqual(['bxf7', 'exd8=Q']);
+    expect(sansIn('Why not D4?', { pushes: true })).toEqual(['d4']);
+  });
 });
 
 describe('illegalReason', () => {

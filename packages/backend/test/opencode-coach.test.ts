@@ -189,7 +189,6 @@ describe('OpenCodeCoach', () => {
               info: makeAssistantInfo({
                 structured: {
                   text: 'Bb5 develops with tempo.',
-                  moves: ['f1b5'],
                   arrows: [{ uci: 'f1b5', brush: 'green' }],
                   highlights: ['b5'],
                 },
@@ -236,7 +235,6 @@ describe('OpenCodeCoach', () => {
     expect(promptParams?.model).toEqual({ providerID: 'opencode', modelID: 'big-pickle' });
     expect(deltas.join('')).toBe('Bb5 develops with tempo.');
     expect(reply.text).toBe('Bb5 develops with tempo.');
-    expect(reply.moves).toEqual(['f1b5']);
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
     expect(reply.highlights).toEqual(['b5']);
     expect(reply.usage).toMatchObject({
@@ -394,7 +392,6 @@ describe('OpenCodeCoach', () => {
         async prompt() {
           const jsonText = JSON.stringify({
             text: 'Bb5 pressures the knight on c6.',
-            moves: ['f1b5'],
             arrows: [],
             highlights: ['c6'],
           });
@@ -431,7 +428,6 @@ describe('OpenCodeCoach', () => {
     const deltas: string[] = [];
     const reply = await coach.ask({ job: 'why', model: 'default', brief: BRIEF }, (d) => deltas.push(d));
     expect(reply.text).toBe('Bb5 pressures the knight on c6.');
-    expect(reply.moves).toEqual(['f1b5']);
     expect(reply.highlights).toEqual(['c6']);
     expect(deltas.join('')).toBe('Bb5 pressures the knight on c6.');
   });
@@ -458,7 +454,6 @@ describe('OpenCodeCoach', () => {
                 sessionID: 'sess-structured',
                 structured: {
                   text: 'Bb5 develops with tempo against the c6 knight.',
-                  moves: ['f1b5'],
                   arrows: [],
                   highlights: ['c6'],
                 },
@@ -498,7 +493,6 @@ describe('OpenCodeCoach', () => {
 
     const reply = await structuredCoach.ask({ job: 'why', model: 'default', brief: BRIEF }, () => {});
     expect(reply.text).toBe('Bb5 develops with tempo against the c6 knight.');
-    expect(reply.moves).toEqual(['f1b5']);
 
     const bashToolPart = { ...structuredToolPart, tool: 'bash' } as unknown as Part;
     const bashClient: OpenCodeClientLike = {
@@ -631,14 +625,14 @@ describe('OpenCodeCoach', () => {
         data: {
           sessionID: 'ses-v2',
           delta:
-            'c6.\n\n```json\n{"text":"Bb5 pressures c6.","moves":["f1b5"],"arrows":[{"uci":"f1b5","brush":"green"}],"highlights":["c6"],"note":null}\n```',
+            'c6.\n\n```json\n{"text":"Bb5 pressures c6.","arrows":[{"uci":"f1b5","brush":"green"}],"highlights":["c6"],"note":null}\n```',
         },
       };
       yield {
         type: 'session.text.ended',
         data: {
           sessionID: 'ses-v2',
-          text: 'Bb5 pressures c6.\n\n```json\n{"text":"Bb5 pressures c6.","moves":["f1b5"],"arrows":[{"uci":"f1b5","brush":"green"}],"highlights":["c6"],"note":null}\n```',
+          text: 'Bb5 pressures c6.\n\n```json\n{"text":"Bb5 pressures c6.","arrows":[{"uci":"f1b5","brush":"green"}],"highlights":["c6"],"note":null}\n```',
         },
       };
       yield {
@@ -686,7 +680,6 @@ describe('OpenCodeCoach', () => {
     expect(deltas.join('')).not.toContain('```');
     expect(deltas.join('').trim()).toBe('Bb5 pressures c6.');
     expect(reply.text).toBe('Bb5 pressures c6.');
-    expect(reply.moves).toEqual(['f1b5']);
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
     expect(reply.highlights).toEqual(['c6']);
     expect(reply.usage).toMatchObject({
@@ -844,7 +837,7 @@ describe('OpenCodeCoach', () => {
 
 describe('OpenCode answer boundaries and child process recovery', () => {
   const request = { job: 'why' as const, model: 'default', brief: BRIEF };
-  const answer = { text: 'The bishop pressures the knight.', moves: [], arrows: [], highlights: [] };
+  const answer = { text: 'The bishop pressures the knight.', arrows: [], highlights: [] };
   const assistant = makeAssistantInfo({ structured: answer });
   const server = { url: 'local', close() {} };
   const checkAuth = async () => ({ ok: true as const, path: 'opencode', authSource: 'opencode-cli' as const });

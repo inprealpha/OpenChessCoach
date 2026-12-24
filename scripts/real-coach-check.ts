@@ -31,7 +31,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { legalMoves, playSan, playUci, sanLine, sansIn } from '@chess-coach/shared/chess';
-import { allowedMoves, answeredMoves, askedLineMoves, guardReply } from '@chess-coach/shared/coach/guard';
+import { allowedMoves, answeredMoves, guardReply } from '@chess-coach/shared/coach/guard';
 import { answerMoves, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import { MAX_WORDS, threatFen, type Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachRequest, CoachRawReply, CoachReply } from '@chess-coach/shared/coach/types';
@@ -91,18 +91,8 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
   const warnings: string[] = [];
   const { brief } = record;
   const answers = record.answers ?? [];
-  const fromAnswers = answeredMoves(brief, answers.flatMap(answerMoves));
-
-  const allowed = brief.hideMoves ? new Set<string>() : new Set([...allowedMoves(brief), ...fromAnswers.drawn]);
-  // An asked move's line may be named, never drawn: the guard checks each move where the line plays it.
-  // So may a move deeper in a line in the Engine's answers.
-  const named = brief.hideMoves ? new Set<string>() : new Set([...askedLineMoves(brief), ...fromAnswers.named]);
-  for (const uci of [...reply.moves.filter((m) => !named.has(m)), ...reply.arrows.map((a) => `${a.from}${a.to}`)]) {
-    // A Review's overview names moves from all over the game: each must be one its brief lists.
-    if (brief.game) {
-      if (!allowed.has(uci)) problems.push(`the overview shows ${uci}, which its brief doesn't list`);
-      continue;
-    }
+  const allowed = brief.hideMoves ? new Set<string>() : new Set([...allowedMoves(brief), ...answeredMoves(brief, answers.flatMap(answerMoves))]);
+  for (const uci of reply.arrows.map((a) => `${a.from}${a.to}`)) {
     // Legal in the position, after the move, or, for the briefed threat, where the guard plays it.
     const threatFrom = uci === brief.threat?.uci ? threatFen(brief) : undefined;
     const legal =
@@ -123,9 +113,9 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
 
   // The brief keeps the Lesson's move, or Live Coaching's better move, back while the Player may try again: neither in the text nor on the board.
   for (const k of keptBack) {
-    const shown = [...reply.moves, ...reply.arrows.map((a) => `${a.from}${a.to}`)].includes(k.uci);
+    const shown = reply.arrows.some((a) => `${a.from}${a.to}` === k.uci);
     // As a word of its own, not inside "Nxe4". A pawn push such as "e4" reads like a square, so only
-    // its arrow or its place in the reply's moves gives it away.
+    // its arrow gives it away.
     const san = k.san.replace(/[+#]$/, '');
     const said = !/^[a-h][1-8]/.test(san) && new RegExp(`(?<![\\w-])${san.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(reply.text);
     if (shown || said) problems.push(`the reply gives away ${k.san}, which the brief keeps back`);
@@ -322,10 +312,10 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     throw Object.assign(new Error('The real Coach left the Review unfinished.'), { code: 'coach-unavailable' });
   }
   if (review.overview) {
-    out.push({ job: 'review-overview', reply: { text: review.overview.text, moves: [], arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
+    out.push({ job: 'review-overview', reply: { text: review.overview.text, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
   for (const m of review.moments) {
-    out.push({ job: 'review-moment', reply: { text: m.explanation, moves: [], arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
+    out.push({ job: 'review-moment', reply: { text: m.explanation, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
 
   // Think deeper (ADR 0010): a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.

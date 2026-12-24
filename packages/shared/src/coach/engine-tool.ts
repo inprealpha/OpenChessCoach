@@ -106,7 +106,8 @@ export class QuestionError extends Error {}
  * later in the line. Grading Nb5 on this board would answer a different question.
  */
 export function questionMove(fen: string, san: string): PlayedMove | undefined {
-  const move = playSan(fen, san.trim());
+  // Typed in small letters, "bxf7" is also how people write the bishop's move.
+  const move = playSan(fen, san.trim()) ?? (/^bx/.test(san) ? playSan(fen, `B${san.slice(1)}`) : undefined);
   return san.includes('x') && !move?.san.includes('x') ? undefined : move;
 }
 
@@ -263,7 +264,7 @@ function lineNamed(fen: string, question: string): string[] {
   let current = fen;
   let rest = question;
   for (const san of sansIn(question, { pushes: true })) {
-    const at = rest.replaceAll('0', 'O').indexOf(san);
+    const at = rest.replaceAll('0', 'O').toLowerCase().indexOf(san.toLowerCase());
     if (line.length && INSTEAD.test(rest.slice(0, at))) break;
     const move = questionMove(current, san);
     if (!move) break;
@@ -320,17 +321,14 @@ export function checkedLine(fen: string, question: EngineQuestion, answer: Engin
  * What an answer says, written by plain code: what the Player gets when the Coach runs out of time
  * after the Engine has already looked at their line.
  */
-export function plainAnswer(answer: EngineAnswer): { text: string; moves: string[] } {
+export function plainAnswer(answer: EngineAnswer): string {
   const start = answer.after === THE_POSITION ? 'Here' : `After ${answer.after}`;
   const says = (c: BriefCandidate) => (c.does ? `${c.san}. It ${c.does}` : c.san);
-  if (answer.over) return { text: `${start}, ${answer.over}.`, moves: [] };
+  if (answer.over) return `${start}, ${answer.over}.`;
   if (answer.move) {
     const reply = answer.move.replies[0];
-    return {
-      text: `${start}, ${answer.move.san} is ${GRADE_WORDS[answer.move.grade]}.${reply ? ` The best reply is ${says(reply)}.` : ''}`,
-      moves: [answer.move.uci, ...(reply ? [reply.uci] : [])],
-    };
+    return `${start}, ${answer.move.san} is ${GRADE_WORDS[answer.move.grade]}.${reply ? ` The best reply is ${says(reply)}.` : ''}`;
   }
   const best = answer.candidates[0];
-  return best ? { text: `${start}, the best move is ${says(best)}.`, moves: [best.uci] } : { text: '', moves: [] };
+  return best ? `${start}, the best move is ${says(best)}.` : '';
 }

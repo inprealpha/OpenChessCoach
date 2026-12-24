@@ -1,4 +1,4 @@
-// Feature map: Pairing (.claude/skills/verify/features/pairing.md). ADR 0001: nobody without the
+// Feature map: Pairing (.claude/skills/verify/features.md). ADR 0001: nobody without the
 // pairing code reaches the backend.
 import { CoachClient, ProtocolError } from '../../packages/backend/src/client.ts';
 import { connection, expect, test } from '../fixtures/app.ts';

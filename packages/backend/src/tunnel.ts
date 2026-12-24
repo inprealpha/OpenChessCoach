@@ -120,7 +120,7 @@ export async function ensureCloudflared(dataDir: string, log: (line: string) => 
 
 export const startCloudflared: TunnelStarter = async (localUrl, dataDir, log) => {
   const bin = await ensureCloudflared(dataDir, log);
-  const child: ChildProcess = spawn(bin, ['tunnel', '--no-autoupdate', '--url', localUrl], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child: ChildProcess = spawn(bin, ['tunnel', '--no-autoupdate', '--url', localUrl], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   const url = await new Promise<string>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('The tunnel did not start within 45 seconds.')), 45_000);
     const scan = (chunk: Buffer) => {

@@ -1,17 +1,14 @@
 // The one command the owner runs (ADR 0001): checks Coach backends (Claude, Codex, Pi, OpenCode), serves the
 // app on the LAN, prints a QR code that pairs a phone, and opens the desktop browser already paired.
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { CoachProvider } from '@chess-coach/shared/protocol';
+import { join, resolve } from 'node:path';
 import { checkClaude } from './claude-check.ts';
 import { systemClock } from './clock.ts';
 import { CodexCoach } from './coach/codex.ts';
 import { OpenCodeCoach } from './coach/opencode.ts';
 import { PiCoach } from './coach/pi.ts';
-import type { CoachPort } from './coach/port.ts';
 import { RealCoach } from './coach/real.ts';
-import { CoachRouter, PROVIDER_LABELS } from './coach/router.ts';
+import { CoachRouter, PROVIDER_LABELS, type FoundCoaches } from './coach/router.ts';
 import { checkCodex } from './codex-check.ts';
 import { countsReport } from './counts.ts';
 import { firewallAdvice, isLoopbackHost, systemPromptWarning } from './firewall.ts';
@@ -21,12 +18,15 @@ import { defaultDataDir } from './paths.ts';
 import { checkPi } from './pi-check.ts';
 import { appVersion, startCommand, startOptions, webRoot } from './runtime.ts';
 import { supportOnError } from './support.ts';
+import { hideConsoles, IN_BACKGROUND, newInstanceKeys, pairingCodeOf, problemPage, runningInstance, startInBackground, stopInstance, terminalEnv, writeInstance, type Instance } from './running.ts';
 import { startApp } from './server.ts';
 import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
+import { usageAddress } from './usage.ts';
 
 const COMMAND = startCommand();
+const inBackground = process.env[IN_BACKGROUND] === '1';
 
 const HELP = `Usage: ${COMMAND} [options]
 
@@ -40,6 +40,8 @@ Options:
                       Use off for this session without provider checks or a model download.
                       Omit to use your saved choice. A fresh install starts with the Coach off.
   --no-open           Don't open the desktop browser
+  --background        Keep running without this terminal. Start it again to open the app
+  --stop              Stop the app that is running
   --counts            Print how much you used the app in the last weeks: numbers only, sent nowhere
   --support           Print a safe support summary (add --coach to name your choice)
   --version, -v       Show the version
@@ -70,27 +72,24 @@ async function main(): Promise<void> {
     process.exitCode = 2;
     return;
   }
-  const { port, host } = options;
   const dataDir = options.dataDir ?? defaultDataDir();
+  if (options.do === 'stop') return stop(dataDir);
 
-  const providers: Partial<Record<CoachProvider, CoachPort>> = {};
-  const unavailableReasons: Partial<Record<CoachProvider, string>> = {};
-  let openCodeCoach: OpenCodeCoach | undefined;
-  const lockedOff = options.coach === 'off';
-  if (!lockedOff) {
-    // Inspect local installations. Never test an account by sending a prompt at startup.
-    const [claude, codex, pi, opencode] = await Promise.all([checkClaude(), checkCodex(), checkPi(), checkOpenCode()]);
-    if (claude.ok) providers.claude = new RealCoach({ claudePath: claude.path });
-    else unavailableReasons.claude = claude.message;
-    if (codex.ok) providers.codex = new CodexCoach({ codexPath: codex.path });
-    else unavailableReasons.codex = codex.message;
-    if (pi.ok) providers.pi = new PiCoach();
-    else unavailableReasons.pi = pi.message;
-    if (opencode.ok) {
-      openCodeCoach = new OpenCodeCoach({ opencodePath: opencode.path });
-      providers.opencode = openCodeCoach;
-    } else unavailableReasons.opencode = opencode.message;
+  // One copy per data folder: starting the app again opens the one that is running.
+  const running = await runningInstance(dataDir);
+  if (running) {
+    process.stdout.write(`\nOpenChessCoach ${running.version} is already running: ${running.url}\n`);
+    if (options.open) openRunning(running);
+    return;
   }
+  if (options.background) return startWithoutTerminal(dataDir, options.background, options.open);
+
+  if (inBackground && process.platform === 'win32') hideConsoles();
+
+  const { port, host } = options;
+  const lockedOff = options.coach === 'off';
+  // Inspect local installations. Never test an account by sending a prompt at startup.
+  const { providers, unavailableReasons } = lockedOff ? { providers: {}, unavailableReasons: {} } : await findCoaches();
 
   const requested = options.coach;
   if (requested && requested !== 'off' && !providers[requested]) {
@@ -103,7 +102,7 @@ async function main(): Promise<void> {
   }
 
   // Stay off until the desktop opens its data folder and reads the Player's choice.
-  const coach = new CoachRouter({ providers, initial: 'off', lockedOff, unavailableReasons });
+  const coach = new CoachRouter({ providers, initial: 'off', lockedOff, unavailableReasons, find: findCoaches });
   const log = (line: string) => process.stdout.write(`  ${line}\n`);
   const temptingMoves = new TemptingMovesService({
     // Without a Coach too: a rated opponent plays by it.
@@ -116,10 +115,14 @@ async function main(): Promise<void> {
   if (warning) process.stdout.write(`\n${warning}\n`);
   /** On Linux, the command that lets the Wi-Fi through a firewall that is on: looked for once, printed under each QR code. */
   let firewall: Promise<string | undefined> | undefined;
+  const keys = newInstanceKeys();
   const app = await startApp({
     dataDir,
     host,
     port,
+    // Another program can have the usual port for good. One the owner asked for by number is not swapped for another.
+    ...(options.portGiven ? {} : { otherPorts: Array.from({ length: 9 }, (_, i) => port + 1 + i) }),
+    instance: { ...keys, background: inBackground, stop: () => void quit() },
     webRoot: webRoot(),
     verify: false,
     coach,
@@ -127,8 +130,11 @@ async function main(): Promise<void> {
     version: appVersion(),
     engine: { depth: 14, multiPv: 5, singleThread: false },
     temptingMoves,
+    usageAddress: usageAddress(),
     log,
     onEvent: (event) => {
+      // Printed where only the owner looks, never into the file a copy without a terminal writes.
+      if (inBackground) return;
       if (event.kind === 'tunnel' && event.tunnel.status === 'running' && event.tunnel.url) {
         const url = pairUrl(event.tunnel.url, app.pairing.code);
         qrTerminal(url).then((qr) => {
@@ -158,10 +164,7 @@ async function main(): Promise<void> {
       'Coaching may send positions, moves, questions and relevant profile details to your provider and use its limits.\n');
   }
 
-  writeFileSync(
-    join(dataDir, 'instance.json'),
-    JSON.stringify({ pid: process.pid, port: app.port, url: app.localUrl, lanUrl: app.lanUrl, version: appVersion(), dataDir }, null, 2),
-  );
+  writeInstance({ ...keys, pid: process.pid, port: app.port, url: app.localUrl, lanUrl: app.lanUrl, version: appVersion(), dataDir });
   // Only once the app is up: the download waits a little more, then runs in the background.
   temptingMoves.start();
 
@@ -184,22 +187,78 @@ async function main(): Promise<void> {
     }
     process.stdout.write('Press Ctrl+C to stop.\n\n');
   }
-  await printQr();
+  if (inBackground) log(`OpenChessCoach ${appVersion()} is running: ${app.localUrl}`);
+  else await printQr();
 
   if (options.open) openBrowser(pairUrl(app.localUrl, app.pairing.code));
 
-  const stop = async () => {
+  async function quit(): Promise<void> {
     process.stdout.write('\nStopping…\n');
-    await openCodeCoach?.close();
+    await (coach.port('opencode') as OpenCodeCoach | undefined)?.close();
     await app.close();
     process.exit(0);
-  };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  }
+  process.on('SIGINT', quit);
+  process.on('SIGTERM', quit);
 }
 
-function openBrowser(url: string): void {
-  const fallback = () => process.stdout.write(`  Open ${url} in your browser.\n`);
+/** The Coaches that can answer on this desktop now, and what each of the others needs. */
+async function findCoaches(): Promise<FoundCoaches> {
+  const [claude, codex, pi, opencode] = await Promise.all([checkClaude(), checkCodex(), checkPi(), checkOpenCode()]);
+  return {
+    providers: {
+      ...(claude.ok ? { claude: new RealCoach({ claudePath: claude.path }) } : {}),
+      ...(codex.ok ? { codex: new CodexCoach({ codexPath: codex.path }) } : {}),
+      ...(pi.ok ? { pi: new PiCoach() } : {}),
+      ...(opencode.ok ? { opencode: new OpenCodeCoach({ opencodePath: opencode.path }) } : {}),
+    },
+    unavailableReasons: {
+      ...(claude.ok ? {} : { claude: claude.message }),
+      ...(codex.ok ? {} : { codex: codex.message }),
+      ...(pi.ok ? {} : { pi: pi.message }),
+      ...(opencode.ok ? {} : { opencode: opencode.message }),
+    },
+  };
+}
+
+/** Opens the running app in the desktop's browser, paired. The link holds the pairing code, so it is never printed. */
+function openRunning({ url, dataDir }: Instance): void {
+  const code = pairingCodeOf(dataDir);
+  // Only a terminal somebody types in gets the code: what a program reads here may go into a chat or a log.
+  const otherwise = process.stdout.isTTY && code
+    ? `  No browser opened. Open ${url} and enter the pairing code ${code}`
+    : `  No browser opened. Open OpenChessCoach from its icon, or run ${COMMAND.replace(/ --$/, '')} in a terminal.`;
+  openBrowser(code ? pairUrl(url, code) : url, otherwise);
+}
+
+async function startWithoutTerminal(dataDir: string, from: 'terminal' | 'icon', open: boolean): Promise<void> {
+  // The last --data-dir wins, and a relative one would mean another folder there.
+  const args = [...process.argv.slice(2).filter((arg) => !['--background', '--icon', '--no-open'].includes(arg)), '--no-open', '--data-dir', resolve(dataDir)];
+  const started = await startInBackground({ dataDir, args, env: from === 'icon' ? await terminalEnv() : process.env });
+  if ('problem' in started) {
+    process.stderr.write(`\n✗ OpenChessCoach did not start.\n\n${started.problem}\n`);
+    if (from === 'icon') openBrowser(problemPage(dataDir, started.problem));
+    process.exitCode = 1;
+    return;
+  }
+  process.stdout.write(`\nOpenChessCoach ${started.instance.version} is running: ${started.instance.url}\n` +
+    `It keeps running when you close this terminal. Stop it in Settings, or with ${COMMAND} --stop.\n`);
+  if (open) openRunning(started.instance);
+}
+
+async function stop(dataDir: string): Promise<void> {
+  const running = await runningInstance(dataDir);
+  if (!running) process.stdout.write('OpenChessCoach is not running.\n');
+  else if (await stopInstance(running)) process.stdout.write('OpenChessCoach has stopped.\n');
+  else {
+    process.stderr.write(`\n✗ OpenChessCoach ${running.version} can’t be stopped from here. Press Ctrl+C in the terminal it was started in.\n`);
+    process.exitCode = 1;
+  }
+}
+
+/** `otherwise` is what to print when no browser opens. */
+function openBrowser(url: string, otherwise = `  Open ${url} in your browser.`): void {
+  const fallback = () => process.stdout.write(`${otherwise}\n`);
   if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
     fallback();
     return;
@@ -214,11 +273,13 @@ function openBrowser(url: string): void {
   };
   try {
     const child = spawn(cmd, args, { stdio: 'ignore', detached: true });
+    // Waits a moment for a browser that can't open, also when nothing else keeps this program running.
+    const waited = setTimeout(() => child.unref(), 3000);
     child.on('error', warnOnce);
     child.on('exit', (code) => {
+      clearTimeout(waited);
       if (code) warnOnce();
     });
-    child.unref();
   } catch {
     warnOnce();
   }

@@ -57,9 +57,11 @@ own there, which `Analyze` grades.
   (`coachctl db get game_looks`).
 - What the board and the Engine's line confirm is said with no Coach call: after 1. e4 d5
   2. Ba6 and `Show me`, "Ba6 puts the bishop where Black’s knight can take it. White loses a bishop." and no row in
-  `coach_calls`. Where they show no reason, as after 1. g4, the Coach is asked.
-- Without a ready Coach the game stops all the same. Where nothing shows a reason, the comment names the
-  chance the move missed, or else "Black’s best reply is …". The same words follow the error when a
+  `coach_calls`. Where they show only a chance missed, what there was to win is
+  said at once too, without the move: 1. d4 Nf6 2. Nc3 Ne4 3. e3 "misses a chance to win a knight."
+  Where they show no reason, as after 1. g4, the Coach is asked.
+- Without a ready Coach the game stops all the same. Where nothing shows a reason, the comment is
+  "Black’s best reply is …". The same words follow the error when a
   Coach can't answer ("Live Coaching › without a Coach …", "› when the Coach is asked and can’t answer …").
 - The better move is kept back. The comment and the board show the opponent's reply only, and
   the Coach's brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says

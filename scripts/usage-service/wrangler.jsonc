@@ -1,0 +1,8 @@
+{
+  "name": "openchesscoach-usage",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  // No request logs: they would keep the address a day came from.
+  "observability": { "enabled": false }
+  // The database is added here by `wrangler d1 create` (README.md).
+}

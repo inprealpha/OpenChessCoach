@@ -70,7 +70,7 @@
     <section id="install" class="wrap setup" aria-labelledby="setup">
       <p class="label">Free &amp; open source</p>
       <h2 id="setup">Set up on your desktop</h2>
-      <p>Choose the system on your desktop or laptop. The app works on its own, with no account or subscription. It gets a Coach you can talk to if you have Claude or Codex.</p>
+      <p>Choose the system on your desktop or laptop. You can play and review games without an account or subscription. Coach explanations are optional.</p>
       <div class="panel">
         <div class="tabs" role="tablist" aria-label="Operating system">
           <button id="tab-windows" role="tab" aria-controls="steps" aria-selected="true">Windows</button>
@@ -83,8 +83,8 @@
           <p id="terminal">Open PowerShell in the extracted folder.</p>
           <div class="commands"><pre id="commands">npm.cmd ci
 npm.cmd run build
-npm.cmd start</pre><button id="copy" class="button">Copy</button></div>
-          <p>When the browser opens, choose <strong>I don’t play online</strong>, pick your level, then choose <strong>Skip to the main menu</strong> → <strong>Try a sample Review</strong> → <strong>Start the Review</strong>. If asked about phone setup, choose <strong>I’ll do it later</strong>.</p>
+npm.cmd start -- --coach off</pre><button id="copy" class="button">Copy</button></div>
+          <p>When the browser opens, choose <strong>I’ll do it later</strong> if asked about phone setup. Pick your level, then choose <strong>Skip to the main menu</strong> → <strong>Try a sample Review</strong> → <strong>Start the Review</strong>.</p>
           <p class="small">Keep the terminal open while playing. To stop, press Ctrl+C. Next time, run just the last line in the same folder.</p>
           <button class="text" id="link">Copy setup link</button>
           <p role="status" id="copied"></p>
@@ -94,18 +94,18 @@ npm.cmd start</pre><button id="copy" class="button">Copy</button></div>
         <summary>What stays on my desktop?</summary>
         <p>This two-position puzzle runs in your browser. In the desktop app, the game library and Player Profile live on your desktop. Paired browsers keep some progress and recent Reviews locally. Clearing browser data removes that device’s copy, including any unsynced work.</p>
         <p>To play on your phone, scan the desktop’s private QR code on the same Wi-Fi. Keep the desktop running.</p>
-        <p>The Coach is off until you choose one, so no moves go to a Coach provider. Username imports contact the chess site you choose. A public tunnel is optional. Treat the pairing code and private links like passwords.</p>
+        <p>With <code>--coach off</code>, no questions go to a Coach provider. Username imports contact the chess site you choose. A public tunnel is optional. The app tells its makers nothing about how you use it unless you say yes. Treat the pairing code and private links like passwords.</p>
       </details>
       <details>
-        <summary>How do I add a Coach I can talk to?</summary>
-        <p>Set up Claude Code, Codex, Pi or OpenCode on your desktop, restart the app and choose it in <strong>Settings</strong>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
-        <p>The chosen service can process your position, moves, Engine lines, questions, goals and profile notes. It can make mistakes.</p>
+        <summary>How do I turn on Coach explanations?</summary>
+        <p>Choose a configured Claude Code, Codex, Pi or OpenCode installation when starting the app. For example, replace <code>--coach off</code> with <code>--coach opencode</code>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
+        <p>The chosen service can process your position, moves, Engine lines, questions, goals and profile notes. It can make mistakes. When a Coach is configured, the app can also download the optional Maia model for local predictions.</p>
       </details>
       <details>
         <summary>How do I remove it or report a bug?</summary>
         <p>Stop the app, then remove the extracted preview folder. The default data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
         <p>To <a href="https://github.com/inprealpha/OpenChessCoach/issues/new/choose">report an issue</a>, use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words.</p>
-        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, add <code>-- --support</code> to the last command. Review it before sharing.</p>
+        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, replace <code>--coach off</code> with <code>--support</code> in the last command. Review it before sharing.</p>
       </details>
     </section>
   </main>

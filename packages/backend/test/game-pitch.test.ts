@@ -85,6 +85,9 @@ describe('a Review pitched at the game’s rating', () => {
 
     const on = await c.request('profile.update', { levelFromGames: true });
     expect(on).toMatchObject({ level: 'club', levelFromGames: true });
+    // Black goes wrong at the end, 18… Kh8, so there is a key moment on that side too.
+    const { moves } = rows<{ moves: string }>(app, 'SELECT moves FROM games')[0]!;
+    app.app.db.prepare('UPDATE games SET moves = ?').run([...moves.split(' ').slice(0, 35), 'g8h8'].join(' '));
     await c.request('games.setSide', { gameId: 1, playerSide: 'black', dropReview: true });
     app.app.db.prepare('DELETE FROM coach_calls').run();
     requests.length = 0;
@@ -94,6 +97,7 @@ describe('a Review pitched at the game’s rating', () => {
     // Black's 1645 in this game: casual (1400 to 1799).
     for (const b of pitched) expect(b).toMatchObject({ level: 'casual', rating: 1645, playerSide: 'black' });
     // A classical game's rating doesn't convert soundly to Maia-3's blitz scale (ADR 0011): 1500.
+    expect(requests.length).toBeGreaterThan(0);
     expect(requests.every((r) => r.rating === 1500)).toBe(true);
   });
 
@@ -103,7 +107,7 @@ describe('a Review pitched at the game’s rating', () => {
     const c = await client(app);
     await c.request('profile.update', { levelFromGames: true });
     // A Lichess blitz game, as it is on Maia-3's scale.
-    const { game } = await c.request('games.importPgn', { pgn: lichessPgn('me', 'them', '1320', '1410', '180+2'), playerSide: 'white' });
+    const { game } = await c.request('games.importPgn', { pgn: lichessPgn('them', 'me', '1410', '1320', '180+2'), playerSide: 'black' });
     await reviewed(c, game.id);
     for (const b of briefs(app, 'review-moment')) expect(b).toMatchObject({ level: 'beginner', rating: 1320 });
     expect(requests.length).toBeGreaterThan(0);
@@ -129,7 +133,14 @@ describe('a Review pitched at the game’s rating', () => {
     expect(SYSTEM_PROMPT).toContain('everyday words at every level');
     expect(userPrompt(why!)).toContain('Answer the question directly');
     expect(userPrompt(why!)).toContain('Aim for 30 words unless asked for detail');
-    expect(userPrompt(briefs(app, 'review-moment')[0]!)).toContain('Aim for 30 words unless asked for detail');
+    // A Review moment: the one thing the Player missed, then the better move, and no general advice.
+    const moment = userPrompt(briefs(app, 'review-moment')[0]!);
+    expect(moment).toContain('Find the crux');
+    expect(moment).toContain('40 words at most');
+    for (const prompt of [moment, userPrompt(why!)]) {
+      expect(prompt).toContain('general advice');
+      expect(prompt).not.toMatch(/next time|before such a move/);
+    }
   });
 
   it("pitches a Why Question about the game as its Review, and no other", async () => {

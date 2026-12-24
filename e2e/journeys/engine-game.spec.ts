@@ -1221,6 +1221,38 @@ test.describe('Live Coaching', () => {
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 
+  test('with the Coach off, nothing says it is answering while the app works out its own words', async ({ paired, app }) => {
+    const client = await CoachClient.connect(app.url, app.token);
+    await client.request('settings.update', { coachProvider: 'off' });
+    await client.close();
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    // Every word that shows up, however briefly.
+    await paired.evaluate(() => {
+      const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+      new MutationObserver(() => seen.push(document.querySelector('main')?.textContent ?? '')).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await blunder(paired);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s knight can take it');
+    const seen = (await paired.evaluate(() => (window as unknown as { seen: string[] }).seen)).join('\n');
+    expect(seen).toContain('Black’s knight can take it');
+    expect(seen).not.toContain('Answering…');
+    expect(seen).not.toContain('to choose a Coach');
+  });
+
+  test('a Mistake that only misses a chance is told what there was to win, with no Coach call and without the move', async ({ paired, app }) => {
+    // Black has put a knight where White's own can take it.
+    await paired.goto(`${app.url}/#/engine-game?side=white&moves=d2d4+g8f6+b1c3+f6e4`);
+    await paired.getByRole('button', { name: 'Play on' }).click();
+    await play(paired, 'e2e3', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('e3 misses a chance to win a knight.');
+    await expect(paired.getByText(/Nxe4/)).toHaveCount(0);
+    // The three answers fit their buttons, on a desktop too.
+    await paired.setViewportSize({ width: 1280, height: 800 });
+    for (const name of ['Show me', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);
+    expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
   test('when the Coach is asked and can’t answer, the reply to look at is still said', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await app.script({ kind: 'limit' });

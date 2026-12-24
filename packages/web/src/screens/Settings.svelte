@@ -4,6 +4,7 @@
   import {
     COACH_QUALITIES,
     type CoachProvider,
+    type CoachProviderInfo,
     type CoachQuality,
     type PairingInfo,
     type Settings,
@@ -13,14 +14,18 @@
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { onPhoneOrTablet } from '../lib/this-device.ts';
+  import UsageShared from '../components/UsageShared.svelte';
+  import { usage } from '../lib/usage.svelte.ts';
 
   /** A card on this screen, where the outcome of a change made in it is shown. */
-  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality';
+  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality' | 'usage';
 
   let settings = $state<Settings | null>(null);
   let predictions = $state<TemptingMovesStatus | null>(null);
   let retrying = $state(false);
   let checking = $state(false);
+  let stopped = $state(false);
   let pairing = $state<PairingInfo | null>(null);
   let message = $state('');
   /** What came of the last change, shown in the card where the Player made it rather than at the foot of the page. */
@@ -45,10 +50,10 @@
   const activeProviderLabel = $derived(activeProvider?.label ?? 'Coach');
 
   const setup: Record<CoachProvider, string> = {
-    claude: 'Install Claude Code and sign in with Claude, then restart OpenChessCoach.',
-    codex: 'Install the Codex command-line program, run codex login, then restart OpenChessCoach.',
-    pi: 'Connect a provider in Pi on this desktop, then restart OpenChessCoach.',
-    opencode: 'Install OpenCode on this desktop, choose a model and restart OpenChessCoach. Free models may have limits.',
+    claude: 'Install Claude Code on your desktop and sign in with Claude, then choose Check again.',
+    codex: 'Install the Codex command-line program on your desktop, run codex login, then choose Check again.',
+    pi: 'Connect a provider in Pi on your desktop, then choose Check again.',
+    opencode: 'Install OpenCode on your desktop and choose a model, then choose Check again. Free models may have limits.',
   };
 
   async function retryPredictions(): Promise<void> {
@@ -63,11 +68,26 @@
     }
   }
 
-  async function checkCoach(): Promise<void> {
-    if (!activeProvider || checking) return;
-    checking = true;
+  const usable = (providers: CoachProviderInfo[] | null) => (providers ?? []).filter((p) => p.available);
+
+  async function stopApp(): Promise<void> {
     try {
-      await api.request('coach.retry', { provider: activeProvider.provider });
+      await api.request('app.stop', {});
+      stopped = true;
+    } catch (err) {
+      message = err instanceof ApiError ? err.message : 'Could not stop the app.';
+    }
+  }
+
+  async function checkCoach(): Promise<void> {
+    if (checking) return;
+    checking = true;
+    outcome = null;
+    try {
+      const before = usable(api.coachProviders);
+      const now = usable(await api.findCoaches());
+      if (activeProvider?.available) await api.request('coach.retry', { provider: activeProvider.provider });
+      outcome = { card: 'provider', text: now.length > before.length ? 'Found one more. Choose it above.' : 'Nothing new found on your desktop.', failed: false };
     } catch (err) {
       outcome = { card: 'provider', text: err instanceof ApiError ? err.message : 'Check the desktop connection.', failed: true };
     } finally {
@@ -131,6 +151,15 @@
     }
   }
 
+  async function shareUsage(yes: boolean): Promise<void> {
+    try {
+      await usage.share(yes);
+      outcome = { card: 'usage', text: yes ? 'Saved. Thank you.' : 'Saved. What you sent is being deleted.', failed: false };
+    } catch (err) {
+      outcome = { card: 'usage', text: err instanceof ApiError ? err.message : 'Could not save.', failed: true };
+    }
+  }
+
   async function resetPairing(): Promise<void> {
     try {
       const { token } = await api.request('pairing.reset', {});
@@ -166,7 +195,10 @@
 <section class="screen settings">
   <header><h1>Settings</h1></header>
   {#if api.state !== 'online'}
-    <p class="card">Settings live on your desktop, which can’t be reached right now.</p>
+    <p class="card" role="status">
+      {#if stopped}OpenChessCoach has stopped. Open it again from its icon on your desktop. Your games are saved.
+      {:else}Settings live on your desktop, which can’t be reached right now.{/if}
+    </p>
   {:else if settings && pairing}
     <div class="column">
       {#if api.coachProviders?.length}
@@ -209,10 +241,8 @@
               Your choice of {activeProviderLabel} is saved. No other Coach will answer.
               {#if activeProvider?.available}{api.coach.reason}{/if}
             </p>
-            {#if activeProvider?.available}
-              <button type="button" class="secondary" disabled={checking} onclick={checkCoach}>{checking ? 'Checking…' : 'Check again'}</button>
-            {/if}
           {/if}
+          <button type="button" class="secondary" disabled={checking} onclick={checkCoach}>{checking ? 'Checking…' : 'Check again'}</button>
           {@render said('provider')}
         </fieldset>
       {:else if settings.coachProvider === 'off'}
@@ -251,6 +281,22 @@
         <p class="muted small">After a Mistake or Blunder you can take the move back.{settings.coachProvider === 'off' ? ' With the Coach off, the Engine says what it allows.' : ''}</p>
         {@render said('live')}
       </section>
+      {#if usage.sharing?.available}
+        <section class="card" aria-label="Help make the app better">
+          <h2>Help make the app better</h2>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={usage.sharing.share === true}
+              onchange={(e) => shareUsage((e.currentTarget as HTMLInputElement).checked)}
+            />
+            Tell the people who make it how much I use each part
+          </label>
+          <p class="muted small">In numbers. Your games, your username and what you write are never sent.</p>
+          <UsageShared />
+          {@render said('usage')}
+        </section>
+      {/if}
       {#if predictions?.model === 'failed'}
         <section class="card" aria-label="Local move predictions">
           <h2>Local move predictions</h2>
@@ -314,6 +360,14 @@
         {/if}
         {@render said('tunnel')}
       </section>
+
+      {#if api.canStop && !onPhoneOrTablet}
+        <section class="card" aria-label="Stop the app">
+          <h2>Stop the app</h2>
+          <p class="muted small">OpenChessCoach keeps running after you close this tab, so your phone can reach it. Open it again from its icon.</p>
+          <button type="button" class="secondary" onclick={stopApp}>Stop OpenChessCoach</button>
+        </section>
+      {/if}
     </div>
   {:else}
     <p class="muted">Loading…</p>

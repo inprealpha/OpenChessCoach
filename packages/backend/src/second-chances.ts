@@ -58,9 +58,11 @@ interface Entry extends Waiting {
 
 const mistakeIn = (row: Row) => JSON.parse(row.data) as KnownMistake;
 const heldIn = (row: Row) => mistakeIn(row).held;
+/** Held once and gone wrong in another time: it is a mistake to put right. */
+const isHeld = (rows: readonly Row[]) => rows.length > 0 && rows.every(heldIn);
 
 /** The sample game and a friend's games aren't the Player's to fix. */
-const isOwn = (profile: PlayerProfile, g: GameSummary) => g.source !== 'sample' && ownersGame(profile, g);
+export const isOwn = (profile: PlayerProfile, g: GameSummary) => g.source !== 'sample' && ownersGame(profile, g);
 
 /** The Player's own newest games. */
 function ownGames(db: Db) {
@@ -101,9 +103,8 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     else byPosition.set(row.position, [row]);
   }
   return [...byPosition].map(([position, all]) => {
-    // Held once and gone wrong in another time: it is a mistake to put right.
-    const wrong = all.filter((r) => !heldIn(r));
-    return { position, rows: wrong.length ? wrong : all, held: !wrong.length };
+    const held = isHeld(all);
+    return { position, rows: held ? all : all.filter((r) => !heldIn(r)), held };
   }).map(({ position, rows, held }) => ({
     position,
     game: rows[0]!.game_id,
@@ -148,6 +149,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
     scan,
     rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
     answered: answered(known, new Set(games.map((g) => g.id))),
+    everTried: everTried(db),
   };
 }
 
@@ -171,8 +173,11 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
     fixed: known.filter(done).length,
     games: games.size,
     answered: answered(known, games),
+    everTried: everTried(db),
   };
 }
+
+const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries')!.n;
 
 /** Positions the Player could try now, from their newest game back. */
 export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
@@ -218,20 +223,24 @@ export function chanceOpened({ db, clock }: AppContext, position: string): void 
 }
 
 /**
- * The Player read in a game's Review what they should have played: finding it today would prove
- * nothing, so the position waits until tomorrow, like one they asked to be shown here.
+ * The Player read in a game's Review what they should have played, or that they got a hard move
+ * right (`review.held`): finding it today would prove nothing, so the position waits until tomorrow,
+ * like one they asked to be shown here.
  */
 export function chanceSeen({ db, clock, broadcast }: AppContext, gameId: number, ply: number): void {
   const game = getGame(db, gameId);
   const move = getReview(db, gameId)?.moves[ply - 1];
-  if (!move || move.side !== game.playerSide || !isBadGrade(move.grade) || !isOwn(getProfile(db), game)) return;
+  if (!move || move.side !== game.playerSide || !isOwn(getProfile(db), game)) return;
   const position = positionKey(move.fenBefore);
+  const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
+  if (!isBadGrade(move.grade) && !rows.some((r) => r.game_id === gameId && r.ply === ply && heldIn(r))) return;
+  const held = isHeld(rows);
   const tries = triesOf(db).get(position) ?? [];
-  const plan = schedule(tries);
+  const plan = schedule(tries, held);
   const now = clock.now().getTime();
   // Already waiting for another day, or no longer coming back: reading it again changes nothing.
   if (plan.fixed || (plan.due !== null && plan.due > now && !isOpen(tries, now))) return;
-  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, NULL, NULL, 0, 0, 0, ?)').run(position, iso(clock), CHANCE_RULES);
+  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, NULL, NULL, 0, 0, ?, ?)').run(position, iso(clock), held ? 1 : 0, CHANCE_RULES);
   broadcast({ kind: 'chances' });
 }
 
@@ -314,6 +323,9 @@ const running = new WeakMap<AppContext, Promise<void>>();
 /** When looking through a game last failed, by game. */
 const failures = new WeakMap<AppContext, Map<number, number>>();
 
+/** The one game being looked through now. */
+const underway = new WeakMap<AppContext, Promise<void>>();
+
 /** The games waiting to be looked through, the one being looked through among them. */
 const queues = new WeakMap<AppContext, number[]>();
 
@@ -341,6 +353,17 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
   return { done: ids.length - unseen.length, total: ids.length, running: running.has(app) && (!first || left.length > 0), failed: unseen.length - left.length };
 }
 
+/** Looks through one game before the others, unless that is done already, and resolves once it is or can't be. */
+export async function lookThrough(app: AppContext, gameId: number): Promise<void> {
+  scanSoon(app, [gameId], true);
+  while (running.has(app) && queues.get(app)!.includes(gameId)) await underway.get(app);
+}
+
+/** The sound moves of a game that Second chances kept as held, the most dangerous first. */
+export function heldMoves(db: Db, gameId: number): KnownMistake[] {
+  return all<Row>(db, ROWS('WHERE c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
+}
+
 /** Resolves when no game is being looked through, for tests and coachctl. */
 export function scanIdle(app: AppContext): Promise<void> {
   return running.get(app) ?? Promise.resolve();
@@ -353,7 +376,9 @@ async function scanGames(app: AppContext): Promise<void> {
     // Deleted since the list was read, or its side changed while the Engine worked: see `scanGame`.
     if (!one(app.db, 'SELECT 1 FROM games WHERE id = ?', id)) continue;
     try {
-      await scanGame(app, getGame(app.db, id));
+      const scan = scanGame(app, getGame(app.db, id));
+      underway.set(app, scan.catch(() => undefined));
+      await scan;
     } catch (err) {
       if (app.stopping.aborted) return;
       // One game the Engine can't get through doesn't hold up the others.

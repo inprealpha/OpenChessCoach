@@ -7,6 +7,7 @@ import type { EngineService } from '../engine/service.ts';
 import type { EngineConfig } from '../server.ts';
 import type { TemptingMovesService } from '../tempting-moves/service.ts';
 import type { TunnelManager } from '../tunnel.ts';
+import type { Usage } from '../usage.ts';
 import { coachHandlers } from './coach.ts';
 import { engineHandlers } from './engine.ts';
 import { gameHandlers } from './games.ts';
@@ -16,6 +17,7 @@ import { movePointHandlers } from './move-points.ts';
 import { profileHandlers } from './profile.ts';
 import { playHandlers } from './play.ts';
 import { systemHandlers } from './system.ts';
+import { usageHandlers } from './usage.ts';
 
 export interface AppContext {
   db: Db;
@@ -32,6 +34,7 @@ export interface AppContext {
   lanUrl: string;
   localUrl: string;
   tunnel: TunnelManager;
+  usage: Usage;
   fetch: typeof fetch;
   broadcast: (event: ServerEvent) => void;
   /** Closes connections whose token is no longer valid. */
@@ -41,6 +44,8 @@ export interface AppContext {
   /** The moves a Player would reach for, from Maia-3 or the verify-mode fake (ADR 0011). */
   temptingMoves: TemptingMovesService;
   log: (line: string) => void;
+  /** Ends the app, when it runs without a terminal to end it in. */
+  stop?: () => void;
 }
 
 export interface RequestContext {
@@ -75,4 +80,5 @@ export const handlers: HandlerMap = {
   ...lessonHandlers,
   ...coachHandlers,
   ...engineHandlers,
+  ...usageHandlers,
 };

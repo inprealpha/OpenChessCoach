@@ -5,7 +5,7 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { askYourself, explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { askYourself, explainMove, ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -26,7 +26,7 @@ it('says what a check wins, not that it is a check', () => {
 it('says why the usual wrong answer fails, and names the reply where nothing shows it', () => {
   const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
   expect(whyAnswerFails(m, ['d5e5', 'g1e2', 'e5a1'], {})).toMatch(/^Black plays Qe5\+/);
-  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. White went from better to level.');
+  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. After it the game is level.');
 });
 
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
@@ -254,7 +254,6 @@ describe('what a Mistake allows, for Live Coaching', () => {
   it('says nothing of a chance the move missed, or of a piece that goes only much later', () => {
     const missed = mistake('r3k2r/ppp1qpbp/6p1/8/5Nn1/2n1PRP1/1B1N3P/R2Q2K1 w kq - 0 18', 'd1c1', { cp: -290 }, [['Bxc3', 'b2c3', 87, ['b2c3', 'g7c3', 'f4d5', 'e7d7', 'd5c3']]]);
     const quiet = ['e7b4', 'g1h1', 'c3e2', 'c1c7'];
-    expect(whyWrong(missed, quiet, 'material').why).toEqual(['Qc1 misses a chance to win something.']);
     expect(whatItAllows(missed, quiet, {})).toBeUndefined();
 
     const later = mistake('r2qk2r/ppp3pp/4p3/3pPb2/1b1Bn3/1P6/P1P2PPP/RN1QKB1R w KQkq - 4 11', 'b1c3', { cp: -456 }, [['c3', 'c2c3', -90, ['c2c3', 'b4a5']]]);
@@ -267,7 +266,21 @@ describe('what a Mistake allows, for Live Coaching', () => {
 
   it('names the missed chance without the move that takes it, or else the reply, when no Coach answers', () => {
     const rook = reviewed('6k1/5ppp/8/8/3r4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 0, ['h7h6', 'd1d4'], { pv: ['d1d4', 'h7h6'], cp: 900 })[0]!;
-    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win something.');
+    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win a rook.');
+    // Without the moves of a Second chance's answer, only the kind of chance is known.
+    expect(whyWrong({ ...rook, candidates: [] }, ['h7h6', 'd1d4'], 'material').why).toEqual(['h3 misses a chance to win something.']);
+    const mates = (mate: number, pv: string[]) => ({ ...rook, candidates: [{ san: playUci(rook.fenBefore, pv[0]!)!.san, uci: pv[0]!, pv, score: { mate } }] });
+    expect(whatToLookAt(mates(3, ['d1d4', 'h7h6']), ['h7h6'])).toBe('h3 misses a mate in 3.');
+    // Too long to follow: what is won on the way is the reason.
+    expect(whatToLookAt(mates(9, ['d1d4', 'h7h6']), ['h7h6'])).toBe('h3 misses a chance to win a rook.');
+    expect(whatToLookAt(mates(9, ['d1c1', 'h7h6']), ['h7h6'])).toBe('Black’s best reply is 1… h6.');
+  });
+
+  it('gives a mate as the reason only when it is short enough to follow', () => {
+    const m = (mate: number) => played('3r2k1/5ppp/8/8/3R4/8/5PPP/6K1 w - - 0 1', 'h2h3', { mate: -mate }, { cp: 0 });
+    expect(whyWrong(m(3), ['d8d4']).why).toEqual(['Black mates in 3.']);
+    expect(whyWrong(m(8), ['d8d4', 'g1h2']).why).toEqual(['The rook on d4 was already under attack, and Black’s rook can take it.', 'White loses a rook.']);
+    expect(whyWrong(m(8), ['h7h6', 'g1h2']).why).toEqual([]);
   });
 
   it('leaves the line out where it plays a sound move the Player could still choose', () => {
@@ -310,7 +323,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = [false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []).join(' ');
+        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? ''].join(' ').trim();
         if (!text) continue;
         said++;
         const best = m.candidates[0]!;

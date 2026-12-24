@@ -1,7 +1,7 @@
 // Golden tests of the key-moment and standout-move pickers on real Lichess games.
 import { describe, expect, it } from 'vitest';
 import { betterOptions, isDecided, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
-import { GRADE_THRESHOLDS, gradeRank, isBadGrade, MOVE_GRADES, winningChances } from '../src/grader.ts';
+import { GRADE_THRESHOLDS, isBadGrade, MOVE_GRADES, winningChances } from '../src/grader.ts';
 import { game, golden } from './golden.ts';
 
 const picked = (id: string, side: 'white' | 'black') => pickKeyMoments(game(id).moves, side).map((m) => `${m.ply}:${m.san}:${m.grade}`);
@@ -20,15 +20,18 @@ describe('key moments', () => {
     expect(betterOptions({ ...nd5, candidates: [] })).toEqual([]);
   });
 
-  it('picks the Player’s worst moves in game order', () => {
-    expect(picked('i425hmuv', 'white')).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake', '35:d5:Inaccuracy', '47:Bxc5:Inaccuracy']);
-    expect(picked('xd9vkd47', 'white')).toEqual(['9:e3:Inaccuracy', '11:c5:Inaccuracy', '25:f3:Blunder', '33:Qe2:Inaccuracy', '41:Qxe3:Blunder']);
-    expect(picked('ydbin4d9', 'black')).toEqual(['16:Nd5:Inaccuracy', '28:O-O-O:Mistake', '30:hxg6:Inaccuracy', '32:Nf6:Blunder', '34:Bd6:Inaccuracy']);
+  it('picks the Player’s Mistakes and Blunders in game order, and no Inaccuracy', () => {
+    expect(picked('i425hmuv', 'white')).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake']);
+    expect(picked('xd9vkd47', 'white')).toEqual(['25:f3:Blunder', '41:Qxe3:Blunder']);
+    expect(picked('ydbin4d9', 'black')).toEqual(['28:O-O-O:Mistake', '32:Nf6:Blunder']);
   });
 
-  it('picks fewer when the game had fewer real mistakes', () => {
-    expect(picked('c1n2u39k', 'white')).toEqual(['25:Be2:Inaccuracy']);
-    expect(picked('i425hmuv', 'black')).toEqual(['32:Nc6:Inaccuracy']);
+  it('picks none in a game with nothing worse than an Inaccuracy', () => {
+    const side = (id: string, side: 'white' | 'black') => game(id).moves.filter((m) => m.side === side).map((m) => m.grade);
+    expect(side('c1n2u39k', 'white')).toContain('Inaccuracy');
+    expect(picked('c1n2u39k', 'white')).toEqual([]);
+    expect(side('i425hmuv', 'black')).toContain('Inaccuracy');
+    expect(picked('i425hmuv', 'black')).toEqual([]);
   });
 
   it('never picks more than five, never the opponent’s moves, never a decided position', () => {
@@ -38,7 +41,7 @@ describe('key moments', () => {
         expect(moments.length).toBeLessThanOrEqual(MAX_KEY_MOMENTS);
         for (const m of moments) {
           expect(m.side).toBe(side);
-          expect(gradeRank(m.grade)).toBeGreaterThanOrEqual(gradeRank('Inaccuracy'));
+          expect(isBadGrade(m.grade)).toBe(true);
           expect(isDecided(m)).toBe(false);
         }
         expect(moments.map((m) => m.ply)).toEqual([...moments.map((m) => m.ply)].sort((a, b) => a - b));
@@ -47,11 +50,12 @@ describe('key moments', () => {
   });
 
   it('ranks by winning chance lost when there are more than five candidates', () => {
-    const g = game('xd9vkd47');
-    const all = g.moves.filter((m) => m.side === 'white' && gradeRank(m.grade) >= gradeRank('Inaccuracy') && !isDecided(m));
-    const chosen = pickKeyMoments(g.moves, 'white');
+    // Every one of this side's moves with a Mistake's cost, whichever they were: more than any real game here has.
+    const moves = game('i425hmuv').moves.filter((m) => m.side === 'white' && !isDecided(m)).slice(0, 8).map((m, i) => ({ ...m, grade: 'Mistake' as const, winLoss: 0.1 + ((i * 3) % 8) / 100 }));
+    const chosen = pickKeyMoments(moves, 'white');
+    expect(chosen).toHaveLength(MAX_KEY_MOMENTS);
     const threshold = Math.min(...chosen.map((m) => m.winLoss));
-    for (const m of all) if (!chosen.includes(m)) expect(m.winLoss).toBeLessThanOrEqual(threshold);
+    for (const m of moves) if (!chosen.includes(m)) expect(m.winLoss).toBeLessThan(threshold);
   });
 });
 
@@ -66,7 +70,7 @@ describe('standout moves', () => {
   });
 
   it('leaves out the key moments it is told to, which a Review lists already', () => {
-    expect(standouts('i425hmuv', [21, 23, 35, 47])).toEqual(['18:d5:Best:only']);
+    expect(standouts('i425hmuv', [21, 23])).toEqual(['18:d5:Best:only']);
   });
 
   it('never calls a recapture an only move, however much worse the other moves are', () => {

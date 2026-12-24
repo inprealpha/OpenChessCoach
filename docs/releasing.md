@@ -6,13 +6,17 @@ A pull request runs the same package checks without publishing.
 1. Choose a new version with `npm version 0.6.0-rc.1 -w packages/backend`, substituting the
    intended version. Commit both the manifest and lockfile. A version with a dash goes to
    npm `next` and a GitHub prerelease. A stable version updates both `latest` links.
+   With the first stable version that has the standalone archives, also show the README's
+   hidden **Install** section and take out its line that says there is no installer yet.
+   `INSTALL.md` and the one-line install use the `latest` links, so they work from then on.
 2. Test the release candidate before publishing a stable version. The workflow checks
    Node.js 22.19.0 and 24, runs the npm tarball on Windows, macOS and Linux, and builds
    six standalone archives. The npm check also fills a data folder with the version npm
    offers today, updates it to the candidate and checks that nothing is lost. The native
-   installer checks run on Windows x64, macOS arm64 and Linux x64. They open the desktop
-   without system Node, save the sample Review, refuse removal while running, update,
-   remove, reinstall and reopen the Review.
+   installer checks run on Windows x64, macOS arm64 and Linux x64. They install with the
+   lines in `INSTALL.md` from a local copy of the release, open the desktop without system
+   Node or a terminal, open it again from its icon, save the sample Review, stop it to
+   update, remove, reinstall and reopen the Review.
 3. Check the public download step. It compares the bytes from npm and GitHub with the
    checked artifacts, including the scripts, archives and checksum list. Stable releases
    must also pass via GitHub's `latest/download`. If this fails, hold the announcement.

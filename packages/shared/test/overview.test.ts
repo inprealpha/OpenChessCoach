@@ -71,8 +71,6 @@ describe('the overview’s facts', () => {
     expect(facts.moments.map((m) => `${m.label} ${m.grade}, better ${m.better?.san}`)).toEqual([
       '11. Bxf7+ Mistake, better axb4',
       '12. Bg5 Mistake, better Ng5',
-      '18. d5 Inaccuracy, better Qe2',
-      '24. Bxc5 Inaccuracy, better Qxd5',
     ]);
     // The other moves that stood out: not the key moments again.
     expect(facts.standouts.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only']);

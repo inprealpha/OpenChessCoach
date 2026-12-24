@@ -171,7 +171,7 @@
 
   let arrived = newGames.arrived;
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     void api.state;
     const added = newGames.arrived - arrived;
     arrived = newGames.arrived;

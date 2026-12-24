@@ -33,3 +33,15 @@ export class FakeClock implements Clock {
 export function iso(clock: Clock): string {
   return clock.now().toISOString();
 }
+
+/** What a device sends within this time of making it was made now: its clock and the way here say no more. */
+const JUST_NOW = 60_000;
+
+/**
+ * When something was made on a device, on the desktop's clock. The device says both times on its own
+ * clock, which may be wrong: only how long ago it was counts. Never later than now.
+ */
+export function madeAt(clock: Clock, made: number, sent: number): Date {
+  const ago = sent - made;
+  return new Date(Math.max(0, clock.now().getTime() - (ago > JUST_NOW ? ago : 0)));
+}

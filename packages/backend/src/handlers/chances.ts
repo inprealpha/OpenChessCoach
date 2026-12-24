@@ -1,4 +1,5 @@
 import { answerChance, chanceOpened, chanceSeen, keepChances, nextChance } from '../second-chances.ts';
+import { AppError } from '../errors.ts';
 import type { HandlerMap } from './index.ts';
 
 export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.answer' | 'chances.keep'> = {
@@ -7,10 +8,13 @@ export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'cha
     chanceOpened(app, req.position);
     return {};
   },
-  'chances.seen': async (req, { app }) => {
-    chanceSeen(app, req.gameId, req.ply);
+  'chances.seen': async (req, { app, connected }) => {
+    // The device keeps what never reached the desktop. A desktop waking from sleep reads it with the close that followed.
+    await Promise.resolve();
+    if (!connected()) throw new AppError('cancelled', 'The connection closed first.');
+    chanceSeen(app, req);
     return {};
   },
-  'chances.answer': async (req, { app, signal }) => answerChance(app, req, signal),
+  'chances.answer': async (req, ctx) => answerChance(ctx.app, req, ctx),
   'chances.keep': async (_req, { app }) => keepChances(app),
 };

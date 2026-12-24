@@ -537,7 +537,8 @@ export interface RequestMap {
   'games.setSide': { req: GameChange & { playerSide: Side }; res: GameSummary };
   /** Deletes a game with its Review; gives the games left. */
   'games.delete': { req: GameChange; res: { total: number } };
-  'games.saveEngineGame': { req: { game: EngineGameRecord }; res: { game: GameSummary; duplicate: boolean } };
+  /** `now` is the device's own time as it sends the game: its clock can be wrong, but not about how long ago the game ended. */
+  'games.saveEngineGame': { req: { game: EngineGameRecord; now?: number }; res: { game: GameSummary; duplicate: boolean } };
 
   /**
    * Grades every move on the desktop's Engine (sending progress), picks the key moments and saves the
@@ -583,8 +584,8 @@ export interface RequestMap {
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
   /** This second chance is on the board. The desktop only counts it, once a day. */
   'chances.opened': { req: { position: string }; res: Record<string, never> };
-  /** The Player read, in a game's Review, what they should have played at `ply`. */
-  'chances.seen': { req: { gameId: number; ply: number }; res: Record<string, never> };
+  /** The Player read, in a game's Review, what they should have played at `ply`. `at` as in `chances.answer`. */
+  'chances.seen': { req: { gameId: number; ply: number; at?: number }; res: Record<string, never> };
   /**
    * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
    * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place
@@ -597,7 +598,10 @@ export interface RequestMap {
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
 
-  'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number }; res: PuzzleStats };
+  /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. */
+  'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number; at?: number; now?: number }; res: PuzzleStats };
+  /** The Puzzles finished on any device, and those of them that took a wrong move or the solution the last time. */
+  'puzzles.progress': { req: Record<string, never>; res: { done: string[]; missed: string[] } };
 
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
   'coach.ask': { req: CoachRequest; res: CoachReply };
@@ -681,6 +685,8 @@ export type ServerEvent =
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
   | { kind: 'play-answers' }
+  /** The Player did or changed something, on this device or another, so what a screen shows may be out of date. */
+  | { kind: 'changed' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */
   | { kind: 'device-paired'; phone: PhoneStatus };
 

@@ -4,7 +4,7 @@ A one-off measurement, 23 December 2026, before building it (#238). With the des
 
 ## Short answer
 
-Yes. With 8 bits a weight and a runner written for this one model, Maia-3 is a 4.9 MB download, starts in 1 to 2 seconds and takes 0.14 seconds a move on a phone four times slower than the test machine. It plays as it does on the desktop.
+Yes. With 8 bits a weight and a runner written for this one model, Maia-3 is a 4.9 MB download, starts in about half a second (in Chromium) and takes 0.14 seconds a move on a phone four times slower than the test machine. It plays as it does on the desktop.
 
 ## How small the model can get
 
@@ -46,6 +46,7 @@ In a Worker, in Chromium and in WebKit 26 (Safari's engine), with the whole brow
 | A move, 8 times slower | | | 0.32 s | 0.32 s |
 
 - Four times slower is a common stand-in for a mid-range Android phone. A recent iPhone is closer to full speed.
+- Since 24 December 2026 our runner starts faster in Chromium: 0.07 s at full speed and 0.4 s when 4 times slower, measured again beside the old one (0.4 s and 1.7 s). Most of the start had been a function called for each of the 5 million weights while unpacking them; a plain loop gives the same weights. WebKit wasn't timed again.
 - Turning off onnxruntime's start-up optimisations saved only 2 to 3 of its seconds.
 - With the original weights, our runner's chances differ from onnxruntime's by less than 0.001% (327 positions), and the top three moves match the original Python in all 408 parity positions.
 

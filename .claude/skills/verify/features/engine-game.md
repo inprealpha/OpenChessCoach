@@ -108,7 +108,8 @@ own there, which `Analyze` grades.
   resignation.") and one line: the moves played and the Move Grades that need a look, the worst
   first, counting the Player's Move Grades already shown in the move list ("11 moves · 1 Mistake, 1 Inaccuracy",
   "5 moves · 2 Blunders, 1 Mistake, 1 Inaccuracy", "2 moves · no Mistakes"; a move that never got
-  one isn't counted). Under it, on the card but outside `Game status` so a screen reader doesn't
+  one isn't counted). A move taken back was played all the same: "2 moves · 1 Blunder (taken back)",
+  "5 moves · 2 Blunders, 1 Mistake (1 taken back)". Under it, on the card but outside `Game status` so a screen reader doesn't
   read the card again when the link arrives: `Review this game` (or, while the game waits on the
   device with the desktop away, the note "Saved on this device." in its place, beside `New game`,
   so the card is no taller and fits the same first screen) and `New game`, which starts a fresh
@@ -248,6 +249,10 @@ position. To have the Engine reply while the Player looks back, the journeys hol
   away, the end-of-game card and its note fit the first screen"). After a Live Coaching comment
   and a take-back, nothing the Coach said is left once the game ends, after a reload too ("Live
   Coaching › once the game ends, nothing the Coach said during play is left in the panel").
+- After 2. Ba6 taken back, 2. exd5 and a resignation, the card reads "2 moves · 1 Blunder (taken
+  back)" and Second chances has the position with Ba6 ("Live Coaching › a Blunder taken back still
+  counts after the game"). At 390×664, after a Hint and two Blunders, the reason for the second is in
+  view and the older words are behind `Earlier` ("Live Coaching › after a Hint and two Blunders").
 - With Threat on, 1.e4 (the Engine answers 1...d5) shows `Threat: Black threatens dxe4 (d5 to e4)`,
   and 2.exd5 Nf6 shows `Threat: Black threatens Nxd5 (f6 to d5)` (`engine-game.spec.ts`).
 

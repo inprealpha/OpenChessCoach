@@ -350,6 +350,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       ...(keepBack ? {} : { keyIdea: clip(keyIdea, MAX_KEY_IDEA) }),
     };
   }
+  if (focus?.next) stopBefore(brief, focus.next);
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
   if (wishes?.length && WISH_JOBS.includes(ask.job)) {
     brief.wishes = [...wishes];
@@ -390,6 +391,25 @@ function lineBefore(fen: string, pv: readonly string[], better: readonly BriefCa
   const bare = (san: string) => san.replace(/[+#]$/, '');
   const at = plies.findIndex((p, i) => i % 2 === 1 && better.some((b) => b.uci === p.uci || bare(b.san) === bare(p.san)));
   return plies.slice(1, at < 0 ? undefined : at).map((p) => p.san).join(' ');
+}
+
+/** Ends the brief's lines before the Player's move `next`, the answer to the Lesson's next decision. */
+function stopBefore(brief: Brief, next: string): void {
+  const bare = (san: string) => san.replace(/[+#]$/, '');
+  const isNext = (san: string) => bare(san) === bare(next);
+  const stop = (move: { line?: string; result?: string } | undefined, playersTurn: 0 | 1) => {
+    if (!move) return;
+    const line = move.line?.split(' ') ?? [];
+    const at = line.findIndex((san, i) => i % 2 === playersTurn && isNext(san));
+    if (at >= 0) move.line = line.slice(0, at).join(' ');
+    // A result's moves are in brackets, and what follows them describes the last one.
+    const [moves] = /\(.*\)/.exec(move.result ?? '') ?? [];
+    if (moves?.slice(1, -1).split(' ').slice(1).some(isNext)) move.result = move.result?.replace(/ \(.*$/, '');
+  };
+  for (const c of [...brief.candidates, ...(brief.tempting ?? [])]) stop(c, 1);
+  for (const r of brief.replies ?? []) stop(r, 0);
+  stop(brief.move, 1);
+  stop(brief.threat, 0);
 }
 
 /** Whether these words of the Player's want a number for how the game stands or what a move cost. */

@@ -26,7 +26,7 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running`, `newest`, `sy
 Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
 
 - Move Grades follow the Lichess formula, and none is above Best (0002). The percentage a Player reads is what players of about their rating score from there (0033).
-- What the Player waits for is searched before what the app looks through by itself, and no search takes more than a few seconds (0007).
+- What the Player waits for is searched before the app's own work, and no search takes over a few seconds (0007).
 - A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
 
 ## What the Coach is told and may say
@@ -78,7 +78,7 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 
 Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `opening-moment`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
 
-- The desktop grades an Engine Game while it is played (0007).
+- The desktop grades Engine Games during play (0007).
 - A Review opens once graded, on the mistake that cost most against people. The Coach then writes one part at a time: one that fails loses nothing else, and no reason is given twice (0021).
 - Key moments are the Player's own Mistakes and Blunders, five at most (0004).
 - A key moment says why the move failed, what was better, and one line more at most (0030).

@@ -1,4 +1,4 @@
-// Reviews: the desktop Engine's grades for every move (ADR 0007) and the 3 to 5 key moments, saved as
+// Reviews: the desktop Engine's grades for every move (ADR 0007) and its key moments, at most five, saved as
 // soon as the last move is graded. The Coach's words come after, one call at a time, for what the
 // Player opens: a key moment's explanation, or the overview of the whole game (ADR 0021). What the
 // Coach has written is saved, and reread with no Coach call.
@@ -15,8 +15,10 @@ import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { sampleGrades } from './sample-review.ts';
-import { gamePitch } from './game-pitch.ts';
+import { ownersGame } from './game-record.ts';
 import { getGame } from './games.ts';
+import { getProfile } from './profile.ts';
+import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import type { EngineCall } from './coach/engine-tool.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
 import { guessTempting, withTempting } from './tempting-moves/ask.ts';
@@ -217,7 +219,7 @@ function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]
     throw new AppError('engine-unavailable', 'The Engine couldn’t grade the whole game. Start the Review again.');
   }
   const moments = pickKeyMoments(graded, game.playerSide).map(localMoment);
-  const counts = game.source !== 'sample' && gamePitch(db, game).pitch?.ownGame !== false;
+  const counts = game.source !== 'sample' && ownersGame(getProfile(db), game);
   transaction(db, () => {
     // A stale, incomplete Review goes first.
     dropReview(db, game.id);
@@ -294,7 +296,6 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   const { db, coach } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
-  const { pitch } = gamePitch(db, game);
   const facts = gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!));
   const reply = await coach.ask(
     {
@@ -303,9 +304,8 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
       recentMoves: graded.map((g) => g.san),
       playerSide: game.playerSide,
       candidates: [],
-      opening: game.opening,
       game: facts,
-      ...(pitch ? { pitch } : {}),
+      ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
     },
     () => {},
     signal ? { signal } : {},
@@ -319,11 +319,10 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
   const { db, coach, engine, tempting } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
-  const { pitch, maia } = gamePitch(db, game);
   const m = graded[ply - 1]!;
   await coach.assertAvailable();
   // The moves many players would reach for at the moment (ADR 0011), from the game's own moves.
-  const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, ...maia, history: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1) }, ...(signal ? { signal } : {}) });
+  const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, rating: knownPlayerMaiaRating(db), history: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1) }, ...(signal ? { signal } : {}) });
   // What the opponent threatened before the move: the brief keeps it only when the Engine's best
   // reply to the move is that threat, so the Coach can say the move left it on.
   const threat = await engine.threat(m.fenBefore);
@@ -335,8 +334,7 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
       playerSide: game.playerSide,
       ...reviewMoveFacts(graded, ply),
       ...(threat ? { threat } : {}),
-      opening: game.opening,
-      ...(pitch ? { pitch } : {}),
+      ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
     },
     guess,
     engine,

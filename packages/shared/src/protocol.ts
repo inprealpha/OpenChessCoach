@@ -44,14 +44,8 @@ export interface PlayerProfile {
   /** False until the first-run screen is finished or skipped. */
   onboarded: boolean;
   level: PlayerLevel;
-  /**
-   * Whether a game's Review, and a Why Question about it, is pitched at the rating its record gives
-   * the side the Review follows, rather than at `level` (#33). Games without one still use `level`.
-   */
-  levelFromGames: boolean;
   rating: number | null;
   ratingSource: { site: RatingSite; username: string } | null;
-  goals: string[];
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
 }
@@ -227,6 +221,15 @@ export interface SecondChances {
   rate: MistakeRate | null;
   /** How the Engine answers the Player's mistakes, over the games looked through. */
   answered: Answered;
+  /** How many different positions the Player has ever tried: the first few come with how it works. */
+  everTried: number;
+}
+
+/** A sound move of the Player's where many go wrong, and the wrong move they make most often. */
+export interface HeldMove {
+  ply: number;
+  danger: number;
+  trap: { move: GradedMove; replies: string[]; further: LinePoint };
 }
 
 export interface SecondChanceAnswer {
@@ -293,6 +296,8 @@ export interface KeptChances {
   /** How many of the Player's games there are to learn from. */
   games: number;
   answered: Answered;
+  /** How many different positions the Player has ever tried: the first few come with how it works. */
+  everTried: number;
 }
 
 /** A defence after a key moment. Scores are for the side replying, never Maia's prediction. */
@@ -405,12 +410,10 @@ export interface PairingInfo {
   systemPrompt: string | null;
 }
 
-/** Whether the Player has a phone or tablet paired, and whether a desktop browser should ask them to pair one. */
+/** Whether the Player has a phone or tablet paired. */
 export interface PhoneStatus {
   /** A phone or tablet is paired and not revoked. */
   paired: boolean;
-  /** No phone is paired, and the Player hasn't said "later" (or that time has passed) or "don't ask again". */
-  remind: boolean;
 }
 
 /** The Engine's named strengths in an Engine Game, by `EngineGameRecord.strength`; the others are ratings (opponent.ts). Only Strong is still offered. */
@@ -481,11 +484,10 @@ export interface RequestMap {
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
   /** The Player put off pairing a phone: ask again in a few days, or with `never`, not again. */
-  'pairing.remindLater': { req: { never?: boolean }; res: PhoneStatus };
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
-    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
+    req: { level?: PlayerLevel; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
     res: PlayerProfile;
   };
 
@@ -576,6 +578,12 @@ export interface RequestMap {
    * or without Maia-3 on this desktop.
    */
   'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
+  /**
+   * The hardest position the Player held in their own game, where about half of the players at their
+   * level go wrong (ADR 0027). The answer comes once Second chances has looked through the game; null
+   * when there is none, in someone else's game, or without Maia-3 on this desktop.
+   */
+  'review.held': { req: { gameId: number }; res: { held: HeldMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,

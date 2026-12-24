@@ -6,9 +6,6 @@ For a saved Review use **Open Review**. A Review opens on its costliest key mome
 Review screen ([what it does and how it is made](review.md)). Compare the saved `reviews` and `coach_calls`
 rows before and after exploring. Only sending a Why Question should add a Coach call.
 
-- From the public sample, choose **Review options → Save sample puzzle…**. Check
-  the anonymous board on a phone, save the PNG and close the preview with Escape.
-  The download matches `public/sample-question.png`. Check that the action is absent on personal games.
 - For a clean win, try `1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`.
   Choose **Find the win as White**. Check that the board starts after Bxd1 and the move
   list and phone ribbon conceal the continuation until you try it.
@@ -23,11 +20,11 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
   with corner marks on c4 and f7. **Before** returns it.
 - Select 11… Rxf7 in the list. Check for a white bishop on f7. Press → once to see the black
   rook there. Tab leaves the list in one step. Flip with F and check the percentages still
-  name White. **Play through moves** stops when the Player picks up a piece or starts typing.
-- At 11. Bxf7+ check all six rows of **Compare moves**. The five Engine choices and the move
+  name White.
+- At 11. Bxf7+ open **Compare moves**, closed at first, and check all six rows. The five Engine choices and the move
   played each show one possible reply. **Pawns** changes the table to White's evaluation and
-  up to four moves per line. **Win %** restores the Player's Winning Chances. At 980 × 600 use
-  **Compare moves** to bring the last row into view and again to return to the explanation.
+  up to four moves per line. **Win %** restores the Player's Winning Chances. At 980 × 600 opening it
+  brings the last row into view, and pressing it again closes it. It stays open at the next move.
 
 ## Tap the description on a phone
 
@@ -36,9 +33,9 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    see **After 11. Bxf7+?**, the bishop on f7 and Black to play. Tap again to return.
    Tap the words “Bxf7+ was a mistake” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
-   opens **Move details** with 35% and the explanation about the pawn on e4.
+   opens **Move details** with 35% beside the move, 48% beside axb4 and the explanation about the pawn on e4.
    Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
-   side by side. Tap **Compare moves** to see the table, switch units and scroll to the last
+   side by side. Tap **Compare moves** to open the table, switch units and scroll to the last
    move. On shorter screens scroll the explanation to reach both buttons.
 2. Scroll the explanation to the end. All 64 squares must stay in view.
    The board must still show the same position and accept moves. Tap **Before 11** to see the
@@ -52,21 +49,26 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
 4. **Ask why** opens and focuses **Your Why Question**. Send “Why not Ng5?” and check the
    conversation. **Close question** returns to the details. Choose **Done**.
 5. Tap the dot under 12. Bg5. Check the black rook on f7. The arrows beside the moves step
-   through the game. **Next key moment** skips to 18. d5. Once every key moment has been open,
+   through the game. **Next key moment** goes from 11. Bxf7+ to 12. Bg5. Once both have been open,
    the button leads to **Game summary** instead.
 
 ## Without the Coach
 
 Turn the Coach off in Settings and review the game again. 11. Bxf7+ says the rook can take the
-bishop, with **Before a move like this, ask: Who can take my piece on its new square?** under it;
-the question comes once in a game for each kind of reason, at the mistake that cost most, only on the Player's own Mistakes and
-Blunders, and never under the Coach's words when a move opens with them. 12. Bg5 says that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
+bishop. 12. Bg5 says that Black plays Qd5, threatening exf3, which wins a knight. 16… Nc6 has no
 reason on the board, so it names White’s best reply. `coachctl db get coach_calls` stays empty.
 
-After the reason, with the Coach on or off, a mistake that about half or more of the players at the Player's
-level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0027). On a phone it is in the
+A key moment has at most one line under the better move (ADR 0030). With the Coach on or off, it is
+`About 6 in 10 players at your level go wrong here too.`, once in a Review: at the Player's key moment where most
+go wrong, if about half or more do (ADR 0027). It comes when all of the Player's key moments have been looked at. On a phone it is in the
 open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
 (`how-common.spec.ts`).
+
+The other way round, once in a Review at most: the summary has **You got this right** under the key moments, with the
+hardest move the Player got right. It opens that move on the board before it: `You got this right.`, `About half the players at your level go wrong here, most often with Qd2.`, why that move fails, and `Show it on the board`. It comes
+from what Second chances found in the game (`second_chances` rows with `held` in `data`), so a game not looked
+through yet is, first; it takes some seconds after the Review opens. A second on it adds a `chance_tries` row with
+`held` 1 and no grade. Someone else's game and the sample have none (`how-common.spec.ts`).
 
 ## Play a turn
 
@@ -97,7 +99,7 @@ open note. It needs Maia-3, so verify mode shows it only where a journey stands 
 
 ## Try a different order or reply
 
-Turn off **Auto reply** from **Review options** to enter both colours for these checks.
+Choose **Try a move** and turn off **Auto reply** to enter both colours for these checks.
 
 - At 11. Bxf7+ choose **Why axb4 first?** beside the description on the phone. Press Escape,
   check the button has focus and open it again from **Move details**. Check the highlight on Qxf3

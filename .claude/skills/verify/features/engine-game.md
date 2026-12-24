@@ -73,7 +73,7 @@ own there, which `Analyze` grades.
 - On desktop the header names the side and Engine strength. On a phone check both beside
   `Your move`. Start as Black against 1600, flip the board and check it still says Black and
   about 1600. At the latest position the `Live Coaching` switch sits between the step buttons
-  until a take-back decision needs the row. The header
+  until a take-back decision needs the row. The next game starts with it as it was left. The header
   holds `Hint`, `Show threat`, `Flip board` and the menu `Game options` (`⋯ Game`: `Offer a draw`,
   `Resign`, `New game`), which opens downwards. The Coach panel is docked at the foot of the panel (on a phone, at the bottom of
   the screen), so its comment shows with the board in view. While Live Coaching offers to take a

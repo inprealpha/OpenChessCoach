@@ -2,10 +2,10 @@ import { isQueenOrRookEnding, outcomeOfLine, playUci } from '@chess-coach/shared
 import { gradeMove, negateScore } from '@chess-coach/shared/grader';
 import type { CheckedReply, RequestBody, ResponseBody } from '@chess-coach/shared/protocol';
 import { AppError } from './errors.ts';
-import { gamePitch } from './game-pitch.ts';
 import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { getReview } from './reviews.ts';
+import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 
 /** Only after an attempt: one local prediction, and at most two extra single-line searches. */
 export async function checkReply(
@@ -24,9 +24,8 @@ export async function checkReply(
   const fen = reply.fenBefore;
   const attempt = typeof uci === 'string' && playUci(fen, uci);
   if (!attempt) throw new AppError('bad-request', 'That reply isn’t legal.');
-  const { maia } = gamePitch(db, game, reply.side);
   const prediction = await temptingMoves.suggestMaia({
-    startFen: game.startFen, moves: game.moves.slice(0, ply), ...maia, count: 2, signal,
+    startFen: game.startFen, moves: game.moves.slice(0, ply), rating: knownPlayerMaiaRating(db), count: 2, signal,
   });
   const suggested = prediction?.moves.find((move) => move !== best.uci && playUci(fen, move));
   const alternative = suggested ?? second.uci;

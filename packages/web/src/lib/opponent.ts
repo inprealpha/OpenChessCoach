@@ -61,5 +61,5 @@ export async function opponentToOffer(): Promise<number> {
   const info = api.state === 'online' ? await api.request('opponent.info', {}).catch(() => undefined) : undefined;
   const next = info ? (info.next ?? null) : await nextOpponentAway();
   const rating = info ? info.rating : ((await store.get<number>('opponentScaleRating')) ?? null);
-  return opponentFor(next, rating, profile.player.level);
+  return opponentFor(next, rating, profile.level);
 }

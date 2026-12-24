@@ -41,7 +41,10 @@ Close an open question or description first.
   says "Your game waits at move N." With no game, a
   [second chance](second-chances.md) that is ready, as `Find a better move`; after the day's positions `Your next game` (above); with none of those either, the card names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
-  Lesson` and `Start the Lesson` otherwise, see `lesson.md`). The preview skips a finished game,
+  Lesson` and `Start the Lesson` otherwise, see `lesson.md`). **The card never changes under the
+  Player's finger:** while the first games come in or are looked through it says `Bringing in your games` or `Looking through your
+  games` over an empty board, for 20 seconds at most, as tall as the card it becomes, so the rows below stay put.
+  Once it has shown `Your next game`, a Lesson or a game left a while ago it stays that way until the menu is opened again. A position found after that shows on the row `Second chances`. The preview skips a finished game,
   one whose moves cannot be replayed or one without a valid side. Check this also when the
   app closed after the last move but before the result was saved.
 - Whether the Player has games: `games.list` with `limit: 1` from the desktop, else the list this
@@ -68,7 +71,7 @@ Close an open question or description first.
   Puzzles. **‹ Review** stays in reach in each case and restores the position, side and unsent
   Why Question. See `review-return.spec.ts`.
 - First run's `Start with this Lesson` opens the Lesson it names (`#/lesson/<id>`).
-- While a new Player's games come in, the region `New games` says "Bringing them in from Lichess…" and
+- While a new Player's games come in, the card says `Bringing in your games` (after 20 seconds, the region `New games` says so) and
   nothing asks for an import (`new-games.spec.ts`).
 
 ## Drive
@@ -88,7 +91,7 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
 - `empty`: the snapshot shows the region `Import your games` and exactly these links in `Main menu`: the next Lesson, the five
   rows and `Import your games`.
 - With `empty`, `Try a sample Review` opens `#/review/<id>?view=score` for bijean vs ikatsca.
-  Start the Review and check all four key moments in Review options → Game summary.
+  Start the Review and check both key moments in Review options → Game summary.
   `coachctl db get games` then has exactly one row (`source: sample`,
   `player_side: white`), however many times it is tried. Back on
   `#/menu`, the region `Import your games` still offers `Try a sample Review`.

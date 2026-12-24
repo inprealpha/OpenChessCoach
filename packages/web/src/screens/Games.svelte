@@ -1,6 +1,12 @@
 <script module lang="ts">
   /** Where the list was when the Player opened a Review, so coming back shows the same games in the same place. */
   let returnTo = { shown: 0, scrollY: 0 };
+  /** Taken once, so a list left while it still loads can't use up the place kept for the next one. */
+  function takePlace(): typeof returnTo {
+    const place = returnTo;
+    returnTo = { shown: 0, scrollY: 0 };
+    return place;
+  }
 </script>
 
 <script lang="ts">
@@ -37,6 +43,7 @@
   let revision = 0;
   let request = 0;
   let loadingMore = $state(false);
+  let place = takePlace();
   /** Where the list came from: the desktop, this device's copy while the desktop is away, or not loaded yet. */
   let listFrom = $state<'desktop' | 'device' | null>(null);
   let readable = $state<number[]>([]);
@@ -116,17 +123,20 @@
 
   /** Back from a Review: scrolls to where the list was. Opened to import, it stays at the username. */
   async function restoreScroll(): Promise<void> {
-    const y = returnTo.scrollY;
-    returnTo = { shown: 0, scrollY: 0 };
+    const y = place.scrollY;
+    place = { shown: 0, scrollY: 0 };
     if (!y || startImport) return;
     await tick();
     window.scrollTo(0, y);
   }
 
+  /** How many games the read under way shows. A newer read takes its place and shows as many: a press of Show more isn't lost. */
+  let wanted = 0;
+
   /** Rereads the games shown (at least a page), plus `added` new ones that join the top of the list. */
   async function refresh(added = 0): Promise<void> {
     const ticket = ++request;
-    const wanted = Math.max(GAMES_PAGE_SIZE, untrack(() => games.length) + added, returnTo.shown);
+    wanted = Math.max(GAMES_PAGE_SIZE, Math.max(wanted, untrack(() => games.length)) + added, place.shown);
     // A sleeping desktop must not hide an available list behind a network timeout.
     const cached = await keptGames();
     if (ticket !== request) return;
@@ -147,6 +157,8 @@
         return;
       } catch {
         // fall back to the cached list
+      } finally {
+        if (ticket === request) wanted = 0;
       }
     }
     if (ticket !== request || api.state === 'starting') return;
@@ -160,12 +172,15 @@
   async function showMore(): Promise<void> {
     error = '';
     loadingMore = true;
+    const ticket = ++request;
+    wanted = Math.max(wanted, games.length) + GAMES_PAGE_SIZE;
     try {
-      await readList(games.length + GAMES_PAGE_SIZE, ++request, true);
+      await readList(wanted, ticket, true);
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Couldn’t load more games.';
     } finally {
       loadingMore = false;
+      if (ticket === request) wanted = 0;
     }
   }
 

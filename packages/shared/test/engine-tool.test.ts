@@ -231,6 +231,12 @@ describe('the first look', () => {
     expect(firstLook(start, 'Why not d4?', 'e2e4', 'white')).toEqual({ line: ['d4'] });
   });
 
+  it('reads a question typed in small letters, and "bxf7" as the pawn\'s move or else the bishop\'s', () => {
+    expect(firstLook(start, 'what if i play nf3 and they go nc6', undefined, 'white')).toEqual({ line: ['Nf3'], move: 'Nc6' });
+    expect(firstLook('4k3/5p2/8/8/2B5/8/8/4K3 w - - 0 1', 'but bxf7+ wins a pawn?', undefined, 'white')).toEqual({ line: ['Bxf7+'] });
+    expect(firstLook('4k3/8/8/8/2n5/1P6/4B3/4K3 w - - 0 1', 'why not bxc4', undefined, 'white')).toEqual({ line: ['bxc4'] });
+  });
+
   it('leaves a move either side could play to the Coach', () => {
     // Both knights can go to d4: White's in place of the move asked about, Black's in answer to it.
     const fen = '4k3/8/2n5/8/8/5N2/4P3/4K3 w - - 0 1';

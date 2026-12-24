@@ -1,114 +1,155 @@
-# Rules and what enforces them
+# Rules
 
-`AGENTS.md` has the rules that shape a design and the ones no check catches. This is the full list. Read the rows about the part you change before you change it, and when a test named here fails. A new rule gets its row here.
+Read the part you are about to change. Each rule is one short sentence. The number is the ADR with the reasons, and the tests under each heading fail when a rule is broken. **(no check)** marks a rule that only you can keep.
 
-A rule that only lives in a document gets broken. When agents repeat a mistake, turn it into a check: architecture first, then types, then a lint or test, docs last.
+`AGENTS.md` has the rules that shape a design, and they aren't repeated here. When agents break a rule twice, turn it into a type, a lint or a test. A new rule goes under its heading in one sentence.
 
-| Rule | Enforced by |
-| --- | --- |
-| Nobody without the pairing code reaches the backend, on the LAN or through the tunnel, the model a phone keeps included (ADR 0001) | `packages/backend/test/pairing.test.ts`, `e2e/journeys/pairing.spec.ts`, `coachctl doctor` (pairing-guard) |
-| No request, message or address, paired or not, stops the desktop | `packages/backend/test/hostile.test.ts` |
-| Nothing outside the app stops the desktop: a full disk, data in use by another program or a cloudflared that can't run is told to the Player, and the app goes on | `packages/backend/test/keeps-running.test.ts` |
-| One device can't keep the desktop from the others: its open requests are limited, its Engine searches end when it leaves, and a long import lets other requests through as it reads | `packages/backend/test/limits.test.ts`, `packages/backend/test/keeps-running.test.ts` |
-| However many devices ask, the app makes at most 120 Coach calls in an hour, 400 in a day and 4 at a time, the ones the Player left included, also after a restart (ADR 0004) | `packages/backend/test/limits.test.ts` |
-| Text in an imported game is a stranger's: only an opening name the app knows reaches a Coach brief, and names and length are limited | `packages/backend/test/limits.test.ts` |
-| One data folder has one running app, however quickly it is started twice | `packages/backend/test/running.test.ts` |
-| A copy of the app without a terminal never writes the pairing code to its log or to a program that reads its output, and only its data folder's owner can stop it from outside | `packages/backend/test/running.test.ts` |
-| The lines in `INSTALL.md`, which an agent runs on somebody's computer, install, update and leave a running app with an icon, on Windows, macOS and Linux | `scripts/standalone-smoke.ts` (`release.yml`) |
-| The Engine judges, the Coach explains: Coach moves not in the Engine's output are stripped (ADR 0002) | `packages/shared/test/coach.test.ts`, `packages/backend/test/coach.test.ts`, `scripts/real-coach-check.ts` |
-| Move Grades follow the Lichess formula on real positions (ADR 0002) | `packages/shared/test/grader.test.ts` (golden tests) |
-| A Review's overview names only moves its brief lists from the Engine's grades: the key moments with their better moves, and the standout moves (both sides' Mistakes and Blunders, and Best moves where every other move was much worse); there is no Move Grade above Best (ADR 0002) | `packages/shared/test/key-moments.test.ts` (golden tests), `packages/shared/test/coach.test.ts` (the guard), `packages/backend/test/games.test.ts` |
-| Every fact in a Coach brief is true on the board and confirmed by an Engine line; quiet moves get no tactical claims (ADR 0009) | `packages/shared/test/explain.test.ts` (golden tests on Lichess puzzles and real games) |
-| The Coach picks the main reason from the facts: a move made in check is told as the answer to it, and a move that stops guarding a piece names that as the cause (ADR 0009) | `packages/shared/test/explain.test.ts`, `packages/backend/test/coach.test.ts` |
-| In a Review the Ask box invites the Player to say why they chose a move only on their own Mistakes and Blunders; the answer is an ordinary Why Question that nothing waits for, and no profile is made of what they say (ADR 0009) | `e2e/journeys/own-thought.spec.ts`, `packages/web/test/ask.test.ts` |
-| With a Coach on, a second chance asks what the Player's idea was once it is over, never before: with the move that just failed, or with the game's. It asks once, nothing waits for the answer, and the Coach answers with that move on the board (ADR 0016) | `e2e/journeys/own-thought.spec.ts` |
-| A Review's key moments are the Player's own Mistakes and Blunders, at most five; an Inaccuracy is graded in the move list and never walked through (ADR 0004) | `packages/shared/test/key-moments.test.ts`, `packages/backend/test/games.test.ts` |
-| Nothing opens over what the Player is doing to ask for something else: a phone is asked for once, in first run (ADR 0016) | `e2e/journeys/phone.spec.ts` |
-| The main menu's card, once it shows a Lesson or a game, never changes to a second chance under the Player's finger | `e2e/journeys/new-games.spec.ts` |
-| How a second chance works is said on the first five positions only (ADR 0016) | `packages/backend/test/second-chances.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| Second chances come only from the Player's own games, their Mistakes, Blunders and the positions they held, are found with no Coach call, never say what was played before the Player answers, and any move graded Best or Good solves one (ADR 0016) | `packages/backend/test/second-chances.test.ts`, `packages/shared/test/second-chance.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| What came back and what is new take turns in Second chances, on the desktop and away from it, so ten minutes always hold new positions; a day has five new ones at most, the main menu names no number above ten, and a position that will be back names no day (ADR 0016) | `packages/shared/test/second-chance.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| A second chance tried away from the desktop is chosen and answered as the desktop would, and the desktop grades it again and counts it once, in the order it was made (ADR 0007, ADR 0016) | `packages/backend/test/second-chances.test.ts`, `packages/shared/test/second-chance.test.ts` (`settle`), `e2e/journeys/second-chances.spec.ts` |
-| Games arrive by themselves only from the account the Player linked; a site that fails or limits requests is never mentioned and is asked less often, a game still being played never comes in, and a result the Player corrected is never undone. The past year's games are asked for once, when the Player looks at their rating, and give way to any other request to the site | `packages/backend/test/new-games.test.ts`, `e2e/journeys/new-games.spec.ts` |
-| A mistake whose answer the Player has read in the Review, was told during an Engine Game or left to find by taking the move back is never offered as new that day, and that counts neither for nor against them (ADR 0017) | `packages/backend/test/second-chances.test.ts`, `packages/backend/test/looks.test.ts`, `e2e/journeys/engine-game.spec.ts`, `packages/shared/test/second-chance.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| Trying a game's mistakes before its Review never links to the Review until the last one is done (ADR 0017) | `e2e/journeys/second-chances.spec.ts` |
-| While the Player can still try a second chance, the line shown after a wrong move stops before their first move that works in the position, and no threat after it is told; once it is over, all of it shows (ADR 0016) | `packages/shared/test/chance-answer.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| A second chance never says whether the Player went wrong or held, until they have answered; a held one is offered only among mistakes, and the answer is there only after a move (ADR 0019) | `packages/backend/test/second-chances.test.ts`, `packages/shared/test/second-chance.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| How many players at the Player's level go wrong too is said only beside their own Mistake or Blunder, once a second chance is over, and only where about half or more do; nothing says that few do, and no Coach is asked (ADR 0027) | `packages/shared/test/how-common.test.ts`, `packages/backend/test/games.test.ts` (`review.points`), `packages/backend/test/second-chances.test.ts`, `e2e/journeys/how-common.spec.ts` |
-| A Review names at most one move the Player got right, the hardest, in their own game, only where about half of the players at their level go wrong; it uses what Second chances found, no Coach is asked, and the position isn't asked as new that day (ADR 0027) | `packages/backend/test/second-chances.test.ts` (`review.held`), `e2e/journeys/how-common.spec.ts` |
-| How common a mistake is, in words, is measured on real games; a changed model, quick look or Mistake threshold means measuring it again (ADR 0027) | No check, only `docs/research/how-common-is-a-mistake.md`, which says how |
-| After any move in a second chance, right or wrong, the Player plays the opponent's best answer before the verdict, in the same words and with no grade shown; they can take their move back until then, any answer about as good as the best one counts, and whether it is asked never depends on the position (ADR 0022) | `packages/backend/test/second-chances.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| Why a second chance failed is said only from facts the board and the Engine's line confirm: an even trade is no loss, a check alone is no reason, and a threat is left out when the best move allows it too, the played move stops it too, or it can be traded off (ADR 0016) | `packages/web/test/reasons.test.ts`, `packages/backend/test/second-chance-why.test.ts` |
-| A better move that wins nothing is explained by what it does about the reply to the move played (guards, covers, moves away); that it develops a piece is never given as the reason (ADR 0009) | `packages/web/test/prevents.test.ts`, `e2e/journeys/engine-game.spec.ts` |
-| A mistake in a Review says why it fails without the Coach, from facts the board and the Engine's line confirm; where they show none it names a missed checkmate or says nothing (`docs/research/reasons-or-nothing.md`), and the Coach's own explanation comes first (ADR 0016) | `packages/web/test/reasons.test.ts` (`explainMove`), `packages/backend/test/games.test.ts` (`review.points`), `e2e/journeys/scoresheet.spec.ts` |
-| A key moment says why the move failed, what was better and at most one line more (`more` in `Scoresheet.svelte`): how common the mistake is, once in a Review (ADR 0030) | `e2e/journeys/how-common.spec.ts`, `packages/web/test/reasons.test.ts` (no gain told twice) |
-| A Review asks at most one question about a choice the Player got right, only where one of the sound moves is clearly harder to answer; nothing gives the answer away before they pick, a Review never waits for it, and it needs no Coach (ADR 0026) | `packages/shared/test/testing-move.test.ts`, `packages/backend/test/testing-moves.test.ts`, `e2e/journeys/testing-move.spec.ts` |
-| How many go wrong after a move is what happened in real games, measured again when Maia-3, the Engine or its quick look changes (ADR 0026) | No check, only `docs/research/testing-moves.md`, which says how |
-| A Review is saved and opens once it is graded: the Coach writes one part at a time, for what the Player opens and the one Next goes to, starting at the costliest key moment; a part that fails loses nothing else, and its words take the place of the checked reasons, so no reason is given twice (ADR 0021) | `packages/backend/test/games.test.ts`, `packages/backend/test/local-review.test.ts`, `packages/web/test/coach-parts.test.ts`, `e2e/journeys/review-words.spec.ts` |
-| How much the app is used is told in numbers and fixed words only: no name, game, position, move or word of the Player's. It leaves the desktop only after the Player says yes, all of it can be read in the app before that, and stopping has it deleted (ADR 0029) | `packages/backend/test/counts.test.ts`, `packages/backend/test/usage.test.ts`, `scripts/test/usage-service.test.ts`, `e2e/journeys/share-usage.spec.ts` |
-| The app names no weakness from a few games (ADR 0016) | `packages/shared/test/second-chance.test.ts`, `packages/shared/test/play-questions.test.ts`; no check for Player-facing text |
-| Whether a Player is getting better is said from their linked account's rating over a year, and only once the change is past what luck does nine times in ten; a bad spell is shown beside how far players usually fall, and never called a slip by itself (ADR 0025) | `packages/shared/test/rating.test.ts`, `packages/backend/test/rating.test.ts`, `e2e/journeys/rating.spec.ts` |
-| A play question is answered from the Player's games as they are now, starting from what is typical for their rating and how far players really differ; a gap that luck explains is never told as a trait, no answer is stored and no Coach is asked (ADR 0020) | `packages/shared/test/play-questions.test.ts`, `packages/backend/test/play-questions.test.ts`, `e2e/journeys/play-questions.spec.ts` |
-| A Wish is kept only after the Player's yes or typed by them in Settings, in their own words, eight at most; Review moments and Why Questions get every one, and nothing about how to teach them is inferred (ADR 0031) | `packages/backend/test/wishes.test.ts`, `packages/shared/test/wishes.test.ts`, `e2e/journeys/wishes.spec.ts`; that the Coach keeps to them only by `.claude/skills/real-coach-check/` and the measurement in the ADR |
-| A Why Question about a move gives the Coach Winning Chances only when the Player asks for a number, in the question or a Wish; otherwise a word for who stands better, from the Engine's score (ADR 0009) | `packages/shared/test/coach.test.ts`, `packages/backend/test/coach.test.ts`, `e2e/journeys/board.spec.ts` |
-| Nothing the Coach concludes about the Player is kept: no notes, in the Player Profile, the database or a brief (ADR 0020) | `e2e/journeys/first-run.spec.ts`, `packages/backend/test/local-review.test.ts` (the upgrade) |
-| What counts as typical for a play question is measured with the app's own Engine; a changed Engine, depth or Mistake threshold means measuring it again (ADR 0020) | Only this file and `docs/research/play-questions.md`, which says how |
-| The Engine runs in the browser for play and on the desktop for everything the Coach touches (ADR 0007) | Architecture: the backend's `EngineService` computes every Coach fact; `e2e/journeys/offline.spec.ts` still plays with the desktop down |
-| A rated opponent's moves come from Maia-3, on this device or else on the desktop, never from a language model; without it the browser's Engine plays on, and the start form says so (ADR 0018, ADR 0023) | `packages/backend/test/opponent.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/offline.spec.ts` |
-| Opponent strengths are set by measurement: a change is measured again against real moves and simulated players (ADR 0018) | No check, only `docs/research/human-opponent.md`, which says how, and `docs/research/low-ratings.md` for 400 and 600 |
-| The opponent offered next moves by one strength once the Player is three games ahead or behind at one, says why, and never changes a pick made in the form; a changed rule is measured again (ADR 0018) | `packages/shared/test/opponent.test.ts`, `packages/backend/test/opponent.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/offline.spec.ts`; the measuring only in `docs/research/human-opponent.md` |
-| "Play on from here" shows only on a second chance solved while winning, and its game keeps the original game's moves out of its record (ADR 0018) | `packages/web/test/play-on.test.ts`, `packages/backend/test/games.test.ts`, `e2e/journeys/second-chances.spec.ts` |
-| On the desktop, what the Player waits for is searched first, and the games it looks through by itself never take every Engine; a position whose Engine breaks off is searched once more, so a Review doesn't fail with it (ADR 0007) | `packages/backend/test/engine-pool.test.ts` |
-| The backend ignores Engine facts a client sends (ADR 0007) | `packages/backend/test/coach.test.ts` (forged-facts test) |
-| Coach briefs stay within their size budget, replies within their length (ADR 0004) | `packages/shared/test/coach.test.ts`, `scripts/real-coach-check.ts` |
-| On a follow-up the brief says which move each of the last four answers was about, and gives the last answer nearly whole; when the brief is too big, that one stays; a first question reads as if there were no such rule (ADR 0004) | `packages/backend/test/coach.test.ts`, `packages/shared/test/coach.test.ts` |
-| The Coach thinks as much as it was measured at (`COACH_EFFORT`), whatever level the owner exports for their own Claude Code | `packages/backend/test/real-coach.test.ts` |
-| Lesson lines are legal, every Lesson position comes from open data and names its source, and a Lesson text without a credit keeps no wording from the earlier Wikibooks and Wikipedia texts (ADR 0005, ADR 0012) | `packages/shared/test/content.test.ts` (`keptOpenText` against `data/open-texts.json`), `node data-prep/lessons.ts` |
-| Every Lesson has a track, a level, a learning goal and prior knowledge naming earlier Lessons, and every part a one-line key idea that names none of the moves it asks for, openings included; the catalogue follows the course order (ADR 0012) | `packages/shared/test/content.test.ts`, `node data-prep/lessons.ts` |
-| Every Coach call during a Lesson carries its learning goal and the current key idea, within the brief's budget (ADR 0012) | `packages/shared/test/coach.test.ts`, `packages/backend/test/coach.test.ts`, `e2e/journeys/lesson.spec.ts` |
-| A Lesson's tempting move and the best answer to it are legal, the answer has its note, and the tempting move is a Mistake or worse unless the Lesson plays it; the Player finds the answer first, in the words of a second chance and with no Coach call (ADR 0012, ADR 0022) | `packages/shared/test/content.test.ts`, `packages/backend/test/lesson-engine-1.test.ts` and `lesson-engine-2.test.ts`, `e2e/journeys/lesson.spec.ts` |
-| After a move that isn't the Lesson's, neither the Coach's brief nor the app's own words name the Lesson's move, unless the Player's own words did (ADR 0012) | `packages/backend/test/lesson-kept-back.test.ts` (every decision of every Lesson), `packages/shared/test/coach.test.ts`, `packages/web/test/lesson-clue.test.ts` |
-| While the Player may still find the better move, the Coach's own words never give it away either, in notation, by its squares, by piece and square or by what it takes: in Live Coaching and after a move that isn't the Lesson's the app's words take that answer's place (ADR 0002, ADR 0012, `docs/research/kept-back-words.md`) | `packages/shared/test/given-away.test.ts`, `packages/backend/test/coach.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/lesson.spec.ts` |
-| After a wrong Puzzle move the app says what it loses, or the reply and where that leaves the Player, and never names the Puzzle's move (ADR 0009, `docs/research/wrong-puzzle-moves.md`) | `packages/web/test/puzzle-reason.test.ts`, `e2e/journeys/puzzles.spec.ts` |
-| In a Lesson the app's own words show before the Coach's, and going on never waits for the Coach (ADR 0012) | `e2e/journeys/lesson.spec.ts` |
-| A move or square the Player names in their own words is read off the board, never by the Coach (ADR 0009, ADR 0012) | `packages/shared/test/players-words.test.ts` |
-| Live Coaching says what a Mistake allows and never the better move: the brief leaves it out, and only `Show me` or `Carry on` names it, with no Coach call (ADR 0009) | `packages/shared/test/coach.test.ts` (every Mistake and Blunder of the golden games), `e2e/journeys/engine-game.spec.ts`, `scripts/real-coach-check.ts` |
-| Live Coaching says what the board and the Engine's line confirm with no Coach call, or else what a missed chance would have won, and asks the Coach only when they show no reason; without a Coach the game stops all the same and it names the reply to look at; what it says names no sound move the Player could still play (ADR 0009) | `packages/web/test/reasons.test.ts` (every Mistake and Blunder of the golden games), `e2e/journeys/engine-game.spec.ts` |
-| The app gives a mate as a reason only when it takes 3 moves or fewer, the longest that players carry out often enough in real games; for a longer one it says what is won on the way, or nothing | `packages/web/test/reasons.test.ts`; the length itself only in `docs/research/mates-players-find.md` |
-| After a Blunder in an Engine Game whose reason the board shows, the Player is asked for the opponent's best answer before any word or arrow gives it away; `Show me`, `Carry on` and `Take the move back` stay one press away; a Mistake is never asked about, nor the same move twice, and the record of answers is one with Second chances, judged by the desktop's Engine (ADR 0024) | `packages/backend/test/looks.test.ts`, `e2e/journeys/engine-game.spec.ts`, `e2e/journeys/frame.spec.ts` |
-| A Mistake or Blunder taken back in an Engine Game still counts: on the card after the game, and in Second chances from the position it was played in. Where the move kept there went wrong too, that one stands for the position (ADR 0024) | `packages/backend/test/looks.test.ts` ("brings a Mistake that was taken back"), `e2e/journeys/engine-game.spec.ts` ("a Blunder taken back still counts") |
-| Nothing in Learn is locked; the suggested next Lesson follows the Player's progress and each Lesson's prior knowledge (ADR 0012) | `packages/shared/test/course.test.ts`, `e2e/journeys/lesson.spec.ts` |
-| Lesson text is written fresh: new or changed Lessons are compared with the owner's private books before merging (ADR 0012) | No check, only `.github/pull_request_template.md`: the books are not in the repository, so a reviewer with access compares them |
-| Every move a Lesson asks for is graded Best or Good (ADR 0008, ADR 0012) | `packages/backend/test/lesson-engine-1.test.ts` and `lesson-engine-2.test.ts` (verify mode's depth, half of the Lessons each), `data-prep/engine-check.ts` (every depth the app grades at); in CI, the deep check on the moves a PR adds: depth 22 with headroom below an Inaccuracy, and the tablebase in endgames (`data-prep/deep-check.ts`, `scripts/test/deep-check.test.ts`) |
-| The built Lesson data matches its sources | `.github/workflows/ci.yml` (rebuilds `data/lessons/` and fails on any difference) |
-| PRs merge on evidence from the running app (ADR 0006) | `.github/pull_request_template.md`, the `no-evidence` label (`scripts/pr-description.ts`), `.claude/skills/verify/` |
-| Every PR says which model made it, how it was tested and what wasn't; every ticked testing method has its proof in the Evidence section (ADR 0006) | `.github/pull_request_template.md`, the `no-testing-record` label (`scripts/pr-description.ts`, `scripts/test/pr-description.test.ts`) |
-| An agent merges a PR only when the owner approved it (`merge-approved` on every issue it closes, with the owner's words quoted), CI passed, its record is complete, it touches no protected path, and no real-Coach check failed; a Coach change also needs a passing real-Coach check; everything else waits for the owner (ADR 0014, ADR 0015) | `scripts/pr-description.ts --may-merge` (`scripts/test/pr-description.test.ts`), `.claude/skills/build-a-feature/` |
-| Every PR names the issue it closes and proves every "Done means" check in its description | the `no-spec` and `unproven` labels (`scripts/pr-description.ts`, `scripts/test/pr-description.test.ts`) |
-| Review findings count only when a run shows them; no rounds of agents reading the diff (ADR 0014) | No check, only `.claude/skills/build-a-feature/SKILL.md` (section 5) |
-| Nothing a PR needs to merge depends on an AI subscription: the real-Coach check runs only when someone runs it, and one that couldn't run never counts as a pass (ADR 0015) | `scripts/test/pr-description.test.ts`; no workflow holds a login; `main`'s required checks are a GitHub setting |
-| Screens follow the interface guidelines: the board stays in view, every board that shows a position to learn from can be explored, the Ask box is docked beside the board, and one idea shows once | The guidelines' checklist in `docs/design/interface-guidelines.md`, which `.github/pull_request_template.md` and `.claude/skills/verify/SKILL.md` (section 4) ask every PR that changes what a Player sees to tick; otherwise no check |
-| A PR that changes what a Player sees embeds before and after screenshots inline, desktop and phone | `scripts/before-after.ts` makes the picture; otherwise only `.claude/skills/verify/SKILL.md` (section 4) |
-| Verify mode is deterministic: same position, same evaluation and Move Grades (ADR 0006) | `e2e/journeys/board.spec.ts` |
-| The note on an opening move says what kind of game it is, or what the move does, in at most 125 characters. It carries no grade and names no engine | `packages/web/test/review-words.test.ts` |
-| What strong players often do next in an opening is said only for steps counted in real games and checked with Stockfish, only at the opening's last note, and never as better or winning (`docs/research/opening-plans.md`) | `packages/web/test/review-words.test.ts` |
-| Player-facing text uses the glossary, not its avoided terms (`CONTEXT.md`) | `scripts/glossary-lint.ts` in `npm run lint`; Lesson text: `packages/shared/test/content.test.ts` |
-| Maia-3 gives the same moves as the original model on the desktop, and chances within a percent of it on a phone (ADR 0011, ADR 0023) | `packages/backend/test/tempting-moves.test.ts` (408 positions, when the model file is on the machine), `packages/shared/test/maia.test.ts` (the arithmetic, against ONNX Runtime with made-up weights) |
-| The built copy of Maia-3's fast routine matches its source (ADR 0023) | `packages/shared/test/maia.test.ts` (compiles `multiply.wat` again) |
-| A Review moment says the one thing the Player missed, then which move was better and how it deals with exactly that, in 40 words at most; it and a Why Question end on the better move, not on general advice | `packages/backend/test/game-record.test.ts` (the instruction); what the Coach then writes only by `.claude/skills/real-coach-check/` |
-| Tempting moves reach the Coach only as Engine-graded output, and only in Why Questions, Review moments and (from Maia-3) Hints (ADR 0011) | `packages/backend/test/tempting-moves.test.ts` |
-| A Review of a game the Player lost on time while winning says so first, and neither the app nor the Coach's brief says that a move lost it | `packages/web/test/score.test.ts` (when it counts as winning), `packages/backend/test/games.test.ts` (the brief), `e2e/journeys/imported-game.spec.ts` |
-| Whatever the Coach asks for, one answer gets at most 3 looks at the Engine and Maia-3 for a Why Question (2 for a Review moment), a fixed time on the Engine and a fixed time to ask in; a repeated question costs nothing, and its only tool reads chess positions (ADR 0010, ADR 0028) | `packages/backend/test/investigate.test.ts` (a Coach that asks for more, all at once, for ever, illegally, or on a slow Engine), `packages/backend/test/real-coach.test.ts` (its only tool) |
-| A Why Question that names moves is played out on the Engine before the Coach is asked, for every Coach, and the Player can open each checked line on the board (ADR 0028) | `packages/backend/test/investigate.test.ts`, `packages/shared/test/engine-tool.test.ts`, `e2e/journeys/board.spec.ts`, `e2e/journeys/scoresheet.spec.ts` |
-| Players on the Wi-Fi and through the tunnel are offered the app's source, as the Maia-3 model's AGPL asks (ADR 0011) | `e2e/journeys/menu.spec.ts` (the Settings source link), `THIRD_PARTY_NOTICES.md` |
-| The owner reviews changes to protected paths | `.github/protected-paths.txt` → `CODEOWNERS` (`npm run check:paths`) and the `protected-path` label |
-| Coach changes are checked against the real Coach before a release; the check never blocks a merge by the owner (ADR 0015) | `.github/coach-paths.txt` and the `touches-coach` label show which PRs; otherwise only `.claude/skills/real-coach-check/` |
-| Tests that call a real model use the latest Haiku (the `haiku` alias), never the app's per-job models | `scripts/test/real-coach-check.test.ts` (`CHECK_MODEL`) |
-| Every screen works with the keyboard alone, tells a screen reader each move and verdict, holds with large text, and has no fault axe can find (WCAG 2.2 A and AA) | `e2e/journeys/accessibility.spec.ts` (a new screen gets a line in its first journey), `packages/web/test/spoken.test.ts`; how a real screen reader reads it: no check |
-| The main journeys, tagged `@browsers`, pass at iPhone size in WebKit, which every iPhone browser uses, and in Firefox | `playwright.browsers.config.ts` (`npm run test:browsers`), `.github/workflows/ci.yml` |
-| The app adds a step to the browser's history by setting the address, never with `pushState`: after two such steps and one step Back, WebKit crashes the page when it reloads | ESLint (`no-restricted-properties` in `npm run lint`), `e2e/journeys/switch-sides.spec.ts` in WebKit |
-| Typecheck, lint, tests, Player journeys and the build pass on every PR; the journeys are skipped only when every changed file is one the app and the journeys can't read, and a part that failed or didn't run never shows as a pass | `.github/workflows/ci.yml`, `scripts/journeys-needed.ts`, `scripts/test/ci-workflow.test.ts` |
-| A preview's pairing code never reaches a public log, a PR or a comment (ADR 0001) | `scripts/test/sandbox.test.ts` (`instabox.sh` in GitHub Actions mode, against a fake CLI) |
-| A preview runs the branch's code inside a bubble that can't see the box's home folder, temp folder, Secrets or other programs, can't reach Docker, and has none of the user's extra groups | `scripts/sandbox/preview.sh --sandbox` (bubblewrap) checks itself before the branch's code runs; `scripts/test/sandbox.test.ts` runs that check on CI's runner, whose user is in the docker group |
-| Work is verified in the running app before it is called done | No check, only `.claude/skills/verify/SKILL.md`: read the skill before you open a PR |
-| Commits, PRs and comments carry no links to Claude sessions | No check, only `AGENTS.md` |
+## Safety and limits
+
+Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` in `packages/backend/test/`; `scripts/test/sandbox.test.ts`; `scripts/standalone-smoke.ts`.
+
+- Pairing also guards the model that a phone keeps (0001).
+- No request stops the desktop, paired or not. A full disk, locked data or a broken cloudflared is told to the Player, and the app goes on.
+- One device can't keep the desktop from the others.
+- The app makes at most 120 Coach calls in an hour, 400 in a day and 4 at a time, also after a restart (0004).
+- Text in an imported game is a stranger's. Only an opening name the app knows reaches the Coach.
+- One data folder has one running app, and only the folder's owner can stop it from outside.
+- The pairing code never reaches a log, a pull request or a comment.
+- The lines in `INSTALL.md` work as written on Windows, macOS and Linux.
+- Usage leaves the desktop only after the Player's yes, as numbers and fixed words. The Player can read all of it first and have it deleted (0029).
+- A preview runs the branch's code where it can't see the machine's files, secrets or Docker.
+- Everybody who can open the app is offered its source, as the Maia-3 model's licence asks (0011).
+
+## The Engine and Move Grades
+
+Tests: `grader`, `maia` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
+
+- Move Grades follow the Lichess formula. No grade is above Best (0002).
+- In verify mode the same position always gets the same evaluation and grade (0006).
+- What the Player waits for is searched before what the app looks through by itself (0007).
+- A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
+- Maia-3 gives the same moves here as the original model (0011, 0023).
+
+## What the Coach is told and may say
+
+Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
+
+- A move the Engine didn't give is taken out of the Coach's answer (0002).
+- Every fact in a brief is true on the board and confirmed by an Engine line (0009).
+- A move made in check is explained as the answer to the check. A move that stops guarding a piece names that as the cause (0009).
+- A move or square the Player names is read off the board by code, not by the Coach (0009).
+- When the Player's question names moves, the Engine plays them out before the Coach is asked (0028).
+- While the Player may still find the better move, the Coach's words never give it away, in any wording. The app's own words take that answer's place (0002, 0012, `docs/research/kept-back-words.md`).
+- The Coach may look at the Engine and Maia-3 three times for a Why Question and twice for a Review moment, within a fixed time (0010, 0028).
+- Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
+- The Coach gives winning chances only when the Player asks for a number (0009).
+- Moves that tempt people reach the Coach only with their grade, and only for Why Questions, Review moments and Hints (0011).
+- A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
+- The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
+- The Coach thinks at the effort it was measured at, whatever the owner's Claude Code is set to.
+
+## Reasons the app gives without the Coach
+
+Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
+
+- A reason comes only from the board and the Engine's line. When they show none, the app says nothing (0009, 0016).
+- An even trade is no loss, a check alone is no reason, and "it develops a piece" is never one.
+- A better move that wins nothing is explained by what it does about the reply (0009).
+- A mate is a reason only within 3 moves (`docs/research/mates-players-find.md`).
+- A threat is left out when the best move allows it too.
+- An opening note names no engine and no grade, in 125 characters at most. What strong players do next is said only where real games were counted (`docs/research/opening-plans.md`).
+
+## Second chances
+
+Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `looks` in `packages/backend/test/`; `second-chances.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
+
+- They come only from the Player's own games, with no Coach call. Any move graded Best or Good solves one (0016).
+- Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
+- After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then. Whether this is asked never depends on the position (0022).
+- While the Player can still try, neither the words nor the line shown give away a move that works (0016).
+- New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
+- A mistake whose answer the Player has seen isn't asked as new that day (0017).
+- Trying a game's mistakes before its Review doesn't link to the Review until the last is done (0017).
+- The desktop grades again what was tried away from it, and counts it once (0007).
+- How many others go wrong is said only beside the Player's own mistake, and only when about half or more do (0027).
+- The Coach asks for the Player's idea once, after the position is over, and nothing waits for the answer (0016).
+- How it works is said on the first five positions only (0016).
+
+## Reviews
+
+Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
+
+- A Review opens once it is graded, and the Coach writes one part at a time after that. A part that fails loses nothing else, and no reason is given twice (0021).
+- Key moments are the Player's own Mistakes and Blunders, five at most (0004).
+- The overview names only moves from the Engine's grades (0002).
+- A key moment says why the move failed, what was better, and one line more at most (0030).
+- A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
+- A game lost on time while winning says so first, and nothing says that a move lost it.
+- The Ask box invites the Player to say why they moved only on their own mistakes, and nothing waits for the answer (0009).
+
+## Engine Games
+
+Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
+
+- A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
+- The next opponent is one strength up or down once the Player is three games ahead or behind. A strength the Player picks stays (0018).
+- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names the better move, or any sound move they could still play (0009).
+- It asks the Coach only when the board shows no reason (0009).
+- After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
+- A mistake that was taken back still counts (0024).
+- "Play on from here" shows only on a second chance solved while winning (0018).
+
+## Lessons and Puzzles
+
+Tests: `content`, `course` in `packages/shared/test/`; `lesson-engine-1`, `lesson-engine-2`, `lesson-kept-back` in `packages/backend/test/`; `lesson-clue`, `puzzle-reason` in `packages/web/test/`; `lesson.spec.ts`, `puzzles.spec.ts`. CI also builds the Lesson data again and checks new moves deeper.
+
+- Every line is legal, and every position names its open source. A text without a credit keeps no wording from Wikibooks or Wikipedia (0005, 0012).
+- Every move a Lesson asks for is graded Best or Good (0008, 0012).
+- Every Lesson has a track, a level, a goal and earlier Lessons it builds on. A key idea names none of the moves asked for (0012).
+- Nothing is locked (0012).
+- After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). The same goes for a Puzzle's move (0009).
+- Every Coach call in a Lesson carries the Lesson's goal, and the key idea unless it would give the move away (0012).
+- The Player finds the best answer to a tempting move first, with no Coach call (0022).
+- The app's own words come first, and going on never waits for the Coach (0012).
+
+## What the app says about the Player
+
+Tests: `rating`, `play-questions` in `packages/shared/test/` and `packages/backend/test/`; `rating.spec.ts`, `play-questions.spec.ts`.
+
+- "Getting better" comes from a year of the linked account's rating, and only past what luck does nine times in ten (0025).
+- A question about play is counted fresh from the games. A gap that luck explains is never called a trait (0020).
+
+## Bringing in games
+
+Tests: `new-games.test.ts` in `packages/backend/test/`, `new-games.spec.ts`.
+
+- Games arrive by themselves only from the account the Player linked. A site that fails is asked less often and isn't mentioned.
+- A result the Player corrected stays corrected.
+
+## Screens
+
+Tests: `accessibility.spec.ts`, `phone.spec.ts`, `new-games.spec.ts`, `frame.spec.ts`; `spoken` in `packages/web/test/`; `npm run lint`; `npm run test:browsers`.
+
+- Nothing opens over what the Player is doing to ask for something else (0016).
+- The main menu's card doesn't change under the Player's finger.
+- Every screen works by keyboard, with a screen reader and with large text. A new screen gets a line in `accessibility.spec.ts`.
+- The main journeys pass at iPhone size in WebKit, and in Firefox.
+- A step in the browser's history is made by setting the address, never with `pushState`, which crashes WebKit.
+
+## Measured numbers (no check)
+
+Measure again when Maia-3, the Engine, its depth or the Mistake threshold changes. Each page says how.
+
+- Opponent strengths: `docs/research/human-opponent.md` and `low-ratings.md`.
+- How common a mistake is: `docs/research/how-common-is-a-mistake.md`.
+- How hard a reply is to find: `docs/research/testing-moves.md`.
+- What is typical in the questions about play: `docs/research/play-questions.md`.
+
+## Pull requests
+
+Tests: `pr-description`, `protected-paths`, `ci-workflow`, `real-coach-check` in `scripts/test/`.
+
+- A pull request names its issue, proves each "Done means" check, shows evidence from the running app, and says how it was made and tested (0006).
+- An agent merges only what the owner approved, once CI has passed (0014). `.claude/skills/build-a-feature/` has the steps.
+- The owner reviews `.github/protected-paths.txt`.
+- CI never shows a part that failed or didn't run as a pass.

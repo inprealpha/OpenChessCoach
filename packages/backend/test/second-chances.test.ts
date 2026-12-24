@@ -47,8 +47,7 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
   const best = await c.request('chances.answer', { position: chance!.position, uci: shown.solution!.best[0]! });
   expect(best).toMatchObject({ sound: true, repeated: false });
   // Found only after a miss: it comes back tomorrow all the same.
-  expect(shown.solution!.backIn).toBe(1);
-  expect(best.solution!.backIn).toBe(1);
+  expect(await c.request('chances.next', {})).toMatchObject({ backIn: 1 });
 });
 
 it('brings a position back on later days until it is found at once three times', async () => {
@@ -63,7 +62,8 @@ it('brings a position back on later days until it is found at once three times',
     const back = await c.request('chances.next', {});
     expect(back.chance).toMatchObject({ position });
     expect(back.due).toBe(1);
-    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ fixed, backIn });
+    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ fixed });
+    expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
   app.clock.advance(400 * DAY);
   expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fixed: 1, fresh: 1 });
@@ -355,7 +355,8 @@ it('waits a day with a mistake whose answer the Player has read in the Review', 
   expect(await c.request('chances.next', {})).toMatchObject({ due: 0 });
   app.clock.advance(DAY);
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data).candidates[0].uci;
-  expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ backIn: 3 });
+  await c.request('chances.answer', { position, uci: best });
+  expect(await c.request('chances.next', {})).toMatchObject({ backIn: 3 });
 });
 
 it('counts the mistakes answered by a check or a capture that isn\'t only taking back', async () => {
@@ -582,7 +583,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');
   const right = await c.request('chances.answer', { position, uci: known.uci });
-  expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, backIn: null, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
+  expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);

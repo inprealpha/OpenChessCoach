@@ -90,8 +90,8 @@ for (const width of [1280, 390, 320]) {
 
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
-    // Found only at the second try: tomorrow, not in three days.
-    await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
+    // No day is named: with many waiting, what is due tomorrow is asked weeks later (ADR 0016).
+    await expect(page.getByText('This one will be back.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
 
     // Black is still better there, so there is no win to play on for.
@@ -126,7 +126,7 @@ for (const width of [1280, 390, 320]) {
     const back = await answerTo(app, await fenOf(page));
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
     await tryMove(page, back.candidates[0]!.uci);
-    await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
+    await expect(page.getByText('This one will be back.')).toBeVisible();
   });
 }
 
@@ -221,7 +221,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('2 moves to try in this game.')).toBeInViewport();
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
     await tryMove(page, first.candidates[0]!.uci);
-    await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
+    await expect(page.getByText('This one will be back.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(23);
@@ -533,7 +533,7 @@ for (const width of [1280, 390, 320]) {
     await page.getByRole('button', { name: 'Try again' }).click();
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
-    await expect(page.getByText('This one comes back tomorrow. Saved on this device until your desktop is back.')).toBeVisible();
+    await expect(page.getByText('This one will be back. Saved on this device until your desktop is back.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
 
     // Closing the app doesn't bring back what was solved.
@@ -543,7 +543,7 @@ for (const width of [1280, 390, 320]) {
     const second = await fenOf(page);
     expect(second).not.toBe(start);
     await tryMove(page, answerAt(second).candidates[0]!.uci);
-    await expect(page.getByText('This one comes back in 3 days.')).toBeVisible();
+    await expect(page.getByText('This one will be back.')).toBeVisible();
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText('You found 1 of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
     await expect(page.getByText('Saved on this device: 4 tries, for your desktop when it’s back.')).toBeVisible();
@@ -620,7 +620,7 @@ test('away for days, a position still comes back when it is due', async ({ paire
   await expect(page.getByText('You have tried this one before.')).toBeVisible();
   expect(await fenOf(page)).toBe(start);
   await giveUp(page, app, wrongAt(await fenOf(page)));
-  await expect(page.getByText('This one comes back tomorrow.')).toBeVisible();
+  await expect(page.getByText('This one will be back.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });
   back.clock.advance(DAY + 3_600_000);

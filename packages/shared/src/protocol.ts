@@ -16,7 +16,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 // ---------- Domain types ----------
 
@@ -255,8 +255,6 @@ export interface SecondChanceAnswer {
     bestFurther: SoundPoint;
     alsoSound: string[];
     fixed: boolean;
-    /** In how many days it comes back, by the desktop's clock; null once it is fixed. */
-    backIn: number | null;
   } | null;
 }
 

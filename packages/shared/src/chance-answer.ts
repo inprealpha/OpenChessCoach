@@ -6,7 +6,7 @@ import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
-import { daysUntil, isFirst, schedule, type Try } from './second-chance.ts';
+import { isFirst, schedule, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
@@ -131,7 +131,6 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             bestFurther: why.best,
             alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
             fixed: plan.fixed,
-            backIn: plan.due === null ? null : daysUntil(plan.due, at),
           }
         : null,
     },

@@ -62,6 +62,7 @@ mistakes again`, or `#/second-chances`.
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
   One that came back and a new one take turns, the first that came back first, until the day's five new ones are done;
   then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
+  The screen says `This one will be back.` and names no day: with many waiting, it is asked later than it is due.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
 - **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every

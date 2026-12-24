@@ -116,5 +116,5 @@ A way of being taught the Player asked for, such as "show me the plan too", kept
 _Avoid_: Teaching style, learning preference
 
 **Play question**:
-Something a Player wonders about their own play across their games ("Am I worse with Black?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
+Something a Player wonders about their own play across their games ("Do I throw away won games?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
 _Avoid_: Insight, statistic, weakness report

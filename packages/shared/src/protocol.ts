@@ -479,8 +479,7 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
-  /** The questions a Player can ask about their own play, the ones their games answer best first; and one of them, answered from the games they have now (ADR 0020). */
-  'play.questions': { req: Record<string, never>; res: { topics: PlayTopic[] } };
+  /** A question a Player asks about their own play, answered from the games they have now (ADR 0020). */
   'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first (ADR 0025). `fetching`: their games of the past year are on their way. */
